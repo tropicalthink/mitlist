@@ -3730,10 +3730,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authLoginPasswordRequired => 'Password is required.';
 
   @override
-  String get authLoginGenericError =>
-      'Couldn\'t sign in. Check your connection and try again.';
-
-  @override
   String get authLoginRememberMe => 'Remember me';
 
   @override
@@ -3973,10 +3969,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'At least 10 characters';
-
-  @override
-  String get authSignupGenericError =>
-      'Couldn\'t create account. Check your connection and try again.';
 
   @override
   String get authSignupNameHint => 'Your name';
@@ -7790,4 +7782,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Couldn\'t load the calendar';
+
+  @override
+  String get authLoginWrongCredentials => 'Wrong email or password.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Too many tries. Wait a few minutes, then try again.';
+
+  @override
+  String get oauthCancelled => 'Sign-in was cancelled.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'Couldn\'t sign in with $provider. Try again, or sign in another way.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'This server doesn\'t offer shared calendars yet.';
 }

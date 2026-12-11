@@ -7,7 +7,6 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/screens/you/shared_calendars_screen.dart';
-import 'package:mitlist/services/device_calendar/device_calendar_source.dart';
 import 'package:mitlist/services/device_calendar/device_calendar_sync.dart';
 import 'package:mitlist/services/external_calendar_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';

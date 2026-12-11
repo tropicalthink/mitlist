@@ -3794,10 +3794,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get authLoginPasswordRequired => 'Passwort ist erforderlich.';
 
   @override
-  String get authLoginGenericError =>
-      'Anmeldung fehlgeschlagen. Überprüfe deine Verbindung und versuche es erneut.';
-
-  @override
   String get authLoginRememberMe => 'Angemeldet bleiben';
 
   @override
@@ -4040,10 +4036,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'Mindestens 10 Zeichen';
-
-  @override
-  String get authSignupGenericError =>
-      'Kontoerstellung fehlgeschlagen. Überprüfe deine Verbindung und versuche es erneut.';
 
   @override
   String get authSignupNameHint => 'Dein Name';
@@ -7900,4 +7892,23 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Kalender konnte nicht geladen werden';
+
+  @override
+  String get authLoginWrongCredentials => 'E-Mail oder Passwort ist falsch.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Zu viele Versuche. Warte ein paar Minuten und versuche es dann erneut.';
+
+  @override
+  String get oauthCancelled => 'Die Anmeldung wurde abgebrochen.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'Anmeldung mit $provider fehlgeschlagen. Versuche es erneut oder melde dich anders an.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'Dieser Server bietet noch keine geteilten Kalender an.';
 }

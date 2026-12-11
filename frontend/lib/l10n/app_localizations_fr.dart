@@ -3774,10 +3774,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authLoginPasswordRequired => 'Le mot de passe est requis.';
 
   @override
-  String get authLoginGenericError =>
-      'Connexion impossible. Vérifie ta connexion et réessaie.';
-
-  @override
   String get authLoginRememberMe => 'Se souvenir de moi';
 
   @override
@@ -4021,10 +4017,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'Au moins 10 caractères';
-
-  @override
-  String get authSignupGenericError =>
-      'Impossible de créer le compte. Vérifie ta connexion et réessaie.';
 
   @override
   String get authSignupNameHint => 'Ton nom';
@@ -7881,4 +7873,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Impossible de charger le calendrier';
+
+  @override
+  String get authLoginWrongCredentials => 'E-mail ou mot de passe incorrect.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Trop de tentatives. Attends quelques minutes, puis réessaie.';
+
+  @override
+  String get oauthCancelled => 'La connexion a été annulée.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'Impossible de se connecter avec $provider. Réessaie ou connecte-toi autrement.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'Ce serveur ne propose pas encore les agendas partagés.';
 }

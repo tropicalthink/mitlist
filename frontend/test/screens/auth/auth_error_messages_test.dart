@@ -153,15 +153,19 @@ void main() {
             'error': 'validation_error',
             'message': 'too many attempts, please wait and try again',
           })));
-      expect(find.text('Zu viele Versuche. Warte ein paar Minuten und '
-          'versuche es dann erneut.'), findsOneWidget);
+      expect(
+          find.text('Zu viele Versuche. Warte ein paar Minuten und '
+              'versuche es dann erneut.'),
+          findsOneWidget);
     });
 
     testWidgets('the rate limiter\'s 429 says to wait too', (tester) async {
       await _signIn(
           tester, _FailingAuth(_answer(429, {'error': 'rate limit exceeded'})));
-      expect(find.text('Zu viele Versuche. Warte ein paar Minuten und '
-          'versuche es dann erneut.'), findsOneWidget);
+      expect(
+          find.text('Zu viele Versuche. Warte ein paar Minuten und '
+              'versuche es dann erneut.'),
+          findsOneWidget);
     });
 
     testWidgets('offline says to check the connection', (tester) async {
@@ -255,8 +259,7 @@ void main() {
       expect(find.textContaining('oauth state'), findsNothing);
     });
 
-    testWidgets('a closed server still says sign-up is closed',
-        (tester) async {
+    testWidgets('a closed server still says sign-up is closed', (tester) async {
       await callback(tester,
           'provider=google&error=new+accounts+are+closed+on+this+server');
       expect(find.text(_l10n.authSignupClosedBody), findsOneWidget);

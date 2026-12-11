@@ -3752,10 +3752,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authLoginPasswordRequired => 'La contraseña es obligatoria.';
 
   @override
-  String get authLoginGenericError =>
-      'No se pudo iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.';
-
-  @override
   String get authLoginRememberMe => 'Recordarme';
 
   @override
@@ -3997,10 +3993,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'Al menos 10 caracteres';
-
-  @override
-  String get authSignupGenericError =>
-      'No se pudo crear la cuenta. Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
   String get authSignupNameHint => 'Tu nombre';
@@ -7847,4 +7839,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'No se pudo cargar el calendario';
+
+  @override
+  String get authLoginWrongCredentials => 'Correo o contraseña incorrectos.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
+
+  @override
+  String get oauthCancelled => 'Se canceló el inicio de sesión.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'No se pudo iniciar sesión con $provider. Vuelve a intentarlo o inicia sesión de otra forma.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'Este servidor aún no ofrece calendarios compartidos.';
 }

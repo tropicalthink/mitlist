@@ -3901,10 +3901,6 @@
   "@authLoginForgotPassword": {
     "description": "Forgot password link"
   },
-  "authLoginGenericError": "Connexion impossible. Vérifie ta connexion et réessaie.",
-  "@authLoginGenericError": {
-    "description": "Generic login error message"
-  },
   "authLoginGoogle": "Continuer avec Google",
   "@authLoginGoogle": {
     "description": "OAuth button: Google"
@@ -4056,10 +4052,6 @@
   "authSignupFillAllFields": "Remplis tous les champs.",
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
-  },
-  "authSignupGenericError": "Impossible de créer le compte. Vérifie ta connexion et réessaie.",
-  "@authSignupGenericError": {
-    "description": "Generic signup error message"
   },
   "authSignupHaveAccount": "Tu as déjà un compte ?",
   "authSignupClosedTitle": "Ce serveur n'accepte pas de nouveaux comptes",
@@ -6044,5 +6036,10 @@
   "loadErrorExpenses": "Impossible de charger les dépenses",
   "loadErrorRecurring": "Impossible de charger les dépenses récurrentes",
   "loadErrorChores": "Impossible de charger les tâches",
-  "loadErrorCalendar": "Impossible de charger le calendrier"
+  "loadErrorCalendar": "Impossible de charger le calendrier",
+  "authLoginWrongCredentials": "E-mail ou mot de passe incorrect.",
+  "authTooManyAttempts": "Trop de tentatives. Attends quelques minutes, puis réessaie.",
+  "oauthCancelled": "La connexion a été annulée.",
+  "oauthFailed": "Impossible de se connecter avec {provider}. Réessaie ou connecte-toi autrement.",
+  "sharedCalendarsUnsupported": "Ce serveur ne propose pas encore les agendas partagés."
 }

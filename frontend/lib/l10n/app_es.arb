@@ -3901,10 +3901,6 @@
   "@authLoginForgotPassword": {
     "description": "Forgot password link"
   },
-  "authLoginGenericError": "No se pudo iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.",
-  "@authLoginGenericError": {
-    "description": "Generic login error message"
-  },
   "authLoginGoogle": "Continuar con Google",
   "@authLoginGoogle": {
     "description": "OAuth button: Google"
@@ -4056,10 +4052,6 @@
   "authSignupFillAllFields": "Rellena todos los campos.",
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
-  },
-  "authSignupGenericError": "No se pudo crear la cuenta. Comprueba tu conexión e inténtalo de nuevo.",
-  "@authSignupGenericError": {
-    "description": "Generic signup error message"
   },
   "authSignupHaveAccount": "¿Ya tienes cuenta?",
   "authSignupClosedTitle": "Este servidor no acepta cuentas nuevas",
@@ -6044,5 +6036,10 @@
   "loadErrorExpenses": "No se pudieron cargar los gastos",
   "loadErrorRecurring": "No se pudieron cargar los gastos recurrentes",
   "loadErrorChores": "No se pudieron cargar las tareas",
-  "loadErrorCalendar": "No se pudo cargar el calendario"
+  "loadErrorCalendar": "No se pudo cargar el calendario",
+  "authLoginWrongCredentials": "Correo o contraseña incorrectos.",
+  "authTooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+  "oauthCancelled": "Se canceló el inicio de sesión.",
+  "oauthFailed": "No se pudo iniciar sesión con {provider}. Vuelve a intentarlo o inicia sesión de otra forma.",
+  "sharedCalendarsUnsupported": "Este servidor aún no ofrece calendarios compartidos."
 }

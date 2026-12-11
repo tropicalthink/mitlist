@@ -25,6 +25,7 @@ import '../../widgets/password_strength_bar.dart';
 import '../../utils/oauth_flow.dart';
 import '../../utils/password_policy.dart';
 import '../../services/product_events.dart';
+import 'auth_error_messages.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -191,7 +192,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
         // it answers every sign-up alike and sends the code instead).
         _errorMessage = e is ApiException && e.code == 'conflict'
             ? l10n.authSignupEmailTaken
-            : l10n.authSignupGenericError;
+            : authErrorMessage(e, l10n);
       });
     } finally {
       if (mounted && !_isSuccess) setState(() => _isLoading = false);
@@ -214,9 +215,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       _trackSignupCompleted();
       if (!mounted) return;
       await _completeSignup();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        setState(() => _errorMessage = l10n.authVerifyInvalid);
+        setState(() => _errorMessage =
+            authErrorMessage(e, l10n, refused: l10n.authVerifyInvalid));
       }
     } finally {
       if (mounted && !_isSuccess) setState(() => _isLoading = false);
@@ -259,8 +261,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       if (mounted) {
         setState(() => _errorMessage = l10n.authVerifySent);
       }
-    } catch (_) {
-      if (mounted) setState(() => _errorMessage = l10n.authSignupGenericError);
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = authErrorMessage(e, l10n));
     }
   }
 

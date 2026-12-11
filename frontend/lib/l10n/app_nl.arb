@@ -3901,10 +3901,6 @@
   "@authLoginForgotPassword": {
     "description": "Forgot password link"
   },
-  "authLoginGenericError": "Inloggen mislukt. Controleer je verbinding en probeer het opnieuw.",
-  "@authLoginGenericError": {
-    "description": "Generic login error message"
-  },
   "authLoginGoogle": "Doorgaan met Google",
   "@authLoginGoogle": {
     "description": "OAuth button: Google"
@@ -4056,10 +4052,6 @@
   "authSignupFillAllFields": "Vul alle velden in.",
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
-  },
-  "authSignupGenericError": "Account aanmaken mislukt. Controleer je verbinding en probeer het opnieuw.",
-  "@authSignupGenericError": {
-    "description": "Generic signup error message"
   },
   "authSignupHaveAccount": "Heb je al een account?",
   "authSignupClosedTitle": "Deze server neemt geen nieuwe accounts aan",
@@ -6044,5 +6036,10 @@
   "loadErrorExpenses": "Uitgaven konden niet worden geladen",
   "loadErrorRecurring": "Terugkerende uitgaven konden niet worden geladen",
   "loadErrorChores": "Klusjes konden niet worden geladen",
-  "loadErrorCalendar": "De agenda kon niet worden geladen"
+  "loadErrorCalendar": "De agenda kon niet worden geladen",
+  "authLoginWrongCredentials": "Onjuist e-mailadres of wachtwoord.",
+  "authTooManyAttempts": "Te veel pogingen. Wacht een paar minuten en probeer het dan opnieuw.",
+  "oauthCancelled": "Het inloggen is geannuleerd.",
+  "oauthFailed": "Inloggen met {provider} is niet gelukt. Probeer het opnieuw of log op een andere manier in.",
+  "sharedCalendarsUnsupported": "Deze server biedt nog geen gedeelde agenda's."
 }

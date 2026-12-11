@@ -1036,7 +1036,6 @@
   "authLoginFillAllFields": "Fülle alle Felder aus.",
   "authLoginEmailRequired": "E-Mail ist erforderlich.",
   "authLoginPasswordRequired": "Passwort ist erforderlich.",
-  "authLoginGenericError": "Anmeldung fehlgeschlagen. Überprüfe deine Verbindung und versuche es erneut.",
   "authLoginRememberMe": "Angemeldet bleiben",
   "authLoginRememberMeOn": "Angemeldet bleiben: ein",
   "authLoginRememberMeOff": "Angemeldet bleiben: aus",
@@ -1111,7 +1110,6 @@
   "authSignupEmailRequired": "E-Mail ist erforderlich.",
   "authSignupPasswordRequired": "Passwort ist erforderlich.",
   "passwordRequirementLength": "Mindestens 10 Zeichen",
-  "authSignupGenericError": "Kontoerstellung fehlgeschlagen. Überprüfe deine Verbindung und versuche es erneut.",
   "authSignupNameHint": "Dein Name",
   "authSignupTermsPrefix": "Durch die Kontoerstellung stimmst du unseren ",
   "authSignupAnd": " und der ",
@@ -2660,5 +2658,10 @@
   "loadErrorExpenses": "Ausgaben konnten nicht geladen werden",
   "loadErrorRecurring": "Wiederkehrende Ausgaben konnten nicht geladen werden",
   "loadErrorChores": "Aufgaben konnten nicht geladen werden",
-  "loadErrorCalendar": "Kalender konnte nicht geladen werden"
+  "loadErrorCalendar": "Kalender konnte nicht geladen werden",
+  "authLoginWrongCredentials": "E-Mail oder Passwort ist falsch.",
+  "authTooManyAttempts": "Zu viele Versuche. Warte ein paar Minuten und versuche es dann erneut.",
+  "oauthCancelled": "Die Anmeldung wurde abgebrochen.",
+  "oauthFailed": "Anmeldung mit {provider} fehlgeschlagen. Versuche es erneut oder melde dich anders an.",
+  "sharedCalendarsUnsupported": "Dieser Server bietet noch keine geteilten Kalender an."
 }

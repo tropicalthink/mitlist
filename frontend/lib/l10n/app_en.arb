@@ -4939,10 +4939,6 @@
   "@authLoginPasswordRequired": {
     "description": "Validation: password required"
   },
-  "authLoginGenericError": "Couldn't sign in. Check your connection and try again.",
-  "@authLoginGenericError": {
-    "description": "Generic login error message"
-  },
   "authLoginRememberMe": "Remember me",
   "@authLoginRememberMe": {
     "description": "Remember me checkbox label"
@@ -5245,10 +5241,6 @@
   "passwordRequirementLength": "At least 10 characters",
   "@passwordRequirementLength": {
     "description": "Password requirement: minimum length"
-  },
-  "authSignupGenericError": "Couldn't create account. Check your connection and try again.",
-  "@authSignupGenericError": {
-    "description": "Generic signup error message"
   },
   "authSignupNameHint": "Your name",
   "@authSignupNameHint": {
@@ -9973,5 +9965,15 @@
   "loadErrorCalendar": "Couldn't load the calendar",
   "@loadErrorCalendar": {
     "description": "Polish round 2 (loadErrorCalendar)"
-  }
+  },
+  "authLoginWrongCredentials": "Wrong email or password.",
+  "@authLoginWrongCredentials": {"description":"Sign-in refused: the server answers a wrong address and a wrong password alike"},
+  "authTooManyAttempts": "Too many tries. Wait a few minutes, then try again.",
+  "@authTooManyAttempts": {"description":"Sign-in, sign-up or a code refused for too many tries in a short time"},
+  "oauthCancelled": "Sign-in was cancelled.",
+  "@oauthCancelled": {"description":"Google or Apple sign-in cancelled by the person at the provider"},
+  "oauthFailed": "Couldn't sign in with {provider}. Try again, or sign in another way.",
+  "@oauthFailed": {"description":"Google or Apple sign-in failed for any other reason","placeholders":{"provider":{"type":"String","example":"Google"}}},
+  "sharedCalendarsUnsupported": "This server doesn't offer shared calendars yet.",
+  "@sharedCalendarsUnsupported": {"description":"Shared calendars page on a server from before shared calendars"}
 }

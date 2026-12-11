@@ -6519,12 +6519,6 @@ abstract class AppLocalizations {
   /// **'Password is required.'**
   String get authLoginPasswordRequired;
 
-  /// Generic login error message
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t sign in. Check your connection and try again.'**
-  String get authLoginGenericError;
-
   /// Remember me checkbox label
   ///
   /// In en, this message translates to:
@@ -6956,12 +6950,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'At least 10 characters'**
   String get passwordRequirementLength;
-
-  /// Generic signup error message
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t create account. Check your connection and try again.'**
-  String get authSignupGenericError;
 
   /// Name input placeholder
   ///
@@ -13072,6 +13060,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load the calendar'**
   String get loadErrorCalendar;
+
+  /// Sign-in refused: the server answers a wrong address and a wrong password alike
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get authLoginWrongCredentials;
+
+  /// Sign-in, sign-up or a code refused for too many tries in a short time
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a few minutes, then try again.'**
+  String get authTooManyAttempts;
+
+  /// Google or Apple sign-in cancelled by the person at the provider
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled.'**
+  String get oauthCancelled;
+
+  /// Google or Apple sign-in failed for any other reason
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with {provider}. Try again, or sign in another way.'**
+  String oauthFailed(String provider);
+
+  /// Shared calendars page on a server from before shared calendars
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn\'t offer shared calendars yet.'**
+  String get sharedCalendarsUnsupported;
 }
 
 class _AppLocalizationsDelegate

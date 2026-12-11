@@ -3766,10 +3766,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authLoginPasswordRequired => 'Wachtwoord is verplicht.';
 
   @override
-  String get authLoginGenericError =>
-      'Inloggen mislukt. Controleer je verbinding en probeer het opnieuw.';
-
-  @override
   String get authLoginRememberMe => 'Onthoud mij';
 
   @override
@@ -4012,10 +4008,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'Minstens 10 tekens';
-
-  @override
-  String get authSignupGenericError =>
-      'Account aanmaken mislukt. Controleer je verbinding en probeer het opnieuw.';
 
   @override
   String get authSignupNameHint => 'Je naam';
@@ -7866,4 +7858,23 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'De agenda kon niet worden geladen';
+
+  @override
+  String get authLoginWrongCredentials => 'Onjuist e-mailadres of wachtwoord.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Te veel pogingen. Wacht een paar minuten en probeer het dan opnieuw.';
+
+  @override
+  String get oauthCancelled => 'Het inloggen is geannuleerd.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'Inloggen met $provider is niet gelukt. Probeer het opnieuw of log op een andere manier in.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'Deze server biedt nog geen gedeelde agenda\'s.';
 }

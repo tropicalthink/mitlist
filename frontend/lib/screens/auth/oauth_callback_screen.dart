@@ -12,6 +12,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/friendly_error.dart';
 import '../../l10n/app_localizations.dart';
+import 'auth_error_messages.dart';
 
 class OAuthCallbackScreen extends ConsumerStatefulWidget {
   const OAuthCallbackScreen({
@@ -82,8 +83,7 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
       if (oauthError != null && oauthError.isNotEmpty) {
         if (_own) await authService.clearPendingOAuth();
         if (!mounted) return;
-        setState(() =>
-            _error = signupRefusalMessage(oauthError, l10n) ?? oauthError);
+        setState(() => _error = oauthErrorMessage(oauthError, provider, l10n));
         return;
       }
       // A handoff signs in whoever cashes it in, so only this device's own is

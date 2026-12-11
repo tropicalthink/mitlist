@@ -13,6 +13,7 @@ import '../../providers/group_provider.dart' show cachedGroupsProvider;
 import '../../services/api_error_mapper.dart';
 import '../../services/device_calendar/device_calendar_source.dart';
 import '../../services/device_calendar/device_calendar_sync.dart';
+import '../../services/external_calendar_service.dart';
 import '../../sheets/add_calendar_link_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
@@ -778,16 +779,27 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
 
     Widget body;
     if (connections == null) {
-      body = _loadError != null
-          ? _ErrorState(error: _loadError!, onRetry: _load)
-          : ListView(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              children: const [
-                AppSkeleton(width: double.infinity, height: 120),
-                SizedBox(height: MitlistSpacing.md),
-                AppSkeleton(width: double.infinity, height: 120),
-              ],
-            );
+      body = switch (_loadError) {
+        SharedCalendarsUnsupported() => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(MitlistSpacing.lg),
+              child: Text(
+                l10n.sharedCalendarsUnsupported,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ),
+        final Object error => _ErrorState(error: error, onRetry: _load),
+        null => ListView(
+            padding: const EdgeInsets.all(MitlistSpacing.md),
+            children: const [
+              AppSkeleton(width: double.infinity, height: 120),
+              SizedBox(height: MitlistSpacing.md),
+              AppSkeleton(width: double.infinity, height: 120),
+            ],
+          ),
+      };
     } else {
       final anyShared =
           connections.any((c) => c.calendars.any((cal) => cal.isShared));

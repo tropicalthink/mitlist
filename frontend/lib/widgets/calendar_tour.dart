@@ -10,6 +10,7 @@ import '../providers/auth_provider.dart';
 import '../providers/external_calendar_provider.dart';
 import '../services/calendar_tour.dart';
 import 'coach_mark.dart';
+import '../services/external_calendar_service.dart';
 
 /// Clock for the tour's rules; overridden in tests.
 final calendarTourClockProvider =
@@ -53,6 +54,9 @@ Future<bool> maybeStartCalendarTour(
     // Dio's own timeouts bound this; no extra timer here.
     final list = await service.listConnections();
     hasConnection = list.isNotEmpty;
+  } on SharedCalendarsUnsupported {
+    // Its last stop would be a page saying the server has none.
+    return false;
   } catch (_) {
     hasConnection = null;
   }
