@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../models/recipe_models.dart';
+import 'amount_text.dart';
 
 /// A match between a substring of a step's text and a recipe ingredient.
 class IngredientMatch {
@@ -68,12 +69,16 @@ String formatScaledQuantity(double quantity, double scale, {String? locale}) {
 ///    `1 hora` / `1 uur` / `2 uren`
 ///  - `90 seconds` / `90 sec` / `90 Sekunden` / `90 Sek.` / `90 secondes` /
 ///    `90 segundos` / `90 seconden` / `90 s`
-///  - `1,5 Stunden` as well as `1.5 hours`
-///  - `1 hr 30 min` → Duration(minutes: 90)
+///  - `45 mn` (French)
+///  - `1,5 Stunden`, `1.5 hours`, `1/2 hour`, `1 1/2 hours`, `½ Stunde`,
+///    `1½ hours`
+///  - `1 hr 30 min`, `1 Std. 30 Min.`, `1 hora y 30 minutos`, `1 h 30`
+///    → Duration(minutes: 90)
 ///  - `1–2 hours` → 1 hour (lower bound of range)
 ///
-/// Adjacent hour+minute pairs (e.g. "1 hour 30 minutes") are combined into
-/// one Duration. Returns all Durations found in [text].
+/// An hour and the minutes right after it (joined by nothing, "and", "und",
+/// "et", "y" or "en") are one Duration. Returns all Durations found in
+/// [text].
 List<Duration> parseStepDurations(String text) {
   // Normalise en-dash/em-dash ranges: "1–2 hours" → we want lower bound
   // Replace "N–M" or "N-M" range prefix with just N
@@ -83,11 +88,14 @@ List<Duration> parseStepDurations(String text) {
   // Tokenise: find number (possibly ranged) followed by unit word.
   // Regex captures: optional leading range lower bound (we keep the first number).
   final tokenRe = RegExp(
-    r'(\d+(?:[.,]\d+)?)' // number (group 1)
+    // Not the "2" of "1/2" or of "12".
+    r'(?<![\p{N}/])'
+    // The amount (group 1): "1 1/2", "1/2", "1½", "½", "1,5".
+    '(\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d*\\s*[$vulgarFractions]|\\d+(?:[.,]\\d+)?)'
     r'(?:\s*-\s*\d+(?:[.,]\d+)?)?' // optional upper bound of range (ignored)
     r'\s+'
     r'(hours?|hrs?|stunden?|std|heures?|horas?|uur|uren|h'
-    r'|minutes?|mins?|minuten|minutos?|minuut'
+    r'|minutes?|mins?|minuten|minutos?|minuut|mn'
     r'|seconds?|secs?|sekunden?|sek|secondes?|seconden|segundos?|segs?|s)'
     r'(?![\p{L}\p{N}_])', // the whole word: not "minced", "mint", "sections"
     caseSensitive: false,
@@ -100,24 +108,23 @@ List<Duration> parseStepDurations(String text) {
   int i = 0;
   while (i < tokens.length) {
     final match = tokens[i];
-    final value = _number(match.group(1)!);
+    final value = readAmount(match.group(1)!)!;
     final unit = match.group(2)!.toLowerCase();
 
     Duration dur;
     if (_isHours(unit)) {
       dur = Duration(minutes: (value * 60).round());
 
-      // Look ahead: is the very next token a minute unit and immediately
-      // following in the string (no unrelated text between)?
+      // Look ahead: is the very next token a minute unit and joined to this
+      // one by nothing but a word for "and"?
       if (i + 1 < tokens.length) {
         final next = tokens[i + 1];
-        final gap = normalised.substring(match.end, next.start).trim();
+        final gap = normalised.substring(match.end, next.start);
         final nextUnit = next.group(2)!.toLowerCase();
         final isMinute = !_isHours(nextUnit);
-        // Only combine if there is only whitespace between the two tokens.
-        if (gap.isEmpty && isMinute) {
-          final nextValue = _number(next.group(1)!);
-          if (nextUnit.startsWith('min')) {
+        if (_joinsHourAndMinutes(gap, unit) && isMinute) {
+          final nextValue = readAmount(next.group(1)!)!;
+          if (_isMinutes(nextUnit)) {
             dur = Duration(minutes: (value * 60).round() + nextValue.round());
           } else {
             dur = Duration(
@@ -128,8 +135,15 @@ List<Duration> parseStepDurations(String text) {
           continue;
         }
       }
+      // "1 h 30": French writes the minutes after an "h" without a unit.
+      final minutes = unit == 'h'
+          ? _bareMinutes.matchAsPrefix(normalised, match.end)
+          : null;
+      if (minutes != null) {
+        dur += Duration(minutes: int.parse(minutes.group(1)!));
+      }
       result.add(dur);
-    } else if (unit.startsWith('min')) {
+    } else if (_isMinutes(unit)) {
       dur = Duration(minutes: value.round());
       result.add(dur);
     } else {
@@ -143,12 +157,29 @@ List<Duration> parseStepDurations(String text) {
   return result;
 }
 
-double _number(String text) => double.parse(text.replaceAll(',', '.'));
-
-/// Hours in every language [parseStepDurations] reads; minutes all start
-/// with "min" and the rest are seconds.
+/// Hours in every language [parseStepDurations] reads; minutes are
+/// [_isMinutes] and the rest are seconds.
 bool _isHours(String unit) =>
     unit.startsWith('h') || unit.startsWith('st') || unit.startsWith('u');
+
+bool _isMinutes(String unit) => unit.startsWith('min') || unit == 'mn';
+
+/// Whether [gap], the text between an hour token in [hourUnit] and the next
+/// token, joins them into one time: nothing, "and" in an app language, and
+/// the full stop of an abbreviation ("1 Std. 30 Min.").
+bool _joinsHourAndMinutes(String gap, String hourUnit) {
+  final words = _abbreviatedHours.contains(hourUnit) && gap.startsWith('.')
+      ? gap.substring(1)
+      : gap;
+  return _andWords.hasMatch(words);
+}
+
+const _abbreviatedHours = {'h', 'hr', 'hrs', 'std'};
+final _andWords =
+    RegExp(r'^\s*(?:(?:and|und|et|y|en)\s+)?$', caseSensitive: false);
+
+/// Two digits of minutes right after an "h", as in "1 h 30".
+final _bareMinutes = RegExp(r'\s+(\d{2})(?![\p{L}\p{N}])', unicode: true);
 
 /// Returns matches of ingredient names within [stepText].
 ///
