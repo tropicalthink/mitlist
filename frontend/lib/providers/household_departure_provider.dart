@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/group_models.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../services/sse_service.dart';
 import '../utils/active_group_context.dart';
@@ -24,6 +25,23 @@ final moveOffHouseholdProvider = Provider<Future<void> Function()>((ref) {
 /// The household the app was just moved off because it is no longer this
 /// person's (its name), for the app to say so; null otherwise.
 final householdGoneNoticeProvider = StateProvider<String?>((ref) => null);
+
+/// Switches the app to [groupId] when it is one of this person's
+/// households, and does nothing otherwise: a push or an inbox row can name a
+/// household they have since left.
+final switchToOwnHouseholdProvider =
+    Provider<Future<void> Function(String groupId)>((ref) {
+  return (groupId) async {
+    List<Group> groups;
+    try {
+      groups = await ref.read(cachedGroupsProvider.future);
+    } catch (_) {
+      return;
+    }
+    if (!groups.any((g) => g.id == groupId)) return;
+    await ref.read(currentGroupIdProvider.notifier).set(groupId);
+  };
+});
 
 /// Households being left or deleted on this device right now: the settings
 /// sheet moves the app off them and says so itself.

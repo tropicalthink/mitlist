@@ -295,8 +295,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       router,
       data,
       preserveInbox: false,
-      switchGroup: (groupId) =>
-          ref.read(currentGroupIdProvider.notifier).set(groupId),
+      switchGroup: ref.read(switchToOwnHouseholdProvider),
     );
   }
 
