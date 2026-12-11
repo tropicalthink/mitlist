@@ -5,9 +5,11 @@ import '../models/chore_models.dart';
 import '../theme/spacing.dart';
 import '../widgets/app_bottom_sheet.dart';
 
-/// Shows how chore completions are split across the household over a window.
-/// Every known member appears, including those at zero, so an uneven load is
-/// obvious rather than hidden.
+/// Shows how chore completions are split across the household over a window:
+/// each member's effort points (each chore weighed by its effort, 1 to 3) and
+/// chores done. Every known member appears, including those at zero, so an
+/// uneven load is obvious rather than hidden. From an older server, which
+/// only counts chores, it shows counts alone.
 class ChoreLoadSheet extends StatelessWidget {
   final List<ChoreLoadEntry> entries;
   final Map<String, String> memberNames;
@@ -53,23 +55,27 @@ class ChoreLoadSheet extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
+    final inPoints =
+        entries.isNotEmpty && entries.every((e) => e.points != null);
     // Merge so every known member shows, including those who've done nothing.
-    final counts = <String, int>{
-      for (final id in memberNames.keys) id: 0,
+    final byMember = <String, ({int count, int points})>{
+      for (final id in memberNames.keys) id: (count: 0, points: 0),
     };
     for (final e in entries) {
-      counts[e.userId] = e.completedCount;
+      byMember[e.userId] = (count: e.completedCount, points: e.points ?? 0);
     }
-    final rows = counts.entries.toList()
+    int score(({int count, int points}) v) => inPoints ? v.points : v.count;
+    final rows = byMember.entries.toList()
       ..sort((a, b) {
-        final byCount = b.value.compareTo(a.value);
-        return byCount != 0
-            ? byCount
+        final byScore = score(b.value).compareTo(score(a.value));
+        return byScore != 0
+            ? byScore
             : _nameFor(a.key, l10n).compareTo(_nameFor(b.key, l10n));
       });
 
-    final total = rows.fold<int>(0, (sum, r) => sum + r.value);
-    final maxCount = rows.isEmpty ? 0 : rows.first.value;
+    final total = rows.fold<int>(0, (sum, r) => sum + r.value.count);
+    final totalScore = rows.fold<int>(0, (sum, r) => sum + score(r.value));
+    final maxScore = rows.isEmpty ? 0 : score(rows.first.value);
 
     if (total == 0) {
       return Padding(
@@ -93,13 +99,26 @@ class ChoreLoadSheet extends StatelessWidget {
             color: colorScheme.onSurfaceVariant,
           ),
         ),
+        if (inPoints) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          Text(
+            l10n.choreLoadPointsExplained,
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         const SizedBox(height: MitlistSpacing.lg),
         for (final row in rows) ...[
           _LoadBar(
             name: _nameFor(row.key, l10n),
-            count: row.value,
-            maxCount: maxCount,
-            share: total == 0 ? 0 : row.value / total,
+            detail: inPoints
+                ? '${l10n.choreLoadPoints(row.value.points)} · '
+                    '${l10n.choreLoadChores(row.value.count)}'
+                : '${row.value.count}',
+            score: score(row.value),
+            maxScore: maxScore,
+            share: totalScore == 0 ? 0 : score(row.value) / totalScore,
             isMe: row.key == myUserId,
           ),
           const SizedBox(height: MitlistSpacing.md),
@@ -111,8 +130,11 @@ class ChoreLoadSheet extends StatelessWidget {
 
 class _LoadBar extends StatelessWidget {
   final String name;
-  final int count;
-  final int maxCount;
+
+  /// What they did: "14 points · 6 chores", or just the count.
+  final String detail;
+  final int score;
+  final int maxScore;
   final double share;
 
   /// Your own bar carries the brand color; everyone else's stays neutral so
@@ -121,8 +143,9 @@ class _LoadBar extends StatelessWidget {
 
   const _LoadBar({
     required this.name,
-    required this.count,
-    required this.maxCount,
+    required this.detail,
+    required this.score,
+    required this.maxScore,
     required this.share,
     this.isMe = false,
   });
@@ -131,8 +154,8 @@ class _LoadBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final fraction = maxCount == 0 ? 0.0 : count / maxCount;
-    final isIdle = count == 0;
+    final fraction = maxScore == 0 ? 0.0 : score / maxScore;
+    final isIdle = score == 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +174,7 @@ class _LoadBar extends StatelessWidget {
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Text(
-              '$count · ${(share * 100).round()}%',
+              '$detail · ${(share * 100).round()}%',
               style: textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),

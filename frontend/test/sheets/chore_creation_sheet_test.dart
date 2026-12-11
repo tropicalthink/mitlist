@@ -124,7 +124,10 @@ void main() {
       choreZones: const ['Kitchen', 'Bathroom'],
     );
 
-    Future<_FakeChoreService> pumpSheet(WidgetTester tester) async {
+    Future<_FakeChoreService> pumpSheet(
+      WidgetTester tester, {
+      List<GroupMemberProfile> members = const [],
+    }) async {
       SharedPreferences.setMockInitialValues({});
       await tester.binding.setSurfaceSize(const Size(800, 1800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -136,7 +139,7 @@ void main() {
           overrides: [
             cachedGroupsProvider.overrideWith((ref) async => [zoned]),
             groupServiceProviderAsync.overrideWith(
-              (ref) async => _FakeGroupService(),
+              (ref) async => _FakeGroupService(members),
             ),
             choreServiceProviderAsync.overrideWith((ref) async => chores),
             choreRepositoryProvider
@@ -240,6 +243,52 @@ void main() {
       await save(tester);
       expect(chores.lastCreate?.supplies, ['Oven cleaner']);
     });
+
+    // 064 part 2: effort counts in the split, so it is guessed too.
+    const housemates = [
+      GroupMemberProfile(
+          userId: 'u-aylin', displayName: 'Aylin', role: 'member'),
+      GroupMemberProfile(userId: 'u-theo', displayName: 'Theo', role: 'member'),
+    ];
+
+    testWidgets('a big job is saved as one, and the person can say otherwise',
+        (tester) async {
+      final chores = await pumpSheet(tester, members: housemates);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await settleSheet(tester);
+      expect(find.textContaining('Big'), findsWidgets);
+
+      await save(tester);
+      expect(chores.lastCreate?.effort, 3);
+    });
+
+    testWidgets('the effort the person picks wins over the guess',
+        (tester) async {
+      final chores = await pumpSheet(tester, members: housemates);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await settleSheet(tester);
+      await tester.ensureVisible(find.text('Quick'));
+      await tester.pump();
+      await tester.tap(find.text('Quick'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+          find.byType(TextField).first, 'Clean the oven and hob');
+      await tester.pump();
+
+      await save(tester);
+      expect(chores.lastCreate?.effort, 1);
+    });
+
+    testWidgets('alone, effort is not asked, and an unknown chore is medium',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Call the landlord');
+      await tester.pump();
+      expect(find.text('Effort'), findsNothing);
+
+      await save(tester);
+      expect(chores.lastCreate?.effort, 2);
+    });
   }
 
   testWidgets('editing sends the full chore back through updateChore',
@@ -331,9 +380,12 @@ void main() {
 }
 
 class _FakeGroupService implements GroupService {
+  _FakeGroupService([this.members = const []]);
+
+  final List<GroupMemberProfile> members;
+
   @override
-  Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
-      const [];
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async => members;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();

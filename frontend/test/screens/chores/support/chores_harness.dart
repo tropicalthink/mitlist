@@ -175,12 +175,18 @@ class FakeGroupRepo implements GroupRepository {
 }
 
 class FakeGroupService implements GroupService {
+  FakeGroupService([this.more = const []]);
+
+  /// Housemates besides Aylin and Theo.
+  final List<GroupMemberProfile> more;
+
   @override
-  Future<List<GroupMemberProfile>> listMembers(String groupId) async => const [
-        GroupMemberProfile(
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async => [
+        const GroupMemberProfile(
             userId: aylinId, displayName: 'Aylin Demir', role: 'member'),
-        GroupMemberProfile(
+        const GroupMemberProfile(
             userId: theoId, displayName: 'Theo Laurent', role: 'member'),
+        ...more,
       ];
 
   @override
@@ -189,10 +195,17 @@ class FakeGroupService implements GroupService {
 }
 
 class OfflineChoreService implements ChoreService {
-  OfflineChoreService({this.load});
+  OfflineChoreService({this.load, this.away});
 
   /// Who did how many chores; null answers like an unreachable server.
   final List<ChoreLoadEntry>? load;
+
+  /// The household's time away; null answers like a server without away
+  /// mode.
+  final List<MemberAway>? away;
+
+  @override
+  Future<List<MemberAway>?> listAway(String groupId) async => away;
 
   @override
   Future<List<ChoreLoadEntry>> getChoreLoad(String groupId,
@@ -220,6 +233,8 @@ class ChoresHarness {
     Locale? locale,
     Map<String, Object> prefs = const {},
     List<ChoreLoadEntry>? load,
+    List<MemberAway>? away,
+    List<GroupMemberProfile> moreMembers = const [],
   }) async {
     SharedPreferences.setMockInitialValues({
       'current_group_id': choresGroupId,
@@ -238,10 +253,10 @@ class ChoresHarness {
               .overrideWith((ref) async => [group ?? choresGroup]),
           choreRepositoryProvider.overrideWith((ref) async => repo),
           groupRepositoryProvider.overrideWith((ref) async => groups),
-          choreServiceProviderAsync
-              .overrideWith((ref) async => OfflineChoreService(load: load)),
+          choreServiceProviderAsync.overrideWith(
+              (ref) async => OfflineChoreService(load: load, away: away)),
           groupServiceProviderAsync
-              .overrideWith((ref) async => FakeGroupService()),
+              .overrideWith((ref) async => FakeGroupService(moreMembers)),
         ],
         child: MaterialApp(
           locale: locale,

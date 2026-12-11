@@ -286,6 +286,7 @@ class ChoreRepository {
         isActive: c.isActive,
         supplies: c.supplies,
         category: c.category,
+        effort: c.effort,
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,
       );
@@ -311,6 +312,7 @@ class ChoreRepository {
         isActive: req.isActive,
         supplies: req.supplies,
         category: req.category,
+        effort: req.effort,
         createdAt: now,
         updatedAt: now,
       ),
@@ -560,6 +562,7 @@ class ChoreRepository {
       'assignment_config',
       'is_active',
       'supplies',
+      'effort',
     ];
     for (final key in replaced) {
       if (request.containsKey(key)) chore[key] = request[key];

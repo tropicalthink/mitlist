@@ -55,7 +55,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/connection_trouble.dart';
 
-enum _ChoreMenuAction { starter, howItSplits, manageZones }
+enum _ChoreMenuAction { starter, howItSplits, away, manageZones }
 
 class ChoresScreen extends ConsumerStatefulWidget {
   const ChoresScreen({super.key});
@@ -110,6 +110,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   bool _householdChangedWhileHidden = false;
   List<ChoreLoadEntry> _load = const [];
   String? _myUserId;
+
+  /// The household's time away that is not over; null until read, or when
+  /// the server has no away mode (then the app does not offer it).
+  List<MemberAway>? _away;
 
   // Baseline line height for the pinned section header's labelMedium text; the
   // actual header extent is scaled by the user's text scale in build().
@@ -259,10 +263,26 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
     try {
       final choreService = await ref.read(choreServiceProviderAsync.future);
-      final load = await choreService.getChoreLoad(gid, days: 30);
-      if (mounted) setState(() => _load = load);
+      await Future.wait([
+        () async {
+          try {
+            final load = await choreService.getChoreLoad(gid, days: 30);
+            if (mounted) setState(() => _load = load);
+          } catch (e) {
+            _logger.w('Chore load fetch failed', error: e);
+          }
+        }(),
+        () async {
+          try {
+            final away = await choreService.listAway(gid);
+            if (mounted) setState(() => _away = away);
+          } catch (e) {
+            _logger.w('Away fetch failed', error: e);
+          }
+        }(),
+      ]);
     } catch (e) {
-      _logger.w('Chore load fetch failed', error: e);
+      _logger.w('Chore service unavailable', error: e);
     }
   }
 
@@ -426,24 +446,159 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     );
   }
 
-  /// "Last 30 days: Aylin 6 · You 4 · Theo 3", busiest first; only people
-  /// who did something, so nobody is listed with a zero.
+  /// "Last 30 days, in points: Aylin 14 · You 9 · Theo 6", busiest first;
+  /// only people who did something, so nobody is listed with a zero. Points
+  /// weigh each chore by its effort; an older server only counts chores.
+  /// A big house names the top three (and you), then "12 more".
   String? _splitLine(AppLocalizations l10n) {
     if (_memberNames.length < 2) return null;
+    final inPoints = _load.isNotEmpty && _load.every((e) => e.points != null);
+    int score(ChoreLoadEntry e) => inPoints ? e.points! : e.completedCount;
     final done = [
       for (final e in _load)
-        if (e.completedCount > 0) e,
-    ]..sort((a, b) => b.completedCount.compareTo(a.completedCount));
-    if (done.isEmpty) return null;
+        if (score(e) > 0) e,
+    ]..sort((a, b) => score(b).compareTo(score(a)));
     final people = [
       for (final e in done)
         if (e.userId == _myUserId)
-          '${l10n.choreLedgerYou} ${e.completedCount}'
+          (mine: true, text: '${l10n.choreLedgerYou} ${score(e)}')
         else if (_firstName(_memberNames[e.userId]) case final name?)
-          '$name ${e.completedCount}',
+          (mine: false, text: '$name ${score(e)}'),
     ];
     if (people.isEmpty) return null;
-    return l10n.choreSplitLine(people.join(' · '));
+    final line = _fewNamed(people, l10n);
+    return inPoints
+        ? l10n.choreSplitLinePoints(line.join(' · '))
+        : l10n.choreSplitLine(line.join(' · '));
+  }
+
+  /// The first [shown] of [people], plus the reader when they come later,
+  /// then "N more"; everyone when only one more would be left out.
+  static List<String> _fewNamed(
+    List<({bool mine, String text})> people,
+    AppLocalizations l10n, {
+    int shown = 3,
+  }) {
+    if (people.length <= shown + 1) return [for (final p in people) p.text];
+    final named = [
+      for (final (i, p) in people.indexed)
+        if (i < shown || p.mine) p.text,
+    ];
+    final rest = people.length - named.length;
+    if (rest <= 0) return named;
+    return [...named, l10n.choreMorePeople(rest)];
+  }
+
+  /// The reader's own time away that is not over yet.
+  MemberAway? get _myAway {
+    final me = _myUserId;
+    if (me == null) return null;
+    final today = DateUtils.dateOnly(DateTime.now());
+    return _away
+        ?.where((a) => a.userId == me && !a.endsOn.isBefore(today))
+        .firstOrNull;
+  }
+
+  /// Who is away today, in one quiet line: your own time away (with a way
+  /// to end it), else the housemates away now. Nothing when nobody is.
+  ({String text, bool mine})? _awayLine(AppLocalizations l10n) {
+    final away = _away;
+    if (away == null || _memberNames.length < 2) return null;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String day(DateTime d) => DateFormat.MMMd(locale).format(d);
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (_myAway case final mine?) {
+      return (
+        mine: true,
+        text: mine.covers(today)
+            ? l10n.choreAwayYouUntil(day(mine.endsOn))
+            : l10n.choreAwayYouFrom(day(mine.startsOn), day(mine.endsOn)),
+      );
+    }
+    final now = [
+      for (final a in away)
+        if (a.covers(today))
+          if (_firstName(_memberNames[a.userId]) case final name?)
+            (name: name, until: a.endsOn),
+    ];
+    if (now.isEmpty) return null;
+    if (now.length == 1) {
+      return (
+        mine: false,
+        text: l10n.choreAwayOne(now.single.name, day(now.single.until)),
+      );
+    }
+    final names = _fewNamed(
+      [for (final p in now) (mine: false, text: p.name)],
+      l10n,
+    );
+    return (mine: false, text: l10n.choreAwayMany(names.join(', ')));
+  }
+
+  /// "I'm away…": the dates, then the server passes the turns due then to
+  /// housemates. Needs the server (it moves turns), so offline it says so.
+  Future<void> _setAway() async {
+    final gid = _groupId;
+    if (gid == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final mine = _myAway;
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
+      initialDateRange: mine == null
+          ? null
+          : DateTimeRange(
+              start: mine.startsOn.isBefore(today) ? today : mine.startsOn,
+              end: mine.endsOn,
+            ),
+      helpText: l10n.choreAwayPickerTitle,
+    );
+    if (range == null || !mounted) return;
+    try {
+      final service = await ref.read(choreServiceProviderAsync.future);
+      // The server keeps the days already away and replaces the rest.
+      await service.setAway(gid, range.start, range.end);
+      if (!mounted) return;
+      AppToast.success(context, l10n.choreAwaySaved);
+      unawaited(_afterAwayChange(gid));
+    } catch (e) {
+      if (!mounted) return;
+      if (isConnectionTrouble(e)) {
+        AppToast.info(context, l10n.choreAwayOffline);
+      } else {
+        AppToast.error(context, friendlyErrorMessage(e, l10n));
+      }
+    }
+  }
+
+  Future<void> _endAway() async {
+    final gid = _groupId;
+    if (gid == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final service = await ref.read(choreServiceProviderAsync.future);
+      await service.clearAway(gid);
+      if (!mounted) return;
+      AppToast.success(context, l10n.choreAwayEnded);
+      unawaited(_afterAwayChange(gid));
+    } catch (e) {
+      if (!mounted) return;
+      if (isConnectionTrouble(e)) {
+        AppToast.info(context, l10n.choreAwayOffline);
+      } else {
+        AppToast.error(context, friendlyErrorMessage(e, l10n));
+      }
+    }
+  }
+
+  /// Turns may have moved on the server: read them and the time away again.
+  Future<void> _afterAwayChange(String gid) async {
+    await Future.wait([
+      _refreshQuietly(),
+      _loadFairnessContext(gid, whoAmI: false),
+    ]);
   }
 
   Future<void> _openLoadSheet() async {
@@ -1225,6 +1380,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     _openStarter();
                   case _ChoreMenuAction.howItSplits:
                     _openLoadSheet();
+                  case _ChoreMenuAction.away:
+                    _setAway();
                   case _ChoreMenuAction.manageZones:
                     ChoreZonesSheet.show(context, groupId: _groupId!);
                 }
@@ -1262,6 +1419,28 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     ],
                   ),
                 ),
+                // Only on a server with away mode, and with someone to
+                // pass turns to.
+                if (_away != null && _memberNames.length > 1)
+                  PopupMenuItem(
+                    value: _ChoreMenuAction.away,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'calendarDays',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Flexible(
+                          child: Text(
+                            l10n.choreAwayMenu,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 PopupMenuItem(
                   value: _ChoreMenuAction.manageZones,
                   child: Row(
@@ -1369,6 +1548,18 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                 ),
               ),
             ] else ...[
+              if (_awayLine(l10n) case final away?)
+                SliverToBoxAdapter(
+                  child: _AwayLine(
+                    text: away.text,
+                    actionLabel: away.mine
+                        ? (_myAway?.covers(DateTime.now()) ?? false)
+                            ? l10n.choreAwayBack
+                            : l10n.commonCancel
+                        : null,
+                    onAction: away.mine ? _endAway : null,
+                  ),
+                ),
               if (_refreshFailed)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -2058,6 +2249,61 @@ class _SplitLine extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Who is away, said quietly above the chores: your own time away with a
+/// way to end it, or the housemates away today.
+class _AwayLine extends StatelessWidget {
+  const _AwayLine({required this.text, this.actionLabel, this.onAction});
+
+  final String text;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md,
+          MitlistSpacing.sm,
+          MitlistSpacing.sm,
+          0,
+        ),
+        child: Row(
+          children: [
+            AppIcon(
+              name: 'calendarDays',
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+            ),
+            if (actionLabel case final label?)
+              AppButton(
+                text: label,
+                variant: AppButtonVariant.ghost,
+                color: AppButtonColor.neutral,
+                size: AppButtonSize.sm,
+                onPressed: onAction,
+              ),
+          ],
         ),
       ),
     );

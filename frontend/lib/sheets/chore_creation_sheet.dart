@@ -14,6 +14,7 @@ import '../services/scan/grocery_suggestion_service.dart';
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
+import '../utils/chore_catalog.dart';
 import '../utils/chore_guess_memory.dart';
 import '../utils/haptics.dart';
 import '../widgets/animated_check_toggle.dart';
@@ -121,6 +122,12 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   bool _rhythmGuessed = false;
   bool _zoneGuessed = false;
 
+  /// How big a job it is, 1 to 3: guessed from the name until chosen.
+  int _effort = _defaultEffort;
+  bool _effortChosen = false;
+  bool _effortGuessed = false;
+  static const _defaultEffort = 2;
+
   /// Household members for the who-picker. Loaded best-effort; the picker
   /// simply stays at "Everyone" if the lookup fails.
   List<({String id, String name})> _members = const [];
@@ -172,6 +179,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     _trackDateOnly = chore.trackDateOnly;
     _rollover = chore.rollover;
     _category = chore.category;
+    _effort = chore.effort ??
+        ChoreCatalog.guess(chore.name)?.kind?.effort ??
+        _defaultEffort;
     // The zone lives under More options; open it when there is one to show.
     if (_category != null) _showAdvanced = true;
     _supplies.addAll(chore.supplies);
@@ -208,6 +218,16 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   }
 
   void _markDirty() => widget.dirtyNotifier?.value = true;
+
+  /// The guessed effort is said only where it is shown and means something.
+  bool get _effortShownGuessed => _effortGuessed && _sharedHousehold;
+
+  static String _effortLabel(AppLocalizations l10n, int effort) =>
+      switch (effort) {
+        1 => l10n.choreEffortQuick,
+        3 => l10n.choreEffortBig,
+        _ => l10n.choreEffortMedium,
+      };
 
   Future<void> _loadGuessMemory(String groupId) async {
     try {
@@ -246,6 +266,16 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         _recurrence = _Recurrence.none;
         _intervalController.text = '1';
         _rhythmGuessed = false;
+      }
+    }
+    if (!_effortChosen) {
+      final effort = s.kind?.effort;
+      if (effort != null) {
+        _effort = effort;
+        _effortGuessed = true;
+      } else if (_effortGuessed) {
+        _effort = _defaultEffort;
+        _effortGuessed = false;
       }
     }
     if (!_zoneChosen) {
@@ -481,6 +511,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           assignmentConfig: _noOne ? const [] : _who.toList(),
           supplies: List.unmodifiable(_supplies),
           category: _category,
+          effort: _effort,
         ),
       );
 
@@ -527,6 +558,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           assignmentConfig: _noOne ? const [] : _who.toList(),
           supplies: List.unmodifiable(_supplies),
           category: _category,
+          effort: _effort,
         ),
       );
 
@@ -730,13 +762,14 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
             setState(_guessFromName);
           },
         ),
-        if (_rhythmGuessed || _zoneGuessed)
+        if (_rhythmGuessed || _zoneGuessed || _effortShownGuessed)
           Padding(
             padding: const EdgeInsets.only(top: MitlistSpacing.xs),
             child: Text(
               l10n.choreGuessedFromName([
                 if (_rhythmGuessed) _recurrenceValueLabel(l10n),
                 if (_zoneGuessed && _category != null) _category!,
+                if (_effortShownGuessed) _effortLabel(l10n, _effort),
               ].join(' · ')),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -862,6 +895,27 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                     ),
                   )
                 : const SizedBox.shrink(),
+          ),
+          const SizedBox(height: MitlistSpacing.md),
+          // How big a job: bigger ones count for more in the split and in
+          // "whoever has done least". Only where there is a split.
+          _ChipRow(
+            label: l10n.choreEffortLabel,
+            children: [
+              for (final effort in const [1, 2, 3])
+                AppChip(
+                  label: _effortLabel(l10n, effort),
+                  selected: _effort == effort,
+                  onSelected: (_) {
+                    setState(() {
+                      _effort = effort;
+                      _effortChosen = true;
+                      _effortGuessed = false;
+                    });
+                    _markDirty();
+                  },
+                ),
+            ],
           ),
           const SizedBox(height: MitlistSpacing.md),
         ],

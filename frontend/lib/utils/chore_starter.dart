@@ -82,6 +82,7 @@ class ChoreStarter {
           periodInterval: cadence.interval,
           periodConfig: days,
           category: zone,
+          effort: kind.effort,
         ));
       }
     }
