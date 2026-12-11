@@ -65,6 +65,17 @@ class _FailingAuth implements AuthService {
       Future.error(failure);
 
   @override
+  Future<TokenPair> completeOAuthCallback({
+    required String provider,
+    required String code,
+    required String redirectUri,
+    required String state,
+    String? idToken,
+    bool rememberMe = true,
+  }) =>
+      Future.error(failure);
+
+  @override
   PendingOAuth? get pendingOAuth => null;
 
   @override
@@ -78,6 +89,14 @@ class _FailingAuth implements AuthService {
 }
 
 const _de = Locale('de');
+
+/// The server's refusal of a Google or Apple sign-in into an account whose
+/// address nobody proved (`OAuthService`), and the German line for it.
+const _unconfirmed = 'an account with this email already exists but its '
+    'address was never confirmed; sign in with its email and password instead';
+const _deUnconfirmed = 'Es gibt schon ein Konto mit dieser E-Mail-Adresse, '
+    'aber die Adresse wurde nie bestätigt. Melde dich stattdessen mit E-Mail '
+    'und Passwort an.';
 final _l10n = lookupAppLocalizations(_de);
 
 Future<void> _pump(WidgetTester tester, AuthService auth, Widget child,
@@ -263,6 +282,52 @@ void main() {
       await callback(tester,
           'provider=google&error=new+accounts+are+closed+on+this+server');
       expect(find.text(_l10n.authSignupClosedBody), findsOneWidget);
+    });
+
+    testWidgets(
+        'an account whose address was never confirmed says to use its '
+        'password, never the raw text', (tester) async {
+      await callback(
+          tester,
+          'provider=google&error='
+          '${Uri.encodeQueryComponent(_unconfirmed)}');
+      expect(
+          find.text(_deUnconfirmed),
+          findsOneWidget);
+      expect(find.textContaining('never confirmed'), findsNothing);
+    });
+
+    testWidgets(
+        'a Google account that signs in to someone else says so, never the '
+        'raw text', (tester) async {
+      await callback(
+          tester,
+          'provider=google&error=that+google+account+already+signs+in+to+'
+          'another+mitlist+account');
+      expect(
+          find.text('Dieses Google-Konto gehört schon zu einem anderen '
+              'mitlist-Konto. Versuche es mit einem anderen Google-Konto.'),
+          findsOneWidget);
+      expect(find.textContaining('already signs in'), findsNothing);
+    });
+
+    testWidgets(
+        'the app\'s own callback request refused the same way says the same',
+        (tester) async {
+      await _pump(
+          tester,
+          _FailingAuth(_answer(409, {
+            'error': 'conflict',
+            'message': _unconfirmed,
+          })),
+          OAuthCallbackScreen(
+              uri: Uri.parse(
+                  'https://app.example/auth/callback?provider=google&code=c'
+                  '&state=s')));
+      expect(
+          find.text(_deUnconfirmed),
+          findsOneWidget);
+      expect(find.textContaining('never confirmed'), findsNothing);
     });
   });
 
