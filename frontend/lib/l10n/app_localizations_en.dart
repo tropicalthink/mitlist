@@ -1157,20 +1157,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreationTitle => 'New recipe';
 
   @override
-  String get recipeCreationStepSource => 'Source';
-
-  @override
-  String get recipeCreationStepDetails => 'Details';
-
-  @override
-  String get recipeCreationStepContent => 'Content';
-
-  @override
   String get recipeCreationStartHeadline => 'Start your recipe';
 
   @override
-  String get recipeCreationStartSubtitle =>
-      'Import from a link, type it yourself, or scan a photo.';
+  String get recipeCreationMoreDetails => 'More details';
 
   @override
   String get recipeCreationImportURL => 'Import from URL';
@@ -1327,15 +1317,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recipeCreationNextDetails => 'Next: details';
-
-  @override
-  String get recipeCreationNextContent => 'Next: content';
-
-  @override
-  String get recipeCreationTitleOverride => 'Title override';
-
-  @override
   String get recipeCreationNotesInput => 'Notes';
 
   @override
@@ -1345,19 +1326,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreationPrepLabel => 'Prep (min)';
 
   @override
-  String get recipeCreationPrepHint => '10';
-
-  @override
   String get recipeCreationCookLabel => 'Cook (min)';
 
   @override
-  String get recipeCreationCookHint => '20';
-
-  @override
   String get recipeCreationServingsLabel => 'Servings';
-
-  @override
-  String get recipeCreationServingsHint => '4';
 
   @override
   String get recipeCreationTagsInput => 'Tags';
@@ -1420,12 +1392,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recipeCreationStepSemantics(
-      num index, num total, String label, String status) {
-    return 'Step $index of $total, $label, $status';
-  }
-
-  @override
   String get recipeDetailTitle => 'Recipe';
 
   @override
@@ -1466,9 +1432,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeDetailUpdated => 'Updated';
-
-  @override
-  String get recipeDetailNotSet => 'Not set';
 
   @override
   String get recipeDetailNutrition => 'Nutrition';
@@ -2774,23 +2737,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scannerAppBarTitle => 'Scanner';
 
   @override
-  String get scannerShoppingAt => 'Shopping at';
-
-  @override
   String get scannerChooseStore => 'Choose your store';
 
   @override
-  String get scannerHintText =>
-      'Scan a receipt, list, recipe,\nor chore reminder';
+  String get scannerListHint =>
+      'Take a photo of a shopping list, handwritten or printed. It is read on this phone.';
 
   @override
   String get scannerAnalyzing => 'Analyzing…';
-
-  @override
-  String get scannerScanGrocery => 'Scan grocery list';
-
-  @override
-  String get scannerScanSheetTitle => 'Scan grocery list';
 
   @override
   String get scannerTakePhoto => 'Take a photo';
@@ -3639,11 +3593,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scannerCheckGrocery => 'Check grocery list';
-
-  @override
-  String recipeCreationNoItemsYet(String type) {
-    return 'No $type yet.';
-  }
 
   @override
   String get authLoginEmail => 'Email';

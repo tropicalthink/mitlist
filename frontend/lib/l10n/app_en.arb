@@ -1561,25 +1561,13 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStepSource": "Source",
-  "@recipeCreationStepSource": {
-    "description": "Wizard step: source"
-  },
-  "recipeCreationStepDetails": "Details",
-  "@recipeCreationStepDetails": {
-    "description": "Wizard step: details"
-  },
-  "recipeCreationStepContent": "Content",
-  "@recipeCreationStepContent": {
-    "description": "Wizard step: content"
-  },
   "recipeCreationStartHeadline": "Start your recipe",
   "@recipeCreationStartHeadline": {
     "description": "Headline for recipe creation start"
   },
-  "recipeCreationStartSubtitle": "Import from a link, type it yourself, or scan a photo.",
-  "@recipeCreationStartSubtitle": {
-    "description": "Subtitle for recipe creation start"
+  "recipeCreationMoreDetails": "More details",
+  "@recipeCreationMoreDetails": {
+    "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
   "recipeCreationImportURL": "Import from URL",
   "@recipeCreationImportURL": {
@@ -1763,18 +1751,6 @@
       }
     }
   },
-  "recipeCreationNextDetails": "Next: details",
-  "@recipeCreationNextDetails": {
-    "description": "Next button: go to details step"
-  },
-  "recipeCreationNextContent": "Next: content",
-  "@recipeCreationNextContent": {
-    "description": "Next button: go to content step"
-  },
-  "recipeCreationTitleOverride": "Title override",
-  "@recipeCreationTitleOverride": {
-    "description": "Input label for overriding recipe title"
-  },
   "recipeCreationNotesInput": "Notes",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1787,25 +1763,13 @@
   "@recipeCreationPrepLabel": {
     "description": "Input label for prep time"
   },
-  "recipeCreationPrepHint": "10",
-  "@recipeCreationPrepHint": {
-    "description": "Placeholder for prep time"
-  },
   "recipeCreationCookLabel": "Cook (min)",
   "@recipeCreationCookLabel": {
     "description": "Input label for cook time"
   },
-  "recipeCreationCookHint": "20",
-  "@recipeCreationCookHint": {
-    "description": "Placeholder for cook time"
-  },
   "recipeCreationServingsLabel": "Servings",
   "@recipeCreationServingsLabel": {
     "description": "Input label for servings"
-  },
-  "recipeCreationServingsHint": "4",
-  "@recipeCreationServingsHint": {
-    "description": "Placeholder for servings"
   },
   "recipeCreationTagsInput": "Tags",
   "@recipeCreationTagsInput": {
@@ -1892,24 +1856,6 @@
       }
     }
   },
-  "recipeCreationStepSemantics": "Step {index} of {total}, {label}, {status}",
-  "@recipeCreationStepSemantics": {
-    "description": "Semantics label for step item",
-    "placeholders": {
-      "index": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      },
-      "label": {
-        "type": "String"
-      },
-      "status": {
-        "type": "String"
-      }
-    }
-  },
   "recipeDetailTitle": "Recipe",
   "@recipeDetailTitle": {
     "description": "AppBar title for recipe detail"
@@ -1966,10 +1912,6 @@
   "recipeDetailUpdated": "Updated",
   "@recipeDetailUpdated": {
     "description": "Detail row: last updated"
-  },
-  "recipeDetailNotSet": "Not set",
-  "@recipeDetailNotSet": {
-    "description": "Fallback when a detail is not set"
   },
   "recipeDetailNutrition": "Nutrition",
   "@recipeDetailNutrition": {
@@ -3671,29 +3613,17 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerShoppingAt": "Shopping at",
-  "@scannerShoppingAt": {
-    "description": "Label for store picker"
-  },
   "scannerChooseStore": "Choose your store",
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerHintText": "Scan a receipt, list, recipe,\nor chore reminder",
-  "@scannerHintText": {
-    "description": "Placeholder describing scan capabilities"
+  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this phone.",
+  "@scannerListHint": {
+    "description": "Scanner screen: what it reads and that it stays on the device"
   },
   "scannerAnalyzing": "Analyzing…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"
-  },
-  "scannerScanGrocery": "Scan grocery list",
-  "@scannerScanGrocery": {
-    "description": "Button to scan as grocery list"
-  },
-  "scannerScanSheetTitle": "Scan grocery list",
-  "@scannerScanSheetTitle": {
-    "description": "Bottom sheet title for scan start"
   },
   "scannerTakePhoto": "Take a photo",
   "@scannerTakePhoto": {
@@ -4807,15 +4737,6 @@
   "scannerCheckGrocery": "Check grocery list",
   "@scannerCheckGrocery": {
     "description": "Smart capture review title for grocery list"
-  },
-  "recipeCreationNoItemsYet": "No {type} yet.",
-  "@recipeCreationNoItemsYet": {
-    "description": "Empty state for steps/ingredients list",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "authLoginEmail": "Email",
   "@authLoginEmail": {

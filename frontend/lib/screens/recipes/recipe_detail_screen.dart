@@ -443,6 +443,20 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final colorScheme = theme.colorScheme;
     final nutritionMap = _parseNutrition(recipe.nutritionJson);
     final equipmentList = _parseEquipment(recipe.equipmentJson);
+    final facts = [
+      if (recipe.prepTime > 0)
+        _Fact(
+            label: l10n.recipeDetailPrep,
+            value: l10n.recipeMinLabel(recipe.prepTime)),
+      if (recipe.cookTime > 0)
+        _Fact(
+            label: l10n.recipeDetailCook,
+            value: l10n.recipeMinLabel(recipe.cookTime)),
+      if (recipe.servings > 0)
+        _Fact(
+            label: l10n.recipeDetailServings,
+            value: recipe.servings.toString()),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -512,28 +526,20 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             style: theme.textTheme.bodyMedium,
           ),
         ],
-        const SizedBox(height: MitlistSpacing.lg),
-        // Prep, cook and servings side by side: three facts, one glance.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _Fact(
-                  label: l10n.recipeDetailPrep,
-                  value: _formatMinutes(recipe.prepTime, l10n)),
-            ),
-            Expanded(
-              child: _Fact(
-                  label: l10n.recipeDetailCook,
-                  value: _formatMinutes(recipe.cookTime, l10n)),
-            ),
-            Expanded(
-              child: _Fact(
-                  label: l10n.recipeDetailServings,
-                  value: recipe.servings.toString()),
-            ),
-          ],
-        ),
+        // Prep, cook and servings side by side: three facts, one glance. Only
+        // the ones the recipe has: a typed-in recipe without times read
+        // "Not set · Not set" over its ingredients.
+        if (facts.isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.lg),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final fact in facts) Expanded(child: fact),
+              for (var i = facts.length; i < 3; i++)
+                const Expanded(child: SizedBox.shrink()),
+            ],
+          ),
+        ],
         if (nutritionMap.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
           _SectionHeader(title: l10n.recipeDetailNutrition),
@@ -702,13 +708,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final s = qty.toStringAsFixed(2);
     if (s.endsWith('0')) return s.substring(0, s.length - 1);
     return s;
-  }
-
-  static String _formatMinutes(int minutes, AppLocalizations l10n) {
-    if (minutes <= 0) {
-      return l10n.recipeDetailNotSet;
-    }
-    return l10n.recipeMinLabel(minutes);
   }
 
   static Map<String, String> _parseNutrition(String jsonStr) {

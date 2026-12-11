@@ -93,6 +93,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   final FocusNode _supplyFocusNode = FocusNode();
   _Recurrence _recurrence = _Recurrence.none;
   _AssignmentPolicy _assignmentPolicy = _AssignmentPolicy.roundRobin;
+
+  /// The order chips, folded behind the Who sentence until asked for.
+  bool _showOrder = false;
   final Set<String> _weekdays = {'monday'};
   bool _trackDateOnly = false;
   bool _rollover = false;
@@ -549,6 +552,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
   /// Plain-language readback of the who-picker: "Always Sam", "Rotates
   /// between the 2 people you picked", policy hints for the full household,
   /// or the unassigned hint.
+  /// Several people share the chore, so the order they take it in matters.
+  bool get _rotates => !_noOne && _who.length != 1;
+
   String get _whoHint {
     if (_noOne) return _l10n.choreCreationAssignHintNone;
     if (_who.length == 1) {
@@ -669,48 +675,77 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
               ),
             ],
           ),
+          const SizedBox(height: MitlistSpacing.xs),
           // The rotation policy only means something when several people share
-          // the chore; a single owner or "no one" hides it.
-          if (!_noOne && _who.length != 1) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            _ChipRow(
-              label: l10n.choreWhoOrderLabel,
+          // the chore; a single owner or "no one" hides it. Even then it waits
+          // behind the sentence that already states it: four more chips under
+          // the names was a second decision on every new chore.
+          Padding(
+            padding: EdgeInsets.only(
+              left: _chipColumnInset(context, l10n.choreCreationAssignLabel),
+            ),
+            child: Row(
               children: [
-                for (final option in [
-                  (
-                    _AssignmentPolicy.roundRobin,
-                    l10n.choreCreationAssignTakeTurns
+                Expanded(
+                  child: Text(
+                    _whoHint,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                  (
-                    _AssignmentPolicy.leastDone,
-                    l10n.choreCreationAssignLeastDone
-                  ),
-                  (_AssignmentPolicy.random, l10n.choreCreationAssignRandom),
-                  (
-                    _AssignmentPolicy.alphabetical,
-                    l10n.choreCreationAssignAlphabetical
-                  ),
-                ])
-                  AppChip(
-                    label: option.$2,
-                    selected: _assignmentPolicy == option.$1,
-                    onSelected: (_) {
-                      setState(() => _assignmentPolicy = option.$1);
-                      _markDirty();
-                    },
+                ),
+                if (_rotates)
+                  AppButton(
+                    text: l10n.commonChange,
+                    variant: AppButtonVariant.ghost,
+                    color: AppButtonColor.neutral,
+                    size: AppButtonSize.sm,
+                    onPressed: () => setState(() => _showOrder = !_showOrder),
                   ),
               ],
             ),
-          ],
-          const SizedBox(height: MitlistSpacing.xs),
-          Padding(
-            padding: EdgeInsets.only(left: _chipColumnInset(context)),
-            child: Text(
-              _whoHint,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
+          ),
+          AnimatedSize(
+            duration:
+                MitlistAnimations.resolve(context, MitlistAnimations.fast),
+            curve: MitlistAnimations.easeMove,
+            alignment: Alignment.topCenter,
+            child: _rotates && _showOrder
+                ? Padding(
+                    padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+                    child: _ChipRow(
+                      label: l10n.choreWhoOrderLabel,
+                      children: [
+                        for (final option in [
+                          (
+                            _AssignmentPolicy.roundRobin,
+                            l10n.choreCreationAssignTakeTurns
+                          ),
+                          (
+                            _AssignmentPolicy.leastDone,
+                            l10n.choreCreationAssignLeastDone
+                          ),
+                          (
+                            _AssignmentPolicy.random,
+                            l10n.choreCreationAssignRandom
+                          ),
+                          (
+                            _AssignmentPolicy.alphabetical,
+                            l10n.choreCreationAssignAlphabetical
+                          ),
+                        ])
+                          AppChip(
+                            label: option.$2,
+                            selected: _assignmentPolicy == option.$1,
+                            onSelected: (_) {
+                              setState(() => _assignmentPolicy = option.$1);
+                              _markDirty();
+                            },
+                          ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
           const SizedBox(height: MitlistSpacing.md),
         ],
@@ -780,7 +815,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                         const SizedBox(height: MitlistSpacing.xs),
                         Padding(
                           padding: EdgeInsets.only(
-                            left: _chipColumnInset(context),
+                            left: _chipColumnInset(
+                                context, l10n.choreCreationRepeatsLabel),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -954,7 +990,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                                     if (groupZones.isNotEmpty)
                                       Padding(
                                         padding: EdgeInsets.only(
-                                          left: _chipColumnInset(context),
+                                          left: _chipColumnInset(context,
+                                              l10n.choreCreationZoneLabel),
                                           top: MitlistSpacing.space1,
                                         ),
                                         child: Text(
@@ -1153,23 +1190,16 @@ class _ChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final labelText = Text(
-      label,
-      style: Theme.of(context)
-          .textTheme
-          .labelSmall
-          ?.copyWith(color: colorScheme.onSurfaceVariant),
-    );
+    final labelText = Text(label, style: _chipLabelStyle(context));
     // Chips wrap instead of scrolling off the edge, so every option shows.
     final chips = Wrap(
       spacing: MitlistSpacing.xs,
       runSpacing: MitlistSpacing.xs,
       children: children,
     );
-    // Large text: the label takes its own line rather than breaking a word
-    // inside the 56dp column.
-    if (_chipColumnInset(context) == 0) {
+    // Large text or a long label: the label takes its own line rather than
+    // breaking a word inside the 56dp column.
+    if (_chipColumnInset(context, label) == 0) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1191,11 +1221,28 @@ class _ChipRow extends StatelessWidget {
 }
 
 /// Where the chips of a labelled row start: past the 56dp label column, or
-/// at the edge once large text stacks the label above them.
-double _chipColumnInset(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(1) > 1.3
-        ? 0
-        : MitlistSpacing.space14;
+/// at the edge once the label stacks above them, which it does with large
+/// text and whenever [label] is wider than the column ("Reihenfolge" broke
+/// into "Reihenfol / ge" in it).
+double _chipColumnInset(BuildContext context, String label) {
+  if (MediaQuery.textScalerOf(context).scale(1) > 1.3) return 0;
+  final painter = TextPainter(
+    text: TextSpan(text: label, style: _chipLabelStyle(context)),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width > MitlistSpacing.space14 - MitlistSpacing.xs
+      ? 0
+      : MitlistSpacing.space14;
+}
+
+TextStyle? _chipLabelStyle(BuildContext context) => Theme.of(context)
+    .textTheme
+    .labelSmall
+    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
 class _OptionToggle extends StatelessWidget {
   final bool value;
