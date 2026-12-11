@@ -168,7 +168,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         _items
           ..clear()
           ..addAll(data);
-        _hasMore = data.length == _pageLimit;
+        // A full page from the server means more may follow, however many
+        // of it a queued deletion hides.
+        _hasMore = fetched.length == _pageLimit;
         _isLoading = false;
       });
       ref.invalidate(unreadNotificationCountProvider);
@@ -194,18 +196,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   /// unless the fresh one got there first.
   Future<void> _paintSaved(NotificationService service, int request) async {
     try {
-      final saved = await _withPendingWrites(
-        await ResponseCacheInterceptor.savedOnly(
-          () => service.listNotifications(limit: _pageLimit, offset: 0),
-        ),
+      final savedPage = await ResponseCacheInterceptor.savedOnly(
+        () => service.listNotifications(limit: _pageLimit, offset: 0),
       );
+      final saved = await _withPendingWrites(savedPage);
       if (!mounted || !_loadGuard.isCurrent(request) || !_isLoading) return;
       if (saved.isEmpty) return;
       setState(() {
         _items
           ..clear()
           ..addAll(saved);
-        _hasMore = saved.length == _pageLimit;
+        _hasMore = savedPage.length == _pageLimit;
         _isLoading = false;
       });
     } catch (_) {
@@ -225,16 +226,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     try {
       final service = await ref.read(notificationServiceProviderAsync.future);
-      final data = await _withPendingWrites(await service.listNotifications(
+      final page = await service.listNotifications(
         limit: _pageLimit,
         beforeCreatedAt: cursor.createdAt,
         beforeId: cursor.id,
-      ));
+      );
+      final data = await _withPendingWrites(page);
       if (!mounted || !_pageGuard.isCurrent(request)) return;
       setState(() {
         final existingIds = _items.map((item) => item.id).toSet();
         _items.addAll(data.where((item) => existingIds.add(item.id)));
-        _hasMore = data.length == _pageLimit;
+        _hasMore = page.length == _pageLimit;
         _isLoadingMore = false;
       });
     } catch (e) {
@@ -635,6 +637,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         foreground: light ? MitlistColors.success700 : MitlistColors.success300,
       );
     case 'list_item_added':
+    case 'list_items_added_digest':
       return (
         icon: 'shoppingCartOutline',
         background: light ? MitlistColors.primary100 : MitlistColors.primary900,
