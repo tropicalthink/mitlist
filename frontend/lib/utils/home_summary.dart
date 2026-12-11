@@ -11,7 +11,8 @@ import 'calendar_days.dart';
 // badge all count through these, so no two surfaces disagree.
 
 /// The caller's open chores due today, and overdue ones (oldest first).
-/// Chores on someone else's turn are not on the caller.
+/// Chores on someone else's turn are not on the caller, nor paused ones
+/// (the Chores tab leaves those out too).
 ({List<CurrentChore> overdue, List<CurrentChore> dueToday}) choresOnMe(
   Iterable<CurrentChore> chores,
   DateTime now,
@@ -24,7 +25,9 @@ import 'calendar_days.dart';
   final dueToday = <CurrentChore>[];
   for (final c in chores) {
     final due = c.pendingAssignment?.dueDate;
-    if (!c.assignedToMe || due == null || !c.turnOpen) continue;
+    if (!c.chore.isActive || !c.assignedToMe || due == null || !c.turnOpen) {
+      continue;
+    }
     if (due.isBefore(today)) {
       overdue.add(c);
     } else if (due.isBefore(tomorrow)) {
