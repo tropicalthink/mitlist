@@ -474,6 +474,26 @@ void main() {
     await f.dispose();
   });
 
+  test('a list with a home screen widget add not yet sent is not in sync',
+      () async {
+    final f = await _open(_Server());
+    expect(await f.repo.listHasUnsentChanges(_listId), isFalse);
+    await f.db.enqueueOutbox(
+      id: 'widget-op-9',
+      type: 'widgetRequest',
+      payload: {'type': 'list_item.add', 'listId': _listId, 'name': 'milk'},
+      idempotencyKey: 'widget-op-9',
+      entityType: 'listItem',
+      entityId: 'widget-op-9',
+    );
+
+    await f.repo.sendListOpsNow(_listId);
+
+    // Generate expense refuses rather than charge a total without it.
+    expect(await f.repo.listHasUnsentChanges(_listId), isTrue);
+    await f.dispose();
+  });
+
   test('a failed add holds up nothing else on the list', () async {
     final f = await _open(_Server()..refusedNames.add('bad'));
     final bad = await f.repo.createItemOfflineFirst(

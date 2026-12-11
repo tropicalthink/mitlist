@@ -420,6 +420,33 @@ void main() {
     expect(position().pixels, onToday);
   });
 
+  testWidgets('another week opens at its first day; back, on today again',
+      (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(find
+            .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable))
+            .first)
+        .position;
+    final onToday = position().pixels;
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await tester.tap(find.byTooltip('Next week'));
+    await settle();
+    expect(position().pixels, 0);
+
+    await tester.tap(find.byTooltip('Previous week'));
+    await settle();
+    expect(position().pixels, onToday);
+  });
+
   testWidgets('a mouse wheel moves the week for good too', (tester) async {
     await pumpCalendar(tester,
         events: [todayEvent()], size: const Size(400, 700));

@@ -416,6 +416,43 @@ void main() {
           reason: 'a tick of an item that was never made cannot be sent');
     });
 
+    test('discarding a failed amount add drops its item and what waited on it',
+        () async {
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value('tmp-2'),
+          listId: const drift.Value('l1'),
+          name: const drift.Value('bad'),
+          quantity: const drift.Value(2.0),
+          unit: const drift.Value(''),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          createdAt: drift.Value(DateTime.utc(2026, 12, 1)),
+          updatedAt: drift.Value(DateTime.utc(2026, 12, 1)),
+        ),
+      ]);
+      for (final (id, type) in [
+        ('op-amount', 'addItemAmount'),
+        ('op-tick-2', 'updateItem'),
+      ]) {
+        await db.enqueueOutbox(
+          id: id,
+          type: type,
+          payload: {'listId': 'l1', 'itemId': 'tmp-2', 'tempId': 'tmp-2'},
+          idempotencyKey: id,
+          entityType: 'listItem',
+          entityId: 'tmp-2',
+        );
+        await db.markOutboxPermanentFailure(id, error: 'refused');
+      }
+
+      await coordinator.discardFailedOp('op-amount');
+
+      expect(await db.getFailedOutboxOps(), isEmpty);
+      expect(await db.getItemsByListOnce('l1'), isEmpty,
+          reason: 'the server will never have it');
+    });
+
     test('a discarded expense edit shows the server copy again', () async {
       financeRemote.expenses = [groceries()];
       await finance.refreshGroup(groupId);
