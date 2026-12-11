@@ -114,3 +114,13 @@ D. Inference on import: meal type, cuisine, time.
 - Leftovers and free-text meals ("eating out", "leftovers") need `meal_plans.recipe_id` nullable plus a note column. Recommendation: yes, plain SQL migration, older apps skip rows without a recipe.
 - Cook-mode timers that alarm with the app in the background need a local notifications package and Android/iOS permission wiring. Recommendation: yes.
 - Who cooks tonight from the chore rotation (cooking as a chore). Recommendation: later, after the planner lands.
+
+## Wave 2 (D-57: the user approved the calls as recommended)
+
+On new-main-fr 72e8abbf8 (meals, daily loop and onboarding merged). Migrations claimed on Heed T-36: 000111 (meal plan entries without a recipe), 000112 (recipe_cooks).
+
+- Leftovers and eating out: a planned meal without a recipe, with a note; older apps never see such rows (opt-in query), server first. In flight.
+- Cooked history: one server table feeding favourites, "last cooked" and suggestions, offline-first writes. In flight.
+- Held-out gold cases for scaled amounts and meal type, written by someone who did not write the rules, scored without tuning. In flight.
+- Cook-mode timer alarms in the background (local notifications, permission asked when a timer starts, prompt budget). Next.
+- Later (user): shared Probably have, cook from the chore rotation. Rounding stays as is.
