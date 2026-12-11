@@ -668,12 +668,16 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          BoardChip(
-                            label: l10n.pinwallBoardLabel,
-                            icon: Icons.push_pin_outlined,
-                            dark: dark,
-                          ),
-                          const SizedBox(width: MitlistSpacing.sm),
+                          // A phone board fills the screen it was opened
+                          // from, so a "Pinwall" label only repeats it.
+                          if (!phone) ...[
+                            BoardChip(
+                              label: l10n.pinwallBoardLabel,
+                              icon: Icons.push_pin_outlined,
+                              dark: dark,
+                            ),
+                            const SizedBox(width: MitlistSpacing.sm),
+                          ],
                           Flexible(
                             child: BoardPresenceBar(
                               groupId: widget.groupId,

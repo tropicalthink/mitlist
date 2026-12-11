@@ -252,6 +252,20 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
+  // On a phone the board fills the screen and was opened from Pinwall, so a
+  // "Pinwall" chip only repeats where you are.
+  testWidgets('a phone board does not label itself', (tester) async {
+    await pumpBoard(tester, surface: const Size(390, 844));
+    expect(find.text('Pinwall'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a tablet board keeps its label', (tester) async {
+    await pumpBoard(tester, surface: const Size(834, 1112));
+    expect(find.text('Pinwall'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('a tablet keeps the free board at a readable zoom',
       (tester) async {
     await pumpBoard(tester, surface: const Size(834, 1112));
