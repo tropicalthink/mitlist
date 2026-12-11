@@ -8063,4 +8063,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String notificationChoresTodayBody(String chores) {
     return '$chores';
   }
+
+  @override
+  String get aisleVegetables => 'Verduras';
+
+  @override
+  String get aisleFruit => 'Fruta';
+
+  @override
+  String get aisleHerbs => 'Hierbas aromáticas';
+
+  @override
+  String get aisleMeatAndFish => 'Carne y pescado';
 }

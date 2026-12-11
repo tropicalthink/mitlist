@@ -5936,5 +5936,9 @@
   "needsYouBillDueTomorrow": "{amount} · morgen",
   "needsYouBillDueOn": "{amount} · op {weekday}",
   "notificationChoresTodayTitle": "Je klusjes voor vandaag",
-  "notificationChoresTodayBody": "{chores}"
+  "notificationChoresTodayBody": "{chores}",
+  "aisleVegetables": "Groente",
+  "aisleFruit": "Fruit",
+  "aisleHerbs": "Kruiden",
+  "aisleMeatAndFish": "Vlees en vis"
 }

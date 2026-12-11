@@ -8116,4 +8116,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String notificationChoresTodayBody(String chores) {
     return '$chores';
   }
+
+  @override
+  String get aisleVegetables => 'Gemüse';
+
+  @override
+  String get aisleFruit => 'Obst';
+
+  @override
+  String get aisleHerbs => 'Kräuter';
+
+  @override
+  String get aisleMeatAndFish => 'Fleisch und Fisch';
 }

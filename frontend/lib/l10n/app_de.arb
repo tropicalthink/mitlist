@@ -2683,5 +2683,9 @@
   "needsYouBillDueTomorrow": "{amount} · morgen fällig",
   "needsYouBillDueOn": "{amount} · fällig am {weekday}",
   "notificationChoresTodayTitle": "Deine Aufgaben heute",
-  "notificationChoresTodayBody": "{chores}"
+  "notificationChoresTodayBody": "{chores}",
+  "aisleVegetables": "Gemüse",
+  "aisleFruit": "Obst",
+  "aisleHerbs": "Kräuter",
+  "aisleMeatAndFish": "Fleisch und Fisch"
 }

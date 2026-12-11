@@ -8099,4 +8099,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String notificationChoresTodayBody(String chores) {
     return '$chores';
   }
+
+  @override
+  String get aisleVegetables => 'Légumes';
+
+  @override
+  String get aisleFruit => 'Fruits';
+
+  @override
+  String get aisleHerbs => 'Herbes aromatiques';
+
+  @override
+  String get aisleMeatAndFish => 'Boucherie et poissonnerie';
 }

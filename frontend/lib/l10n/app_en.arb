@@ -10267,5 +10267,21 @@
         "type": "String"
       }
     }
+  },
+  "aisleVegetables": "Vegetables",
+  "@aisleVegetables": {
+    "description": "A store aisle with vegetables (shopping trip heading)"
+  },
+  "aisleFruit": "Fruit",
+  "@aisleFruit": {
+    "description": "A store aisle with fruit (shopping trip heading)"
+  },
+  "aisleHerbs": "Herbs",
+  "@aisleHerbs": {
+    "description": "A store aisle with fresh herbs (shopping trip heading)"
+  },
+  "aisleMeatAndFish": "Meat and fish",
+  "@aisleMeatAndFish": {
+    "description": "A store aisle with the meat and fish counters (shopping trip heading)"
   }
 }

@@ -13262,6 +13262,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{chores}'**
   String notificationChoresTodayBody(String chores);
+
+  /// A store aisle with vegetables (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Vegetables'**
+  String get aisleVegetables;
+
+  /// A store aisle with fruit (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Fruit'**
+  String get aisleFruit;
+
+  /// A store aisle with fresh herbs (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Herbs'**
+  String get aisleHerbs;
+
+  /// A store aisle with the meat and fish counters (shopping trip heading)
+  ///
+  /// In en, this message translates to:
+  /// **'Meat and fish'**
+  String get aisleMeatAndFish;
 }
 
 class _AppLocalizationsDelegate

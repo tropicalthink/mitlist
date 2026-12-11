@@ -8008,4 +8008,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String notificationChoresTodayBody(String chores) {
     return '$chores';
   }
+
+  @override
+  String get aisleVegetables => 'Vegetables';
+
+  @override
+  String get aisleFruit => 'Fruit';
+
+  @override
+  String get aisleHerbs => 'Herbs';
+
+  @override
+  String get aisleMeatAndFish => 'Meat and fish';
 }

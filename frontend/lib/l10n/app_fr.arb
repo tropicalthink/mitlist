@@ -5936,5 +5936,9 @@
   "needsYouBillDueTomorrow": "{amount} · à payer demain",
   "needsYouBillDueOn": "{amount} · à payer {weekday}",
   "notificationChoresTodayTitle": "Tes tâches du jour",
-  "notificationChoresTodayBody": "{chores}"
+  "notificationChoresTodayBody": "{chores}",
+  "aisleVegetables": "Légumes",
+  "aisleFruit": "Fruits",
+  "aisleHerbs": "Herbes aromatiques",
+  "aisleMeatAndFish": "Boucherie et poissonnerie"
 }
