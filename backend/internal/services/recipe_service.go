@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -113,7 +114,31 @@ func (s *RecipeService) CreateRecipeWithContent(ctx context.Context, userID uuid
 	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
 		return err
 	}
+	for i := range ingredients {
+		readTypedIngredient(&ingredients[i])
+	}
 	return s.recipeRepo.CreateRecipeWithContent(ctx, recipe, ingredients, steps)
+}
+
+// readTypedIngredient reads an ingredient sent as its words alone ("2 red
+// onions", typed into the recipe form) with ParseIngredient, the reader
+// imports use, so a typed line and an imported one come out alike. An
+// ingredient sent with a name is kept as sent.
+func readTypedIngredient(ing *models.RecipeIngredient) {
+	if strings.TrimSpace(ing.Name) != "" || strings.TrimSpace(ing.RawText) == "" {
+		return
+	}
+	read := ParseIngredient(ing.RawText)
+	ing.Name = read.Name
+	if ing.Quantity == "" && read.Quantity > 0 {
+		ing.Quantity = strconv.FormatFloat(math.Round(read.Quantity*100)/100, 'f', -1, 64)
+	}
+	if ing.Unit == "" {
+		ing.Unit = read.Unit
+	}
+	if ing.Note == "" {
+		ing.Note = read.Note
+	}
 }
 
 func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
@@ -264,6 +289,7 @@ func (s *RecipeService) ListTags(ctx context.Context, userID uuid.UUID, groupID 
 
 // CreateIngredient adds an ingredient to an existing recipe.
 func (s *RecipeService) CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error {
+	readTypedIngredient(ing)
 	return s.recipeRepo.CreateIngredient(ctx, ing)
 }
 
@@ -313,6 +339,11 @@ func (s *RecipeService) UpdateRecipeWithContent(ctx context.Context, userID uuid
 		return err
 	}
 	recipe.UserID = existing.UserID
+	if ingredients != nil {
+		for i := range *ingredients {
+			readTypedIngredient(&(*ingredients)[i])
+		}
+	}
 	if ingredients == nil && steps == nil {
 		return s.recipeRepo.UpdateRecipe(ctx, recipe)
 	}

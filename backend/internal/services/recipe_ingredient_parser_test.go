@@ -19,6 +19,7 @@ func TestParseIngredient(t *testing.T) {
 	}{
 		// English
 		{"2 cups flour", 2, 0, "cup", "flour", ""},
+		{"2 red onions", 2, 0, "", "red onions", ""},
 		{"1 cup all-purpose flour, sifted", 1, 0, "cup", "all-purpose flour", "sifted"},
 		{"1 1/2 tsp salt", 1.5, 0, "tsp", "salt", ""},
 		{"1½ cups (300 g) sugar", 1.5, 0, "cup", "sugar", "300 g"},
