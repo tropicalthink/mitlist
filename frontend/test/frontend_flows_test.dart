@@ -921,6 +921,96 @@ void main() {
     expect(authService.exportCalls, 1);
   });
 
+  testWidgets('You offers no password change to an account without one',
+      (tester) async {
+    // A Google or Apple sign-in made the account; it has no password, so
+    // "Change password" could only ever answer "incorrect current password".
+    await _setLargeSurface(tester);
+    final oauthUser = User.fromJson({...user.toJson(), 'has_password': false});
+    final authService = FakeAuthService(currentUser: oauthUser);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+      ],
+    );
+
+    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Change password'), findsNothing);
+  });
+
+  testWidgets('change password sends the passwords exactly as typed',
+      (tester) async {
+    // Sign-up keeps a password's spaces, so changing it must too.
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+      ],
+    );
+
+    await tester.tap(find.text('Change password'));
+    await _pumpAfter(tester);
+    await tester.enterText(find.byType(TextField).at(0), 'old password ');
+    await tester.enterText(find.byType(TextField).at(1), ' Newpassword123! ');
+    await tester.enterText(find.byType(TextField).at(2), ' Newpassword123! ');
+    await tester.tap(find.widgetWithText(AppButton, 'Change password'));
+    await _pumpAfter(tester);
+
+    expect(authService.lastChangePasswordRequest?.oldPassword, 'old password ');
+    expect(authService.lastChangePasswordRequest?.newPassword,
+        ' Newpassword123! ');
+  });
+
+  testWidgets('reset password sends the new password exactly as typed',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    late ProviderContainer container;
+    await _pumpScreen(
+      tester,
+      child: Builder(builder: (context) {
+        container = ProviderScope.containerOf(context);
+        return const LoginScreen();
+      }),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        oauthProvidersProvider.overrideWith(
+          (ref) async => (
+            google: false,
+            apple: false,
+            password: true,
+            guest: false,
+            passwordReset: true,
+            signup: SignupMode.open,
+          ),
+        ),
+      ],
+    );
+
+    await tester.tap(find.text('Forgot password?'));
+    await _pumpAfter(tester);
+    await tester.enterText(find.byType(TextField).at(2), 'reset@example.com');
+    await tester.enterText(find.byType(TextField).at(3), 'reset-code-123');
+    await tester.enterText(find.byType(TextField).at(4), 'Freshpassword1! ');
+    await tester.enterText(find.byType(TextField).at(5), 'Freshpassword1! ');
+    await tester
+        .ensureVisible(find.widgetWithText(AppButton, 'Reset password'));
+    container.read(authStateProvider.notifier).state = false;
+    await tester.tap(find.widgetWithText(AppButton, 'Reset password'));
+    await _pumpAfter(tester);
+
+    expect(authService.lastConfirmPasswordResetPassword, 'Freshpassword1! ');
+  });
+
   testWidgets('login screen completes forgot-password confirm flow',
       (tester) async {
     await _setLargeSurface(tester);
