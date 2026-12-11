@@ -88,6 +88,29 @@ Two real-device paths. The coordinator fixed the web touch one on new-main-fr (c
 5. **Item pictures on to-do lists.** Off: to-do lines are words only. Recommendation: keep off.
 6. **Guessing a list's type and name from what is added.** The create sheet asks Shopping or To-do (D-40). Recommendation: skip; one tap, and a wrong guess is harder to undo than the tap it saves.
 
+## Shopping now (call 2, built after D-51)
+
+While a housemate has the shopping trip open, the list says "Sam is shopping now" under its title bar and on its card: their initials badge in their member colour and one muted line. No push, no sound.
+
+- Server: `PUT /shopping/now` (`group_id`, `list_ids`) and `DELETE /shopping/now?group_id=`. The SSE hub keeps trips in memory only and sends the transient `presence:shopping` event, like `presence:state`; a stream opened mid-trip gets it at connect. Members only, only the household's own unarchived lists, no integration or widget credentials. No migration; an older app ignores the event, an older server answers 404 and nothing shows.
+- Stale after 15 minutes without a word. The trip speaks on open, on list changes, on ticks (at most once a minute), every 5 minutes while open and on resume, so an open trip never lapses; a locked phone keeps showing through a queue or a deli counter (gaps between ticks in a shop rarely pass 10 minutes); a trip left open when the app was killed clears a quarter of an hour later. Finish trip and leaving the screen end it at once. The app also drops the line itself when `stale_in` runs out.
+- Limitation: per server process, as presence already is (transient events are not relayed between instances).
+- Tests: Go `internal/sse/shopping_test.go` (household only, end, stale, keep-alive) and `internal/api/handlers/shopping_presence_test.go` with Postgres (a housemate's stream hears start and end with only the household's lists, a stream opened mid-trip sees it, outsiders refused); Flutter `test/widgets/list/shopping_now_line_test.dart` (line, badge, screen reader label, not for the reader/other lists/strangers, end and stale, German at 360 light and dark, the card), `test/services/shopping_trip_announcer_test.dart`, trip screen (opening says it, finishing and leaving end it).
+
+Big households (D-55): one line and one badge whatever the number ("Person 1 and 11 others are shopping now", tested with 45 members in German at 360); someone who has left is never named (the app shows only roster members) and their trip lapses within 15 minutes because the server refuses a non-member's keep-alive; someone who joins mid-trip gets the current trips with their stream's first frames. A small household sees exactly what it saw before.
+
+## Grocery words in four languages (website screenshots, after D-51)
+
+Reported: in German, Spanish and French the add line showed "dairy", and "Hafermilch" offered Perch and Kinderpunsch, "leche de avena" Lychee Nectar.
+
+- The top suggestion was right for all of them (probe with the real reference DB). The junk was the second and third lines, and it came from the embedder, not from aliases or fuzzy thresholds: no junk pair was within the fuzzy floor (perch 0.40, Kinderpunsch 0.33, lychee nectar 0.43).
+- Root cause 1: a word the model does not know was embedded from its char-trigrams that happen to be vocabulary entries. That vector points nowhere: "haferdrink" was nearest to fern at 1.00, "leche de avena" to semolina noodles at 0.77. `nearest` now embeds only whole vocabulary words; receipt shorthand keeps its words ("L/GRAIN RICE" is rice).
+- Root cause 2: a word the model knows only loosely ("hafermilch" itself) still lands among unrelated things (hemp seeds 0.59). Under a suggestion that names the words exactly, a suggestion with only semantic evidence now shows only when the household buys it.
+- Root cause 3, catalog: Dutch exists only as curated aliases, and the plant-milk family had holes. "kokosmelk" linked confidently to coconut flour through its synthetic typo alias "kokosmel"; "boisson à l'avoine" confidently to an eggnog drink. Added the family in nl/fr/es/de (17 curated aliases, ASSET_VERSION 11, REF_VERSION 7; the seed diff is exactly those aliases).
+- Category words: on this branch the line had been dropped in 5c15a8c88; brought in 9aae1b0bf from fix/060-real-bugs (`groceryCategoryLabel`, 17 codes in five languages) and show it only when the suggestion has no picture. The trip groups by aisle without printing the code; aisle names come from the store's own layout language.
+- Numbers (gold test, real DB): intl set 194 to 219 rows (25 plant-milk rows, de/es/fr/nl). Intl linked 94% to 96%, top suggestion 94% to 97%, confident-wrong 2 to 0, unrelated second/third lines 120/387 to 67/324. English-and-mixed set unchanged at 98%/99%, unrelated 108/405 to 71/365. Floors raised (intl 0.95/0.96), new ceilings 0.20/0.21. Scan eval unchanged (44 of 65 correct, 2 wrong).
+- Left: most remaining "unrelated" lines are fine variants across languages (hähnchen and frozen chicken); the real ones left are fuzzy neighbours of synthetic typo aliases (kip and kipper, boter and beer).
+
 ## Scoreboard
 
 - [x] Plan and teardown (this file) ee9056978
@@ -96,6 +119,8 @@ Two real-device paths. The coordinator fixed the web touch one on new-main-fr (c
 - [x] Paste, dictation, trailing amounts, Start shopping 24455bc98, 51edc9713
 - [x] Learned store walk 2aa6a615a
 - [x] A housemate's add grows in 5c15a8c88
+- [x] "X is shopping now" (call 2, D-51) 550be46f8, e92cf4da3, 1f82e164b
+- [x] Grocery words in four languages (see the section above)
 - [ ] Final verify on ada
 
 Screenshots (not in the repo): /tmp/claude-1000/s/338431829971/scratchpad/ux-064-lists/before/ and .../after/, same file names (list-rest, list-typing, list-pasted, trip; en and de, light and dark, 360 wide).
