@@ -408,7 +408,8 @@ void main() {
     final left = (await f.repo.getItemsByListOnce(_listId)).map((i) => i.id);
     expect(left, contains(item.id), reason: 'Retry on the add still has it');
     final queued = await f.db.select(f.db.outboxOps).get();
-    expect(queued.map((op) => op.type), containsAll(['createItem', 'updateItem']));
+    expect(
+        queued.map((op) => op.type), containsAll(['createItem', 'updateItem']));
     expect(queued.firstWhere((op) => op.type == 'updateItem').attemptCount, 0,
         reason: 'the tick waits for the add and is never sent on its own');
     await f.dispose();

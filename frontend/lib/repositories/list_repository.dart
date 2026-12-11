@@ -1992,8 +1992,12 @@ class ListRepository {
   }
 
   Future<bool> _drainPass({bool Function(OutboxOp op)? where}) async {
-    _widgetAddsQueued = {
+    _addsNotOnServer = {
       for (final op in await _db.getOutboxOpsByType(_widgetRequestOp)) op.id,
+      for (final op in await _db.getFailedOutboxOps())
+        if (_itemAddedBy(op.type, _decodePayload(op.payloadJson))
+            case final id?)
+          id,
     };
     // List CRUD drains in its own pass, BEFORE the advisory purchase
     // telemetry. The drainer stops a pass on the first transient failure
@@ -2022,7 +2026,7 @@ class ListRepository {
             _syncCreateList(op.id, payload, op.idempotencyKey),
         for (final type in _batchedOpTypes)
           type: _afterListSynced((op, payload) async {
-            if (_waitsForWidgetAdd(op, payload)) return;
+            if (_waitsForItemAdd(op, payload)) return;
             await _syncListOpAlone(op, payload);
           }),
         'updateList': _afterListSynced(_unlessListDeleted((op, payload) =>
@@ -2057,17 +2061,27 @@ class ListRepository {
   /// its op id, which is also the id its optimistic row is shown under.
   static const _widgetRequestOp = 'widgetRequest';
 
-  /// Ids of the widget requests queued when the drain pass began.
-  Set<String> _widgetAddsQueued = const {};
+  /// Items this pass must not send changes for, because the server does not
+  /// have them: a home screen widget's queued add (its op id is the item's
+  /// id) and an add that failed, before or during this pass.
+  Set<String> _addsNotOnServer = {};
 
-  /// Whether [op] changes an item a home screen widget added that the server
-  /// does not have yet. It waits, costing no attempt, until the widget's
-  /// request lands and [applyServerItem] points it at the server id.
-  bool _waitsForWidgetAdd(OutboxOp op, Map<String, dynamic> payload) {
-    if (_widgetAddsQueued.isEmpty) return false;
+  /// The temporary id of the item an op of [type] creates, if it creates one.
+  static String? _itemAddedBy(String type, Map<String, dynamic>? payload) {
+    if (type != 'createItem' && type != 'addItemAmount') return null;
+    final tempId = payload?['tempId'];
+    return tempId is String ? tempId : null;
+  }
+
+  /// Whether [op] changes an item the server does not have yet. It waits,
+  /// costing no attempt, until the add lands (the widget's request, or a
+  /// retry from the sync sheet) and the op is pointed at the server id;
+  /// sent now it would meet a 404 and take the item off the list.
+  bool _waitsForItemAdd(OutboxOp op, Map<String, dynamic> payload) {
+    if (_addsNotOnServer.isEmpty) return false;
     final itemIds = payload['itemIds'];
-    return _widgetAddsQueued.contains(payload['itemId']) ||
-        (itemIds is List && itemIds.any(_widgetAddsQueued.contains));
+    return _addsNotOnServer.contains(payload['itemId']) ||
+        (itemIds is List && itemIds.any(_addsNotOnServer.contains));
   }
 
   /// Wraps the handler of an op for one list so a 404 for a list a housemate
@@ -2546,7 +2560,7 @@ class ListRepository {
   _QueuedListOp? _takeListOp(
       OutboxOp op, Map<String, dynamic> payload, List<_QueuedListOp> gathered) {
     if (!_batchedOpTypes.contains(op.type)) return null;
-    if (_waitsForWidgetAdd(op, payload)) return null;
+    if (_waitsForItemAdd(op, payload)) return null;
     final listId = payload['listId'];
     if (listId is! String || isLocalListId(listId)) return null;
     final request = _listOpFor(op, payload);
@@ -2596,6 +2610,11 @@ class ListRepository {
     }
     await _storeListOpOutcomes(ops, outcomes);
     final errors = [for (final outcome in outcomes) outcome.error];
+    for (var i = 0; i < ops.length; i++) {
+      if (errors[i] == null) continue;
+      final added = _itemAddedBy(ops[i].op.type, ops[i].payload);
+      if (added != null) _addsNotOnServer.add(added);
+    }
     await _mergeDisjointEdits(ops, errors);
     await _dropOpsOfDeletedLists(ops, errors);
     return errors;
