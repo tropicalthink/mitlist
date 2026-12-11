@@ -4321,6 +4321,10 @@
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
+  "errorInviteCodeInvalid": "Ese código de invitación no funciona. Revísalo y vuelve a intentarlo.",
+  "errorAlreadyMember": "Ya estás en este hogar.",
+  "householdRoleAdmin": "Administrador",
+  "householdRoleMember": "Miembro",
   "errorNotFound": "No encontrado. Puede que se haya eliminado.",
   "@errorNotFound": {
     "description": "Friendly error for 404"

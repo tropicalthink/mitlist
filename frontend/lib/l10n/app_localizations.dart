@@ -8699,6 +8699,30 @@ abstract class AppLocalizations {
   /// **'You don\'t have permission for this.'**
   String get errorNoPermission;
 
+  /// The server refused a join: no household has this invite code
+  ///
+  /// In en, this message translates to:
+  /// **'That invite code doesn\'t work. Check it and try again.'**
+  String get errorInviteCodeInvalid;
+
+  /// The server refused a join: the person is already in that household
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already in this household.'**
+  String get errorAlreadyMember;
+
+  /// A household member's role, under their name in household settings: may change and delete the household
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get householdRoleAdmin;
+
+  /// A household member's role, under their name in household settings
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get householdRoleMember;
+
   /// Friendly error for 401
   ///
   /// In en, this message translates to:

@@ -5115,6 +5115,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get errorNoPermission => 'Du hast keine Berechtigung dafür.';
 
   @override
+  String get errorInviteCodeInvalid =>
+      'Dieser Einladungscode funktioniert nicht. Prüfe ihn und versuche es erneut.';
+
+  @override
+  String get errorAlreadyMember => 'Du bist schon in diesem Haushalt.';
+
+  @override
+  String get householdRoleAdmin => 'Admin';
+
+  @override
+  String get householdRoleMember => 'Mitglied';
+
+  @override
   String get errorSignInAgain => 'Bitte melde dich erneut an.';
 
   @override

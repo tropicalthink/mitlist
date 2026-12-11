@@ -6758,6 +6758,22 @@
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
+  "errorInviteCodeInvalid": "That invite code doesn't work. Check it and try again.",
+  "@errorInviteCodeInvalid": {
+    "description": "The server refused a join: no household has this invite code"
+  },
+  "errorAlreadyMember": "You're already in this household.",
+  "@errorAlreadyMember": {
+    "description": "The server refused a join: the person is already in that household"
+  },
+  "householdRoleAdmin": "Admin",
+  "@householdRoleAdmin": {
+    "description": "A household member's role, under their name in household settings: may change and delete the household"
+  },
+  "householdRoleMember": "Member",
+  "@householdRoleMember": {
+    "description": "A household member's role, under their name in household settings"
+  },
   "errorSignInAgain": "Please sign in again.",
   "@errorSignInAgain": {
     "description": "Friendly error for 401"

@@ -4321,6 +4321,10 @@
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
+  "errorInviteCodeInvalid": "Deze uitnodigingscode werkt niet. Controleer hem en probeer het opnieuw.",
+  "errorAlreadyMember": "Je zit al in dit huishouden.",
+  "householdRoleAdmin": "Beheerder",
+  "householdRoleMember": "Lid",
   "errorNotFound": "Niet gevonden. Het is mogelijk verwijderd.",
   "@errorNotFound": {
     "description": "Friendly error for 404"

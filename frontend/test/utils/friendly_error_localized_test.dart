@@ -28,7 +28,8 @@ void main() {
     test('a wrong invite code says so in German', () {
       final message = friendlyErrorMessage(
           _refusal(400, 'validation_error', 'invalid invite code'), de);
-      expect(message, 'Dieser Einladungscode funktioniert nicht. Prüfe ihn und versuche es erneut.');
+      expect(message,
+          'Dieser Einladungscode funktioniert nicht. Prüfe ihn und versuche es erneut.');
     });
 
     test('an expired invite says so in German', () {

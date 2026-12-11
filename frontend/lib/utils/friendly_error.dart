@@ -16,13 +16,17 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
     return _sentenceCase((error as ApiException).message);
   }
 
-  // Services wrap transport errors in ApiException. Surface the backend's
-  // specific message when it sent one ("invite expired", "already a member
-  // of this group", ...) instead of collapsing to the generic fallback.
+  // Services wrap transport errors in ApiException. The backend's specific
+  // message ("invite expired", "already a member of this group", ...) says
+  // more than the generic fallback, but it is English: other languages get
+  // the known ones in their own words, and the status's wording otherwise.
   if (error is ApiException) {
     final server = error.serverMessage;
     if (server != null && server.isNotEmpty) {
-      return signupRefusalMessage(server, l10n) ?? _sentenceCase(server);
+      final known =
+          signupRefusalMessage(server, l10n) ?? _knownRefusal(server, l10n);
+      if (known != null) return known;
+      if (l10n.localeName.startsWith('en')) return _sentenceCase(server);
     }
     final cause = error.cause;
     if (cause != null) {
@@ -94,6 +98,24 @@ String? signupRefusalMessage(String serverMessage, AppLocalizations l10n) {
   if (m.contains('new accounts are closed')) return l10n.authSignupClosedBody;
   if (m.contains('need an invite code')) return l10n.authSignupInviteBody;
   return null;
+}
+
+/// The reader's words for a server refusal people meet often; null for any
+/// other. English keeps the server's own text, which says the same.
+String? _knownRefusal(String serverMessage, AppLocalizations l10n) {
+  if (l10n.localeName.startsWith('en')) return null;
+  return switch (serverMessage.toLowerCase()) {
+    'invalid invite code' => l10n.errorInviteCodeInvalid,
+    'invite expired' => l10n.authJoinExpired,
+    'already a member of this group' ||
+    'already a member' =>
+      l10n.errorAlreadyMember,
+    'permission denied' ||
+    'admin access required' ||
+    'not a member of this group' =>
+      l10n.errorNoPermission,
+    _ => null,
+  };
 }
 
 String _sentenceCase(String message) {

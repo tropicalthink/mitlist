@@ -5037,6 +5037,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNoPermission => 'You don\'t have permission for this.';
 
   @override
+  String get errorInviteCodeInvalid =>
+      'That invite code doesn\'t work. Check it and try again.';
+
+  @override
+  String get errorAlreadyMember => 'You\'re already in this household.';
+
+  @override
+  String get householdRoleAdmin => 'Admin';
+
+  @override
+  String get householdRoleMember => 'Member';
+
+  @override
   String get errorSignInAgain => 'Please sign in again.';
 
   @override

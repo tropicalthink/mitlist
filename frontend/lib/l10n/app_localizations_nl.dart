@@ -5086,6 +5086,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get errorNoPermission => 'Je hebt geen toestemming hiervoor.';
 
   @override
+  String get errorInviteCodeInvalid =>
+      'Deze uitnodigingscode werkt niet. Controleer hem en probeer het opnieuw.';
+
+  @override
+  String get errorAlreadyMember => 'Je zit al in dit huishouden.';
+
+  @override
+  String get householdRoleAdmin => 'Beheerder';
+
+  @override
+  String get householdRoleMember => 'Lid';
+
+  @override
   String get errorSignInAgain => 'Log opnieuw in.';
 
   @override
