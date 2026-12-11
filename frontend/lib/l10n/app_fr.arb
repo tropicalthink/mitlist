@@ -4758,6 +4758,15 @@
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
+  "sheetConflictNone": "Aucun conflit à résoudre.",
+  "sheetConflictItemTitle": "Article : {name}",
+  "sheetConflictItemChanged": "Article modifié",
+  "sheetConflictExpenseTitle": "Dépense : {name}",
+  "sheetConflictExpenseChanged": "Dépense modifiée",
+  "sheetConflictField": "{label} : {value}",
+  "sheetConflictNothingShown": "Aucun changement visible",
+  "sheetConflictBought": "Acheté",
+  "sheetConflictNotBought": "Pas acheté",
   "sheetConflictLocal": "Ta version",
   "@sheetConflictLocal": {
     "description": "Local version label"

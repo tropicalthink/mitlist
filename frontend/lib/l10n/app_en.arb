@@ -5790,6 +5790,60 @@
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
+  "sheetConflictNone": "No conflicts to resolve.",
+  "@sheetConflictNone": {
+    "description": "Conflict sheet: nothing left to settle"
+  },
+  "sheetConflictItemTitle": "Item: {name}",
+  "@sheetConflictItemTitle": {
+    "description": "Conflict sheet: title of a list item conflict",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetConflictItemChanged": "Item changed",
+  "@sheetConflictItemChanged": {
+    "description": "Conflict sheet: title of a list item conflict without a name"
+  },
+  "sheetConflictExpenseTitle": "Expense: {name}",
+  "@sheetConflictExpenseTitle": {
+    "description": "Conflict sheet: title of an expense conflict",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetConflictExpenseChanged": "Expense changed",
+  "@sheetConflictExpenseChanged": {
+    "description": "Conflict sheet: title of an expense conflict without a description"
+  },
+  "sheetConflictField": "{label}: {value}",
+  "@sheetConflictField": {
+    "description": "Conflict sheet: one field of a version, e.g. \"Price: €2.50\"",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetConflictNothingShown": "No visible changes",
+  "@sheetConflictNothingShown": {
+    "description": "Conflict sheet: a version that changes no field the sheet shows"
+  },
+  "sheetConflictBought": "Bought",
+  "@sheetConflictBought": {
+    "description": "Conflict sheet: the item is ticked off"
+  },
+  "sheetConflictNotBought": "Not bought",
+  "@sheetConflictNotBought": {
+    "description": "Conflict sheet: the item is not ticked off"
+  },
   "sheetFailedChangesTitle": "Failed changes",
   "@sheetFailedChangesTitle": {
     "description": "Sheet title for failed outbox changes"

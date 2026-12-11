@@ -4456,6 +4456,39 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sheetConflictKeepServer => 'Garder celle du serveur';
 
   @override
+  String get sheetConflictNone => 'Aucun conflit à résoudre.';
+
+  @override
+  String sheetConflictItemTitle(String name) {
+    return 'Article : $name';
+  }
+
+  @override
+  String get sheetConflictItemChanged => 'Article modifié';
+
+  @override
+  String sheetConflictExpenseTitle(String name) {
+    return 'Dépense : $name';
+  }
+
+  @override
+  String get sheetConflictExpenseChanged => 'Dépense modifiée';
+
+  @override
+  String sheetConflictField(String label, String value) {
+    return '$label : $value';
+  }
+
+  @override
+  String get sheetConflictNothingShown => 'Aucun changement visible';
+
+  @override
+  String get sheetConflictBought => 'Acheté';
+
+  @override
+  String get sheetConflictNotBought => 'Pas acheté';
+
+  @override
   String get sheetFailedChangesTitle => 'Modifications échouées';
 
   @override

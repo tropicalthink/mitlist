@@ -7707,6 +7707,60 @@ abstract class AppLocalizations {
   /// **'Keep server'**
   String get sheetConflictKeepServer;
 
+  /// Conflict sheet: nothing left to settle
+  ///
+  /// In en, this message translates to:
+  /// **'No conflicts to resolve.'**
+  String get sheetConflictNone;
+
+  /// Conflict sheet: title of a list item conflict
+  ///
+  /// In en, this message translates to:
+  /// **'Item: {name}'**
+  String sheetConflictItemTitle(String name);
+
+  /// Conflict sheet: title of a list item conflict without a name
+  ///
+  /// In en, this message translates to:
+  /// **'Item changed'**
+  String get sheetConflictItemChanged;
+
+  /// Conflict sheet: title of an expense conflict
+  ///
+  /// In en, this message translates to:
+  /// **'Expense: {name}'**
+  String sheetConflictExpenseTitle(String name);
+
+  /// Conflict sheet: title of an expense conflict without a description
+  ///
+  /// In en, this message translates to:
+  /// **'Expense changed'**
+  String get sheetConflictExpenseChanged;
+
+  /// Conflict sheet: one field of a version, e.g. "Price: €2.50"
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String sheetConflictField(String label, String value);
+
+  /// Conflict sheet: a version that changes no field the sheet shows
+  ///
+  /// In en, this message translates to:
+  /// **'No visible changes'**
+  String get sheetConflictNothingShown;
+
+  /// Conflict sheet: the item is ticked off
+  ///
+  /// In en, this message translates to:
+  /// **'Bought'**
+  String get sheetConflictBought;
+
+  /// Conflict sheet: the item is not ticked off
+  ///
+  /// In en, this message translates to:
+  /// **'Not bought'**
+  String get sheetConflictNotBought;
+
   /// Sheet title for failed outbox changes
   ///
   /// In en, this message translates to:
