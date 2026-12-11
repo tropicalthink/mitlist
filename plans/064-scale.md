@@ -85,10 +85,15 @@ attempt goes out as a second request instead of folding into the create.
 - Small animations and icons other agents add (item icons on add, category chips) must hold
   60 fps on the two-year fixture. Check: `scale_screens_test` list detail and Money frame stats
   before and after their change; list detail scroll p50 4 ms and Lists 2 ms today (debug).
-- Smart features (categories, suggestions, the household prior): the prior's SQL now reads one row
-  per item (F1); all Drift reads run on the background isolate. The embedder already runs on a
-  worker isolate (055). Any new on-device model call goes through an isolate and is measured with
-  the same harness.
+- Smart features, measured (`test/perf/scale_smart_test.dart`: the 222 English gold words with
+  the real catalog and embedder, wired as in the app, debug on ada): two years vs an empty
+  household, resolve median 22 vs 20 ms (p95 37 vs 33), suggest 24 vs 23 ms, each keystroke 20 vs
+  19 ms (p95 35 vs 34). History does not slow them. The one cost that grows with history is the
+  prior's revision check (COUNT and MAX over purchases): 2.5 ms per call at 8,000 purchases
+  against 0.2 ms empty, run on Drift's background isolate in the app. A covering index halves it;
+  left for a schema step that has other reasons. The prior's SQL reads one row per item (F1); the
+  embedder runs on a worker isolate (055). A new on-device model call goes through an isolate and
+  is measured with this harness.
 - Discoverability (the shopping trip being hidden): no action here unless a change costs frames.
 
 ## Calls for the user
