@@ -113,3 +113,112 @@ func TestChoreReminder_UndoneTurnIsNotRemindedAgain(t *testing.T) {
 
 	require.Equal(t, 1, reminders.sent, "the undone turn was reminded already")
 }
+
+// reminderHook runs during the reminder's send, as a housemate's edit
+// landing while the push is still going out.
+type reminderHook struct {
+	sent   int
+	during func()
+}
+
+func (r *reminderHook) DispatchToGroup(context.Context, uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	return nil
+}
+
+func (r *reminderHook) DispatchToUsers(context.Context, []uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	r.sent++
+	if r.during != nil {
+		during := r.during
+		r.during = nil
+		during()
+	}
+	return nil
+}
+
+// A turn handed on while its reminder is going out is reminded again, to
+// whoever holds it now: the reminder that went out was for the old holder.
+func TestChoreReminder_TurnHandedOnDuringItsReminderIsRemindedAgain(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "race-admin@example.com", "Password123!")
+	sam := createTestUser(t, "race-sam@example.com", "Password123!")
+	adminTok, samTok := generateTestToken(admin.ID), generateTestToken(sam.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Race House")
+	requireStatus(t, joinViaAPI(t, router, samTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	householdAtNine(t, gid)
+
+	reminders := &reminderHook{during: func() {
+		rec := execRequest(t, choreRouter, "PATCH", "/api/v1/chores/"+choreID.String()+"/pending",
+			map[string]any{"assignee_id": sam.ID}, adminTok)
+		requireStatus(t, rec, http.StatusNoContent)
+	}}
+	for i := 0; i < 2; i++ {
+		jobs.NewChoreReminderWithDispatcher(testDB, reminders, logger.New("test")).Run()
+	}
+
+	require.Equal(t, 2, reminders.sent, "the old holder's reminder, then the new holder's")
+}
+
+// A turn reminded for the first time after its day (handed on from someone
+// who left, or reassigned) says it is overdue, not due today.
+func TestChoreReminder_OverdueTurnSaysOverdue(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "late-admin@example.com", "Password123!")
+	tok := generateTestToken(admin.ID)
+	gid := createGroupViaAPI(t, router, tok, "Late House")
+	choreID, _ := choreTurnHeldBy(t, choreRouter, tok, gid, admin.ID)
+	householdAtNine(t, gid)
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE chore_assignments SET due_date = now() - interval '72 hours' WHERE chore_id = $1 AND status = 'pending'`, choreID)
+	require.NoError(t, err)
+
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
+	jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+
+	var title string
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT title FROM notifications WHERE user_id = $1 AND group_id = $2`, admin.ID, gid).Scan(&title))
+	require.Equal(t, "Chore overdue", title)
+}
+
+// A reminder sent again for the same turn and day (handed away and back)
+// shows as new in the inbox, not as the entry read days ago.
+func TestChoreReminder_RemindedAgainIsUnread(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroupRouter(t)
+	choreRouter, _ := newChoreRouter(t)
+	admin := createTestUser(t, "again-admin@example.com", "Password123!")
+	sam := createTestUser(t, "again-sam@example.com", "Password123!")
+	adminTok, samTok := generateTestToken(admin.ID), generateTestToken(sam.ID)
+	gid := createGroupViaAPI(t, router, adminTok, "Again House")
+	requireStatus(t, joinViaAPI(t, router, samTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
+	choreID, _ := choreTurnHeldBy(t, choreRouter, adminTok, gid, admin.ID)
+	householdAtNine(t, gid)
+
+	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
+	remind := func() { jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run() }
+	handTo := func(id uuid.UUID) {
+		t.Helper()
+		rec := execRequest(t, choreRouter, "PATCH", "/api/v1/chores/"+choreID.String()+"/pending",
+			map[string]any{"assignee_id": id}, adminTok)
+		requireStatus(t, rec, http.StatusNoContent)
+	}
+
+	remind()
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE notifications SET is_read = true, read_at = now() WHERE user_id = $1`, admin.ID)
+	require.NoError(t, err)
+	handTo(sam.ID)
+	remind()
+	handTo(admin.ID)
+	remind()
+
+	var unread int
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT count(*) FROM notifications WHERE user_id = $1 AND group_id = $2 AND NOT is_read`, admin.ID, gid).Scan(&unread))
+	require.Equal(t, 1, unread, "the reminder sent again is new")
+}
