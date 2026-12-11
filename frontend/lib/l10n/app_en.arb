@@ -852,7 +852,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} of {total} open chores are yours",
+  "choreCarryingShare": "{my, plural, =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -1246,7 +1246,7 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recipes",
+  "recipeCountLabelAll": "{total, plural, =1{{total} recipe} other{{total} recipes}}",
   "@recipeCountLabelAll": {
     "description": "Header count label when showing all",
     "placeholders": {
@@ -3050,7 +3050,7 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "Shopping list created with {count} items",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Shopping list created with {count} item} other{Shopping list created with {count} items}}",
   "mealPlanShoppingListName": "Shopping {date}",
   "@mealPlanShoppingListName": {
     "description": "Name of the shopping list generated from a week of meal plans; date is the week's first day, e.g. Oct 12",
@@ -7759,7 +7759,7 @@
   "@weeklySummaryPersonalSame": {
     "description": "Personal week-over-week no change"
   },
-  "weeklySummaryActiveMembers": "{active} of {total} housemates pitched in.",
+  "weeklySummaryActiveMembers": "{active} of {total, plural, =1{{total} housemate} other{{total} housemates}} pitched in.",
   "@weeklySummaryActiveMembers": {
     "description": "How many housemates were active",
     "placeholders": {
@@ -7799,7 +7799,7 @@
   "@weeklySummaryNudgeRollTitle": {
     "description": "Motivation title when the household improved"
   },
-  "weeklySummaryNudgeRollBody": "{total} things got handled this week, more than last week. Keep the streak going.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{{total} thing got handled this week, more than last week. Keep the streak going.} other{{total} things got handled this week, more than last week. Keep the streak going.}}",
   "@weeklySummaryNudgeRollBody": {
     "description": "Motivation body when the household improved",
     "placeholders": {

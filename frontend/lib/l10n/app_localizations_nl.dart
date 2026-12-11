@@ -630,7 +630,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my van de $total open klusjes zijn van jou';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'de $total open klusjes',
+      one: '$total open klusje',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      my,
+      locale: localeName,
+      other: '$my van de $total open klusjes zijn van jou',
+      one: '$my van $_temp0 is van jou',
+    );
+    return '$_temp1';
   }
 
   @override
@@ -935,7 +947,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String recipeCountLabelAll(num total) {
-    return '$total recepten';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total recepten',
+      one: '$total recept',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -959,7 +977,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String recipeServesLabel(num servings) {
-    return 'Voor $servings personen';
+    String _temp0 = intl.Intl.pluralLogic(
+      servings,
+      locale: localeName,
+      other: 'Voor $servings personen',
+      one: 'Voor $servings persoon',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2314,7 +2338,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String mealPlanShoppingListCreated(num count) {
-    return 'Boodschappenlijst aangemaakt met $count items';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Boodschappenlijst aangemaakt met $count items',
+      one: 'Boodschappenlijst aangemaakt met $count item',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5865,7 +5895,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String weeklySummaryActiveMembers(int active, int total) {
-    return '$active van de $total huisgenoten deden mee.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'de $total huisgenoten',
+      one: '$total huisgenoot',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      active,
+      locale: localeName,
+      other: '$active van de $total huisgenoten deden mee.',
+      one: '$active van $_temp0 deed mee.',
+    );
+    return '$_temp1';
   }
 
   @override
@@ -5891,7 +5933,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String weeklySummaryNudgeRollBody(int total) {
-    return 'Er zijn deze week $total dingen geregeld, meer dan vorige week. Houd het vol.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other:
+          'Er zijn deze week $total dingen geregeld, meer dan vorige week. Houd het vol.',
+      one:
+          'Er is deze week $total ding geregeld, meer dan vorige week. Houd het vol.',
+    );
+    return '$_temp0';
   }
 
   @override

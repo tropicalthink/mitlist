@@ -520,7 +520,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String choreDoneLast30Days(num count) {
-    return '$count faites, 30 derniers jours';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count faites',
+      one: '$count faite',
+    );
+    return '$_temp0, 30 derniers jours';
   }
 
   @override
@@ -628,7 +634,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my des $total tâches ouvertes sont à toi';
+    String _temp0 = intl.Intl.pluralLogic(
+      my,
+      locale: localeName,
+      other: '$my tâches ouvertes sur $total sont à toi',
+      one: '$my tâche ouverte sur $total est à toi',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -930,7 +942,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String recipeCountLabelAll(num total) {
-    return '$total recettes';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total recettes',
+      one: '$total recette',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1132,7 +1150,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String recipeSharedPrivate(num shared, num private) {
-    return '$shared partagées · $private privées';
+    String _temp0 = intl.Intl.pluralLogic(
+      shared,
+      locale: localeName,
+      other: '$shared partagées',
+      one: '$shared partagée',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      private,
+      locale: localeName,
+      other: '$private privées',
+      one: '$private privée',
+    );
+    return '$_temp0 · $_temp1';
   }
 
   @override
@@ -1754,7 +1784,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String expenseBalancesOpen(num count) {
-    return '$count ouvertes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ouvertes',
+      one: '$count ouverte',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2312,7 +2348,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String mealPlanShoppingListCreated(num count) {
-    return 'Liste de courses créée avec $count éléments';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Liste de courses créée avec $count éléments',
+      one: 'Liste de courses créée avec $count élément',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5876,7 +5918,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String weeklySummaryActiveMembers(int active, int total) {
-    return '$active colocataires sur $total ont participé.';
+    String _temp0 = intl.Intl.pluralLogic(
+      active,
+      locale: localeName,
+      other: '$active colocataires sur $total ont participé.',
+      one: '$active colocataire sur $total a participé.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5902,7 +5950,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String weeklySummaryNudgeRollBody(int total) {
-    return '$total choses ont été gérées cette semaine, plus que la semaine dernière. Continuez.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other:
+          '$total choses ont été gérées cette semaine, plus que la semaine dernière. Continuez.',
+      one:
+          '$total chose a été gérée cette semaine, plus que la semaine dernière. Continuez.',
+    );
+    return '$_temp0';
   }
 
   @override

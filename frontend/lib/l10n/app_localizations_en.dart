@@ -623,7 +623,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my of $total open chores are yours';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total open chores',
+      one: '$total open chore',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      my,
+      locale: localeName,
+      other: '$my of $total open chores are yours',
+      one: '$my of $_temp0 is yours',
+    );
+    return '$_temp1';
   }
 
   @override
@@ -920,7 +932,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recipeCountLabelAll(num total) {
-    return '$total recipes';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total recipes',
+      one: '$total recipe',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2291,7 +2309,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mealPlanShoppingListCreated(num count) {
-    return 'Shopping list created with $count items';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Shopping list created with $count items',
+      one: 'Shopping list created with $count item',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5803,7 +5827,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weeklySummaryActiveMembers(int active, int total) {
-    return '$active of $total housemates pitched in.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total housemates',
+      one: '$total housemate',
+    );
+    return '$active of $_temp0 pitched in.';
   }
 
   @override
@@ -5829,7 +5859,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weeklySummaryNudgeRollBody(int total) {
-    return '$total things got handled this week, more than last week. Keep the streak going.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other:
+          '$total things got handled this week, more than last week. Keep the streak going.',
+      one:
+          '$total thing got handled this week, more than last week. Keep the streak going.',
+    );
+    return '$_temp0';
   }
 
   @override

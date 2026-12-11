@@ -414,7 +414,7 @@
   },
   "choreSomeonesTurn": "Turno de {name}",
   "choreRefreshFailed": "No se pudo actualizar. Mostrando tareas guardadas.",
-  "choreDoneLast30Days": "{count} hechas, últimos 30 días",
+  "choreDoneLast30Days": "{count, plural, =1{{count} hecha} other{{count} hechas}}, últimos 30 días",
   "choreYoureClear": "Nada pendiente ahora",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -570,7 +570,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} de {total} tareas abiertas son tuyas",
+  "choreCarryingShare": "{my, plural, =1{{my} de {total, plural, =1{{total} tarea abierta} other{{total} tareas abiertas}} es tuya} other{{my} de {total} tareas abiertas son tuyas}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -938,7 +938,7 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recetas",
+  "recipeCountLabelAll": "{total, plural, =1{{total} receta} other{{total} recetas}}",
   "@recipeCountLabelAll": {
     "description": "Header count label when showing all",
     "placeholders": {
@@ -1042,7 +1042,7 @@
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
   },
-  "recipeSharedPrivate": "{shared} compartidas · {private} privadas",
+  "recipeSharedPrivate": "{shared, plural, =1{{shared} compartida} other{{shared} compartidas}} · {private, plural, =1{{private} privada} other{{private} privadas}}",
   "@recipeSharedPrivate": {
     "description": "Shared/private count detail",
     "placeholders": {
@@ -1752,7 +1752,7 @@
   "@expenseBalances": {
     "description": "Section header for balance list"
   },
-  "expenseBalancesOpen": "{count} pendientes",
+  "expenseBalancesOpen": "{count, plural, =1{{count} pendiente} other{{count} pendientes}}",
   "@expenseBalancesOpen": {
     "description": "Open balance count label",
     "placeholders": {
@@ -2458,7 +2458,7 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "Lista de compras creada con {count} artículos",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Lista de compras creada con {count} artículo} other{Lista de compras creada con {count} artículos}}",
   "mealPlanShoppingListName": "Compra {date}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
@@ -5244,7 +5244,7 @@
   "weeklySummaryPersonalUp": "{count} más que la semana pasada. Buen trabajo.",
   "weeklySummaryPersonalDown": "{count} menos que la semana pasada.",
   "weeklySummaryPersonalSame": "Exactamente las mismas que la semana pasada.",
-  "weeklySummaryActiveMembers": "{active} de {total} compañeros han colaborado.",
+  "weeklySummaryActiveMembers": "{active, plural, =1{{active} de {total, plural, =1{{total} compañero} other{{total} compañeros}} ha colaborado.} other{{active} de {total} compañeros han colaborado.}}",
   "weeklySummaryBreakdownTitle": "Dónde ocurrió",
   "weeklySummaryCategoryLists": "Artículos añadidos",
   "weeklySummaryCategoryExpenses": "Gastos registrados",
@@ -5252,7 +5252,7 @@
   "weeklySummaryCategoryMeals": "Comidas planificadas",
   "weeklySummaryCategoryRecipes": "Recetas añadidas",
   "weeklySummaryNudgeRollTitle": "Vais a buen ritmo",
-  "weeklySummaryNudgeRollBody": "Se han resuelto {total} cosas esta semana, más que la semana pasada. Seguid así.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{Se ha resuelto {total} cosa esta semana, más que la semana pasada. Seguid así.} other{Se han resuelto {total} cosas esta semana, más que la semana pasada. Seguid así.}}",
   "weeklySummaryNudgeSlipTitle": "Una semana más tranquila",
   "weeklySummaryNudgeSlipBody": "El ritmo ha bajado un poco. Con un artículo de la lista o una tarea basta para darle la vuelta.",
   "weeklySummaryNudgeJoinTitle": "Únete esta semana",

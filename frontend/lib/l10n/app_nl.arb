@@ -570,7 +570,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} van de {total} open klusjes zijn van jou",
+  "choreCarryingShare": "{my, plural, =1{{my} van {total, plural, =1{{total} open klusje} other{de {total} open klusjes}} is van jou} other{{my} van de {total} open klusjes zijn van jou}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -938,7 +938,7 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total} recepten",
+  "recipeCountLabelAll": "{total, plural, =1{{total} recept} other{{total} recepten}}",
   "@recipeCountLabelAll": {
     "description": "Header count label when showing all",
     "placeholders": {
@@ -977,7 +977,7 @@
       }
     }
   },
-  "recipeServesLabel": "Voor {servings} personen",
+  "recipeServesLabel": "{servings, plural, =1{Voor {servings} persoon} other{Voor {servings} personen}}",
   "@recipeServesLabel": {
     "description": "Servings display",
     "placeholders": {
@@ -2458,7 +2458,7 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "Boodschappenlijst aangemaakt met {count} items",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Boodschappenlijst aangemaakt met {count} item} other{Boodschappenlijst aangemaakt met {count} items}}",
   "mealPlanShoppingListName": "Boodschappen {date}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
@@ -5244,7 +5244,7 @@
   "weeklySummaryPersonalUp": "{count} meer dan vorige week. Goed bezig.",
   "weeklySummaryPersonalDown": "{count} minder dan vorige week.",
   "weeklySummaryPersonalSame": "Precies evenveel als vorige week.",
-  "weeklySummaryActiveMembers": "{active} van de {total} huisgenoten deden mee.",
+  "weeklySummaryActiveMembers": "{active, plural, =1{{active} van {total, plural, =1{{total} huisgenoot} other{de {total} huisgenoten}} deed mee.} other{{active} van de {total} huisgenoten deden mee.}}",
   "weeklySummaryBreakdownTitle": "Waar het gebeurde",
   "weeklySummaryCategoryLists": "Lijstitems toegevoegd",
   "weeklySummaryCategoryExpenses": "Uitgaven vastgelegd",
@@ -5252,7 +5252,7 @@
   "weeklySummaryCategoryMeals": "Maaltijden gepland",
   "weeklySummaryCategoryRecipes": "Recepten toegevoegd",
   "weeklySummaryNudgeRollTitle": "Jullie zijn lekker bezig",
-  "weeklySummaryNudgeRollBody": "Er zijn deze week {total} dingen geregeld, meer dan vorige week. Houd het vol.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{Er is deze week {total} ding geregeld, meer dan vorige week. Houd het vol.} other{Er zijn deze week {total} dingen geregeld, meer dan vorige week. Houd het vol.}}",
   "weeklySummaryNudgeSlipTitle": "Een rustigere week",
   "weeklySummaryNudgeSlipBody": "Het ging wat langzamer. Eén lijstitem of één klusje is genoeg om het om te draaien.",
   "weeklySummaryNudgeJoinTitle": "Doe deze week mee",

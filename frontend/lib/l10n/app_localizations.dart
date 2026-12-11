@@ -1133,7 +1133,7 @@ abstract class AppLocalizations {
   /// Share of open chores
   ///
   /// In en, this message translates to:
-  /// **'{my} of {total} open chores are yours'**
+  /// **'{my, plural, =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
   String choreCarryingShare(num my, num total);
 
   /// Share label when no chores
@@ -1685,7 +1685,7 @@ abstract class AppLocalizations {
   /// Header count label when showing all
   ///
   /// In en, this message translates to:
-  /// **'{total} recipes'**
+  /// **'{total, plural, =1{{total} recipe} other{{total} recipes}}'**
   String recipeCountLabelAll(num total);
 
   /// Filter chip: all recipes
@@ -3978,7 +3978,7 @@ abstract class AppLocalizations {
   /// Snackbar when shopping list is created
   ///
   /// In en, this message translates to:
-  /// **'Shopping list created with {count} items'**
+  /// **'{count, plural, =1{Shopping list created with {count} item} other{Shopping list created with {count} items}}'**
   String mealPlanShoppingListCreated(num count);
 
   /// Name of the shopping list generated from a week of meal plans; date is the week's first day, e.g. Oct 12
@@ -9890,7 +9890,7 @@ abstract class AppLocalizations {
   /// How many housemates were active
   ///
   /// In en, this message translates to:
-  /// **'{active} of {total} housemates pitched in.'**
+  /// **'{active} of {total, plural, =1{{total} housemate} other{{total} housemates}} pitched in.'**
   String weeklySummaryActiveMembers(int active, int total);
 
   /// Per-category breakdown card title
@@ -9938,7 +9938,7 @@ abstract class AppLocalizations {
   /// Motivation body when the household improved
   ///
   /// In en, this message translates to:
-  /// **'{total} things got handled this week, more than last week. Keep the streak going.'**
+  /// **'{total, plural, =1{{total} thing got handled this week, more than last week. Keep the streak going.} other{{total} things got handled this week, more than last week. Keep the streak going.}}'**
   String weeklySummaryNudgeRollBody(int total);
 
   /// Motivation title when the household slowed
