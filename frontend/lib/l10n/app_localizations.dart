@@ -2577,6 +2577,12 @@ abstract class AppLocalizations {
   /// **'By {author}'**
   String recipeDetailBy(String author);
 
+  /// Detail row: the recipe's total time as its source gave it (not prep plus cook)
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get recipeDetailTotal;
+
   /// Detail row: prep time
   ///
   /// In en, this message translates to:

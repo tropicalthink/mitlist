@@ -13,12 +13,14 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
+import '../../utils/recipe_ingredient_sections.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/recipe_ingredient_rows.dart';
 
 import '../../widgets/app_toast.dart';
 // ---------------------------------------------------------------------------
@@ -206,11 +208,12 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
       return '$qty$unit ${ing.name}'.trim();
     } else {
-      // rawText only
-      if (_scale == 1.0) {
-        return ing.rawText.isNotEmpty ? ing.rawText : ing.name;
-      }
-      final base = ing.rawText.isNotEmpty ? ing.rawText : ing.name;
+      // No amount: the line as written, or the name when the note is shown
+      // apart (see noteBesideName).
+      final base = noteBesideName(ing).isNotEmpty || ing.rawText.isEmpty
+          ? ing.name
+          : ing.rawText;
+      if (_scale == 1.0) return base;
       return '$base (unscaled)';
     }
   }
@@ -671,20 +674,28 @@ class _MiseEnPlaceView extends StatelessWidget {
             const Divider(height: 1, thickness: 1),
             // Ingredient gather list
             Expanded(
-              child: ListView.builder(
+              child: ListView(
                 padding: const EdgeInsets.only(
                   bottom: MitlistSpacing.md,
                 ),
-                itemCount: ingredients.length,
-                itemBuilder: (context, index) {
-                  final ing = ingredients[index];
-                  final isGathered = gathered.contains(ing.id);
-                  return _GatherRow(
-                    label: scaledLabel(ing),
-                    isGathered: isGathered,
-                    onTap: () => onGatherToggle(ing.id),
-                  );
-                },
+                children: [
+                  for (final group in groupIngredients(ingredients)) ...[
+                    if (group.heading.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.md,
+                        ),
+                        child: RecipeIngredientGroupHeading(group.heading),
+                      ),
+                    for (final ing in group.items)
+                      _GatherRow(
+                        label: scaledLabel(ing),
+                        note: noteBesideName(ing),
+                        isGathered: gathered.contains(ing.id),
+                        onTap: () => onGatherToggle(ing.id),
+                      ),
+                  ],
+                ],
               ),
             ),
             // Start cooking button
@@ -718,11 +729,13 @@ class _MiseEnPlaceView extends StatelessWidget {
 
 class _GatherRow extends StatelessWidget {
   final String label;
+  final String note;
   final bool isGathered;
   final VoidCallback onTap;
 
   const _GatherRow({
     required this.label,
+    this.note = '',
     required this.isGathered,
     required this.onTap,
   });
@@ -734,7 +747,7 @@ class _GatherRow extends StatelessWidget {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     return Semantics(
       label:
-          '$label, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
+          '${note.isEmpty ? label : '$label, $note'}, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
       button: true,
       child: InkWell(
         onTap: onTap,
@@ -771,8 +784,9 @@ class _GatherRow extends StatelessWidget {
               ),
               const SizedBox(width: MitlistSpacing.md),
               Expanded(
-                child: Text(
+                child: RecipeIngredientLabel(
                   label,
+                  note: note,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         decoration:
                             isGathered ? TextDecoration.lineThrough : null,
@@ -1404,15 +1418,21 @@ class _IngredientsHandle extends StatelessWidget {
           title: l10n.cookModeIngredients,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: ingredients.map((ing) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                child: Text(
-                  scaledLabel(ing),
-                  style: theme.textTheme.bodyMedium,
-                ),
-              );
-            }).toList(),
+            children: [
+              for (final group in groupIngredients(ingredients)) ...[
+                if (group.heading.isNotEmpty)
+                  RecipeIngredientGroupHeading(group.heading),
+                for (final ing in group.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+                    child: RecipeIngredientLabel(
+                      scaledLabel(ing),
+                      note: noteBesideName(ing),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+              ],
+            ],
           ),
         ),
         child: Container(

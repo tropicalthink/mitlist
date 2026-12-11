@@ -19,11 +19,13 @@ import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
+import '../../utils/recipe_ingredient_sections.dart';
 import '../../utils/safe_launch.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/attachment_image.dart';
@@ -517,16 +519,26 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _Fact(
-                  label: l10n.recipeDetailPrep,
-                  value: _formatMinutes(recipe.prepTime, l10n)),
-            ),
-            Expanded(
-              child: _Fact(
-                  label: l10n.recipeDetailCook,
-                  value: _formatMinutes(recipe.cookTime, l10n)),
-            ),
+            // A total from the source stands in for prep and cook it did
+            // not split out.
+            if (recipe.prepTime > 0 || recipe.totalTime <= 0)
+              Expanded(
+                child: _Fact(
+                    label: l10n.recipeDetailPrep,
+                    value: _formatMinutes(recipe.prepTime, l10n)),
+              ),
+            if (recipe.cookTime > 0 || recipe.totalTime <= 0)
+              Expanded(
+                child: _Fact(
+                    label: l10n.recipeDetailCook,
+                    value: _formatMinutes(recipe.cookTime, l10n)),
+              ),
+            if (recipe.totalTime > 0)
+              Expanded(
+                child: _Fact(
+                    label: l10n.recipeDetailTotal,
+                    value: _formatMinutes(recipe.totalTime, l10n)),
+              ),
             Expanded(
               child: _Fact(
                   label: l10n.recipeDetailServings,
@@ -563,53 +575,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             child: Semantics(
               label: l10n.recipeDetailIngredientCount(_ingredients.length),
               child: Column(
-                children: _ingredients.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final ing = entry.value;
-                  final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
-                  final qty =
-                      ing.quantity > 0 ? _formatQuantity(ing.quantity) : '';
-                  final unit = ing.unit.isNotEmpty ? ing.unit : '';
-                  final amount =
-                      [qty, unit].where((s) => s.isNotEmpty).join(' ');
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: MitlistSpacing.sm,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                name,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ),
-                            if (amount.isNotEmpty) ...[
-                              const SizedBox(width: MitlistSpacing.sm),
-                              Text(
-                                amount,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (idx < _ingredients.length - 1)
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final group in groupIngredients(_ingredients)) ...[
+                    if (group.heading.isNotEmpty)
+                      RecipeIngredientGroupHeading(group.heading),
+                    for (final (idx, ing) in group.items.indexed) ...[
+                      _ingredientRow(ing, theme, colorScheme),
+                      if (idx < group.items.length - 1)
                         Divider(
                           height: 1,
                           thickness: 1,
                           color: colorScheme.outlineVariant,
                         ),
                     ],
-                  );
-                }).toList(),
+                  ],
+                ],
               ),
             ),
           ),
@@ -692,6 +673,38 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         ],
         const SizedBox(height: MitlistSpacing.lg),
       ],
+    );
+  }
+
+  /// One ingredient: its name with the note muted after it, the amount on
+  /// the right.
+  static Widget _ingredientRow(
+      RecipeIngredient ing, ThemeData theme, ColorScheme colorScheme) {
+    final qty = ing.quantity > 0 ? _formatQuantity(ing.quantity) : '';
+    final amount = [qty, ing.unit].where((s) => s.isNotEmpty).join(' ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: RecipeIngredientLabel(
+              ing.name.isNotEmpty ? ing.name : ing.rawText,
+              note: noteBesideName(ing),
+              style: theme.textTheme.bodyMedium,
+            ),
+          ),
+          if (amount.isNotEmpty) ...[
+            const SizedBox(width: MitlistSpacing.sm),
+            Text(
+              amount,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

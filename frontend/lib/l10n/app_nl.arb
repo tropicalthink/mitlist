@@ -1488,6 +1488,10 @@
       }
     }
   },
+  "recipeDetailTotal": "Totaal",
+  "@recipeDetailTotal": {
+    "description": "Detail row: the recipe's total time as its source gave it (not prep plus cook)"
+  },
   "recipeDetailPrep": "Voorbereiding",
   "@recipeDetailPrep": {
     "description": "Detail row: prep time"

@@ -1989,6 +1989,10 @@
       }
     }
   },
+  "recipeDetailTotal": "Total",
+  "@recipeDetailTotal": {
+    "description": "Detail row: the recipe's total time as its source gave it (not prep plus cook)"
+  },
   "recipeDetailPrep": "Prep",
   "@recipeDetailPrep": {
     "description": "Detail row: prep time"

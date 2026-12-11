@@ -388,6 +388,7 @@
   "recipeDetailPrivateLabel": "Nur du",
   "recipeDetailBy": "Von {author}",
   "recipeDetailPrep": "Vorbereitung",
+  "recipeDetailTotal": "Gesamt",
   "recipeDetailServings": "Portionen",
   "recipeDetailUpdated": "Aktualisiert",
   "recipeDetailNotSet": "Nicht angegeben",

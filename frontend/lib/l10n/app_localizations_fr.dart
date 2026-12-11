@@ -1529,6 +1529,9 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get recipeDetailTotal => 'Total';
+
+  @override
   String get recipeDetailPrep => 'Préparation';
 
   @override

@@ -352,7 +352,7 @@ class _RecipeRow extends StatelessWidget {
 
   String _metaLine(AppLocalizations l10n) {
     final parts = <String>[];
-    final minutes = recipe.prepTime + recipe.cookTime;
+    final minutes = recipe.totalMinutes;
     if (minutes > 0) parts.add(l10n.recipeMinLabel(minutes));
     if (recipe.servings > 0) parts.add(l10n.recipeServesLabel(recipe.servings));
     if (!recipe.isSharedWithHousehold) parts.add(l10n.recipeDetailPrivateLabel);
