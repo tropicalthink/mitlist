@@ -12,6 +12,7 @@ import '../models/group_models.dart';
 import '../providers/billing_provider.dart';
 import '../providers/group_provider.dart';
 import '../services/api_error_mapper.dart';
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
@@ -113,11 +114,11 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
     super.initState();
     _codeAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: MitlistAnimations.slow,
     );
     _qrAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 450),
+      duration: MitlistAnimations.medium,
     );
     _createInvite();
   }
@@ -339,7 +340,8 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
             children: [
               Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: MitlistAnimations.resolve(
+                      context, MitlistAnimations.fast),
                   child: AppButton(
                     key: ValueKey(_copied),
                     text:

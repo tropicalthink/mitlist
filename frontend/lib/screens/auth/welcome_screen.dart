@@ -39,7 +39,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: MitlistAnimations.slow,
     );
     _logoT = CurvedAnimation(
       parent: _controller,

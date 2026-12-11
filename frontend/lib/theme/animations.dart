@@ -1,4 +1,4 @@
-import 'package:flutter/animation.dart';
+import 'package:flutter/widgets.dart';
 
 class MitlistAnimations {
   // ---- Durations -----------------------------------------------------------
@@ -24,6 +24,13 @@ class MitlistAnimations {
 
   // Ambient loop for breathing / floating idle animations.
   static const Duration breatheLoop = Duration(milliseconds: 2400);
+
+  // A loading skeleton fades in over the last part of this only, so a load
+  // that finishes sooner never flashes one.
+  static const Duration skeletonReveal = Duration(milliseconds: 250);
+
+  // One pulse of a live dot (the pinwall board's presence marker).
+  static const Duration livePulse = Duration(milliseconds: 1700);
 
   // Bottom-nav selection slab travelling between tabs. Long enough to read as
   // one object moving, short enough that the tap still feels instant.
@@ -70,4 +77,19 @@ class MitlistAnimations {
 
   // Gentle sine-like wave for ambient looping (breathe / float).
   static const Cubic easeBreathe = Cubic(0.37, 0.0, 0.63, 1.0);
+
+  // ---- Reduced motion -------------------------------------------------------
+
+  /// [duration], or zero when the person turned animations off
+  /// ([MediaQueryData.disableAnimations]). Every timed motion goes through
+  /// this, so reduced motion is one rule instead of a habit at each site.
+  static Duration resolve(BuildContext context, Duration duration) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false
+          ? Duration.zero
+          : duration;
+
+  /// Whether motion should play at all here: false when the person turned
+  /// animations off.
+  static bool enabled(BuildContext context) =>
+      !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 }

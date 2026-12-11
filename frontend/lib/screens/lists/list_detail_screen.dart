@@ -1439,8 +1439,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // instead of flashing before them.
       return _wrapForRefresh(TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 250),
-        curve: const Interval(0.6, 1),
+        duration: MitlistAnimations.skeletonReveal,
+        // Under reduced motion it still waits, then appears without a fade.
+        curve: MitlistAnimations.enabled(context)
+            ? const Interval(0.6, 1)
+            : const Threshold(0.6),
         builder: (context, opacity, skeleton) =>
             Opacity(opacity: opacity, child: skeleton),
         child: const ListDetailSkeleton(),

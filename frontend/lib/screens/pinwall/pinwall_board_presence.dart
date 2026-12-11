@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/group_models.dart';
 import '../../providers/presence_provider.dart';
+import '../../theme/animations.dart';
 import '../../theme/colors.dart';
 import '../../theme/member_colors.dart';
 import '../../theme/theme.dart';
@@ -205,7 +206,7 @@ class _LiveDotState extends State<_LiveDot>
     super.initState();
     _c = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1700 * _pulses),
+      duration: MitlistAnimations.livePulse * _pulses,
     );
   }
 

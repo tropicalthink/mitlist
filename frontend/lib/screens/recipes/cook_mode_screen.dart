@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
@@ -347,16 +348,15 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _currentStepIndex++;
       _currentStepOffscreen = false;
     });
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final duration =
+        MitlistAnimations.resolve(context, MitlistAnimations.medium);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final key = _stepKeys[_currentStepIndex];
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
-          duration: disableAnimations
-              ? Duration.zero
-              : const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
+          duration: duration,
+          curve: MitlistAnimations.easeMove,
           alignment: 0.15,
         );
       }
@@ -368,16 +368,15 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _currentStepIndex = index;
       _currentStepOffscreen = false;
     });
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final duration =
+        MitlistAnimations.resolve(context, MitlistAnimations.medium);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final key = _stepKeys[index];
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
-          duration: disableAnimations
-              ? Duration.zero
-              : const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
+          duration: duration,
+          curve: MitlistAnimations.easeMove,
           alignment: 0.15,
         );
       }
@@ -385,15 +384,14 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   }
 
   void _scrollToCurrentStep() {
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final duration =
+        MitlistAnimations.resolve(context, MitlistAnimations.medium);
     final key = _stepKeys[_currentStepIndex];
     if (key?.currentContext != null) {
       Scrollable.ensureVisible(
         key!.currentContext!,
-        duration: disableAnimations
-            ? Duration.zero
-            : const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
+        duration: duration,
+        curve: MitlistAnimations.easeMove,
         alignment: 0.15,
       );
     }
@@ -743,7 +741,6 @@ class _GatherRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
     return Semantics(
       label:
           '$label, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
@@ -759,9 +756,8 @@ class _GatherRow extends StatelessWidget {
           child: Row(
             children: [
               AnimatedContainer(
-                duration: disableAnimations
-                    ? Duration.zero
-                    : const Duration(milliseconds: 150),
+                duration:
+                    MitlistAnimations.resolve(context, MitlistAnimations.micro),
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
@@ -1548,7 +1544,7 @@ class _TimerFlashState extends State<_TimerFlash>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: MitlistAnimations.medium,
     );
     _controller.forward().then((_) {
       _controller.reverse().then((_) {

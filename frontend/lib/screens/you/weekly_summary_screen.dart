@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/weekly_summary_models.dart';
 import '../../providers/weekly_summary_provider.dart';
+import '../../theme/animations.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
@@ -236,8 +237,9 @@ class _Sparkline extends StatelessWidget {
                     ),
                     const SizedBox(height: MitlistSpacing.xs),
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 420),
-                      curve: Curves.easeOutCubic,
+                      duration: MitlistAnimations.resolve(
+                          context, MitlistAnimations.medium),
+                      curve: MitlistAnimations.easeMove,
                       height: _barHeight(day.count),
                       decoration: BoxDecoration(
                         color: _barColor(context, day),
