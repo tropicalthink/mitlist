@@ -85,14 +85,17 @@ Future<ImageSource?> pickCaptureSource(
 }
 
 /// A blocking "reading…" panel over the whole app while a photo is read on
-/// the device. Close it with the returned function: the panel lives on the
-/// root navigator, which for a page in a tab is not `Navigator.of(context)`.
+/// the device. Close it with the returned function, which removes this panel
+/// and nothing else: a page pushed over it meanwhile stays, and when a page
+/// swap already took it away with the page below, closing does nothing.
 VoidCallback showScanProgress(BuildContext context, String message) {
   final navigator = Navigator.of(context, rootNavigator: true);
-  unawaited(showDialog<void>(
+  final route = DialogRoute<void>(
     context: context,
-    useRootNavigator: true,
+    themes: InheritedTheme.capture(from: context, to: navigator.context),
+    barrierColor: Theme.of(context).dialogTheme.barrierColor ?? Colors.black54,
     barrierDismissible: false,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     builder: (dialogContext) {
       final colorScheme = Theme.of(dialogContext).colorScheme;
       final textTheme = Theme.of(dialogContext).textTheme;
@@ -120,6 +123,9 @@ VoidCallback showScanProgress(BuildContext context, String message) {
         ),
       );
     },
-  ));
-  return () => navigator.pop();
+  );
+  unawaited(navigator.push(route));
+  return () {
+    if (navigator.mounted && route.isActive) navigator.removeRoute(route);
+  };
 }

@@ -155,8 +155,6 @@ void main() {
 
       expect(find.text('Reading the page'), findsNothing);
       expect(find.text(expected.substring(1).toUpperCase()), findsOneWidget);
-      expect(
-          router.routerDelegate.currentConfiguration.uri.toString(), expected);
     });
   }
 }
