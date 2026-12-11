@@ -87,6 +87,7 @@ func main() {
 	{
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		db.BackfillSplitsGroupID(ctx, pool, log)
+		db.BackfillUntypedLists(ctx, pool, log)
 		cancel()
 	}
 

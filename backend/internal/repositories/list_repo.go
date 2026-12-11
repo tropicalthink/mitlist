@@ -39,18 +39,9 @@ func (r *ListRepository) CreateList(ctx context.Context, list *models.List) erro
 }
 
 // scanList reads a lists row selected as id, group_id, name, type,
-// archived_at, remind_at, reminder_sent_at, created_at, updated_at. A rename
-// before 987969bd stored an empty type; such a list was made as the default
-// kind and reads as one, so filters by type (home screen widgets pick
-// shopping lists) see it.
+// archived_at, remind_at, reminder_sent_at, created_at, updated_at.
 func scanList(row pgx.Row, l *models.List) error {
-	if err := row.Scan(&l.ID, &l.GroupID, &l.Name, &l.Type, &l.ArchivedAt, &l.RemindAt, &l.ReminderSentAt, &l.CreatedAt, &l.UpdatedAt); err != nil {
-		return err
-	}
-	if l.Type == "" {
-		l.Type = models.DefaultListType
-	}
-	return nil
+	return row.Scan(&l.ID, &l.GroupID, &l.Name, &l.Type, &l.ArchivedAt, &l.RemindAt, &l.ReminderSentAt, &l.CreatedAt, &l.UpdatedAt)
 }
 
 // GetListByID retrieves a list by ID.
