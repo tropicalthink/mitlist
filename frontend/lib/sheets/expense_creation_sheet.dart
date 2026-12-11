@@ -394,6 +394,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }) {
     final firstApply = _groupId == null;
     final previousRoster = {for (final m in _members) m.userId};
+    // Former members stay in the roster for history; a new split only goes
+    // between people who are still in the household (the server refuses
+    // one that names someone who left).
+    final active = members.where((m) => m.isActive).toList();
     final previousGroupCurrency = _groupCurrency;
     setState(() {
       if (rosterFromCache) _showSplitEditor = true;
@@ -402,9 +406,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (firstApply || _currency == previousGroupCurrency) {
         _currency = group.currency;
       }
-      // Former members stay in the roster for history; a new split only
-      // goes between people who are still in the household.
-      _members = members.where((m) => m.isActive).toList();
+      _members = active;
       _membersLoading = false;
       _membersFailed = false;
       _myId = me.id;
@@ -413,19 +415,19 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         // Editing a rule restores its own participants; everything else
         // starts with the whole household selected.
         final restored = _initialSplitInputs.keys
-            .where((id) => members.any((m) => m.userId == id))
+            .where((id) => active.any((m) => m.userId == id))
             .toSet();
         _selectedMemberIds
           ..clear()
           ..addAll(
-              restored.isNotEmpty ? restored : members.map((m) => m.userId));
+              restored.isNotEmpty ? restored : active.map((m) => m.userId));
       } else {
-        final ids = {for (final m in members) m.userId};
+        final ids = {for (final m in active) m.userId};
         _selectedMemberIds
           ..retainWhere(ids.contains)
           ..addAll(ids.difference(previousRoster));
       }
-      for (final member in members) {
+      for (final member in active) {
         _splitControllers.putIfAbsent(
           member.userId,
           () => TextEditingController(
