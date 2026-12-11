@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -388,6 +389,27 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(position().pixels, scrolled);
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(position().pixels, scrolled);
+  });
+
+  testWidgets('a mouse wheel moves the week for good too', (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    final list = find.byType(ListView).last;
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first)
+        .position;
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    pointer.hover(tester.getCenter(list));
+    await tester.sendEventToBinding(
+        pointer.scroll(Offset(0, position().pixels > 0 ? -160 : 160)));
+    await tester.pumpAndSettle();
+    final scrolled = position().pixels;
+
     await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
     await tester.pump();
     await tester.pump();
