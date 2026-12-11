@@ -9976,5 +9976,11 @@
   "guestCheckBlocked": "The sign-up check couldn't load. Check for a blocker and try again.",
   "@guestCheckBlocked": {"description": "Continue as guest on the web: the browser check script was blocked"},
   "guestCheckFailed": "Guest sign-up couldn't be verified. Try again.",
-  "@guestCheckFailed": {"description": "Continue as guest: the device or browser check did not pass"}
+  "@guestCheckFailed": {"description": "Continue as guest: the device or browser check did not pass"},
+  "tourSampleItemBinBags": "Bin bags",
+  "@tourSampleItemBinBags": {"description": "Sample list item in the premium preview"},
+  "tourSampleItemWashingPowder": "Washing powder",
+  "@tourSampleItemWashingPowder": {"description": "Sample list item in the premium preview"},
+  "tourSampleChoreBigShop": "Do the big shop",
+  "@tourSampleChoreBigShop": {"description": "Sample chore in the premium preview"}
 }

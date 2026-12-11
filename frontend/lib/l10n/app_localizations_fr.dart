@@ -8060,4 +8060,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get guestCheckFailed =>
       'L\'accès invité n\'a pas pu être vérifié. Réessaie.';
+
+  @override
+  String get tourSampleItemBinBags => 'Sacs poubelle';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Lessive en poudre';
+
+  @override
+  String get tourSampleChoreBigShop => 'Faire les grosses courses';
 }

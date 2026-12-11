@@ -6005,5 +6005,8 @@
   "choreEveryYear": "{count, plural, =1{Cada año} other{Cada {count} años}}",
   "guestCheckNotConfigured": "El acceso como invitado no está disponible en esta versión de la app. Crea una cuenta.",
   "guestCheckBlocked": "La comprobación de registro no se pudo cargar. Revisa si hay un bloqueador y vuelve a intentarlo.",
-  "guestCheckFailed": "No se pudo verificar el acceso como invitado. Vuelve a intentarlo."
+  "guestCheckFailed": "No se pudo verificar el acceso como invitado. Vuelve a intentarlo.",
+  "tourSampleItemBinBags": "Bolsas de basura",
+  "tourSampleItemWashingPowder": "Detergente en polvo",
+  "tourSampleChoreBigShop": "Hacer la compra grande"
 }

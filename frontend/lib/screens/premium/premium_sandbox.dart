@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../l10n/app_localizations.dart';
 
 /// The sample household the premium flow is played on: the same flat the
 /// feature tour uses, one person larger.
@@ -141,38 +144,44 @@ const premiumChoreBinsId = 'bins';
 const premiumChoreBathroomId = 'bathroom';
 const premiumChoreShopId = 'shop';
 
-PremiumSampleState seedPremiumSampleState() => const PremiumSampleState(
+/// The sample household in the reader's language, like the feature tour's.
+PremiumSampleState seedPremiumSampleState(AppLocalizations l10n) =>
+    PremiumSampleState(
       householdName: 'Flat 3B',
       members: [
-        PremiumMember(id: premiumMeId, name: 'You'),
-        PremiumMember(id: premiumSamId, name: 'Sam'),
-        PremiumMember(id: premiumInesId, name: 'Ines'),
-        PremiumMember(id: premiumTheoId, name: 'Theo'),
-        PremiumMember(id: premiumMaraId, name: 'Mara', isNewcomer: true),
+        PremiumMember(id: premiumMeId, name: l10n.tourSampleYou),
+        const PremiumMember(id: premiumSamId, name: 'Sam'),
+        const PremiumMember(id: premiumInesId, name: 'Ines'),
+        const PremiumMember(id: premiumTheoId, name: 'Theo'),
+        const PremiumMember(id: premiumMaraId, name: 'Mara', isNewcomer: true),
       ],
-      listName: 'Weekend groceries',
+      listName: l10n.tourSampleListName,
       items: [
         PremiumListItem(
-            id: 'i1', name: 'Oat milk', checked: true, addedById: premiumSamId),
+            id: 'i1',
+            name: l10n.tourSampleItemOatMilk,
+            checked: true,
+            addedById: premiumSamId),
         PremiumListItem(
             id: 'i2',
-            name: 'Dish soap',
+            name: l10n.tourSampleItemDishSoap,
             checked: true,
             addedById: premiumInesId),
-        PremiumListItem(id: 'i3', name: 'Coffee beans', checked: false),
+        PremiumListItem(
+            id: 'i3', name: l10n.tourSampleItemCoffeeBeans, checked: false),
         PremiumListItem(
             id: 'i4',
-            name: 'Bin bags',
+            name: l10n.tourSampleItemBinBags,
             checked: false,
             addedById: premiumTheoId),
         PremiumListItem(
             id: 'i5',
-            name: 'Washing powder',
+            name: l10n.tourSampleItemWashingPowder,
             checked: false,
             addedById: premiumMaraId),
       ],
       expenseCents: 6240,
-      expenseSplit: {
+      expenseSplit: const {
         premiumMeId,
         premiumSamId,
         premiumInesId,
@@ -182,24 +191,24 @@ PremiumSampleState seedPremiumSampleState() => const PremiumSampleState(
       chores: [
         PremiumChore(
           id: premiumChoreBinsId,
-          title: 'Take out bins',
+          title: l10n.tourSampleChoreBins,
           assigneeId: premiumInesId,
         ),
         PremiumChore(
           id: premiumChoreBathroomId,
-          title: 'Clean bathroom',
+          title: l10n.tourSampleChoreBathroom,
           assigneeId: premiumMeId,
         ),
         PremiumChore(
           id: premiumChoreShopId,
-          title: 'Do the big shop',
+          title: l10n.tourSampleChoreBigShop,
           assigneeId: premiumMaraId,
         ),
       ],
     );
 
 class PremiumSandbox extends StateNotifier<PremiumSampleState> {
-  PremiumSandbox() : super(seedPremiumSampleState());
+  PremiumSandbox(AppLocalizations l10n) : super(seedPremiumSampleState(l10n));
 
   void toggleItem(String id) {
     state = state.copyWith(
@@ -251,9 +260,9 @@ class PremiumSandbox extends StateNotifier<PremiumSampleState> {
   }
 }
 
-/// One sandbox per visit to the premium flow; leaving it throws the sample
-/// household away.
-final premiumSandboxProvider =
-    StateNotifierProvider.autoDispose<PremiumSandbox, PremiumSampleState>(
-  (ref) => PremiumSandbox(),
+/// One sandbox per visit to the premium flow, in the reader's language;
+/// leaving it throws the sample household away.
+final premiumSandboxProvider = StateNotifierProvider.autoDispose
+    .family<PremiumSandbox, PremiumSampleState, Locale>(
+  (ref, locale) => PremiumSandbox(lookupAppLocalizations(locale)),
 );

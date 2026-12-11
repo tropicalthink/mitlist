@@ -214,8 +214,9 @@ class PremiumListsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(premiumSandboxProvider);
-    final sandbox = ref.read(premiumSandboxProvider.notifier);
+    final sample = premiumSandboxProvider(Localizations.localeOf(context));
+    final state = ref.watch(sample);
+    final sandbox = ref.read(sample.notifier);
     final textTheme = Theme.of(context).textTheme;
 
     return BoardPageSheet(
@@ -379,8 +380,9 @@ class PremiumMoneyPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(premiumSandboxProvider);
-    final sandbox = ref.read(premiumSandboxProvider.notifier);
+    final sample = premiumSandboxProvider(Localizations.localeOf(context));
+    final state = ref.watch(sample);
+    final sandbox = ref.read(sample.notifier);
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -491,8 +493,9 @@ class PremiumChoresPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(premiumSandboxProvider);
-    final sandbox = ref.read(premiumSandboxProvider.notifier);
+    final sample = premiumSandboxProvider(Localizations.localeOf(context));
+    final state = ref.watch(sample);
+    final sandbox = ref.read(sample.notifier);
 
     return BoardPageSheet(
       eyebrow: l10n.premiumChoresEyebrow,

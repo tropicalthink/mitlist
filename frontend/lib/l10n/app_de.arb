@@ -2687,5 +2687,8 @@
   "choreEveryYear": "{count, plural, =1{Jedes Jahr} other{Alle {count} Jahre}}",
   "guestCheckNotConfigured": "Der Gastzugang ist in dieser Version der App nicht verfügbar. Erstelle stattdessen ein Konto.",
   "guestCheckBlocked": "Die Prüfung für die Anmeldung konnte nicht geladen werden. Prüfe, ob ein Blocker aktiv ist, und versuche es erneut.",
-  "guestCheckFailed": "Der Gastzugang konnte nicht bestätigt werden. Versuche es erneut."
+  "guestCheckFailed": "Der Gastzugang konnte nicht bestätigt werden. Versuche es erneut.",
+  "tourSampleItemBinBags": "Müllbeutel",
+  "tourSampleItemWashingPowder": "Waschpulver",
+  "tourSampleChoreBigShop": "Großeinkauf erledigen"
 }

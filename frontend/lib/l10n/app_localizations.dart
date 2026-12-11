@@ -13234,6 +13234,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guest sign-up couldn\'t be verified. Try again.'**
   String get guestCheckFailed;
+
+  /// Sample list item in the premium preview
+  ///
+  /// In en, this message translates to:
+  /// **'Bin bags'**
+  String get tourSampleItemBinBags;
+
+  /// Sample list item in the premium preview
+  ///
+  /// In en, this message translates to:
+  /// **'Washing powder'**
+  String get tourSampleItemWashingPowder;
+
+  /// Sample chore in the premium preview
+  ///
+  /// In en, this message translates to:
+  /// **'Do the big shop'**
+  String get tourSampleChoreBigShop;
 }
 
 class _AppLocalizationsDelegate

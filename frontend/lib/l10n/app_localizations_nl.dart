@@ -8039,4 +8039,13 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get guestCheckFailed =>
       'Gasttoegang kon niet worden gecontroleerd. Probeer het opnieuw.';
+
+  @override
+  String get tourSampleItemBinBags => 'Vuilniszakken';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Waspoeder';
+
+  @override
+  String get tourSampleChoreBigShop => 'De grote boodschappen doen';
 }

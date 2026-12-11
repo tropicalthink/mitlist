@@ -8038,4 +8038,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get guestCheckFailed =>
       'No se pudo verificar el acceso como invitado. Vuelve a intentarlo.';
+
+  @override
+  String get tourSampleItemBinBags => 'Bolsas de basura';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Detergente en polvo';
+
+  @override
+  String get tourSampleChoreBigShop => 'Hacer la compra grande';
 }

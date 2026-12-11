@@ -8073,4 +8073,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get guestCheckFailed =>
       'Der Gastzugang konnte nicht bestätigt werden. Versuche es erneut.';
+
+  @override
+  String get tourSampleItemBinBags => 'Müllbeutel';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Waschpulver';
+
+  @override
+  String get tourSampleChoreBigShop => 'Großeinkauf erledigen';
 }

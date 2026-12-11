@@ -7951,4 +7951,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guestCheckFailed =>
       'Guest sign-up couldn\'t be verified. Try again.';
+
+  @override
+  String get tourSampleItemBinBags => 'Bin bags';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Washing powder';
+
+  @override
+  String get tourSampleChoreBigShop => 'Do the big shop';
 }
