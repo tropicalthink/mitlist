@@ -13,6 +13,7 @@ import '../services/background_uploads.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import '../utils/haptics.dart';
 import '../utils/reminder_picker.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -195,10 +196,15 @@ class _PinwallNoteEditorBodyState
     };
   }
 
+  /// A note keeps text or photos: with photos its text can be cleared.
+  bool get _canSave =>
+      _controller.text.trim().isNotEmpty ||
+      (widget.post.media?.isNotEmpty ?? false);
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     final content = _controller.text.trim();
-    if (content.isEmpty || _isSaving) return;
+    if (!_canSave || _isSaving) return;
     unawaited(Haptics.light());
     setState(() => _isSaving = true);
     try {
@@ -305,7 +311,7 @@ class _PinwallNoteEditorBodyState
     final paletteByName = dark
         ? MitlistColors.notePaletteByNameDark
         : MitlistColors.notePaletteByName;
-    final canSave = _controller.text.trim().isNotEmpty && !_isSaving;
+    final canSave = _canSave && !_isSaving;
     // Size only changes a note's footprint on the free board; a phone shows
     // every note at full width.
     final showSize = MediaQuery.sizeOf(context).shortestSide >=
@@ -460,7 +466,8 @@ class _ColorSwatch extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? Icon(Icons.check, size: 16, color: scheme.primary)
+                  ? Icon(Icons.check,
+                      size: 16, color: MitlistTones.of(context).primaryText)
                   : null,
             ),
           ),

@@ -494,7 +494,7 @@ func (r *ChoreRepository) DeleteChore(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("failed to delete chore: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("chore not found")
+		return notFound("chore")
 	}
 	return nil
 }
@@ -572,7 +572,7 @@ func (r *ChoreRepository) UpdateRotationState(ctx context.Context, state *models
 		return fmt.Errorf("failed to update rotation state: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("rotation state not found")
+		return notFound("rotation state")
 	}
 	return nil
 }
@@ -663,12 +663,18 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 // UpdateAssignment updates a chore assignment. A completion records that an
 // assignment was done, so an assignment set to any other status (undo puts
 // it back to pending) loses its completion in the same statement, and stops
-// counting in the chore's history, the household's load and the feed.
+// counting in the chore's history, the household's load and the feed. A turn
+// given a new holder or due date is a turn to remind again; one put back by
+// an undo was reminded already.
 func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *models.ChoreAssignment) error {
 	query := `
 		WITH updated AS (
 			UPDATE chore_assignments
-			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5
+			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5,
+				reminder_sent_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)
+					THEN reminder_sent_at END,
+				reminder_claimed_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)
+					THEN reminder_claimed_at END
 			WHERE id = $6
 			RETURNING id, status
 		), undone AS (
@@ -687,7 +693,7 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 		return fmt.Errorf("failed to update assignment: %w", err)
 	}
 	if updated == 0 {
-		return fmt.Errorf("assignment not found")
+		return notFound("assignment")
 	}
 	return nil
 }
@@ -746,7 +752,7 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 			return false, fmt.Errorf("failed to update rotation state: %w", err)
 		}
 		if ut.RowsAffected() == 0 {
-			return false, fmt.Errorf("rotation state not found")
+			return false, notFound("rotation state")
 		}
 		if nextAssignment.ID == uuid.Nil {
 			nextAssignment.ID = uuid.New()
@@ -774,7 +780,7 @@ func (r *ChoreRepository) DeleteAssignment(ctx context.Context, id uuid.UUID) er
 		return fmt.Errorf("failed to delete assignment: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("assignment not found")
+		return notFound("assignment")
 	}
 	return nil
 }
@@ -829,7 +835,8 @@ func (r *ChoreRepository) GetPendingAssignmentByChore(ctx context.Context, chore
 	return &a, nil
 }
 
-// ListDueAssignmentsByGroup returns pending assignments for a group due within the window.
+// ListDueAssignmentsByGroup returns the pending assignments of a group's active
+// chores due within the window; a paused chore's turn is not shown.
 func (r *ChoreRepository) ListDueAssignmentsByGroup(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.ChoreAssignment, error) {
 	query := `
 		SELECT a.id, a.chore_id, a.user_id, a.status, a.due_date, a.assigned_at, a.completed_at, a.skip_reason, c.name
@@ -846,7 +853,7 @@ func (r *ChoreRepository) ListDueAssignmentsByGroup(ctx context.Context, groupID
 			WHERE a.chore_id = c.id AND a.status = 'pending' AND a.due_date >= $2 AND a.due_date <= $3
 			LIMIT 1
 		) a ON true
-		WHERE c.group_id = $1
+		WHERE c.group_id = $1 AND c.is_active
 		ORDER BY a.due_date ASC
 	`
 	rows, err := r.pool.Query(ctx, query, groupID, from, to)
@@ -964,7 +971,7 @@ func (r *ChoreRepository) DeleteSubtask(ctx context.Context, id uuid.UUID) error
 		return fmt.Errorf("failed to delete subtask: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("subtask not found")
+		return notFound("subtask")
 	}
 	return nil
 }

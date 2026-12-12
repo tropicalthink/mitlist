@@ -172,14 +172,13 @@ func (s *ShareService) CreateRecipeFromShare(ctx context.Context, userID uuid.UU
 		return nil, err
 	}
 
+	// The link is the recipe's source; the description keeps the shared
+	// words as they were, in the sharer's language.
 	recipe := &models.Recipe{
-		UserID: userID,
-		Title:  truncateRunes(parsed.Title, validation.MaxTitleLength),
-	}
-	if parsed.URL != "" {
-		recipe.Description = fmt.Sprintf("%s\n\nSource: %s", text, parsed.URL)
-	} else {
-		recipe.Description = text
+		UserID:      userID,
+		Title:       truncateRunes(parsed.Title, validation.MaxTitleLength),
+		Description: text,
+		SourceURL:   parsed.URL,
 	}
 	if err := s.recipeRepo.CreateRecipe(ctx, recipe); err != nil {
 		return nil, fmt.Errorf("create recipe: %w", err)

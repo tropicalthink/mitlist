@@ -10,6 +10,7 @@ import '../providers/recipe_provider.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../services/group_id_validator.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import '../utils/active_group_context.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -289,7 +290,7 @@ class _CookbookRow extends StatelessWidget {
               ),
             )
           else
-            AppIcon(name: 'plus', color: colorScheme.primary),
+            AppIcon(name: 'plus', color: MitlistTones.of(context).primaryText),
         ],
       ),
     );

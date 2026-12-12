@@ -9,6 +9,46 @@ import 'outbox_error_classifier.dart';
 typedef OutboxOpHandler = Future<void> Function(
     OutboxOp op, Map<String, dynamic> payload);
 
+/// Why an op failed, as its `last_error` stores it: a code, never words, so
+/// the sync sheets say it in the reader's language when they draw it
+/// (`outboxErrorText`).
+abstract final class OutboxErrorCode {
+  /// No answer from our server: offline, no route, a page not from it.
+  static const unreachable = 'unreachable';
+
+  /// The request ran out of time.
+  static const timeout = 'timeout';
+
+  /// Failed on the device, before or after the server.
+  static const failed = 'failed';
+
+  /// Our server answered with [status], for example `http:403`.
+  static String http(int status) => 'http:$status';
+
+  /// The status in [code] when it is an [http] code.
+  static int? statusOf(String code) =>
+      code.startsWith('http:') ? int.tryParse(code.substring(5)) : null;
+
+  static String of(Object error) {
+    final cause = error is ApiException ? error.cause : error;
+    if (cause is! DioException) return failed;
+    switch (cause.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return timeout;
+      case DioExceptionType.badResponse:
+      case DioExceptionType.unknown:
+        final status = cause.response?.statusCode;
+        return status == null ? unreachable : http(status);
+      case DioExceptionType.connectionError:
+      case DioExceptionType.cancel:
+      case DioExceptionType.badCertificate:
+        return unreachable;
+    }
+  }
+}
+
 /// Ops a drain sends together in one request instead of one call each (see
 /// [OutboxDrainer.drain]). [T] is the request [take] makes of an op.
 class OutboxBatch<T> {
@@ -138,14 +178,10 @@ class OutboxDrainer {
   /// overtake it).
   Future<bool> _settle(OutboxOp op, Object error) async {
     final cause = error is ApiException ? error.cause ?? error : error;
-    final message = error is ApiException
-        ? error.message
-        : error is DioException
-            ? ApiErrorMapper.fromDio(error)
-            : 'Sync failed.';
+    final code = OutboxErrorCode.of(error);
     switch (classifyOutboxError(error)) {
       case OutboxErrorDisposition.transient:
-        await _db.markOutboxAttempt(op.id, error: message);
+        await _db.markOutboxAttempt(op.id, error: code);
         return false;
       case OutboxErrorDisposition.unreachable:
         // Stamp the backoff but spend no attempt: the server never saw
@@ -154,13 +190,13 @@ class OutboxDrainer {
         // the rest, and per-entity ordering must hold.
         await _db.markOutboxAttempt(
           op.id,
-          error: message,
+          error: code,
           countsTowardFailure: false,
         );
         return false;
       case OutboxErrorDisposition.permanent:
         await _db.markOutboxPermanentFailure(op.id,
-            error: message, threshold: kOutboxMaxAttempts);
+            error: code, threshold: kOutboxMaxAttempts);
         return true;
       case OutboxErrorDisposition.conflict:
         // The server rejected the write because the row changed under us

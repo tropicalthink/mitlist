@@ -17,8 +17,8 @@ enum CaptureHint {
   clearerPhoto,
   moreLight,
   reduceGlare,
-  readyToScan,
-  looksUsable,
+  ready,
+  usable,
 }
 
 class CaptureQualityResult {
@@ -291,7 +291,7 @@ class CaptureQualityService {
     if (brightness < 0.28) return CaptureHint.moreLight;
     if (brightness > 0.86 || glareRatio > 0.16) return CaptureHint.reduceGlare;
     if (contrast < 0.22) return CaptureHint.moveCloser;
-    if (score >= 0.72) return CaptureHint.readyToScan;
-    return CaptureHint.looksUsable;
+    if (score >= 0.72) return CaptureHint.ready;
+    return CaptureHint.usable;
   }
 }

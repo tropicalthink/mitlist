@@ -8,7 +8,7 @@ String formatCurrency(int cents, String currencyCode, {String? locale}) {
   final isNegative = cents < 0;
   final absCents = cents.abs().clamp(0, 999999999);
   final code = currencyCode.trim().isEmpty ? 'USD' : currencyCode.toUpperCase();
-  final digits = _zeroDecimalCurrencies.contains(code) ? 0 : 2;
+  final digits = currencyDecimalDigits(code);
   final value = absCents / 100;
   final loc = Intl.canonicalizedLocale(locale ?? Intl.getCurrentLocale());
   final prefix = isNegative ? '-' : '';
@@ -42,6 +42,12 @@ bool currencySymbolTrails(String currencyCode, {String? locale}) {
   return RegExp(r'^\d')
       .hasMatch(formatCurrency(100, currencyCode, locale: locale));
 }
+
+/// How many decimals [currencyCode] is written with: none for yen, won and the
+/// other currencies without a minor unit, else two. Amounts are stored in
+/// hundredths either way.
+int currencyDecimalDigits(String currencyCode) =>
+    _zeroDecimalCurrencies.contains(currencyCode.trim().toUpperCase()) ? 0 : 2;
 
 /// Single source of truth for currency glyphs across the app (money screens via
 /// [formatCurrency], list screens directly). Unknown codes fall back to the

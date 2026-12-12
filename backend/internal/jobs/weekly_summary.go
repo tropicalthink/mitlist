@@ -23,6 +23,7 @@ type WeeklySummary struct {
 	push       Pusher
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
+	now        func() time.Time
 }
 
 const weeklySummaryAdvisoryLockKey int64 = 0x6d69746c697374
@@ -31,22 +32,36 @@ type weeklySummaryClaimer interface {
 	TryClaim(context.Context) (release func() error, acquired bool, err error)
 }
 
+// weeklySummaryLedger tells which households already had their digest. The
+// claim only covers a run in progress: another node can claim right after the
+// first one finished or died partway (clock drift, a slow tick, a restart at
+// 09:00).
+type weeklySummaryLedger interface {
+	HouseholdsSentSince(context.Context, time.Time) (map[uuid.UUID]bool, error)
+}
+
 // NewWeeklySummary creates a new WeeklySummary job.
 func NewWeeklySummary(db repositories.DBTX, push Pusher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, push: push, log: log}
+	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, push: push, log: log, now: time.Now}
 }
 
 // NewWeeklySummaryWithDispatcher creates a WeeklySummary that persists feed rows via the dispatcher.
 func NewWeeklySummaryWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, dispatcher: dispatcher, log: log}
+	return &WeeklySummary{repo: &weeklySummaryRepoImpl{db: db}, dispatcher: dispatcher, log: log, now: time.Now}
+}
+
+// WithClock makes the job read the time from now (tests).
+func (s *WeeklySummary) WithClock(now func() time.Time) *WeeklySummary {
+	s.now = now
+	return s
 }
 
 func newWeeklySummary(repo weeklySummaryRepo, push Pusher, log *logger.Logger) *WeeklySummary {
-	return &WeeklySummary{repo: repo, push: push, log: log}
+	return &WeeklySummary{repo: repo, push: push, log: log, now: time.Now}
 }
 
 // Run executes the weekly summary job.
-func (s *WeeklySummary) Run() { s.RunAt(time.Now()) }
+func (s *WeeklySummary) Run() { s.RunAt(s.now()) }
 
 // RunAt runs the job as if the time were now.
 func (s *WeeklySummary) RunAt(now time.Time) {
@@ -73,6 +88,16 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 		}()
 	}
 
+	var sent map[uuid.UUID]bool
+	if ledger, ok := s.repo.(weeklySummaryLedger); ok {
+		var err error
+		sent, err = ledger.HouseholdsSentSince(ctx, now.UTC().Add(-24*time.Hour))
+		if err != nil {
+			s.log.Error().Err(err).Msg("failed to check for an earlier weekly summary")
+			return
+		}
+	}
+
 	since := now.UTC().Add(-7 * 24 * time.Hour)
 
 	activities, err := s.repo.ListWeeklyActivity(ctx, since)
@@ -82,6 +107,9 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 	}
 
 	for _, act := range activities {
+		if sent[act.GroupID] {
+			continue // sent by another replica or an earlier run
+		}
 		if !mondayMorning(now.In(householdtime.Location(act.TimeZone))) {
 			continue
 		}
@@ -90,7 +118,7 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 			Int("activity_count", act.Count).
 			Msg("weekly activity summary")
 
-		if err := s.notifyMembers(ctx, act.GroupID, act.Count); err != nil {
+		if err := s.notifyMembers(ctx, act.GroupID, act.Name, act.Count); err != nil {
 			s.log.Error().Err(err).Str("group_id", act.GroupID.String()).Msg("failed to notify members")
 		}
 	}
@@ -113,14 +141,22 @@ func mondayMorningSomewhere(now time.Time) bool {
 	return false
 }
 
-func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, count int) error {
+func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, name string, count int) error {
 	members, err := s.repo.ListGroupMembers(ctx, groupID)
 	if err != nil {
 		return fmt.Errorf("query members: %w", err)
 	}
 
-	title := "Weekly Summary"
-	body := fmt.Sprintf("Your household had %d activities this week", count)
+	// The email subject and body; the app and web push draw their own copy
+	// from the template. It names the household: someone in two gets two.
+	title := "Weekly summary"
+	if name == "" {
+		name = "Your household"
+	}
+	body := fmt.Sprintf("%s had %d activities this week", name, count)
+	if count == 1 {
+		body = name + " had 1 activity this week"
+	}
 	notifPayload := models.NotificationPayload{
 		Screen:  models.ScreenWeeklySummary,
 		GroupID: groupID.String(),
@@ -245,9 +281,29 @@ func (r *weeklySummaryRepoImpl) TryClaim(ctx context.Context) (func() error, boo
 	return func() error { return tx.Rollback(ctx) }, true, nil
 }
 
+// HouseholdsSentSince returns the households whose weekly digest landed in
+// an inbox since t.
+func (r *weeklySummaryRepoImpl) HouseholdsSentSince(ctx context.Context, t time.Time) (map[uuid.UUID]bool, error) {
+	rows, err := r.db.Query(ctx, `SELECT DISTINCT group_id FROM notifications WHERE type = $1 AND created_at >= $2 AND group_id IS NOT NULL`,
+		models.NotificationTypeWeeklyDigest, t)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	sent := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var groupID uuid.UUID
+		if err := rows.Scan(&groupID); err != nil {
+			return nil, err
+		}
+		sent[groupID] = true
+	}
+	return sent, rows.Err()
+}
+
 func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT group_id, COUNT(*) as count, household_time_zone(group_id) FROM (
+		SELECT events.group_id, household_time_zone(events.group_id), g.name, COUNT(*) as count FROM (
 			SELECT l.group_id FROM list_items li JOIN lists l ON l.id = li.list_id WHERE li.created_at >= $1
 			UNION ALL
 			SELECT group_id FROM expenses WHERE created_at >= $1
@@ -256,13 +312,11 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 			UNION ALL
 			SELECT group_id FROM meal_plans WHERE created_at >= $1
 			UNION ALL
-			SELECT gm.group_id
-			FROM recipes rcp
-			JOIN group_memberships gm ON gm.user_id = rcp.user_id
-			WHERE rcp.created_at >= $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at)
+			SELECT rcp.group_id FROM recipes rcp WHERE rcp.visibility = $2 AND rcp.created_at >= $1
 		) events
-		GROUP BY group_id
-	`, since)
+		JOIN groups g ON g.id = events.group_id
+		GROUP BY events.group_id, g.name
+	`, since, models.RecipeVisibilityHousehold)
 	if err != nil {
 		return nil, fmt.Errorf("query weekly activity: %w", err)
 	}
@@ -271,7 +325,7 @@ func (r *weeklySummaryRepoImpl) ListWeeklyActivity(ctx context.Context, since ti
 	var activities []groupActivity
 	for rows.Next() {
 		var ga groupActivity
-		if err := rows.Scan(&ga.GroupID, &ga.Count, &ga.TimeZone); err != nil {
+		if err := rows.Scan(&ga.GroupID, &ga.TimeZone, &ga.Name, &ga.Count); err != nil {
 			return nil, fmt.Errorf("scan activity: %w", err)
 		}
 		activities = append(activities, ga)

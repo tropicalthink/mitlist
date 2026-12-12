@@ -156,7 +156,7 @@ class BoardStatsCard extends ConsumerWidget {
                           subtitle: reminderCount == 1
                               ? l10n.hubStatsPinwallReminder
                               : l10n.hubStatsPinwallReminders,
-                          accent: scheme.primary,
+                          accent: MitlistTones.of(context).primaryText,
                           rule: Colors.transparent,
                           ink: ink,
                           muted: muted,

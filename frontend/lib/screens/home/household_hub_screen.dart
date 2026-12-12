@@ -320,6 +320,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       unawaited(
           ref.read(currentGroupIdProvider.notifier).set(_resolvedGroupId!));
       unawaited(_fetchUnsyncedListItems(_resolvedGroupId!));
+      unawaited(_followListsLive(_resolvedGroupId!));
 
       await _groupSub?.cancel();
       _groupSub = repo.watchGroup(_resolvedGroupId!).listen((g) {
@@ -419,6 +420,15 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         } catch (_) {}
       }());
     });
+  }
+
+  /// A housemate's new, renamed, archived or deleted list reaches Home's
+  /// cards live (the pinwall section connects the stream for the household).
+  Future<void> _followListsLive(String groupId) async {
+    try {
+      final repo = await ref.read(listRepositoryProvider.future);
+      if (mounted) repo.attachSse(ref.read(sseServiceProvider), groupId);
+    } catch (_) {}
   }
 
   /// Needs you counts unchecked items across lists from the local cache; a

@@ -26,6 +26,7 @@ import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
 import '../../router_redirect.dart';
+import 'auth_error_messages.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -140,9 +141,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         }
         return;
       }
-      setState(() {
-        _errorMessage = l10n.authLoginGenericError;
-      });
+      setState(() => _errorMessage = loginErrorMessage(e, l10n));
     } finally {
       if (mounted && !_isSuccess) setState(() => _isLoading = false);
     }
@@ -218,15 +217,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 isSubmitting = false;
                 error = e is ApiException && e.isEmailUnavailable
                     ? l10n.authLoginResetUnavailable
-                    : l10n.authLoginGenericError;
+                    : authErrorMessage(e, l10n);
               });
             }
           }
 
           Future<void> confirmReset() async {
             final token = tokenController.text.trim();
-            final newPassword = newPasswordController.text.trim();
-            final confirmPassword = confirmPasswordController.text.trim();
+            final newPassword = newPasswordController.text;
+            final confirmPassword = confirmPasswordController.text;
 
             if (token.isEmpty ||
                 newPassword.isEmpty ||
@@ -269,7 +268,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
             } catch (e) {
               setSheetState(() {
                 isResetting = false;
-                error = l10n.authLoginGenericError;
+                error = authErrorMessage(e, l10n,
+                    refused: l10n.authResetInvalidCode);
               });
             }
           }

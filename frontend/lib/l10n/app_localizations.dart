@@ -1106,30 +1106,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Every year} other{Every {count} years}}'**
   String choreEveryYears(num count);
 
-  /// Last action label: done today
-  ///
-  /// In en, this message translates to:
-  /// **'Done today'**
-  String get choreDoneToday;
-
-  /// Last action label: done yesterday
-  ///
-  /// In en, this message translates to:
-  /// **'Done yesterday'**
-  String get choreDoneYesterday;
-
-  /// Last action label for days ago
-  ///
-  /// In en, this message translates to:
-  /// **'Done {days}d ago'**
-  String choreDoneDaysAgo(num days);
-
-  /// Last action label: skipped
-  ///
-  /// In en, this message translates to:
-  /// **'Skipped'**
-  String get choreSkipped;
-
   /// Semantics: toggle chore undone
   ///
   /// In en, this message translates to:
@@ -1151,7 +1127,7 @@ abstract class AppLocalizations {
   /// Share of open chores
   ///
   /// In en, this message translates to:
-  /// **'{my} of {total} open chores are yours'**
+  /// **'{my, plural, =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
   String choreCarryingShare(num my, num total);
 
   /// Share label when no chores
@@ -2204,6 +2180,18 @@ abstract class AppLocalizations {
   /// **'Discard'**
   String get recipeCreationDiscard;
 
+  /// Note on a shopping list item added from a recipe, naming the recipe
+  ///
+  /// In en, this message translates to:
+  /// **'From recipe: {title}'**
+  String recipeListItemNote(String title);
+
+  /// Cook mode: an ingredient whose amount cannot be scaled to the servings chosen, shown as written
+  ///
+  /// In en, this message translates to:
+  /// **'{ingredient} (unscaled)'**
+  String cookModeUnscaled(String ingredient);
+
   /// Toast after a recipe link filled the form: how many ingredients and steps it brought
   ///
   /// In en, this message translates to:
@@ -2444,6 +2432,18 @@ abstract class AppLocalizations {
   /// **'Create recipe'**
   String get recipeCreationCreateRecipe;
 
+  /// Count of ingredient lines beside the Ingredients heading of the recipe form
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} ingredient} other{{count} ingredients}}'**
+  String recipeCreationIngredientCount(int count);
+
+  /// Count of step lines beside the Steps heading of the recipe form
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} step} other{{count} steps}}'**
+  String recipeCreationStepCount(int count);
+
   /// Recipe detail menu item that opens the recipe in the form for editing
   ///
   /// In en, this message translates to:
@@ -2479,6 +2479,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove step {index}'**
   String recipeCreationRemoveStep(int index);
+
+  /// Recipe form, Ingredients section with no lines yet
+  ///
+  /// In en, this message translates to:
+  /// **'No ingredients yet.'**
+  String get recipeCreationNoIngredientsYet;
+
+  /// Recipe form, Steps section with no lines yet
+  ///
+  /// In en, this message translates to:
+  /// **'No steps yet.'**
+  String get recipeCreationNoStepsYet;
+
+  /// Screen reader state of the step dot of the recipe form step being filled in
+  ///
+  /// In en, this message translates to:
+  /// **'current'**
+  String get recipeCreationStepStatusCurrent;
+
+  /// Screen reader state of a recipe form step already passed
+  ///
+  /// In en, this message translates to:
+  /// **'complete'**
+  String get recipeCreationStepStatusComplete;
+
+  /// Screen reader state of a recipe form step still ahead
+  ///
+  /// In en, this message translates to:
+  /// **'upcoming'**
+  String get recipeCreationStepStatusUpcoming;
 
   /// AppBar title for recipe detail
   ///
@@ -4502,6 +4532,12 @@ abstract class AppLocalizations {
   /// **'All my data (JSON)'**
   String get accountExportEverything;
 
+  /// Toast after 'All my data' on a server from before the full data export (v1.0.5 and older)
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn\'t offer exporting all your data yet.'**
+  String get accountExportUnsupported;
+
   /// Menu row: export expenses as CSV
   ///
   /// In en, this message translates to:
@@ -5006,6 +5042,18 @@ abstract class AppLocalizations {
   /// **'Move closer'**
   String get captureHintMoveCloser;
 
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to scan'**
+  String get captureHintReady;
+
+  /// Camera advice while photographing a list or document
+  ///
+  /// In en, this message translates to:
+  /// **'Looks usable'**
+  String get captureHintUsable;
+
   /// Camera hint: the list's edges are found
   ///
   /// In en, this message translates to:
@@ -5017,6 +5065,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave room around the edges'**
   String get captureHintLeaveRoom;
+
+  /// How often a chore repeats, counted in hours
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String choreEveryHour(int count);
+
+  /// How often a chore repeats, counted in days
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
+  String choreEveryDay(int count);
+
+  /// How often a chore repeats, counted in weeks
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every week} other{Every {count} weeks}}'**
+  String choreEveryWeek(int count);
+
+  /// How often a chore repeats, counted in months
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every month} other{Every {count} months}}'**
+  String choreEveryMonth(int count);
+
+  /// How often a chore repeats, counted in years
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every year} other{Every {count} years}}'**
+  String choreEveryYear(int count);
+
+  /// Continue as guest: this build has no device or browser check set up
+  ///
+  /// In en, this message translates to:
+  /// **'Guest sign-up isn\'t available in this version of the app. Create an account instead.'**
+  String get guestCheckNotConfigured;
+
+  /// Continue as guest on the web: the browser check script was blocked
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-up check couldn\'t load. Check for a blocker and try again.'**
+  String get guestCheckBlocked;
+
+  /// Continue as guest: the device or browser check did not pass
+  ///
+  /// In en, this message translates to:
+  /// **'Guest sign-up couldn\'t be verified. Try again.'**
+  String get guestCheckFailed;
+
+  /// Sample list item in the premium preview
+  ///
+  /// In en, this message translates to:
+  /// **'Bin bags'**
+  String get tourSampleItemBinBags;
+
+  /// Sample list item in the premium preview
+  ///
+  /// In en, this message translates to:
+  /// **'Washing powder'**
+  String get tourSampleItemWashingPowder;
+
+  /// Sample chore in the premium preview
+  ///
+  /// In en, this message translates to:
+  /// **'Do the big shop'**
+  String get tourSampleChoreBigShop;
+
+  /// Invite QR scanner: the button that toggles the phone light
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the light on or off'**
+  String get inviteScanTorchTooltip;
 
   /// Camera hint: the picture is blurred
   ///
@@ -5948,6 +6068,12 @@ abstract class AppLocalizations {
   /// **'Edit pinwall post'**
   String get sheetFailedChangesOpUpdatePinwallPost;
 
+  /// What a pinwall note with only a photo and no text is called, in its reminder and in Needs you
+  ///
+  /// In en, this message translates to:
+  /// **'Photo note'**
+  String get pinwallPhotoNote;
+
   /// Menu item to add photo to post
   ///
   /// In en, this message translates to:
@@ -6482,12 +6608,6 @@ abstract class AppLocalizations {
   /// **'Password is required.'**
   String get authLoginPasswordRequired;
 
-  /// Generic login error message
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t sign in. Check your connection and try again.'**
-  String get authLoginGenericError;
-
   /// Remember me checkbox label
   ///
   /// In en, this message translates to:
@@ -6619,6 +6739,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter code'**
   String get accountVerifyEnterCode;
+
+  /// Account page, guest waiting on an email code: start the email upgrade again with another address (the old code may never arrive)
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different address'**
+  String get accountVerifyUseDifferentAddress;
 
   /// Toast when the verification sheet is dismissed after guest conversion
   ///
@@ -6902,6 +7028,12 @@ abstract class AppLocalizations {
   /// **'Password must be at least 10 characters.'**
   String get authSignupPasswordMinLength;
 
+  /// An email field holds something that is no email address (account sign-up, guest upgrade)
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get authEmailInvalid;
+
   /// Validation: name required
   ///
   /// In en, this message translates to:
@@ -6925,12 +7057,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'At least 10 characters'**
   String get passwordRequirementLength;
-
-  /// Generic signup error message
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t create account. Check your connection and try again.'**
-  String get authSignupGenericError;
 
   /// Name input placeholder
   ///
@@ -7454,6 +7580,12 @@ abstract class AppLocalizations {
   /// **'You left {name}'**
   String sheetGroupSettingsLeftHousehold(String name);
 
+  /// Toast when the app moved off a household that was deleted, or that this person was removed from or left on another device
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re no longer in {name}'**
+  String householdGoneNotice(String name);
+
   /// Button to delete household
   ///
   /// In en, this message translates to:
@@ -7640,17 +7772,53 @@ abstract class AppLocalizations {
   /// **'Nothing to sort out.'**
   String get sheetConflictNone;
 
+  /// Conflict sheet: title of a list item conflict
+  ///
+  /// In en, this message translates to:
+  /// **'Item: {name}'**
+  String sheetConflictItemTitle(String name);
+
   /// Conflict card title when the item has no name
   ///
   /// In en, this message translates to:
   /// **'An item changed'**
   String get sheetConflictItemChanged;
 
+  /// Conflict sheet: title of an expense conflict
+  ///
+  /// In en, this message translates to:
+  /// **'Expense: {name}'**
+  String sheetConflictExpenseTitle(String name);
+
   /// Conflict card title when the expense has no description
   ///
   /// In en, this message translates to:
   /// **'An expense changed'**
   String get sheetConflictExpenseChanged;
+
+  /// Conflict sheet: one field of a version, e.g. "Price: €2.50"
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String sheetConflictField(String label, String value);
+
+  /// Conflict sheet: a version that changes no field the sheet shows
+  ///
+  /// In en, this message translates to:
+  /// **'No visible changes'**
+  String get sheetConflictNothingShown;
+
+  /// Conflict sheet: the item is ticked off
+  ///
+  /// In en, this message translates to:
+  /// **'Bought'**
+  String get sheetConflictBought;
+
+  /// Conflict sheet: the item is not ticked off
+  ///
+  /// In en, this message translates to:
+  /// **'Not bought'**
+  String get sheetConflictNotBought;
 
   /// Conflict resolution description
   ///
@@ -8211,6 +8379,12 @@ abstract class AppLocalizations {
   /// **'Shares can\'t be negative.'**
   String get expenseCreationSharesNegative;
 
+  /// Validation: a share in a shares split must be a whole number
+  ///
+  /// In en, this message translates to:
+  /// **'Shares are whole numbers, like 1 or 2.'**
+  String get expenseCreationSharesWhole;
+
   /// Validation: assign at least one share
   ///
   /// In en, this message translates to:
@@ -8325,6 +8499,18 @@ abstract class AppLocalizations {
   /// **'{choreName} is due today'**
   String notificationChoreDueTodayBody(String choreName);
 
+  /// No description provided for @notificationChoreOverdueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chore overdue'**
+  String get notificationChoreOverdueTitle;
+
+  /// No description provided for @notificationChoreOverdueBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{choreName} is overdue'**
+  String notificationChoreOverdueBody(String choreName);
+
   /// No description provided for @notificationListUpdatedTitle.
   ///
   /// In en, this message translates to:
@@ -8396,6 +8582,13 @@ abstract class AppLocalizations {
   /// **'{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementYouPaidBody(
       String actorName, String amount, String groupName);
+
+  /// Notification to the household's admins: a member says they paid someone who has since left the household, so an admin confirms it
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so an admin confirms it.'**
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName);
 
   /// No description provided for @notificationSettlementConfirmedTitle.
   ///
@@ -8613,6 +8806,12 @@ abstract class AppLocalizations {
   /// **'You don\'t have permission for this.'**
   String get errorNoPermission;
 
+  /// The server refused a join: no household has this invite code
+  ///
+  /// In en, this message translates to:
+  /// **'That invite code doesn\'t work. Check it and try again.'**
+  String get errorInviteCodeInvalid;
+
   /// Friendly error for 401
   ///
   /// In en, this message translates to:
@@ -8624,6 +8823,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get errorGenericRetry;
+
+  /// Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn\'t accept this change.'**
+  String get syncErrorRejected;
 
   /// Joins people: "Anna, Ben and Chris". names is everyone but the last, already joined with commas.
   ///
@@ -8672,6 +8877,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re already in this household.'**
   String get errorAlreadyMember;
+
+  /// The server refused a join (402): the household is at its free member limit and nobody in it has Premium
+  ///
+  /// In en, this message translates to:
+  /// **'This household is full. Once someone in it has Premium, more people can join.'**
+  String get errorHouseholdFull;
+
+  /// A household member's role, under their name in household settings: may change and delete the household
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get householdRoleAdmin;
+
+  /// A household member's role, under their name in household settings
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get householdRoleMember;
 
   /// Leaving refused: the person is the only member
   ///
@@ -8802,7 +9025,7 @@ abstract class AppLocalizations {
   /// Split summary: shares mode
   ///
   /// In en, this message translates to:
-  /// **'{count} shares · {perShare} per share'**
+  /// **'{count, plural, =1{{count} share} other{{count} shares}} · {perShare} per share'**
   String expenseCreationSplitSharesPerShare(num count, String perShare);
 
   /// Equal split per person
@@ -9477,6 +9700,12 @@ abstract class AppLocalizations {
   /// **'{name} is already on the list'**
   String listDetailItemAlreadyOnList(String name);
 
+  /// Toast after adding a scanned list when every line the scan read was already open on the list, so nothing was added
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{That item is already on the list} other{All {count} items are already on the list}}'**
+  String scanAllAlreadyOnList(int count);
+
   /// Composer suggestion detail: the row is on the list but checked off
   ///
   /// In en, this message translates to:
@@ -9936,7 +10165,7 @@ abstract class AppLocalizations {
   /// How many housemates were active
   ///
   /// In en, this message translates to:
-  /// **'{active} of {total} housemates pitched in.'**
+  /// **'{active} of {total, plural, =1{{total} housemate} other{{total} housemates}} pitched in.'**
   String weeklySummaryActiveMembers(int active, int total);
 
   /// Per-category breakdown card title
@@ -9984,7 +10213,7 @@ abstract class AppLocalizations {
   /// Motivation body when the household improved
   ///
   /// In en, this message translates to:
-  /// **'{total} things got handled this week, more than last week. Keep the streak going.'**
+  /// **'{total, plural, =1{{total} thing got handled this week, more than last week. Keep the streak going.} other{{total} things got handled this week, more than last week. Keep the streak going.}}'**
   String weeklySummaryNudgeRollBody(int total);
 
   /// Motivation title when the household slowed
@@ -12969,6 +13198,42 @@ abstract class AppLocalizations {
   /// **'Some changes haven’t synced yet. Go online, let them sync, then log out.'**
   String get accountLogoutNeedsSync;
 
+  /// Title of the dialog shown on Log out or Delete account when changes the server refused for good are still on the device
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change couldn’t be saved} other{{count} changes couldn’t be saved}}'**
+  String accountFailedChangesTitle(int count);
+
+  /// Body of the failed-changes dialog on Log out
+  ///
+  /// In en, this message translates to:
+  /// **'Logging out now loses what couldn’t be saved. Review it to try again or discard it.'**
+  String get accountLogoutFailedChangesBody;
+
+  /// Body of the failed-changes dialog on Delete account
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account now loses what couldn’t be saved. Review it to try again or discard it.'**
+  String get accountDeleteFailedChangesBody;
+
+  /// Opens the failed changes from the Log out or Delete account dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Review changes'**
+  String get accountReviewFailedChanges;
+
+  /// Logs out although some changes could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Log out anyway'**
+  String get accountLogOutAnyway;
+
+  /// Deletes the account although some changes could not be saved
+  ///
+  /// In en, this message translates to:
+  /// **'Delete anyway'**
+  String get accountDeleteAnyway;
+
   /// Error toast when a note dragged on the board could not be saved in its new place
   ///
   /// In en, this message translates to:
@@ -13160,6 +13425,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load the calendar'**
   String get loadErrorCalendar;
+
+  /// Sign-in refused: the server answers a wrong address and a wrong password alike
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get authLoginWrongCredentials;
+
+  /// Sign-in, sign-up or a code refused for too many tries in a short time
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a few minutes, then try again.'**
+  String get authTooManyAttempts;
+
+  /// Google or Apple sign-in cancelled by the person at the provider
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in was cancelled.'**
+  String get oauthCancelled;
+
+  /// Google or Apple sign-in failed for any other reason
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in with {provider}. Try again, or sign in another way.'**
+  String oauthFailed(String provider);
+
+  /// Google or Apple sign-in refused: an account with that email exists but never confirmed its address
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists, but its address was never confirmed. Sign in with its email and password instead.'**
+  String get oauthEmailUnconfirmed;
+
+  /// Google or Apple sign-in refused: that provider account already signs in to another mitlist account
+  ///
+  /// In en, this message translates to:
+  /// **'That {provider} account already belongs to another mitlist account. Try a different {provider} account.'**
+  String oauthAccountTaken(String provider);
+
+  /// Shared calendars page on a server from before shared calendars
+  ///
+  /// In en, this message translates to:
+  /// **'This server doesn\'t offer shared calendars yet.'**
+  String get sharedCalendarsUnsupported;
 
   /// Toast after ticking an item into a folded Checked off section, with Undo
   ///

@@ -63,6 +63,13 @@ class _Server implements HttpClientAdapter {
   /// The body of every request, by path.
   static final Map<String, Object?> sent = {};
 
+  /// Every password reset confirmation's body, in order.
+  static final List<Map<dynamic, dynamic>> resets = [];
+
+  /// Answers as a server from before the reset took Remember me: a field it
+  /// does not know is an invalid body.
+  static bool refusesRememberMe = false;
+
   static ResponseBody _session(String userId, {String? claim}) =>
       ResponseBody.fromString(
         jsonEncode({
@@ -86,6 +93,23 @@ class _Server implements HttpClientAdapter {
     }
     if (options.path.endsWith('/auth/verify-email') ||
         options.path.endsWith('/oauth/handoff/exchange')) {
+      return _session('alice');
+    }
+    if (options.path.endsWith('/auth/password-reset/confirm')) {
+      final body = options.data as Map;
+      resets.add(body);
+      if (refusesRememberMe && body.containsKey('remember_me')) {
+        return ResponseBody.fromString(
+          jsonEncode({
+            'error': 'validation_error',
+            'message': 'invalid request body',
+          }),
+          400,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        );
+      }
       return _session('alice');
     }
     if (options.path.endsWith('/auth/guest/convert')) {
@@ -324,6 +348,35 @@ void main() {
       ApiConfig.debugIsWeb = null;
       _Server.cookieOwner = null;
       _Server.sent.clear();
+      _Server.resets.clear();
+      _Server.refusesRememberMe = false;
+    });
+
+    test(
+        'Remember me is sent with a password reset, and a server from before '
+        'it took the field still resets', () async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final auth = await _launch(db);
+
+      await auth.confirmPasswordReset('12345678', 'New password 1!',
+          rememberMe: true);
+      expect(_Server.resets, [
+        {
+          'token': '12345678',
+          'new_password': 'New password 1!',
+          'remember_me': true,
+        }
+      ]);
+
+      _Server.resets.clear();
+      _Server.refusesRememberMe = true;
+      final pair = await auth.confirmPasswordReset(
+          '12345678', 'New password 1!',
+          rememberMe: true);
+      expect(pair.accessToken, isNotEmpty);
+      expect(_Server.resets.last,
+          {'token': '12345678', 'new_password': 'New password 1!'});
     });
 
     test(

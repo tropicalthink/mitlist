@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/theme.dart';
 import 'app_icon.dart';
 
 /// The small heart shown next to a supporter's name.
@@ -23,7 +24,7 @@ class SupporterBadge extends StatelessWidget {
         child: AppIcon(
           name: 'heartSolid',
           size: size,
-          color: Theme.of(context).colorScheme.primary,
+          color: MitlistTones.of(context).primaryText,
         ),
       ),
     );

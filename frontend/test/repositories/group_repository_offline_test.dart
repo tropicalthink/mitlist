@@ -19,10 +19,13 @@ AppDatabase _memoryDb() => AppDatabase(
       ),
     );
 
-Group _group(String id, String name, {String currency = 'EUR'}) => Group(
+Group _group(String id, String name,
+        {String currency = 'EUR', String? timeZone = 'Europe/Berlin'}) =>
+    Group(
       id: id,
       name: name,
       currency: currency,
+      timeZone: timeZone,
       memberCount: 2,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
@@ -60,6 +63,7 @@ class _GroupService implements GroupService {
       name: request.name ?? current.name,
       description: request.description ?? current.description,
       currency: request.currency ?? current.currency,
+      timeZone: request.timeZone ?? current.timeZone,
       memberCount: current.memberCount,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
@@ -237,6 +241,25 @@ void main() {
     expect((await repo.getGroupsOnce()).single.choreZones, ['Kitchen']);
   });
 
+  test('an edit of a household that was deleted meanwhile is dropped',
+      () async {
+    offline = true;
+    await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Flat'));
+
+    service.updateError = ApiException('not found',
+        cause: DioException(
+          requestOptions: RequestOptions(path: '/groups/g1'),
+          response: Response(
+              requestOptions: RequestOptions(path: '/groups/g1'),
+              statusCode: 404),
+          type: DioExceptionType.badResponse,
+        ));
+    await repo.drainOutboxOnce();
+
+    expect(await db.outboxCount(), 0);
+  });
+
   test('the drain sends the queued patch and caches the answer', () async {
     offline = true;
     await repo.updateGroupOfflineFirst(
@@ -250,5 +273,35 @@ void main() {
     expect(await db.outboxCount(), 0);
     expect((await repo.getGroupsOnce()).single.name, 'Flat');
     expect((await hubGroup()).name, 'Flat');
+  });
+
+  test('offline, a time zone change is queued and the drain sends it',
+      () async {
+    offline = true;
+
+    final result = await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(timeZone: 'Asia/Tokyo'));
+
+    expect(result.queued, isTrue);
+    expect(result.group?.timeZone, 'Asia/Tokyo');
+    expect((await repo.getGroupsOnce()).single.timeZone, 'Asia/Tokyo');
+    expect((await hubGroup()).timeZone, 'Asia/Tokyo');
+
+    await repo.drainOutboxOnce();
+
+    expect(service.updates.single.$2.timeZone, 'Asia/Tokyo');
+    expect(service.groups.single.timeZone, 'Asia/Tokyo');
+    expect(await db.outboxCount(), 0);
+  });
+
+  test('an offline rename keeps the household time zone', () async {
+    offline = true;
+
+    final result = await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Flat'));
+
+    expect(result.group?.timeZone, 'Europe/Berlin');
+    expect((await repo.getGroupsOnce()).single.timeZone, 'Europe/Berlin');
+    expect((await hubGroup()).timeZone, 'Europe/Berlin');
   });
 }

@@ -97,7 +97,7 @@ func TestGuestService_ConvertGuest(t *testing.T) {
 		jwtSvc.On("RevokeUserSessions", guestID).Return(nil)
 		jwtSvc.On("GenerateTokenPair", guestID.String(), mock.Anything).Return("access", "refresh", nil)
 
-		conv, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "Password123!", "Test", "User")
+		conv, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "Password123!", "Test", "User", "")
 		require.NoError(t, err)
 		user, access := conv.User, conv.AccessToken
 		assert.NotEqual(t, uuid.Nil, conv.Claim, "the conversion names its claim")
@@ -114,7 +114,7 @@ func TestGuestService_ConvertGuest(t *testing.T) {
 
 		userRepo.On("GetByID", ctx, guestID).Return(&models.User{ID: guestID, IsGuest: false}, nil)
 
-		_, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "password123", "Test", "User")
+		_, err := svc.ConvertGuest(ctx, guestID, "new@example.com", "password123", "Test", "User", "")
 		require.Error(t, err)
 		assert.IsType(t, &api.ValidationError{}, err)
 	})

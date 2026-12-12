@@ -87,7 +87,13 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); err != nil {
-		api.RespondError(w, api.ErrPermissionDenied)
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Not a member (any more): the app stops asking.
+			api.RespondError(w, api.ErrPermissionDenied)
+		} else {
+			// The database's trouble: the app backs off and tries again.
+			api.RespondError(w, fmt.Errorf("sse membership: %w", err))
+		}
 		return
 	}
 	signedIn, err := h.sessionCheck(r, user.ID)
@@ -274,25 +280,21 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 			}
 			_ = json.Unmarshal(event, &envelope)
 			// The household's own events say when this person stops being a
-			// member, so the stream ends then rather than at the next tick.
-			switch envelope.Type {
-			case "group:deleted":
-				return
-			case "member:removed", "member:left":
-				if envelope.Payload.UserID == user.ID.String() {
+			// member. The stream sends that event, which moves their app off
+			// the household, and ends there rather than at the next tick.
+			membershipEnded := envelope.Type == "group:deleted" ||
+				(envelope.Type == "member:removed" || envelope.Type == "member:left") &&
+					envelope.Payload.UserID == user.ID.String()
+			_, duplicate := sentIDs[envelope.ID]
+			if !duplicate && integrationMayReceiveEvent(r, envelope.Type) {
+				if envelope.ID != "" {
+					sentIDs[envelope.ID] = struct{}{}
+				}
+				if !write(sseFrame(envelope.ID, event)) {
 					return
 				}
 			}
-			if !integrationMayReceiveEvent(r, envelope.Type) {
-				continue
-			}
-			if envelope.ID != "" {
-				if _, duplicate := sentIDs[envelope.ID]; duplicate {
-					continue
-				}
-				sentIDs[envelope.ID] = struct{}{}
-			}
-			if !write(sseFrame(envelope.ID, event)) {
+			if membershipEnded {
 				return
 			}
 		}

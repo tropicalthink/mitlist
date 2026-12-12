@@ -104,6 +104,7 @@ class _InviteQrScanScreenState extends State<InviteQrScanScreen> {
                       IconButton(
                         icon: const Icon(Icons.close_rounded,
                             color: Colors.white),
+                        tooltip: l10n.commonClose,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                       Expanded(
@@ -119,6 +120,7 @@ class _InviteQrScanScreenState extends State<InviteQrScanScreen> {
                       IconButton(
                         icon: const Icon(Icons.flashlight_on_rounded,
                             color: Colors.white),
+                        tooltip: l10n.inviteScanTorchTooltip,
                         onPressed: () => _controller.toggleTorch(),
                       ),
                     ],

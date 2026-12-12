@@ -1,17 +1,30 @@
 import '../models/list_models.dart';
+import 'format_currency.dart';
 import 'format_number.dart';
 import 'list_composer_parser.dart';
 
 /// "2", "1,5", "0,25" in German: an amount as a person writes it in the app's
-/// language, without trailing zeros.
-String formatItemAmount(double value) =>
-    formatDecimal(value, maxDecimals: 2, grouping: false);
+/// language, without trailing zeros. [locale] defaults to the app's. No
+/// grouping: the field reads "1500" back, never "1.500" as one and a half.
+String formatItemAmount(double value, {String? locale}) =>
+    formatDecimal(value, maxDecimals: 2, grouping: false, locale: locale);
 
-/// "3,00" for 300 cents in German; empty for no price.
-String formatPriceInput(int? cents) => cents != null && cents > 0
-    ? formatDecimal(cents / 100,
-        minDecimals: 2, maxDecimals: 2, grouping: false)
-    : '';
+/// "3.00" for 300 cents ("3,00" in German), "500" for 50000 in yen; empty
+/// for no price. With no [currency], two decimals.
+String formatPriceInput(int? cents, {String? currency, String? locale}) {
+  if (cents == null || cents <= 0) return '';
+  final digits = currency == null ? 2 : currencyDecimalDigits(currency);
+  return formatDecimal(cents / 100,
+      minDecimals: digits,
+      maxDecimals: digits,
+      grouping: false,
+      locale: locale);
+}
+
+/// "€3.00", "3,00 €", "¥500": a price in [currency] (a code), as the reader's
+/// language writes money.
+String formatItemPrice(int cents, String currency, {String? locale}) =>
+    formatCurrency(cents, currency, locale: locale);
 
 /// An amount typed as "2", "1.5" or "1,5"; null when it is not a positive
 /// number.
@@ -70,7 +83,8 @@ class ListItemEdit {
   /// as it was when editing began. An amount written into a changed name
   /// ("2 kg flour") is read the way the add line reads it and wins over the
   /// amount and unit fields. An empty [name] is not a change here: the
-  /// caller deletes the item instead.
+  /// caller deletes the item instead. [currency] is the one the price field
+  /// was filled in ([formatPriceInput]).
   static ListItemEdit diff(
     ListItem original, {
     required String name,
@@ -78,6 +92,7 @@ class ListItemEdit {
     required String unit,
     required String note,
     required String price,
+    String? currency,
   }) {
     var nextName = name.trim();
     var nextAmount = parseItemAmount(amount);
@@ -91,8 +106,13 @@ class ListItemEdit {
       }
     }
     final nextNote = note.trim();
-    final nextPrice = parsePriceCents(price);
     final oldPrice = original.priceCents ?? 0;
+    // The price field showed the price in whole yen: reading "501" back
+    // unchanged is no edit, and must not overwrite ¥500.50.
+    final nextPrice =
+        price.trim() == formatPriceInput(oldPrice, currency: currency)
+            ? oldPrice
+            : parsePriceCents(price);
     // The amount field showed the quantity rounded to two places: reading
     // that back unchanged is no edit, and must not overwrite 0.333 with 0.33.
     final shownAmount = parseItemAmount(formatItemAmount(original.quantity));

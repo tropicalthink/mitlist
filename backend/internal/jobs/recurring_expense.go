@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -25,7 +26,13 @@ type RecurringExpenseJob struct {
 	push       Pusher
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
+	// hub tells open apps about the charges written and the rules paused;
+	// nil publishes nothing.
+	hub *sse.Hub
 }
+
+// SetHub gives the job the SSE hub open apps listen on.
+func (j *RecurringExpenseJob) SetHub(h *sse.Hub) { j.hub = h }
 
 // NewRecurringExpenseJob creates a new RecurringExpenseJob.
 func NewRecurringExpenseJob(db repositories.DBTX, push Pusher, log *logger.Logger) *RecurringExpenseJob {
@@ -132,15 +139,20 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 		}
 		splits := j.buildSplitsForRecurring(re.RecurringExpense, expenseID, now)
 		if err := j.repo.ProcessRecurringExpense(ctx, &expense, splits, re.ID, stored, after, anchorDay); err != nil {
+			if errors.Is(err, errRecurringAlreadyProcessed) {
+				break
+			}
 			if errors.Is(err, errRecurringPartyLeft) || errors.Is(err, errRecurringForeignCurrency) {
 				j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("recurring expense paused")
 				j.notifyPaused(ctx, re.RecurringExpense, err)
+				j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
 				break
 			}
 			return fmt.Errorf("process recurring expense: %w", err)
 		}
 		stored = after
 		written++
+		j.publish("expense:created", re.GroupID, "expense_id", expense.ID)
 		j.log.Info().
 			Str("recurring_expense_id", re.ID.String()).
 			Str("expense_id", expense.ID.String()).
@@ -149,13 +161,31 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			Msg("recurring expense processed")
 	}
 	if written > 0 {
+		// Its next due date moved on.
+		j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
 		j.notify(ctx, re.RecurringExpense)
 	}
 	return nil
 }
 
-// notify tells the household a recurring expense was written.
+// publish tells the household's open apps that the entity id changed, in
+// the shape the finance service's events have ({key: id}).
+func (j *RecurringExpenseJob) publish(eventType string, groupID uuid.UUID, key string, id uuid.UUID) {
+	if j.hub == nil {
+		return
+	}
+	payload, err := json.Marshal(map[string]string{key: id.String()})
+	if err != nil {
+		return
+	}
+	j.hub.Publish(groupID.String(), sse.Event{Type: eventType, GroupID: groupID.String(), Payload: payload})
+}
+
+// notify tells the household a recurring expense was written. The email
+// says what the app says for the same template: a charge was added, not a
+// new rule.
 func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExpense) {
+	title, body := "Recurring expense added", re.Description+" was added."
 	notifPayload := models.NotificationPayload{
 		Screen:     models.ScreenRecurringExpenses,
 		EntityType: models.EntityTypeRecurringExpense,
@@ -168,13 +198,13 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 
 	if j.dispatcher != nil {
 		if err := j.dispatcher.DispatchToGroup(ctx, re.GroupID, uuid.Nil, models.NotificationTypeRecurringExpenseCreated,
-			"New Recurring Expense", re.Description+" has been added", notifPayload); err != nil {
+			title, body, notifPayload); err != nil {
 			j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to dispatch recurring expense notification")
 		}
 	} else if j.push != nil {
 		recurringPushPayload := recurringPushPayload{
-			Title: "New Recurring Expense",
-			Body:  re.Description + " has been added",
+			Title: title,
+			Body:  body,
 			Data:  notifPayload,
 		}
 		data, _ := json.Marshal(recurringPushPayload)
@@ -290,6 +320,10 @@ var errRecurringPartyLeft = errors.New("recurring expense names someone who left
 // so it is paused for an admin to move to the household currency.
 var errRecurringForeignCurrency = errors.New("recurring expense is not in its household's currency")
 
+// errRecurringAlreadyProcessed: another run (the other server) moved the
+// rule on or paused it first; nothing is left to do.
+var errRecurringAlreadyProcessed = errors.New("recurring expense already processed or inactive")
+
 type recurringExpenseRepoImpl struct {
 	db repositories.DBTX
 }
@@ -370,14 +404,19 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		pauseReason = errRecurringForeignCurrency
 	}
 	if pauseReason != nil {
-		if _, err := tx.Exec(ctx, `
+		res, err := tx.Exec(ctx, `
 			UPDATE recurring_expenses SET is_active = false
 			WHERE id = $1 AND is_active = true AND next_due = $2
-		`, reID, oldNextDue); err != nil {
+		`, reID, oldNextDue)
+		if err != nil {
 			return fmt.Errorf("pause recurring expense: %w", err)
 		}
 		if err := tx.Commit(ctx); err != nil {
 			return fmt.Errorf("commit tx: %w", err)
+		}
+		if res.RowsAffected() == 0 {
+			// The other server paused it, and told the household.
+			return errRecurringAlreadyProcessed
 		}
 		return pauseReason
 	}
@@ -410,7 +449,7 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		return fmt.Errorf("update recurring expense: %w", err)
 	}
 	if res.RowsAffected() == 0 {
-		return fmt.Errorf("recurring expense already processed or inactive")
+		return errRecurringAlreadyProcessed
 	}
 
 	if err := tx.Commit(ctx); err != nil {

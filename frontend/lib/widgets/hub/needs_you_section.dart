@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../models/chore_models.dart';
 import '../../models/finance_models.dart';
+import '../../models/group_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/app_areas_provider.dart';
 import '../../providers/chore_provider.dart';
@@ -21,12 +22,15 @@ import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../providers/pinwall_provider.dart';
+import '../../providers/presence_provider.dart';
 import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
 import '../../screens/money/expense_format.dart';
+import '../../screens/money/settlement_response.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/haptics.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_day.dart';
@@ -169,8 +173,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final mine = choresOnMe(chores.value!, now);
     for (final c in [...mine.overdue, ...mine.dueToday].take(_maxChoreRows)) {
       final due = c.pendingAssignment!.dueDate!.toLocal();
-      final daysLate =
-          today.difference(DateTime(due.year, due.month, due.day)).inDays;
+      final daysLate = daysBetween(due, today);
       rows.add(_RowData(
         id: 'chore:${c.chore.id}',
         kind: l10n.needsYouKindChore,
@@ -201,13 +204,18 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       ));
     }
 
-    // A housemate says they paid the caller: confirming it here settles the
-    // balance without a trip to the Money tab, where Decline also lives.
-    final paidMe = settlements.where((s) =>
-        s.status == SettlementStatus.pending &&
-        s.toUserId == userId &&
-        s.createdBy != userId &&
-        !s.id.startsWith('local-'));
+    // A housemate says they paid the caller (or the caller recorded it and
+    // the payer has since left): confirming it here settles the balance
+    // without a trip to the Money tab, where Decline also lives.
+    final toMe = settlements
+        .where(
+            (s) => s.toUserId == userId && s.status == SettlementStatus.pending)
+        .toList();
+    final roster = toMe.any((s) => s.createdBy == userId)
+        ? ref.watch(boardMembersProvider(_groupId)).valueOrNull ??
+            const <GroupMemberProfile>[]
+        : const <GroupMemberProfile>[];
+    final paidMe = toMe.where((s) => canAnswerSettlement(s, userId, roster));
     for (final s in paidMe.take(2)) {
       final name = finance.value!.balances
               .firstWhereOrNull((b) => b.userId == s.fromUserId)
@@ -241,8 +249,11 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'reminder:${reminder.id}',
         kind: l10n.needsYouKindReminder,
-        accent: scheme.primary,
-        title: reminder.content.split('\n').first,
+        accent: MitlistTones.of(context).primaryText,
+        // A note can be just a photo.
+        title: reminder.content.trim().isEmpty
+            ? l10n.pinwallPhotoNote
+            : reminder.content.trim().split('\n').first,
         detail: l10n.needsYouReminderAt(
           DateFormat.jm(Localizations.localeOf(context).toString())
               .format(reminder.remindAt!.toLocal()),
@@ -300,7 +311,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'list:${busiest.id}',
         kind: l10n.needsYouKindList,
-        accent: scheme.primary,
+        accent: MitlistTones.of(context).primaryText,
         title: busiest.name,
         detail: l10n.hubStatsItemsLeft(items.busiestOpen),
         action: l10n.needsYouOpen,

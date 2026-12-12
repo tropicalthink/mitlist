@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +12,7 @@ import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/repositories/calendar_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/meal_plan_repository.dart';
 import 'package:mitlist/services/calendar_service.dart';
 import 'package:mitlist/services/meal_plan_service.dart';
@@ -49,8 +51,18 @@ Map<String, dynamic> _planJson(String id, String date,
 
 /// Answers like the API while [offline] is false; throws a connection error
 /// for every call once it is true.
+DioException _notFound(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 404),
+      type: DioExceptionType.badResponse,
+    );
+
 class _FakeMealPlanService implements MealPlanService {
   bool offline = false;
+
+  /// Meals a housemate removed: the server answers 404.
+  final Set<String> gone = {};
   List<dynamic> plans = [];
   final List<({Map<String, dynamic> body, String? key})> creates = [];
   final List<({String id, Map<String, dynamic> body})> updates = [];
@@ -82,6 +94,7 @@ class _FakeMealPlanService implements MealPlanService {
   Future<MealPlan> updateMealPlanRaw(String id, Map<String, dynamic> body,
       {String? idempotencyKey}) async {
     if (offline) throw _offline();
+    if (gone.contains(id)) throw _notFound('/meal-plans/$id');
     updates.add((id: id, body: body));
     return MealPlan.fromJson(
         _planJson(id, '2026-10-14', servings: body['servings'] as int? ?? 2));
@@ -202,6 +215,23 @@ void main() {
           await repo.load(_groupId, from: '2026-10-19', to: '2026-10-25');
       expect(next.map((p) => p.id), ['server-b']);
       expect(MealPlanRepository.day(next.single.date), '2026-10-20');
+    });
+
+    test('an edit of a meal a housemate removed is dropped, not failed',
+        () async {
+      remote.plans = [_planJson('server-a', '2026-10-13')];
+      final week = await repo.load(_groupId, from: from, to: to);
+      await repo.updateOfflineFirst(
+          week.single, const UpdateMealPlanRequest(servings: 5));
+
+      // A housemate removes the meal before this device syncs.
+      remote.plans = [];
+      remote.gone.add('server-a');
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0);
+      remote.offline = true;
+      expect(await repo.load(_groupId, from: from, to: to), isEmpty);
     });
 
     test('drain replays in order and points later ops at the server id',
@@ -609,6 +639,193 @@ void main() {
       expect(
           jsonDecode((await db.getOutboxOpById('op1'))!.payloadJson)['choreId'],
           'chore-1');
+    });
+
+    // The server lists only chores still to do, so a turn done or skipped
+    // offline is no longer due anywhere, and a rescheduled one is due on its
+    // new day.
+    group('chores changed offline', () {
+      final monthFrom = DateTime(2026, 10, 1);
+      final monthTo = DateTime(2026, 10, 31);
+      late CalendarRepository calendar;
+      late ChoreRepository chores;
+
+      Map<String, dynamic> due(String choreId) => {
+            'id': 'a-$choreId',
+            'type': 'chore',
+            'title': 'Bins',
+            'date': DateTime(2026, 10, 13).toUtc().toIso8601String(),
+            'group_id': _groupId,
+            'chore': {
+              'chore_id': choreId,
+              'assignment_id': 'a-$choreId',
+              'user_id': 'u1',
+              'status': 'pending',
+            },
+          };
+
+      setUp(() {
+        final calendarRemote = _FakeCalendarService()
+          ..events = [due('moved'), due('done'), due('skipped'), due('undone')];
+        calendar = CalendarRepository(db: db, remote: calendarRemote);
+        chores = ChoreRepository(db: db, remote: FakeChoreService());
+      });
+
+      test('a done or skipped chore leaves its day; an undone one stays',
+          () async {
+        await chores.completeOfflineFirst('done');
+        await chores.skipOfflineFirst('skipped');
+        await chores.completeOfflineFirst('undone');
+        await chores.undoOfflineFirst('undone');
+
+        final events = await calendar.load(_groupId, monthFrom, monthTo);
+
+        final ids = events.map((e) => e.chore!.choreId);
+        expect(ids, unorderedEquals(['moved', 'undone']));
+      });
+
+      // Done or skipped offline, a repeating chore's next turn (which the
+      // server makes when the tap arrives) shows on its day meanwhile.
+      test('a repeating chore done offline shows its next turn', () async {
+        final now = DateTime.now();
+        await db.upsertCurrentChores(
+          groupId: _groupId,
+          choresJson: jsonEncode([
+            {
+              'chore': {
+                'id': 'weekly',
+                'group_id': _groupId,
+                'name': 'Bins',
+                'rotation_type': 'sequential',
+                'frequency': 'weekly',
+                'period_interval': 1,
+                'is_active': true,
+                'created_at': '2026-01-01T00:00:00Z',
+                'updated_at': '2026-01-01T00:00:00Z',
+              },
+              'pending_assignment': {
+                'id': 'a-weekly',
+                'chore_id': 'weekly',
+                'user_id': 'u1',
+                'status': 'pending',
+                'due_date': now.toUtc().toIso8601String(),
+                'assigned_at': '2026-01-01T00:00:00Z',
+              },
+              'due_status': 'due_today',
+              'assigned_to_me': true,
+              'next_assignee_user_id': 'u2',
+            },
+          ]),
+        );
+        await chores.completeOfflineFirst('weekly', groupId: _groupId);
+
+        final today = DateTime(now.year, now.month, now.day);
+        final events = await calendar.load(
+            _groupId, today, DateTime(now.year, now.month, now.day + 30));
+
+        final next = events.singleWhere((e) => e.chore?.choreId == 'weekly');
+        expect(DateUtils.dateOnly(next.date.toLocal()),
+            DateTime(now.year, now.month, now.day + 7));
+        expect(next.chore!.userId, 'u2');
+      });
+
+      // Skipped before its day, the occasion is skipped: the next turn
+      // counts from the skipped turn's day, as for Done.
+      test('a chore skipped offline before its day moves past it', () async {
+        final now = DateTime.now();
+        final due = DateTime(now.year, now.month, now.day + 2, 9);
+        await db.upsertCurrentChores(
+          groupId: _groupId,
+          choresJson: jsonEncode([
+            {
+              'chore': {
+                'id': 'skipme',
+                'group_id': _groupId,
+                'name': 'Bins',
+                'rotation_type': 'sequential',
+                'frequency': 'daily',
+                'period_interval': 1,
+                'is_active': true,
+                'created_at': '2026-01-01T00:00:00Z',
+                'updated_at': '2026-01-01T00:00:00Z',
+              },
+              'pending_assignment': {
+                'id': 'a-skipme',
+                'chore_id': 'skipme',
+                'user_id': 'u1',
+                'status': 'pending',
+                'due_date': due.toUtc().toIso8601String(),
+                'assigned_at': '2026-01-01T00:00:00Z',
+              },
+              'due_status': 'due_soon',
+              'assigned_to_me': true,
+              'next_assignee_user_id': 'u2',
+            },
+          ]),
+        );
+        await chores.skipOfflineFirst('skipme', groupId: _groupId);
+
+        final today = DateTime(now.year, now.month, now.day);
+        final events = await calendar.load(
+            _groupId, today, DateTime(now.year, now.month, now.day + 30));
+
+        final next = events.singleWhere((e) => e.chore?.choreId == 'skipme');
+        // Daily, counted from the turn's day (in two days): the day after.
+        expect(DateUtils.dateOnly(next.date.toLocal()),
+            DateTime(now.year, now.month, now.day + 3));
+      });
+
+      // A chore nobody is assigned to gets no next turn from the server.
+      test('an unassigned chore done offline shows no next turn', () async {
+        final now = DateTime.now();
+        await db.upsertCurrentChores(
+          groupId: _groupId,
+          choresJson: jsonEncode([
+            {
+              'chore': {
+                'id': 'open',
+                'group_id': _groupId,
+                'name': 'Water plants',
+                'rotation_type': 'sequential',
+                'assignment_type': 'no-assignment',
+                'frequency': 'weekly',
+                'period_interval': 1,
+                'is_active': true,
+                'created_at': '2026-01-01T00:00:00Z',
+                'updated_at': '2026-01-01T00:00:00Z',
+              },
+              'due_status': 'due_today',
+              'assigned_to_me': false,
+            },
+          ]),
+        );
+        await chores.completeOfflineFirst('open', groupId: _groupId);
+
+        final today = DateTime(now.year, now.month, now.day);
+        final events = await calendar.load(
+            _groupId, today, DateTime(now.year, now.month, now.day + 30));
+
+        expect(events.where((e) => e.chore?.choreId == 'open'), isEmpty);
+      });
+
+      test('a rescheduled chore shows on its new day', () async {
+        await chores.rescheduleOfflineFirst('moved', DateTime(2026, 10, 20, 9));
+
+        final events = await calendar.load(_groupId, monthFrom, monthTo);
+
+        final moved = events.singleWhere((e) => e.chore!.choreId == 'moved');
+        final day = DateUtils.dateOnly(moved.date.toLocal());
+        expect(day, DateTime(2026, 10, 20));
+      });
+
+      test('a chore rescheduled past the window leaves it', () async {
+        await chores.rescheduleOfflineFirst('moved', DateTime(2026, 11, 3, 9));
+
+        final events = await calendar.load(_groupId, monthFrom, monthTo);
+
+        final ids = events.map((e) => e.chore!.choreId);
+        expect(ids, unorderedEquals(['done', 'skipped', 'undone']));
+      });
     });
   });
 }

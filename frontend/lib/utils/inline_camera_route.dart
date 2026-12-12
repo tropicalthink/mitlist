@@ -91,8 +91,8 @@ class InlineCameraRoute<T> extends PageRoute<T> {
               decoration: BoxDecoration(
                 color: Colors.black,
                 borderRadius: BorderRadius.circular(_cornerRadius),
-                border: Border.all(color: colorScheme.outline, width: 2),
-                boxShadow: MitlistShadows.shadowFloating,
+                border: Border.all(color: colorScheme.outlineVariant),
+                boxShadow: MitlistShadows.lifted,
               ),
               // The card sits clear of the notch and home indicator, so the
               // camera screen's own SafeArea must not re-apply those insets.

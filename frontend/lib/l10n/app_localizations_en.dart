@@ -661,20 +661,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get choreDoneToday => 'Done today';
-
-  @override
-  String get choreDoneYesterday => 'Done yesterday';
-
-  @override
-  String choreDoneDaysAgo(num days) {
-    return 'Done ${days}d ago';
-  }
-
-  @override
-  String get choreSkipped => 'Skipped';
-
-  @override
   String choreMarkNotDone(String title) {
     return 'Mark $title as not done';
   }
@@ -689,7 +675,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my of $total open chores are yours';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total open chores',
+      one: '$total open chore',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      my,
+      locale: localeName,
+      other: '$my of $total open chores are yours',
+      one: '$my of $_temp0 is yours',
+    );
+    return '$_temp1';
   }
 
   @override
@@ -1320,6 +1318,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreationDiscard => 'Discard';
 
   @override
+  String recipeListItemNote(String title) {
+    return 'From recipe: $title';
+  }
+
+  @override
+  String cookModeUnscaled(String ingredient) {
+    return '$ingredient (unscaled)';
+  }
+
+  @override
   String recipeCreationImportedCounts(int ingredients, int steps) {
     String _temp0 = intl.Intl.pluralLogic(
       ingredients,
@@ -1502,6 +1510,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreationCreateRecipe => 'Create recipe';
 
   @override
+  String recipeCreationIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredients',
+      one: '$count ingredient',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCreationStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '$count step',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeDetailEdit => 'Edit';
 
   @override
@@ -1522,6 +1552,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String recipeCreationRemoveStep(int index) {
     return 'Remove step $index';
   }
+
+  @override
+  String get recipeCreationNoIngredientsYet => 'No ingredients yet.';
+
+  @override
+  String get recipeCreationNoStepsYet => 'No steps yet.';
+
+  @override
+  String get recipeCreationStepStatusCurrent => 'current';
+
+  @override
+  String get recipeCreationStepStatusComplete => 'complete';
+
+  @override
+  String get recipeCreationStepStatusUpcoming => 'upcoming';
 
   @override
   String get recipeDetailTitle => 'Recipe';
@@ -2722,6 +2767,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountExportEverything => 'All my data (JSON)';
 
   @override
+  String get accountExportUnsupported =>
+      'This server doesn\'t offer exporting all your data yet.';
+
+  @override
   String get accountExportCSV => 'Export expenses (CSV)';
 
   @override
@@ -3002,10 +3051,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String get captureHintMoveCloser => 'Move closer';
 
   @override
+  String get captureHintReady => 'Ready to scan';
+
+  @override
+  String get captureHintUsable => 'Looks usable';
+
+  @override
   String get captureHintEdgesFound => 'Edges found';
 
   @override
   String get captureHintLeaveRoom => 'Leave room around the edges';
+
+  @override
+  String choreEveryHour(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count hours',
+      one: 'Every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count days',
+      one: 'Every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count weeks',
+      one: 'Every week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count months',
+      one: 'Every month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryYear(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count years',
+      one: 'Every year',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guestCheckNotConfigured =>
+      'Guest sign-up isn\'t available in this version of the app. Create an account instead.';
+
+  @override
+  String get guestCheckBlocked =>
+      'The sign-up check couldn\'t load. Check for a blocker and try again.';
+
+  @override
+  String get guestCheckFailed =>
+      'Guest sign-up couldn\'t be verified. Try again.';
+
+  @override
+  String get tourSampleItemBinBags => 'Bin bags';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Washing powder';
+
+  @override
+  String get tourSampleChoreBigShop => 'Do the big shop';
+
+  @override
+  String get inviteScanTorchTooltip => 'Turn the light on or off';
 
   @override
   String get captureHintHoldSteady => 'Hold steady';
@@ -3528,6 +3662,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetFailedChangesOpUpdatePinwallPost => 'Edit pinwall post';
 
   @override
+  String get pinwallPhotoNote => 'Photo note';
+
+  @override
   String get pinwallAddPhotoMenu => 'Add photo';
 
   @override
@@ -3840,10 +3977,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authLoginPasswordRequired => 'Password is required.';
 
   @override
-  String get authLoginGenericError =>
-      'Couldn\'t sign in. Check your connection and try again.';
-
-  @override
   String get authLoginRememberMe => 'Remember me';
 
   @override
@@ -3915,6 +4048,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountVerifyEnterCode => 'Enter code';
+
+  @override
+  String get accountVerifyUseDifferentAddress => 'Use a different address';
 
   @override
   String get accountVerifyLater =>
@@ -4076,6 +4212,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password must be at least 10 characters.';
 
   @override
+  String get authEmailInvalid => 'Enter a valid email address.';
+
+  @override
   String get authSignupNameRequired => 'Name is required.';
 
   @override
@@ -4086,10 +4225,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'At least 10 characters';
-
-  @override
-  String get authSignupGenericError =>
-      'Couldn\'t create account. Check your connection and try again.';
 
   @override
   String get authSignupNameHint => 'Your name';
@@ -4394,6 +4529,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String householdGoneNotice(String name) {
+    return 'You\'re no longer in $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Delete household';
 
   @override
@@ -4491,10 +4631,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetConflictNone => 'Nothing to sort out.';
 
   @override
+  String sheetConflictItemTitle(String name) {
+    return 'Item: $name';
+  }
+
+  @override
   String get sheetConflictItemChanged => 'An item changed';
 
   @override
+  String sheetConflictExpenseTitle(String name) {
+    return 'Expense: $name';
+  }
+
+  @override
   String get sheetConflictExpenseChanged => 'An expense changed';
+
+  @override
+  String sheetConflictField(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get sheetConflictNothingShown => 'No visible changes';
+
+  @override
+  String get sheetConflictBought => 'Bought';
+
+  @override
+  String get sheetConflictNotBought => 'Not bought';
 
   @override
   String get sheetConflictDescription =>
@@ -4827,6 +4991,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseCreationSharesNegative => 'Shares can\'t be negative.';
 
   @override
+  String get expenseCreationSharesWhole =>
+      'Shares are whole numbers, like 1 or 2.';
+
+  @override
   String get expenseCreationAssignShare => 'Assign at least one share.';
 
   @override
@@ -4893,6 +5061,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get notificationChoreOverdueTitle => 'Chore overdue';
+
+  @override
+  String notificationChoreOverdueBody(String choreName) {
+    return '$choreName is overdue';
+  }
+
+  @override
   String notificationListUpdatedTitle(String listName) {
     return '$listName updated';
   }
@@ -4945,6 +5121,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String notificationSettlementYouPaidBody(
       String actorName, String amount, String groupName) {
     return '$actorName says you paid them $amount in $groupName. Confirm to update balances.';
+  }
+
+  @override
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName) {
+    return '$actorName says they paid $otherName $amount in $groupName. $otherName has left, so an admin confirms it.';
   }
 
   @override
@@ -5110,10 +5292,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorNoPermission => 'You don\'t have permission for this.';
 
   @override
+  String get errorInviteCodeInvalid =>
+      'That invite code doesn\'t work. Check it and try again.';
+
+  @override
   String get errorSignInAgain => 'Please sign in again.';
 
   @override
   String get errorGenericRetry => 'Something went wrong. Please try again.';
+
+  @override
+  String get syncErrorRejected => 'The server didn\'t accept this change.';
 
   @override
   String commonNamesAnd(String names, String last) {
@@ -5144,6 +5333,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorAlreadyMember => 'You\'re already in this household.';
+
+  @override
+  String get errorHouseholdFull =>
+      'This household is full. Once someone in it has Premium, more people can join.';
+
+  @override
+  String get householdRoleAdmin => 'Admin';
+
+  @override
+  String get householdRoleMember => 'Member';
 
   @override
   String get errorLeaveLastMember =>
@@ -5237,7 +5436,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String expenseCreationSplitSharesPerShare(num count, String perShare) {
-    return '$count shares · $perShare per share';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count shares',
+      one: '$count share',
+    );
+    return '$_temp0 · $perShare per share';
   }
 
   @override
@@ -5660,6 +5865,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String scanAllAlreadyOnList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'All $count items are already on the list',
+      one: 'That item is already on the list',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get composerSuggestionCheckedOff => 'Checked off';
 
   @override
@@ -5960,7 +6176,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weeklySummaryActiveMembers(int active, int total) {
-    return '$active of $total housemates pitched in.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total housemates',
+      one: '$total housemate',
+    );
+    return '$active of $_temp0 pitched in.';
   }
 
   @override
@@ -5986,7 +6208,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String weeklySummaryNudgeRollBody(int total) {
-    return '$total things got handled this week, more than last week. Keep the streak going.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other:
+          '$total things got handled this week, more than last week. Keep the streak going.',
+      one:
+          '$total thing got handled this week, more than last week. Keep the streak going.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -7846,6 +8076,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some changes haven’t synced yet. Go online, let them sync, then log out.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes couldn’t be saved',
+      one: '1 change couldn’t be saved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Logging out now loses what couldn’t be saved. Review it to try again or discard it.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Deleting your account now loses what couldn’t be saved. Review it to try again or discard it.';
+
+  @override
+  String get accountReviewFailedChanges => 'Review changes';
+
+  @override
+  String get accountLogOutAnyway => 'Log out anyway';
+
+  @override
+  String get accountDeleteAnyway => 'Delete anyway';
+
+  @override
   String get pinwallCouldNotMoveNote => 'Couldn\'t move the note.';
 
   @override
@@ -7984,6 +8242,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'Couldn\'t load the calendar';
+
+  @override
+  String get authLoginWrongCredentials => 'Wrong email or password.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Too many tries. Wait a few minutes, then try again.';
+
+  @override
+  String get oauthCancelled => 'Sign-in was cancelled.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'Couldn\'t sign in with $provider. Try again, or sign in another way.';
+  }
+
+  @override
+  String get oauthEmailUnconfirmed =>
+      'An account with this email already exists, but its address was never confirmed. Sign in with its email and password instead.';
+
+  @override
+  String oauthAccountTaken(String provider) {
+    return 'That $provider account already belongs to another mitlist account. Try a different $provider account.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'This server doesn\'t offer shared calendars yet.';
 
   @override
   String listItemCheckedToast(String name) {

@@ -5,6 +5,12 @@ import '../models/external_calendar_models.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 
+/// A server from before shared calendars (v1.0.5 and older): it has none of
+/// the `/calendar/external/*` routes and answers them 404 or 405.
+class SharedCalendarsUnsupported implements Exception {
+  const SharedCalendarsUnsupported();
+}
+
 /// Client for `/calendar/external/*`: a member's connected calendars, how
 /// each is shared, and per-event choices. Session auth only.
 class ExternalCalendarService {
@@ -27,6 +33,10 @@ class ExternalCalendarService {
           if (c is Map) CalendarConnection.fromJson(c.cast<String, dynamic>()),
       ];
     } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405) {
+        throw const SharedCalendarsUnsupported();
+      }
       throw apiException(e);
     }
   }

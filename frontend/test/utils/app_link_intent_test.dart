@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/widgets/app_shortcuts.dart';
 import 'package:mitlist/services/widgets/widget_snapshot_sync.dart';
@@ -22,6 +23,24 @@ void main() {
       expect(intent.location, '/money');
       expect(intent.openExpenseSheet, isTrue);
       expect(intent.initialAmount, '12.34');
+    });
+
+    // The link carries no currency: a yen trip's ¥500 opened the sheet as
+    // "500.00". A whole amount needs no decimals in any currency.
+    test('a whole amount opens without decimals', () {
+      final intent = AppLinkIntent.parse(
+          Uri.parse('/money?group=$_hh&add=1&amount_cents=50000'))!;
+      expect(intent.initialAmount, '500');
+    });
+
+    // The expense sheet reads the amount as the device's keyboard types it:
+    // "12.34" read as 1234 on a German phone.
+    testWidgets('on a German device the amount takes a comma', (tester) async {
+      tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      final intent = AppLinkIntent.parse(
+          Uri.parse('/money?group=$_hh&add=1&amount_cents=1234'))!;
+      expect(intent.initialAmount, '12,34');
     });
 
     test('ignores a malformed household and a bad amount', () {

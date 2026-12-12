@@ -999,6 +999,11 @@ FROM recipes_table;
     return outboxOps.count().watchSingle();
   }
 
+  /// Drops every queued op on [entityId], whatever its type.
+  Future<void> deleteOutboxOpsForEntity(String entityId) async {
+    await (delete(outboxOps)..where((t) => t.entityId.equals(entityId))).go();
+  }
+
   /// Drops still-queued ops of [type] targeting [entityId]. Used to coalesce
   /// last-write-wins ops (e.g. pinwall note moves) so only the newest queued
   /// value survives.
@@ -1072,6 +1077,14 @@ FROM recipes_table;
   Future<List<OutboxOp>> getOutboxOpsByType(String type) {
     return (select(outboxOps)
           ..where((t) => t.type.equals(type))
+          ..orderBy(_outboxOrder))
+        .get();
+  }
+
+  /// All queued ops of any of [types], in the order they were made.
+  Future<List<OutboxOp>> getOutboxOpsByTypes(List<String> types) {
+    return (select(outboxOps)
+          ..where((t) => t.type.isIn(types))
           ..orderBy(_outboxOrder))
         .get();
   }
@@ -1259,6 +1272,22 @@ FROM recipes_table;
       'SELECT COUNT(*) AS c FROM outbox_ops',
     ).getSingle();
     return (result.data['c'] as int?) ?? 0;
+  }
+
+  /// Ops still to send and dead-lettered ops (attempt_count >= maxAttempts,
+  /// which only a person's retry sends again), leaving out [exceptTypes].
+  Future<({int pending, int failed})> outboxCountsExcept(
+    List<String> exceptTypes, {
+    int maxAttempts = 10,
+  }) async {
+    final rows = await (selectOnly(outboxOps)
+          ..addColumns([outboxOps.attemptCount])
+          ..where(outboxOps.type.isNotIn(exceptTypes)))
+        .get();
+    final failed = rows
+        .where((row) => row.read(outboxOps.attemptCount)! >= maxAttempts)
+        .length;
+    return (pending: rows.length - failed, failed: failed);
   }
 
   /// Queued ops, dead-lettered ops and unresolved conflicts, in one reactive

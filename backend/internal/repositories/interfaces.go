@@ -37,6 +37,7 @@ type AuthRepo interface {
 	ConsumePasswordReset(ctx context.Context, tokenHash, passwordHash string) (uuid.UUID, error)
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID uuid.UUID, passwordHash string) error
 	CreateUnprovenUser(ctx context.Context, user *models.User) error
+	UpgradeGuestUnproven(ctx context.Context, guestID uuid.UUID, email, passwordHash, firstName, lastName string) (*models.User, error)
 	IsEmailUnproven(ctx context.Context, userID uuid.UUID) (bool, error)
 	CreateEmailClaim(ctx context.Context, claim *models.EmailClaim, tokenHash string, expiresAt time.Time) error
 	RenewEmailClaim(ctx context.Context, claimID uuid.UUID, email, tokenHash string, expiresAt time.Time) (bool, error)
@@ -121,10 +122,10 @@ type GroupRepo interface {
 	ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error)
 	ListMemberProfilesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMemberProfile, error)
 	ListPendingClaimsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.PendingClaim, error)
-	// ListMemberEmailsByGroup returns a map of userID → email for the members of
-	// a group whose address is confirmed. Used by the email notification channel
-	// to look up recipient addresses.
-	ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]string, error)
+	// ListMemberEmailsByGroup returns, by user, the address and app language
+	// of the members of a group whose address is confirmed. Used by the email
+	// notification channel.
+	ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]models.MemberEmail, error)
 }
 
 // CheckedItemRef is a list item BulkMarkItemsChecked ticked, with the list
@@ -275,7 +276,7 @@ type RecipeRepoIface interface {
 	ListRecipesByCollection(ctx context.Context, collectionID uuid.UUID, limit, offset int) ([]models.Recipe, error)
 	UpdateRecipe(ctx context.Context, rec *models.Recipe) error
 	UpdateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients *[]models.RecipeIngredient, steps *[]models.RecipeStep) error
-	DeleteRecipe(ctx context.Context, id uuid.UUID) error
+	DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error)
 	CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error
 	ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error)
 	ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs []uuid.UUID) (map[uuid.UUID][]models.RecipeIngredient, error)

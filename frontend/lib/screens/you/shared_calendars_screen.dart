@@ -13,8 +13,11 @@ import '../../providers/group_provider.dart' show cachedGroupsProvider;
 import '../../services/api_error_mapper.dart';
 import '../../services/device_calendar/device_calendar_source.dart';
 import '../../services/device_calendar/device_calendar_sync.dart';
+import '../../services/external_calendar_service.dart';
 import '../../sheets/add_calendar_link_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/external_calendar_visibility.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/join_names.dart';
@@ -68,13 +71,16 @@ String syncedLabel(
   DateTime? now,
 }) {
   final t = syncedAt.toLocal();
-  final diff = (now ?? DateTime.now()).difference(t);
+  final current = now ?? DateTime.now();
+  final diff = current.difference(t);
   if (diff.inMinutes < 1) return l10n.sharedCalendarsSyncedJustNow;
   if (diff.inHours < 1) {
     return l10n.sharedCalendarsSyncedMinutes(diff.inMinutes);
   }
-  if (diff.inHours < 24) return l10n.sharedCalendarsSyncedHours(diff.inHours);
-  if (diff.inHours < 48) return l10n.sharedCalendarsSyncedYesterday;
+  if (diff.inHours < 24 || daysBetween(t, current) <= 0) {
+    return l10n.sharedCalendarsSyncedHours(diff.inHours);
+  }
+  if (daysBetween(t, current) == 1) return l10n.sharedCalendarsSyncedYesterday;
   return l10n.sharedCalendarsSyncedAt(DateFormat.MMMd(localeName).format(t));
 }
 
@@ -774,16 +780,27 @@ class _SharedCalendarsScreenState extends ConsumerState<SharedCalendarsScreen> {
 
     Widget body;
     if (connections == null) {
-      body = _loadError != null
-          ? _ErrorState(error: _loadError!, onRetry: _load)
-          : ListView(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              children: const [
-                AppSkeleton(width: double.infinity, height: 120),
-                SizedBox(height: MitlistSpacing.md),
-                AppSkeleton(width: double.infinity, height: 120),
-              ],
-            );
+      body = switch (_loadError) {
+        SharedCalendarsUnsupported() => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(MitlistSpacing.lg),
+              child: Text(
+                l10n.sharedCalendarsUnsupported,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ),
+        final Object error => _ErrorState(error: error, onRetry: _load),
+        null => ListView(
+            padding: const EdgeInsets.all(MitlistSpacing.md),
+            children: const [
+              AppSkeleton(width: double.infinity, height: 120),
+              SizedBox(height: MitlistSpacing.md),
+              AppSkeleton(width: double.infinity, height: 120),
+            ],
+          ),
+      };
     } else {
       final anyShared =
           connections.any((c) => c.calendars.any((cal) => cal.isShared));
@@ -1319,7 +1336,7 @@ class ShareSegmentedChoice extends StatelessWidget {
     final cs = theme.colorScheme;
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: cs.outline, width: 2),
+        border: Border.all(color: cs.outline),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -1327,7 +1344,7 @@ class ShareSegmentedChoice extends StatelessWidget {
           children: [
             for (final (i, choice) in ShareChoice.values.indexed) ...[
               if (i > 0)
-                VerticalDivider(width: 2, thickness: 2, color: cs.outline),
+                VerticalDivider(width: 1, thickness: 1, color: cs.outline),
               Expanded(
                 child: Semantics(
                   button: true,
@@ -1524,7 +1541,7 @@ class IosPrivacyNote extends StatelessWidget {
       padding: const EdgeInsets.all(MitlistSpacing.sm),
       decoration: BoxDecoration(
         color: cs.surfaceContainerHighest,
-        border: Border.all(color: cs.outline, width: 2),
+        border: Border.all(color: cs.outlineVariant),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1668,8 +1685,8 @@ class _UpcomingRow extends StatelessWidget {
                               l10n.sharedCalendarsEventChoice(choice),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelMedium
-                                  ?.copyWith(color: cs.primary),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                  color: MitlistTones.of(context).primaryText),
                             ),
                           ],
                         ),
@@ -1758,7 +1775,7 @@ class _OverridePicker extends StatelessWidget {
                         child: value == current
                             ? AppIcon(
                                 name: 'check',
-                                color: theme.colorScheme.primary,
+                                color: MitlistTones.of(context).primaryText,
                               )
                             : null,
                       ),

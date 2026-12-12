@@ -524,27 +524,6 @@
   "choreEveryWeeks": "{count, plural, =1{Cada semana} other{Cada {count} semanas}}",
   "choreEveryMonths": "{count, plural, =1{Cada mes} other{Cada {count} meses}}",
   "choreEveryYears": "{count, plural, =1{Cada año} other{Cada {count} años}}",
-  "choreDoneToday": "Hecha hoy",
-  "@choreDoneToday": {
-    "description": "Last action label: done today"
-  },
-  "choreDoneYesterday": "Hecha ayer",
-  "@choreDoneYesterday": {
-    "description": "Last action label: done yesterday"
-  },
-  "choreDoneDaysAgo": "Hecha hace {days} d",
-  "@choreDoneDaysAgo": {
-    "description": "Last action label for days ago",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSkipped": "Saltada",
-  "@choreSkipped": {
-    "description": "Last action label: skipped"
-  },
   "choreMarkNotDone": "Marcar {title} como no hecha",
   "@choreMarkNotDone": {
     "description": "Semantics: toggle chore undone",
@@ -567,7 +546,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} de {total} tareas pendientes son tuyas",
+  "choreCarryingShare": "{my, plural, =1{{my} de {total, plural, =1{{total} tarea pendiente} other{{total} tareas pendientes}} es tuya} other{{my} de {total} tareas pendientes son tuyas}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -1136,6 +1115,8 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
+  "recipeListItemNote": "De la receta: {title}",
+  "cookModeUnscaled": "{ingredient} (sin ajustar)",
   "recipeCreationImportedCounts": "Importado: {ingredients, plural, =0{ningún ingrediente} =1{1 ingrediente} other{{ingredients} ingredientes}} y {steps, plural, =0{ningún paso} =1{1 paso} other{{steps} pasos}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
@@ -1305,6 +1286,8 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
+  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrediente} other{{count} ingredientes}}",
+  "recipeCreationStepCount": "{count, plural, one{{count} paso} other{{count} pasos}}",
   "recipeDetailEdit": "Editar",
   "@recipeDetailEdit": {
     "description": "Recipe detail menu item that opens the recipe in the form for editing"
@@ -1331,6 +1314,11 @@
     }
   },
   "recipeCreationRemoveStep": "Quitar el paso {index}",
+  "recipeCreationNoIngredientsYet": "Aún no hay ingredientes.",
+  "recipeCreationNoStepsYet": "Aún no hay pasos.",
+  "recipeCreationStepStatusCurrent": "actual",
+  "recipeCreationStepStatusComplete": "completado",
+  "recipeCreationStepStatusUpcoming": "pendiente",
   "@recipeCreationRemoveStep": {
     "description": "Tooltip of the button that removes a step line",
     "placeholders": {
@@ -1719,7 +1707,7 @@
   "@expenseBalances": {
     "description": "Section header for balance list"
   },
-  "expenseBalancesOpen": "{count} pendientes",
+  "expenseBalancesOpen": "{count, plural, =1{{count} pendiente} other{{count} pendientes}}",
   "@expenseBalancesOpen": {
     "description": "Open balance count label",
     "placeholders": {
@@ -2658,6 +2646,7 @@
     "description": "Button to upgrade from guest"
   },
   "accountExportEverything": "Todos mis datos (JSON)",
+  "accountExportUnsupported": "Este servidor aún no ofrece exportar todos tus datos.",
   "accountExportCSV": "Exportar gastos (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"
@@ -2974,8 +2963,22 @@
   },
   "captureHintFindEdges": "Encuadra los bordes de la lista",
   "captureHintMoveCloser": "Acércate más",
+  "captureHintReady": "Listo para escanear",
+  "captureHintUsable": "Parece legible",
   "captureHintEdgesFound": "Bordes detectados",
   "captureHintLeaveRoom": "Deja algo de margen alrededor",
+  "choreEveryHour": "{count, plural, =1{Cada hora} other{Cada {count} horas}}",
+  "choreEveryDay": "{count, plural, =1{Cada día} other{Cada {count} días}}",
+  "choreEveryWeek": "{count, plural, =1{Cada semana} other{Cada {count} semanas}}",
+  "choreEveryMonth": "{count, plural, =1{Cada mes} other{Cada {count} meses}}",
+  "choreEveryYear": "{count, plural, =1{Cada año} other{Cada {count} años}}",
+  "guestCheckNotConfigured": "El acceso como invitado no está disponible en esta versión de la app. Crea una cuenta.",
+  "guestCheckBlocked": "La comprobación de registro no se pudo cargar. Revisa si hay un bloqueador y vuelve a intentarlo.",
+  "guestCheckFailed": "No se pudo verificar el acceso como invitado. Vuelve a intentarlo.",
+  "tourSampleItemBinBags": "Bolsas de basura",
+  "tourSampleItemWashingPowder": "Detergente en polvo",
+  "tourSampleChoreBigShop": "Hacer la compra grande",
+  "inviteScanTorchTooltip": "Encender o apagar la linterna",
   "captureHintHoldSteady": "No te muevas",
   "captureHintClearerPhoto": "Prueba con una foto más nítida",
   "captureHintMoreLight": "Busca más luz",
@@ -3382,6 +3385,7 @@
   "pinwallColorLavender": "Lavanda",
   "pinwallCouldNotSaveNote": "No se pudo guardar la nota.",
   "sheetFailedChangesOpUpdatePinwallPost": "Editar nota del tablón",
+  "pinwallPhotoNote": "Nota con foto",
   "pinwallAddPhotoMenu": "Añadir foto",
   "tonightBreakfast": "Hoy · Desayuno",
   "tonightLunch": "Hoy · Almuerzo",
@@ -3694,6 +3698,7 @@
   "accountVerifyPendingTitle": "Termina de configurar tu cuenta",
   "accountVerifyPendingBody": "Enviamos un código a {email}. Introdúcelo para terminar de crear tu cuenta.",
   "accountVerifyEnterCode": "Introducir código",
+  "accountVerifyUseDifferentAddress": "Usar otra dirección",
   "accountVerifyLater": "Puedes introducir el código en cualquier momento desde tu página de cuenta.",
   "accountUpgradeWithEmail": "Usar correo y contraseña",
   "oauthBackToAccount": "Volver a la cuenta",
@@ -3715,10 +3720,6 @@
   "authLoginForgotPassword": "¿Olvidaste la contraseña?",
   "@authLoginForgotPassword": {
     "description": "Forgot password link"
-  },
-  "authLoginGenericError": "No se pudo iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.",
-  "@authLoginGenericError": {
-    "description": "Generic login error message"
   },
   "authLoginGoogle": "Continuar con Google",
   "@authLoginGoogle": {
@@ -3867,10 +3868,6 @@
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
   },
-  "authSignupGenericError": "No se pudo crear la cuenta. Comprueba tu conexión e inténtalo de nuevo.",
-  "@authSignupGenericError": {
-    "description": "Generic signup error message"
-  },
   "authSignupHaveAccount": "¿Ya tienes cuenta?",
   "authSignupClosedTitle": "Este servidor no acepta cuentas nuevas",
   "authSignupClosedBody": "Inicia sesión si ya tienes una cuenta o pregunta a quien gestiona este servidor.",
@@ -3894,6 +3891,10 @@
   "authSignupPasswordMinLength": "La contraseña debe tener al menos 10 caracteres.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
+  },
+  "authEmailInvalid": "Escribe un correo electrónico válido.",
+  "@authEmailInvalid": {
+    "description": "An email field holds something that is no email address (account sign-up, guest upgrade)"
   },
   "authSignupPasswordRequired": "La contraseña es obligatoria.",
   "@authSignupPasswordRequired": {
@@ -3954,6 +3955,8 @@
   "notificationChoreDueSoonBody": "{choreName} toca pronto",
   "notificationChoreDueTodayTitle": "Tarea para hoy",
   "notificationChoreDueTodayBody": "{choreName} toca hoy",
+  "notificationChoreOverdueTitle": "Tarea atrasada",
+  "notificationChoreOverdueBody": "{choreName} va con retraso",
   "notificationListUpdatedTitle": "{listName} actualizada",
   "notificationListUpdatedOneBody": "{actorName} añadió {itemName} a {listName} en {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} añadió {count} artículos a {listName} en {groupName}.",
@@ -3969,6 +3972,7 @@
   "notificationSettlementRequestTitle": "Pago por confirmar",
   "notificationSettlementPaidYouBody": "{actorName} dice que te pagó {amount} en {groupName}. Confirma para actualizar los saldos.",
   "notificationSettlementYouPaidBody": "{actorName} dice que le pagaste {amount} en {groupName}. Confirma para actualizar los saldos.",
+  "notificationSettlementMemberLeftBody": "{actorName} dice que pagó {amount} a {otherName} en {groupName}. {otherName} se ha ido, así que lo confirma un administrador.",
   "notificationSettlementConfirmedTitle": "Pago confirmado",
   "notificationSettlementConfirmedBody": "{actorName} confirmó tu pago de {amount} en {groupName}.",
   "notificationSettlementDeclinedTitle": "Pago rechazado",
@@ -4129,6 +4133,10 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
+  "syncErrorRejected": "El servidor no aceptó este cambio.",
+  "@syncErrorRejected": {
+    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  },
   "commonNamesAnd": "{names} y {last}",
   "errorCheckInput": "Algo no está bien. Revísalo y vuelve a intentarlo.",
   "errorTooManyTries": "Demasiados intentos. Espera un momento y vuelve a intentarlo.",
@@ -4137,6 +4145,9 @@
   "errorCurrentPasswordWrong": "Tu contraseña actual no es correcta.",
   "errorInviteInvalid": "Ese código de invitación no funciona. Revísalo o pide uno nuevo.",
   "errorAlreadyMember": "Ya formas parte de este hogar.",
+  "errorHouseholdFull": "Este hogar está completo. Cuando alguien del hogar tenga Premium, podrán unirse más personas.",
+  "householdRoleAdmin": "Administrador",
+  "householdRoleMember": "Miembro",
   "errorLeaveLastMember": "No hay nadie más en este hogar. Bórralo en lugar de salir.",
   "errorLastAdmin": "Un hogar necesita al menos un admin.",
   "errorCurrencyLocked": "La moneda solo puede cambiar antes del primer gasto o pago.",
@@ -4147,6 +4158,7 @@
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
+  "errorInviteCodeInvalid": "Ese código de invitación no funciona. Revísalo y vuelve a intentarlo.",
   "errorNotFound": "No se encuentra. Puede que se haya eliminado.",
   "@errorNotFound": {
     "description": "Friendly error for 404"
@@ -4196,6 +4208,10 @@
   "expenseCreationSharesNegative": "Las partes no pueden ser negativas.",
   "@expenseCreationSharesNegative": {
     "description": "Validation: shares must not be negative"
+  },
+  "expenseCreationSharesWhole": "Las partes son números enteros, como 1 o 2.",
+  "@expenseCreationSharesWhole": {
+    "description": "Validation: a share in a shares split must be a whole number"
   },
   "expenseCreationSplitAmountsNegative": "{assigned} · los importes no pueden ser negativos",
   "@expenseCreationSplitAmountsNegative": {
@@ -4279,7 +4295,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} partes · {perShare} por parte",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} parte} other{{count} partes}} · {perShare} por parte",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -4589,8 +4605,14 @@
     "description": "Conflict resolution sheet title"
   },
   "sheetConflictNone": "No hay nada que resolver.",
+  "sheetConflictItemTitle": "Artículo: {name}",
   "sheetConflictItemChanged": "Un artículo ha cambiado",
+  "sheetConflictExpenseTitle": "Gasto: {name}",
   "sheetConflictExpenseChanged": "Un gasto ha cambiado",
+  "sheetConflictField": "{label}: {value}",
+  "sheetConflictNothingShown": "Sin cambios visibles",
+  "sheetConflictBought": "Comprado",
+  "sheetConflictNotBought": "No comprado",
   "sheetCostSummaryTitle": "Resumen de costes",
   "@sheetCostSummaryTitle": {
     "description": "Sheet title for list cost summary"
@@ -4755,6 +4777,7 @@
   "@sheetGroupSettingsChoreZonesUpdated": {
     "description": "Snackbar when chore zones are saved"
   },
+  "householdGoneNotice": "Ya no estás en {name}",
   "sheetGroupSettingsDelete": "Eliminar hogar",
   "@sheetGroupSettingsDelete": {
     "description": "Button to delete household"
@@ -5039,6 +5062,7 @@
   "expenseCreationDatePrefix": "Fecha",
   "listDetailItemRestored": "{name} vuelve a la lista",
   "listDetailItemAlreadyOnList": "{name} ya está en la lista",
+  "scanAllAlreadyOnList": "{count, plural, =1{Ese artículo ya está en la lista} other{Los {count} artículos ya están en la lista}}",
   "composerSuggestionCheckedOff": "Marcado",
   "composerSuggestionOnList": "En la lista",
   "featureBoardTitle": "Tablero de funciones",
@@ -5115,7 +5139,7 @@
   "weeklySummaryPersonalUp": "{count} más que la semana pasada. Buen trabajo.",
   "weeklySummaryPersonalDown": "{count} menos que la semana pasada.",
   "weeklySummaryPersonalSame": "Exactamente igual que la semana pasada.",
-  "weeklySummaryActiveMembers": "{active} de {total} miembros han colaborado.",
+  "weeklySummaryActiveMembers": "{active, plural, =1{{active} de {total, plural, =1{{total} miembro} other{{total} miembros}} ha colaborado.} other{{active} de {total} miembros han colaborado.}}",
   "weeklySummaryBreakdownTitle": "Dónde ocurrió",
   "weeklySummaryCategoryLists": "Artículos añadidos",
   "weeklySummaryCategoryExpenses": "Gastos registrados",
@@ -5123,7 +5147,7 @@
   "weeklySummaryCategoryMeals": "Comidas planificadas",
   "weeklySummaryCategoryRecipes": "Recetas añadidas",
   "weeklySummaryNudgeRollTitle": "Vais a buen ritmo",
-  "weeklySummaryNudgeRollBody": "Se han resuelto {total} cosas esta semana, más que la semana pasada. Seguid así.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{Se ha resuelto {total} cosa esta semana, más que la semana pasada. Seguid así.} other{Se han resuelto {total} cosas esta semana, más que la semana pasada. Seguid así.}}",
   "weeklySummaryNudgeSlipTitle": "Una semana más tranquila",
   "weeklySummaryNudgeSlipBody": "El ritmo ha bajado un poco. Con un artículo de la lista o una tarea basta para darle la vuelta.",
   "weeklySummaryNudgeJoinTitle": "Anímate esta semana",
@@ -5376,7 +5400,7 @@
   "shortcutScan": "Escanear",
   "shortcutLogExpense": "Registrar gasto",
   "shortcutChoresToday": "Tareas de hoy",
-  "hubStatsOverdueCount": "{count} atrasadas",
+  "hubStatsOverdueCount": "{count, plural, =1{{count} atrasada} other{{count} atrasadas}}",
   "hubStatsNothingOnYou": "Nada pendiente",
   "hubBalanceYouOwe": "Debes {amount}",
   "hubBalanceSettledUp": "Todo saldado",
@@ -5824,6 +5848,12 @@
   "scanReviewAddItemsToList": "{count, plural, =1{Añadir 1 artículo a una lista} other{Añadir {count} artículos a una lista}}",
   "accountDeleteNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego elimina tu cuenta.",
   "accountLogoutNeedsSync": "Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego cierra sesión.",
+  "accountFailedChangesTitle": "{count, plural, =1{No se pudo guardar 1 cambio} other{No se pudieron guardar {count} cambios}}",
+  "accountLogoutFailedChangesBody": "Si cierras sesión ahora, perderás lo que no se pudo guardar. Revísalo para reintentarlo o descartarlo.",
+  "accountDeleteFailedChangesBody": "Si eliminas tu cuenta ahora, perderás lo que no se pudo guardar. Revísalo para reintentarlo o descartarlo.",
+  "accountReviewFailedChanges": "Revisar cambios",
+  "accountLogOutAnyway": "Cerrar sesión igualmente",
+  "accountDeleteAnyway": "Eliminar igualmente",
   "pinwallCouldNotMoveNote": "No se pudo mover la nota.",
   "pinwallDeleteNote": "Eliminar nota",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto añadida} other{{count} fotos añadidas}}",
@@ -5856,6 +5886,13 @@
   "loadErrorRecurring": "No se pudieron cargar los gastos recurrentes",
   "loadErrorChores": "No se pudieron cargar las tareas",
   "loadErrorCalendar": "No se pudo cargar el calendario",
+  "authLoginWrongCredentials": "Correo o contraseña incorrectos.",
+  "authTooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
+  "oauthCancelled": "Se canceló el inicio de sesión.",
+  "oauthFailed": "No se pudo iniciar sesión con {provider}. Vuelve a intentarlo o inicia sesión de otra forma.",
+  "oauthEmailUnconfirmed": "Ya existe una cuenta con este correo, pero la dirección nunca se confirmó. Inicia sesión con su correo y contraseña.",
+  "oauthAccountTaken": "Esa cuenta de {provider} ya pertenece a otra cuenta de mitlist. Prueba con otra cuenta de {provider}.",
+  "sharedCalendarsUnsupported": "Este servidor aún no ofrece calendarios compartidos.",
   "hubChecklistOtherWays": "Otras formas de empezar",
   "listItemCheckedToast": "Marcado: {name}",
   "listItemRemovedToast": "Quitado: {name}",

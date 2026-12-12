@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/spacing.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/theme.dart';
 import '../utils/format_currency.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -101,7 +102,12 @@ class CostSummarySheet extends StatelessWidget {
                 variant: AppButtonVariant.solid,
                 color: AppButtonColor.primary,
                 text: l10n.costSummaryGenerateExpense,
-                onPressed: onGenerateExpense,
+                // Done here: the summary closes, so a second press cannot
+                // record the same shopping twice.
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  onGenerateExpense!();
+                },
               ),
             ),
         ],
@@ -139,7 +145,7 @@ class _CostRow extends StatelessWidget {
           value,
           style: isTotal
               ? Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.primary,
+                    color: MitlistTones.of(context).primaryText,
                     fontWeight: FontWeight.bold,
                   )
               : Theme.of(context).textTheme.bodyMedium,

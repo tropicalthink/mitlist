@@ -253,8 +253,8 @@ func (h *ListHandler) UpdateList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Name string `json:"name"`
-		Type string `json:"type"`
+		Name string  `json:"name"`
+		Type *string `json:"type"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -428,6 +428,9 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		StoreID    *uuid.UUID `json:"store_id,omitempty"`
 		Checked    *bool      `json:"checked,omitempty"`
 		Position   *int       `json:"position,omitempty"`
+		// CanonicalItemID is the grocery link the edited words have, when the
+		// app knows it.
+		CanonicalItemID *uuid.UUID `json:"canonical_item_id,omitempty"`
 		// ExpectedUpdatedAt enables optimistic concurrency: the client sends the
 		// updated_at it based its edit on. If the server's row has moved on since
 		// (another member edited it), we return 409 with the current item instead
@@ -462,7 +465,15 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.Name != nil {
+		// Other words name another thing: the old grocery link would tick
+		// this row off a receipt and count its purchases as the old item.
+		if !sameItemWords(existing.Name, *req.Name) {
+			existing.CanonicalItemID = nil
+		}
 		existing.Name = *req.Name
+	}
+	if req.CanonicalItemID != nil {
+		existing.CanonicalItemID = req.CanonicalItemID
 	}
 	if req.Quantity != nil {
 		existing.Quantity = *req.Quantity
@@ -494,6 +505,12 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.RespondJSON(w, http.StatusOK, existing)
+}
+
+// sameItemWords reports whether two item names are the same words, ignoring
+// case and spacing, as the app compares them.
+func sameItemWords(a, b string) bool {
+	return strings.EqualFold(strings.Join(strings.Fields(a), " "), strings.Join(strings.Fields(b), " "))
 }
 
 // ClearItems handles POST /api/v1/lists/{id}/items/clear.
@@ -542,17 +559,18 @@ func (h *ListHandler) AddItemAmount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		Name   string  `json:"name"`
-		Amount float64 `json:"amount"`
-		Unit   string  `json:"unit"`
-		Note   string  `json:"note"`
+		Name            string     `json:"name"`
+		Amount          float64    `json:"amount"`
+		Unit            string     `json:"unit"`
+		Note            string     `json:"note"`
+		CanonicalItemID *uuid.UUID `json:"canonical_item_id"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	item, err := h.service.AddItemAmount(r.Context(), user, listID, req.Name, req.Amount, req.Unit, req.Note)
+	item, err := h.service.AddItemAmount(r.Context(), user, listID, req.Name, req.Amount, req.Unit, req.Note, req.CanonicalItemID)
 	if err != nil {
 		api.RespondError(w, err)
 		return

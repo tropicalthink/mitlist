@@ -68,6 +68,15 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'chore_overdue':
+      final chore = value('chore_name');
+      if (chore != null) {
+        return NotificationText(
+          title: l10n.notificationChoreOverdueTitle,
+          body: l10n.notificationChoreOverdueBody(chore),
+        );
+      }
+      break;
     case 'list_items_added':
       final list = value('list_name');
       final item = value('last_item_name');
@@ -129,6 +138,16 @@ NotificationText resolveNotificationText({
         return NotificationText(
           title: l10n.notificationSettlementRequestTitle,
           body: l10n.notificationSettlementPaidYouBody(actor, amount, group),
+        );
+      }
+      break;
+    case 'settlement_counterparty_left':
+      final other = value('other_name');
+      if (actor != null && other != null && amount != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationSettlementRequestTitle,
+          body: l10n.notificationSettlementMemberLeftBody(
+              actor, other, amount, group),
         );
       }
       break;
@@ -200,14 +219,11 @@ NotificationText resolveNotificationText({
       }
       break;
     case 'pinwall_reminder':
-      final content = value('content');
-      if (content != null) {
-        return NotificationText(
-          title: l10n.notificationPinwallReminderTitle,
-          body: content,
-        );
-      }
-      break;
+      // A note can be just a photo: no text, still a reminder.
+      return NotificationText(
+        title: l10n.notificationPinwallReminderTitle,
+        body: value('content') ?? l10n.pinwallPhotoNote,
+      );
     case 'list_reminder':
       final list = value('list_name');
       final count = int.tryParse(value('item_count') ?? '');

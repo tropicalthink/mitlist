@@ -23,7 +23,6 @@ import '../../utils/friendly_error.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../utils/haptics.dart';
-import '../../utils/household_currency.dart';
 import '../../utils/invite_link.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
@@ -245,11 +244,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   /// The setup beat starts filled in: the household named after the person
   /// ("Ada's home"; not a guest's made-up name), selected so typing replaces
-  /// it, and the currency of the device's region (plans/066).
+  /// it, and the currency of the device's country (plans/066).
   void _prefillSetup() {
-    _currency ??= guessHouseholdCurrency(
-      WidgetsBinding.instance.platformDispatcher.locale,
-    );
+    _currency ??= deviceCurrency(Localizations.localeOf(context).languageCode);
     final auth = ref.read(authServiceProviderAsync);
     if (auth.hasValue) {
       _suggestName(auth.requireValue.cachedMe);

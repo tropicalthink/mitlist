@@ -88,4 +88,20 @@ func TestShareService_CreateRecipeFromShare(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "Amazing Pasta", recipe.Title)
 	})
+
+	// A German reader shares a link: the recipe keeps their words as they
+	// were and the link as its source, with no English line added.
+	t.Run("link becomes the source, not an English line", func(t *testing.T) {
+		listRepo := new(mocks.MockListRepo)
+		recipeRepo := new(mocks.MockRecipeRepo)
+		svc := NewShareService(listRepo, recipeRepo, nil)
+
+		recipeRepo.On("CreateRecipe", ctx, mock.AnythingOfType("*models.Recipe")).Return(nil)
+
+		shared := "Pfannkuchen\nhttps://example.com/pfannkuchen"
+		recipe, err := svc.CreateRecipeFromShare(ctx, userID, shared)
+		require.NoError(t, err)
+		assert.Equal(t, shared, recipe.Description)
+		assert.Equal(t, "https://example.com/pfannkuchen", recipe.SourceURL)
+	})
 }

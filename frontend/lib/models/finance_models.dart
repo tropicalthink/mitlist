@@ -559,9 +559,10 @@ class RecurringExpense {
         category: json['category'] as String? ?? 'other',
         currency: json['currency'] as String? ?? 'USD',
         frequency: json['frequency'] as String? ?? 'monthly',
-        nextDue: DateTime.parse(json['next_due'] as String),
+        // UTC on the wire (the household's midnight); screens read the day.
+        nextDue: DateTime.parse(json['next_due'] as String).toLocal(),
         isActive: json['is_active'] as bool? ?? true,
-        createdAt: DateTime.parse(json['created_at'] as String),
+        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
         splitMode: json['split_mode'] as String? ?? 'payer_only',
         splitInputs: (json['split_inputs'] as List?)
                 ?.map((e) => RecurringSplitInput.fromJson(

@@ -19,6 +19,7 @@ import '../../storage/app_database.dart'
 import '../../router.dart' show currentGroupIdProvider;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/aisle_label.dart';
@@ -86,6 +87,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
 
   /// Ticked lines folding away after "Finish trip".
   final Set<String> _leaving = {};
+
+  /// When each line was ticked on this trip, so taking a tick back can take
+  /// back the purchase it recorded.
+  final Map<String, DateTime> _tickedAt = {};
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
   final LatestRequestGuard _aisleGuard = LatestRequestGuard();
 
@@ -550,6 +555,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     if (listId == null) return;
     if (_leaving.contains(itemId)) return;
     final checked = !_checkedItemIds.contains(itemId);
+    final tickedAt = checked ? DateTime.now() : _tickedAt.remove(itemId);
+    if (checked) _tickedAt[itemId] = tickedAt!;
     // The same light tick as ticking a line on the list itself.
     unawaited(Haptics.light());
     setState(() {
@@ -566,7 +573,12 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         itemId,
         UpdateListItemRequest(checked: checked),
       );
+      if (!checked && tickedAt != null) {
+        // A tick taken back was not a purchase. One already sent stays.
+        await repo.withdrawQueuedPurchases([itemId], since: tickedAt);
+      }
     } catch (e) {
+      if (checked) _tickedAt.remove(itemId);
       if (!mounted) return;
       setState(() {
         checked ? _checkedItemIds.remove(itemId) : _checkedItemIds.add(itemId);
@@ -602,6 +614,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     _endLiveActivity(totalCents);
     // The toast plays the haptic; the lines stay ticked while they fold.
     setState(() => _leaving.addAll(_checkedItemIds));
+    _tickedAt.clear();
     final l10n = AppLocalizations.of(context)!;
     // Every trip ends at the till, priced or not: offer the expense straight
     // away, with the total when the items carried prices.
@@ -615,8 +628,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       onAction: () => ExpenseCreationSheet.show(
         context,
         initialDescription: description,
-        initialAmount:
-            totalCents > 0 ? (totalCents / 100).toStringAsFixed(2) : null,
+        initialAmount: totalCents > 0
+            ? deviceDecimalText(
+                totalCents / 100, currencyDecimalDigits(_currency))
+            : null,
       ),
     );
   }
@@ -872,7 +887,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
                       AppIcon(
                         name: 'storeOutline',
                         size: 18,
-                        color: colorScheme.primary,
+                        color: MitlistTones.of(context).primaryText,
                       ),
                       const SizedBox(width: MitlistSpacing.sm),
                       Expanded(
@@ -890,7 +905,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
                         l10n.commonChange,
                         style:
                             Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: colorScheme.primary,
+                                  color: MitlistTones.of(context).primaryText,
                                   fontWeight: FontWeight.w700,
                                 ),
                       ),
@@ -967,8 +982,9 @@ class _BasketBar extends StatelessWidget {
       fontSize: 20,
       fontWeight: FontWeight.w700,
       height: 1.0,
-      color:
-          checkedCount > 0 ? colorScheme.primary : colorScheme.onSurfaceVariant,
+      color: checkedCount > 0
+          ? MitlistTones.of(context).primaryText
+          : colorScheme.onSurfaceVariant,
     );
     final priceSuffix =
         totalCents > 0 ? '  ·  ${formatCurrency(totalCents, currency)}' : '';

@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/chore_models.dart';
+import '../models/finance_models.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../services/group_id_validator.dart';
 import '../utils/active_group_context.dart';
 import '../utils/home_summary.dart';
 import 'chore_provider.dart';
+import 'external_calendar_provider.dart' show currentUserIdProvider;
 import 'finance_provider.dart';
 import 'group_provider.dart';
 
@@ -52,7 +54,14 @@ final navBadgeCountsProvider = Provider<NavBadgeCounts>((ref) {
   );
   final choreCount = mine.overdue.length + mine.dueToday.length;
 
-  final settlementCount = summary?.reimbursements.length ?? 0;
+  // Payments the caller still has to make, as Home's Needs you counts
+  // them: not what other members owe each other, nor a payment already
+  // made and waiting for the other side to confirm it.
+  final settlements =
+      ref.watch(cachedSettlementsByGroupProvider(gid)).valueOrNull ??
+          const <Settlement>[];
+  final userId = ref.watch(currentUserIdProvider).valueOrNull;
+  final settlementCount = debtsToSettle(summary, settlements, userId).length;
 
   return NavBadgeCounts(
     choreCount: choreCount,

@@ -12,7 +12,7 @@ import (
 )
 
 // A household is created in its creator's zone, an admin can change it, and
-// an unknown zone is refused.
+// an unknown zone is refused when an admin picks it.
 func TestGroupTimeZone_CreateAndEdit(t *testing.T) {
 	if testDB == nil {
 		t.Skip("no database")
@@ -38,8 +38,35 @@ func TestGroupTimeZone_CreateAndEdit(t *testing.T) {
 
 	rec = execRequest(t, r, http.MethodPatch, "/api/v1/groups/"+created.ID.String(), map[string]any{"time_zone": "Mars/Olympus"}, token)
 	requireStatus(t, rec, http.StatusBadRequest)
-	rec = execRequest(t, r, http.MethodPost, "/api/v1/groups", map[string]any{"name": "Flat 2", "time_zone": "Local"}, token)
-	requireStatus(t, rec, http.StatusBadRequest)
+}
+
+// The app sends its device's zone with every new household and with the
+// language. A device whose zone this server cannot read (a browser reporting
+// "Etc/Unknown", a custom offset) still creates the household and still
+// saves the language; the zone is left to the fallbacks.
+func TestGroupTimeZone_AnUnreadableDeviceZoneIsIgnored(t *testing.T) {
+	if testDB == nil {
+		t.Skip("no database")
+	}
+	clearTables(t)
+	r, _ := newGroupRouter(t)
+	authRouter, _ := newAuthRouter(t)
+	owner := createTestUser(t, "tz-unknown@example.com", "password123")
+	token := generateTestToken(owner.ID)
+
+	for _, zone := range []string{"Etc/Unknown", "GMT+05:30", "Local"} {
+		rec := execRequest(t, r, http.MethodPost, "/api/v1/groups", map[string]any{"name": "Flat", "time_zone": zone}, token)
+		requireStatus(t, rec, http.StatusCreated)
+		var created models.Group
+		parseJSONResponse(t, rec, &created)
+		assert.Equal(t, "UTC", created.TimeZone, zone)
+	}
+
+	rec := execRequest(t, authRouter, http.MethodPatch, "/api/v1/auth/me", map[string]any{"language": "de", "time_zone": "Etc/Unknown"}, token)
+	requireStatus(t, rec, http.StatusOK)
+	var language string
+	require.NoError(t, testDB.QueryRow(context.Background(), "SELECT language FROM users WHERE id = $1", owner.ID).Scan(&language))
+	assert.Equal(t, "de", language)
 }
 
 // A household with no zone of its own (made before zones, or by an app that

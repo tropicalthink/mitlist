@@ -10,7 +10,9 @@ import '../../models/group_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/open_in_app.dart';
@@ -199,7 +201,8 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
         child: Padding(
           padding: const EdgeInsets.all(MitlistSpacing.md),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+            duration:
+                MitlistAnimations.resolve(context, MitlistAnimations.medium),
             child: switch (_phase) {
               _Phase.loading => _buildLoading(textTheme, colorScheme),
               _Phase.success => _buildSuccess(textTheme, colorScheme),
@@ -354,7 +357,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
           AppIcon(
             name: 'checkCircle',
             size: 72,
-            color: colorScheme.primary,
+            color: MitlistTones.of(context).primaryText,
           ),
           const SizedBox(height: MitlistSpacing.md),
           Text(
@@ -408,7 +411,7 @@ class _HouseholdCard extends StatelessWidget {
       padding: const EdgeInsets.all(MitlistSpacing.md),
       decoration: BoxDecoration(
         color: colorScheme.surfaceContainerLow,
-        border: Border.all(color: colorScheme.outline, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         children: [
@@ -471,7 +474,7 @@ class _MemberCircles extends StatelessWidget {
             color: more
                 ? colorScheme.surfaceContainerHigh
                 : colorScheme.primaryContainer,
-            border: Border.all(color: colorScheme.outline, width: 2),
+            border: Border.all(color: colorScheme.outline),
           ),
           child: Text(
             label,

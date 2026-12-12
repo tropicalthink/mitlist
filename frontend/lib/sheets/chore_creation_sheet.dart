@@ -543,9 +543,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
         existing,
         UpdateChoreRequest(
           name: _nameController.text.trim(),
-          description: _descriptionController.text.trim().isEmpty
-              ? null
-              : _descriptionController.text.trim(),
+          // Empty means cleared: a missing field keeps the old one.
+          description: _descriptionController.text.trim(),
           rotationType: existing.rotationType,
           frequency: _frequencyValue(),
           periodInterval: _periodInterval,
@@ -557,7 +556,8 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
           assignmentType: _assignmentTypeValue(),
           assignmentConfig: _noOne ? const [] : _who.toList(),
           supplies: List.unmodifiable(_supplies),
-          category: _category,
+          // Empty means cleared: a missing field keeps the old one.
+          category: _category ?? '',
           effort: _effort,
         ),
       );

@@ -69,6 +69,14 @@ void main() {
       expect(tapCount, 1);
     });
 
+    testWidgets('the chip is a 44 dp tap target', (tester) async {
+      await _pumpChip(tester, entityType: 'list');
+
+      final size = tester.getSize(find.byType(PinwallLinkChip));
+      expect(size.height, greaterThanOrEqualTo(44));
+      expect(size.width, greaterThanOrEqualTo(44));
+    });
+
     // 5. Unknown entity type renders nothing (SizedBox.shrink)
     testWidgets('renders nothing for unknown entityType', (tester) async {
       await _pumpChip(tester, entityType: 'bogus');

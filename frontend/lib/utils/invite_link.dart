@@ -45,9 +45,10 @@ String? parseInviteCode(Uri uri) {
 }
 
 /// Extracts an invite code from arbitrary pasted [text]. Accepts a bare code,
-/// a `mitlist:///join/<code>` deep link, or an `https://.../join/<code>` web
-/// link (the form people actually receive over chat/SMS). Returns the
-/// uppercased code, or `null` when nothing plausible is found.
+/// a `mitlist:///join/<code>` deep link, an `https://.../join/<code>` web
+/// link (the form people actually receive over chat/SMS), or a message that
+/// holds one of them or a code. Returns the uppercased code, or `null` when
+/// nothing plausible is found.
 String? extractInviteCode(String text) {
   final trimmed = text.trim();
   if (trimmed.isEmpty) return null;
@@ -65,8 +66,24 @@ String? extractInviteCode(String text) {
 
   // Otherwise treat the whole clipboard as a bare code if it looks like one.
   if (_codePattern.hasMatch(trimmed)) return trimmed.toUpperCase();
+
+  // A message around it, such as the one the app shares: the join link in
+  // it, else a word shaped like a code (capitals and digits in hyphenated
+  // parts, with a letter: never a date or ordinary words).
+  final linked = _joinLinkInText.firstMatch(trimmed)?.group(1);
+  if (linked != null && _codePattern.hasMatch(linked)) {
+    return linked.toUpperCase();
+  }
+  for (final m in _codeInText.allMatches(trimmed)) {
+    final word = m.group(0)!;
+    if (word.length >= 4 && word.contains(RegExp('[A-Z]'))) return word;
+  }
   return null;
 }
+
+final _joinLinkInText = RegExp(r'/join/([A-Za-z0-9\-]+)');
+final _codeInText =
+    RegExp(r'(?<![A-Za-z0-9\-])[A-Z0-9]+(?:-[A-Z0-9]+)+(?![A-Za-z0-9\-])');
 
 /// Builds a shareable text message with a web link for WhatsApp/social sharing.
 String inviteShareText(String code, AppLocalizations l10n) {

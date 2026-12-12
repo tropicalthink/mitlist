@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +21,6 @@ import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/balance_explainer_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
@@ -46,7 +44,15 @@ import '../../widgets/app_toast.dart';
 // ---------------------------------------------------------------------------
 
 class ExpensesScreen extends ConsumerStatefulWidget {
-  const ExpensesScreen({super.key});
+  const ExpensesScreen({super.key, this.tab, this.tabItem});
+
+  /// The tab a link asked for ('timeline' or 'settlements', from a
+  /// notification), over the one last left open.
+  final String? tab;
+
+  /// What the link is about; a new one opens [tab] again while the screen
+  /// stays alive in the shell.
+  final String? tabItem;
 
   @override
   ConsumerState<ExpensesScreen> createState() => _ExpensesScreenState();
@@ -57,9 +63,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   int _selectedTab = 0; // 0 = Timeline, 1 = Settlements
 
-  late final ConfettiController _confettiController;
   final ScrollController _timelineScrollController = ScrollController();
-  bool _hasPlayedConfetti = false;
 
   bool _tabLoadStarted = false;
   bool _householdChangedWhileHidden = false;
@@ -75,19 +79,39 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     super.initState();
     _controller = ExpensesController(ref: ref)
       ..addListener(_onControllerChanged);
-    _confettiController = ConfettiController(
-      duration: const Duration(seconds: 3),
-    );
     _timelineScrollController.addListener(_onTimelineScroll);
-    SharedPreferences.getInstance().then((prefs) {
-      final saved = prefs.getInt('expenses_selected_tab');
-      if (saved == 0 || saved == 1) setState(() => _selectedTab = saved!);
-    });
+    final requested = _requestedTab(widget.tab);
+    if (requested != null) {
+      _selectedTab = requested;
+    } else {
+      SharedPreferences.getInstance().then((prefs) {
+        final saved = prefs.getInt('expenses_selected_tab');
+        if (mounted && (saved == 0 || saved == 1)) {
+          setState(() => _selectedTab = saved!);
+        }
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _activateTabIfNeeded();
       _openLinkedDraft(ref.read(pendingExpenseDraftProvider));
     });
   }
+
+  @override
+  void didUpdateWidget(ExpensesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final requested = _requestedTab(widget.tab);
+    if (requested != null &&
+        (widget.tab != oldWidget.tab || widget.tabItem != oldWidget.tabItem)) {
+      setState(() => _selectedTab = requested);
+    }
+  }
+
+  static int? _requestedTab(String? tab) => switch (tab) {
+        'timeline' => 0,
+        'settlements' => 1,
+        _ => null,
+      };
 
   /// Opens the expense sheet a link asked for (`/money?add=1`, e.g. the
   /// shopping-trip Live Activity's "Add expense").
@@ -212,7 +236,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
     _timelineScrollController.removeListener(_onTimelineScroll);
     _timelineScrollController.dispose();
-    _confettiController.dispose();
     _controller
       ..removeListener(_onControllerChanged)
       ..dispose();
@@ -324,11 +347,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Color get _balanceColor {
     final balance = _controller.balance;
-    if (balance > 0) {
-      return Theme.of(context).brightness == Brightness.dark
-          ? MitlistColors.success400
-          : MitlistColors.success600;
-    }
+    if (balance > 0) return Theme.of(context).colorScheme.tertiary;
     if (balance < 0) return Theme.of(context).colorScheme.error;
     return Theme.of(context).colorScheme.onSurface;
   }
@@ -425,21 +444,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
   }
 
-  void _maybePlayConfetti() {
-    if (_selectedTab == 1 &&
-        _controller.hasHousehold &&
-        _controller.hasMoneyActivity &&
-        _controller.suggestions.isEmpty &&
-        !_controller.isLoading &&
-        _controller.errorMessage == null &&
-        !_hasPlayedConfetti) {
-      _hasPlayedConfetti = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _confettiController.play();
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(shellVisitedTabsProvider, (previous, next) {
@@ -465,8 +469,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         _householdChangedWhileHidden = true;
       }
     });
-
-    _maybePlayConfetti();
 
     final l10n = AppLocalizations.of(context)!;
 
@@ -593,7 +595,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 isSettling: _controller.isSettling,
                                 isResponding:
                                     _controller.isRespondingToSettlement,
-                                confettiController: _confettiController,
                                 onRefresh: () => _controller
                                     .load(AppLocalizations.of(context)!),
                                 onAddExpense: _openCreateExpense,

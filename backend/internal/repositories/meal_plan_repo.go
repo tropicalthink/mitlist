@@ -2,7 +2,6 @@ package repositories
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -50,7 +49,7 @@ func (r *MealPlanRepo) GetMealPlanByID(ctx context.Context, id uuid.UUID) (*mode
 	err := row.Scan(&mp.ID, &mp.GroupID, &mp.Date, &mp.Slot, &mp.RecipeID, &mp.Servings, &cookUserID, &mp.CreatedAt, &mp.UpdatedAt)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("meal plan not found")
+			return nil, notFound("meal plan")
 		}
 		return nil, err
 	}
@@ -99,7 +98,7 @@ func (r *MealPlanRepo) UpdateMealPlan(ctx context.Context, mp *models.MealPlan) 
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("meal plan not found")
+		return notFound("meal plan")
 	}
 	return nil
 }
@@ -111,7 +110,7 @@ func (r *MealPlanRepo) DeleteMealPlan(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("meal plan not found")
+		return notFound("meal plan")
 	}
 	return nil
 }

@@ -41,17 +41,18 @@ class SplitByItemScreen extends StatefulWidget {
     required List<Set<String>> initial,
     required int totalCents,
     required String currency,
-  }) => Navigator.of(context).push<List<Set<String>>>(
-    MaterialPageRoute(
-      builder: (_) => SplitByItemScreen(
-        lines: lines,
-        members: members,
-        initial: initial,
-        totalCents: totalCents,
-        currency: currency,
-      ),
-    ),
-  );
+  }) =>
+      Navigator.of(context).push<List<Set<String>>>(
+        MaterialPageRoute(
+          builder: (_) => SplitByItemScreen(
+            lines: lines,
+            members: members,
+            initial: initial,
+            totalCents: totalCents,
+            currency: currency,
+          ),
+        ),
+      );
 
   @override
   State<SplitByItemScreen> createState() => _SplitByItemScreenState();

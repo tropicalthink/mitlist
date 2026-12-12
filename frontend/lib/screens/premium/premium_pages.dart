@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/billing_models.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/animated_strikethrough.dart';
@@ -101,7 +102,7 @@ class _SeatStrip extends StatelessWidget {
             height: MitlistSpacing.space11,
             decoration: BoxDecoration(
               color: scheme.primaryContainer,
-              border: Border.all(color: scheme.outline, width: 2),
+              border: Border.all(color: scheme.outline),
             ),
             alignment: Alignment.center,
             child: AppIcon(
@@ -125,7 +126,10 @@ class _SeatStrip extends StatelessWidget {
           label: l10n.premiumSeatsOpenPlace,
           child: DottedOutlineBox(
             size: MitlistSpacing.space11,
-            child: AppIcon(name: 'userPlus', size: 20, color: scheme.primary),
+            child: AppIcon(
+                name: 'userPlus',
+                size: 20,
+                color: MitlistTones.of(context).primaryText),
           ),
         ),
       ],
@@ -210,8 +214,9 @@ class PremiumListsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(premiumSandboxProvider);
-    final sandbox = ref.read(premiumSandboxProvider.notifier);
+    final sample = premiumSandboxProvider(Localizations.localeOf(context));
+    final state = ref.watch(sample);
+    final sandbox = ref.read(sample.notifier);
     final textTheme = Theme.of(context).textTheme;
 
     return BoardPageSheet(
@@ -319,7 +324,7 @@ class _PremiumItemRow extends StatelessWidget {
                         // The newcomer's contribution is the one the page is
                         // arguing for, so it is the one that is coloured in.
                         color: byNewcomer
-                            ? colorScheme.primary
+                            ? MitlistTones.of(context).primaryText
                             : colorScheme.onSurfaceVariant,
                       ).copyWith(
                         fontWeight: byNewcomer ? FontWeight.w700 : null,
@@ -351,7 +356,7 @@ class PremiumSampleTag extends StatelessWidget {
         vertical: MitlistSpacing.space0_5,
       ),
       decoration: BoxDecoration(
-        border: Border.all(color: colorScheme.outlineVariant, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Text(
         text,
@@ -375,8 +380,9 @@ class PremiumMoneyPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(premiumSandboxProvider);
-    final sandbox = ref.read(premiumSandboxProvider.notifier);
+    final sample = premiumSandboxProvider(Localizations.localeOf(context));
+    final state = ref.watch(sample);
+    final sandbox = ref.read(sample.notifier);
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -454,7 +460,7 @@ class PremiumMoneyPage extends ConsumerWidget {
               ),
               decoration: BoxDecoration(
                 color: colorScheme.primary,
-                border: Border.all(color: colorScheme.outline, width: 2),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Text(
                 l10n.premiumMoneySplitLine(
@@ -487,8 +493,9 @@ class PremiumChoresPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final state = ref.watch(premiumSandboxProvider);
-    final sandbox = ref.read(premiumSandboxProvider.notifier);
+    final sample = premiumSandboxProvider(Localizations.localeOf(context));
+    final state = ref.watch(sample);
+    final sandbox = ref.read(sample.notifier);
 
     return BoardPageSheet(
       eyebrow: l10n.premiumChoresEyebrow,
@@ -535,8 +542,9 @@ class _PremiumChoreRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final turnColor =
-        isMine ? colorScheme.primary : colorScheme.onSurfaceVariant;
+    final turnColor = isMine
+        ? MitlistTones.of(context).primaryText
+        : colorScheme.onSurfaceVariant;
 
     return AppCard(
       variant: AppCardVariant.outlined,
@@ -596,7 +604,7 @@ class _PremiumChoreRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color:
                     isMine ? colorScheme.primary : colorScheme.primaryContainer,
-                border: Border.all(color: colorScheme.outlineVariant, width: 2),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               alignment: Alignment.center,
               child: Text(

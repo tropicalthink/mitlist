@@ -746,8 +746,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final parsed = parseComposerItem(text);
       if (outcome != AddItemOutcome.created) {
         // The words named a line the list already has: point at it.
-        final match =
-            _controller.findMatchingItem(parsed.name, unit: parsed.unit);
+        final match = _controller.matchingLineFor(parsed);
         if (match != null) _reveal(match.id, flash: true);
       }
       _reportAddOutcome(outcome, parsed.name);
@@ -1255,9 +1254,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     final l10n = AppLocalizations.of(context)!;
                     AppToast.error(
                         context,
-                        _needsConnection(e)
-                            ? l10n.commonCheckConnection
-                            : friendlyErrorMessage(e, l10n));
+                        e is ListChangesFailedException
+                            ? l10n.listItemFailedSave
+                            : _needsConnection(e)
+                                ? l10n.commonCheckConnection
+                                : friendlyErrorMessage(e, l10n));
                   }
                 } finally {
                   _finishOperation(operation);
@@ -1292,7 +1293,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       return;
     }
     if (!mounted) return;
-    final addedCount = await launchListScan(
+    await launchListScan(
       context,
       ref,
       groupId: groupId,
@@ -1301,10 +1302,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       listName: _controller.listName.isNotEmpty ? _controller.listName : null,
       source: source,
     );
-    if (!mounted || addedCount == null || addedCount <= 0) return;
-    final l10n2 = AppLocalizations.of(context)!;
-    final message = l10n2.listDetailItemsAdded(addedCount);
-    AppToast.success(context, message);
   }
 
   @override
@@ -1351,6 +1348,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       focusNode: _titleFocusNode,
                       autofocus: true,
                       textInputAction: TextInputAction.done,
+                      inputFormatters: const [
+                        RuneLimitFormatter(kMaxListNameRunes),
+                      ],
                       style: Theme.of(context).textTheme.titleMedium,
                       decoration: const InputDecoration(
                         border: InputBorder.none,
@@ -1552,8 +1552,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // instead of flashing before them.
       return _wrapForRefresh(TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 250),
-        curve: const Interval(0.6, 1),
+        duration: MitlistAnimations.skeletonReveal,
+        // Under reduced motion it still waits, then appears without a fade.
+        curve: MitlistAnimations.enabled(context)
+            ? const Interval(0.6, 1)
+            : const Threshold(0.6),
         builder: (context, opacity, skeleton) =>
             Opacity(opacity: opacity, child: skeleton),
         child: const ListDetailSkeleton(),
@@ -1925,7 +1928,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _editNoteController.text = item.note;
     _editQuantityController.text = formatItemAmount(item.quantity);
     _editUnitController.text = item.unit;
-    _editPriceController.text = formatPriceInput(item.priceCents);
+    _editPriceController.text = formatPriceInput(
+      item.priceCents,
+      currency: _controller.groupCurrency,
+    );
     setState(() {
       _editingItemId = item.id;
       _editNoteOpen = item.note.isNotEmpty;
@@ -2073,6 +2079,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       unit: _editUnitController.text,
       note: _editNoteController.text,
       price: _editPriceController.text,
+      currency: _controller.groupCurrency,
     );
     _endEditSession();
     if (thenAddNext) {

@@ -48,7 +48,11 @@ func (m *mockListReminderRepo) CreateNotificationsBatch(ctx context.Context, not
 	return args.Error(0)
 }
 
-func (m *mockListReminderRepo) MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt time.Time) (bool, error) {
+func (m *mockListReminderRepo) RenewClaim(context.Context, uuid.UUID, time.Time, time.Time) (bool, error) {
+	return true, nil
+}
+
+func (m *mockListReminderRepo) MarkReminderSent(ctx context.Context, listID uuid.UUID, _, sentAt, _ time.Time) (bool, error) {
 	args := m.Called(ctx, listID, sentAt)
 	return args.Bool(0), args.Error(1)
 }

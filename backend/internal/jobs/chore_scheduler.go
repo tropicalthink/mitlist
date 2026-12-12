@@ -118,6 +118,9 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore scheduledChore
 	}
 
 	if err := s.repo.ScheduleChore(ctx, &assignment, state.ID, nextIndex); err != nil {
+		if errors.Is(err, errChoreAlreadyScheduled) {
+			return nil
+		}
 		return fmt.Errorf("schedule chore: %w", err)
 	}
 
@@ -128,6 +131,10 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore scheduledChore
 		Msg("chore scheduled")
 	return nil
 }
+
+// errChoreAlreadyScheduled: another run (the other server) gave the chore
+// its turn first; nothing is left to do.
+var errChoreAlreadyScheduled = errors.New("chore already has a pending turn")
 
 type choreSchedulerRepoImpl struct {
 	db repositories.DBTX
@@ -200,12 +207,18 @@ func (r *choreSchedulerRepoImpl) ScheduleChore(ctx context.Context, assignment *
 	}
 	defer tx.Rollback(ctx)
 
-	_, err = tx.Exec(ctx, `
+	// One pending turn per chore (a unique index): when the other server
+	// made it first, the rotation is not moved on twice.
+	res, err := tx.Exec(ctx, `
 		INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT DO NOTHING
 	`, assignment.ID, assignment.ChoreID, assignment.UserID, assignment.Status, assignment.DueDate, assignment.AssignedAt, assignment.CompletedAt)
 	if err != nil {
 		return fmt.Errorf("create assignment: %w", err)
+	}
+	if res.RowsAffected() == 0 {
+		return errChoreAlreadyScheduled
 	}
 
 	_, err = tx.Exec(ctx, `

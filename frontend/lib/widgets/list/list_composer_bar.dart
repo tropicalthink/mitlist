@@ -1,12 +1,156 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/spacing.dart';
 import '../../utils/grocery_category_label.dart';
+import '../../utils/list_composer_parser.dart';
 import '../app_icon.dart';
 import '../item_icon.dart';
 import 'list_suggestion_line.dart';
+
+/// The longest item name the server takes, counted in runes.
+const int kMaxItemNameRunes = 200;
+
+/// The longest list name the server takes, counted in runes.
+const int kMaxListNameRunes = 100;
+
+/// Stops a field at [maxRunes] runes, the way the server counts a name.
+/// `maxLength` counts letters as drawn, so a name with accents written as
+/// two code points, or with emoji, passed it and was refused.
+class RuneLimitFormatter extends TextInputFormatter {
+  const RuneLimitFormatter(this.maxRunes);
+
+  final int maxRunes;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    final over = text.runes.length - maxRunes;
+    if (over <= 0) return newValue;
+    // An input method still composing a word is cut once it commits it.
+    if (newValue.composing.isValid && !newValue.composing.isCollapsed) {
+      return newValue;
+    }
+    // What does not fit comes off the end of what this edit wrote (typed,
+    // pasted, or the word an input method composed), never off the end of
+    // the name: typing into a full name changes nothing.
+    final (start, end) = _written(oldValue, newValue);
+    final written = text.substring(start, end).runes.toList();
+    if (written.length < over) {
+      // Over the limit before this edit too: keep the start.
+      final cut = String.fromCharCodes(text.runes.take(maxRunes));
+      return TextEditingValue(
+        text: cut,
+        selection: TextSelection.collapsed(
+          offset: newValue.selection.extentOffset.clamp(0, cut.length),
+        ),
+      );
+    }
+    final cutFrom = start +
+        String.fromCharCodes(written.take(written.length - over)).length;
+    final result = text.replaceRange(cutFrom, end, '');
+    final offset = newValue.selection.extentOffset;
+    return TextEditingValue(
+      text: result,
+      selection: TextSelection.collapsed(
+        offset: (offset <= cutFrom
+                ? offset
+                : offset >= end
+                    ? offset - (end - cutFrom)
+                    : cutFrom)
+            .clamp(0, result.length),
+      ),
+    );
+  }
+
+  /// Where in [newValue] the text this edit wrote is: what differs from
+  /// [oldValue], and the word an input method was composing there.
+  static (int, int) _written(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final before = oldValue.text;
+    final after = newValue.text;
+    final shorter = before.length < after.length ? before.length : after.length;
+    var prefix = 0;
+    while (prefix < shorter &&
+        before.codeUnitAt(prefix) == after.codeUnitAt(prefix)) {
+      prefix++;
+    }
+    var suffix = 0;
+    while (suffix < shorter - prefix &&
+        before.codeUnitAt(before.length - 1 - suffix) ==
+            after.codeUnitAt(after.length - 1 - suffix)) {
+      suffix++;
+    }
+    var start = prefix;
+    var end = after.length - suffix;
+    final composing = oldValue.composing;
+    if (composing.isValid && !composing.isCollapsed) {
+      final composedEnd = composing.end + after.length - before.length;
+      if (start >= end) {
+        start = composing.start;
+        end = composedEnd;
+      } else {
+        start = start < composing.start ? start : composing.start;
+        end = end > composedEnd ? end : composedEnd;
+      }
+    }
+    start = start.clamp(0, after.length);
+    end = end.clamp(start, after.length);
+    // Never split a character written as two code units.
+    bool splits(int i) =>
+        i > 0 &&
+        i < after.length &&
+        _isLead(after.codeUnitAt(i - 1)) &&
+        _isTrail(after.codeUnitAt(i));
+    if (splits(start)) start--;
+    if (splits(end)) end++;
+    return (start, end);
+  }
+
+  static bool _isLead(int unit) => unit >= 0xD800 && unit <= 0xDBFF;
+  static bool _isTrail(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
+}
+
+/// The add line's limit, per item rather than per field: a pasted list is
+/// several items (`splitComposerItems`), and cutting the whole field at
+/// [kMaxItemNameRunes] dropped every item past it. Text whose items all fit
+/// is kept; one item is cut as [RuneLimitFormatter] cuts it; in a pasted
+/// list only the line that is too long is cut.
+class _AddLineRuneLimit extends TextInputFormatter {
+  const _AddLineRuneLimit();
+
+  static const _oneItem = RuneLimitFormatter(kMaxItemNameRunes);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final text = newValue.text;
+    if (splitComposerItems(text)
+        .every((item) => item.runes.length <= kMaxItemNameRunes)) {
+      return newValue;
+    }
+    if (!text.contains('\n')) {
+      return _oneItem.formatEditUpdate(oldValue, newValue);
+    }
+    final cut = text
+        .split('\n')
+        .map((line) => line.runes.length <= kMaxItemNameRunes
+            ? line
+            : String.fromCharCodes(line.runes.take(kMaxItemNameRunes)))
+        .join('\n');
+    return TextEditingValue(
+      text: cut,
+      selection: TextSelection.collapsed(offset: cut.length),
+    );
+  }
+}
 
 /// Where new items are written, pinned above the list's lines: a "+" where
 /// the checkbox would be and the words after it. Return adds the item and
@@ -68,6 +212,7 @@ class ListAddLine extends StatelessWidget {
               maxLines: 4,
               keyboardType: TextInputType.text,
               textInputAction: TextInputAction.done,
+              inputFormatters: const [_AddLineRuneLimit()],
               // Return adds; the field stays focused for the next item.
               onSubmitted: (_) => onAdd(),
               onEditingComplete: () {},

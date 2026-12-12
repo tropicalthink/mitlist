@@ -337,11 +337,14 @@ func widgetList(list models.List, open models.OpenListItems, names map[uuid.UUID
 	return out
 }
 
-// widgetChores keeps overdue chores and those due within about a day, mine
-// first, then by due time.
+// widgetChores keeps active chores that are overdue or due within about a
+// day, mine first, then by due time.
 func widgetChores(current []models.CurrentChore, names map[uuid.UUID]string) []WidgetChore {
 	out := make([]WidgetChore, 0, len(current))
 	for _, c := range current {
+		if !c.Chore.IsActive {
+			continue
+		}
 		switch c.DueStatus {
 		case "overdue", "due_today", "due_soon":
 		default:

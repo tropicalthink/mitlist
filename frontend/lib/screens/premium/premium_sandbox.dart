@@ -1,9 +1,7 @@
-import 'package:flutter/widgets.dart' show Locale, WidgetsBinding;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../providers/locale_provider.dart';
-import '../../services/server_language_sync.dart' show effectiveLanguageCode;
 
 /// The sample household the premium flow is played on: the same flat the
 /// feature tour uses, one person larger.
@@ -183,7 +181,7 @@ PremiumSampleState seedPremiumSampleState(AppLocalizations l10n) =>
             addedById: premiumMaraId),
       ],
       expenseCents: 6240,
-      expenseSplit: {
+      expenseSplit: const {
         premiumMeId,
         premiumSamId,
         premiumInesId,
@@ -262,12 +260,9 @@ class PremiumSandbox extends StateNotifier<PremiumSampleState> {
   }
 }
 
-/// One sandbox per visit to the premium flow; leaving it throws the sample
-/// household away.
-final premiumSandboxProvider =
-    StateNotifierProvider.autoDispose<PremiumSandbox, PremiumSampleState>(
-  (ref) => PremiumSandbox(lookupAppLocalizations(Locale(effectiveLanguageCode(
-    ref.read(localeProvider),
-    WidgetsBinding.instance.platformDispatcher.locales,
-  )))),
+/// One sandbox per visit to the premium flow, in the reader's language;
+/// leaving it throws the sample household away.
+final premiumSandboxProvider = StateNotifierProvider.autoDispose
+    .family<PremiumSandbox, PremiumSampleState, Locale>(
+  (ref, locale) => PremiumSandbox(lookupAppLocalizations(locale)),
 );

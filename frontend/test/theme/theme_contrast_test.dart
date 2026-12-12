@@ -43,6 +43,7 @@ void main() {
           'onSurface': cs.onSurface,
           'onSurfaceVariant': cs.onSurfaceVariant,
           'success text (tertiary)': cs.tertiary,
+          'warning text': theme.extension<MitlistTones>()!.warningText,
           'error text': cs.error,
           'bodySmall': t.bodySmall!.color!,
           'labelMedium': t.labelMedium!.color!,

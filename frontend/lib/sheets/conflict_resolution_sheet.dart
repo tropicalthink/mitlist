@@ -5,13 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../providers/finance_provider.dart';
+import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/outbox_provider.dart';
 import '../storage/app_database.dart';
 import '../theme/spacing.dart';
+import '../utils/expense_categories.dart';
 import '../utils/format_currency.dart';
-import '../utils/format_number.dart';
 import '../utils/list_item_edit.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -77,11 +78,23 @@ class _ConflictCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final keys =
-        conflict.entityType == 'updateExpense' ? _expenseKeys : _itemKeys;
-    final mine =
-        _summarize(l10n, _patchFields(conflict.localPayloadJson), keys);
-    final theirs = _summarize(l10n, _fields(conflict.serverPayloadJson), keys);
+    final local = _patchFields(conflict.localPayloadJson);
+    final server = _fields(conflict.serverPayloadJson);
+    final String mine;
+    final String theirs;
+    if (conflict.entityType == 'updateExpense') {
+      final currency = server['currency'] as String?;
+      mine = _summarizeExpense(l10n, local, currency);
+      theirs = _summarizeExpense(l10n, server, currency);
+    } else {
+      final listId =
+          server['list_id'] ?? _fields(conflict.localPayloadJson)['listId'];
+      final currency = listId is String
+          ? ref.watch(_listCurrencyProvider(listId)).valueOrNull
+          : null;
+      mine = _summarizeItem(l10n, local, currency);
+      theirs = _summarizeItem(l10n, server, currency);
+    }
 
     return AppCard(
       variant: AppCardVariant.soft,
@@ -157,32 +170,17 @@ class _ConflictCard extends ConsumerWidget {
 
   static String _title(AppLocalizations l10n, Conflict c) {
     final fields = _fields(c.serverPayloadJson);
-    final expense = c.entityType == 'updateExpense';
-    final name = fields[expense ? 'description' : 'name'];
-    if (name is String && name.isNotEmpty) return name;
-    return expense
-        ? l10n.sheetConflictExpenseChanged
+    if (c.entityType == 'updateExpense') {
+      final desc = fields['description'];
+      return desc is String && desc.isNotEmpty
+          ? l10n.sheetConflictExpenseTitle(desc)
+          : l10n.sheetConflictExpenseChanged;
+    }
+    final name = fields['name'];
+    return name is String && name.isNotEmpty
+        ? l10n.sheetConflictItemTitle(name)
         : l10n.sheetConflictItemChanged;
   }
-
-  /// Fields worth showing per entity — enough to tell two versions apart
-  /// without dumping the whole payload.
-  static const _itemKeys = [
-    'name',
-    'quantity',
-    'unit',
-    'note',
-    'checked',
-    'price_cents'
-  ];
-  static const _expenseKeys = [
-    'description',
-    'amount',
-    'currency',
-    'category',
-    'notes',
-    'date'
-  ];
 
   static Map<String, dynamic> _fields(String json) {
     try {
@@ -200,49 +198,88 @@ class _ConflictCard extends ConsumerWidget {
     return map;
   }
 
-  /// "2 l · 3,00 · not ticked": the values themselves, written the way the
-  /// reader writes them, without field names.
-  static String _summarize(
-      AppLocalizations l10n, Map<String, dynamic> fields, List<String> keys) {
+  /// [fields]' value of the snake_case [key], also read under its camelCase
+  /// name (how some queued payloads spell it).
+  static Object? _field(Map<String, dynamic> fields, String key) =>
+      fields[key] ?? fields[_camel(key)];
+
+  /// A version of a list item as its line shows it: "Name: Oat milk,
+  /// Amount: 2 l, Price: €2.50, Bought".
+  static String _summarizeItem(
+      AppLocalizations l10n, Map<String, dynamic> fields, String? currency) {
     final parts = <String>[];
-    Object? value(String k) => fields[k] ?? fields[_camel(k)];
-    for (final k in keys) {
-      final v = value(k);
-      if (v == null || '$v'.isEmpty) continue;
-      switch (k) {
-        case 'quantity':
-          final q = v is num ? v.toDouble() : double.tryParse('$v');
-          if (q == null) continue;
-          final unit = value('unit');
-          parts.add(unit is String && unit.isNotEmpty
-              ? '${formatItemAmount(q)} $unit'
-              : formatItemAmount(q));
-        case 'unit':
-          continue;
-        case 'checked':
-          parts.add(
-              v == true ? l10n.checkToggleChecked : l10n.checkToggleNotChecked);
-        case 'price_cents':
-          if (v is num && v > 0) {
-            parts.add(formatDecimal(v / 100, minDecimals: 2, maxDecimals: 2));
-          }
-        case 'amount':
-          final currency = value('currency');
-          if (v is num) {
-            parts.add(
-                formatCurrency(v.round(), currency is String ? currency : ''));
-          }
-        case 'currency':
-          continue;
-        case 'date':
-          final d = DateTime.tryParse('$v');
-          if (d != null) parts.add(DateFormat.yMMMd().format(d.toLocal()));
-        default:
-          parts.add('$v');
-      }
+    void add(String label, String value) =>
+        parts.add(l10n.sheetConflictField(label, value));
+    final name = _field(fields, 'name');
+    if (name is String && name.isNotEmpty) add(l10n.commonName, name);
+    final quantity = _field(fields, 'quantity');
+    final unit = _field(fields, 'unit');
+    if (quantity is num) {
+      final amount = formatItemAmount(quantity.toDouble());
+      add(l10n.listItemQuantityAmount,
+          unit is String && unit.isNotEmpty ? '$amount $unit' : '$amount×');
+    } else if (unit is String && unit.isNotEmpty) {
+      add(l10n.listItemUnit, unit);
     }
-    return parts.isEmpty ? '–' : parts.join(' · ');
+    final note = _field(fields, 'note');
+    if (note is String && note.isNotEmpty) add(l10n.listItemNoteLabel, note);
+    final price = _field(fields, 'price_cents');
+    if (price is num) {
+      add(l10n.listDetailPriceInput, _money(l10n, price.toInt(), currency));
+    }
+    final checked = _field(fields, 'checked');
+    if (checked is bool) {
+      parts.add(
+          checked ? l10n.sheetConflictBought : l10n.sheetConflictNotBought);
+    }
+    return parts.isEmpty ? l10n.sheetConflictNothingShown : parts.join(', ');
   }
+
+  /// A version of an expense: "Amount: €12.00, Category: Groceries, ...".
+  static String _summarizeExpense(AppLocalizations l10n,
+      Map<String, dynamic> fields, String? serverCurrency) {
+    final parts = <String>[];
+    void add(String label, String value) =>
+        parts.add(l10n.sheetConflictField(label, value));
+    final description = _field(fields, 'description');
+    if (description is String && description.isNotEmpty) {
+      add(l10n.commonDescription, description);
+    }
+    final currency = _field(fields, 'currency');
+    final amount = _field(fields, 'amount');
+    if (amount is num) {
+      add(
+          l10n.expenseCreationSplitValuesAmount,
+          _money(l10n, amount.toInt(),
+              currency is String ? currency : serverCurrency));
+    } else if (currency is String && currency.isNotEmpty) {
+      add(l10n.currencyDropdownLabel, currency);
+    }
+    final category = _field(fields, 'category');
+    if (category is String && category.isNotEmpty) {
+      add(l10n.expenseCreationCategoryLabel,
+          expenseCategoryLabel(l10n, category));
+    }
+    final notes = _field(fields, 'notes');
+    if (notes is String && notes.isNotEmpty) {
+      add(l10n.listItemNoteLabel, notes);
+    }
+    final date = DateTime.tryParse('${_field(fields, 'date') ?? ''}');
+    if (date != null) {
+      add(l10n.expenseCreationDatePrefix,
+          DateFormat.yMMMd(l10n.localeName).format(date.toLocal()));
+    }
+    return parts.isEmpty ? l10n.sheetConflictNothingShown : parts.join(', ');
+  }
+
+  /// [cents] in [currency], or as a plain amount when the household's
+  /// currency is not known here.
+  static String _money(AppLocalizations l10n, int cents, String? currency) =>
+      currency == null || currency.isEmpty
+          ? NumberFormat.decimalPatternDigits(
+                  locale: l10n.localeName, decimalDigits: 2)
+              .format(cents / 100)
+          : formatCurrency(cents, currency, locale: l10n.localeName);
 
   static String _camel(String snake) {
     final parts = snake.split('_');
@@ -250,3 +287,16 @@ class _ConflictCard extends ConsumerWidget {
         parts.skip(1).map((p) => p[0].toUpperCase() + p.substring(1)).join();
   }
 }
+
+/// The currency of the household [listId] belongs to, when this device has
+/// the list and the household cached.
+final _listCurrencyProvider =
+    FutureProvider.autoDispose.family<String?, String>((ref, listId) async {
+  final db = ref.watch(appDatabaseProvider);
+  final list = await (db.select(db.listsTable)
+        ..where((t) => t.id.equals(listId)))
+      .getSingleOrNull();
+  if (list == null) return null;
+  final groups = await ref.watch(cachedGroupsProvider.future);
+  return groups.where((g) => g.id == list.groupId).firstOrNull?.currency;
+});

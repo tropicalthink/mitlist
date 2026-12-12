@@ -63,6 +63,24 @@ void main() {
     expect(app.server.patches.last.keys.toSet(), {'checked'});
   });
 
+  // The server drops a renamed item's old grocery link (6cabd8b9); merging my
+  // tick into the housemate's rename must not bring it back.
+  test('I tick offline, a housemate renames: the old grocery link goes',
+      () async {
+    await repo.setCanonicalItemIdLocal(
+        Household.listId, Household.itemId, 'oat-milk');
+    await repo.updateItemOfflineFirst(Household.listId, Household.itemId,
+        const UpdateListItemRequest(checked: true));
+    app.server.housemateEdits(
+        Household.itemId, {'name': 'Soy milk', 'canonical_item_id': null});
+
+    await comeBackOnline();
+
+    final phone = await onPhone();
+    expect((phone.name, phone.checked, phone.canonicalItemId),
+        ('Soy milk', true, null));
+  });
+
   test('a housemate ticked it too: the same answer is no conflict', () async {
     await repo.updateItemOfflineFirst(Household.listId, Household.itemId,
         const UpdateListItemRequest(checked: true));

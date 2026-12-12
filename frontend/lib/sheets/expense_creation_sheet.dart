@@ -37,6 +37,7 @@ import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
 import '../screens/scanner/document_photo_reader.dart'
     show canReadDocumentPhotos;
+import '../theme/theme.dart';
 import '../utils/haptics.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -340,11 +341,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     }
     final initialAmount = widget.initialAmount;
     if (initialAmount != null) {
-      // Callers pass "18.02"; the field shows it as the keyboard writes it.
-      final value = double.tryParse(initialAmount);
-      _amountController.text = value == null
-          ? initialAmount
-          : amountInputText((value * 100).round());
+      // Callers write it as the keyboard does (deviceDecimalText), with
+      // the currency's decimals: "18.02", "18,02", "500" in yen.
+      _amountController.text = initialAmount;
       _amountController.selection = TextSelection.fromPosition(
         TextPosition(offset: _amountController.text.length),
       );
@@ -356,7 +355,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final recurring = widget.initialRecurring;
     if (recurring != null) {
       _descriptionController.text = recurring.description;
-      _amountController.text = amountInputText(recurring.amount);
+      _amountController.text = deviceDecimalText(
+          recurring.amount / 100, currencyDecimalDigits(recurring.currency));
       _category = recurring.category;
       _categoryWasChosen = true; // never re-suggest over a saved category
       _payerId = recurring.payerId;
@@ -379,7 +379,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final expense = widget.initialExpense;
     if (expense != null) {
       _descriptionController.text = expense.description;
-      _amountController.text = (expense.amount / 100).toStringAsFixed(2);
+      _amountController.text = deviceDecimalText(
+          expense.amount / 100, currencyDecimalDigits(expense.currency));
       _category = expense.category;
       _categoryWasChosen = true;
       _payerId = expense.payerId;
@@ -503,6 +504,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }) {
     final firstApply = _groupId == null;
     final previousRoster = {for (final m in _members) m.userId};
+    // Former members stay in the roster for history; a new split only goes
+    // between people who are still in the household (the server refuses
+    // one that names someone who left).
+    final active = members.where((m) => m.isActive).toList();
     final previousGroupCurrency = _groupCurrency;
     setState(() {
       if (rosterFromCache) _showSplitEditor = true;
@@ -512,25 +517,35 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           (firstApply || _currency == previousGroupCurrency)) {
         _currency = group.currency;
       }
-      // Former members stay in the roster for history; a new split only
-      // goes between people who are still in the household.
-      _members = members.where((m) => m.isActive).toList();
+      _members = active;
       _membersLoading = false;
       _membersFailed = false;
       _myId = me.id;
+      // A rule the job paused because its payer left still names them, and
+      // the server will not take it back that way: it reopens paid by the
+      // person editing it, with the payer row unfolded to show the change.
+      if (_payerId != null && !active.any((m) => m.userId == _payerId)) {
+        _payerId = me.id;
+        _showSplitEditor = true;
+      }
       _payerId ??= me.id;
       if (firstApply) {
         // Editing a rule restores its own participants; everything else
-        // starts with the whole household selected.
+        // starts with the whole household selected. A roster rebuilt from
+        // cached balances also names people who left, and nothing says who
+        // did, so it starts with only the person adding.
         final restored = _initialSplitInputs.keys
-            .where((id) => members.any((m) => m.userId == id))
+            .where((id) => active.any((m) => m.userId == id))
             .toSet();
         _selectedMemberIds
           ..clear()
-          ..addAll(
-              restored.isNotEmpty ? restored : members.map((m) => m.userId));
+          ..addAll(restored.isNotEmpty
+              ? restored
+              : rosterFromCache
+                  ? {me.id}
+                  : active.map((m) => m.userId));
       } else {
-        final ids = {for (final m in members) m.userId};
+        final ids = {for (final m in active) m.userId};
         _selectedMemberIds
           ..retainWhere(ids.contains)
           ..addAll(ids.difference(previousRoster));
@@ -539,7 +554,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         unawaited(_loadHistory(groupId));
         unawaited(_maybeSplitByItem());
       }
-      for (final member in members) {
+      for (final member in active) {
         _splitControllers.putIfAbsent(
           member.userId,
           () => TextEditingController(
@@ -552,7 +567,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
   /// Members the device can name without the server: everyone in the cached
   /// balances plus the current user. Only used when the member list itself
-  /// was never loaded online.
+  /// was never loaded online. Balances also name people who left, so these
+  /// are offered, not put in the split.
   Future<List<GroupMemberProfile>> _membersFromCache(
       String groupId, User me) async {
     final byId = <String, GroupMemberProfile>{};
@@ -681,11 +697,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (lookup != _rateEdits || _currency != from) return;
       setState(() {
         _fxRate = rate;
-        _fxRateController.text = rate
-            .toStringAsFixed(6)
+        _fxRateController.text = deviceDecimalText(rate, 6)
             .replaceAll(RegExp(r'0+$'), '')
-            .replaceAll(RegExp(r'\.$'), '')
-            .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
+            .replaceAll(RegExp(r'[.,]$'), '');
         _rateAutoFilled = true;
         _fxRateError = null;
       });
@@ -700,7 +714,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   String _initialSplitText(RecurringSplitInput? input) {
     if (input == null) return '1';
     return switch (_splitMode) {
-      'amount' => amountInputText(input.amount),
+      'amount' => deviceDecimalText(
+          input.amount / 100, currencyDecimalDigits(_groupCurrency)),
       'percentage' => _trimTrailingZeros(input.percentage / 100),
       'shares' => input.shares == 0 ? '1' : '${input.shares}',
       _ => '1',
@@ -708,10 +723,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   }
 
   static String _trimTrailingZeros(double value) =>
-      (value == value.roundToDouble()
-              ? value.toStringAsFixed(0)
-              : value.toStringAsFixed(2))
-          .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
+      value == value.roundToDouble()
+          ? value.toStringAsFixed(0)
+          : deviceDecimalText(value, 2);
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -878,8 +892,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       ..clear()
       ..addAll(parts.keys);
     for (final member in _members) {
-      _splitControllers[member.userId]?.text =
-          ((parts[member.userId] ?? 0) / 100).toStringAsFixed(2);
+      _splitControllers[member.userId]?.text = deviceDecimalText(
+          (parts[member.userId] ?? 0) / 100,
+          currencyDecimalDigits(_groupCurrency));
     }
   }
 
@@ -2164,6 +2179,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 /// than guess; it holds the whole-number reading.
 typedef TypedNumber = ({double? value, String? ambiguousWhole});
 
+/// [value] with [fractionDigits] decimals and the device's decimal point
+/// ("12.50", "12,50"), so a prefilled number reads like one the person types
+/// and [parseTypedNumber] reads it back.
+String deviceDecimalText(num value, int fractionDigits) => value
+    .toStringAsFixed(fractionDigits)
+    .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
+
 /// Reads [text] with the device locale's separators. A form only one reading
 /// fits is accepted whatever the locale ("12,50" can only be a decimal, and
 /// "1.234,56" only groups with the dot); the locale settles a lone separator
@@ -2269,6 +2291,15 @@ SplitSummary computeSplitSummary({
       final text = controllers[id]?.text.trim() ?? '';
       if (text.isNotEmpty && parseTypedNumber(text).value == null) {
         return SplitSummary(l10n.expenseCreationValidationAmount, false);
+      }
+    }
+  }
+  // The server weighs shares in whole numbers; "0.5" must not pass as 0.
+  if (mode == 'shares') {
+    for (final id in selectedIds) {
+      final text = controllers[id]?.text.trim() ?? '';
+      if (text.isNotEmpty && int.tryParse(text) == null) {
+        return SplitSummary(l10n.expenseCreationSharesWhole, false);
       }
     }
   }
@@ -2605,8 +2636,8 @@ class _SplitOptions extends StatelessWidget {
                         },
                         controller: controllers[member.userId],
                         enabled: selected,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+                        keyboardType: TextInputType.numberWithOptions(
+                          decimal: splitMode != 'shares',
                         ),
                         onChanged: (_) => onValueChanged(),
                       ),
@@ -2771,20 +2802,19 @@ class _AutoFilledRateHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         AppIcon(
           name: 'arrowPath',
           size: 14,
-          color: colorScheme.primary.withValues(alpha: 0.7),
+          color: MitlistTones.of(context).primaryText,
         ),
         const SizedBox(width: MitlistSpacing.xs),
         Expanded(
           child: Text(
             text,
             style: textTheme.bodySmall?.copyWith(
-              color: colorScheme.primary.withValues(alpha: 0.7),
+              color: MitlistTones.of(context).primaryText,
             ),
           ),
         ),

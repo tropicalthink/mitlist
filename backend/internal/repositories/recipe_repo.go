@@ -288,7 +288,7 @@ func (r *RecipeRepo) GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.R
 	rec, err := scanRecipe(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe not found")
+			return nil, notFound("recipe")
 		}
 		return nil, err
 	}
@@ -307,7 +307,7 @@ func (r *RecipeRepo) GetRecipeByShareToken(ctx context.Context, token string) (*
 	rec, err := scanRecipe(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe not found")
+			return nil, notFound("recipe")
 		}
 		return nil, err
 	}
@@ -330,7 +330,7 @@ func (r *RecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, toke
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return notFound("recipe")
 	}
 	return nil
 }
@@ -468,7 +468,7 @@ func (r *RecipeRepo) UpdateRecipe(ctx context.Context, rec *models.Recipe) error
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return notFound("recipe")
 	}
 	return nil
 }
@@ -514,33 +514,58 @@ func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Re
 	return tx.Commit(ctx)
 }
 
-// DeleteRecipe removes a recipe and its dependent ingredients and steps.
-func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) error {
+// DeleteRecipe removes a recipe with its ingredients, its steps and the
+// meals planned with it, and returns those meals (id and household only), so
+// the households that planned them hear that they are gone.
+func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
 	_, err = tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	_, err = tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
+	}
+
+	// The recipe's delete would cascade to these too; deleting them here
+	// says which they were.
+	rows, err := tx.Query(ctx, `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, id)
+	if err != nil {
+		return nil, err
+	}
+	var plans []models.MealPlan
+	for rows.Next() {
+		var p models.MealPlan
+		if err := rows.Scan(&p.ID, &p.GroupID); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		plans = append(plans, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	cmd, err := tx.Exec(ctx, `DELETE FROM recipes WHERE id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return nil, notFound("recipe")
 	}
 
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return plans, nil
 }
 
 // ------------------------------------------------------------------
@@ -613,7 +638,7 @@ func (r *RecipeRepo) UpdateIngredient(ctx context.Context, ing *models.RecipeIng
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("ingredient not found")
+		return notFound("ingredient")
 	}
 	return nil
 }
@@ -625,7 +650,7 @@ func (r *RecipeRepo) DeleteIngredient(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("ingredient not found")
+		return notFound("ingredient")
 	}
 	return nil
 }
@@ -674,7 +699,7 @@ func (r *RecipeRepo) UpdateStep(ctx context.Context, step *models.RecipeStep) er
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("step not found")
+		return notFound("step")
 	}
 	return nil
 }
@@ -686,7 +711,7 @@ func (r *RecipeRepo) DeleteStep(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("step not found")
+		return notFound("step")
 	}
 	return nil
 }
@@ -736,7 +761,7 @@ func (r *RecipeRepo) GetCollectionByID(ctx context.Context, id uuid.UUID) (*mode
 	c, err := scanCollection(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("collection not found")
+			return nil, notFound("collection")
 		}
 		return nil, err
 	}
@@ -792,7 +817,7 @@ func (r *RecipeRepo) UpdateCollection(ctx context.Context, c *models.Collection)
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection not found")
+		return notFound("collection")
 	}
 	return nil
 }
@@ -815,7 +840,7 @@ func (r *RecipeRepo) DeleteCollection(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection not found")
+		return notFound("collection")
 	}
 
 	return tx.Commit(ctx)
@@ -845,7 +870,7 @@ func (r *RecipeRepo) GetRecipeShareByUser(ctx context.Context, recipeID, userID 
 	err := row.Scan(&s.ID, &s.RecipeID, &s.SharedWithUserID, &s.Permission, &s.CreatedAt)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe share not found")
+			return nil, notFound("recipe share")
 		}
 		return nil, err
 	}
@@ -878,7 +903,7 @@ func (r *RecipeRepo) DeleteCollectionRecipe(ctx context.Context, collectionID, r
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection recipe not found")
+		return notFound("collection recipe")
 	}
 	return nil
 }

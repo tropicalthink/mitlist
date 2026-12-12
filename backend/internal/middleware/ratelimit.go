@@ -29,7 +29,17 @@ const (
 
 type userContextKey struct{}
 
+// signedInUser is where the access log learns who made a request: auth signs
+// the request in on a context derived inside the log's handler, which the log
+// never sees.
+type signedInUser struct{ id string }
+
+type signedInUserKey struct{}
+
 func WithUserID(ctx context.Context, userID string) context.Context {
+	if slot, ok := ctx.Value(signedInUserKey{}).(*signedInUser); ok {
+		slot.id = userID
+	}
 	return context.WithValue(ctx, userContextKey{}, userID)
 }
 

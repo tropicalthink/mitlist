@@ -14,6 +14,7 @@ CurrentChore _chore(
   required DateTime? due,
   bool mine = true,
   String status = 'pending',
+  bool active = true,
 }) =>
     CurrentChore(
       chore: Chore(
@@ -23,7 +24,7 @@ CurrentChore _chore(
         description: null,
         rotationType: 'none',
         frequency: 'weekly',
-        isActive: true,
+        isActive: active,
         createdAt: _now,
         updatedAt: _now,
       ),
@@ -92,6 +93,20 @@ void main() {
       ], _now);
 
       expect(result.overdue.map((c) => c.chore.id), ['later', 'late']);
+      expect(result.dueToday.map((c) => c.chore.id), ['today']);
+    });
+
+    // A paused chore is off the Chores tab, so Needs you, the nav badge and
+    // the board's chore row (all counted here) leave it out too.
+    test('leaves paused chores out', () {
+      final result = choresOnMe([
+        _chore('paused late',
+            due: _now.subtract(const Duration(days: 2)), active: false),
+        _chore('paused today', due: DateTime(2026, 3, 10, 18), active: false),
+        _chore('today', due: DateTime(2026, 3, 10, 18)),
+      ], _now);
+
+      expect(result.overdue, isEmpty);
       expect(result.dueToday.map((c) => c.chore.id), ['today']);
     });
   });

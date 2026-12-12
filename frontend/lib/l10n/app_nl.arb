@@ -524,27 +524,6 @@
   "choreEveryWeeks": "{count, plural, =1{Elke week} other{Om de {count} weken}}",
   "choreEveryMonths": "{count, plural, =1{Elke maand} other{Om de {count} maanden}}",
   "choreEveryYears": "{count, plural, =1{Elk jaar} other{Om de {count} jaar}}",
-  "choreDoneToday": "Vandaag gedaan",
-  "@choreDoneToday": {
-    "description": "Last action label: done today"
-  },
-  "choreDoneYesterday": "Gisteren gedaan",
-  "@choreDoneYesterday": {
-    "description": "Last action label: done yesterday"
-  },
-  "choreDoneDaysAgo": "{days}d geleden gedaan",
-  "@choreDoneDaysAgo": {
-    "description": "Last action label for days ago",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSkipped": "Overgeslagen",
-  "@choreSkipped": {
-    "description": "Last action label: skipped"
-  },
   "choreMarkNotDone": "Markeer {title} als niet gedaan",
   "@choreMarkNotDone": {
     "description": "Semantics: toggle chore undone",
@@ -567,7 +546,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} van de {total} open klusjes zijn van jou",
+  "choreCarryingShare": "{my, plural, =1{{my} van {total, plural, =1{{total} open klusje} other{de {total} open klusjes}} is van jou} other{{my} van de {total} open klusjes zijn van jou}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -965,7 +944,7 @@
       }
     }
   },
-  "recipeServesLabel": "Voor {servings} personen",
+  "recipeServesLabel": "{servings, plural, =1{Voor {servings} persoon} other{Voor {servings} personen}}",
   "@recipeServesLabel": {
     "description": "Servings display",
     "placeholders": {
@@ -1136,6 +1115,8 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
+  "recipeListItemNote": "Uit het recept: {title}",
+  "cookModeUnscaled": "{ingredient} (niet omgerekend)",
   "recipeCreationImportedCounts": "Geïmporteerd: {ingredients, plural, =0{geen ingrediënten} =1{1 ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =0{geen stappen} =1{1 stap} other{{steps} stappen}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
@@ -1305,6 +1286,8 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
+  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrediënt} other{{count} ingrediënten}}",
+  "recipeCreationStepCount": "{count, plural, one{{count} stap} other{{count} stappen}}",
   "recipeDetailEdit": "Bewerken",
   "@recipeDetailEdit": {
     "description": "Recipe detail menu item that opens the recipe in the form for editing"
@@ -1331,6 +1314,11 @@
     }
   },
   "recipeCreationRemoveStep": "Stap {index} verwijderen",
+  "recipeCreationNoIngredientsYet": "Nog geen ingrediënten.",
+  "recipeCreationNoStepsYet": "Nog geen stappen.",
+  "recipeCreationStepStatusCurrent": "huidige",
+  "recipeCreationStepStatusComplete": "voltooid",
+  "recipeCreationStepStatusUpcoming": "nog te doen",
   "@recipeCreationRemoveStep": {
     "description": "Tooltip of the button that removes a step line",
     "placeholders": {
@@ -2658,6 +2646,7 @@
     "description": "Button to upgrade from guest"
   },
   "accountExportEverything": "Al mijn gegevens (JSON)",
+  "accountExportUnsupported": "Deze server biedt nog geen export van al je gegevens.",
   "accountExportCSV": "Uitgaven exporteren (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"
@@ -2974,8 +2963,22 @@
   },
   "captureHintFindEdges": "Zorg dat de randen van de lijst te zien zijn",
   "captureHintMoveCloser": "Ga dichterbij",
+  "captureHintReady": "Klaar om te scannen",
+  "captureHintUsable": "Lijkt bruikbaar",
   "captureHintEdgesFound": "Randen gevonden",
   "captureHintLeaveRoom": "Laat wat ruimte rond de randen",
+  "choreEveryHour": "{count, plural, =1{Elk uur} other{Elke {count} uur}}",
+  "choreEveryDay": "{count, plural, =1{Elke dag} other{Elke {count} dagen}}",
+  "choreEveryWeek": "{count, plural, =1{Elke week} other{Elke {count} weken}}",
+  "choreEveryMonth": "{count, plural, =1{Elke maand} other{Elke {count} maanden}}",
+  "choreEveryYear": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}",
+  "guestCheckNotConfigured": "Gasttoegang is niet beschikbaar in deze versie van de app. Maak in plaats daarvan een account aan.",
+  "guestCheckBlocked": "De aanmeldcontrole kon niet laden. Controleer of er een blocker actief is en probeer het opnieuw.",
+  "guestCheckFailed": "Gasttoegang kon niet worden gecontroleerd. Probeer het opnieuw.",
+  "tourSampleItemBinBags": "Vuilniszakken",
+  "tourSampleItemWashingPowder": "Waspoeder",
+  "tourSampleChoreBigShop": "De grote boodschappen doen",
+  "inviteScanTorchTooltip": "Lamp aan- of uitzetten",
   "captureHintHoldSteady": "Houd stil",
   "captureHintClearerPhoto": "Probeer een scherpere foto",
   "captureHintMoreLight": "Zoek meer licht",
@@ -3382,6 +3385,7 @@
   "pinwallColorLavender": "Lavendel",
   "pinwallCouldNotSaveNote": "Kon de notitie niet opslaan.",
   "sheetFailedChangesOpUpdatePinwallPost": "Prikbordnotitie bewerken",
+  "pinwallPhotoNote": "Fotonotitie",
   "pinwallAddPhotoMenu": "Foto toevoegen",
   "tonightBreakfast": "Vandaag · Ontbijt",
   "tonightLunch": "Vandaag · Lunch",
@@ -3694,6 +3698,7 @@
   "accountVerifyPendingTitle": "Maak je account af",
   "accountVerifyPendingBody": "We hebben een code naar {email} gestuurd. Voer hem in om je account af te maken.",
   "accountVerifyEnterCode": "Code invoeren",
+  "accountVerifyUseDifferentAddress": "Ander adres gebruiken",
   "accountVerifyLater": "Je kunt de code op elk moment invoeren via je accountpagina.",
   "accountUpgradeWithEmail": "E-mail en wachtwoord gebruiken",
   "oauthBackToAccount": "Terug naar account",
@@ -3715,10 +3720,6 @@
   "authLoginForgotPassword": "Wachtwoord vergeten?",
   "@authLoginForgotPassword": {
     "description": "Forgot password link"
-  },
-  "authLoginGenericError": "Inloggen mislukt. Controleer je verbinding en probeer het opnieuw.",
-  "@authLoginGenericError": {
-    "description": "Generic login error message"
   },
   "authLoginGoogle": "Doorgaan met Google",
   "@authLoginGoogle": {
@@ -3867,10 +3868,6 @@
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
   },
-  "authSignupGenericError": "Account aanmaken mislukt. Controleer je verbinding en probeer het opnieuw.",
-  "@authSignupGenericError": {
-    "description": "Generic signup error message"
-  },
   "authSignupHaveAccount": "Heb je al een account?",
   "authSignupClosedTitle": "Deze server neemt geen nieuwe accounts aan",
   "authSignupClosedBody": "Log in als je al een account hebt, of vraag het aan wie deze server beheert.",
@@ -3894,6 +3891,10 @@
   "authSignupPasswordMinLength": "Wachtwoord moet minstens 10 tekens lang zijn.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
+  },
+  "authEmailInvalid": "Vul een geldig e-mailadres in.",
+  "@authEmailInvalid": {
+    "description": "An email field holds something that is no email address (account sign-up, guest upgrade)"
   },
   "authSignupPasswordRequired": "Wachtwoord is verplicht.",
   "@authSignupPasswordRequired": {
@@ -3954,6 +3955,8 @@
   "notificationChoreDueSoonBody": "{choreName} moet binnenkort gebeuren",
   "notificationChoreDueTodayTitle": "Klusje voor vandaag",
   "notificationChoreDueTodayBody": "{choreName} moet vandaag gebeuren",
+  "notificationChoreOverdueTitle": "Taak te laat",
+  "notificationChoreOverdueBody": "{choreName} is te laat",
   "notificationListUpdatedTitle": "{listName} bijgewerkt",
   "notificationListUpdatedOneBody": "{actorName} voegde {itemName} toe aan {listName} in {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} voegde {count} items toe aan {listName} in {groupName}.",
@@ -3969,6 +3972,7 @@
   "notificationSettlementRequestTitle": "Betaling bevestigen",
   "notificationSettlementPaidYouBody": "{actorName} zegt dat die je {amount} heeft betaald in {groupName}. Bevestig om de saldi bij te werken.",
   "notificationSettlementYouPaidBody": "{actorName} zegt dat je {amount} hebt betaald in {groupName}. Bevestig om de saldi bij te werken.",
+  "notificationSettlementMemberLeftBody": "{actorName} zegt {otherName} {amount} betaald te hebben in {groupName}. {otherName} is vertrokken, dus een beheerder bevestigt het.",
   "notificationSettlementConfirmedTitle": "Betaling bevestigd",
   "notificationSettlementConfirmedBody": "{actorName} bevestigde je betaling van {amount} in {groupName}.",
   "notificationSettlementDeclinedTitle": "Betaling afgewezen",
@@ -4129,6 +4133,10 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
+  "syncErrorRejected": "De server heeft deze wijziging niet geaccepteerd.",
+  "@syncErrorRejected": {
+    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  },
   "commonNamesAnd": "{names} en {last}",
   "errorCheckInput": "Er klopt iets niet. Controleer wat je hebt ingevuld en probeer het opnieuw.",
   "errorTooManyTries": "Te veel pogingen. Wacht even en probeer het dan opnieuw.",
@@ -4137,6 +4145,9 @@
   "errorCurrentPasswordWrong": "Je huidige wachtwoord klopt niet.",
   "errorInviteInvalid": "Deze uitnodigingscode werkt niet. Controleer hem of vraag om een nieuwe.",
   "errorAlreadyMember": "Je hoort al bij dit huishouden.",
+  "errorHouseholdFull": "Dit huishouden is vol. Zodra iemand erin Premium heeft, kunnen er meer mensen bij.",
+  "householdRoleAdmin": "Beheerder",
+  "householdRoleMember": "Lid",
   "errorLeaveLastMember": "Er is verder niemand in dit huishouden. Verwijder het in plaats van het te verlaten.",
   "errorLastAdmin": "Een huishouden heeft minstens één beheerder nodig.",
   "errorCurrencyLocked": "De valuta kan alleen veranderen zolang er nog niets is uitgegeven of verrekend.",
@@ -4147,6 +4158,7 @@
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
+  "errorInviteCodeInvalid": "Deze uitnodigingscode werkt niet. Controleer hem en probeer het opnieuw.",
   "errorNotFound": "Niet gevonden. Het is mogelijk verwijderd.",
   "@errorNotFound": {
     "description": "Friendly error for 404"
@@ -4196,6 +4208,10 @@
   "expenseCreationSharesNegative": "Aandelen kunnen niet negatief zijn.",
   "@expenseCreationSharesNegative": {
     "description": "Validation: shares must not be negative"
+  },
+  "expenseCreationSharesWhole": "Aandelen zijn hele getallen, zoals 1 of 2.",
+  "@expenseCreationSharesWhole": {
+    "description": "Validation: a share in a shares split must be a whole number"
   },
   "expenseCreationSplitAmountsNegative": "{assigned} · bedragen kunnen niet negatief zijn",
   "@expenseCreationSplitAmountsNegative": {
@@ -4279,7 +4295,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} aandelen · {perShare} per aandeel",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} aandeel} other{{count} aandelen}} · {perShare} per aandeel",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -4589,8 +4605,14 @@
     "description": "Conflict resolution sheet title"
   },
   "sheetConflictNone": "Niets om uit te zoeken.",
+  "sheetConflictItemTitle": "Item: {name}",
   "sheetConflictItemChanged": "Een item is gewijzigd",
+  "sheetConflictExpenseTitle": "Uitgave: {name}",
   "sheetConflictExpenseChanged": "Een uitgave is gewijzigd",
+  "sheetConflictField": "{label}: {value}",
+  "sheetConflictNothingShown": "Geen zichtbare wijzigingen",
+  "sheetConflictBought": "Gekocht",
+  "sheetConflictNotBought": "Niet gekocht",
   "sheetCostSummaryTitle": "Kostenoverzicht",
   "@sheetCostSummaryTitle": {
     "description": "Sheet title for list cost summary"
@@ -4755,6 +4777,7 @@
   "@sheetGroupSettingsChoreZonesUpdated": {
     "description": "Snackbar when chore zones are saved"
   },
+  "householdGoneNotice": "Je zit niet meer in {name}",
   "sheetGroupSettingsDelete": "Huishouden verwijderen",
   "@sheetGroupSettingsDelete": {
     "description": "Button to delete household"
@@ -5039,6 +5062,7 @@
   "expenseCreationDatePrefix": "Datum",
   "listDetailItemRestored": "{name} staat weer op de lijst",
   "listDetailItemAlreadyOnList": "{name} staat al op de lijst",
+  "scanAllAlreadyOnList": "{count, plural, =1{Dat item staat al op de lijst} other{Alle {count} items staan al op de lijst}}",
   "composerSuggestionCheckedOff": "Afgevinkt",
   "composerSuggestionOnList": "Op de lijst",
   "featureBoardTitle": "Functiebord",
@@ -5115,7 +5139,7 @@
   "weeklySummaryPersonalUp": "{count} meer dan vorige week. Goed bezig.",
   "weeklySummaryPersonalDown": "{count} minder dan vorige week.",
   "weeklySummaryPersonalSame": "Precies evenveel als vorige week.",
-  "weeklySummaryActiveMembers": "{active} van de {total} huisgenoten deden mee.",
+  "weeklySummaryActiveMembers": "{active, plural, =1{{active} van {total, plural, =1{{total} huisgenoot} other{de {total} huisgenoten}} deed mee.} other{{active} van de {total} huisgenoten deden mee.}}",
   "weeklySummaryBreakdownTitle": "Waar het gebeurde",
   "weeklySummaryCategoryLists": "Lijstitems toegevoegd",
   "weeklySummaryCategoryExpenses": "Uitgaven vastgelegd",
@@ -5123,7 +5147,7 @@
   "weeklySummaryCategoryMeals": "Maaltijden gepland",
   "weeklySummaryCategoryRecipes": "Recepten toegevoegd",
   "weeklySummaryNudgeRollTitle": "Jullie zijn lekker bezig",
-  "weeklySummaryNudgeRollBody": "Er zijn deze week {total} dingen geregeld, meer dan vorige week. Houd het vol.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{Er is deze week {total} ding geregeld, meer dan vorige week. Houd het vol.} other{Er zijn deze week {total} dingen geregeld, meer dan vorige week. Houd het vol.}}",
   "weeklySummaryNudgeSlipTitle": "Een rustigere week",
   "weeklySummaryNudgeSlipBody": "Het ging wat langzamer. Eén lijstitem of één klusje is genoeg om het om te draaien.",
   "weeklySummaryNudgeJoinTitle": "Doe deze week mee",
@@ -5824,6 +5848,12 @@
   "scanReviewAddItemsToList": "{count, plural, =1{1 item aan een lijst toevoegen} other{{count} items aan een lijst toevoegen}}",
   "accountDeleteNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.",
   "accountLogoutNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.",
+  "accountFailedChangesTitle": "{count, plural, =1{1 wijziging kon niet worden opgeslagen} other{{count} wijzigingen konden niet worden opgeslagen}}",
+  "accountLogoutFailedChangesBody": "Als je nu uitlogt, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.",
+  "accountDeleteFailedChangesBody": "Als je je account nu verwijdert, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.",
+  "accountReviewFailedChanges": "Wijzigingen bekijken",
+  "accountLogOutAnyway": "Toch uitloggen",
+  "accountDeleteAnyway": "Toch verwijderen",
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
   "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
@@ -5856,6 +5886,13 @@
   "loadErrorRecurring": "Terugkerende uitgaven konden niet worden geladen",
   "loadErrorChores": "Klusjes konden niet worden geladen",
   "loadErrorCalendar": "De agenda kon niet worden geladen",
+  "authLoginWrongCredentials": "Onjuist e-mailadres of wachtwoord.",
+  "authTooManyAttempts": "Te veel pogingen. Wacht een paar minuten en probeer het dan opnieuw.",
+  "oauthCancelled": "Het inloggen is geannuleerd.",
+  "oauthFailed": "Inloggen met {provider} is niet gelukt. Probeer het opnieuw of log op een andere manier in.",
+  "oauthEmailUnconfirmed": "Er bestaat al een account met dit e-mailadres, maar het adres is nooit bevestigd. Log in plaats daarvan in met het e-mailadres en wachtwoord.",
+  "oauthAccountTaken": "Dat {provider}-account hoort al bij een ander mitlist-account. Probeer een ander {provider}-account.",
+  "sharedCalendarsUnsupported": "Deze server biedt nog geen gedeelde agenda's.",
   "hubChecklistOtherWays": "Op een andere manier beginnen",
   "listItemCheckedToast": "{name} afgevinkt",
   "listItemRemovedToast": "{name} verwijderd",

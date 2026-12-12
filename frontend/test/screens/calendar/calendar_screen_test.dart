@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +99,8 @@ void main() {
       GroupMemberProfile(userId: 'ana', displayName: 'Ana', role: 'member'),
       GroupMemberProfile(userId: 'kim', displayName: 'Kim', role: 'member'),
     ],
+    Locale? locale,
+    Size size = const Size(1200, 2000),
   }) async {
     sse = _FakeSse();
     fetches = 0;
@@ -105,7 +108,7 @@ void main() {
     if (largeTextGerman) {
       useSmallPhone(tester);
     } else {
-      await tester.binding.setSurfaceSize(const Size(1200, 2000));
+      await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
     }
 
@@ -126,7 +129,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: largeTextGerman ? MitlistTheme.light : null,
-          locale: largeTextGerman ? a11yLocale : null,
+          locale: largeTextGerman ? a11yLocale : locale,
           builder: largeTextGerman ? largeText : null,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -173,6 +176,35 @@ void main() {
       (tester) async {
     await pumpCalendar(tester, events: [todayEvent()], largeTextGerman: true);
     await expectAccessibleTapTargets(tester);
+  });
+
+  // A meal from a housemate's private recipe has no title: it is named by its
+  // meal in the reader's language, never by the slot's code ("dinner").
+  testWidgets('a meal without a title is named by its meal, in German',
+      (tester) async {
+    CalendarEvent meal(String id, String slot) => CalendarEvent(
+          id: id,
+          type: CalendarEventType.mealPlan,
+          title: '',
+          date: DateTime.now(),
+          groupId: groupId,
+          mealPlan: CalendarMealPlan(
+            mealPlanId: id,
+            slot: slot,
+            recipeId: 'r-$id',
+            servings: 2,
+          ),
+        );
+    await pumpCalendar(
+      tester,
+      events: [meal('m1', 'dinner'), meal('m2', 'snack')],
+      locale: const Locale('de'),
+    );
+
+    expect(find.text('Abendessen'), findsWidgets);
+    expect(find.text('Mahlzeit'), findsWidgets);
+    expect(find.text('dinner'), findsNothing);
+    expect(find.text('snack'), findsNothing);
   });
 
   testWidgets('renders the loaded events (week view, no lingering skeleton)', (
@@ -361,6 +393,131 @@ void main() {
     expect(inCard("Doesn't share a calendar"), findsOneWidget);
     expect(inCard('Not everyone who shares is free in the evening'),
         findsOneWidget);
+  });
+
+  testWidgets('the week stays where the person scrolled it when it resizes',
+      (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    final list = find.byType(ListView).last;
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first)
+        .position;
+    expect(position().maxScrollExtent, greaterThan(0),
+        reason: 'the week does not fit, so it scrolls');
+    // Away from wherever it opened (on today's card).
+    await tester.drag(list, Offset(0, position().pixels > 0 ? 160 : -160));
+    await tester.pumpAndSettle();
+    final scrolled = position().pixels;
+
+    // Who's around, pinned above the week, grows and shrinks again.
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(position().pixels, scrolled);
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(position().pixels, scrolled);
+  });
+
+  testWidgets('back from the month, the week opens on today again',
+      (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(find
+            .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable))
+            .first)
+        .position;
+    final onToday = position().pixels;
+
+    await tester.tap(find.text('Month').first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.tap(find.text('Week').first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    expect(position().pixels, onToday);
+  });
+
+  // Run under TZ=America/New_York (or any zone that changes its clocks on
+  // a Sunday) to see it; in UTC it passes either way.
+  testWidgets('a week the clocks change in shows every day', (tester) async {
+    await pumpCalendar(tester, events: [
+      CalendarEvent(
+        id: 'dst',
+        type: CalendarEventType.chore,
+        title: 'Monday after the clock change',
+        date: DateTime(2027, 3, 15, 12),
+        groupId: groupId,
+      ),
+    ]);
+    for (var i = 0;
+        i < 80 && find.textContaining('Mar 14').evaluate().isEmpty;
+        i++) {
+      await tester.tap(find.byTooltip('Next week'));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.textContaining('Mar 14'), findsWidgets);
+    expect(find.text('Monday after the clock change'), findsOneWidget);
+  });
+
+  testWidgets('another week opens at its first day; back, on today again',
+      (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    ScrollPosition position() => tester
+        .state<ScrollableState>(find
+            .descendant(
+                of: find.byType(ListView).last,
+                matching: find.byType(Scrollable))
+            .first)
+        .position;
+    final onToday = position().pixels;
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await tester.tap(find.byTooltip('Next week'));
+    await settle();
+    expect(position().pixels, 0);
+
+    await tester.tap(find.byTooltip('Previous week'));
+    await settle();
+    expect(position().pixels, onToday);
+  });
+
+  testWidgets('a mouse wheel moves the week for good too', (tester) async {
+    await pumpCalendar(tester,
+        events: [todayEvent()], size: const Size(400, 700));
+    final list = find.byType(ListView).last;
+    ScrollPosition position() => tester
+        .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first)
+        .position;
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    pointer.hover(tester.getCenter(list));
+    await tester.sendEventToBinding(
+        pointer.scroll(Offset(0, position().pixels > 0 ? -160 : 160)));
+    await tester.pumpAndSettle();
+    final scrolled = position().pixels;
+
+    await tester.tap(find.byKey(const ValueKey('calendar-whos-around-toggle')));
+    await tester.pump();
+    await tester.pump();
+    expect(position().pixels, scrolled);
   });
 
   testWidgets("who's around says when everyone who shares is free",

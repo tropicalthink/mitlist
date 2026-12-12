@@ -635,6 +635,11 @@ void main() {
     expect(at(const Duration(minutes: 5)), 'Synced 5\u00A0min ago');
     expect(at(const Duration(hours: 3)), 'Synced 3\u00A0h ago');
     expect(at(const Duration(hours: 30)), 'Synced yesterday');
+    // Monday 20:00 seen Wednesday 08:00: two calendar days ago.
+    expect(
+        syncedLabel(DateTime(2026, 12, 7, 20), l10n, 'en',
+            now: DateTime(2026, 12, 9, 8)),
+        'Synced Dec 7');
     expect(at(const Duration(days: 4)), 'Synced Nov 20');
   });
 

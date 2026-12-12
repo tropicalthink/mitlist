@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
+import '../screens/auth/auth_error_messages.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -108,11 +109,11 @@ class _EmailVerificationBodyState
         _isSending = false;
         _notice = l10n.authVerifySent;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _isSending = false;
-        _error = l10n.errorGenericRetry;
+        _error = authErrorMessage(e, l10n);
       });
     }
   }
@@ -138,11 +139,11 @@ class _EmailVerificationBodyState
       );
       if (!mounted) return;
       Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _isVerifying = false;
-        _error = l10n.authVerifyInvalid;
+        _error = authErrorMessage(e, l10n, refused: l10n.authVerifyInvalid);
       });
     }
   }

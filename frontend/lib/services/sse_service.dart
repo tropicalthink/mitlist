@@ -35,6 +35,11 @@ class SseEvent {
   /// copy of the household refetches it once.
   static const resyncType = 'sse:resync';
 
+  /// Sent by [SseService] itself when the server refused the stream for
+  /// [groupId] because this person is no longer a member: the household was
+  /// deleted, or they were removed or left, while the app was not listening.
+  static const notAMemberType = 'sse:not_a_member';
+
   bool get isResync => type == resyncType;
 }
 
@@ -65,6 +70,11 @@ final class _CursorRefused extends _Attempt {
 
 final class _Unauthorized extends _Attempt {
   const _Unauthorized();
+}
+
+/// Our server refused the household: the person left it or was removed.
+final class _NotAMember extends _Attempt {
+  const _NotAMember();
 }
 
 final class _SignedOut extends _Attempt {
@@ -223,6 +233,14 @@ class SseService {
                 : _backoff(failures);
           case _SignedOut():
             delay = null; // until a signed-in screen connects
+          case _NotAMember():
+            // Asking again cannot help (it only costs battery); the app moves
+            // off the household, and a screen connecting tries again.
+            _emit(SseEvent(
+                type: SseEvent.notAMemberType,
+                groupId: groupId,
+                payload: const {}));
+            delay = null;
           case _Unauthorized():
             failures++;
             _log.i('SSE got 401 — attempting token refresh');
@@ -300,6 +318,10 @@ class SseService {
       final response = await request.close().timeout(_responseTimeout);
       final status = response.statusCode;
       if (status == HttpStatus.unauthorized) return const _Unauthorized();
+      if (status == HttpStatus.forbidden &&
+          response.headers.contentType?.mimeType == 'application/json') {
+        return const _NotAMember();
+      }
       if (cursor != null &&
           (status == HttpStatus.conflict || status == HttpStatus.badRequest)) {
         // cursor_expired (or a cursor this server cannot read): start over

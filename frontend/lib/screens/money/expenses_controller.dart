@@ -21,8 +21,10 @@ import '../../services/group_id_validator.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/member_names.dart';
+import 'settlement_response.dart';
 
 // ---------------------------------------------------------------------------
 // Display models
@@ -157,7 +159,7 @@ class BalanceDisplayEntry {
 /// Owns all data + side-effect state for [ExpensesScreen]: the timeline
 /// expenses, settlement suggestions, balances, and every mutation (settle,
 /// delete). The screen keeps only BuildContext-bound concerns (tab
-/// selection/persistence, dialogs, snackbars, confetti, scroll) and listens
+/// selection/persistence, dialogs, snackbars, scroll) and listens
 /// to this controller for rebuilds.
 ///
 /// Mutation methods are intentionally UI-agnostic: they perform the write and
@@ -198,6 +200,7 @@ class ExpensesController extends ChangeNotifier {
   Map<String, String> _userLabels = {};
   Map<String, String> _memberNames = {};
   Map<String, String> _memberFullNames = {};
+  List<GroupMemberProfile> _members = const [];
   final List<ExpenseDisplay> _timelineExpenses = [];
   List<ExpenseGroupDisplay> _timelineGroups = [];
   List<SettlementSuggestionDisplay> _suggestions = [];
@@ -276,7 +279,10 @@ class ExpensesController extends ChangeNotifier {
 
   /// Pending settlements the current user recorded, awaiting the other party.
   List<SettlementDisplay> get settlementsAwaitingOthers => _settlementDisplays()
-      .where((s) => s.status == SettlementStatus.pending && s.isMine)
+      .where((s) =>
+          s.status == SettlementStatus.pending &&
+          s.isMine &&
+          !s.needsMyResponse)
       .toList();
 
   /// Recently resolved settlements (confirmed or declined), newest first.
@@ -297,9 +303,7 @@ class ExpensesController extends ChangeNotifier {
             toIsMe: me != null && s.toUserId == me,
             amount: s.amount / 100.0,
             status: s.status,
-            // An unsynced settlement can never need my response: I recorded
-            // it, and the counterparty cannot see it until it syncs.
-            needsMyResponse: !s.isLocal && me != null && s.counterpartyId == me,
+            needsMyResponse: canAnswerSettlement(s, me, _members),
             isMine: me != null && s.createdBy == me,
             createdAt: s.createdAt,
             isPendingSync: s.isLocal,
@@ -352,11 +356,7 @@ class ExpensesController extends ChangeNotifier {
     if (_disposed || _groupId != groupId) return;
     switch (feed) {
       case _LiveFeed.expenses:
-        // Refetch every page already shown: a first-page refresh would drop
-        // the older pages from under someone scrolled down to them.
-        final shown = await repo.serverExpenseCount(groupId);
-        await _refreshExpensesPage(repo, groupId,
-            limit: math.min(math.max(shown, pageLimit), 500));
+        await _refreshExpensesPage(repo, groupId);
       case _LiveFeed.settlements:
         await _refreshSettlements(repo, groupId);
     }
@@ -521,6 +521,7 @@ class ExpensesController extends ChangeNotifier {
     if (resolvedMe != null) _currentUserId = resolvedMe.id;
     final fetched = members;
     if (fetched != null) {
+      _members = fetched;
       _memberFullNames = {for (final m in fetched) m.userId: m.displayName};
       final short = shortMemberNames(_memberFullNames);
       _memberNames = {
@@ -547,9 +548,14 @@ class ExpensesController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> _refreshExpensesPage(FinanceRepository repo, String groupId,
-      {int limit = pageLimit}) async {
+  /// Refetches every expense this device holds (up to 500), not only the
+  /// first page: the older ones are kept through a first-page refresh (Home
+  /// does one), so this is where they learn of a housemate's edit or delete.
+  Future<void> _refreshExpensesPage(
+      FinanceRepository repo, String groupId) async {
     try {
+      final held = await repo.serverExpenseCount(groupId);
+      final limit = math.min(math.max(held, pageLimit), 500);
       final fetchedCount = await repo.refreshGroup(
         groupId,
         limit: limit,
@@ -759,7 +765,7 @@ class ExpensesController extends ChangeNotifier {
     final today = DateTime(now.year, now.month, now.day);
     final d = DateTime(date.year, date.month, date.day);
     if (d == today) return l10n.expenseToday;
-    if (d == today.subtract(const Duration(days: 1))) {
+    if (d == addDays(today, -1)) {
       return l10n.expenseYesterday;
     }
     // The skeleton, not a pattern: German writes "8. Dezember".

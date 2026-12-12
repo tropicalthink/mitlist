@@ -2,8 +2,8 @@ package handlers
 
 import (
 	"encoding/csv"
+	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -12,6 +12,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
+	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -313,7 +314,21 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.UpdateExpenseWithSplitMode(r.Context(), userID, existing, req.SplitMode, newSplits); err != nil {
-		api.RespondError(w, err)
+		if !errors.Is(err, repositories.ErrExpenseChanged) {
+			api.RespondError(w, err)
+			return
+		}
+		// Someone else's edit landed while this one was being made.
+		current, err := h.service.GetExpense(r.Context(), userID, id)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		api.RespondJSON(w, http.StatusConflict, map[string]any{
+			"error":   "conflict",
+			"message": "This expense was changed by someone else.",
+			"current": current,
+		})
 		return
 	}
 	api.RespondJSON(w, http.StatusOK, existing)
@@ -355,7 +370,7 @@ func (h *FinanceHandler) ExportExpensesCSV(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	expenses, err := h.service.ListAllExpenses(r.Context(), userID, groupID)
+	expenses, err := h.service.ExportExpenses(r.Context(), userID, groupID)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -364,23 +379,20 @@ func (h *FinanceHandler) ExportExpensesCSV(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="expenses.csv"`)
 	writer := csv.NewWriter(w)
-	headers := []string{"id", "group_id", "payer_id", "amount", "description", "category", "currency", "notes", "date", "created_at"}
+	headers := []string{"date", "description", "category", "amount", "currency", "paid_by", "notes"}
 	if err := writer.Write(headers); err != nil {
 		api.RespondError(w, err)
 		return
 	}
 	for _, expense := range expenses {
 		row := []string{
-			expense.ID.String(),
-			expense.GroupID.String(),
-			expense.PayerID.String(),
-			strconv.FormatInt(expense.Amount, 10),
+			expense.Date,
 			expense.Description,
 			expense.Category,
+			expense.Amount,
 			expense.Currency,
+			expense.PaidBy,
 			expense.Notes,
-			expense.Date.Format(time.RFC3339),
-			expense.CreatedAt.Format(time.RFC3339),
 		}
 		sanitizeCSVRow(row)
 		if err := writer.Write(row); err != nil {

@@ -199,9 +199,23 @@ class FinanceService {
     }
   }
 
-  Future<List<Settlement>> listSettlements(String groupId,
-      {int limit = 50, int offset = 0}) async {
+  /// Every settlement of the household, newest first. Read a page at a time
+  /// to the end: a pending one older than the newest page must still reach
+  /// the person who confirms it.
+  Future<List<Settlement>> listSettlements(String groupId) async {
     ensureValidGroupId(groupId);
+    const pageSize = 200;
+    final all = <Settlement>[];
+    final seen = <String>{};
+    for (var offset = 0;; offset += pageSize) {
+      final page = await _listSettlementsPage(groupId, pageSize, offset);
+      all.addAll(page.where((s) => seen.add(s.id)));
+      if (page.length < pageSize) return all;
+    }
+  }
+
+  Future<List<Settlement>> _listSettlementsPage(
+      String groupId, int limit, int offset) async {
     try {
       final r = await _dio.get('/finance/settlements', queryParameters: {
         'group_id': groupId,

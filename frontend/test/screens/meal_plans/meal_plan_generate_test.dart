@@ -281,6 +281,9 @@ void main() {
       {for (final i in items!) i.name: (i.quantity, i.unit)},
       {'Rice': (4.0, 'cup'), 'Black beans': (2.0, 'can')},
     );
+    // Named in the person's language ("Groceries", "Einkauf"), not
+    // "Shopping 2026-10-12".
+    expect(groceries.name, 'Groceries');
 
     // The toast has finished coming in.
     await tester.pump(const Duration(milliseconds: 500));

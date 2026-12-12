@@ -273,6 +273,15 @@ void main() {
       expect(find.text('HOME'), findsOneWidget);
     });
 
+    testWidgets('a British device starts the household in pounds',
+        (tester) async {
+      tester.platformDispatcher.localesTestValue = const [Locale('en', 'GB')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      await pumpOnboarding(tester);
+
+      expect(find.text('Currency: GBP'), findsOneWidget);
+    });
+
     testWidgets('create flow: name, invite or later, then Home',
         (tester) async {
       final service = await pumpOnboarding(tester);

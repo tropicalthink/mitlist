@@ -37,14 +37,31 @@ Future<DocumentPhoto<T>?> captureDocumentPhoto<T>(
   required String readingMessage,
   required Future<T> Function(List<OcrLine> lines) interpret,
 }) async {
-  final l10n = AppLocalizations.of(context)!;
   final source = await pickCaptureSource(context, title: title);
   if (source == null || !context.mounted) return null;
 
   final capture = await pickSmartCapture(context, source: source, title: title);
   if (capture == null || !context.mounted) return null;
 
-  showScanProgress(context, readingMessage);
+  return readDocumentPhoto(
+    context,
+    ref,
+    capture: capture,
+    readingMessage: readingMessage,
+    interpret: interpret,
+  );
+}
+
+/// Reads [capture] behind the "reading" panel; see [captureDocumentPhoto].
+Future<DocumentPhoto<T>?> readDocumentPhoto<T>(
+  BuildContext context,
+  WidgetRef ref, {
+  required SmartCaptureResult capture,
+  required String readingMessage,
+  required Future<T> Function(List<OcrLine> lines) interpret,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final closeProgress = showScanProgress(context, readingMessage);
   List<OcrLine> lines = const [];
   T? result;
   try {
@@ -57,8 +74,8 @@ Future<DocumentPhoto<T>?> captureDocumentPhoto<T>(
     debugPrint('document photo read failed: $e\n$stack');
     lines = const [];
   }
+  closeProgress();
   if (!context.mounted) return null;
-  Navigator.of(context).pop(); // the progress panel
 
   if (lines.isEmpty) {
     AppToast.error(context, l10n.scanCouldNotProcess);

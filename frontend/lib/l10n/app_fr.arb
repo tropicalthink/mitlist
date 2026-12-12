@@ -524,27 +524,6 @@
   "choreEveryWeeks": "{count, plural, =1{Toutes les semaines} other{Toutes les {count} semaines}}",
   "choreEveryMonths": "{count, plural, =1{Tous les mois} other{Tous les {count} mois}}",
   "choreEveryYears": "{count, plural, =1{Tous les ans} other{Tous les {count} ans}}",
-  "choreDoneToday": "Faite aujourd'hui",
-  "@choreDoneToday": {
-    "description": "Last action label: done today"
-  },
-  "choreDoneYesterday": "Faite hier",
-  "@choreDoneYesterday": {
-    "description": "Last action label: done yesterday"
-  },
-  "choreDoneDaysAgo": "Faite il y a {days} j",
-  "@choreDoneDaysAgo": {
-    "description": "Last action label for days ago",
-    "placeholders": {
-      "days": {
-        "type": "num"
-      }
-    }
-  },
-  "choreSkipped": "Passée",
-  "@choreSkipped": {
-    "description": "Last action label: skipped"
-  },
   "choreMarkNotDone": "Marquer {title} comme non faite",
   "@choreMarkNotDone": {
     "description": "Semantics: toggle chore undone",
@@ -567,7 +546,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} tâches sur {total} en cours sont pour toi",
+  "choreCarryingShare": "{my, plural, =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -1136,6 +1115,8 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
+  "recipeListItemNote": "De la recette : {title}",
+  "cookModeUnscaled": "{ingredient} (non ajusté)",
   "recipeCreationImportedCounts": "Importé : {ingredients, plural, =0{aucun ingrédient} =1{1 ingrédient} other{{ingredients} ingrédients}} et {steps, plural, =0{aucune étape} =1{1 étape} other{{steps} étapes}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
@@ -1305,6 +1286,8 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
+  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrédient} other{{count} ingrédients}}",
+  "recipeCreationStepCount": "{count, plural, one{{count} étape} other{{count} étapes}}",
   "recipeDetailEdit": "Modifier",
   "@recipeDetailEdit": {
     "description": "Recipe detail menu item that opens the recipe in the form for editing"
@@ -1331,6 +1314,11 @@
     }
   },
   "recipeCreationRemoveStep": "Retirer l'étape {index}",
+  "recipeCreationNoIngredientsYet": "Pas encore d'ingrédients.",
+  "recipeCreationNoStepsYet": "Pas encore d'étapes.",
+  "recipeCreationStepStatusCurrent": "en cours",
+  "recipeCreationStepStatusComplete": "terminée",
+  "recipeCreationStepStatusUpcoming": "à venir",
   "@recipeCreationRemoveStep": {
     "description": "Tooltip of the button that removes a step line",
     "placeholders": {
@@ -2658,6 +2646,7 @@
     "description": "Button to upgrade from guest"
   },
   "accountExportEverything": "Toutes mes données (JSON)",
+  "accountExportUnsupported": "Ce serveur ne propose pas encore l'export de toutes tes données.",
   "accountExportCSV": "Exporter les dépenses (CSV)",
   "@accountExportCSV": {
     "description": "Menu row: export expenses as CSV"
@@ -2974,8 +2963,22 @@
   },
   "captureHintFindEdges": "Montre les bords de la liste",
   "captureHintMoveCloser": "Rapproche-toi",
+  "captureHintReady": "Prêt à scanner",
+  "captureHintUsable": "Ça semble lisible",
   "captureHintEdgesFound": "Bords repérés",
   "captureHintLeaveRoom": "Laisse un peu de marge autour",
+  "choreEveryHour": "{count, plural, =1{Toutes les heures} other{Toutes les {count} heures}}",
+  "choreEveryDay": "{count, plural, =1{Tous les jours} other{Tous les {count} jours}}",
+  "choreEveryWeek": "{count, plural, =1{Toutes les semaines} other{Toutes les {count} semaines}}",
+  "choreEveryMonth": "{count, plural, =1{Tous les mois} other{Tous les {count} mois}}",
+  "choreEveryYear": "{count, plural, =1{Tous les ans} other{Tous les {count} ans}}",
+  "guestCheckNotConfigured": "L'accès invité n'est pas disponible dans cette version de l'app. Crée plutôt un compte.",
+  "guestCheckBlocked": "La vérification d'inscription n'a pas pu se charger. Vérifie qu'aucun bloqueur n'est actif et réessaie.",
+  "guestCheckFailed": "L'accès invité n'a pas pu être vérifié. Réessaie.",
+  "tourSampleItemBinBags": "Sacs poubelle",
+  "tourSampleItemWashingPowder": "Lessive en poudre",
+  "tourSampleChoreBigShop": "Faire les grosses courses",
+  "inviteScanTorchTooltip": "Allumer ou éteindre la lampe",
   "captureHintHoldSteady": "Ne bouge plus",
   "captureHintClearerPhoto": "Essaie une photo plus nette",
   "captureHintMoreLight": "Cherche plus de lumière",
@@ -3382,6 +3385,7 @@
   "pinwallColorLavender": "Lavande",
   "pinwallCouldNotSaveNote": "Impossible d'enregistrer la note.",
   "sheetFailedChangesOpUpdatePinwallPost": "Modifier la note du tableau",
+  "pinwallPhotoNote": "Note photo",
   "pinwallAddPhotoMenu": "Ajouter une photo",
   "tonightBreakfast": "Aujourd'hui · Petit-déjeuner",
   "tonightLunch": "Aujourd'hui · Déjeuner",
@@ -3694,6 +3698,7 @@
   "accountVerifyPendingTitle": "Termine la configuration de ton compte",
   "accountVerifyPendingBody": "Nous avons envoyé un code à {email}. Saisis-le pour terminer la création de ton compte.",
   "accountVerifyEnterCode": "Saisir le code",
+  "accountVerifyUseDifferentAddress": "Utiliser une autre adresse",
   "accountVerifyLater": "Tu pourras saisir le code à tout moment depuis la page de ton compte.",
   "accountUpgradeWithEmail": "Utiliser un e-mail et un mot de passe",
   "oauthBackToAccount": "Retour au compte",
@@ -3715,10 +3720,6 @@
   "authLoginForgotPassword": "Mot de passe oublié ?",
   "@authLoginForgotPassword": {
     "description": "Forgot password link"
-  },
-  "authLoginGenericError": "Connexion impossible. Vérifie ta connexion et réessaie.",
-  "@authLoginGenericError": {
-    "description": "Generic login error message"
   },
   "authLoginGoogle": "Continuer avec Google",
   "@authLoginGoogle": {
@@ -3867,10 +3868,6 @@
   "@authSignupFillAllFields": {
     "description": "Validation: all fields required"
   },
-  "authSignupGenericError": "Impossible de créer le compte. Vérifie ta connexion et réessaie.",
-  "@authSignupGenericError": {
-    "description": "Generic signup error message"
-  },
   "authSignupHaveAccount": "Tu as déjà un compte ?",
   "authSignupClosedTitle": "Ce serveur n'accepte pas de nouveaux comptes",
   "authSignupClosedBody": "Connecte-toi si tu as déjà un compte, ou demande à la personne qui gère ce serveur.",
@@ -3894,6 +3891,10 @@
   "authSignupPasswordMinLength": "Le mot de passe doit contenir au moins 10 caractères.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
+  },
+  "authEmailInvalid": "Saisis une adresse e-mail valide.",
+  "@authEmailInvalid": {
+    "description": "An email field holds something that is no email address (account sign-up, guest upgrade)"
   },
   "authSignupPasswordRequired": "Le mot de passe est requis.",
   "@authSignupPasswordRequired": {
@@ -3954,6 +3955,8 @@
   "notificationChoreDueSoonBody": "{choreName} arrive bientôt à échéance",
   "notificationChoreDueTodayTitle": "Tâche à faire aujourd’hui",
   "notificationChoreDueTodayBody": "{choreName} est à faire aujourd’hui",
+  "notificationChoreOverdueTitle": "Tâche en retard",
+  "notificationChoreOverdueBody": "{choreName} est en retard",
   "notificationListUpdatedTitle": "{listName} mise à jour",
   "notificationListUpdatedOneBody": "{actorName} a ajouté {itemName} à {listName} dans {groupName}.",
   "notificationListUpdatedManyBody": "{actorName} a ajouté {count} éléments à {listName} dans {groupName}.",
@@ -3969,6 +3972,7 @@
   "notificationSettlementRequestTitle": "Règlement à confirmer",
   "notificationSettlementPaidYouBody": "{actorName} indique t’avoir payé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
   "notificationSettlementYouPaidBody": "{actorName} indique que tu lui as versé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
+  "notificationSettlementMemberLeftBody": "{actorName} indique avoir payé {amount} à {otherName} dans {groupName}. {otherName} a quitté le foyer, un admin le confirme donc.",
   "notificationSettlementConfirmedTitle": "Règlement confirmé",
   "notificationSettlementConfirmedBody": "{actorName} a confirmé ton règlement de {amount} dans {groupName}.",
   "notificationSettlementDeclinedTitle": "Règlement refusé",
@@ -4129,6 +4133,10 @@
   "@errorGenericRetry": {
     "description": "Generic fallback friendly error"
   },
+  "syncErrorRejected": "Le serveur n'a pas accepté cette modification.",
+  "@syncErrorRejected": {
+    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  },
   "commonNamesAnd": "{names} et {last}",
   "errorCheckInput": "Quelque chose ne va pas. Vérifie ta saisie et réessaie.",
   "errorTooManyTries": "Trop de tentatives. Attends un peu, puis réessaie.",
@@ -4137,6 +4145,9 @@
   "errorCurrentPasswordWrong": "Ton mot de passe actuel n'est pas le bon.",
   "errorInviteInvalid": "Ce code d'invitation ne marche pas. Vérifie-le ou demande-en un nouveau.",
   "errorAlreadyMember": "Tu fais déjà partie de ce foyer.",
+  "errorHouseholdFull": "Ce foyer est complet. D'autres personnes pourront le rejoindre quand l'un de ses membres aura Premium.",
+  "householdRoleAdmin": "Administrateur",
+  "householdRoleMember": "Membre",
   "errorLeaveLastMember": "Il n'y a personne d'autre dans ce foyer. Supprime-le au lieu de le quitter.",
   "errorLastAdmin": "Un foyer a besoin d'au moins un admin.",
   "errorCurrencyLocked": "La devise ne peut changer qu'avant la première dépense ou le premier règlement.",
@@ -4147,6 +4158,7 @@
   "@errorNoPermission": {
     "description": "Friendly error for 403"
   },
+  "errorInviteCodeInvalid": "Ce code d'invitation ne fonctionne pas. Vérifie-le et réessaie.",
   "errorNotFound": "Introuvable. L'élément a peut-être été supprimé.",
   "@errorNotFound": {
     "description": "Friendly error for 404"
@@ -4196,6 +4208,10 @@
   "expenseCreationSharesNegative": "Les parts ne peuvent pas être négatives.",
   "@expenseCreationSharesNegative": {
     "description": "Validation: shares must not be negative"
+  },
+  "expenseCreationSharesWhole": "Les parts sont des nombres entiers, comme 1 ou 2.",
+  "@expenseCreationSharesWhole": {
+    "description": "Validation: a share in a shares split must be a whole number"
   },
   "expenseCreationSplitAmountsNegative": "{assigned} · les montants ne peuvent pas être négatifs",
   "@expenseCreationSplitAmountsNegative": {
@@ -4279,7 +4295,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} parts · {perShare} par part",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} part} other{{count} parts}} · {perShare} par part",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -4589,8 +4605,14 @@
     "description": "Conflict resolution sheet title"
   },
   "sheetConflictNone": "Rien à régler.",
+  "sheetConflictItemTitle": "Article : {name}",
   "sheetConflictItemChanged": "Un article a changé",
+  "sheetConflictExpenseTitle": "Dépense : {name}",
   "sheetConflictExpenseChanged": "Une dépense a changé",
+  "sheetConflictField": "{label} : {value}",
+  "sheetConflictNothingShown": "Aucun changement visible",
+  "sheetConflictBought": "Acheté",
+  "sheetConflictNotBought": "Pas acheté",
   "sheetCostSummaryTitle": "Récapitulatif des coûts",
   "@sheetCostSummaryTitle": {
     "description": "Sheet title for list cost summary"
@@ -4755,6 +4777,7 @@
   "@sheetGroupSettingsChoreZonesUpdated": {
     "description": "Snackbar when chore zones are saved"
   },
+  "householdGoneNotice": "Tu ne fais plus partie de {name}",
   "sheetGroupSettingsDelete": "Supprimer le foyer",
   "@sheetGroupSettingsDelete": {
     "description": "Button to delete household"
@@ -5039,6 +5062,7 @@
   "expenseCreationDatePrefix": "Date",
   "listDetailItemRestored": "{name} est de retour dans la liste",
   "listDetailItemAlreadyOnList": "{name} est déjà dans la liste",
+  "scanAllAlreadyOnList": "{count, plural, =1{Cet élément est déjà dans la liste} other{Les {count} éléments sont déjà dans la liste}}",
   "composerSuggestionCheckedOff": "Coché",
   "composerSuggestionOnList": "Dans la liste",
   "featureBoardTitle": "Tableau des fonctionnalités",
@@ -5115,7 +5139,7 @@
   "weeklySummaryPersonalUp": "{count} de plus que la semaine dernière. Bravo.",
   "weeklySummaryPersonalDown": "{count} de moins que la semaine dernière.",
   "weeklySummaryPersonalSame": "Exactement autant que la semaine dernière.",
-  "weeklySummaryActiveMembers": "{active} colocs sur {total} ont participé.",
+  "weeklySummaryActiveMembers": "{active, plural, =1{{active} coloc sur {total} a participé.} other{{active} colocs sur {total} ont participé.}}",
   "weeklySummaryBreakdownTitle": "Dans le détail",
   "weeklySummaryCategoryLists": "Éléments ajoutés",
   "weeklySummaryCategoryExpenses": "Dépenses enregistrées",
@@ -5123,7 +5147,7 @@
   "weeklySummaryCategoryMeals": "Repas planifiés",
   "weeklySummaryCategoryRecipes": "Recettes ajoutées",
   "weeklySummaryNudgeRollTitle": "Belle lancée",
-  "weeklySummaryNudgeRollBody": "{total} choses réglées cette semaine, plus que la semaine dernière. On garde le rythme.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{{total} chose réglée cette semaine, plus que la semaine dernière. On garde le rythme.} other{{total} choses réglées cette semaine, plus que la semaine dernière. On garde le rythme.}}",
   "weeklySummaryNudgeSlipTitle": "Une semaine plus calme",
   "weeklySummaryNudgeSlipBody": "Le rythme a un peu ralenti. Un élément de liste ou une tâche suffit à relancer la machine.",
   "weeklySummaryNudgeJoinTitle": "À toi de jouer cette semaine",
@@ -5824,6 +5848,12 @@
   "scanReviewAddItemsToList": "{count, plural, =1{Ajouter 1 article à une liste} other{Ajouter {count} articles à une liste}}",
   "accountDeleteNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Reconnecte-toi à internet, laisse-les se synchroniser, puis supprime ton compte.",
   "accountLogoutNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Reconnecte-toi à internet, laisse-les se synchroniser, puis déconnecte-toi.",
+  "accountFailedChangesTitle": "{count, plural, =1{1 modification n’a pas pu être enregistrée} other{{count} modifications n’ont pas pu être enregistrées}}",
+  "accountLogoutFailedChangesBody": "Si tu te déconnectes maintenant, ce qui n’a pas pu être enregistré sera perdu. Vérifie-le pour réessayer ou l’abandonner.",
+  "accountDeleteFailedChangesBody": "Si tu supprimes ton compte maintenant, ce qui n’a pas pu être enregistré sera perdu. Vérifie-le pour réessayer ou l’abandonner.",
+  "accountReviewFailedChanges": "Vérifier les modifications",
+  "accountLogOutAnyway": "Se déconnecter quand même",
+  "accountDeleteAnyway": "Supprimer quand même",
   "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
   "pinwallDeleteNote": "Supprimer la note",
   "pinwallPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
@@ -5856,6 +5886,13 @@
   "loadErrorRecurring": "Impossible de charger les dépenses récurrentes",
   "loadErrorChores": "Impossible de charger les tâches",
   "loadErrorCalendar": "Impossible de charger le calendrier",
+  "authLoginWrongCredentials": "E-mail ou mot de passe incorrect.",
+  "authTooManyAttempts": "Trop de tentatives. Attends quelques minutes, puis réessaie.",
+  "oauthCancelled": "La connexion a été annulée.",
+  "oauthFailed": "Impossible de se connecter avec {provider}. Réessaie ou connecte-toi autrement.",
+  "oauthEmailUnconfirmed": "Un compte existe déjà avec cette adresse e-mail, mais l'adresse n'a jamais été confirmée. Connecte-toi plutôt avec son e-mail et son mot de passe.",
+  "oauthAccountTaken": "Ce compte {provider} est déjà lié à un autre compte mitlist. Essaie avec un autre compte {provider}.",
+  "sharedCalendarsUnsupported": "Ce serveur ne propose pas encore les agendas partagés.",
   "hubChecklistOtherWays": "Autres façons de commencer",
   "listItemCheckedToast": "Coché : {name}",
   "listItemRemovedToast": "Retiré : {name}",

@@ -30,6 +30,7 @@ type authEmail struct {
 
 // authEmailData feeds the shared layout template.
 type authEmailData struct {
+	Lang        string
 	Preheader   string
 	Eyebrow     string
 	Heading     string
@@ -41,13 +42,14 @@ type authEmailData struct {
 	LinkHint    string
 	Expiry      string
 	Unrequested string
+	Tagline     string
 }
 
 // codeExpiryMinutes mirrors newEmailVerificationToken; both emails use it.
 const codeExpiryMinutes = 30
 
 var authEmailTemplate = template.Must(template.New("auth-email").Parse(`<!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="{{.Lang}}" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -146,7 +148,7 @@ var authEmailTemplate = template.Must(template.New("auth-email").Parse(`<!DOCTYP
         <!-- Footer -->
         <tr>
           <td style="padding:22px 2px 0;font-family:'Space Grotesk',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#453d36;">
-            mitlist &middot; the shared household desk: lists, money, chores, recipes.<br>
+            mitlist &middot; {{.Tagline}}<br>
             <a href="https://mitlist.me" style="color:#453d36;">mitlist.me</a>
           </td>
         </tr>
@@ -182,61 +184,51 @@ func authLink(frontendURL, path, code string) string {
 // verificationEmail is the message that proves a new account's address.
 // The link opens /verify in the web app, which hands over to the installed
 // app on phones; the code alone still works in the sign-up screen.
-func verificationEmail(code, frontendURL string) authEmail {
-	link := authLink(frontendURL, "/verify", code)
-	text := "Your email verification code is: " + code + "\n"
-	if link != "" {
-		text += "\nOr open this link to verify in one tap:\n" + link + "\n"
-	}
-	text += fmt.Sprintf("\nThe code expires in %d minutes. If you did not create a mitlist account, ignore this email.\n", codeExpiryMinutes)
-	return renderAuthEmail("Verify your mitlist account", authEmailData{
-		Preheader:   "Your mitlist verification code is " + code,
-		Eyebrow:     "New account",
-		Heading:     "One tap and you're in",
-		Intro:       "Confirm this is your address and your mitlist account is ready. Open the app with the button, or type the code into the sign-up screen.",
-		CodeLabel:   "Your code",
-		Code:        code,
-		ButtonLabel: "Verify in mitlist",
-		Link:        link,
-		LinkHint:    "Button not working? Paste this link into your browser:",
-		Expiry:      fmt.Sprintf("The code expires in %d minutes.", codeExpiryMinutes),
-		Unrequested: "Didn't create a mitlist account? Ignore this email and nothing happens.",
-	}, text)
+func verificationEmail(code, frontendURL, language string) authEmail {
+	words := authEmailWordsFor(language)
+	return codeEmail(words, words.Verify, code, authLink(frontendURL, "/verify", code))
 }
 
 // passwordResetEmail carries a recovery code. Opening the link lands on the
 // app's reset screen with the code filled in; setting a new password there
 // signs the person straight in.
-func passwordResetEmail(code, frontendURL string) authEmail {
-	link := authLink(frontendURL, "/reset-password", code)
-	text := "Your password reset code is: " + code + "\n"
+func passwordResetEmail(code, frontendURL, language string) authEmail {
+	words := authEmailWordsFor(language)
+	return codeEmail(words, words.Reset, code, authLink(frontendURL, "/reset-password", code))
+}
+
+func codeEmail(words authEmailWords, msg codeEmailWords, code, link string) authEmail {
+	expiry := fmt.Sprintf(words.Expiry, codeExpiryMinutes)
+	text := msg.TextCode + code + "\n"
 	if link != "" {
-		text += "\nOr open this link to choose a new password:\n" + link + "\n"
+		text += "\n" + msg.TextLink + "\n" + link + "\n"
 	}
-	text += fmt.Sprintf("\nThe code expires in %d minutes. If you did not ask to reset your password, ignore this email; your password stays as it is.\n", codeExpiryMinutes)
-	return renderAuthEmail("Reset your mitlist password", authEmailData{
-		Preheader:   "Your mitlist password reset code is " + code,
-		Eyebrow:     "Password reset",
-		Heading:     "Let's get you back in",
-		Intro:       "Someone asked to reset the password for this mitlist account. Open the app with the button to choose a new one, or type the code into the reset form.",
-		CodeLabel:   "Reset code",
+	text += "\n" + expiry + " " + msg.TextUnrequested + "\n"
+	return renderAuthEmail(msg.Subject, authEmailData{
+		Lang:        words.Lang,
+		Preheader:   fmt.Sprintf(msg.Preheader, code),
+		Eyebrow:     msg.Eyebrow,
+		Heading:     msg.Heading,
+		Intro:       msg.Intro,
+		CodeLabel:   msg.CodeLabel,
 		Code:        code,
-		ButtonLabel: "Reset password in mitlist",
+		ButtonLabel: msg.ButtonLabel,
 		Link:        link,
-		LinkHint:    "Button not working? Paste this link into your browser:",
-		Expiry:      fmt.Sprintf("The code expires in %d minutes.", codeExpiryMinutes),
-		Unrequested: "Didn't ask for this? Ignore this email; your password stays as it is.",
+		LinkHint:    words.LinkHint,
+		Expiry:      expiry,
+		Unrequested: msg.Unrequested,
+		Tagline:     words.Tagline,
 	}, text)
 }
 
 // sendVerificationEmail delivers the verification code to an address. Shared
 // by registration, resend, and the guest-to-account upgrade.
-func sendVerificationEmail(mail MailService, to, code, frontendURL string) error {
-	msg := verificationEmail(code, frontendURL)
+func sendVerificationEmail(mail MailService, to, code, frontendURL, language string) error {
+	msg := verificationEmail(code, frontendURL, language)
 	return mail.SendHTML(to, msg.Subject, msg.HTML, msg.Text)
 }
 
-func sendPasswordResetEmail(mail MailService, to, code, frontendURL string) error {
-	msg := passwordResetEmail(code, frontendURL)
+func sendPasswordResetEmail(mail MailService, to, code, frontendURL, language string) error {
+	msg := passwordResetEmail(code, frontendURL, language)
 	return mail.SendHTML(to, msg.Subject, msg.HTML, msg.Text)
 }

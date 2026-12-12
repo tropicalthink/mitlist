@@ -105,7 +105,7 @@ func TestUserService_PasswordResetTimingSaysNothingAboutTheAddress(t *testing.T)
 		Run(func(mock.Arguments) { close(mailed) }).Return(nil)
 
 	answersWithin(t, "password reset", func() {
-		_ = svc.RequestPasswordReset(ctx, "owner@example.com", "198.51.100.7")
+		_ = svc.RequestPasswordReset(ctx, "owner@example.com", "198.51.100.7", "")
 	})
 	close(release)
 	waitFor(t, mailed, "mailing the reset code")
@@ -129,7 +129,7 @@ func TestUserService_ResendTimingSaysNothingAboutAPendingSignUp(t *testing.T) {
 		Run(func(mock.Arguments) { close(mailed) }).Return(nil)
 
 	answersWithin(t, "resend", func() {
-		_ = svc.ResendEmailVerification(ctx, "pending@example.com", claim.String(), "198.51.100.7")
+		_ = svc.ResendEmailVerification(ctx, "pending@example.com", claim.String(), "198.51.100.7", "")
 	})
 	close(release)
 	waitFor(t, mailed, "mailing the renewed code")

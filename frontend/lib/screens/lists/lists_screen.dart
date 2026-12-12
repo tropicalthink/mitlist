@@ -32,6 +32,8 @@ import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/empty_state_suggestions.dart';
 import '../../widgets/hub/hub_create_actions.dart';
+import '../../widgets/list/list_composer_bar.dart'
+    show RuneLimitFormatter, kMaxListNameRunes;
 import '../../widgets/skeleton.dart';
 import '../../widgets/list/shopping_now_line.dart';
 import '../../widgets/list_entrance.dart';
@@ -191,6 +193,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         });
         return;
       }
+
+      // A housemate's new, renamed, archived or deleted list lands live.
+      repo.attachSse(ref.read(sseServiceProvider), effectiveGroupId);
 
       // Subscribe to cached DB stream for instant paint.
       await _listsSub?.cancel();
@@ -1150,7 +1155,8 @@ class _ListCard extends ConsumerWidget {
       body: AppInput(
         label: l10n.commonListName,
         controller: controller,
-        maxLength: 100,
+        maxLength: kMaxListNameRunes,
+        inputFormatters: const [RuneLimitFormatter(kMaxListNameRunes)],
         textInputAction: TextInputAction.done,
       ),
       actions: [

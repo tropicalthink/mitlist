@@ -13,6 +13,7 @@ import '../../services/scan/capture_quality_service.dart';
 import '../../services/scan/document_rectifier_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/colors.dart';
+import '../../theme/theme.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/spinner.dart';
@@ -523,14 +524,16 @@ class _LiveHint extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        border: Border.all(color: colorScheme.outline, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           AppIcon(
             name: isReady ? 'checkCircle' : 'documentScanner',
-            color: isReady ? colorScheme.primary : colorScheme.onSurfaceVariant,
+            color: isReady
+                ? MitlistTones.of(context).primaryText
+                : colorScheme.onSurfaceVariant,
             size: 18,
           ),
           const SizedBox(width: MitlistSpacing.sm),

@@ -51,7 +51,7 @@ void main() {
     expect(boundary.top, closeTo(0.16, 0.08));
     expect(boundary.right, closeTo(0.82, 0.08));
     expect(boundary.bottom, closeTo(0.86, 0.08));
-    expect(boundary.hint, isA<CaptureHint>());
+    expect(boundary.hint, CaptureHint.edgesFound);
   });
 
   test('boundary service ignores flat frames', () {

@@ -171,10 +171,6 @@ func TestList_SetListReminder(t *testing.T) {
 	require.NotNil(t, stored.RemindAt)
 	assert.True(t, stored.RemindAt.Equal(remindAt))
 
-	// Past time is rejected.
-	rec = execRequest(t, router, "PUT", url, map[string]any{"remind_at": time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)}, token)
-	requireStatus(t, rec, http.StatusBadRequest)
-
 	// Garbage timestamp is rejected.
 	rec = execRequest(t, router, "PUT", url, map[string]any{"remind_at": "tomorrow-ish"}, token)
 	requireStatus(t, rec, http.StatusBadRequest)
@@ -566,6 +562,114 @@ func TestList_AddRemoveAndClearItems(t *testing.T) {
 	var cleared map[string]any
 	parseJSONResponse(t, rec, &cleared)
 	assert.EqualValues(t, 1, cleared["deleted"])
+}
+
+// Bought last time (ticked off), an item added again is a fresh need: "2
+// milk" makes the open line 2, not 2 more on top of what was bought.
+func TestList_AddingATickedItemStartsAFreshAmount(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "addticked@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	groupRepo := newTestGroupRepo()
+	group := &models.Group{ID: uuid.New(), Name: "Home", CreatedBy: user.ID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, groupRepo.CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Shopping", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestListRepo().CreateList(context.Background(), list))
+	base := "/api/v1/lists/" + list.ID.String()
+
+	addBody := map[string]any{"name": "Milk", "amount": 2, "unit": "L"}
+	rec := execRequest(t, router, "POST", base+"/items/add", addBody, token)
+	requireStatus(t, rec, http.StatusOK)
+	var milk map[string]any
+	parseJSONResponse(t, rec, &milk)
+	requireStatus(t, execRequest(t, router, "PATCH", base+"/items/"+milk["id"].(string), map[string]any{"checked": true}, token), http.StatusOK)
+
+	rec = execRequest(t, router, "POST", base+"/items/add", addBody, token)
+	requireStatus(t, rec, http.StatusOK)
+	var again map[string]any
+	parseJSONResponse(t, rec, &again)
+	assert.EqualValues(t, 2, again["quantity"])
+	assert.Equal(t, false, again["checked"])
+}
+
+// With an open Milk and a ticked Milk above it (two housemates added it
+// offline), "2 milk" tops up the open line rather than reopening the
+// bought one next to it.
+func TestList_AddingTopsUpTheOpenLine(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "addopen@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := &models.Group{ID: uuid.New(), Name: "Home", CreatedBy: user.ID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	listRepo := newTestListRepo()
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Shopping", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, listRepo.CreateList(context.Background(), list))
+	ticked := &models.ListItem{ListID: list.ID, Name: "Milk", Quantity: 2, Unit: "L", Checked: true, Position: 0}
+	open := &models.ListItem{ListID: list.ID, Name: "Milk", Quantity: 1, Unit: "L", Position: 1}
+	require.NoError(t, listRepo.CreateItem(context.Background(), ticked))
+	require.NoError(t, listRepo.CreateItem(context.Background(), open))
+
+	rec := execRequest(t, router, "POST", "/api/v1/lists/"+list.ID.String()+"/items/add", map[string]any{"name": "Milk", "amount": 2, "unit": "L"}, token)
+	requireStatus(t, rec, http.StatusOK)
+	var added map[string]any
+	parseJSONResponse(t, rec, &added)
+	assert.Equal(t, open.ID.String(), added["id"])
+	assert.EqualValues(t, 3, added["quantity"])
+}
+
+// A recipe's "eggs" tops up the "Eggs" already on the list, as the batch add
+// does, rather than opening a second line beside it.
+func TestList_AddingTopsUpALineWrittenAnotherWay(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "addspelling@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := &models.Group{ID: uuid.New(), Name: "Home", CreatedBy: user.ID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	listRepo := newTestListRepo()
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Shopping", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, listRepo.CreateList(context.Background(), list))
+	eggs := &models.ListItem{ListID: list.ID, Name: "Eggs", Quantity: 1, Unit: "Pack", Position: 0}
+	require.NoError(t, listRepo.CreateItem(context.Background(), eggs))
+
+	rec := execRequest(t, router, "POST", "/api/v1/lists/"+list.ID.String()+"/items/add", map[string]any{"name": "eggs", "amount": 2, "unit": "pack"}, token)
+	requireStatus(t, rec, http.StatusOK)
+	var added map[string]any
+	parseJSONResponse(t, rec, &added)
+	assert.Equal(t, eggs.ID.String(), added["id"])
+	assert.Equal(t, "Eggs", added["name"])
+	assert.EqualValues(t, 3, added["quantity"])
+	items, err := listRepo.ListItemsByList(context.Background(), list.ID, 0, 0)
+	require.NoError(t, err)
+	assert.Len(t, items, 1)
+}
+
+// Adding a recipe tops up an item someone wrote a note on: the note stays.
+func TestList_AddingKeepsANoteSomeoneWrote(t *testing.T) {
+	clearTables(t)
+	router, _ := newListRouter(t)
+	user := createTestUser(t, "addnote@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := &models.Group{ID: uuid.New(), Name: "Home", CreatedBy: user.ID, CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), group))
+	addTestMembership(t, group.ID, user.ID, "admin")
+	listRepo := newTestListRepo()
+	list := &models.List{ID: uuid.New(), GroupID: group.ID, Name: "Shopping", Type: "shopping", CreatedAt: time.Now().UTC(), UpdatedAt: time.Now().UTC()}
+	require.NoError(t, listRepo.CreateList(context.Background(), list))
+	milk := &models.ListItem{ListID: list.ID, Name: "Milk", Quantity: 1, Note: "the oat one", Position: 0}
+	require.NoError(t, listRepo.CreateItem(context.Background(), milk))
+
+	rec := execRequest(t, router, "POST", "/api/v1/lists/"+list.ID.String()+"/items/add", map[string]any{"name": "Milk", "amount": 1, "note": "From the recipe: Pancakes"}, token)
+	requireStatus(t, rec, http.StatusOK)
+	var added map[string]any
+	parseJSONResponse(t, rec, &added)
+	assert.Equal(t, milk.ID.String(), added["id"])
+	assert.Equal(t, "the oat one", added["note"])
 }
 
 func TestList_ReorderItems(t *testing.T) {

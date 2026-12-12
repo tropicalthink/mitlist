@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
-import '../../utils/haptics.dart';
 import '../../utils/format_currency.dart';
+import '../../utils/haptics.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 
@@ -66,7 +66,7 @@ class ListItemEditAccessory extends StatefulWidget {
   /// Read for the note chip's label; the note field itself sits in the line.
   final TextEditingController noteController;
 
-  /// The household's currency code, for the price.
+  /// The household's currency code.
   final String currency;
 
   /// Show the note field under the name and move the keyboard there.
@@ -145,7 +145,8 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final next = (current + delta).clamp(1, 9999).toDouble();
     if (next == current) return;
     unawaited(Haptics.light());
-    widget.quantityController.text = formatItemAmount(next);
+    widget.quantityController.text = formatItemAmount(next,
+        locale: Localizations.maybeLocaleOf(context)?.toString());
   }
 
   void _open(ListEditAccessoryMode mode) {
@@ -266,7 +267,10 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final unit = widget.unitController.text.trim();
     final priceCents = parsePriceCents(widget.priceController.text);
     final hasPrice = priceCents != null && priceCents > 0;
-    final price = hasPrice ? formatCurrency(priceCents, widget.currency) : null;
+    final price = hasPrice
+        ? formatItemPrice(priceCents, widget.currency,
+            locale: Localizations.maybeLocaleOf(context)?.toString())
+        : null;
     final note = widget.noteController.text.trim();
     final canDecrease = _amount > 1;
     final fieldWidth =

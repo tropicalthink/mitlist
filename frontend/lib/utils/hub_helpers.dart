@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/activity_models.dart';
+import 'calendar_days.dart';
 import 'format_currency.dart';
 
 String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
@@ -82,16 +83,27 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
 }
 
 /// "today", "yesterday", "3 days ago", then the date, in the app's language.
-String relativeDay(DateTime t, AppLocalizations l10n) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
+String relativeDay(DateTime t, AppLocalizations l10n, {DateTime? now}) {
   final local = t.toLocal();
-  final d = DateTime(local.year, local.month, local.day);
-  final diff = today.difference(d).inDays;
+  final diff = daysBetween(local, now ?? DateTime.now());
   if (diff <= 0) return l10n.relativeToday;
   if (diff == 1) return l10n.relativeYesterday;
   if (diff < 7) return l10n.relativeDaysAgo(diff);
   return DateFormat.MMMd(l10n.localeName).format(local);
+}
+
+/// Compact "when did this happen" for the chores ledger: just now → 5h ago
+/// → yesterday (the calendar day before) → Jul 4.
+String choreLedgerWhen(AppLocalizations l10n, DateTime at, {DateTime? now}) {
+  final current = now ?? DateTime.now();
+  final diff = current.difference(at);
+  if (diff.inMinutes < 60) return l10n.choreLedgerJustNow;
+  final days = daysBetween(at.toLocal(), current);
+  if (diff.inHours < 24 || days <= 0) {
+    return l10n.choreLedgerHoursAgo(diff.inHours);
+  }
+  if (days == 1) return l10n.choreLedgerYesterday;
+  return DateFormat.MMMd().format(at);
 }
 
 String formatUserLabel(String id, String? currentUserId, AppLocalizations l10n,

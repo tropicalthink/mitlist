@@ -2,10 +2,12 @@ package jobs
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -361,4 +363,79 @@ func TestRecurringExpenseJob_BillArrivesInTheMorning(t *testing.T) {
 
 	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.May, 1, 9, 0, 0, 0, tokyo)))
 	assert.Equal(t, 1, writes, "09:00: written")
+}
+
+// With two servers, the one that finds a rule already paused by the other
+// says nothing: the household is told once, not twice.
+func TestRecurringExpenseRepo_PauseAlreadyDoneElsewhereSendsNoNotice(t *testing.T) {
+	pool, err := pgxmock.NewPool()
+	require.NoError(t, err)
+	t.Cleanup(pool.Close)
+	reID, groupID, payer := uuid.New(), uuid.New(), uuid.New()
+	due := time.Date(2027, time.January, 1, 0, 0, 0, 0, time.UTC)
+	pool.ExpectBegin()
+	pool.ExpectQuery(`SELECT EXISTS`).WithArgs(groupID, pgxmock.AnyArg()).
+		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
+	pool.ExpectQuery(`SELECT currency FROM groups`).WithArgs(groupID).
+		WillReturnRows(pgxmock.NewRows([]string{"currency"}).AddRow("EUR"))
+	pool.ExpectExec(`UPDATE recurring_expenses SET is_active = false`).WithArgs(reID, due).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	pool.ExpectCommit()
+
+	err = (&recurringExpenseRepoImpl{db: pool}).ProcessRecurringExpense(context.Background(),
+		&models.Expense{GroupID: groupID, PayerID: payer, Currency: "EUR"}, nil, reID, due, due.AddDate(0, 1, 0), 1)
+
+	require.ErrorIs(t, err, errRecurringAlreadyProcessed)
+	require.False(t, errors.Is(err, errRecurringPartyLeft), "the other server sent the notice")
+}
+
+// A rule the other server got to first is not a failure: nothing to report.
+func TestRecurringExpenseJob_RuleTheOtherServerGotToIsNotAFailure(t *testing.T) {
+	repo := new(mockRecurringExpenseRepo)
+	repo.On("ProcessRecurringExpense", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return(errRecurringAlreadyProcessed)
+	dispatcher := &capturedDispatch{}
+	job := &RecurringExpenseJob{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 500,
+		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Now().Add(-24 * time.Hour), // a day ago: past its morning
+	}}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+	assert.Empty(t, dispatcher.nType)
+}
+
+// Each charge of a recurring rule tells the household it was added, in the
+// app's words for the same template ("Recurring expense added"); the rule is
+// not new, so it never says so. Both the dispatcher and the push fallback.
+func TestRecurringExpenseJob_ChargeIsAnnouncedAsAddedNotNew(t *testing.T) {
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: uuid.New(), Amount: 500,
+		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Now().Add(-24 * time.Hour), // a day ago: past its morning
+	}}
+	written := func() *mockRecurringExpenseRepo {
+		repo := new(mockRecurringExpenseRepo)
+		repo.On("ProcessRecurringExpense", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil)
+		return repo
+	}
+
+	dispatcher := &capturedDispatch{}
+	job := &RecurringExpenseJob{repo: written(), dispatcher: dispatcher, log: logger.New("test")}
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+	assert.Equal(t, models.NotificationTypeRecurringExpenseCreated, dispatcher.nType)
+	assert.Equal(t, "Recurring expense added", dispatcher.title)
+	assert.Equal(t, "Internet was added.", dispatcher.body)
+
+	var pushed string
+	pusher := new(mockPusher)
+	pusher.On("BroadcastToGroup", re.GroupID, mock.Anything).Run(func(args mock.Arguments) {
+		pushed = args.String(1)
+	}).Return(nil)
+	require.NoError(t, newRecurringExpenseJob(written(), pusher, logger.New("test")).
+		processRecurringExpense(context.Background(), re, time.Now()))
+	assert.Contains(t, pushed, `"title":"Recurring expense added"`)
+	assert.Contains(t, pushed, `"body":"Internet was added."`)
 }

@@ -450,7 +450,25 @@ func (h *ChoreHandler) CompleteChore(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.service.CompleteChoreTurn(r.Context(), user, id, req.AssignmentID, req.Notes); err != nil {
+	// The turn, as a query parameter too: the app sends it there, so a server
+	// that predates the field ignores it instead of refusing the body.
+	if raw := r.URL.Query().Get("assignment_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "assignment_id", Message: "invalid assignment id"})
+			return
+		}
+		req.AssignmentID = &parsed
+	}
+	// When the turn was done, for a tap queued and sent later. A query
+	// parameter, so a server that predates it ignores it instead of refusing
+	// the body; one that does not parse counts as now.
+	var doneAt *time.Time
+	if at, err := time.Parse(time.RFC3339, r.URL.Query().Get("completed_at")); err == nil {
+		doneAt = &at
+	}
+
+	if err := h.service.CompleteChoreTurn(r.Context(), user, id, req.AssignmentID, doneAt, req.Notes); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -478,8 +496,26 @@ func (h *ChoreHandler) SkipChore(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
+	// The turn the caller skipped, so a skip replayed late does not skip
+	// whoever holds the turn now. A query parameter, so a server that
+	// predates it ignores it instead of refusing the body.
+	var turn *uuid.UUID
+	if raw := r.URL.Query().Get("assignment_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "assignment_id", Message: "invalid assignment id"})
+			return
+		}
+		turn = &parsed
+	}
 
-	if err := h.service.SkipChore(r.Context(), user, id, req.SkipReason); err != nil {
+	// When it was skipped, for a tap queued and sent later (as for complete).
+	var doneAt *time.Time
+	if at, err := time.Parse(time.RFC3339, r.URL.Query().Get("completed_at")); err == nil {
+		doneAt = &at
+	}
+
+	if err := h.service.SkipChoreTurn(r.Context(), user, id, turn, doneAt, req.SkipReason); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -530,7 +566,19 @@ func (h *ChoreHandler) UndoLastChoreExecution(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	if err := h.service.UndoLastChoreExecution(r.Context(), user, id); err != nil {
+	// The turn the caller takes back, so an undo sent after a housemate
+	// finished the next turn does not take theirs back.
+	var turn *uuid.UUID
+	if raw := r.URL.Query().Get("assignment_id"); raw != "" {
+		parsed, err := uuid.Parse(raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "assignment_id", Message: "invalid assignment id"})
+			return
+		}
+		turn = &parsed
+	}
+
+	if err := h.service.UndoChoreTurn(r.Context(), user, id, turn); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -641,20 +689,9 @@ func (h *ChoreHandler) UpdateSubtask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	subtask := &models.ChoreSubtask{
-		ID: subtaskID,
-	}
-	if req.Title != nil {
-		subtask.Title = *req.Title
-	}
-	if req.Completed != nil {
-		subtask.Completed = *req.Completed
-	}
-	if req.Position != nil {
-		subtask.Position = *req.Position
-	}
-
-	subtask, err = h.service.UpdateSubtask(r.Context(), user, subtask)
+	subtask, err := h.service.UpdateSubtask(r.Context(), user, subtaskID, services.SubtaskChanges{
+		Title: req.Title, Completed: req.Completed, Position: req.Position,
+	})
 	if err != nil {
 		api.RespondError(w, err)
 		return

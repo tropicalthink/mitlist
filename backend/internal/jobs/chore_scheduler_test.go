@@ -271,3 +271,16 @@ func TestChoreScheduler_Run_DueDateIsHouseholdMidnight(t *testing.T) {
 	tomorrow := time.Now().In(kolkata).AddDate(0, 0, 1)
 	assert.Equal(t, tomorrow.Day(), due.Day())
 }
+
+// With two API nodes both run the nightly scheduler; the one that finds the
+// turn already made by the other is not a failure (no error report).
+func TestChoreScheduler_ATurnTheOtherServerMadeIsNotAFailure(t *testing.T) {
+	repo := new(mockChoreSchedulerRepo)
+	choreID := uuid.New()
+	state := &models.ChoreRotationState{ID: uuid.New(), ChoreID: choreID, MemberOrder: []uuid.UUID{uuid.New()}}
+	repo.On("GetRotationState", mock.Anything, choreID).Return(state, nil)
+	repo.On("ScheduleChore", mock.Anything, mock.Anything, state.ID, mock.Anything).Return(errChoreAlreadyScheduled)
+
+	s := newChoreScheduler(repo, logger.New("test"))
+	assert.NoError(t, s.scheduleChore(context.Background(), scheduledChore{Chore: models.Chore{ID: choreID, Name: "Dishes", Frequency: "weekly"}}))
+}

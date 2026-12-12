@@ -157,7 +157,7 @@ void main() {
           child: RecipeAddToListSheet(
             recipeId: 'r1',
             recipeTitle: 'Pasta',
-            defaultServings: 2,
+            recipeServings: 2,
             ingredients: ingredients,
           ),
         ),

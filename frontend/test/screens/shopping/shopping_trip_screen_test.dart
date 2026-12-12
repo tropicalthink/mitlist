@@ -79,6 +79,11 @@ class _Repo implements ListRepository {
   }
 
   @override
+  Future<int> withdrawQueuedPurchases(Iterable<String> itemIds,
+          {required DateTime since}) async =>
+      0;
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => Future<dynamic>.value(0);
 }
 
@@ -253,6 +258,26 @@ void main() {
         tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
     expect(sheet.initialAmount, '2.49');
     expect(sheet.initialDescription, 'Groceries');
+  });
+
+  // The sheet reads the amount as the device's keyboard types it: "2.49"
+  // was read as 249 on a German phone.
+  testWidgets('on a German device the trip total takes a comma',
+      (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await _open(tester, milkPriceCents: 249);
+
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await _settle(tester);
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, '2,49');
   });
 
   testWidgets('finishing a trip without prices still offers the expense',

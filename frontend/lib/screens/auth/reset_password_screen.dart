@@ -6,9 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/api_error_mapper.dart';
 import '../../theme/spacing.dart';
-import '../../utils/friendly_error.dart';
 import '../../utils/open_in_app.dart';
 import '../../utils/password_policy.dart';
 import '../../widgets/alert.dart';
@@ -16,6 +14,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/password_requirements.dart';
 import '../../widgets/password_strength_bar.dart';
+import 'auth_error_messages.dart';
 
 /// Landing screen for the link in the password reset email
 /// (`/reset-password?token=<code>`).
@@ -138,9 +137,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       if (!mounted) return;
       setState(() {
         _isSubmitting = false;
-        _error = e is ApiException && e.cause?.response?.statusCode == 400
-            ? l10n.authResetInvalidCode
-            : friendlyErrorMessage(e, l10n);
+        _error = authErrorMessage(e, l10n, refused: l10n.authResetInvalidCode);
       });
     }
   }

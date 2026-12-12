@@ -668,20 +668,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get choreDoneToday => 'Vandaag gedaan';
-
-  @override
-  String get choreDoneYesterday => 'Gisteren gedaan';
-
-  @override
-  String choreDoneDaysAgo(num days) {
-    return '${days}d geleden gedaan';
-  }
-
-  @override
-  String get choreSkipped => 'Overgeslagen';
-
-  @override
   String choreMarkNotDone(String title) {
     return 'Markeer $title als niet gedaan';
   }
@@ -696,7 +682,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my van de $total open klusjes zijn van jou';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'de $total open klusjes',
+      one: '$total open klusje',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      my,
+      locale: localeName,
+      other: '$my van de $total open klusjes zijn van jou',
+      one: '$my van $_temp0 is van jou',
+    );
+    return '$_temp1';
   }
 
   @override
@@ -1022,7 +1020,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String recipeServesLabel(num servings) {
-    return 'Voor $servings personen';
+    String _temp0 = intl.Intl.pluralLogic(
+      servings,
+      locale: localeName,
+      other: 'Voor $servings personen',
+      one: 'Voor $servings persoon',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1337,6 +1341,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationDiscard => 'Weggooien';
 
   @override
+  String recipeListItemNote(String title) {
+    return 'Uit het recept: $title';
+  }
+
+  @override
+  String cookModeUnscaled(String ingredient) {
+    return '$ingredient (niet omgerekend)';
+  }
+
+  @override
   String recipeCreationImportedCounts(int ingredients, int steps) {
     String _temp0 = intl.Intl.pluralLogic(
       ingredients,
@@ -1524,6 +1538,28 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeCreationCreateRecipe => 'Recept aanmaken';
 
   @override
+  String recipeCreationIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingrediënten',
+      one: '$count ingrediënt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCreationStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stappen',
+      one: '$count stap',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeDetailEdit => 'Bewerken';
 
   @override
@@ -1544,6 +1580,21 @@ class AppLocalizationsNl extends AppLocalizations {
   String recipeCreationRemoveStep(int index) {
     return 'Stap $index verwijderen';
   }
+
+  @override
+  String get recipeCreationNoIngredientsYet => 'Nog geen ingrediënten.';
+
+  @override
+  String get recipeCreationNoStepsYet => 'Nog geen stappen.';
+
+  @override
+  String get recipeCreationStepStatusCurrent => 'huidige';
+
+  @override
+  String get recipeCreationStepStatusComplete => 'voltooid';
+
+  @override
+  String get recipeCreationStepStatusUpcoming => 'nog te doen';
 
   @override
   String get recipeDetailTitle => 'Recept';
@@ -2751,6 +2802,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountExportEverything => 'Al mijn gegevens (JSON)';
 
   @override
+  String get accountExportUnsupported =>
+      'Deze server biedt nog geen export van al je gegevens.';
+
+  @override
   String get accountExportCSV => 'Uitgaven exporteren (CSV)';
 
   @override
@@ -3033,10 +3088,95 @@ class AppLocalizationsNl extends AppLocalizations {
   String get captureHintMoveCloser => 'Ga dichterbij';
 
   @override
+  String get captureHintReady => 'Klaar om te scannen';
+
+  @override
+  String get captureHintUsable => 'Lijkt bruikbaar';
+
+  @override
   String get captureHintEdgesFound => 'Randen gevonden';
 
   @override
   String get captureHintLeaveRoom => 'Laat wat ruimte rond de randen';
+
+  @override
+  String choreEveryHour(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count uur',
+      one: 'Elk uur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count dagen',
+      one: 'Elke dag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count weken',
+      one: 'Elke week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count maanden',
+      one: 'Elke maand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryYear(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Elke $count jaar',
+      one: 'Elk jaar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guestCheckNotConfigured =>
+      'Gasttoegang is niet beschikbaar in deze versie van de app. Maak in plaats daarvan een account aan.';
+
+  @override
+  String get guestCheckBlocked =>
+      'De aanmeldcontrole kon niet laden. Controleer of er een blocker actief is en probeer het opnieuw.';
+
+  @override
+  String get guestCheckFailed =>
+      'Gasttoegang kon niet worden gecontroleerd. Probeer het opnieuw.';
+
+  @override
+  String get tourSampleItemBinBags => 'Vuilniszakken';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Waspoeder';
+
+  @override
+  String get tourSampleChoreBigShop => 'De grote boodschappen doen';
+
+  @override
+  String get inviteScanTorchTooltip => 'Lamp aan- of uitzetten';
 
   @override
   String get captureHintHoldSteady => 'Houd stil';
@@ -3564,6 +3704,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'Prikbordnotitie bewerken';
 
   @override
+  String get pinwallPhotoNote => 'Fotonotitie';
+
+  @override
   String get pinwallAddPhotoMenu => 'Foto toevoegen';
 
   @override
@@ -3878,10 +4021,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authLoginPasswordRequired => 'Wachtwoord is verplicht.';
 
   @override
-  String get authLoginGenericError =>
-      'Inloggen mislukt. Controleer je verbinding en probeer het opnieuw.';
-
-  @override
   String get authLoginRememberMe => 'Ingelogd blijven';
 
   @override
@@ -3953,6 +4092,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get accountVerifyEnterCode => 'Code invoeren';
+
+  @override
+  String get accountVerifyUseDifferentAddress => 'Ander adres gebruiken';
 
   @override
   String get accountVerifyLater =>
@@ -4117,6 +4259,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'Wachtwoord moet minstens 10 tekens lang zijn.';
 
   @override
+  String get authEmailInvalid => 'Vul een geldig e-mailadres in.';
+
+  @override
   String get authSignupNameRequired => 'Naam is verplicht.';
 
   @override
@@ -4127,10 +4272,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'Minstens 10 tekens';
-
-  @override
-  String get authSignupGenericError =>
-      'Account aanmaken mislukt. Controleer je verbinding en probeer het opnieuw.';
 
   @override
   String get authSignupNameHint => 'Je naam';
@@ -4438,6 +4579,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String householdGoneNotice(String name) {
+    return 'Je zit niet meer in $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Huishouden verwijderen';
 
   @override
@@ -4534,10 +4680,34 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetConflictNone => 'Niets om uit te zoeken.';
 
   @override
+  String sheetConflictItemTitle(String name) {
+    return 'Item: $name';
+  }
+
+  @override
   String get sheetConflictItemChanged => 'Een item is gewijzigd';
 
   @override
+  String sheetConflictExpenseTitle(String name) {
+    return 'Uitgave: $name';
+  }
+
+  @override
   String get sheetConflictExpenseChanged => 'Een uitgave is gewijzigd';
+
+  @override
+  String sheetConflictField(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get sheetConflictNothingShown => 'Geen zichtbare wijzigingen';
+
+  @override
+  String get sheetConflictBought => 'Gekocht';
+
+  @override
+  String get sheetConflictNotBought => 'Niet gekocht';
 
   @override
   String get sheetConflictDescription =>
@@ -4874,6 +5044,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Aandelen kunnen niet negatief zijn.';
 
   @override
+  String get expenseCreationSharesWhole =>
+      'Aandelen zijn hele getallen, zoals 1 of 2.';
+
+  @override
   String get expenseCreationAssignShare => 'Wijs minstens één aandeel toe.';
 
   @override
@@ -4940,6 +5114,14 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get notificationChoreOverdueTitle => 'Taak te laat';
+
+  @override
+  String notificationChoreOverdueBody(String choreName) {
+    return '$choreName is te laat';
+  }
+
+  @override
   String notificationListUpdatedTitle(String listName) {
     return '$listName bijgewerkt';
   }
@@ -4993,6 +5175,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String notificationSettlementYouPaidBody(
       String actorName, String amount, String groupName) {
     return '$actorName zegt dat je $amount hebt betaald in $groupName. Bevestig om de saldi bij te werken.';
+  }
+
+  @override
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName) {
+    return '$actorName zegt $otherName $amount betaald te hebben in $groupName. $otherName is vertrokken, dus een beheerder bevestigt het.';
   }
 
   @override
@@ -5159,10 +5347,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get errorNoPermission => 'Je hebt hier geen toestemming voor.';
 
   @override
+  String get errorInviteCodeInvalid =>
+      'Deze uitnodigingscode werkt niet. Controleer hem en probeer het opnieuw.';
+
+  @override
   String get errorSignInAgain => 'Log opnieuw in.';
 
   @override
   String get errorGenericRetry => 'Er ging iets mis. Probeer het opnieuw.';
+
+  @override
+  String get syncErrorRejected =>
+      'De server heeft deze wijziging niet geaccepteerd.';
 
   @override
   String commonNamesAnd(String names, String last) {
@@ -5193,6 +5389,16 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get errorAlreadyMember => 'Je hoort al bij dit huishouden.';
+
+  @override
+  String get errorHouseholdFull =>
+      'Dit huishouden is vol. Zodra iemand erin Premium heeft, kunnen er meer mensen bij.';
+
+  @override
+  String get householdRoleAdmin => 'Beheerder';
+
+  @override
+  String get householdRoleMember => 'Lid';
 
   @override
   String get errorLeaveLastMember =>
@@ -5286,7 +5492,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String expenseCreationSplitSharesPerShare(num count, String perShare) {
-    return '$count aandelen · $perShare per aandeel';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count aandelen',
+      one: '$count aandeel',
+    );
+    return '$_temp0 · $perShare per aandeel';
   }
 
   @override
@@ -5715,6 +5927,17 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String scanAllAlreadyOnList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count items staan al op de lijst',
+      one: 'Dat item staat al op de lijst',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get composerSuggestionCheckedOff => 'Afgevinkt';
 
   @override
@@ -6022,7 +6245,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String weeklySummaryActiveMembers(int active, int total) {
-    return '$active van de $total huisgenoten deden mee.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'de $total huisgenoten',
+      one: '$total huisgenoot',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      active,
+      locale: localeName,
+      other: '$active van de $total huisgenoten deden mee.',
+      one: '$active van $_temp0 deed mee.',
+    );
+    return '$_temp1';
   }
 
   @override
@@ -6048,7 +6283,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String weeklySummaryNudgeRollBody(int total) {
-    return 'Er zijn deze week $total dingen geregeld, meer dan vorige week. Houd het vol.';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other:
+          'Er zijn deze week $total dingen geregeld, meer dan vorige week. Houd het vol.',
+      one:
+          'Er is deze week $total ding geregeld, meer dan vorige week. Houd het vol.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -7923,6 +8166,34 @@ class AppLocalizationsNl extends AppLocalizations {
       'Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wijzigingen konden niet worden opgeslagen',
+      one: '1 wijziging kon niet worden opgeslagen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Als je nu uitlogt, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Als je je account nu verwijdert, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.';
+
+  @override
+  String get accountReviewFailedChanges => 'Wijzigingen bekijken';
+
+  @override
+  String get accountLogOutAnyway => 'Toch uitloggen';
+
+  @override
+  String get accountDeleteAnyway => 'Toch verwijderen';
+
+  @override
   String get pinwallCouldNotMoveNote => 'Kon de notitie niet verplaatsen.';
 
   @override
@@ -8064,6 +8335,34 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get loadErrorCalendar => 'De agenda kon niet worden geladen';
+
+  @override
+  String get authLoginWrongCredentials => 'Onjuist e-mailadres of wachtwoord.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Te veel pogingen. Wacht een paar minuten en probeer het dan opnieuw.';
+
+  @override
+  String get oauthCancelled => 'Het inloggen is geannuleerd.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'Inloggen met $provider is niet gelukt. Probeer het opnieuw of log op een andere manier in.';
+  }
+
+  @override
+  String get oauthEmailUnconfirmed =>
+      'Er bestaat al een account met dit e-mailadres, maar het adres is nooit bevestigd. Log in plaats daarvan in met het e-mailadres en wachtwoord.';
+
+  @override
+  String oauthAccountTaken(String provider) {
+    return 'Dat $provider-account hoort al bij een ander mitlist-account. Probeer een ander $provider-account.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'Deze server biedt nog geen gedeelde agenda\'s.';
 
   @override
   String listItemCheckedToast(String name) {

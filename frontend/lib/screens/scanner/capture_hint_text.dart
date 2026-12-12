@@ -13,6 +13,6 @@ String captureHintText(CaptureHint hint, AppLocalizations l10n) =>
       CaptureHint.clearerPhoto => l10n.captureHintClearerPhoto,
       CaptureHint.moreLight => l10n.captureHintMoreLight,
       CaptureHint.reduceGlare => l10n.captureHintReduceGlare,
-      CaptureHint.readyToScan => l10n.captureHintReadyToScan,
-      CaptureHint.looksUsable => l10n.captureHintLooksUsable,
+      CaptureHint.ready => l10n.captureHintReadyToScan,
+      CaptureHint.usable => l10n.captureHintLooksUsable,
     };

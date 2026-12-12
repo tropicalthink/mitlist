@@ -1457,7 +1457,6 @@ class _FinishedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -1469,7 +1468,7 @@ class _FinishedView extends StatelessWidget {
                 AppIcon(
                   name: 'checkCircle',
                   size: 64,
-                  color: colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(height: MitlistSpacing.lg),
                 Text(

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/group_models.dart';
 import '../../providers/presence_provider.dart';
+import '../../theme/animations.dart';
 import '../../theme/colors.dart';
+import '../../theme/member_colors.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/hub_helpers.dart';
@@ -29,6 +31,11 @@ class BoardPresenceBar extends ConsumerWidget {
     final present =
         ref.watch(presentMembersProvider((groupId: groupId, meId: meId)));
     if (present.isEmpty) return const SizedBox.shrink();
+    final roster = [
+      for (final m in ref.watch(boardMembersProvider(groupId)).valueOrNull ??
+          const <GroupMemberProfile>[])
+        m.userId,
+    ];
 
     const maxShown = 4;
     const size = 26.0;
@@ -73,6 +80,7 @@ class BoardPresenceBar extends ConsumerWidget {
                       left: i * overlap,
                       child: _InitialAvatar(
                         member: shown[i],
+                        roster: roster,
                         isMe: shown[i].userId == meId,
                         size: size,
                       ),
@@ -92,28 +100,24 @@ class BoardPresenceBar extends ConsumerWidget {
   }
 }
 
-/// A round initials avatar, tinted by a stable per-user color.
+/// A round initials avatar in the member's own colour ([MemberColors]).
 class _InitialAvatar extends StatelessWidget {
   const _InitialAvatar({
     required this.member,
+    required this.roster,
     required this.isMe,
     required this.size,
   });
 
   final GroupMemberProfile member;
+  final List<String> roster;
   final bool isMe;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final palette = [
-      scheme.primary,
-      scheme.secondary,
-      scheme.tertiary,
-      scheme.error,
-    ];
-    final color = palette[member.userId.hashCode.abs() % palette.length];
+    final colors =
+        MemberColors.of(member.userId, Theme.of(context).brightness, roster);
     final initials =
         member.displayName.isEmpty ? '?' : avatarInitials(member.displayName);
 
@@ -122,7 +126,7 @@ class _InitialAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        color: colors.background,
         shape: BoxShape.circle,
         border: Border.all(
           // Ring the viewer's own avatar so "you" reads at a glance.
@@ -135,14 +139,10 @@ class _InitialAvatar extends StatelessWidget {
       child: Text(
         initials,
         style: TextStyle(
-          color: Colors.white,
+          color: colors.foreground,
           fontSize: size * 0.38,
           fontWeight: FontWeight.w700,
           height: 1.0,
-          shadows: const [
-            Shadow(
-                color: Colors.black26, blurRadius: 1, offset: Offset(0, 0.5)),
-          ],
         ),
       ),
     );
@@ -209,7 +209,7 @@ class _LiveDotState extends State<_LiveDot>
     super.initState();
     _c = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1700 * _pulses),
+      duration: MitlistAnimations.livePulse * _pulses,
     );
   }
 
@@ -240,12 +240,13 @@ class _LiveDotState extends State<_LiveDot>
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF4ADE80);
+    // Online is the success colour.
+    final green = Theme.of(context).colorScheme.tertiary;
     const core = 8.0;
     final dot = Container(
       width: core,
       height: core,
-      decoration: const BoxDecoration(color: green, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: green, shape: BoxShape.circle),
     );
 
     if (MediaQuery.of(context).disableAnimations) return dot;
@@ -268,8 +269,8 @@ class _LiveDotState extends State<_LiveDot>
                     child: Container(
                       width: core + 10 * t,
                       height: core + 10 * t,
-                      decoration: const BoxDecoration(
-                          color: green, shape: BoxShape.circle),
+                      decoration:
+                          BoxDecoration(color: green, shape: BoxShape.circle),
                     ),
                   ),
                   child!,
