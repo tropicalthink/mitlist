@@ -105,7 +105,7 @@ func TestRecipeCooks_RecordedOnceAndReadBack(t *testing.T) {
 func TestRecipeCooks_PlannedMealCountsOnce(t *testing.T) {
 	w := newRecipeVisWorld(t)
 	curry := w.recipe(t, w.alice, "Curry", &w.flat1.ID)
-	meal := &models.MealPlan{GroupID: w.flat1.ID, Date: time.Now().UTC().Truncate(24 * time.Hour), Slot: "dinner", RecipeID: curry.ID, Servings: 4}
+	meal := &models.MealPlan{GroupID: w.flat1.ID, Date: time.Now().UTC().Truncate(24 * time.Hour), Slot: "dinner", Kind: models.MealKindRecipe, RecipeID: &curry.ID, Servings: 4}
 	require.NoError(t, repositories.NewMealPlanRepo(testDB).CreateMealPlan(context.Background(), meal))
 
 	code, first := recordCook(t, w, w.aliceTok, curry.ID, map[string]any{"id": uuid.New(), "group_id": w.flat1.ID, "meal_plan_id": meal.ID})
@@ -125,7 +125,7 @@ func TestRecipeCooks_PlannedMealCountsOnce(t *testing.T) {
 func TestRecipeCooks_UnknownMealIsNotLinked(t *testing.T) {
 	w := newRecipeVisWorld(t)
 	stew := w.recipe(t, w.alice, "Stew", &w.flat1.ID)
-	elsewhere := &models.MealPlan{GroupID: w.flat2.ID, Date: time.Now().UTC().Truncate(24 * time.Hour), Slot: "dinner", RecipeID: stew.ID, Servings: 2}
+	elsewhere := &models.MealPlan{GroupID: w.flat2.ID, Date: time.Now().UTC().Truncate(24 * time.Hour), Slot: "dinner", Kind: models.MealKindRecipe, RecipeID: &stew.ID, Servings: 2}
 	require.NoError(t, repositories.NewMealPlanRepo(testDB).CreateMealPlan(context.Background(), elsewhere))
 
 	for _, meal := range []uuid.UUID{uuid.New(), elsewhere.ID} {
