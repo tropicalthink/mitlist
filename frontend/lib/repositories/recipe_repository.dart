@@ -1467,6 +1467,7 @@ class RecipeRepository {
       sourceUrl: remote.sourceUrl,
       prepTime: local.prepTime,
       cookTime: local.cookTime,
+      totalTime: local.totalTime,
       servings: local.servings,
       imageUrl: local.imageUrl,
       imageOptions: remote.imageOptions,
