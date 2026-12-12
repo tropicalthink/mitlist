@@ -143,9 +143,6 @@ func (v *videoReader) recipeOf(ctx context.Context, post videoPost) (*RecipeClip
 	if post.Title != "" {
 		clip.Title = post.Title
 	}
-	if clip.Title == "" {
-		clip.Title = "Untitled Recipe"
-	}
 	clip.SourceURL = post.Link
 	clip.VideoURL = post.Link
 	clip.Author = post.Author

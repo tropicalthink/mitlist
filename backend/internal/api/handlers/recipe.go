@@ -780,9 +780,6 @@ func (h *RecipeHandler) ClipRecipe(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		clip.SourceURL = strings.TrimSpace(req.URL)
-		if clip.Title == "" {
-			clip.Title = "Untitled Recipe"
-		}
 		api.RespondJSON(w, http.StatusOK, clip)
 		return
 	}
