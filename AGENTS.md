@@ -336,6 +336,7 @@ showAppDialog<bool>(
 | 000111 | `list_notification_follows` (who follows a list: opened or added to it, or their own "Notify me") and `lists.digest_sent_at`: past eight members a list's digest goes once an hour to its followers only (plans/067, D-59) |
 | 000112 | `recipe_cooks`: the household's cooked history (plans/064, D-57). One row per cook, keyed by the id the app made; a planned meal is cooked at most once (unique partial index on `meal_plan_id`); indexed by household and recipe, and by household and time |
 | 000113 | `meal_plans.kind` (`recipe` default, `leftovers`, `out`) and `meal_plans.note` (up to 200 characters); `recipe_id` nullable (required for `recipe`, optional for `leftovers`, none for `out`) (D-57) |
+| 000114 | `recurring_expenses.split_everyone`: a repeating expense split equally between everyone follows the household (whoever lives there when it runs shares it); existing equal rules naming everyone who lived there when they were made are set (D-62) |
 | 000115 | `group_memberships.leaves_on` and `leave_reminded_on`: a temporary member's last day and the day their settle-up reminder went out for (D-62) |
 | 000116 | `group_memberships.first_joined_at`: a rejoin keeps the first join day; `joined_at` stays the current stay. The feed's `member_joined` says `context: "rejoined"` (D-55) |
 | 000117 | Sections of a big household (plans/064): `household_sections`, `household_section_members`, nullable `lists.section_id` (ON DELETE SET NULL) |
