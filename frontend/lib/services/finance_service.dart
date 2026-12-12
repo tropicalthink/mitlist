@@ -8,10 +8,51 @@ import 'group_id_validator.dart';
 import 'outbox_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Marks an answer a read handed back because the server said it had not
+/// changed since that answer (304): a caller that already applied it may skip
+/// applying it again.
+final _unchangedAnswers = Expando<bool>('unchanged');
+
+bool isUnchangedAnswer(Object answer) => _unchangedAnswers[answer] ?? false;
+
 class FinanceService {
   final Dio _dio;
   final Logger _logger = Logger();
   FinanceService._(this._dio);
+
+  /// The last tagged answer of each read, by path and query: a server that
+  /// sends an ETag is asked again with it and may answer 304 (plans/064).
+  final Map<String, ({String etag, Object answer})> _tagged = {};
+
+  /// GETs [path], asking with the tag of the last answer when the server
+  /// gave one. On 304 it returns that answer, marked unchanged; otherwise it
+  /// decodes the new one and keeps it with its tag.
+  Future<T> _getTagged<T extends Object>(String path,
+      Map<String, dynamic> query, T Function(Object? data) decode) async {
+    final key = '$path?${Uri(queryParameters: {
+          for (final e in query.entries) e.key: '${e.value}'
+        }).query}';
+    final known = _tagged[key];
+    final r = await _dio.get(path,
+        queryParameters: query,
+        options: Options(
+          headers: {if (known != null) 'If-None-Match': known.etag},
+          validateStatus: (s) => s != null && s >= 200 && s < 300 || s == 304,
+        ));
+    if (r.statusCode == 304 && known != null && known.answer is T) {
+      final answer = known.answer as T;
+      _unchangedAnswers[answer] = true;
+      return answer;
+    }
+    final answer = decode(r.data);
+    final etag = r.headers.value('etag');
+    if (etag != null && etag.isNotEmpty) {
+      _tagged[key] = (etag: etag, answer: answer);
+    } else {
+      _tagged.remove(key);
+    }
+    return answer;
+  }
   static Future<FinanceService> create([Ref? ref]) async {
     final dio = resolveDio(ref);
     return FinanceService._(dio);
@@ -49,14 +90,12 @@ class FinanceService {
       {int limit = 50, int offset = 0}) async {
     ensureValidGroupId(groupId);
     try {
-      final r = await _dio.get('/expenses', queryParameters: {
-        'group_id': groupId,
-        'limit': limit,
-        'offset': offset
-      });
-      final data = r.data;
-      if (data is! List) return [];
-      return data.map((j) => Expense.fromJson(j)).toList();
+      return await _getTagged<List<Expense>>(
+          '/expenses',
+          {'group_id': groupId, 'limit': limit, 'offset': offset},
+          (data) => data is List
+              ? data.map((j) => Expense.fromJson(j)).toList()
+              : <Expense>[]);
     } on DioException catch (e) {
       _logger.e('List expenses failed: ${e.response?.data}');
       throw apiException(e);
@@ -66,11 +105,11 @@ class FinanceService {
   Future<FinanceSummary> getFinanceSummary(String groupId) async {
     ensureValidGroupId(groupId);
     try {
-      final r = await _dio
-          .get('/finance/summary', queryParameters: {'group_id': groupId});
-      final data = r.data;
-      if (data is! Map) throw ApiException('Unexpected response format');
-      return FinanceSummary.fromJson(data.cast<String, dynamic>());
+      return await _getTagged<FinanceSummary>(
+          '/finance/summary', {'group_id': groupId}, (data) {
+        if (data is! Map) throw ApiException('Unexpected response format');
+        return FinanceSummary.fromJson(data.cast<String, dynamic>());
+      });
     } on DioException catch (e) {
       _logger.e('Get finance summary failed: ${e.response?.data}');
       throw apiException(e);

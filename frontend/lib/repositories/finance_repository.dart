@@ -104,14 +104,21 @@ class FinanceRepository {
     }
   }
 
+  /// What each household's expense rows were right after a refresh applied
+  /// the server's answer, so a later refresh told "unchanged" (304) can see
+  /// nothing here moved either and skip rewriting them (plans/064).
+  final Map<String, int> _rowsAfterRefresh = {};
+
   Future<int> refreshGroup(String groupId,
       {int limit = 50, int offset = 0}) async {
     // Rows that reach this device while the GET is in flight (a queued create
     // that syncs meanwhile) are newer than the server's answer, so only rows
     // already here when it was sent can be dropped for being absent from it.
-    final before = offset == 0
-        ? {for (final row in await _db.getExpensesByGroupOnce(groupId)) row.id}
-        : const <String>{};
+    final localRows =
+        offset == 0 ? await _db.getExpensesByGroupOnce(groupId) : null;
+    final before = localRows == null
+        ? const <String>{}
+        : {for (final row in localRows) row.id};
     // Likewise an edit or delete that syncs while the GET is in flight: the
     // answer may predate it, and with the op gone nothing would lay it back
     // over that answer, so the row stays as this device has it.
@@ -122,7 +129,18 @@ class FinanceRepository {
         () => _remote.listExpenses(groupId, limit: limit, offset: offset));
     api.FinanceSummary? summary;
     if (offset == 0) {
+      // An unchanged summary is still written: one row, and it lays the
+      // server's figures back over any optimistic ones a refused op left.
       summary = await _remote.getFinanceSummary(groupId);
+    }
+    // The server's answer is the one this device last applied, and nothing
+    // was written here since: applying it again would change nothing.
+    final unchanged = offset == 0 &&
+        isUnchangedAnswer(expenses) &&
+        _rowsAfterRefresh[groupId] == Object.hashAll(localRows!);
+    if (unchanged) {
+      // Nothing to write.
+    } else if (offset == 0) {
       // A server snapshot must not erase optimistic rows while their outbox
       // operations are still pending, nor resurrect rows the user deleted
       // offline. The merge reads only local state, so it runs inside the
@@ -154,6 +172,8 @@ class FinanceRepository {
           ...merged.map(_toExpensesRow),
           ...previous.where(keep).map((row) => row.toCompanion(false)),
         ]);
+        _rowsAfterRefresh[groupId] =
+            Object.hashAll(await _db.getExpensesByGroupOnce(groupId));
       });
     } else {
       final previous = await _db.getExpensesByGroupOnce(groupId);
