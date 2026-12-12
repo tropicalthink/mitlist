@@ -119,44 +119,43 @@ typedef _Opened = (AppLocalizations, AppDatabase, Future<void> Function());
 
 Future<_Opened> _open(WidgetTester tester,
     {bool leftoversTonight = false}) async {
-    await tester.binding.setSurfaceSize(const Size(1200, 4000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
-        closeStreamsSynchronously: true));
-    addTearDown(db.close);
-    final recipes =
-        RecipeRepository(db: db, remote: _Recipes(), autoSync: false);
-    await tester.runAsync(() =>
-        recipes.cacheRecipes([_recipe('soup', 'Soup'), _recipe('pie', 'Pie')]));
+  await tester.binding.setSurfaceSize(const Size(1200, 4000));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  final db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+      closeStreamsSynchronously: true));
+  addTearDown(db.close);
+  final recipes = RecipeRepository(db: db, remote: _Recipes(), autoSync: false);
+  await tester.runAsync(() =>
+      recipes.cacheRecipes([_recipe('soup', 'Soup'), _recipe('pie', 'Pie')]));
 
-    late AppLocalizations l10n;
-    await tester.pumpWidget(ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWithValue(db),
-          sseServiceProvider.overrideWithValue(_QuietSse()),
-          mealPlanRepositoryProvider.overrideWith((ref) async =>
-              MealPlanRepository(
-                  db: db,
-                  remote: _MealPlans(leftoversTonight: leftoversTonight),
-                  autoSync: false)),
-          recipeRepositoryProvider.overrideWith((ref) async => recipes)
-        ],
-        child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Builder(builder: (context) {
-              l10n = AppLocalizations.of(context)!;
-              return const MealPlanScreen(groupId: _groupId);
-            }))));
-    Future<void> settle() async {
-      for (var i = 0; i < 6; i++) {
-        await tester.runAsync(
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump(const Duration(milliseconds: 200));
-      }
+  late AppLocalizations l10n;
+  await tester.pumpWidget(ProviderScope(
+      overrides: [
+        appDatabaseProvider.overrideWithValue(db),
+        sseServiceProvider.overrideWithValue(_QuietSse()),
+        mealPlanRepositoryProvider.overrideWith((ref) async =>
+            MealPlanRepository(
+                db: db,
+                remote: _MealPlans(leftoversTonight: leftoversTonight),
+                autoSync: false)),
+        recipeRepositoryProvider.overrideWith((ref) async => recipes)
+      ],
+      child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(builder: (context) {
+            l10n = AppLocalizations.of(context)!;
+            return const MealPlanScreen(groupId: _groupId);
+          }))));
+  Future<void> settle() async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 200));
     }
+  }
 
-    return (l10n, db, settle);
+  return (l10n, db, settle);
 }
 
 void main() {
