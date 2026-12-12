@@ -140,12 +140,19 @@ class FinanceRepository {
           previous,
         );
         final mergedIds = {for (final expense in merged) expense.id};
-        final arrivedSince = previous.where(
-            (row) => !before.contains(row.id) && !mergedIds.contains(row.id));
+        // A full page is only the newest part of the history (the server
+        // lists newest first): rows past its end are still the server's.
+        final oldest = expenses.length >= limit ? expenses.last : null;
+        bool keep(ExpensesTableData row) {
+          if (mergedIds.contains(row.id)) return false;
+          if (!before.contains(row.id)) return true;
+          return oldest != null && _listedAfter(row, oldest);
+        }
+
         await _db.clearExpensesForGroup(groupId);
         await _db.upsertExpensesRows([
           ...merged.map(_toExpensesRow),
-          ...arrivedSince.map((row) => row.toCompanion(false)),
+          ...previous.where(keep).map((row) => row.toCompanion(false)),
         ]);
       });
     } else {
@@ -166,6 +173,14 @@ class FinanceRepository {
           groupId: groupId, summaryJson: summary.toJson());
     }
     return expenses.length;
+  }
+
+  /// Whether [row] comes after [oldest] in the server's order: newest date
+  /// first, then newest created first.
+  static bool _listedAfter(ExpensesTableData row, api.Expense oldest) {
+    final byDate = row.date.compareTo(oldest.date);
+    return byDate < 0 ||
+        (byDate == 0 && row.createdAt.isBefore(oldest.createdAt));
   }
 
   /// Ids of expenses with a queued edit or delete.
@@ -319,6 +334,21 @@ class FinanceRepository {
       createdAt: old.createdAt,
       updatedAt: old.updatedAt,
     );
+    if (patch['splits'] is List) {
+      return _withSplits(
+          patched,
+          _knownSplits(localExpenseSplits(
+            expenseId: old.id,
+            request: {
+              'amount': patched.amount,
+              'base_amount': patched.baseAmount,
+              'payer_id': patched.payerId,
+              'split_mode': patch['split_mode'],
+              'splits': patch['splits'],
+            },
+            createdAt: old.createdAt,
+          )));
+    }
     return _withSplits(patched, splitsAfterEdit(old, patched));
   }
 
@@ -333,7 +363,15 @@ class FinanceRepository {
   Future<List<api.Split>> loadExpenseSplits(String expenseId) async {
     final id = resolveId(expenseId);
     final create = await _pendingCreateOp('createExpense', id);
-    if (create == null) return _remote.listExpenseSplits(id);
+    if (create == null) {
+      // An edit still queued: the server has the old splits, the row has
+      // the edit's.
+      if (await _db.pendingOpCountForEntity('updateExpense', id) > 0) {
+        final queued = (await cachedExpense(id))?.splits;
+        if (queued != null) return queued;
+      }
+      return _remote.listExpenseSplits(id);
+    }
     final request = _decode(create.payloadJson)?['request'];
     if (request is! Map) return const [];
     return localExpenseSplits(
@@ -341,6 +379,15 @@ class FinanceRepository {
       request: request.cast<String, dynamic>(),
       createdAt: create.createdAt,
     );
+  }
+
+  /// The expense as this device holds it, queued edits included, or null
+  /// when it is not cached. The edit sheet starts from it.
+  Future<api.Expense?> cachedExpense(String expenseId) async {
+    final row = await (_db.select(_db.expensesTable)
+          ..where((t) => t.id.equals(resolveId(expenseId))))
+        .getSingleOrNull();
+    return row == null ? null : _toExpense(row);
   }
 
   /// Receipts for the detail sheet. An unsynced expense cannot carry one yet.
@@ -645,11 +692,13 @@ class FinanceRepository {
     List<api.Settlement> server,
   ) async {
     final ops = await _db.getOutboxOpsByType('createSettlement');
+    // Cancels and answers still on their way; a refused one (dead-lettered)
+    // is not, so the payment shows as the server has it.
     final cancelled = <String>{
       for (final op in await _db.getOutboxOpsByType('cancelSettlement'))
-        if (op.entityId != null) op.entityId!,
+        if (op.entityId != null && op.attemptCount < kOutboxMaxAttempts)
+          op.entityId!,
     };
-    // Answers still on their way; a refused one (dead-lettered) is not.
     final answers = <String, bool>{
       for (final op in await _db.getOutboxOpsByType('respondSettlement'))
         if (op.entityId != null && op.attemptCount < kOutboxMaxAttempts)
@@ -847,25 +896,10 @@ class FinanceRepository {
     final expectedUpdatedAt = hasPendingEdit ? null : base;
 
     if (existingRows.isNotEmpty) {
-      final e = _toExpense(existingRows.first);
-      final edited = api.Expense(
-        id: e.id,
-        groupId: e.groupId,
-        payerId: req.payerId ?? e.payerId,
-        amount: req.amount ?? e.amount,
-        baseAmount: _editedBaseAmount(e,
-            amount: req.amount, baseAmount: req.baseAmount, fxRate: req.fxRate),
-        fxRate: req.fxRate ?? e.fxRate,
-        description: req.description ?? e.description,
-        category: req.category ?? e.category,
-        currency: req.currency ?? e.currency,
-        notes: req.notes ?? e.notes,
-        date: req.date ?? e.date,
-        createdAt: e.createdAt,
-      );
-      // The server rescales the splits as it applies the edit; the row
-      // shows its answer now.
-      final patched = _withSplits(edited, splitsAfterEdit(e, edited));
+      // The server rescales (or replaces) the splits as it applies the edit;
+      // the row shows its answer now.
+      final patched =
+          _applyExpensePatch(_toExpense(existingRows.first), req.toJson());
       await _db.transaction(() async {
         await _db.upsertExpensesRows([_toExpensesRow(patched)]);
         await _db.enqueueOutbox(
@@ -873,6 +907,7 @@ class FinanceRepository {
           type: 'updateExpense',
           payload: {
             'expenseId': expenseId,
+            'groupId': patched.groupId,
             'patch': req.toJson(),
             if (expectedUpdatedAt != null)
               'expectedUpdatedAt': expectedUpdatedAt.toUtc().toIso8601String(),
@@ -1145,7 +1180,7 @@ class FinanceRepository {
       frequency: patch['frequency'] as String? ?? old.frequency,
       nextDue: patch['next_due'] == null
           ? old.nextDue
-          : DateTime.parse(patch['next_due'] as String),
+          : DateTime.parse(patch['next_due'] as String).toLocal(),
       isActive: patch['is_active'] as bool? ?? old.isActive,
       createdAt: old.createdAt,
       splitMode: patch['split_mode'] as String? ?? old.splitMode,
@@ -1328,9 +1363,10 @@ class FinanceRepository {
   }
 
   /// Sends a queued confirm or decline. The server's answer replaces the
-  /// row and the balances refresh after the pass. A refusal puts the row
-  /// back as it was before the tap, then fails the op so the sync status
-  /// shows it with a retry.
+  /// row and the balances refresh after the pass. A payment answered
+  /// meanwhile (409) drops the op and shows the server's row. A refusal puts
+  /// the row back as it was before the tap, then fails the op so the sync
+  /// status shows it with a retry.
   Future<void> _syncRespondSettlement(
       String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
     final groupId = payload['groupId'] as String?;
@@ -1349,6 +1385,30 @@ class FinanceRepository {
           : await _remote.declineSettlement(settlementId,
               idempotencyKey: idempotencyKey);
     } catch (e) {
+      if (_isNotFound(e)) {
+        // Its sender cancelled it meanwhile: there is nothing to answer.
+        _summaryDirty.add(groupId);
+        await _db.transaction(() async {
+          await _db.upsertSettlements(
+            groupId: groupId,
+            settlementsJson: jsonEncode([
+              for (final s in await getSettlementsOnce(groupId))
+                if (s.id != settlementId) s.toJson(),
+            ]),
+          );
+          await _db.deleteOutboxOp(opId);
+        });
+        return;
+      }
+      if (_statusCode(e) == 409) {
+        // Answered already (on the person's other phone, say) or cancelled
+        // meanwhile: nothing is left to answer, so the op is dropped and the
+        // payment shows as the server has it.
+        await _db.deleteOutboxOp(opId);
+        _summaryDirty.add(groupId);
+        await loadSettlements(groupId);
+        return;
+      }
       if (classifyOutboxError(e) == OutboxErrorDisposition.permanent) {
         await _putSettlement(
             groupId, api.Settlement.fromJson(before.cast<String, dynamic>()));
@@ -1369,9 +1429,21 @@ class FinanceRepository {
       await _db.deleteOutboxOp(opId);
       return;
     }
-    await _ignoringNotFound(() =>
-        _remote.cancelSettlement(settlementId, idempotencyKey: idempotencyKey));
     final groupId = payload['groupId'];
+    try {
+      await _ignoringNotFound(() => _remote.cancelSettlement(settlementId,
+          idempotencyKey: idempotencyKey));
+    } catch (e) {
+      if (_statusCode(e) != 409) rethrow;
+      // The other person answered it before the cancel went out: the payment
+      // stands, so the cancel is dropped and their answer shows.
+      await _db.deleteOutboxOp(opId);
+      if (groupId is String) {
+        _summaryDirty.add(groupId);
+        await loadSettlements(groupId);
+      }
+      return;
+    }
     if (groupId is String) _summaryDirty.add(groupId);
     await _db.deleteOutboxOp(opId);
   }
@@ -1469,18 +1541,20 @@ class FinanceRepository {
       return;
     }
 
+    final fromPatch =
+        api.UpdateExpenseRequest.fromJson(patch.cast<String, dynamic>());
     final req = api.UpdateExpenseRequest(
-      payerId: patch['payer_id'] as String?,
-      amount: patch['amount'] as int?,
-      baseAmount: patch['base_amount'] as int?,
-      fxRate: (patch['fx_rate'] as num?)?.toDouble(),
-      description: patch['description'] as String?,
-      category: patch['category'] as String?,
-      currency: patch['currency'] as String?,
-      notes: patch['notes'] as String?,
-      date: patch['date'] == null
-          ? null
-          : DateTime.parse(patch['date'] as String),
+      payerId: fromPatch.payerId,
+      amount: fromPatch.amount,
+      baseAmount: fromPatch.baseAmount,
+      fxRate: fromPatch.fxRate,
+      description: fromPatch.description,
+      category: fromPatch.category,
+      currency: fromPatch.currency,
+      notes: fromPatch.notes,
+      date: fromPatch.date,
+      splitMode: fromPatch.splitMode,
+      splits: fromPatch.splits,
       // Carried on the op, not in the patch: the base belongs to the queued
       // edit, and "keep mine" rewrites it to the server's current value.
       expectedUpdatedAt: payload['expectedUpdatedAt'] == null
@@ -1488,8 +1562,25 @@ class FinanceRepository {
           : DateTime.parse(payload['expectedUpdatedAt'] as String),
     );
 
-    final updated = await _remote.updateExpense(expenseId, req,
-        idempotencyKey: idempotencyKey);
+    final api.Expense updated;
+    try {
+      updated = await _remote.updateExpense(expenseId, req,
+          idempotencyKey: idempotencyKey);
+    } catch (e) {
+      if (!_isNotFound(e)) rethrow;
+      // A housemate deleted it meanwhile: there is nothing left to edit.
+      await _db.transaction(() async {
+        final row = await (_db.select(_db.expensesTable)
+              ..where((t) => t.id.equals(expenseId)))
+            .getSingleOrNull();
+        if (row != null) _summaryDirty.add(row.groupId);
+        await (_db.delete(_db.expensesTable)
+              ..where((t) => t.id.equals(expenseId)))
+            .go();
+        await _db.deleteOutboxOp(opId);
+      });
+      return;
+    }
     _summaryDirty.add(updated.groupId);
     // A server that predates splits in its answer: the row's own stand. The
     // edits made here already rescaled them, the queued ones included.
@@ -1575,26 +1666,40 @@ class FinanceRepository {
       return;
     }
     final json = patch.cast<String, dynamic>();
-    final updated = await _remote.updateRecurringExpense(
-      id,
-      api.UpdateRecurringExpenseRequest(
-        payerId: json['payer_id'] as String?,
-        amount: (json['amount'] as num?)?.toInt(),
-        description: json['description'] as String?,
-        category: json['category'] as String?,
-        currency: json['currency'] as String?,
-        frequency: json['frequency'] as String?,
-        nextDue: json['next_due'] == null
-            ? null
-            : DateTime.parse(json['next_due'] as String),
-        isActive: json['is_active'] as bool?,
-        splitMode: json['split_mode'] as String?,
-        splitInputs: json['split_inputs'] is List
-            ? _recurringSplitInputs(json['split_inputs'] as List)
-            : null,
-      ),
-      idempotencyKey: idempotencyKey,
-    );
+    final api.RecurringExpense updated;
+    try {
+      updated = await _remote.updateRecurringExpense(
+        id,
+        api.UpdateRecurringExpenseRequest(
+          payerId: json['payer_id'] as String?,
+          amount: (json['amount'] as num?)?.toInt(),
+          description: json['description'] as String?,
+          category: json['category'] as String?,
+          currency: json['currency'] as String?,
+          frequency: json['frequency'] as String?,
+          nextDue: json['next_due'] == null
+              ? null
+              : DateTime.parse(json['next_due'] as String),
+          isActive: json['is_active'] as bool?,
+          splitMode: json['split_mode'] as String?,
+          splitInputs: json['split_inputs'] is List
+              ? _recurringSplitInputs(json['split_inputs'] as List)
+              : null,
+        ),
+        idempotencyKey: idempotencyKey,
+      );
+    } catch (e) {
+      if (!_isNotFound(e)) rethrow;
+      // A housemate deleted the rule meanwhile: nothing left to edit.
+      await _editRecurringCache(
+          groupId,
+          (items) => [
+                for (final r in items)
+                  if (r.id != id) r
+              ]);
+      await _db.deleteOutboxOp(opId);
+      return;
+    }
     await _editRecurringCache(
         groupId,
         (items) => [
@@ -1628,11 +1733,16 @@ class FinanceRepository {
   Future<void> _ignoringNotFound(Future<void> Function() call) async {
     try {
       await call();
-    } on ApiException catch (e) {
-      if (e.cause?.response?.statusCode != 404) rethrow;
-    } on DioException catch (e) {
-      if (e.response?.statusCode != 404) rethrow;
+    } catch (e) {
+      if (!_isNotFound(e)) rethrow;
     }
+  }
+
+  static bool _isNotFound(Object e) => _statusCode(e) == 404;
+
+  static int? _statusCode(Object e) {
+    final cause = e is ApiException ? e.cause : e;
+    return cause is DioException ? cause.response?.statusCode : null;
   }
 
   static Map<String, dynamic>? _decode(String payloadJson) {

@@ -52,6 +52,13 @@ func New(cfg *config.Config, log *logger.Logger, authRepo repositories.AuthRepo,
 
 // SendToUser sends a push notification to all subscriptions/devices for a user.
 func (s *Service) SendToUser(userID uuid.UUID, payload string) error {
+	_, err := s.SendToUserReach(userID, payload)
+	return err
+}
+
+// SendToUserReach is SendToUser that also says how many of the person's
+// devices took it: 0 with no error means they have none.
+func (s *Service) SendToUserReach(userID uuid.UUID, payload string) (int, error) {
 	ctx := context.Background()
 	var deliveryErrors []error
 	delivered := 0
@@ -60,12 +67,15 @@ func (s *Service) SendToUser(userID uuid.UUID, payload string) error {
 	subs, err := s.authRepo.ListPushSubscriptionsByUser(ctx, userID)
 	if err != nil {
 		s.log.Error().Err(err).Str("user_id", userID.String()).Msg("failed to list push subscriptions")
-		return err
+		return 0, err
 	}
 	for _, sub := range subs {
-		if err := s.sendWebPush(ctx, sub, payload); err != nil {
+		switch err := s.sendWebPush(ctx, sub, payload); {
+		case errors.Is(err, errSubscriptionGone):
+			// A browser the person no longer has: not reached, not a failure.
+		case err != nil:
 			deliveryErrors = append(deliveryErrors, err)
-		} else {
+		default:
 			delivered++
 		}
 	}
@@ -89,9 +99,9 @@ func (s *Service) SendToUser(userID uuid.UUID, payload string) error {
 	}
 
 	if delivered > 0 || len(deliveryErrors) == 0 {
-		return nil
+		return delivered, nil
 	}
-	return errors.Join(deliveryErrors...)
+	return 0, errors.Join(deliveryErrors...)
 }
 
 // BroadcastToGroup broadcasts a push notification to all members of a group.
@@ -153,7 +163,7 @@ func (s *Service) broadcastExcluding(groupID, excludeUserID uuid.UUID, payload s
 
 	for _, userID := range targetUserIDs {
 		for _, sub := range subsByUser[userID] {
-			if err := s.sendWebPush(ctx, sub, payload); err != nil {
+			if err := s.sendWebPush(ctx, sub, payload); err != nil && !errors.Is(err, errSubscriptionGone) {
 				s.log.Warn().Err(err).Str("user_id", userID.String()).Msg("web push delivery failed")
 			}
 		}
@@ -165,6 +175,10 @@ func (s *Service) broadcastExcluding(groupID, excludeUserID uuid.UUID, payload s
 	}
 	return nil
 }
+
+// errSubscriptionGone: the push service said the subscription no longer
+// exists (404/410); it has been deleted.
+var errSubscriptionGone = errors.New("push subscription gone")
 
 // sendWebPush sends a single web-push notification and prunes the subscription on 404/410.
 func (s *Service) sendWebPush(ctx context.Context, sub models.PushSubscription, payload string) error {
@@ -210,7 +224,7 @@ func (s *Service) sendWebPush(ctx context.Context, sub models.PushSubscription, 
 			} else {
 				s.log.Info().Str("sub_id", sub.ID.String()).Msg("pruned expired push subscription")
 			}
-			return nil
+			return errSubscriptionGone
 		}
 		if status >= 400 {
 			s.log.Warn().Int("status", status).Str("sub_id", sub.ID.String()).Msg("web push non-2xx")

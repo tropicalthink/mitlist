@@ -14,6 +14,7 @@ import '../../providers/group_provider.dart';
 import '../../providers/grocery_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
+import '../../providers/outbox_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
 import '../../services/background_uploads.dart';
@@ -27,6 +28,7 @@ import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/animations.dart';
 import '../../utils/haptics.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../utils/list_line_match.dart';
 import '../../services/scan/resolution/string_sim.dart';
 import 'list_undo_stack.dart';
 import '../../utils/connection_trouble.dart';
@@ -82,6 +84,12 @@ class ListNotSyncedException implements Exception {
   const ListNotSyncedException();
 }
 
+/// Thrown by Generate expense while a change to the list's items has failed
+/// to save: the server's total would not be the one shown.
+class ListChangesFailedException implements Exception {
+  const ListChangesFailedException();
+}
+
 /// Owns all data + side-effect state for [ListDetailScreen]: the items stream,
 /// photos, suggestions, the settle/collapse animation bookkeeping, and every
 /// offline-first mutation. The screen keeps only BuildContext-bound concerns
@@ -122,6 +130,10 @@ class ListDetailController extends ChangeNotifier {
   /// and before the items stream shows the row under the new id.
   void Function(String from, String to)? onItemIdAdopted;
   final Map<String, String> _adoptedItemIds = {};
+
+  /// When this visit ticked each item it still shows ticked, so taking the
+  /// tick back takes back the purchase it recorded.
+  final Map<String, DateTime> _tickedAt = {};
 
   /// The id [itemId] has now: the server's when it was created on this
   /// device and its create has synced during this visit.
@@ -260,6 +272,10 @@ class ListDetailController extends ChangeNotifier {
   String? memberName(String? userId) =>
       userId == null ? null : _memberNames[userId];
   List<HouseholdSuggestion> get suggestions => _suggestionEngine.suggestions;
+
+  /// The catalog category of [item]'s linked canonical, '' until known.
+  String categoryFor(ListItem item) =>
+      _categoryByCanonicalId[item.canonicalItemId] ?? '';
 
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
 
@@ -524,6 +540,8 @@ class ListDetailController extends ChangeNotifier {
         undoStack.remapItemId(change.from, change.to);
         _adoptedItemIds[change.from] = change.to;
         _rowKeys[change.to] = rowKeyFor(change.from);
+        final tickedAt = _tickedAt.remove(change.from);
+        if (tickedAt != null) _tickedAt[change.to] = tickedAt;
         final photos = _photosByItemId.remove(change.from);
         if (photos != null) _photosByItemId[change.to] = photos;
         // Created just now: the server has no photos for it that this
@@ -609,12 +627,14 @@ class ListDetailController extends ChangeNotifier {
     // Grocery graph shares the same SSE stream: corrections/aisles from
     // other members invalidate the local graph live.
     Future<void> attachGrocerySse() async {
+      if (_listType != 'shopping') return;
       try {
-        await _ensureGroceryCategories();
-        final groceryRepo = _groceryRepo;
-        if (!_disposed) {
-          groceryRepo?.attachSse(sseService, groupId);
-        }
+        await ref.read(grocerySeedProvider.future);
+        if (_disposed) return;
+        final GroceryRepository groceryRepo =
+            _groceryRepo ?? await ref.read(groceryRepositoryProvider.future);
+        _groceryRepo = groceryRepo;
+        if (!_disposed) groceryRepo.attachSse(sseService, groupId);
       } catch (_) {}
     }
 
@@ -929,8 +949,16 @@ class ListDetailController extends ChangeNotifier {
         item.id,
         UpdateListItemRequest(checked: value),
       );
+      final takenBack =
+          value ? const <String>[] : await _takeBackTicks(repo, [item.id]);
       if (item.checked != value) {
-        _record(ItemsCheckedStep(itemIds: [item.id], checked: value, at: at));
+        _record(ItemsCheckedStep(
+          itemIds: [item.id],
+          checked: value,
+          at: at,
+          purchasesTakenBack: takenBack,
+        ));
+        if (value) _noteTicked([item.id], at);
       }
       final groupId = _groupId;
       if (value && groupId != null) _markStep(groupId, HubQuickStartStep.tick);
@@ -983,10 +1011,42 @@ class ListDetailController extends ChangeNotifier {
       checked: checked,
     );
     if (changed.isNotEmpty) {
-      _record(ItemsCheckedStep(itemIds: changed, checked: checked, at: at));
+      final takenBack =
+          checked ? const <String>[] : await _takeBackTicks(repo, changed);
+      _record(ItemsCheckedStep(
+        itemIds: changed,
+        checked: checked,
+        at: at,
+        purchasesTakenBack: takenBack,
+      ));
+      if (checked) _noteTicked(changed, at);
     }
     if (_disposed) return;
     _dirty = true;
+  }
+
+  void _noteTicked(Iterable<String> itemIds, DateTime at) {
+    for (final id in itemIds) {
+      _tickedAt[id] = at;
+    }
+  }
+
+  /// An untick says the thing was not bought after all: takes back the
+  /// purchases this visit's ticks of [itemIds] recorded. One already sent
+  /// stays, as with undo. Returns the items whose purchase it took back.
+  Future<List<String>> _takeBackTicks(
+    ListRepository repo,
+    Iterable<String> itemIds,
+  ) async {
+    final takenBack = <String>[];
+    for (final id in itemIds) {
+      final at = _tickedAt.remove(id);
+      if (at == null) continue;
+      if (await repo.withdrawQueuedPurchases([id], since: at) > 0) {
+        takenBack.add(id);
+      }
+    }
+    return takenBack;
   }
 
   /// Adds an item parsed from the composer text. A bare name takes the plain
@@ -1012,7 +1072,7 @@ class ListDetailController extends ChangeNotifier {
     }
     final parsed = parseComposerItem(text);
     final bareAdd = parsed.quantity == 1 && parsed.unit.isEmpty;
-    final match = findMatchingItem(parsed.name, unit: parsed.unit);
+    final match = matchingLineFor(parsed);
     if (bareAdd && match != null) {
       if (!match.checked) return AddItemOutcome.alreadyOnList;
       await _restoreCheckedItem(match);
@@ -1057,9 +1117,7 @@ class ListDetailController extends ChangeNotifier {
       } else {
         created = await repo.addItemAmountOfflineFirst(
           listId,
-          // The repository merges on an exact name; hand it the row's own
-          // spelling so "2 MILK" tops up the existing "Milk" instead of
-          // opening a second row beside it.
+          // The row the composer matched, under its own spelling.
           name: match?.name ?? parsed.name,
           amount: parsed.quantity,
           unit: parsed.unit,
@@ -1085,16 +1143,18 @@ class ListDetailController extends ChangeNotifier {
           repo.triggerAutoSync();
         }
       }
-      _record(match != null && created.id == match.id
+      // What the repository did: topped up the matched line, or made one.
+      final merged = match != null && created.id == match.id ? match : null;
+      _record(merged != null
           ? QuantityMergedStep(
               itemId: created.id,
-              before: ListItemFields.of(match),
+              before: ListItemFields.of(merged),
               after: ListItemFields.of(created),
             )
           : ItemAddedStep(item: created));
-      final outcome = match == null
+      final outcome = merged == null
           ? AddItemOutcome.created
-          : (match.checked
+          : (merged.checked
               ? AddItemOutcome.restored
               : AddItemOutcome.increased);
       if (canonicalItemId != null && pickedFromQuery != null) {
@@ -1122,6 +1182,21 @@ class ListDetailController extends ChangeNotifier {
       _notify();
       rethrow;
     }
+  }
+
+  /// The line an add of [parsed] lands on, as [addItem] and the repository
+  /// match it: a bare name finds its line in any unit, open before ticked (a
+  /// ticked one comes back); an amount finds only an open line of its unit,
+  /// since a bought line never takes an amount.
+  ListItem? matchingLineFor(ParsedComposerItem parsed) {
+    if (parsed.quantity == 1 && parsed.unit.isEmpty) {
+      return matchingLine(_items, parsed.name);
+    }
+    return matchingLine(
+      _items.where((item) => !item.checked),
+      parsed.name,
+      unit: parsed.unit,
+    );
   }
 
   /// Remembers that this household means [canonicalItemId] by [typedQuery]
@@ -1162,27 +1237,6 @@ class ListDetailController extends ChangeNotifier {
     }
   }
 
-  /// The row this list already carries for [name], or null. An open row wins
-  /// over a checked one — if the item is already waiting to be bought there is
-  /// nothing to restore. A unit only has to match when the composer text
-  /// actually carried one, so a bare "milk" still finds "2 l milk".
-  ListItem? findMatchingItem(String name, {String unit = ''}) {
-    final target = normaliseText(name);
-    if (target.isEmpty) return null;
-    ListItem? open;
-    ListItem? checked;
-    for (final item in _items) {
-      if (normaliseText(item.name) != target) continue;
-      if (unit.isNotEmpty && item.unit != unit) continue;
-      if (item.checked) {
-        if (checked == null || item.position < checked.position) checked = item;
-      } else {
-        if (open == null || item.position < open.position) open = item;
-      }
-    }
-    return open ?? checked;
-  }
-
   /// Brings a checked-off row back into the open section and parks it at the
   /// bottom, where a freshly added item would have landed — otherwise the
   /// restore happens somewhere off-screen in a long list and reads as a no-op.
@@ -1220,7 +1274,7 @@ class ListDetailController extends ChangeNotifier {
   /// row is exactly the case this has to avoid duplicating.
   Future<AddItemOutcome> addRestockSuggestion(
       RestockSuggestion suggestion) async {
-    final match = findMatchingItem(suggestion.name);
+    final match = matchingLine(_items, suggestion.name);
     if (match != null) {
       if (!match.checked) return AddItemOutcome.alreadyOnList;
       await _restoreCheckedItem(match);
@@ -1521,10 +1575,28 @@ class ListDetailController extends ChangeNotifier {
     }
     // The server sums the prices it has: send any price edits still waiting
     // in the sync session first, or the expense would miss them.
+    final repo = await ref.read(listRepositoryProvider.future);
     try {
-      final repo = await ref.read(listRepositoryProvider.future);
-      await repo.drainOutboxOnce();
+      // Past this screen's hold, so a home screen widget's add goes out too.
+      // Built at app start; a test without one has no widget ops anyway.
+      await ref
+          .read(outboxCoordinatorProvider)
+          .valueOrNull
+          ?.flushSession(reason: 'generate expense');
     } catch (_) {}
+    try {
+      // Changes to an item the widget's add just made on the server.
+      await repo.sendListOpsNow(listId);
+    } catch (_) {}
+    // What the summary showed must be what the server sums.
+    switch (await repo.unsentSumChanges(listId)) {
+      case UnsentSumChanges.failed:
+        throw const ListChangesFailedException();
+      case UnsentSumChanges.queued:
+        throw const ListNotSyncedException();
+      case UnsentSumChanges.none:
+        break;
+    }
     await service.generateExpense(listId);
     // The expense was made on the server; pull it into the Money cache so it
     // shows there without waiting for the next refresh. Best-effort.
@@ -1864,7 +1936,12 @@ class ListDetailController extends ChangeNotifier {
         }
         return (step: step, restored: 0);
 
-      case ItemsCheckedStep(:final itemIds, :final checked, :final at):
+      case ItemsCheckedStep(
+          :final itemIds,
+          :final checked,
+          :final at,
+          :final purchasesTakenBack,
+        ):
         final target = undo ? !checked : checked;
         final eligible = [
           for (final id in itemIds)
@@ -1877,19 +1954,35 @@ class ListDetailController extends ChangeNotifier {
           eligible,
           checked: target,
         );
-        if (undo) {
-          // An undone tick was not a purchase; nor is re-ticking an undone
-          // untick. A redone tick records its purchase again.
-          await repo.withdrawQueuedPurchases(
-            eligible,
-            since: checked ? at : startedAt,
-          );
+        var takenBack = purchasesTakenBack;
+        if (undo && checked) {
+          // An undone tick was not a purchase.
+          await repo.withdrawQueuedPurchases(eligible, since: at);
+          eligible.forEach(_tickedAt.remove);
+        } else if (undo) {
+          // Re-ticking an undone untick is a purchase only when the untick
+          // took this visit's purchase back.
+          final bought = eligible.where(purchasesTakenBack.contains).toList();
+          final counted = [
+            for (final id in eligible)
+              if (!bought.contains(id)) id,
+          ];
+          if (counted.isNotEmpty) {
+            await repo.withdrawQueuedPurchases(counted, since: startedAt);
+          }
+          _noteTicked(bought, startedAt);
+        } else if (checked) {
+          // A redone tick records its purchase again.
+          _noteTicked(eligible, startedAt);
+        } else {
+          takenBack = await _takeBackTicks(repo, eligible);
         }
         return (
           step: ItemsCheckedStep(
             itemIds: eligible,
             checked: checked,
             at: undo ? at : startedAt,
+            purchasesTakenBack: takenBack,
           ),
           restored: 0,
         );

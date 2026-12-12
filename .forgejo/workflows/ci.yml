@@ -76,7 +76,10 @@ jobs:
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then echo "gofmt needs:"; echo "$unformatted"; exit 1; fi
       - name: Test
-        run: cd backend && go test ./...
+        # One package at a time: the handler and sse tests share the test
+        # database, and the handler tests' clearTables deletes every
+        # household the sse tests' events point at.
+        run: cd backend && go test -p 1 ./...
 
   landing:
     runs-on: ubuntu-latest

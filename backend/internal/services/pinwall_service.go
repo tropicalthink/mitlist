@@ -6,6 +6,7 @@ import (
 	"math"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,10 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
+
+// maxNoteLength is the most characters a note's text holds, as the app's
+// composer and note editor count them (not bytes: "ä" is one).
+const maxNoteLength = 2000
 
 type PinwallService struct {
 	repo        repositories.PinwallRepo
@@ -88,11 +93,9 @@ func (s *PinwallService) CreatePost(
 		return nil, err
 	}
 
+	// No text is fine: a note can be just a photo, attached once it exists.
 	content = strings.TrimSpace(content)
-	if content == "" {
-		return nil, &api.ValidationError{Field: "content", Message: "content is required"}
-	}
-	if len(content) > 2000 {
+	if utf8.RuneCountInString(content) > maxNoteLength {
 		return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 	}
 
@@ -217,10 +220,7 @@ func (s *PinwallService) UpdatePost(
 	newContent := existing.Content
 	if content != nil {
 		trimmed := strings.TrimSpace(*content)
-		if trimmed == "" {
-			return nil, &api.ValidationError{Field: "content", Message: "content is required"}
-		}
-		if len(trimmed) > 2000 {
+		if utf8.RuneCountInString(trimmed) > maxNoteLength {
 			return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 		}
 		newContent = trimmed

@@ -24,6 +24,7 @@ import '../../services/scan/recipe_text_parser.dart';
 import '../../services/scan/scan_models.dart' show OcrLine;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
@@ -1524,7 +1525,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
               child: AppIcon(
                 name: icon,
                 size: 20,
-                color: selected ? colorScheme.primary : colorScheme.onSurface,
+                color: selected
+                    ? MitlistTones.of(context).primaryText
+                    : colorScheme.onSurface,
               ),
             ),
           ),
@@ -1537,7 +1540,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                   title,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         color: selected
-                            ? colorScheme.primary
+                            ? MitlistTones.of(context).primaryText
                             : colorScheme.onSurface,
                       ),
                   maxLines: 1,
@@ -1556,7 +1559,10 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             ),
           ),
           if (selected)
-            AppIcon(name: 'check', size: 18, color: colorScheme.primary),
+            AppIcon(
+                name: 'check',
+                size: 18,
+                color: MitlistTones.of(context).primaryText),
         ],
       ),
     );
@@ -1814,7 +1820,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 child: Text(
                   widget.numbered ? '${i + 1}' : '\u2022',
                   style: textTheme.labelMedium?.copyWith(
-                    color: colorScheme.primary,
+                    color: MitlistTones.of(context).primaryText,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

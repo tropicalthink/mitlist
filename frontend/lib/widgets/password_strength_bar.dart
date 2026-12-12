@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/animations.dart';
-import '../theme/colors.dart';
+import '../theme/theme.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 
@@ -24,12 +24,14 @@ class PasswordStrengthBar extends StatelessWidget {
     return 2;
   }
 
-  static Color _colorForStrength(int strength) {
+  static Color _colorForStrength(BuildContext context, int strength) {
+    final scheme = Theme.of(context).colorScheme;
+    final tones = MitlistTones.of(context);
     return switch (strength) {
-      1 => MitlistColors.error500,
-      2 => MitlistColors.warning500,
-      3 => MitlistColors.primary400,
-      4 => MitlistColors.success500,
+      1 => scheme.error,
+      2 => tones.warningText,
+      3 => tones.primaryText,
+      4 => scheme.tertiary,
       _ => Colors.transparent,
     };
   }
@@ -41,7 +43,7 @@ class PasswordStrengthBar extends StatelessWidget {
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     final duration =
         disableAnimations ? Duration.zero : MitlistAnimations.medium;
-    final color = _colorForStrength(strength);
+    final color = _colorForStrength(context, strength);
     final label = switch (strength) {
       1 => l10n.passwordStrengthWeak,
       2 => l10n.passwordStrengthFair,

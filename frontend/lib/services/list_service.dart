@@ -465,6 +465,22 @@ class ListService {
     }
   }
 
+  /// Tells the household this person is shopping [listIds] in [groupId]
+  /// (`PUT /shopping/now`): "Sam is shopping now" on those lists. Said
+  /// again while the trip is open; the server forgets it 15 minutes after
+  /// the last word. Throws on failure; callers treat it as best effort.
+  Future<void> shopNow(String groupId, List<String> listIds) async {
+    await _dio.put('/shopping/now', data: {
+      'group_id': groupId,
+      'list_ids': listIds,
+    });
+  }
+
+  /// The trip is over (`DELETE /shopping/now`).
+  Future<void> doneShopping(String groupId) async {
+    await _dio.delete('/shopping/now', queryParameters: {'group_id': groupId});
+  }
+
   Future<Map<String, dynamic>> clearItems(
     String listId, {
     bool onlyChecked = false,

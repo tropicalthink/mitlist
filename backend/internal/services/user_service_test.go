@@ -529,7 +529,7 @@ func TestUserService_RequestPasswordReset(t *testing.T) {
 		authRepo.On("CreatePasswordResetToken", mock.Anything, mock.AnythingOfType("*models.PasswordResetToken")).Return(nil)
 		mailSvc.On("SendHTML", user.Email, "Reset your mitlist password", mock.AnythingOfType("string"), mock.AnythingOfType("string")).Return(nil)
 
-		err := svc.RequestPasswordReset(ctx, "test@example.com", "198.51.100.7")
+		err := svc.RequestPasswordReset(ctx, "test@example.com", "198.51.100.7", "")
 		require.NoError(t, err)
 		svc.Drain()
 		authRepo.AssertExpectations(t)
@@ -542,7 +542,7 @@ func TestUserService_RequestPasswordReset(t *testing.T) {
 
 		userRepo.On("GetByEmail", ctx, "missing@example.com").Return(nil, errors.New("user not found"))
 
-		err := svc.RequestPasswordReset(ctx, "missing@example.com", "198.51.100.7")
+		err := svc.RequestPasswordReset(ctx, "missing@example.com", "198.51.100.7", "")
 		require.NoError(t, err)
 	})
 
@@ -554,7 +554,7 @@ func TestUserService_RequestPasswordReset(t *testing.T) {
 
 		authRepo.On("ReserveLoginAttempt", ctx, mock.Anything, mock.Anything, emailCodeSendWindow).Return(false, nil)
 
-		err := svc.RequestPasswordReset(ctx, "test@example.com", "198.51.100.7")
+		err := svc.RequestPasswordReset(ctx, "test@example.com", "198.51.100.7", "")
 		require.NoError(t, err)
 		userRepo.AssertNotCalled(t, "GetByEmail", mock.Anything, mock.Anything)
 		mailSvc.AssertNotCalled(t, "SendHTML", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
@@ -697,7 +697,7 @@ func TestUserService_NoEmailProvider(t *testing.T) {
 		svc := NewUserService(new(mocks.MockUserRepo), authRepo, nil, nil, mailSvc)
 		svc.SetEmailConfigured(false)
 
-		err := svc.RequestPasswordReset(ctx, "someone@example.com", "198.51.100.7")
+		err := svc.RequestPasswordReset(ctx, "someone@example.com", "198.51.100.7", "")
 		require.Error(t, err)
 		assert.ErrorIs(t, err, api.ErrEmailUnavailable)
 		authRepo.AssertNotCalled(t, "CreatePasswordResetToken", mock.Anything, mock.Anything)
@@ -706,7 +706,7 @@ func TestUserService_NoEmailProvider(t *testing.T) {
 	t.Run("verification resend is a quiet no-op", func(t *testing.T) {
 		svc := NewUserService(new(mocks.MockUserRepo), new(mocks.MockAuthRepo), nil, nil, new(mocks.MockMailService))
 		svc.SetEmailConfigured(false)
-		require.NoError(t, svc.ResendEmailVerification(ctx, "someone@example.com", "", "198.51.100.7"))
+		require.NoError(t, svc.ResendEmailVerification(ctx, "someone@example.com", "", "198.51.100.7", ""))
 	})
 
 	t.Run("email is assumed configured unless told otherwise", func(t *testing.T) {

@@ -250,7 +250,10 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 
 	// Meal plans
 	for _, p := range plans {
-		title := "Meal"
+		// A recipe the reader may not read (a housemate's private one) leaves
+		// no title: the app names the meal by its slot and the export by the
+		// reader's word for a meal, each in the reader's language.
+		title := ""
 		if recipe, ok := recipeTitles[p.RecipeID]; ok && recipe != nil {
 			title = recipe.Title
 		}
@@ -314,10 +317,7 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 		if p.RemindAt == nil {
 			continue
 		}
-		title := p.Content
-		if len(title) > 80 {
-			title = title[:80] + "…"
-		}
+		title := reminderTitle(p.Content)
 		events = append(events, models.CalendarEvent{
 			ID:      "pinwall_" + p.ID.String(),
 			Type:    models.EventTypePinwallReminder,
@@ -372,4 +372,14 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 	}
 
 	return events, nil
+}
+
+// reminderTitle is a pinwall note as a calendar title: its first 80
+// characters (not bytes, which could cut a letter in two).
+func reminderTitle(content string) string {
+	runes := []rune(content)
+	if len(runes) <= 80 {
+		return content
+	}
+	return string(runes[:80]) + "…"
 }

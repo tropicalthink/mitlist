@@ -1,5 +1,6 @@
 package me.mitlist.widgets
 
+import java.net.URLEncoder
 import org.json.JSONObject
 import java.util.UUID
 
@@ -130,9 +131,12 @@ class PendingOp private constructor(private val json: JSONObject) {
                 put("name", name)
             }
 
-        // decodeJSON rejects an empty body, so a completion sends at least "{}"
-        // (C2). With the turn the widget showed, a tap replayed after a
-        // housemate did it (and the turn moved on) completes nothing.
+        // decodeJSON rejects an empty body, so a completion sends "{}" (C2).
+        // It says when it was done, so one sent later counts from the tap, and
+        // names the turn the widget showed, so a tap replayed after a housemate
+        // did it (and the turn moved on) completes nothing. Both are query
+        // parameters, which a server that predates them ignores (it refuses
+        // unknown body fields).
         fun completeChore(
             householdId: String,
             choreId: String,
@@ -145,8 +149,9 @@ class PendingOp private constructor(private val json: JSONObject) {
                 source = source,
                 householdId = householdId,
                 method = "POST",
-                path = "/chores/$choreId/complete",
-                body = assignmentId?.let { JSONObject().put("assignment_id", it).toString() } ?: "{}",
+                path = "/chores/$choreId/complete?completed_at=" + Rfc3339.format(now) +
+                    (assignmentId?.let { "&assignment_id=" + URLEncoder.encode(it, "UTF-8") } ?: ""),
+                body = "{}",
                 now = now,
             ) {
                 put("chore_id", choreId)

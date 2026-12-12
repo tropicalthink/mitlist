@@ -131,7 +131,7 @@ void main() {
           child: RecipeAddToListSheet(
             recipeId: 'r1',
             recipeTitle: 'Lentil soup',
-            defaultServings: recipeServings,
+            recipeServings: recipeServings,
             servings: servings,
             ingredients: ingredients,
           ),

@@ -40,7 +40,10 @@ class WidgetOpsRepository {
         _dio = dio,
         _listRepo = listRepo,
         _choreRepo = choreRepo,
-        _onLocalWrite = onLocalWrite;
+        _onLocalWrite = onLocalWrite {
+    choreRepo.withdrawWidgetDone = _withdrawUnsentDone;
+    listRepo.withdrawWidgetCheck = _withdrawCheck;
+  }
 
   /// The outbox op type that replays a native op's request.
   static const outboxType = 'widgetRequest';
@@ -170,6 +173,46 @@ class WidgetOpsRepository {
   // Outbox
   // ---------------------------------------------------------------------------
 
+  /// Deletes the chore's widget Done if it was never tried (one tried may
+  /// have reached the server), for an undo in the app. Whether it did.
+  /// Claims the drain meanwhile, so it cannot be sent while withdrawn.
+  Future<bool> _withdrawUnsentDone(String choreId) async {
+    if (_isDraining) return false;
+    _isDraining = true;
+    try {
+      OutboxOp? last;
+      for (final op in await _db.getOutboxOpsByType(outboxType)) {
+        if (op.entityType == 'chore' && op.entityId == choreId) last = op;
+      }
+      if (last == null || last.attemptCount > 0 || last.lastAttemptAt != null) {
+        return false;
+      }
+      await _db.deleteOutboxOp(last.id);
+      return true;
+    } finally {
+      _isDraining = false;
+    }
+  }
+
+  /// Deletes the widget's queued tick of [itemId], for a change of its
+  /// checked state in the app, which sets the state whether or not the tick
+  /// reached the server. Not while a drain may be sending it.
+  Future<void> _withdrawCheck(String itemId) async {
+    if (_isDraining) return;
+    _isDraining = true;
+    try {
+      for (final op in await _db.getOutboxOpsByType(outboxType)) {
+        if (op.entityId != itemId) continue;
+        final payload = jsonDecode(op.payloadJson);
+        if (payload is Map && payload['type'] == WidgetOp.checkItem) {
+          await _db.deleteOutboxOp(op.id);
+        }
+      }
+    } finally {
+      _isDraining = false;
+    }
+  }
+
   Future<void> drainOutboxOnce() async {
     if (_isDraining) return;
     _isDraining = true;
@@ -220,6 +263,7 @@ class WidgetOpsRepository {
       // the person left the household): undo the optimistic change.
       await _db.deleteOutboxOp(op.id);
       await _rollBack(type, payload, op.id);
+      await _afterChoreDone(type, payload, refused: true);
       return;
     }
 
@@ -233,6 +277,17 @@ class WidgetOpsRepository {
       case WidgetOp.completeChore:
         await _bestEffort(() => _choreRepo.refreshCurrentChores(householdId));
     }
+    await _afterChoreDone(type, payload, refused: false);
+  }
+
+  /// Lets an undo of this Done queued in the app go (or drops it when the
+  /// Done was refused); see `ChoreRepository.afterWidgetDone`.
+  Future<void> _afterChoreDone(String type, Map<String, dynamic> payload,
+      {required bool refused}) async {
+    final choreId = payload['choreId'];
+    if (type != WidgetOp.completeChore || choreId is! String) return;
+    await _bestEffort(
+        () => _choreRepo.afterWidgetDone(choreId, refused: refused));
   }
 
   /// 4xx answers that retrying cannot change. A 409 is one too, unless it is

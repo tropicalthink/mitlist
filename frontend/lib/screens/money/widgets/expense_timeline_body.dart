@@ -10,6 +10,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/theme.dart' show MitlistTones;
 import '../../../theme/typography.dart';
 import '../../../utils/expense_categories.dart';
+import '../../../widgets/app_divider.dart';
 import '../../../widgets/alert.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/empty_state.dart';
@@ -47,7 +48,12 @@ class ExpenseTimelineBody extends StatelessWidget {
     required this.onOpenExpense,
     this.initials = const {},
     this.roster = const [],
+    this.header = const [],
   });
+
+  /// Quiet rows above the days ("Spent this month", "Repeating"), each
+  /// opening its own page.
+  final List<Widget> header;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +71,13 @@ class ExpenseTimelineBody extends StatelessWidget {
       child: CustomScrollView(
         controller: controller,
         slivers: [
+          if (header.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [...header, const AppDivider()],
+              ),
+            ),
           // One group per day: its header pins only while the day's rows are on
           // screen, then scrolls away with them instead of stacking up.
           for (final group in groups)
@@ -194,6 +207,7 @@ class _ExpenseRow extends ConsumerWidget {
         failedEntityIdsProvider.select((ids) => ids.contains(expense.id)));
     const amountFigures = [FontFeature.tabularFigures()];
     final share = _ShareLine.of(context, expense);
+    final categoryIcon = expenseCategoryIcon(expense.category);
     return Semantics(
       button: true,
       label: [
@@ -229,22 +243,39 @@ class _ExpenseRow extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleSmall,
                     ),
-                    Text(
-                      failedToSave
-                          ? l10n.listItemFailedSave
-                          : [
-                              expense.payerIsMe
-                                  ? l10n.expenseRowYouPaid
-                                  : l10n.expensePaidBy(expense.payer),
-                              if (isNamedExpenseCategory(expense.category))
-                                expenseCategoryLabel(l10n, expense.category),
-                            ].join(' · '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall?.copyWith(
-                          color: failedToSave
-                              ? scheme.error
-                              : scheme.onSurfaceVariant),
+                    Row(
+                      children: [
+                        if (!failedToSave && categoryIcon != null) ...[
+                          Icon(
+                            categoryIcon,
+                            key: const ValueKey('expense-row-category-icon'),
+                            size: MitlistSpacing.space4,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: MitlistSpacing.xs),
+                        ],
+                        Flexible(
+                          child: Text(
+                            failedToSave
+                                ? l10n.listItemFailedSave
+                                : [
+                                    expense.payerIsMe
+                                        ? l10n.expenseRowYouPaid
+                                        : l10n.expensePaidBy(expense.payer),
+                                    if (isNamedExpenseCategory(
+                                        expense.category))
+                                      expenseCategoryLabel(
+                                          l10n, expense.category),
+                                  ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                                color: failedToSave
+                                    ? scheme.error
+                                    : scheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
                     ),
                     if (receipt != null)
                       _ReceiptUploadLine(

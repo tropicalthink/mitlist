@@ -15,6 +15,7 @@ import (
 	"golang.org/x/oauth2/google"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/notifcopy"
 )
 
 // MobileSender delivers to one Android or iOS device. An error that
@@ -70,7 +71,7 @@ func NewDirectFCM(projectID, serviceAccountJSON string) MobileSender {
 type directFCM struct{ fcm *FCMClient }
 
 func (d directFCM) SendNotification(ctx context.Context, device models.DeviceToken, payload string) error {
-	return d.fcm.SendRetrying(ctx, notificationMessage(device.Token, payload))
+	return d.fcm.SendRetrying(ctx, notificationMessage(device, payload))
 }
 
 func (d directFCM) SendWidgetRefresh(ctx context.Context, device models.DeviceToken, groupID uuid.UUID) error {
@@ -134,9 +135,12 @@ func notificationCollapseKey(data map[string]string) string {
 }
 
 // notificationMessage turns the server's notification JSON (title, body,
-// data) into an FCM message: an alert with the data flattened to strings
-// and the whole payload under "payload" for the app.
-func notificationMessage(deviceToken, rawPayload string) FCMMessage {
+// data) into an FCM message for device: an alert with the data flattened to
+// strings and the whole payload under "payload" for the app. A phone shows
+// the alert itself while the app is in the background, so when data carries
+// copy the alert is written in the owner's language, as the app's inbox
+// writes it; otherwise it is the title and body as sent.
+func notificationMessage(device models.DeviceToken, rawPayload string) FCMMessage {
 	var parsed struct {
 		Title string          `json:"title"`
 		Body  string          `json:"body"`
@@ -144,34 +148,33 @@ func notificationMessage(deviceToken, rawPayload string) FCMMessage {
 	}
 	_ = json.Unmarshal([]byte(rawPayload), &parsed)
 
-	var msg FCMMessage
-	msg.Message.Token = deviceToken
-	if parsed.Title != "" || parsed.Body != "" {
-		msg.Message.Notification = &FCMNotification{
-			Title: parsed.Title,
-			Body:  parsed.Body,
+	var rawData map[string]any
+	if len(parsed.Data) > 0 {
+		_ = json.Unmarshal(parsed.Data, &rawData)
+	}
+	title, body := parsed.Title, parsed.Body
+	if sentCopy, ok := notificationCopy(rawData["copy"]); ok {
+		if localTitle, localBody, ok := notifcopy.Render(device.Language, sentCopy); ok {
+			title, body = localTitle, localBody
 		}
 	}
-	if len(parsed.Data) > 0 {
-		var rawData map[string]any
-		if err := json.Unmarshal(parsed.Data, &rawData); err == nil {
-			msg.Message.Data = make(map[string]string, len(rawData))
-			for key, value := range rawData {
-				switch typed := value.(type) {
-				case string:
-					msg.Message.Data[key] = typed
-				default:
-					encoded, marshalErr := json.Marshal(typed)
-					if marshalErr == nil {
-						msg.Message.Data[key] = string(encoded)
-					}
-				}
+
+	var msg FCMMessage
+	msg.Message.Token = device.Token
+	if title != "" || body != "" {
+		msg.Message.Notification = &FCMNotification{Title: title, Body: body}
+	}
+	msg.Message.Data = make(map[string]string, len(rawData)+1)
+	for key, value := range rawData {
+		switch typed := value.(type) {
+		case string:
+			msg.Message.Data[key] = typed
+		default:
+			encoded, marshalErr := json.Marshal(typed)
+			if marshalErr == nil {
+				msg.Message.Data[key] = string(encoded)
 			}
 		}
-	}
-	// Always include the raw payload so the app can handle it.
-	if msg.Message.Data == nil {
-		msg.Message.Data = map[string]string{}
 	}
 	if collapseKey := notificationCollapseKey(msg.Message.Data); collapseKey != "" {
 		msg.Message.Android = &FCMAndroidConfig{CollapseKey: collapseKey}
@@ -179,8 +182,26 @@ func notificationMessage(deviceToken, rawPayload string) FCMMessage {
 			"apns-collapse-id": collapseKey,
 		}}
 	}
+	// Always include the raw payload so the app can handle it.
 	msg.Message.Data["payload"] = rawPayload
 	return msg
+}
+
+// notificationCopy reads the copy in a payload's data: a JSON string, as
+// NotificationService sends it, or an object, as a stored notification's data
+// holds it.
+func notificationCopy(value any) (models.NotificationCopy, bool) {
+	var raw []byte
+	switch typed := value.(type) {
+	case string:
+		raw = []byte(typed)
+	case map[string]any:
+		raw, _ = json.Marshal(typed)
+	default:
+		return models.NotificationCopy{}, false
+	}
+	var parsed models.NotificationCopy
+	return parsed, json.Unmarshal(raw, &parsed) == nil
 }
 
 type permanentFCMError struct {

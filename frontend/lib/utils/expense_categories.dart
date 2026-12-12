@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart';
+
 import '../l10n/app_localizations.dart';
+import '../widgets/icons.dart';
 
 /// Stable category keys stored on the expense (`Expense.category`). Keys are
 /// language-independent so household members on different locales still group
@@ -15,14 +18,27 @@ const List<String> expenseCategoryKeys = <String>[
   'other',
 ];
 
-/// Localised label for a stored category [key]. Unknown/legacy values fall back
-/// to the "Other" label so old rows still read sensibly.
 /// Whether [key] names a category of its own, not "Other" or nothing.
 bool isNamedExpenseCategory(String key) {
   final k = key.trim().toLowerCase();
   return k != 'other' && expenseCategoryKeys.contains(k);
 }
 
+/// The small picture a category is shown with, or null for "Other" and
+/// unknown keys, which show none.
+IconData? expenseCategoryIcon(String key) => switch (key.trim().toLowerCase()) {
+      'groceries' => AppIcons.categoryGroceries,
+      'dining' => AppIcons.categoryDining,
+      'transport' => AppIcons.categoryTransport,
+      'utilities' => AppIcons.categoryUtilities,
+      'household' => AppIcons.categoryHousehold,
+      'entertainment' => AppIcons.categoryEntertainment,
+      'health' => AppIcons.categoryHealth,
+      _ => null,
+    };
+
+/// Localised label for a stored category [key]. Unknown/legacy values fall back
+/// to the "Other" label so old rows still read sensibly.
 String expenseCategoryLabel(AppLocalizations l10n, String key) {
   switch (key.trim().toLowerCase()) {
     case 'groceries':

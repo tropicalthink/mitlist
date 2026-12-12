@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/pending_oauth.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_error_mapper.dart';
 import '../../services/auth_service.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
@@ -12,6 +13,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../utils/friendly_error.dart';
 import '../../l10n/app_localizations.dart';
+import 'auth_error_messages.dart';
 
 class OAuthCallbackScreen extends ConsumerStatefulWidget {
   const OAuthCallbackScreen({
@@ -82,8 +84,7 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
       if (oauthError != null && oauthError.isNotEmpty) {
         if (_own) await authService.clearPendingOAuth();
         if (!mounted) return;
-        setState(() =>
-            _error = signupRefusalMessage(oauthError, l10n) ?? oauthError);
+        setState(() => _error = oauthErrorMessage(oauthError, provider, l10n));
         return;
       }
       // A handoff signs in whoever cashes it in, so only this device's own is
@@ -147,7 +148,11 @@ class _OAuthCallbackScreenState extends ConsumerState<OAuthCallbackScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      final message = friendlyErrorMessage(e, l10n);
+      final server = e is ApiException ? e.serverMessage : null;
+      final message = (server == null
+              ? null
+              : oauthConflictMessage(server, provider, l10n)) ??
+          friendlyErrorMessage(e, l10n);
       final canRetry = message == l10n.commonCheckConnection;
       // Only a retry still needs the round-trip; any other failure ends it.
       if (!canRetry) await service?.clearPendingOAuth();

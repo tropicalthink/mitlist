@@ -14,6 +14,7 @@ import '../../services/push_permission.dart';
 import '../../services/push_prompt_gate.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -95,7 +96,7 @@ class _NotificationPreferencesScreenState
                 AppIcon(
                   name: 'bellOutline',
                   size: 22,
-                  color: theme.colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(

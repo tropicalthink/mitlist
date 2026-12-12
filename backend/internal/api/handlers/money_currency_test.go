@@ -113,7 +113,7 @@ func TestRecurringExpenseStaysInHouseholdCurrency(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "moving a rule to EUR: %s", rec.Body.String())
 	assert.Equal(t, "USD", getRecurringExpense(t, router, tok, re.ID).Currency)
 
-	leftover := createRecurringExpense(t, router, tok, rule("USD", yesterdayMorning()))
+	leftover := createRecurringExpense(t, router, tok, rule("USD", time.Now().UTC().Add(-24*time.Hour)))
 	_, err := testDB.Exec(context.Background(), "UPDATE groups SET currency = 'JPY' WHERE id = $1", h.group.ID)
 	require.NoError(t, err)
 	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()

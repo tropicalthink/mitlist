@@ -31,6 +31,7 @@ func TestChoreService_CreateChore(t *testing.T) {
 		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
 			{UserID: uuid.New()}, {UserID: uuid.New()},
 		}, nil)
+		choreRepo.On("OpenTurnPointsByMember", ctx, groupID).Return(map[uuid.UUID]int{}, nil).Maybe()
 		choreRepo.On("CreateRotationState", ctx, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
 		choreRepo.On("CreateAssignment", ctx, mock.AnythingOfType("*models.ChoreAssignment")).Return(nil)
 		choreRepo.On("UpdateRotationState", ctx, mock.MatchedBy(func(state *models.ChoreRotationState) bool {
@@ -52,6 +53,7 @@ func TestChoreService_CreateChore(t *testing.T) {
 		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
 			{UserID: uuid.New()}, {UserID: uuid.New()},
 		}, nil)
+		choreRepo.On("OpenTurnPointsByMember", ctx, groupID).Return(map[uuid.UUID]int{}, nil).Maybe()
 		choreRepo.On("CreateRotationState", ctx, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
 
 		err := svc.CreateChore(ctx, user, &models.Chore{
@@ -73,6 +75,7 @@ func TestChoreService_CreateChore(t *testing.T) {
 		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
 			{UserID: user.ID},
 		}, nil)
+		choreRepo.On("OpenTurnPointsByMember", ctx, groupID).Return(map[uuid.UUID]int{}, nil).Maybe()
 		choreRepo.On("CreateRotationState", ctx, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)
 		choreRepo.On("CreateAssignment", ctx, mock.AnythingOfType("*models.ChoreAssignment")).Return(nil)
 		choreRepo.On("UpdateRotationState", ctx, mock.AnythingOfType("*models.ChoreRotationState")).Return(nil)

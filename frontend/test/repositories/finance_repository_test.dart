@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/finance_models.dart';
@@ -306,6 +307,56 @@ void main() {
         expect((await row('exp-owe')).netFor('mate'), -6000);
       });
 
+      test('leaving someone out of an edit shows at once and is sent',
+          () async {
+        await seedDinner();
+
+        await repo.updateExpenseOfflineFirst(
+          'exp-owe',
+          const UpdateExpenseRequest(
+            splitMode: 'equal',
+            splits: [CreateExpenseSplitRequest(userId: 'me')],
+          ),
+        );
+
+        final edited = await row('exp-owe');
+        expect(edited.netFor('mate'), 0);
+        expect(edited.netFor('me'), 0);
+        expect(await repo.loadExpenseSplits('exp-owe'),
+            [isA<Split>().having((s) => s.userId, 'userId', 'me')],
+            reason:
+                'the details show the queued split, not the server\'s old one');
+
+        await repo.drainOutboxOnce();
+
+        final sent = remote.updateCalls.single.req;
+        expect(sent.splitMode, 'equal');
+        expect(sent.splits?.map((s) => s.userId), ['me']);
+        expect((await row('exp-owe')).netFor('mate'), 0);
+      });
+
+      test('a new amount with exact shares sends and shows those shares',
+          () async {
+        await seedDinner();
+
+        await repo.updateExpenseOfflineFirst(
+          'exp-owe',
+          const UpdateExpenseRequest(
+            amount: 8000,
+            splitMode: 'amount',
+            splits: [
+              CreateExpenseSplitRequest(userId: 'me', amount: 2000),
+              CreateExpenseSplitRequest(userId: 'mate', amount: 6000),
+            ],
+          ),
+        );
+
+        expect((await row('exp-owe')).netFor('mate'), -6000);
+        await repo.drainOutboxOnce();
+        expect(remote.updateCalls.single.req.splits?.map((s) => s.amount),
+            [2000, 6000]);
+      });
+
       test('a new expense says who owes before and after it syncs', () async {
         final created = await repo.createExpenseOfflineFirst(
           CreateExpenseRequest(
@@ -517,6 +568,20 @@ void main() {
       expect(conflict.serverPayloadJson, contains('theirs'));
       expect(await db.getOutboxOpById(conflict.id), isNull,
           reason: 'the conflicting op stops retrying');
+    });
+
+    test('an edit of an expense a housemate deleted is dropped, not failed',
+        () async {
+      await repo.updateExpenseOfflineFirst(
+          expenseId, const UpdateExpenseRequest(amount: 3000));
+      remote.throwOnUpdate = fakeDioException(statusCode: 404);
+
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await db.conflictCount(), 0);
+      expect(await db.getExpensesByGroupOnce('group-1'), isEmpty);
     });
 
     test('"use theirs" replaces the local row with the server version',
@@ -816,6 +881,59 @@ void _offlineGroups() {
       expect(byId['edited']!.description, 'Mine');
     });
 
+    test(
+        'a refresh of the newest page keeps the older history and drops what '
+        'the server deleted inside the page', () async {
+      // e0 is the oldest expense, e119 the newest; the server lists newest
+      // first.
+      Expense dated(int i) {
+        final day = DateTime.utc(2026, 1, 1).add(Duration(days: i));
+        return Expense(
+          id: 'e$i',
+          groupId: groupId,
+          payerId: 'payer-1',
+          amount: 1000,
+          baseAmount: 1000,
+          description: 'Expense $i',
+          category: 'food',
+          currency: 'USD',
+          date: day,
+          createdAt: day,
+          updatedAt: day,
+        );
+      }
+
+      await db.upsertExpensesRows([
+        for (var i = 0; i < 120; i++)
+          ExpensesTableCompanion.insert(
+            id: 'e$i',
+            groupId: groupId,
+            payerId: 'payer-1',
+            amount: 1000,
+            description: 'Expense $i',
+            category: 'food',
+            currency: 'USD',
+            notes: '',
+            date: dated(i).date,
+            createdAt: dated(i).createdAt,
+          ),
+      ]);
+      // A housemate deleted e100; the newest 50 now reach back to e69.
+      remote.expenses = [
+        for (var i = 119; i >= 69; i--)
+          if (i != 100) dated(i),
+      ];
+
+      await repo.refreshGroup(groupId, limit: 50);
+
+      final ids = {
+        for (final e in await repo.getExpensesByGroupOnce(groupId)) e.id
+      };
+      expect(ids, hasLength(119));
+      expect(ids, containsAll(['e0', 'e68', 'e69', 'e119']));
+      expect(ids, isNot(contains('e100')));
+    });
+
     test('a refresh that cannot reach the server leaves the cache alone',
         () async {
       final local = await repo.createExpenseOfflineFirst(_req());
@@ -942,7 +1060,8 @@ void _offlineGroups() {
   });
 
   group('FinanceRepository offline recurring expenses —', () {
-    RecurringExpense rule(String id, {bool active = true}) => RecurringExpense(
+    RecurringExpense rule(String id, {bool active = true, DateTime? nextDue}) =>
+        RecurringExpense(
           id: id,
           groupId: groupId,
           payerId: 'payer-1',
@@ -951,7 +1070,7 @@ void _offlineGroups() {
           category: 'housing',
           currency: 'EUR',
           frequency: 'monthly',
-          nextDue: DateTime.utc(2026, 2, 1),
+          nextDue: nextDue ?? DateTime.utc(2026, 2, 1),
           isActive: active,
           createdAt: DateTime.utc(2026, 1, 1),
           splitMode: 'equal',
@@ -987,6 +1106,30 @@ void _offlineGroups() {
       expect(local.isLocal, isTrue);
     });
 
+    // The server sends next_due as the household's midnight in UTC
+    // (Berlin's 15 December is 2026-12-14T23:00:00Z). Under TZ=Europe/Berlin
+    // the day itself slips; isUtc shows the same fault in any zone.
+    test('offline, a rule and a queued new due day keep their days', () async {
+      remote.recurring = [
+        rule('r1', nextDue: DateTime(2026, 12, 15).toUtc()),
+        rule('r2'),
+      ];
+      await repo.loadRecurringExpenses(groupId); // online once
+      remote.offline = true;
+      final newDay = DateTime(2026, 12, 20);
+      final patch = UpdateRecurringExpenseRequest(nextDue: newDay);
+      await repo.updateRecurringExpenseOfflineFirst(groupId, 'r2', patch);
+
+      final byId = {
+        for (final r in await repo.loadRecurringExpenses(groupId)) r.id: r
+      };
+
+      expect(DateUtils.dateOnly(byId['r1']!.nextDue), DateTime(2026, 12, 15));
+      expect(byId['r1']!.nextDue.isUtc, isFalse);
+      expect(DateUtils.dateOnly(byId['r2']!.nextDue), DateTime(2026, 12, 20));
+      expect(byId['r2']!.nextDue.isUtc, isFalse);
+    });
+
     test('a rule created offline syncs, and edits queued on it follow',
         () async {
       remote.offline = true;
@@ -1018,6 +1161,22 @@ void _offlineGroups() {
       expect(remote.recurringDeletes, isEmpty);
     });
 
+    test('an edit of a rule a housemate deleted is dropped, not failed',
+        () async {
+      remote.recurring = [rule('r1'), rule('r2')];
+      await repo.loadRecurringExpenses(groupId);
+      remote.updateRecurringNotFound = true;
+
+      await repo.updateRecurringExpenseOfflineFirst(
+          groupId, 'r1', const UpdateRecurringExpenseRequest(isActive: false));
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect((await repo.getRecurringExpensesOnce(groupId))!.map((r) => r.id),
+          ['r2']);
+    });
+
     test('a queued delete drains, and "already gone" counts as done', () async {
       remote.recurring = [rule('r1')];
       await repo.loadRecurringExpenses(groupId);
@@ -1033,13 +1192,15 @@ void _offlineGroups() {
   });
 
   group('FinanceRepository offline settlement cancel —', () {
-    Settlement server(String id) => Settlement(
+    Settlement server(String id,
+            {SettlementStatus status = SettlementStatus.pending}) =>
+        Settlement(
           id: id,
           groupId: groupId,
           fromUserId: 'me',
           toUserId: 'them',
           amount: 2500,
-          status: SettlementStatus.pending,
+          status: status,
           createdBy: 'me',
           createdAt: DateTime.utc(2026, 1, 1),
         );
@@ -1104,13 +1265,74 @@ void _offlineGroups() {
       expect(await db.outboxCount(), 0);
     });
 
+    test('answering a payment its sender cancelled drops it, not fails',
+        () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      remote.respondError = fakeDioException(statusCode: 404);
+
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await repo.getSettlementsOnce(groupId), isEmpty);
+    });
+
+    test(
+        'an answer already given on another device is dropped and the '
+        'payment shows as answered', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: false);
+      // The person's other phone confirmed it before this answer went out.
+      remote.settlements = [server('s1', status: SettlementStatus.confirmed)];
+      remote.respondError = fakeDioException(statusCode: 409);
+
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+    });
+
+    test(
+        'a cancel the other person answered first is dropped and the answer '
+        'shows', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.cancelSettlementOfflineFirst(groupId, 's1');
+      // They confirmed before the cancel went out.
+      remote.settlements = [server('s1', status: SettlementStatus.confirmed)];
+      remote.cancelError = fakeDioException(statusCode: 409);
+
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect(await cachedStatus(), SettlementStatus.confirmed);
+    });
+
+    test('a refused cancel does not hide the payment for good', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.cancelSettlementOfflineFirst(groupId, 's1');
+      remote.cancelError = fakeDioException(statusCode: 403);
+
+      await repo.drainOutboxOnce();
+      final op = (await db.getOutboxOpsByType('cancelSettlement')).single;
+      expect(op.attemptCount, greaterThanOrEqualTo(kOutboxMaxAttempts));
+
+      expect((await repo.loadSettlements(groupId)).map((s) => s.id), ['s1']);
+    });
+
     test(
         'a refused answer puts the payment back and stays as a failed '
         'change to retry', () async {
       remote.settlements = [server('s1')];
       await repo.loadSettlements(groupId);
-      // Someone cancelled the payment meanwhile.
-      remote.respondError = fakeDioException(statusCode: 409);
+      // The server refuses the answer.
+      remote.respondError = fakeDioException(statusCode: 403);
 
       await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
       await repo.drainOutboxOnce();
@@ -1136,6 +1358,7 @@ class _OfflineFinanceService extends FakeFinanceService {
   List<Expense> expenses = [];
   List<RecurringExpense> recurring = [];
   bool deleteRecurringNotFound = false;
+  bool updateRecurringNotFound = false;
   Future<void> Function()? onCreate;
 
   /// Runs once after the next [listExpenses] has read the server's rows and
@@ -1149,6 +1372,7 @@ class _OfflineFinanceService extends FakeFinanceService {
   final List<(String, UpdateRecurringExpenseRequest)> recurringUpdates = [];
   final List<String> recurringDeletes = [];
   final List<String> cancelledSettlements = [];
+  Exception? cancelError;
 
   void _check() {
     if (offline) {
@@ -1206,6 +1430,8 @@ class _OfflineFinanceService extends FakeFinanceService {
       {String? idempotencyKey}) async {
     _check();
     cancelledSettlements.add(settlementId);
+    final error = cancelError;
+    if (error != null) throw error;
   }
 
   @override
@@ -1244,6 +1470,7 @@ class _OfflineFinanceService extends FakeFinanceService {
       {String? idempotencyKey}) async {
     _check();
     recurringUpdates.add((id, req));
+    if (updateRecurringNotFound) throw fakeDioException(statusCode: 404);
     return RecurringExpense(
       id: id,
       groupId: 'group-1',

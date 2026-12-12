@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import '../models/calendar_models.dart';
+import '../models/chore_models.dart';
 import '../services/calendar_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
+import '../utils/chore_next_due.dart';
 import 'meal_plan_repository.dart';
 
 /// Read-through cache for the household calendar.
@@ -135,6 +137,15 @@ class CalendarRepository {
     }
   }
 
+  static Map<dynamic, dynamic>? _decodeMap(String json) {
+    try {
+      final decoded = jsonDecode(json);
+      return decoded is Map ? decoded : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static bool _isExternal(Object? e) =>
       e is Map && e['type'] == 'external_event';
 
@@ -187,22 +198,139 @@ class CalendarRepository {
       from: from,
       to: to,
     );
-    // A chore deleted here (calendar or chores tab) is gone for the user even
-    // while its delete waits in the outbox; the server would still list it.
-    final deletedChores = <String>{};
-    for (final op in await _db.getOutboxOpsByType('deleteChore')) {
-      try {
-        final payload = jsonDecode(op.payloadJson);
-        final id = payload is Map ? payload['choreId'] : null;
-        if (id is String) deletedChores.add(id);
-      } catch (_) {
-        // Malformed ops are the drainer's problem.
+    return _withPendingChores(withMeals, groupId, from, to);
+  }
+
+  /// Chore ops that change what the calendar shows.
+  static const _choreOpTypes = [
+    'deleteChore',
+    'completeChore',
+    'skipChore',
+    'undoChore',
+    'rescheduleChore',
+    // A home screen widget's request; its chore Done counts like the app's.
+    'widgetRequest',
+  ];
+
+  /// [events] with the chore changes still in the outbox laid over them, in
+  /// the order they were made, as the chores tab shows them. The server lists
+  /// only turns still to do, so a chore deleted, done or skipped here is no
+  /// longer due (an undo brings a done or skipped one back), and a
+  /// rescheduled one moves to its new day, or out of a window without it.
+  /// A repeating chore done or skipped here shows its next turn, as the
+  /// server will make it when the tap arrives (the chore's rule from then,
+  /// the next person in the rotation).
+  Future<List<CalendarEvent>> _withPendingChores(
+    List<CalendarEvent> events,
+    String groupId,
+    DateTime from,
+    DateTime to,
+  ) async {
+    final deleted = <String>{};
+    final done = <String>{};
+    final doneAt = <String, DateTime>{};
+    final skippedLast = <String>{};
+    final movedTo = <String, DateTime>{};
+    for (final op in await _db.getOutboxOpsByTypes(_choreOpTypes)) {
+      // Malformed ops are the drainer's problem.
+      final payload = _decodeMap(op.payloadJson);
+      final id = payload?['choreId'];
+      if (id is! String) continue;
+      final type = op.type == 'widgetRequest'
+          ? (payload?['type'] == 'chore.complete' ? 'completeChore' : null)
+          : op.type;
+      switch (type) {
+        case 'deleteChore':
+          deleted.add(id);
+        case 'completeChore' || 'skipChore':
+          done.add(id);
+          doneAt[id] = op.createdAt.toLocal();
+          if (type == 'skipChore') {
+            skippedLast.add(id);
+          } else {
+            skippedLast.remove(id);
+          }
+        case 'undoChore':
+          done.remove(id);
+        case 'rescheduleChore':
+          final due = DateTime.tryParse(payload?['dueDate'] as String? ?? '');
+          if (due != null) movedTo[id] = due.toLocal();
       }
     }
-    if (deletedChores.isEmpty) return withMeals;
-    return withMeals
-        .where((e) => !(e.type == CalendarEventType.chore &&
-            deletedChores.contains(e.chore?.choreId)))
-        .toList();
+    if (deleted.isEmpty && done.isEmpty && movedTo.isEmpty) return events;
+
+    final first = DateTime(from.year, from.month, from.day);
+    final last = DateTime(to.year, to.month, to.day);
+    final out = <CalendarEvent>[];
+    for (final e in events) {
+      final id = e.type == CalendarEventType.chore ? e.chore?.choreId : null;
+      if (id == null) {
+        out.add(e);
+        continue;
+      }
+      if (deleted.contains(id) || done.contains(id)) continue;
+      final due = movedTo[id];
+      if (due == null) {
+        out.add(e);
+        continue;
+      }
+      // Local midnight, so the calendar's toLocal() bucketing keeps the day.
+      final day = DateTime(due.year, due.month, due.day);
+      if (day.isBefore(first) || day.isAfter(last)) continue;
+      out.add(CalendarEvent(
+        id: e.id,
+        type: e.type,
+        title: e.title,
+        date: day,
+        groupId: e.groupId,
+        chore: e.chore,
+      ));
+    }
+    if (done.isEmpty) return out;
+
+    for (final entry in await _cachedChores(groupId)) {
+      final id = entry.chore.id;
+      final at = doneAt[id];
+      if (!done.contains(id) || deleted.contains(id) || at == null) continue;
+      // The server makes no next turn for a chore nobody is assigned to.
+      if (entry.chore.assignmentType == 'no-assignment') continue;
+      // A skip here leaves the next turn, on its own day, in the cache.
+      final next = skippedLast.contains(id)
+          ? entry.pendingAssignment?.dueDate?.toLocal()
+          : nextChoreDue(at, entry.chore,
+              turnDue: entry.pendingAssignment?.dueDate);
+      if (next == null) continue;
+      final day = DateTime(next.year, next.month, next.day);
+      if (day.isBefore(first) || day.isAfter(last)) continue;
+      out.add(CalendarEvent(
+        id: 'next-$id',
+        type: CalendarEventType.chore,
+        title: entry.chore.name,
+        date: day,
+        groupId: groupId,
+        chore: CalendarChore(
+          choreId: id,
+          assignmentId: '',
+          userId: entry.nextAssigneeUserId ?? '',
+          status: 'pending',
+        ),
+      ));
+    }
+    return out;
+  }
+
+  /// The chores tab's cached chores of [groupId]; none when unreadable.
+  Future<List<CurrentChore>> _cachedChores(String groupId) async {
+    try {
+      final raw = (await _db.getCurrentChoresOnce(groupId))?.choresJson;
+      final decoded = raw == null || raw.isEmpty ? null : jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return [
+        for (final e in decoded)
+          if (e is Map) CurrentChore.fromJson(e.cast<String, dynamic>()),
+      ];
+    } catch (_) {
+      return const [];
+    }
   }
 }

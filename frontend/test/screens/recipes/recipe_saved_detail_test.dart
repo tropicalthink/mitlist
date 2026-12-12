@@ -222,7 +222,7 @@ void main() {
             child: RecipeAddToListSheet(
               recipeId: _id,
               recipeTitle: 'Lentil soup',
-              defaultServings: 4,
+              recipeServings: 4,
             ),
           ),
         ),

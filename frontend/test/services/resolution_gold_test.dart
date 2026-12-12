@@ -102,6 +102,7 @@ void main() {
     String path, {
     required double minLinkRate,
     required double minTopSuggestionRate,
+    required double maxUnrelatedRate,
   }) async {
     final report = Platform.environment['GOLD_REPORT'] != null;
     var groceries = 0;
@@ -109,6 +110,12 @@ void main() {
     var topSuggestionRight = 0;
     final confidentWrong = <String>[];
     final linkedNonGrocery = <String>[];
+    // Suggestions under the right one that have nothing to do with what was
+    // typed: another kind of item (another catalog category than the wanted
+    // one) whose name shares no word stem with the query ("hafermilch"
+    // offering perch and children's punch).
+    var shownUnderneath = 0;
+    final unrelated = <String>[];
 
     for (final entry in _loadGold(path)) {
       final result = await resolver.resolve(entry.text, 'gold-household');
@@ -120,6 +127,19 @@ void main() {
         limit: 3,
       );
       final topId = top.isEmpty ? null : top.first.canonicalItemId;
+      if (entry.isGrocery && top.length > 1) {
+        final wanted = await db.getCanonicalItemsByIds(entry.accept);
+        final kinds = {for (final item in wanted) item.category};
+        for (final s in top.skip(1)) {
+          shownUnderneath++;
+          if (entry.accept.contains(s.canonicalItemId) ||
+              kinds.contains(s.category) ||
+              _sharesStem(entry.text, s.name)) {
+            continue;
+          }
+          unrelated.add('${entry.text} → ${s.canonicalItemId}');
+        }
+      }
 
       if (entry.isGrocery) {
         groceries++;
@@ -146,9 +166,16 @@ void main() {
 
     final linkRate = linked / groceries;
     final topRate = topSuggestionRight / groceries;
+    final unrelatedRate =
+        shownUnderneath == 0 ? 0.0 : unrelated.length / shownUnderneath;
+    if (report) {
+      // ignore: avoid_print
+      print('unrelated: ${unrelated.join(', ')}');
+    }
     // ignore: avoid_print
     print('$path: $groceries groceries, linked ${(linkRate * 100).round()}%, '
         'top suggestion right ${(topRate * 100).round()}%, '
+        'unrelated under it ${unrelated.length}/$shownUnderneath, '
         'confident-wrong ${confidentWrong.length}, '
         'non-grocery linked ${linkedNonGrocery.length}');
 
@@ -158,6 +185,8 @@ void main() {
         reason: 'a line that is not groceries was linked');
     expect(linkRate, greaterThanOrEqualTo(minLinkRate));
     expect(topRate, greaterThanOrEqualTo(minTopSuggestionRate));
+    expect(unrelatedRate, lessThanOrEqualTo(maxUnrelatedRate),
+        reason: 'suggestions with nothing to do with the words: $unrelated');
   }
 
   test('shipped catalog resolves everyday shopping words', () async {
@@ -165,6 +194,7 @@ void main() {
       'test/fixtures/resolution_gold.jsonl',
       minLinkRate: kGoldMinLinkRate,
       minTopSuggestionRate: kGoldMinTopSuggestionRate,
+      maxUnrelatedRate: kGoldMaxUnrelatedRate,
     );
   }, timeout: const Timeout(Duration(minutes: 5)));
 
@@ -174,6 +204,7 @@ void main() {
       'test/fixtures/resolution_gold_intl.jsonl',
       minLinkRate: kIntlMinLinkRate,
       minTopSuggestionRate: kIntlMinTopSuggestionRate,
+      maxUnrelatedRate: kIntlMaxUnrelatedRate,
     );
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
@@ -182,5 +213,28 @@ void main() {
 /// when the catalog or resolver improves; never lower them to pass.
 const double kGoldMinLinkRate = 0.96; // measured 207/212 (97.6%)
 const double kGoldMinTopSuggestionRate = 0.97; // measured 210/212 (99.1%)
-const double kIntlMinLinkRate = 0.93; // measured 186/194 (95.9%)
-const double kIntlMinTopSuggestionRate = 0.93; // measured 186/194 (95.9%)
+const double kIntlMinLinkRate = 0.95; // measured 96% of 219 (plant milks added)
+const double kIntlMinTopSuggestionRate = 0.96; // measured 97% of 219
+
+/// Ceilings on the share of the second and third suggestions that have
+/// nothing to do with the words typed (see expectGold). They only go down.
+const double kGoldMaxUnrelatedRate = 0.20; // measured 71/365 (was 108/405)
+const double kIntlMaxUnrelatedRate = 0.21; // measured 67/324 (was 120/387)
+
+/// Whether two texts share a word stem: a word of one starts with the first
+/// four letters of a word of the other, accents folded ("lait d'avoine" and
+/// "Lait de soja", "hafermilch" and "Hafermilch für Kaffee").
+bool _sharesStem(String a, String b) {
+  Iterable<String> stems(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp(r'[àáâä]'), 'a')
+      .replaceAll(RegExp(r'[èéêë]'), 'e')
+      .replaceAll(RegExp(r'[ìíîï]'), 'i')
+      .replaceAll(RegExp(r'[òóôö]'), 'o')
+      .replaceAll(RegExp(r'[ùúûü]'), 'u')
+      .split(RegExp(r'[^a-zß]+'))
+      .where((w) => w.length >= 4)
+      .map((w) => w.substring(0, 4));
+  final left = stems(a).toSet();
+  return stems(b).any(left.contains);
+}

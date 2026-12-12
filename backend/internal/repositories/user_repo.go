@@ -97,7 +97,7 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Use
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("user not found")
+			return nil, notFound("user")
 		}
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (r *UserRepository) GetByAccessToken(
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, false, fmt.Errorf("user not found")
+			return nil, false, notFound("user")
 		}
 		return nil, false, err
 	}
@@ -157,7 +157,7 @@ func (r *UserRepository) GetByAccessToken(
 // GetByEmail retrieves a user by email, excluding soft-deleted records.
 func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	query := `
-		SELECT id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
+		SELECT id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, language, created_at, updated_at
 		FROM users
 		WHERE email = $1 AND deleted_at IS NULL
 	`
@@ -173,12 +173,13 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (*models.
 		&user.IsVerified,
 		&user.IsGuest,
 		&user.TipsEmailsEnabled,
+		&user.Language,
 		&user.CreatedAt,
 		&user.UpdatedAt,
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("user not found")
+			return nil, notFound("user")
 		}
 		return nil, err
 	}
@@ -210,7 +211,7 @@ func (r *UserRepository) GetByOAuth(ctx context.Context, provider, providerUserI
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("user not found")
+			return nil, notFound("user")
 		}
 		return nil, err
 	}
@@ -229,7 +230,7 @@ func (r *UserRepository) Update(ctx context.Context, user *models.User) error {
 	var id uuid.UUID
 	if err := tx.QueryRow(ctx, lockQuery, user.ID).Scan(&id); err != nil {
 		if err == pgx.ErrNoRows {
-			return fmt.Errorf("user not found")
+			return notFound("user")
 		}
 		return err
 	}
@@ -258,7 +259,7 @@ func (r *UserRepository) Update(ctx context.Context, user *models.User) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("user not found")
+		return notFound("user")
 	}
 
 	return tx.Commit(ctx)
@@ -293,7 +294,7 @@ func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedM
 		return nil, err
 	}
 	if n == 0 {
-		return nil, fmt.Errorf("user not found")
+		return nil, notFound("user")
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, err
@@ -330,6 +331,8 @@ var personalDataQueries = []string{
 	`DELETE FROM reengagement_email_sends WHERE user_id = ANY($1)`,
 	`DELETE FROM product_events WHERE user_id = ANY($1)`,
 	`DELETE FROM chat_sessions WHERE user_id = ANY($1)`,
+	// When they were away from home (chore away mode).
+	`DELETE FROM member_away WHERE user_id = ANY($1)`,
 	// Synced personal calendars (and their encrypted ICS links): the
 	// calendars, shares, events and overrides cascade from here.
 	`DELETE FROM calendar_connections WHERE user_id = ANY($1)`,
@@ -409,7 +412,7 @@ func (r *UserRepository) SetLanguage(ctx context.Context, id uuid.UUID, language
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("user not found")
+		return notFound("user")
 	}
 	return nil
 }

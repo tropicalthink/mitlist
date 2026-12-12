@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -13,13 +14,14 @@ func LoggingMiddleware() func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
 			rec := &logRecorder{ResponseWriter: w, statusCode: http.StatusOK}
-			next.ServeHTTP(rec, r)
+			user := &signedInUser{}
+			next.ServeHTTP(rec, r.WithContext(context.WithValue(r.Context(), signedInUserKey{}, user)))
 			duration := time.Since(start)
 
 			// The request logger already carries the request id, method and
 			// path (logger.Middleware), so the line adds only the outcome.
 			log := logger.FromContext(r.Context())
-			userID := UserIDFromContext(r.Context())
+			userID := user.id
 			if userID == "" {
 				userID = "anonymous"
 			}

@@ -6,6 +6,8 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/chore_models.dart';
+import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/widget_ops_repository.dart';
@@ -73,6 +75,7 @@ Map<String, Object?> _serverItem(String id, String name,
 void main() {
   late AppDatabase db;
   late ListRepository lists;
+  late FakeListService listRemote;
   late ChoreRepository chores;
   late List<String> fixture;
 
@@ -81,7 +84,8 @@ void main() {
         closeStreamsSynchronously: true));
     // Repositories that never drain on their own: the widget repository is
     // the only thing sending here.
-    lists = ListRepository(db: db, remote: FakeListService(), autoSync: false);
+    listRemote = FakeListService();
+    lists = ListRepository(db: db, remote: listRemote, autoSync: false);
     chores = ChoreRepository(db: db, remote: FakeChoreService());
     await db.upsertListsRows([
       ListsTableCompanion(
@@ -174,6 +178,110 @@ void main() {
     expect((await item('88888888-8888-4888-8888-888888888888'))!.name, 'Eggs');
   });
 
+  // Undo in the app of a widget's Done not sent yet withdraws it: sent
+  // after an undo that went first, the undo would take back the Done
+  // before it (often a housemate's).
+  test("undo of a widget's unsent Done sends nothing", () async {
+    final bridge = FakeWidgetBridge(queue: [fixture[3]]); // chore.complete
+    final adapter = _RecordingAdapter((_, __) => _json(204, {}));
+    final widgets = repo(bridge, adapter);
+    await widgets.importPending();
+
+    await chores.undoOfflineFirst('44444444-4444-4444-8444-444444444441');
+    await chores.drainOutboxOnce();
+    await widgets.drainOutboxOnce();
+
+    expect(adapter.requests, isEmpty);
+    expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
+    expect(
+        await db.getOutboxOpsByType(WidgetOpsRepository.outboxType), isEmpty);
+  });
+
+  const widgetChore = '44444444-4444-4444-8444-444444444441';
+
+  // With a change of the chore queued here first (a move), the undo still
+  // withdraws the widget's Done rather than going out ahead of it and
+  // taking back the Done before it.
+  test("undo of a widget's Done after a move queued here sends no undo",
+      () async {
+    await chores.rescheduleOfflineFirst(
+        widgetChore, DateTime.now().add(const Duration(days: 1)));
+    final widgets = repo(FakeWidgetBridge(queue: [fixture[3]]),
+        _RecordingAdapter((_, __) => _json(204, {})));
+    await widgets.importPending();
+
+    await chores.undoOfflineFirst(widgetChore);
+
+    expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
+    expect(
+        await db.getOutboxOpsByType(WidgetOpsRepository.outboxType), isEmpty);
+  });
+
+  // An undo of a widget's Done that was tried already (maybe done on the
+  // server) waits for it: sent first, it would take back the Done before.
+  // Refused (a housemate finished that turn), the Done never happened, and
+  // neither does its undo.
+  test(
+      "undo of a widget's tried Done waits for it, and goes when it is refused",
+      () async {
+    final widgets = repo(FakeWidgetBridge(queue: [fixture[3]]),
+        _RecordingAdapter((_, __) => _json(409, {'error': 'turn moved on'})));
+    await widgets.importPending();
+    await db.markOutboxAttempt(_choreOp, error: 'offline');
+    await db.customStatement('UPDATE outbox_ops SET last_attempt_at = NULL');
+
+    await chores.undoOfflineFirst(widgetChore);
+    await chores.drainOutboxOnce();
+    expect(await db.getOutboxOpsByType('undoChore'), hasLength(1),
+        reason: 'held while the Done is queued');
+
+    await widgets.drainOutboxOnce();
+    expect(await db.getOutboxOpsByType('undoChore'), isEmpty);
+  });
+
+  // A widget's Done waiting to go out stays done when the chores refresh,
+  // as a Done made in the app does.
+  test("a widget's queued Done survives a refresh", () async {
+    final remote = FakeChoreService()
+      ..currentChores = [
+        CurrentChore(
+          chore: Chore(
+            id: widgetChore,
+            groupId: _household,
+            name: 'Bins',
+            rotationType: 'sequential',
+            frequency: 'weekly',
+            isActive: true,
+            createdAt: DateTime.utc(2026, 1, 1),
+            updatedAt: DateTime.utc(2026, 1, 1),
+          ),
+          pendingAssignment: ChoreAssignment(
+            id: 't1',
+            choreId: widgetChore,
+            userId: 'u1',
+            status: 'pending',
+            dueDate: DateTime.now(),
+            assignedAt: DateTime.utc(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_today',
+          assignedToMe: true,
+        ),
+      ];
+    chores = ChoreRepository(db: db, remote: remote);
+    await chores.refreshCurrentChores(_household);
+    final widgets = repo(FakeWidgetBridge(queue: [fixture[3]]),
+        _RecordingAdapter((_, __) => _json(500, {})));
+    await widgets.importPending();
+
+    await chores.refreshCurrentChores(_household);
+
+    final turn = (await chores.getCurrentChoresOnce(_household))
+        .single
+        .pendingAssignment;
+    expect(turn?.status, 'completed');
+  });
+
   test('importing the same lines twice queues each op once', () async {
     final bridge = FakeWidgetBridge(queue: [fixture.first]);
     final widgets = repo(bridge, _RecordingAdapter((_, __) => _json(500, {})));
@@ -206,6 +314,61 @@ void main() {
         (await item('99999999-9999-4999-8999-999999999999'))!.name, 'Butter');
     expect(await db.outboxCount(), 0);
   });
+
+  test('a tick of a widget-added item waits for the add, then reaches it',
+      () async {
+    const serverId = '99999999-9999-4999-8999-999999999999';
+    final bridge = FakeWidgetBridge(queue: [fixture[1]]); // add "Butter"
+    final widgets = repo(
+        bridge,
+        _RecordingAdapter(
+            (_, __) => _json(201, _serverItem(serverId, 'Butter'))));
+    await widgets.importPending();
+    await lists.updateItemOfflineFirst(
+        _list, _addOp, const UpdateListItemRequest(checked: true));
+
+    // Lists drain before widget ops: the server has no item _addOp yet.
+    await lists.drainOutboxOnce();
+    expect(listRemote.updateItemCalls, isEmpty);
+
+    await widgets.drainOutboxOnce();
+    await lists.drainOutboxOnce();
+
+    expect(listRemote.updateItemCalls.map((c) => (c.itemId, c.req.checked)),
+        [(serverId, true)]);
+    expect(await db.outboxCount(), 0);
+  });
+
+  // An untick in the app of an item ticked on a home screen widget stays
+  // unticked: the widget queue drains after the app's, so the widget's
+  // replayed tick went out last and the item came back ticked.
+  for (final tried in [false, true]) {
+    test(
+        "an untick here of a widget's queued tick stays unticked"
+        "${tried ? ' (tick tried before)' : ''}", () async {
+      final adapter = _RecordingAdapter(
+          (_, __) => _json(200, _serverItem(_milk, 'Oat milk', checked: true)));
+      final widgets = repo(FakeWidgetBridge(queue: [fixture[0]]), adapter);
+      await widgets.importPending();
+      if (tried) {
+        await db.markOutboxAttempt(_checkOp, error: 'offline');
+        await db
+            .customStatement('UPDATE outbox_ops SET last_attempt_at = NULL');
+      }
+
+      await lists.updateItemOfflineFirst(
+          _list, _milk, const UpdateListItemRequest(checked: false));
+      // The coordinator's order: the app's list ops, then widget requests.
+      await lists.drainOutboxOnce();
+      await widgets.drainOutboxOnce();
+
+      expect(listRemote.updateItemCalls.map((c) => (c.itemId, c.req.checked)),
+          [(_milk, false)]);
+      expect(adapter.requests.map((r) => r.body), isEmpty,
+          reason: "the widget's tick went out after the untick");
+      expect((await item(_milk))!.checked, isFalse);
+    });
+  }
 
   test('a refused replay is dropped and its optimistic row removed', () async {
     final bridge = FakeWidgetBridge(queue: [fixture[1]]);

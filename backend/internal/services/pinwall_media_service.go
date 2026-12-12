@@ -11,6 +11,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	storagesvc "github.com/mitlist-app/mitlist/internal/services/storage"
+	"github.com/mitlist-app/mitlist/internal/sse"
 )
 
 type PinwallMediaService struct {
@@ -19,6 +20,7 @@ type PinwallMediaService struct {
 	attachRepo     repositories.AttachmentRepo
 	postAttachRepo *repositories.PinwallAttachmentRepository
 	storage        *storagesvc.Service
+	hub            *sse.Hub // optional; nil leaves housemates' boards until their next refresh
 }
 
 func NewPinwallMediaService(
@@ -35,6 +37,14 @@ func NewPinwallMediaService(
 		postAttachRepo: postAttachRepo,
 		storage:        storage,
 	}
+}
+
+// SetHub lets a photo added to or taken off a note reach housemates with
+// the board open: their apps refetch the notes on pinwall:post_updated.
+func (s *PinwallMediaService) SetHub(h *sse.Hub) { s.hub = h }
+
+func (s *PinwallMediaService) publishPostUpdated(groupID, postID uuid.UUID) {
+	publishDomainEvent(s.hub, "pinwall:post_updated", groupID, map[string]string{"post_id": postID.String()})
 }
 
 type PinwallMediaItem = models.PinwallPostMedia
@@ -115,7 +125,11 @@ func (s *PinwallMediaService) Attach(ctx context.Context, userID, groupID, postI
 		return &api.ValidationError{Message: "attachment not ready"}
 	}
 
-	return s.postAttachRepo.Add(ctx, postID, attachmentID)
+	if err := s.postAttachRepo.Add(ctx, postID, attachmentID); err != nil {
+		return err
+	}
+	s.publishPostUpdated(groupID, postID)
+	return nil
 }
 
 func (s *PinwallMediaService) List(ctx context.Context, userID, groupID, postID uuid.UUID) ([]PinwallMediaItem, error) {
@@ -184,5 +198,6 @@ func (s *PinwallMediaService) Detach(ctx context.Context, userID, groupID, postI
 		}
 		return err
 	}
+	s.publishPostUpdated(groupID, postID)
 	return nil
 }

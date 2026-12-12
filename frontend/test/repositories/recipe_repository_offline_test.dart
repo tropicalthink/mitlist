@@ -36,8 +36,18 @@ Recipe _recipe(String id, String title, {String? groupId}) => Recipe(
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
+DioException _notFound(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 404),
+      type: DioExceptionType.badResponse,
+    );
+
 class _FakeRecipeService implements RecipeService {
   bool offline = false;
+
+  /// Cookbooks a housemate deleted: the server answers 404.
+  final Set<String> goneCollections = {};
   List<Recipe> recipes = [];
   List<RecipeCollection> collections = [];
   final List<({Map<String, dynamic> body, String? key})> creates = [];
@@ -128,7 +138,17 @@ class _FakeRecipeService implements RecipeService {
   Future<void> addRecipeToCollectionRaw(String collectionId, String recipeId,
       {String? idempotencyKey}) async {
     _check();
+    if (goneCollections.contains(collectionId)) {
+      throw _notFound('/collections/$collectionId/recipes');
+    }
     filings.add((collectionId: collectionId, recipeId: recipeId));
+  }
+
+  @override
+  Future<void> updateCollectionRaw(String id, Map<String, dynamic> body,
+      {String? idempotencyKey}) async {
+    _check();
+    if (goneCollections.contains(id)) throw _notFound('/collections/$id');
   }
 
   @override
@@ -278,7 +298,7 @@ void main() {
       expect(() => repo.loadRecipesPage(), throwsA(isA<DioException>()));
     });
 
-    test('deleting a recipe that never synced does not resurrect it', () async {
+    test('deleting a recipe that never synced sends nothing', () async {
       remote.offline = true;
       final local = await repo
           .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Oops'));
@@ -286,14 +306,39 @@ void main() {
 
       await drainOnline();
 
-      expect(remote.creates, hasLength(1));
-      expect(remote.deletes, ['server-0']);
+      expect(remote.creates, isEmpty);
+      expect(remote.deletes, isEmpty);
       expect(await repo.getRecipesOnce(), isEmpty);
       expect(await db.outboxCount(), 0);
     });
   });
 
   group('RecipeRepository cookbooks offline —', () {
+    test('filing into or renaming a cookbook a housemate deleted is dropped',
+        () async {
+      remote.recipes = [_recipe('a', 'Soup')];
+      remote.collections = [
+        RecipeCollection(
+            id: 'winter',
+            name: 'Winter',
+            recipeCount: 0,
+            createdAt: DateTime.utc(2026, 1, 1)),
+      ];
+      await repo.loadRecipesPage();
+      await repo.loadCollections();
+      remote.offline = true;
+      await repo.addRecipeToCollectionOfflineFirst('winter', 'a');
+      await repo.updateCollectionOfflineFirst(
+          'winter', const UpdateCollectionRequest(name: 'Cold days'));
+
+      // Its owner deletes the cookbook before this device syncs.
+      remote.collections = [];
+      remote.goneCollections.add('winter');
+      await drainOnline();
+
+      expect(await db.outboxCount(), 0);
+    });
+
     test('a cookbook made offline lists, counts and holds its recipe',
         () async {
       remote.recipes = [_recipe('a', 'Soup')];

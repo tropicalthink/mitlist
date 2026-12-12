@@ -10,6 +10,31 @@ import 'package:flutter_test/flutter_test.dart';
 /// activity row.
 const _tabRoots = ['home', 'chores', 'recipes', 'money', 'lists'];
 
+/// Routes inside the shell. Pushed from a screen that sits over the shell
+/// (the calendar, You, the scanner), go_router builds a second shell under
+/// it: the same duplicate key. Those screens go to them.
+const _shellRoutes = [
+  ..._tabRoots,
+  'groupsList',
+  'pinwallBoard',
+  'recipeCreate',
+  'mealPlan',
+  'cookbooks',
+  'cookbookDetail',
+  'cookbookAddRecipes',
+  'recipeDetail',
+  'recipeCook',
+  'recurringExpenses',
+  'shoppingTrip',
+  'listDetail',
+];
+const _screensOverTheShell = [
+  'lib/screens/calendar',
+  'lib/screens/you',
+  'lib/screens/notifications',
+  'lib/screens/scanner',
+];
+
 void main() {
   test('no screen pushes a tab root; it goes to it', () {
     final pattern =
@@ -21,6 +46,24 @@ void main() {
       for (var i = 0; i < lines.length; i++) {
         if (pattern.hasMatch(lines[i])) {
           offenders.add('${entity.path}:${i + 1}: ${lines[i].trim()}');
+        }
+      }
+    }
+    expect(offenders, isEmpty);
+  });
+
+  test('a screen over the shell goes to a route inside it', () {
+    final pattern =
+        RegExp("pushNamed\\(\\s*'(${_shellRoutes.join('|')})'\\s*[,)]");
+    final offenders = <String>[];
+    for (final dir in _screensOverTheShell) {
+      for (final entity in Directory(dir).listSync(recursive: true)) {
+        if (entity is! File || !entity.path.endsWith('.dart')) continue;
+        final lines = entity.readAsLinesSync();
+        for (var i = 0; i < lines.length; i++) {
+          if (pattern.hasMatch(lines[i])) {
+            offenders.add('${entity.path}:${i + 1}: ${lines[i].trim()}');
+          }
         }
       }
     }

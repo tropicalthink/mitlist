@@ -63,7 +63,9 @@ class CalendarEvent {
       id: json['id'] as String,
       type: type,
       title: title,
-      date: DateTime.parse(json['date'] as String),
+      date: type == CalendarEventType.mealPlan
+          ? _calendarDay(DateTime.parse(json['date'] as String))
+          : DateTime.parse(json['date'] as String),
       groupId: json['group_id'] as String,
       mealPlan: json['meal_plan'] != null
           ? CalendarMealPlan.fromJson(
@@ -319,3 +321,8 @@ class CalendarExpense {
         category: json['category'] as String? ?? '',
       );
 }
+
+/// A meal is planned for a day, not an instant: the server sends it as that
+/// day's UTC midnight, which read as an instant falls on the day before
+/// west of UTC. Kept as the same day's local midnight.
+DateTime _calendarDay(DateTime d) => DateTime(d.year, d.month, d.day);

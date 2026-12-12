@@ -4,8 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
 import '../config/app_check_config.dart';
-import 'api_error_mapper.dart';
 import 'fcm_service.dart';
+import 'guest_check.dart';
 
 /// Supplies an App Check token for requests that need abuse protection.
 abstract interface class AppCheckTokenProvider {
@@ -85,9 +85,10 @@ class FirebaseAppCheckService implements AppCheckTokenProvider {
   Future<String?> getToken() async {
     if (!AppCheckConfig.enabled) return null;
     if (!await initialize() || !_active) {
-      throw AppCheckUnavailableException(
-        'Secure guest sign-up is unavailable because Firebase App Check '
-        'is not configured for this build${_activationError == null ? '' : '.'}',
+      throw GuestCheckException(
+        GuestCheckFailure.notConfigured,
+        'Firebase App Check is not configured for this build'
+        '${_activationError == null ? '' : ': $_activationError'}',
       );
     }
 
@@ -98,22 +99,19 @@ class FirebaseAppCheckService implements AppCheckTokenProvider {
       // not claim server-side replay consumption.
       final token = await FirebaseAppCheck.instance.getLimitedUseToken();
       if (token.isEmpty) {
-        throw const AppCheckUnavailableException(
-          'Secure guest sign-up could not obtain an App Check token. Please try again.',
+        throw const GuestCheckException(
+          GuestCheckFailure.failed,
+          'App Check returned an empty token',
         );
       }
       return token;
     } catch (error) {
-      if (error is AppCheckUnavailableException) rethrow;
+      if (error is GuestCheckException) rethrow;
       _log.w('Firebase App Check token request failed: $error');
-      throw const AppCheckUnavailableException(
-        'Secure guest sign-up could not be verified. Please try again.',
+      throw const GuestCheckException(
+        GuestCheckFailure.failed,
+        'App Check token request failed',
       );
     }
   }
-}
-
-/// Clean error shown when a release build is missing its App Check setup.
-class AppCheckUnavailableException extends ApiException {
-  const AppCheckUnavailableException(super.message);
 }

@@ -157,7 +157,7 @@ void main() {
           child: RecipeAddToListSheet(
             recipeId: 'r1',
             recipeTitle: 'Pasta',
-            defaultServings: 2,
+            recipeServings: 2,
             ingredients: ingredients,
           ),
         ),
@@ -229,7 +229,7 @@ void main() {
     final list = await addRecipe(tester, [_ing('Basilikum', 1)],
         locale: const Locale('de'), button: 'Zur Liste hinzufügen');
 
-    expect(list, [('Basilikum', 1.0, '', 'Aus Rezept: Pasta')]);
+    expect(list, [('Basilikum', 1.0, '', 'Aus dem Rezept: Pasta')]);
   });
 
   testWidgets(
@@ -396,6 +396,8 @@ void main() {
         unorderedEquals([
           ('Zwiebel', 1.0, '', ''),
           ('salz', 1.0, '', ''),
+          // Ticked off on the last shop: needed again, on a line of its own.
+          ('Salz', 1.0, '', 'From recipe: Pasta'),
           // Bare, and pepper is not missing: it is probably at home.
           ('Basilikum', 1.0, '', 'From recipe: Pasta'),
         ]));

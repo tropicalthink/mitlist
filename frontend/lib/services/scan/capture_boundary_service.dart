@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'capture_quality_service.dart';
+
 enum CaptureBoundaryLevel { missing, partial, found }
 
 class CaptureBoundaryResult {
@@ -22,7 +24,7 @@ class CaptureBoundaryResult {
   final double right;
   final double bottom;
   final double score;
-  final String hint;
+  final CaptureHint hint;
 
   bool get hasBounds => level != CaptureBoundaryLevel.missing;
   double get width => math.max(0, right - left);
@@ -38,10 +40,10 @@ class CaptureBoundaryService {
     try {
       decoded = img.decodeImage(bytes);
     } catch (_) {
-      return _missing('Frame the list');
+      return _missing(CaptureHint.frameList);
     }
     if (decoded == null || decoded.width < 64 || decoded.height < 64) {
-      return _missing('Frame the list');
+      return _missing(CaptureHint.frameList);
     }
 
     final image = decoded;
@@ -67,7 +69,7 @@ class CaptureBoundaryService {
     int pixelStride = 1,
   }) {
     if (width < 64 || height < 64 || bytes.isEmpty || bytesPerRow <= 0) {
-      return _missing('Frame the list');
+      return _missing(CaptureHint.frameList);
     }
 
     final stepX = math.max(1, width ~/ 120);
@@ -109,7 +111,7 @@ class CaptureBoundaryService {
     }
 
     if (count == 0 || maxLuma - minLuma < 24) {
-      return _missing('Find the list edges');
+      return _missing(CaptureHint.findEdges);
     }
 
     final mean = sum / count;
@@ -142,7 +144,7 @@ class CaptureBoundaryService {
     }
 
     if (candidateCount < 8 || minX >= maxX || minY >= maxY) {
-      return _missing('Find the list edges');
+      return _missing(CaptureHint.findEdges);
     }
 
     final left = (minX / width).clamp(0.0, 1.0);
@@ -162,7 +164,7 @@ class CaptureBoundaryService {
         right,
         bottom,
         0.34,
-        'Move closer',
+        CaptureHint.moveCloser,
       );
     }
 
@@ -183,7 +185,7 @@ class CaptureBoundaryService {
         right,
         bottom,
         score,
-        'Edges found',
+        CaptureHint.edgesFound,
       );
     }
 
@@ -194,11 +196,11 @@ class CaptureBoundaryService {
       right,
       bottom,
       score,
-      edgeMargin < 0.04 ? 'Leave room around edges' : 'Hold steady',
+      edgeMargin < 0.04 ? CaptureHint.leaveRoom : CaptureHint.holdSteady,
     );
   }
 
-  static CaptureBoundaryResult _missing(String hint) {
+  static CaptureBoundaryResult _missing(CaptureHint hint) {
     return CaptureBoundaryResult(
       level: CaptureBoundaryLevel.missing,
       left: 0,
@@ -217,7 +219,7 @@ class CaptureBoundaryService {
     double right,
     double bottom,
     double score,
-    String hint,
+    CaptureHint hint,
   ) {
     return CaptureBoundaryResult(
       level: level,

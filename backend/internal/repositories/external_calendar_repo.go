@@ -471,11 +471,23 @@ func (r *ExternalCalendarRepository) ClaimAttempt(ctx context.Context, id uuid.U
 	return tag.RowsAffected() == 1, nil
 }
 
-// ListDueICSConnections returns ICS connections whose next attempt is due.
+// icsClaimLease is how long a claimed feed stays with the node that claimed
+// it. Its sync then records the real next attempt; a node that stops
+// mid-sync leaves the feed due again once the lease ends.
+const icsClaimLease = 10 * time.Minute
+
+// ListDueICSConnections claims up to limit ICS connections whose next attempt
+// is due, for this node alone: their next attempt moves past the lease, and
+// rows another node is claiming at that moment are skipped. Every API node
+// runs the refresh job at the same time.
 func (r *ExternalCalendarRepository) ListDueICSConnections(ctx context.Context, now time.Time, limit int) ([]models.CalendarConnection, error) {
-	rows, err := r.db.Query(ctx, `SELECT `+connectionColumns+` FROM calendar_connections
-		WHERE kind = 'ics' AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
-		ORDER BY next_attempt_at NULLS FIRST LIMIT $2`, now, limit)
+	rows, err := r.db.Query(ctx, `UPDATE calendar_connections SET next_attempt_at = $3
+		WHERE id IN (
+			SELECT id FROM calendar_connections
+			WHERE kind = 'ics' AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
+			ORDER BY next_attempt_at NULLS FIRST LIMIT $2
+			FOR UPDATE SKIP LOCKED)
+		RETURNING `+connectionColumns, now, limit, now.Add(icsClaimLease))
 	if err != nil {
 		return nil, err
 	}

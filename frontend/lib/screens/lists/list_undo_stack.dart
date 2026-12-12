@@ -139,6 +139,7 @@ final class ItemsCheckedStep extends ListUndoStep {
     required this.itemIds,
     required this.checked,
     required this.at,
+    this.purchasesTakenBack = const [],
   });
 
   @override
@@ -149,12 +150,19 @@ final class ItemsCheckedStep extends ListUndoStep {
   /// tick recorded, which is the one recorded since then.
   final DateTime at;
 
+  /// The items whose purchase this untick took back: undoing it says they
+  /// were bought after all.
+  final List<String> purchasesTakenBack;
+
   @override
   ItemsCheckedStep remapItemId(String from, String to) => itemIds.contains(from)
       ? ItemsCheckedStep(
           itemIds: [for (final id in itemIds) id == from ? to : id],
           checked: checked,
           at: at,
+          purchasesTakenBack: [
+            for (final id in purchasesTakenBack) id == from ? to : id,
+          ],
         )
       : this;
 }

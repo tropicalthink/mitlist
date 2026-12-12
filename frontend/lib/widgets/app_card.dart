@@ -22,6 +22,7 @@ class AppCard extends StatefulWidget {
     this.backgroundColor,
     this.child,
     this.semanticLabel,
+    this.selected,
     this.highlight = false,
   });
 
@@ -38,6 +39,10 @@ class AppCard extends StatefulWidget {
   final Color? backgroundColor;
   final Widget? child;
   final String? semanticLabel;
+
+  /// An interactive card that is one of a set of choices: whether it is the
+  /// chosen one, which screen readers say in the reader's language.
+  final bool? selected;
 
   /// The one card a screen leads with: a heavy 2px ink border instead of the
   /// soft hairline. At most one per screen.
@@ -167,6 +172,7 @@ class _AppCardState extends State<AppCard> with SingleTickerProviderStateMixin {
     if (widget.interactive) {
       card = Semantics(
         button: true,
+        selected: widget.selected,
         label: widget.semanticLabel,
         child: MouseRegion(
           onEnter: (_) => setState(() => _hovered = true),

@@ -23,6 +23,19 @@ type List struct {
 	ItemPreview    []string   `json:"item_preview,omitempty"`
 }
 
+// DefaultListType is the kind of a list created without one.
+const DefaultListType = "shopping"
+
+// IsListType reports whether t is a kind of list the apps know. New lists are
+// shopping or todo lists; "custom" lists made by older apps stay valid.
+func IsListType(t string) bool {
+	switch t {
+	case "shopping", "todo", "custom":
+		return true
+	}
+	return false
+}
+
 // ListItem represents an item within a list.
 type ListItem struct {
 	ID              uuid.UUID  `json:"id"`

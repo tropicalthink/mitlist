@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../providers/grocery_provider.dart';
+import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart'
     show appDatabaseProvider, grocerySeedProvider, listRepositoryProvider;
 import '../../router.dart' show currentGroupIdProvider;
@@ -13,6 +14,7 @@ import '../../services/error_reporter.dart';
 import '../../services/scan/receipt_parser.dart';
 import '../../services/scan/receipt_purchase_matcher.dart';
 import '../../sheets/expense_creation_sheet.dart';
+import '../../utils/format_currency.dart';
 import '../../widgets/app_toast.dart';
 import '../scanner/document_photo_reader.dart';
 
@@ -86,6 +88,7 @@ Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
   final remember =
       ValueNotifier(prefs.getBool(kRememberReceiptPurchasesPref) ?? true);
   final tick = ValueNotifier(prefs.getBool(kTickReceiptListItemsPref) ?? true);
+  final currency = await _householdCurrency(ref, groupId);
   try {
     if (!context.mounted) return null;
     final saved = await ExpenseCreationSheet.show(
@@ -93,9 +96,9 @@ Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
       initialDescription: reading.store,
       initialAmount: amount == null || amount <= 0
           ? null
-          : (amount / 100).toStringAsFixed(2),
+          : deviceDecimalText(amount / 100, currencyDecimalDigits(currency)),
       initialDate: date,
-      initialNotes: receiptNotes(reading),
+      initialNotes: receiptNotes(reading, currency: currency),
       receiptImage: File(photo.capture.originalPath),
       receiptPurchaseCount: purchases.length,
       rememberReceiptPurchases: remember,
@@ -171,13 +174,28 @@ List<ReceiptPurchase> purchasesBesides(
 }
 
 /// The receipt's lines as expense notes, one per line, so a split can be
-/// worked out later without the paper.
-String? receiptNotes(ReceiptReading reading) {
+/// worked out later without the paper. Prices take [currency]'s decimals
+/// (two when it is not known).
+String? receiptNotes(ReceiptReading reading, {String currency = ''}) {
   if (reading.items.isEmpty) return null;
+  final digits = currencyDecimalDigits(currency);
   return reading.items
       .map((item) =>
-          '${item.name} ${(item.amountCents / 100).toStringAsFixed(2)}')
+          '${item.name} ${deviceDecimalText(item.amountCents / 100, digits)}')
       .join('\n');
+}
+
+/// The household's currency code, which says how many decimals the amount
+/// takes; empty (two decimals) when the household is not known here.
+Future<String> _householdCurrency(WidgetRef ref, String? groupId) async {
+  if (groupId == null) return '';
+  try {
+    final groups = await ref.read(cachedGroupsProvider.future);
+    for (final group in groups) {
+      if (group.id == groupId) return group.currency;
+    }
+  } catch (_) {}
+  return '';
 }
 
 Future<(List<ReceiptPurchase>, List<ReceiptListItem>)> _householdMatches(

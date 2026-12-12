@@ -39,6 +39,31 @@ func notMemberOf(groupRepo *mocks.MockGroupRepo, groupID, userID uuid.UUID) {
 	groupRepo.On("GetMembership", mock.Anything, groupID, userID).Return(nil, pgx.ErrNoRows)
 }
 
+// A recipe's planned meals go with it (meal_plans cascade); the households
+// that planned them must hear it, or housemates' phones and widgets keep
+// showing a dinner of a recipe that no longer exists.
+func TestRecipeService_DeleteRecipeTellsHouseholdsTheirMealsAreGone(t *testing.T) {
+	ctx := context.Background()
+	owner, recipeID := uuid.New(), uuid.New()
+	home, other := uuid.New(), uuid.New()
+	dinner, lunch := uuid.New(), uuid.New()
+	svc, recipeRepo, _, _ := newRecipeSvc()
+	hub, events := recordEvents(t)
+	svc.SetHub(hub)
+	recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(&models.Recipe{ID: recipeID, UserID: owner}, nil)
+	recipeRepo.On("DeleteRecipe", ctx, recipeID).Return([]models.MealPlan{
+		{ID: dinner, GroupID: home},
+		{ID: lunch, GroupID: other},
+	}, nil)
+
+	require.NoError(t, svc.DeleteRecipe(ctx, owner, recipeID))
+
+	require.Equal(t, []recordedEvent{
+		{Type: "meal_plan:deleted", GroupID: home.String(), Payload: map[string]string{"meal_plan_id": dinner.String()}},
+		{Type: "meal_plan:deleted", GroupID: other.String(), Payload: map[string]string{"meal_plan_id": lunch.String()}},
+	}, events())
+}
+
 func TestRecipeService_CreateRecipe(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()

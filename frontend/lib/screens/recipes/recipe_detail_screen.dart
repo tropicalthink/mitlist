@@ -18,9 +18,11 @@ import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/plan_recipe_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart' show cookScale;
 import '../../utils/friendly_error.dart';
+import '../../utils/format_number.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/recipe_ingredient_sections.dart';
@@ -303,7 +305,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       context,
       recipeId: recipe.id,
       recipeTitle: recipe.title,
-      defaultServings: recipe.servings,
+      recipeServings: recipe.servings,
       servings: _scalable ? _servings : null,
       ingredients: _ingredients,
     );
@@ -318,7 +320,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final canEdit = _canEdit;
+    // Sharing, editing and deleting are the owner's (the server refuses
+    // anyone else).
+    final mine =
+        _recipe?.canChange(ref.watch(currentUserIdProvider).valueOrNull) ??
+            false;
     return Scaffold(
       appBar: MitlistAppBar(
         title: Text(
@@ -333,7 +339,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           onPressed: () => context.pop(),
         ),
         actions: [
-          if (_recipe != null)
+          if (mine)
             IconButton(
               icon: const AppIcon(name: 'share'),
               tooltip: l10n.recipeDetailShareTooltip,
@@ -360,7 +366,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               itemBuilder: (context) {
                 final scheme = Theme.of(context).colorScheme;
                 return [
-                  if (canEdit)
+                  if (mine)
                     PopupMenuItem(
                       value: _RecipeMenuAction.edit,
                       child: Row(
@@ -387,20 +393,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       ],
                     ),
                   ),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                    value: _RecipeMenuAction.delete,
-                    child: Row(
-                      children: [
-                        AppIcon(name: 'trash', size: 18, color: scheme.error),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(
-                          l10n.recipeDetailDeleteTooltip,
-                          style: TextStyle(color: scheme.error),
-                        ),
-                      ],
+                  if (mine) ...[
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: _RecipeMenuAction.delete,
+                      child: Row(
+                        children: [
+                          AppIcon(name: 'trash', size: 18, color: scheme.error),
+                          const SizedBox(width: MitlistSpacing.sm),
+                          Text(
+                            l10n.recipeDetailDeleteTooltip,
+                            style: TextStyle(color: scheme.error),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ];
               },
             ),
@@ -443,14 +451,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               ),
             ),
     );
-  }
-
-  /// Only the person who saved a recipe may change it (the server says the
-  /// same); when either side is unknown the menu offers it anyway.
-  bool get _canEdit {
-    final owner = _recipe?.userId;
-    final me = ref.watch(currentUserIdProvider).valueOrNull;
-    return owner == null || me == null || owner == me;
   }
 
   /// Opens the recipe in the form, filled in with what this page shows, and
@@ -565,11 +565,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
           const SizedBox(height: MitlistSpacing.xs),
           Row(
             children: [
-              AppIcon(name: 'star', size: 16, color: colorScheme.primary),
+              AppIcon(
+                  name: 'star',
+                  size: 16,
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(width: MitlistSpacing.xs),
               Text(
                 l10n.recipeRatingLabel(
-                    recipe.ratingValue.toStringAsFixed(1), recipe.ratingCount),
+                    formatDecimal(recipe.ratingValue,
+                        minDecimals: 1, maxDecimals: 1),
+                    recipe.ratingCount),
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -927,7 +932,6 @@ class _LinkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Semantics(
       label: semanticLabel,
       button: true,
@@ -937,13 +941,16 @@ class _LinkRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
           child: Row(
             children: [
-              AppIcon(name: icon, size: 16, color: colorScheme.primary),
+              AppIcon(
+                  name: icon,
+                  size: 16,
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(width: MitlistSpacing.xs),
               Expanded(
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.primary,
+                        color: MitlistTones.of(context).primaryText,
                       ),
                   overflow: TextOverflow.ellipsis,
                 ),

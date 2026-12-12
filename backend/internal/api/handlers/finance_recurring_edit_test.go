@@ -22,7 +22,7 @@ func TestEditingARecurringExpenseFromAStaleCopyDoesNotChargeTwice(t *testing.T) 
 	adminTok := generateTestToken(h.admin.ID)
 	rec := execRequest(t, router, "POST", "/api/v1/recurring-expenses", map[string]any{
 		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 6000, "currency": "USD", "description": "Rent",
-		"category": "housing", "frequency": "monthly", "next_due": yesterdayMorning().Format(time.RFC3339),
+		"category": "housing", "frequency": "monthly", "next_due": time.Now().UTC().Add(-24 * time.Hour).Format(time.RFC3339),
 		"is_active": true, "split_mode": "equal",
 		"split_inputs": []map[string]any{{"user_id": h.admin.ID}, {"user_id": h.other.ID}},
 	}, adminTok)

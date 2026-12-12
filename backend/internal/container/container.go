@@ -595,6 +595,7 @@ func (c *Container) GuestService() *services.GuestService {
 	c.guestServiceOnce.Do(func() {
 		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo(), c.Mail())
 		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
+		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
 	})
 	return c.guestService
 }
@@ -623,6 +624,7 @@ func (c *Container) ListService() *services.ListService {
 		c.listService.SetPush(c.Push())
 		c.listService.SetDispatcher(c.NotificationService())
 		c.listService.SetAttachments(c.AttachmentService())
+		c.listService.SetExpenses(c.FinanceService())
 	})
 	return c.listService
 }
@@ -661,6 +663,7 @@ func (c *Container) FinanceService() *services.FinanceService {
 func (c *Container) RecipeService() *services.RecipeService {
 	c.recipeServiceOnce.Do(func() {
 		c.recipeService = services.NewRecipeService(c.RecipeRepo(), c.GroupRepo(), c.UserRepo())
+		c.recipeService.SetHub(c.SSEHub())
 	})
 	return c.recipeService
 }
@@ -843,6 +846,7 @@ func (c *Container) PinwallMediaService() *services.PinwallMediaService {
 			c.PinwallAttachmentRepo(),
 			c.Storage(),
 		)
+		c.pinwallMediaService.SetHub(c.SSEHub())
 	})
 	return c.pinwallMediaService
 }

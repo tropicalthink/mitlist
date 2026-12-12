@@ -39,6 +39,14 @@ type GroupMembership struct {
 	LeftAt *time.Time `json:"left_at,omitempty"`
 }
 
+// MemberEmail is where a member's notification email goes and the app
+// language it is written in (users.language; empty when the app never
+// reported one).
+type MemberEmail struct {
+	Email    string
+	Language string
+}
+
 // GroupMemberProfile is a membership enriched with display information.
 type GroupMemberProfile struct {
 	UserID      uuid.UUID `json:"user_id"`

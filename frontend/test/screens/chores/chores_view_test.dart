@@ -32,7 +32,11 @@ final _group = Group(
   updatedAt: DateTime.utc(2026, 1, 1),
 );
 
-CurrentChore _chore(String id, String name, {bool mine = false}) {
+CurrentChore _chore(String id, String name,
+    {bool mine = false,
+    int periodInterval = 1,
+    List<String> weekdays = const [],
+    String status = 'pending'}) {
   final now = DateTime.now();
   return CurrentChore(
     chore: Chore(
@@ -41,6 +45,8 @@ CurrentChore _chore(String id, String name, {bool mine = false}) {
       name: name,
       rotationType: 'sequential',
       frequency: 'weekly',
+      periodInterval: periodInterval,
+      periodConfig: weekdays,
       isActive: true,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
@@ -49,10 +55,12 @@ CurrentChore _chore(String id, String name, {bool mine = false}) {
       id: 'a-$id',
       choreId: id,
       userId: mine ? 'me' : _aylin,
-      status: 'pending',
-      dueDate: now.add(const Duration(days: 2)),
+      status: status,
+      // Skipped here, the cache holds the next turn's day (a week on).
+      dueDate: now.add(Duration(days: status == 'skipped' ? 9 : 2)),
       assignedAt: now,
-      completedAt: null,
+      // Done on this device and not sent yet: the cache marks the turn.
+      completedAt: status == 'completed' ? now : null,
     ),
     dueStatus: 'due_soon',
     assignedToMe: mine,
@@ -346,8 +354,10 @@ void main() {
     await settle(tester);
 
     expect(repo.calls, contains('complete c1'));
+    // The turn was due in two days: a week after that.
+    final now = DateTime.now();
     final back =
-        DateFormat.MMMd().format(DateTime.now().add(const Duration(days: 7)));
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 9));
     expect(
       find.text(l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
       findsOneWidget,
@@ -357,6 +367,116 @@ void main() {
     await tester.tap(find.text('Done recently'));
     await settle(tester);
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
+  });
+
+  // The server's own rule (choreschedule.NextDueForRule) picks the next
+  // turn; the toast names that day, not a plain week out.
+  for (final (name, interval, weekdays, days) in [
+    // Done two days early (the turn is due in two days): the next turn
+    // counts from the turn's own day.
+    ('every 2 weeks', 2, const <String>[], 16),
+    (
+      'weekly on every day',
+      1,
+      const [
+        'monday',
+        'tuesday',
+        'wednesday',
+        'thursday',
+        'friday',
+        'saturday',
+        'sunday'
+      ],
+      3
+    ),
+  ]) {
+    testWidgets('done on a chore $name names its real next day', (
+      tester,
+    ) async {
+      await pump(tester, chores: [
+        _chore('c1', 'Clean the bathroom',
+            periodInterval: interval, weekdays: weekdays),
+      ]);
+
+      await tester.tap(find.byType(AnimatedCheckToggle));
+      await settle(tester);
+
+      final now = DateTime.now();
+      final back = DateFormat.MMMd()
+          .format(DateTime(now.year, now.month, now.day + days));
+      expect(
+        find.text(
+            l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
+        findsOneWidget,
+      );
+    });
+  }
+
+  // Done here, not yet sent: the cache marks the turn completed (that is
+  // what the screen redraws from right after Done), and Done recently
+  // still says whose turn is next and when it is back.
+  testWidgets('a turn done but not yet sent keeps its next turn', (
+    tester,
+  ) async {
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', status: 'completed'),
+    ]);
+
+    // Done recently starts folded.
+    await tester.tap(find.text('Done recently'));
+    await settle(tester);
+    expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
+    // Due in two days, done now: a week after the turn's day.
+    final now = DateTime.now();
+    final back =
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 9));
+    expect(find.textContaining(back), findsWidgets);
+  });
+
+  // Skipped here, not yet sent: the chore stays on the list as the next
+  // person's turn (as the server will make it), so its sheet, and Undo,
+  // are still there.
+  testWidgets('a turn skipped but not yet sent shows the next turn', (
+    tester,
+  ) async {
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', status: 'skipped'),
+    ]);
+
+    expect(find.text('Clean the bathroom'), findsOneWidget);
+    // The row's line names whose turn it is by first name.
+    expect(find.textContaining('Theo'), findsOneWidget);
+    expect(find.textContaining('Aylin'), findsNothing);
+    // On the day the cache holds for it (Move to tomorrow changes that day).
+    final now = DateTime.now();
+    final day =
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 9));
+    expect(find.textContaining(day), findsWidgets);
+
+    // Its sheet agrees: Theo's turn, not the one Aylin skipped.
+    await tester.tap(find.text('Clean the bathroom'));
+    await settle(tester);
+    expect(find.textContaining('Aylin'), findsNothing);
+    expect(find.textContaining('Theo'), findsWidgets);
+  });
+
+  // Skipped here (the turn was due in two days), the row is the next
+  // person's turn, due a week after that day; Done on it now counts from
+  // that turn's day, as the server will: sixteen days out.
+  testWidgets('Done on a turn skipped here names the day after that turn', (
+    tester,
+  ) async {
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', status: 'skipped'),
+    ]);
+
+    await tester.tap(find.byType(AnimatedCheckToggle));
+    await settle(tester);
+
+    final now = DateTime.now();
+    final back =
+        DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 16));
+    expect(find.textContaining(back), findsWidgets);
   });
 
   testWidgets('skipping says who is next and can be undone', (tester) async {
@@ -458,15 +578,13 @@ void main() {
     expect(find.text(l10n.choreLoadTitle), findsOneWidget);
   });
 
-  testWidgets('a household with no chores yet: one button, three ideas', (
+  testWidgets('a household with no chores yet: common chores, or your own', (
     tester,
   ) async {
     await pump(tester, chores: const [], emitAfterRefresh: true);
 
+    expect(find.text(l10n.choreStarterOpen), findsOneWidget);
     expect(find.text(l10n.choreAddAChore), findsOneWidget);
-    expect(find.text(l10n.choreSuggestionBins), findsOneWidget);
-    expect(find.text(l10n.choreSuggestionBathroom), findsOneWidget);
-    expect(find.text(l10n.choreSuggestionVacuum), findsOneWidget);
     // Zones and the split have nothing to work on yet.
     expect(find.byTooltip(l10n.commonOptions), findsNothing);
     expect(find.text(l10n.choreAddChore), findsNothing);

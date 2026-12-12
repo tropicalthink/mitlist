@@ -20,7 +20,7 @@ void main() {
 
     expect(quality.isUsable, isTrue);
     expect(quality.score, greaterThan(0.36));
-    expect(quality.hint, isNotEmpty);
+    expect(quality.hint, isA<CaptureHint>());
   });
 
   test('quality service rejects invalid image bytes', () {
@@ -51,7 +51,7 @@ void main() {
     expect(boundary.top, closeTo(0.16, 0.08));
     expect(boundary.right, closeTo(0.82, 0.08));
     expect(boundary.bottom, closeTo(0.86, 0.08));
-    expect(boundary.hint, isNotEmpty);
+    expect(boundary.hint, CaptureHint.edgesFound);
   });
 
   test('boundary service ignores flat frames', () {

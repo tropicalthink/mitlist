@@ -65,6 +65,9 @@ class ItemList {
       id: json['id'] as String,
       groupId: json['group_id'] as String,
       name: json['name'] as String,
+      // "" is a list an older server's rename left without a kind; the
+      // server types it from its items when it starts. It is no shopping
+      // list until then.
       type: json['type'] as String? ?? 'shopping',
       itemCount: json['item_count'] as int?,
       isArchived: json['archived_at'] != null,
@@ -319,12 +322,14 @@ class AddListItemAmountRequest {
   final double amount;
   final String unit;
   final String note;
+  final String? canonicalItemId;
 
   const AddListItemAmountRequest({
     required this.name,
     this.amount = 1,
     this.unit = '',
     this.note = '',
+    this.canonicalItemId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -332,6 +337,7 @@ class AddListItemAmountRequest {
         'amount': amount,
         'unit': unit,
         if (note.isNotEmpty) 'note': note,
+        if (isApiUuid(canonicalItemId)) 'canonical_item_id': canonicalItemId,
       };
 }
 

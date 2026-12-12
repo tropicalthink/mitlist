@@ -10,6 +10,7 @@ import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
+import '../item_icon.dart';
 import '../motion_size.dart';
 import 'list_suggestion_line.dart';
 
@@ -168,6 +169,10 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
                   onDismissed: (_) => unawaited(_dismiss(s)),
                   child: ListSuggestionLine(
                     name: s.name,
+                    picture: ItemIcon(
+                      canonicalItemId: s.canonicalItemId,
+                      name: s.name,
+                    ),
                     detail: _detail(l10n, s),
                     semanticLabel: '${s.name}. ${_detail(l10n, s)}',
                     onTap: () => widget.onAdd(s),

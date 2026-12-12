@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -21,6 +23,7 @@ type fakeChoreTurns struct {
 	sent    map[uuid.UUID]bool
 	taken   map[uuid.UUID]bool // held by another replica
 	prefs   map[uuid.UUID]*models.NotificationPreference
+	listErr error
 }
 
 func newFakeChoreTurns(turns ...choreTurn) *fakeChoreTurns {
@@ -28,6 +31,9 @@ func newFakeChoreTurns(turns ...choreTurn) *fakeChoreTurns {
 }
 
 func (f *fakeChoreTurns) ListUnremindedTurns(_ context.Context, cutoff time.Time) ([]choreTurn, error) {
+	if f.listErr != nil {
+		return nil, f.listErr
+	}
 	var out []choreTurn
 	for _, t := range f.turns {
 		if !f.sent[t.AssignmentID] && !t.DueDate.After(cutoff) {
@@ -100,6 +106,11 @@ func TestChoreReminder_OneMorningPushPerPersonListingTheirChores(t *testing.T) {
 	dishes := turnDue(jo, group, "Dishes", today, zone)
 	tomorrow := turnDue(jo, group, "Hoover", today.AddDate(0, 0, 1), zone)
 	plants := turnDue(sam, group, "Plants", today, zone)
+	// Stored at their day's midnight, so due all day ("log when done"); a
+	// timed turn due before the morning would be overdue by then.
+	for _, turn := range []*choreTurn{&bins, &dishes, &tomorrow, &plants} {
+		turn.DayOnly = true
+	}
 	store := newFakeChoreTurns(bins, dishes, tomorrow, plants)
 	inbox := &reminderInbox{}
 	job := &ChoreReminder{repo: store, dispatcher: inbox, log: logger.New("test")}
@@ -157,9 +168,11 @@ func TestChoreReminder_NothingAfterTheMorning(t *testing.T) {
 	assert.Empty(t, inbox.sent)
 }
 
-// A turn whose day passed without a reminder is named once the next
-// morning, with the list copy (it is no longer "due today").
-func TestChoreReminder_LateTurnUsesTheListCopy(t *testing.T) {
+// A turn whose day passed without a reminder (handed on from someone who
+// left, reassigned while late) is named once the next morning and says it
+// is overdue, not due today; with other chores that morning it is one of
+// the list.
+func TestChoreReminder_LateTurnSaysOverdue(t *testing.T) {
 	const zone = "Europe/Berlin"
 	user := uuid.New()
 	today := householdDay(zone, 2027, time.March, 3)
@@ -170,8 +183,23 @@ func TestChoreReminder_LateTurnUsesTheListCopy(t *testing.T) {
 	job.RunAt(today.Add(10 * time.Hour))
 
 	require.Len(t, inbox.sent, 1)
+	assert.Equal(t, "Chore overdue", inbox.sent[0].title)
+	assert.Equal(t, "Bins is overdue", inbox.sent[0].body)
+	assert.Equal(t, models.NotificationTemplateChoreOverdue, inbox.sent[0].payload.Copy.Template)
+
+	group := uuid.New()
+	store = newFakeChoreTurns(
+		turnDue(user, group, "Bins", today.AddDate(0, 0, -1), zone),
+		turnDue(user, group, "Dishes", today, zone),
+	)
+	inbox = &reminderInbox{}
+	job = &ChoreReminder{repo: store, dispatcher: inbox, log: logger.New("test")}
+
+	job.RunAt(today.Add(10 * time.Hour))
+
+	require.Len(t, inbox.sent, 1)
 	assert.Equal(t, models.NotificationTemplateChoresToday, inbox.sent[0].payload.Copy.Template)
-	assert.Equal(t, "1", inbox.sent[0].payload.Copy.Params["chore_count"])
+	assert.Equal(t, "Bins, Dishes", inbox.sent[0].body)
 }
 
 func TestChoreReminder_RemindsOnce(t *testing.T) {
@@ -275,4 +303,209 @@ func TestDueBeforeTomorrow_HouseholdCalendar(t *testing.T) {
 	now := time.Date(2027, time.January, 10, 20, 0, 0, 0, kolkata)
 	assert.False(t, dueBeforeTomorrow(time.Date(2027, time.January, 11, 1, 0, 0, 0, kolkata), now))
 	assert.True(t, dueBeforeTomorrow(time.Date(2027, time.January, 10, 23, 0, 0, 0, kolkata), now))
+}
+
+func TestChoreReminder_ListErrorSendsNothing(t *testing.T) {
+	const zone = "UTC"
+	today := householdDay(zone, 2027, time.March, 3)
+	store := newFakeChoreTurns(turnDue(uuid.New(), uuid.New(), "Bins", today, zone))
+	store.listErr = assert.AnError
+	pusher := new(mockPusher)
+	job := newChoreReminder(store, pusher, logger.New("test"))
+
+	job.RunAt(today.Add(9 * time.Hour))
+
+	pusher.AssertNotCalled(t, "SendToUser")
+	assert.Empty(t, store.claimed)
+}
+
+// countingPusher counts the pushes each person got.
+type countingPusher struct {
+	sent map[uuid.UUID]int
+}
+
+func (p *countingPusher) SendToUser(userID uuid.UUID, _ string) error {
+	if p.sent == nil {
+		p.sent = map[uuid.UUID]int{}
+	}
+	p.sent[userID]++
+	return nil
+}
+
+func (p *countingPusher) BroadcastToGroup(uuid.UUID, string) error { return nil }
+
+func (p *countingPusher) BroadcastToGroupExcluding(uuid.UUID, uuid.UUID, string) error {
+	return nil
+}
+
+// A chore reminder goes out at 09:00 in each household's own time zone, and
+// once: on a January Monday 08:00 UTC is 09:00 in Berlin, 09:00 UTC is 09:00
+// in London and 17:00 UTC is 09:00 in Los Angeles. The job runs every half
+// hour through the UTC day; later runs that morning send nothing more.
+func TestChoreReminder_AtNineInEachHousehold(t *testing.T) {
+	wantHour := map[string]int{"Europe/Berlin": 8, "Europe/London": 9, "America/Los_Angeles": 17}
+	store := newFakeChoreTurns()
+	zoneOf := map[uuid.UUID]string{}
+	for zone := range wantHour {
+		user := uuid.New()
+		zoneOf[user] = zone
+		evening := householdDay(zone, 2027, time.January, 11).Add(20 * time.Hour)
+		store.turns = append(store.turns, turnDue(user, uuid.New(), "Bins", evening, zone))
+	}
+	pusher := &countingPusher{}
+	job := newChoreReminder(store, pusher, logger.New("test"))
+
+	firstHour := map[string]int{}
+	for hour := 0; hour < 24; hour++ {
+		for _, minute := range []int{0, 30} {
+			job.RunAt(time.Date(2027, time.January, 11, hour, minute, 0, 0, time.UTC))
+			for user := range pusher.sent {
+				if _, ok := firstHour[zoneOf[user]]; !ok {
+					firstHour[zoneOf[user]] = hour
+				}
+			}
+		}
+	}
+
+	assert.Equal(t, wantHour, firstHour)
+	for user, n := range pusher.sent {
+		assert.Equal(t, 1, n, "%s is reminded once", zoneOf[user])
+	}
+}
+
+// titlePusher keeps the title of every push, in order.
+type titlePusher struct {
+	titles []string
+}
+
+func (p *titlePusher) SendToUser(_ uuid.UUID, payload string) error {
+	var push pushPayload
+	if err := json.Unmarshal([]byte(payload), &push); err != nil {
+		return err
+	}
+	p.titles = append(p.titles, push.Title)
+	return nil
+}
+
+func (p *titlePusher) BroadcastToGroup(uuid.UUID, string) error { return nil }
+
+func (p *titlePusher) BroadcastToGroupExcluding(uuid.UUID, uuid.UUID, string) error {
+	return nil
+}
+
+// remindedTitles runs the job each morning at 09:00 household time and
+// returns each push as "<label>: <title>".
+func remindedTitles(t *testing.T, turn choreTurn, pref func(*models.NotificationPreference), mornings []string, at []time.Time) []string {
+	t.Helper()
+	store := newFakeChoreTurns(turn)
+	if pref != nil {
+		p := models.DefaultNotificationPreference(turn.UserID, turn.GroupID)
+		pref(p)
+		store.prefs[turn.UserID] = p
+	}
+	pusher := &titlePusher{}
+	job := newChoreReminder(store, pusher, logger.New("test"))
+	var got []string
+	for i, morning := range at {
+		before := len(pusher.titles)
+		job.RunAt(morning)
+		for _, title := range pusher.titles[before:] {
+			got = append(got, mornings[i]+": "+title)
+		}
+	}
+	return got
+}
+
+// A turn gets one reminder, on the morning of its day (the day-of
+// preference): there is no day-before push (plans/067). A "log when done"
+// turn is due all its day, stored as that day's midnight, so it is reminded
+// on its day as due today. A timed turn due before that morning's 09:00 is
+// already past its time when reminded, so it says overdue, as the app shows
+// it. With the day-of preference off nothing is pushed.
+func TestChoreReminder_RemindsOnTheTurnsDay(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dayBefore := time.Date(2027, time.January, 10, 9, 0, 0, 0, berlin)
+	day := dayBefore.AddDate(0, 0, 1)
+	midnight := time.Date(2027, time.January, 11, 0, 0, 0, 0, berlin)
+	early := time.Date(2027, time.January, 11, 3, 0, 0, 0, berlin)
+	noSoon := func(p *models.NotificationPreference) { p.ChoreDue = false }
+	noToday := func(p *models.NotificationPreference) { p.ChoreDueDayOf = false }
+	for _, tc := range []struct {
+		name    string
+		due     time.Time
+		dayOnly bool
+		pref    func(*models.NotificationPreference)
+		want    []string
+	}{
+		{"day-only turn", midnight, true, nil, []string{"day: Chore due today"}},
+		{"day-only turn, due soon off", midnight, true, noSoon, []string{"day: Chore due today"}},
+		{"day-only turn, day-of off", midnight, true, noToday, nil},
+		{"timed turn early in its day", early, false, nil, []string{"day: Chore overdue"}},
+		{"timed turn early in its day, due soon off", early, false, noSoon, []string{"day: Chore overdue"}},
+		{"timed turn early in its day, day-of off", early, false, noToday, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			turn := turnDue(uuid.New(), uuid.New(), "Dishes", tc.due, "Europe/Berlin")
+			turn.DayOnly = tc.dayOnly
+			got := remindedTitles(t, turn, tc.pref,
+				[]string{"day before", "day", "day after"}, []time.Time{dayBefore, day, day.AddDate(0, 0, 1)})
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// On the weekends the clocks change, a turn is still reminded on its own
+// day: one due Sunday 09:30 after the spring change says due today, one due
+// Sunday 08:30 after the autumn change (before that morning's 09:00) says
+// overdue, and neither is pushed on the Saturday.
+func TestChoreReminder_OnItsDayAcrossAClockChange(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name     string
+		saturday time.Time
+		due      time.Time
+		want     []string
+	}{
+		{"spring", time.Date(2027, time.March, 27, 9, 0, 0, 0, berlin),
+			time.Date(2027, time.March, 28, 9, 30, 0, 0, berlin), []string{"sunday: Chore due today"}},
+		{"autumn", time.Date(2027, time.October, 30, 9, 0, 0, 0, berlin),
+			time.Date(2027, time.October, 31, 8, 30, 0, 0, berlin), []string{"sunday: Chore overdue"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			turn := turnDue(uuid.New(), uuid.New(), "Dishes", tc.due, "Europe/Berlin")
+			got := remindedTitles(t, turn, nil,
+				[]string{"saturday", "sunday"}, []time.Time{tc.saturday, tc.saturday.AddDate(0, 0, 1)})
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// undeliverableInbox saves the inbox entry but reaches no phone.
+type undeliverableInbox struct{ reminderInbox }
+
+func (d *undeliverableInbox) DispatchToUsers(ctx context.Context, users []uuid.UUID, group uuid.UUID, nType, title, body string, payload models.NotificationPayload) error {
+	_ = d.reminderInbox.DispatchToUsers(ctx, users, group, nType, title, body, payload)
+	return fmt.Errorf("dispatch: %w", models.ErrPushUndelivered)
+}
+
+// A reminder whose push no phone takes is in the inbox; it is settled, not
+// pushed again every morning the turn stays open.
+func TestChoreReminder_UndeliverablePushIsSettled(t *testing.T) {
+	const zone = "UTC"
+	today := householdDay(zone, 2027, time.March, 3)
+	turn := turnDue(uuid.New(), uuid.New(), "Bins", today, zone)
+	store := newFakeChoreTurns(turn)
+	inbox := &undeliverableInbox{}
+	job := &ChoreReminder{repo: store, dispatcher: inbox, log: logger.New("test")}
+
+	job.RunAt(today.Add(9 * time.Hour))
+
+	assert.Len(t, inbox.sent, 1)
+	assert.True(t, store.sent[turn.AssignmentID])
 }

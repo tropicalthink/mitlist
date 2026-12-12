@@ -1,0 +1,264 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../models/group_models.dart';
+import '../../providers/chore_provider.dart';
+import '../../providers/group_provider.dart';
+import '../../theme/spacing.dart';
+import '../../utils/chore_catalog.dart';
+import '../../utils/chore_rhythm_label.dart';
+import '../../utils/chore_starter.dart';
+import '../../utils/friendly_error.dart';
+import '../../widgets/animated_check_toggle.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/app_toast.dart';
+import '../../widgets/chore_icon.dart';
+import '../../widgets/mitlist_app_bar.dart';
+
+/// Common chores by room, the usual ones ticked: a home's chores set up in
+/// two taps instead of one form per chore. Everything is created
+/// offline-first, rotating among everyone and spread over the week.
+class ChoreStarterScreen extends ConsumerStatefulWidget {
+  const ChoreStarterScreen({
+    super.key,
+    required this.groupId,
+    this.existingChoreNames = const [],
+  });
+
+  final String groupId;
+
+  /// The household's chores, so the page leaves out what it already has.
+  final List<String> existingChoreNames;
+
+  /// Opens the page; resolves the number of chores added (0 when none).
+  static Future<int> open(
+    BuildContext context, {
+    required String groupId,
+    List<String> existingChoreNames = const [],
+  }) async {
+    final added = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        builder: (_) => ChoreStarterScreen(
+          groupId: groupId,
+          existingChoreNames: existingChoreNames,
+        ),
+      ),
+    );
+    return added ?? 0;
+  }
+
+  @override
+  ConsumerState<ChoreStarterScreen> createState() => _ChoreStarterScreenState();
+}
+
+class _ChoreStarterScreenState extends ConsumerState<ChoreStarterScreen> {
+  late final Set<String> _have =
+      ChoreStarter.alreadyThere(widget.existingChoreNames);
+  late final Set<String> _chosen = {
+    for (final id in ChoreStarter.preselected)
+      if (!_have.contains(id)) id,
+  };
+  bool _saving = false;
+
+  String get _lang {
+    final code = Localizations.localeOf(context).languageCode;
+    return ChoreCatalog.languages.contains(code) ? code : 'en';
+  }
+
+  Future<void> _add() async {
+    if (_saving || _chosen.isEmpty) return;
+    setState(() => _saving = true);
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final groupRepo = await ref.read(groupRepositoryProvider.future);
+      final group = (await groupRepo.getGroupsOnce())
+          .where((g) => g.id == widget.groupId)
+          .firstOrNull;
+      final zones = group?.choreZones ?? const <String>[];
+      final plan = ChoreStarter.build(
+        groupId: widget.groupId,
+        chosen: _chosen,
+        lang: _lang,
+        existingZones: zones,
+        today: DateTime.now(),
+      );
+      // Rooms first, so the chores' zones are on the household when the
+      // Chores tab draws its zone chips.
+      if (plan.zones.length != zones.length) {
+        await groupRepo.updateGroupOfflineFirst(
+          widget.groupId,
+          UpdateGroupRequest(choreZones: plan.zones),
+        );
+        ref.invalidate(cachedGroupsProvider);
+      }
+      final choreRepo = await ref.read(choreRepositoryProvider.future);
+      for (final chore in plan.chores) {
+        await choreRepo.createOfflineFirst(chore);
+      }
+      if (!mounted) return;
+      AppToast.success(context, l10n.choreStarterAdded(plan.chores.length));
+      Navigator.of(context).pop(plan.chores.length);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final lang = _lang;
+    final rooms = [
+      for (final room in ChoreStarter.rooms)
+        (
+          room: room,
+          kinds: [
+            for (final kind in ChoreStarter.kindsIn(room))
+              if (!_have.contains(kind.id)) kind,
+          ],
+        ),
+    ].where((r) => r.kinds.isNotEmpty).toList();
+
+    return Scaffold(
+      appBar: MitlistAppBar.titleText(l10n.choreStarterTitle),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md,
+          MitlistSpacing.sm,
+          MitlistSpacing.md,
+          MitlistSpacing.lg,
+        ),
+        children: [
+          Text(
+            l10n.choreStarterIntro,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          for (final r in rooms) ...[
+            const SizedBox(height: MitlistSpacing.lg),
+            Semantics(
+              header: true,
+              child: Row(
+                children: [
+                  AppIcon(
+                    name: ChoreCatalog.roomIcon(r.room),
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: MitlistSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      ChoreCatalog.roomName(r.room, lang)!,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: MitlistSpacing.xs),
+            for (final kind in r.kinds)
+              _StarterRow(
+                name: kind.nameIn(lang),
+                rhythm: choreRhythmLabel(
+                    l10n, kind.cadence.frequency, kind.cadence.interval),
+                chosen: _chosen.contains(kind.id),
+                onChanged: _saving
+                    ? null
+                    : (on) => setState(() =>
+                        on ? _chosen.add(kind.id) : _chosen.remove(kind.id)),
+              ),
+          ],
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(MitlistSpacing.md),
+          child: AppButton(
+            size: AppButtonSize.lg,
+            text: l10n.choreStarterAdd(_chosen.length),
+            isLoading: _saving,
+            onPressed: _chosen.isEmpty || _saving ? null : _add,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StarterRow extends StatelessWidget {
+  const _StarterRow({
+    required this.name,
+    required this.rhythm,
+    required this.chosen,
+    required this.onChanged,
+  });
+
+  final String name;
+  final String rhythm;
+  final bool chosen;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: InkWell(
+        onTap: onChanged == null ? null : () => onChanged!(!chosen),
+        child: Row(
+          children: [
+            AnimatedCheckToggle(
+              value: chosen,
+              onChanged: onChanged == null ? null : (v) => onChanged!(v),
+              semanticLabelOn: '$name, $rhythm',
+              semanticLabelOff: '$name, $rhythm',
+            ),
+            Expanded(
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: theme.textTheme.bodyMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      rhythm,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                left: MitlistSpacing.sm,
+                right: MitlistSpacing.xs,
+              ),
+              child: ChoreIcon(name: name),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

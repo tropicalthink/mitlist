@@ -203,3 +203,28 @@
 {"text":"pagar alquiler","accept":[],"lang":"es","split":"holdout"}
 {"text":"auto waschen","accept":[],"lang":"de","split":"tune"}
 {"text":"paket abholen","accept":[],"lang":"de","split":"holdout"}
+{"text":"hafermilch","accept":["oat_milk"],"lang":"de","split":"tune"}
+{"text":"haferdrink","accept":["oat_milk"],"lang":"de","split":"holdout"}
+{"text":"sojamilch","accept":["soy_milk"],"lang":"de","split":"tune"}
+{"text":"sojadrink","accept":["soy_milk"],"lang":"de","split":"holdout"}
+{"text":"mandelmilch","accept":["almond_milk"],"lang":"de","split":"holdout"}
+{"text":"kokosmilch","accept":["coconut_milk","coconut_milk_can"],"lang":"de","split":"holdout"}
+{"text":"reismilch","accept":["rice_milk"],"lang":"de","split":"holdout"}
+{"text":"leche de avena","accept":["oat_milk"],"lang":"es","split":"tune"}
+{"text":"bebida de avena","accept":["oat_milk"],"lang":"es","split":"holdout"}
+{"text":"leche de soja","accept":["soy_milk"],"lang":"es","split":"holdout"}
+{"text":"bebida de soja","accept":["soy_milk"],"lang":"es","split":"holdout"}
+{"text":"leche de almendras","accept":["almond_milk"],"lang":"es","split":"holdout"}
+{"text":"leche de coco","accept":["coconut_milk","coconut_milk_can"],"lang":"es","split":"holdout"}
+{"text":"lait d'avoine","accept":["oat_milk"],"lang":"fr","split":"tune"}
+{"text":"boisson à l'avoine","accept":["oat_milk"],"lang":"fr","split":"holdout"}
+{"text":"lait de soja","accept":["soy_milk"],"lang":"fr","split":"holdout"}
+{"text":"lait d'amande","accept":["almond_milk"],"lang":"fr","split":"holdout"}
+{"text":"lait de coco","accept":["coconut_milk","coconut_milk_can"],"lang":"fr","split":"holdout"}
+{"text":"havermelk","accept":["oat_milk"],"lang":"nl","split":"tune"}
+{"text":"haverdrank","accept":["oat_milk"],"lang":"nl","split":"holdout"}
+{"text":"sojamelk","accept":["soy_milk"],"lang":"nl","split":"holdout"}
+{"text":"sojadrank","accept":["soy_milk"],"lang":"nl","split":"holdout"}
+{"text":"amandelmelk","accept":["almond_milk"],"lang":"nl","split":"holdout"}
+{"text":"kokosmelk","accept":["coconut_milk","coconut_milk_can"],"lang":"nl","split":"tune"}
+{"text":"rijstmelk","accept":["rice_milk"],"lang":"nl","split":"holdout"}

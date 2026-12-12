@@ -70,7 +70,10 @@ class MitlistTheme {
     return _build(
       colorScheme,
       MitlistTypography.lightTextThemeWith(bold: boldText),
-      tones: MitlistTones(primaryText: p.s700),
+      tones: MitlistTones(
+        primaryText: p.s700,
+        warningText: MitlistColors.warning700,
+      ),
       raised: MitlistColors.surfacePrimary,
       hint: MitlistColors.textTertiary,
     );
@@ -117,7 +120,10 @@ class MitlistTheme {
     return _build(
       colorScheme,
       MitlistTypography.darkTextThemeWith(bold: boldText),
-      tones: MitlistTones(primaryText: p.s400),
+      tones: MitlistTones(
+        primaryText: p.s400,
+        warningText: MitlistColors.warning400,
+      ),
       raised: MitlistColors.neutral900,
       hint: MitlistColors.neutral400,
     );
@@ -322,29 +328,42 @@ class MitlistTheme {
 /// Colours the Material [ColorScheme] has no role for.
 @immutable
 class MitlistTones extends ThemeExtension<MitlistTones> {
-  const MitlistTones({required this.primaryText});
+  const MitlistTones({required this.primaryText, required this.warningText});
 
   /// The accent as text or an icon on a surface: 4.5:1 or more. The fill
   /// shade, `primary`, is too light for small text in light mode.
   final Color primaryText;
 
+  /// Amber as text or an icon on a surface ("okay", "down on last week"):
+  /// 4.5:1 or more. Success has the scheme's own, `tertiary`.
+  final Color warningText;
+
   /// The tones of the nearest theme. A bare [ThemeData] (a test harness, a
-  /// preview) has none; the scheme's primary stands in.
+  /// preview) has none; the scheme's primary and the mode's amber stand in.
   static MitlistTones of(BuildContext context) {
     final theme = Theme.of(context);
     return theme.extension<MitlistTones>() ??
-        MitlistTones(primaryText: theme.colorScheme.primary);
+        MitlistTones(
+          primaryText: theme.colorScheme.primary,
+          warningText: theme.brightness == Brightness.dark
+              ? MitlistColors.warning400
+              : MitlistColors.warning700,
+        );
   }
 
   @override
-  MitlistTones copyWith({Color? primaryText}) =>
-      MitlistTones(primaryText: primaryText ?? this.primaryText);
+  MitlistTones copyWith({Color? primaryText, Color? warningText}) =>
+      MitlistTones(
+        primaryText: primaryText ?? this.primaryText,
+        warningText: warningText ?? this.warningText,
+      );
 
   @override
   MitlistTones lerp(MitlistTones? other, double t) {
     if (other == null) return this;
     return MitlistTones(
       primaryText: Color.lerp(primaryText, other.primaryText, t)!,
+      warningText: Color.lerp(warningText, other.warningText, t)!,
     );
   }
 }

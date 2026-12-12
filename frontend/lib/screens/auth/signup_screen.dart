@@ -30,6 +30,7 @@ import '../../utils/password_policy.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
 import '../../router_redirect.dart';
+import 'auth_error_messages.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -101,8 +102,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
 
   /// The emailed code without the spaces a paste or a careful typist adds;
   /// the server compares it in upper case.
-  String get _code =>
-      _verificationController.text.replaceAll(RegExp(r'\s'), '').toUpperCase();
+  String get _code {
+    final code = _verificationController.text.replaceAll(RegExp(r'\s'), '');
+    return code.toUpperCase();
+  }
 
   /// Codes are 8 characters: once all of them are in, verify without
   /// waiting for a tap (plans/066).
@@ -220,7 +223,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
         // it answers every sign-up alike and sends the code instead).
         _errorMessage = e is ApiException && e.code == 'conflict'
             ? l10n.authSignupEmailTaken
-            : l10n.authSignupGenericError;
+            : authErrorMessage(e, l10n);
       });
     } finally {
       if (mounted && !_isSuccess) setState(() => _isLoading = false);
@@ -243,9 +246,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       _trackSignupCompleted();
       if (!mounted) return;
       await _completeSignup();
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
-        setState(() => _errorMessage = l10n.authVerifyInvalid);
+        setState(() => _errorMessage =
+            authErrorMessage(e, l10n, refused: l10n.authVerifyInvalid));
       }
     } finally {
       if (mounted && !_isSuccess) setState(() => _isLoading = false);
@@ -289,8 +293,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
       if (mounted) {
         setState(() => _errorMessage = l10n.authVerifySent);
       }
-    } catch (_) {
-      if (mounted) setState(() => _errorMessage = l10n.authSignupGenericError);
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = authErrorMessage(e, l10n));
     }
   }
 

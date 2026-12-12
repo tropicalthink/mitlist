@@ -14,8 +14,10 @@ import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/format_number.dart';
 import '../../utils/haptics.dart';
 import '../../services/recipe_service.dart';
 import '../../widgets/alert.dart';
@@ -100,6 +102,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _isLoadingMore = false;
   bool _hasMore = true;
+
+  /// Recipes the server has sent so far, where the next page starts. Not
+  /// [_recipes]' length: that adds recipes made here and drops ones deleted
+  /// here that the server has not heard of yet.
+  int _serverOffset = 0;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
@@ -355,6 +362,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           _recipes
             ..clear()
             ..addAll(page.recipes.map(_fromApi));
+          _serverOffset = page.serverCount;
           _hasMore = page.hasMore;
           // With a tag filter active an empty page means "no matches", not an
           // empty kitchen; the loaded body renders that with a way out.
@@ -475,7 +483,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       // silently mix in rows the bar says are filtered out.
       final page = await repo.loadRecipesPage(
         limit: _pageLimit,
-        offset: _recipes.length,
+        offset: _serverOffset,
         groupId: _groupId,
         tags: _selectedTags.toList(),
       );
@@ -486,6 +494,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         final seen = _recipes.map((r) => r.id).toSet();
         _recipes.addAll(
             page.recipes.where((r) => !seen.contains(r.id)).map(_fromApi));
+        _serverOffset += page.serverCount;
         _hasMore = page.hasMore;
         _isLoadingMore = false;
       });
@@ -549,6 +558,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         _recipes
           ..clear()
           ..addAll(page.recipes.map(_fromApi));
+        _serverOffset = page.serverCount;
         _hasMore = page.hasMore;
         _loadMoreErrorMessage = null;
         _viewState = _recipes.isEmpty && _selectedTags.isEmpty
@@ -772,7 +782,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         context,
                         recipeId: recipe.id,
                         recipeTitle: recipe.title,
-                        defaultServings: recipe.servings,
+                        recipeServings: recipe.servings,
                       ),
                     ),
                   );
@@ -1014,7 +1024,6 @@ class _SortPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
     final options = <(_SortOption, String)>[
       (_SortOption.newest, l10n.recipeSortNewest),
       (_SortOption.oldest, l10n.recipeSortOldest),
@@ -1049,7 +1058,9 @@ class _SortPicker extends StatelessWidget {
                     ),
                   ),
                   if (option == current)
-                    AppIcon(name: 'check', color: colorScheme.primary),
+                    AppIcon(
+                        name: 'check',
+                        color: MitlistTones.of(context).primaryText),
                 ],
               ),
             ),
@@ -1144,7 +1155,10 @@ class _QuickActionTile extends StatelessWidget {
       semanticLabel: title,
       child: Row(
         children: [
-          AppIcon(name: icon, size: 22, color: colorScheme.primary),
+          AppIcon(
+              name: icon,
+              size: 22,
+              color: MitlistTones.of(context).primaryText),
           const SizedBox(width: MitlistSpacing.sm),
           Expanded(
             child: Column(
@@ -1253,7 +1267,8 @@ class _RecipeCard extends StatelessWidget {
       if (recipe.servings > 0) l10n.recipeServesLabel(recipe.servings),
       if (recipe.ratingValue > 0 && recipe.ratingCount > 0)
         l10n.recipeRatingLabel(
-            recipe.ratingValue.toStringAsFixed(1), recipe.ratingCount),
+            formatDecimal(recipe.ratingValue, minDecimals: 1, maxDecimals: 1),
+            recipe.ratingCount),
     ];
     return parts.join(' · ');
   }

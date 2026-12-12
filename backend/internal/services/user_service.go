@@ -123,6 +123,9 @@ type RegisterInput struct {
 	// InviteCode is the household invite the person came with, if any; an
 	// invite-only server (SIGNUP_MODE=invite) needs one that still works.
 	InviteCode string
+	// Language is the app language the request asked for (Accept-Language);
+	// the verification email is written in it.
+	Language string
 }
 
 // Register mails a one-time code to the address and returns no account: the
@@ -221,7 +224,7 @@ func (s *UserService) Register(ctx context.Context, input RegisterInput) (*model
 		}
 		// A failed send leaves the claim stored; the person recovers through
 		// resend.
-		return sendVerificationEmail(s.mail, claim.Email, rawToken, s.frontendURL)
+		return sendVerificationEmail(s.mail, claim.Email, rawToken, s.frontendURL, input.Language)
 	})
 	return nil, claim.ID, nil
 }
@@ -351,8 +354,9 @@ func (s *UserService) allowEmailCodeSend(ctx context.Context, purpose, email, re
 
 // ResendEmailVerification mails a new code for the claim the caller names, and
 // for no other claim on the address. It intentionally returns no
-// account-existence signal. clientIP is the caller's address.
-func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim, clientIP string) error {
+// account-existence signal. clientIP is the caller's address; language, the
+// app language the request asked for, is the email's.
+func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim, clientIP, language string) error {
 	if s.emailDisabled {
 		// Nothing can be delivered; answering like every other address keeps
 		// this endpoint as uninformative as it is with mail.
@@ -384,7 +388,7 @@ func (s *UserService) ResendEmailVerification(ctx context.Context, email, claim,
 		if err != nil || !renewed {
 			return err
 		}
-		return sendVerificationEmail(s.mail, email, raw, s.frontendURL)
+		return sendVerificationEmail(s.mail, email, raw, s.frontendURL, language)
 	})
 	return nil
 }
@@ -609,7 +613,8 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 		user.FirstName = *input.FirstName
 	}
 	if input.LastName != nil {
-		if err := validation.Name(*input.LastName, "last_name"); err != nil {
+		// Empty is a one-word name, as at sign-up.
+		if err := validation.MaxLength(*input.LastName, validation.MaxNameLength, "last_name"); err != nil {
 			return nil, &api.ValidationError{Field: "last_name", Message: err.Error()}
 		}
 		user.LastName = *input.LastName
@@ -623,8 +628,10 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 	if input.TipsEmailsEnabled != nil {
 		user.TipsEmailsEnabled = *input.TipsEmailsEnabled
 	}
+	// The device's zone, sent unasked with the language: one this server
+	// cannot read is dropped rather than refusing the whole update.
 	if input.TimeZone != nil && !householdtime.Valid(*input.TimeZone) {
-		return nil, &api.ValidationError{Field: "time_zone", Message: "unknown time zone"}
+		input.TimeZone = nil
 	}
 	var language *string
 	if input.Language != nil && *input.Language != "" {
@@ -720,8 +727,9 @@ func (s *UserService) ChangePassword(ctx context.Context, userID uuid.UUID, oldP
 // RequestPasswordReset generates a reset token and sends it via email.
 // To prevent email enumeration, it always returns nil when the email is not found.
 // On a server with no email provider it refuses every request alike with
-// an EmailUnavailableError, which says nothing about the address.
-func (s *UserService) RequestPasswordReset(ctx context.Context, email, clientIP string) error {
+// an EmailUnavailableError, which says nothing about the address. The email
+// is in the account's app language, else the one the request asked for.
+func (s *UserService) RequestPasswordReset(ctx context.Context, email, clientIP, requestLanguage string) error {
 	if s.emailDisabled {
 		return errPasswordResetUnavailable
 	}
@@ -744,7 +752,7 @@ func (s *UserService) RequestPasswordReset(ctx context.Context, email, clientIP 
 		if err := s.authRepo.CreatePasswordResetToken(ctx, resetToken); err != nil {
 			return err
 		}
-		if err := sendPasswordResetEmail(s.mail, user.Email, tokenStr, s.frontendURL); err != nil {
+		if err := sendPasswordResetEmail(s.mail, user.Email, tokenStr, s.frontendURL, emailLanguage(user.Language, requestLanguage)); err != nil {
 			return fmt.Errorf("send password reset email: %w", err)
 		}
 		return nil

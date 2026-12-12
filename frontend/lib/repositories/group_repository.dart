@@ -1,9 +1,11 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:uuid/uuid.dart';
 
 import '../models/group_models.dart';
+import '../services/api_error_mapper.dart' show ApiException;
 import '../services/group_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
@@ -80,7 +82,8 @@ class GroupRepository {
     int limit = 50,
     bool forceRefresh = false,
   }) async {
-    final cached = await getGroupsOnce();
+    final row = await _db.getGroupsListOnce();
+    final cached = _decode(row?.groupsJson);
 
     if (forceRefresh || cached.isEmpty) {
       try {
@@ -92,7 +95,9 @@ class GroupRepository {
         await _persist(fresh);
         return fresh;
       } catch (_) {
-        if (!forceRefresh && cached.isNotEmpty) return cached;
+        // An empty list this device has stored is an answer (the person left
+        // or deleted their last household); only a list never fetched is not.
+        if (!forceRefresh && row != null) return cached;
         rethrow;
       }
     }
@@ -273,15 +278,28 @@ class GroupRepository {
         updateGroupOp: (op, payload) async {
           final groupId = payload['groupId'] as String;
           final patch = (payload['patch'] as Map).cast<String, dynamic>();
-          final updated = await _groups.updateGroup(
-            groupId,
-            UpdateGroupRequest(
-              name: patch['name'] as String?,
-              description: patch['description'] as String?,
-              currency: patch['currency'] as String?,
-              choreZones: (patch['chore_zones'] as List?)?.cast<String>(),
-            ),
-          );
+          final Group updated;
+          try {
+            updated = await _groups.updateGroup(
+              groupId,
+              UpdateGroupRequest(
+                name: patch['name'] as String?,
+                description: patch['description'] as String?,
+                currency: patch['currency'] as String?,
+                choreZones: (patch['chore_zones'] as List?)?.cast<String>(),
+                timeZone: patch['time_zone'] as String?,
+              ),
+            );
+          } catch (e) {
+            final cause = e is ApiException ? e.cause : e;
+            if (cause is! DioException || cause.response?.statusCode != 404) {
+              rethrow;
+            }
+            // The household was deleted (or this person left it): the next
+            // refresh takes it off the device.
+            await _db.deleteOutboxOp(op.id);
+            return;
+          }
           await _db.deleteOutboxOp(op.id);
           await _cacheServerGroup(updated);
         },
@@ -362,6 +380,7 @@ class GroupRepository {
         if (request.description != null) 'description': request.description,
         if (request.currency != null) 'currency': request.currency,
         if (request.choreZones != null) 'chore_zones': request.choreZones,
+        if (request.timeZone != null) 'time_zone': request.timeZone,
       };
 
   static bool _isZonesOnly(Map<String, dynamic> patch) =>
@@ -388,6 +407,7 @@ class GroupRepository {
         currency: patch['currency'] as String? ?? g.currency,
         choreZones:
             (patch['chore_zones'] as List?)?.cast<String>() ?? g.choreZones,
+        timeZone: patch['time_zone'] as String? ?? g.timeZone,
         createdAt: g.createdAt,
         updatedAt: g.updatedAt,
       );

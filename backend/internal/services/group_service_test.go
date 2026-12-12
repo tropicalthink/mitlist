@@ -140,11 +140,36 @@ func TestGroupService_DeleteGroup(t *testing.T) {
 		svc := NewGroupService(groupRepo, nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{GroupID: groupID, UserID: userID}}, nil)
 		groupRepo.On("DeleteGroup", ctx, groupID).Return(nil, nil)
 
 		err := svc.DeleteGroup(ctx, userID, groupID)
 		require.NoError(t, err)
 	})
+}
+
+// Once the household is gone nobody can look up who was in it, so the
+// event says so (the widget refresh needs it).
+func TestGroupService_DeleteGroupNamesItsMembers(t *testing.T) {
+	ctx := context.Background()
+	admin, sam := uuid.New(), uuid.New()
+	groupID := uuid.New()
+	groupRepo := new(mocks.MockGroupRepo)
+	svc := NewGroupService(groupRepo, nil)
+	hub, events := recordEvents(t)
+	svc.SetHub(hub)
+	groupRepo.On("GetMembership", ctx, groupID, admin).Return(&models.GroupMembership{Role: "admin"}, nil)
+	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
+		{GroupID: groupID, UserID: admin}, {GroupID: groupID, UserID: sam},
+	}, nil)
+	groupRepo.On("DeleteGroup", ctx, groupID).Return(nil, nil)
+
+	require.NoError(t, svc.DeleteGroup(ctx, admin, groupID))
+
+	require.Equal(t, []recordedEvent{{
+		Type: "group:deleted", GroupID: groupID.String(),
+		Payload: map[string]string{"group_id": groupID.String(), "member_ids": admin.String() + "," + sam.String()},
+	}}, events())
 }
 
 func TestGroupService_InviteMember(t *testing.T) {

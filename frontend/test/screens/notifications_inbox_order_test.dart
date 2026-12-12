@@ -130,7 +130,7 @@ void main() {
     }
 
     expect(find.text('Hardware store updated'), findsOneWidget);
-    expect(find.text('Theo, Aylin, Jonas'), findsOneWidget);
+    expect(find.text('Theo, Aylin and Jonas'), findsOneWidget);
     final settle = tester.getTopLeft(find.text('Settlement to confirm'));
     final list = tester.getTopLeft(find.text('Hardware store updated'));
     expect(settle.dy, lessThan(list.dy));

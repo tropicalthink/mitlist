@@ -3,6 +3,7 @@ import 'package:logger/logger.dart';
 import '../models/group_models.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
+import 'auth_service.dart' show refusedUnknownField;
 import 'device_time_zone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,13 +27,19 @@ class GroupService {
   Future<Group> createGroup(CreateGroupRequest request) async {
     try {
       final timeZone = request.timeZone ?? await deviceTimeZone();
-      final response = await _dio.post(
-        '/groups',
-        data: {
-          ...request.toJson(),
-          if (timeZone != null) 'time_zone': timeZone,
-        },
-      );
+      final body = {
+        ...request.toJson(),
+        if (timeZone != null) 'time_zone': timeZone,
+      };
+      Response<dynamic> response;
+      try {
+        response = await _dio.post('/groups', data: body);
+      } on DioException catch (e) {
+        // A server without household time zones (v1.0.5) refuses the field;
+        // there the household simply has none.
+        if (timeZone == null || !refusedUnknownField(e)) rethrow;
+        response = await _dio.post('/groups', data: body..remove('time_zone'));
+      }
       return Group.fromJson(response.data);
     } on DioException catch (e) {
       _logger.e('Create group failed: ${e.response?.data}');

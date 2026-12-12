@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:collection/collection.dart';
@@ -181,6 +181,13 @@ class MealPlanRepository {
   static final Map<String, String> _syncedIds = {};
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
+
+  /// Fires after a meal is planned, changed or removed on this device, so
+  /// long-lived summaries (Home's Tonight) read again. Static because the
+  /// repository is rebuilt with its provider.
+  static final StreamController<void> _localChanges =
+      StreamController<void>.broadcast(sync: true);
+  static Stream<void> get localChanges => _localChanges.stream;
 
   MealPlanRepository({
     required AppDatabase db,
@@ -723,6 +730,7 @@ class MealPlanRepository {
   /// [_onLocalWrite], which only opens the sync session; without it (tests,
   /// direct constructions) the op drains right away.
   void _afterLocalWrite() {
+    _localChanges.add(null);
     if (!_autoSync) return;
     final onLocalWrite = _onLocalWrite;
     if (onLocalWrite != null) {
@@ -767,11 +775,23 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
-            final updated = await _remote.updateMealPlanRaw(
-              planId,
-              patch.cast<String, dynamic>(),
-              idempotencyKey: op.idempotencyKey,
-            );
+            final MealPlan updated;
+            try {
+              updated = await _remote.updateMealPlanRaw(
+                planId,
+                patch.cast<String, dynamic>(),
+                idempotencyKey: op.idempotencyKey,
+              );
+            } catch (e) {
+              if (!_isNotFound(e)) rethrow;
+              // A housemate removed the meal: nothing is left to change.
+              await _db.deleteOutboxOp(op.id);
+              final groupId = payload['groupId'] as String?;
+              if (groupId != null) {
+                await _patchCaches(groupId, removeId: planId);
+              }
+              return;
+            }
             await _db.deleteOutboxOp(op.id);
             await _patchCaches(updated.groupId,
                 put: updated, title: payload['title'] as String?);

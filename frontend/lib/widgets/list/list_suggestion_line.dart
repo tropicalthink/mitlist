@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../app_icon.dart';
 
 /// A suggested item drawn as a faint line of the list itself: an icon where
@@ -15,7 +16,11 @@ class ListSuggestionLine extends StatelessWidget {
     this.icon = 'plus',
     this.detail,
     this.semanticLabel,
+    this.picture,
   });
+
+  /// The item's picture between the icon and the name, as on a list line.
+  final Widget? picture;
 
   final String name;
   final VoidCallback onTap;
@@ -50,10 +55,11 @@ class ListSuggestionLine extends StatelessWidget {
                     child: AppIcon(
                       name: icon,
                       size: 20,
-                      color: scheme.primary,
+                      color: MitlistTones.of(context).primaryText,
                     ),
                   ),
                 ),
+                if (picture != null) picture!,
                 Expanded(
                   child: Text(
                     name,

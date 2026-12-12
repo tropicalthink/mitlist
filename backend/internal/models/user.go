@@ -1,6 +1,7 @@
 package models
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -36,4 +37,15 @@ type User struct {
 	LastActiveAt *time.Time `json:"-"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
+}
+
+// MarshalJSON adds has_password: an account a Google or Apple sign-in made
+// has none, so the app offers it no "Change password". User JSON is only ever
+// the caller's own account.
+func (u User) MarshalJSON() ([]byte, error) {
+	type fields User
+	return json.Marshal(struct {
+		fields
+		HasPassword bool `json:"has_password"`
+	}{fields(u), u.PasswordHash != ""})
 }

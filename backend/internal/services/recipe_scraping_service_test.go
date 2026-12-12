@@ -629,7 +629,7 @@ func TestRecipeScraping_IsWeakResult(t *testing.T) {
 // comparison both depend on.
 func TestRecipeScraping_CompletenessScore_PrefersMoreComplete(t *testing.T) {
 	sparse := RecipeClipResponse{
-		Title:       "Untitled Recipe",
+		Title:       untitledRecipe,
 		Ingredients: []RecipeClipIngredient{{RawText: "1 egg"}},
 	}
 	richTitle := "Full Recipe"

@@ -42,11 +42,11 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
   final String recipeTitle;
 
-  /// The servings the recipe's own amounts are written for.
-  final int defaultServings;
+  /// How many the recipe is written for: what its amounts are scaled from.
+  final int recipeServings;
 
   /// The servings the sheet opens at (the recipe page's stepper, a meal
-  /// plan's), else [defaultServings].
+  /// plan's), else [recipeServings].
   final int? servings;
 
   /// The ingredients the opener already shows (the recipe screen); fetched
@@ -57,7 +57,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     super.key,
     required this.recipeId,
     required this.recipeTitle,
-    required this.defaultServings,
+    required this.recipeServings,
     this.servings,
     this.ingredients,
   });
@@ -66,7 +66,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     required String recipeId,
     required String recipeTitle,
-    required int defaultServings,
+    required int recipeServings,
     int? servings,
     List<RecipeIngredient>? ingredients,
   }) async {
@@ -77,7 +77,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
       body: RecipeAddToListSheet(
         recipeId: recipeId,
         recipeTitle: recipeTitle,
-        defaultServings: defaultServings,
+        recipeServings: recipeServings,
         servings: servings,
         ingredients: ingredients,
       ),
@@ -136,7 +136,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   @override
   void initState() {
     super.initState();
-    _servings = (widget.servings ?? widget.defaultServings).clamp(1, 99);
+    _servings = (widget.servings ?? widget.recipeServings).clamp(1, 99);
     _load();
   }
 
@@ -331,7 +331,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
     setState(() => _isSubmitting = true);
     final note = AppLocalizations.of(context)!
-        .recipeAddToListFromRecipe(widget.recipeTitle);
+        .recipeAddToListNoteFrom(widget.recipeTitle);
     try {
       // Added locally and queued, like typing the items in by hand. The
       // ticked ingredients are scaled, linked to the household's grocery
@@ -377,24 +377,29 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     }
   }
 
-  /// Adds only the ingredients not already on the target list, as the same
-  /// grocery item or under the same name, ticked or not; servings and
-  /// selection don't apply here. "Probably have" lines are not missing.
+  /// Adds only the ticked ingredients the list does not still have to buy,
+  /// as the same grocery item or under the same name, for the servings
+  /// shown; one ticked off on the last shop is needed again. "Probably have"
+  /// lines are not missing.
   Future<void> _submitMissing() async {
-    if (_selectedListId == null) return;
+    if (_selectedListId == null || _selectedIngredientIds.isEmpty) return;
 
     setState(() => _isSubmittingMissing = true);
     final note = AppLocalizations.of(context)!
-        .recipeAddToListFromRecipe(widget.recipeTitle);
+        .recipeAddToListNoteFrom(widget.recipeTitle);
     try {
       // Diffed against the local copy of the list, which also holds items
-      // added offline that the server has not seen yet, and bought ones.
+      // added offline that the server has not seen yet.
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final present = [
+      final open = [
         for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
-          GroceryLine.of(item),
+          if (!item.checked) GroceryLine.of(item),
       ];
-      final plan = await _plan(present, _ingredients, scale: 1);
+      final plan = await _plan(
+        open,
+        _ingredients.where((i) => _selectedIngredientIds.contains(i.id)),
+        scale: _scale,
+      );
       final lines = [
         for (final line in plan.toAdd)
           if (line.into == null) line,
@@ -419,7 +424,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   }
 
   /// From the recipe's own servings to the chosen ones.
-  double get _scale => cookScale(widget.defaultServings, _servings);
+  double get _scale => cookScale(widget.recipeServings, _servings);
 
   String get _listName =>
       _lists.firstWhereOrNull((l) => l.id == _selectedListId)?.name ?? '';
@@ -698,8 +703,11 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
               variant: AppButtonVariant.outline,
               text: l10n.recipeAddOnlyMissing,
               isLoading: _isSubmittingMissing,
-              onPressed:
-                  _selectedListId != null && !_isBusy ? _submitMissing : null,
+              onPressed: _selectedListId != null &&
+                      _selectedIngredientIds.isNotEmpty &&
+                      !_isBusy
+                  ? _submitMissing
+                  : null,
             ),
           ),
         ],

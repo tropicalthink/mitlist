@@ -84,6 +84,7 @@ void main() {
     RecurringExpense? initialRecurring,
     bool recurringOnly = false,
     Locale? locale,
+    Group? household,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -94,11 +95,13 @@ void main() {
           authStateProvider.overrideWith((ref) => true),
           // Serve the group list directly so the sheet's group/member load
           // doesn't hang on the Drift-backed groupRepositoryProvider.
-          cachedGroupsProvider.overrideWith((ref) async => [group]),
+          cachedGroupsProvider
+              .overrideWith((ref) async => [household ?? group]),
           groupServiceProviderAsync.overrideWith(
             (ref) async =>
                 groupService ??
-                FakeGroupService(groups: [group], members: members),
+                FakeGroupService(
+                    groups: [household ?? group], members: members),
           ),
           authServiceProviderAsync.overrideWith(
               (ref) async => authService ?? FakeAuthService(currentUser: user)),
@@ -610,6 +613,50 @@ void main() {
         splitMode: 'equal',
       );
 
+  // Yen have no cents: a yen rule opened as "500.00", its exact split as
+  // "300.00" and "200.00".
+  testWidgets('a yen rule opens without decimals, its exact split too',
+      (tester) async {
+    final yen = Group(
+      id: groupId,
+      name: 'Test Household',
+      description: 'Home base',
+      memberCount: 2,
+      currency: 'JPY',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final base = rule(DateTime.now().add(const Duration(days: 40)));
+    await pumpSheet(tester,
+        household: yen,
+        recurringOnly: true,
+        initialRecurring: RecurringExpense(
+          id: base.id,
+          groupId: groupId,
+          payerId: userId,
+          amount: 50000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'JPY',
+          frequency: 'monthly',
+          nextDue: base.nextDue,
+          isActive: true,
+          createdAt: base.createdAt,
+          splitMode: 'amount',
+          splitInputs: const [
+            RecurringSplitInput(userId: userId, amount: 30000),
+            RecurringSplitInput(userId: otherId, amount: 20000),
+          ],
+        ));
+
+    final texts = [
+      for (final field in tester.widgetList<TextField>(find.byType(TextField)))
+        field.controller?.text,
+    ];
+    expect(texts, containsAll(['500', '300', '200']));
+    expect(texts.where((t) => t != null && t.contains('.00')), isEmpty);
+  });
+
   testWidgets('editing a rule without touching its date sends no next_due',
       (tester) async {
     final finance = FakeFinanceRepository();
@@ -743,10 +790,158 @@ void main() {
     expect(request, isNotNull);
     expect(request!.payerId, userId, reason: 'payer from the saved user');
     expect(request.currency, 'USD', reason: 'currency from the cached group');
-    expect(request.splitUserIds.toSet(), {userId, otherId});
+    expect(request.splitUserIds.toSet(), {userId},
+        reason: 'the cached balances do not say who still lives there');
+  });
+
+  // Someone who left stays in the roster for history, but a new split only
+  // goes between people still in the household: the server refuses a split
+  // that names a former member, so the expense or rule would never save.
+  const formerId = '44444444-4444-4444-4444-444444444444';
+  final rosterWithFormer = [
+    ...members,
+    GroupMemberProfile(
+      userId: formerId,
+      displayName: 'Alex',
+      role: 'member',
+      leftAt: DateTime.utc(2026, 2, 1),
+    ),
+  ];
+
+  Future<void> fillAmountAndName(WidgetTester tester) async {
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '30.00');
+    await tester.enterText(fields.at(1), 'Pizza');
+    await tester.pump();
+  }
+
+  testWidgets('an equal split leaves out someone who left the household',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        groupService:
+            FakeGroupService(groups: [group], members: rosterWithFormer),
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    await fillAmountAndName(tester);
+    await tapSubmit(tester, 'Add expense');
+
+    expect(finance.lastCreate, isNotNull);
+    expect(finance.lastCreate!.splitUserIds.toSet(), {userId, otherId});
+  });
+
+  testWidgets('a new rule\'s split leaves out someone who left the household',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        recurringOnly: true,
+        groupService:
+            FakeGroupService(groups: [group], members: rosterWithFormer),
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+    await fillAmountAndName(tester);
+    await tapSubmit(tester, 'Save');
+
+    expect(finance.lastRecurringCreate, isNotNull);
+    expect(
+        finance.lastRecurringCreate!.splitInputs.map((s) => s.userId).toSet(),
+        {userId, otherId});
+  });
+
+  // The job pauses a rule whose payer left, and the server will not resume
+  // it while it names them. Opening it must show who pays now, not "you"
+  // over a payer that is still the former member.
+  testWidgets('a rule paused because its payer left reopens paid by you',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        initialRecurring: RecurringExpense(
+          id: 'rule-1',
+          groupId: groupId,
+          payerId: formerId,
+          amount: 5000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 40)),
+          isActive: false,
+          createdAt: DateTime.utc(2026, 1, 1),
+          splitMode: 'equal',
+        ),
+        recurringOnly: true,
+        groupService:
+            FakeGroupService(groups: [group], members: rosterWithFormer),
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+
+    final mine = find.byWidgetPredicate(
+        (w) => w is AppChip && w.label == 'Test User',
+        description: 'the "Test User" payer chip');
+    expect(mine, findsWidgets, reason: 'the new payer is shown, not folded');
+    expect(tester.widget<AppChip>(mine.first).selected, isTrue);
+    await tapSubmit(tester, 'Save');
+    expect(finance.lastRecurringUpdate?.payerId, userId);
+  });
+
+  // Cached balances also name people who left (they may still owe), and
+  // nothing on the device says who did. Only the person adding is known to
+  // be in the household.
+  testWidgets(
+      'offline first open: the split starts with you, not everyone the '
+      'cached balances name', (tester) async {
+    final finance = FakeFinanceRepository(
+      summary: const FinanceSummary(
+        balances: [
+          BalanceEntry(
+              userId: userId,
+              displayName: 'Test User',
+              paid: 0,
+              owed: 0,
+              total: 0),
+          BalanceEntry(
+              userId: formerId,
+              displayName: 'Alex',
+              paid: 0,
+              owed: 1200,
+              total: -1200),
+        ],
+        reimbursements: [],
+      ),
+    );
+    await pumpSheet(
+      tester,
+      groupService: _OfflineGroupService(),
+      authService: FakeAuthService(currentUser: user, offline: true),
+      extraOverrides: [
+        financeRepositoryProvider.overrideWith((ref) async => finance),
+      ],
+    );
+    await fillAmountAndName(tester);
+    await tapSubmit(tester, 'Add expense');
+
+    expect(finance.lastCreate?.splitUserIds.toSet(), {userId});
+  });
+
+  testWidgets('a rule opened on a German device shows a decimal comma',
+      (tester) async {
+    tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    await pumpSheet(tester,
+        initialRecurring: rule(DateTime.now().add(const Duration(days: 40))),
+        recurringOnly: true);
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+      '50,00',
+    );
   });
 
   _splitTooSmallTests();
+  _fractionalSharesTests();
 }
 
 DioException _connectionError(String path) => DioException(
@@ -944,6 +1139,33 @@ void _splitTooSmallTests() {
       expect(summary('percentage', 50, {'a': '99', 'b': '1'}).text,
           l10n.expenseCreationSplitTooSmall);
       expect(summary('percentage', 100, {'a': '99', 'b': '1'}).isValid, isTrue);
+    });
+  });
+}
+
+/// Shares are whole numbers on the server; a typed "0.5" must not pass as 0
+/// and leave that member paying nothing under a green tick.
+void _fractionalSharesTests() {
+  group('a share that is not a whole number is refused', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    SplitSummary summary(Map<String, String> typed) => computeSplitSummary(
+          l10n: l10n,
+          mode: 'shares',
+          selectedIds: typed.keys.toSet(),
+          controllers: {
+            for (final e in typed.entries)
+              e.key: TextEditingController(text: e.value)
+          },
+          totalCents: 3000,
+          currency: 'EUR',
+        );
+
+    test('0.5 and 1,5 are refused, whole shares pass', () {
+      expect(summary({'a': '0.5', 'b': '1'}).isValid, isFalse);
+      expect(summary({'a': '0.5', 'b': '1'}).text,
+          l10n.expenseCreationSharesWhole);
+      expect(summary({'a': '1,5', 'b': '1'}).isValid, isFalse);
+      expect(summary({'a': '2', 'b': '1'}).isValid, isTrue);
     });
   });
 }
