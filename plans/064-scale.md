@@ -254,28 +254,40 @@ Order: server first (tables, routes, lists), then the app (settings card, list g
 default, the split chip), then chore rotations with the chores agent, whose rotation code
 (away, effort, stays) is on feat/064-chores.
 
+## D-62 work, landed on perf/064-scale
+
+Measured on ada with the houses harness unless marked otherwise.
+
+| Change | Before | After | Commit |
+|---|---|---|---|
+| Presence, bytes to all streams per close/open, 40 people | 78 KB | 8 KB | 2dcf8208d |
+| Presence, 120 people | 607 KB | 23 KB | 2dcf8208d |
+| Presence, 303 people (close / open) | 3,599,840 / 3,623,577 B | 57,078 / 57,267 B | 2dcf8208d |
+| Purchase upload, bought-together links per request | 250 | 2,000 (server says `purchase_peer_links`) | f2fe343b7 |
+| Opening Money with nothing changed | full answer (finance summary 261 KB at 303 people) | 304, headers only (inferred, not timed) | dcb1edb7e |
+
+- The app asks for presence deltas (`presence=delta`, d2e46b750) and keeps the full set; an older
+  server keeps sending full lists. The server sends the full set on connect and every 12
+  keep-alives, so a missed frame heals.
+- The feed says who left (`member_left`, asked for with `include=member_left`, never on Home) and
+  who came back (`context: rejoined`); a rejoin keeps its first join day (000116, 5d8a00724).
+- A quiet note in household settings above 300 people, no cap (58a9a3de3).
+- A week offline: `RecordPurchases` is four set-based statements however many items. The request
+  count at 540 ops with the bigger cap was not re-measured; about 9 uploads is inferred from 70
+  uploads at 250 links.
+- Sections: server beefed2a9 (000117), settings and split chip 5910cf112, lists c62b557ef.
+  Chore rotations by section are offered to the chores agent (Heed T-38); `chores.section_id`
+  exists and nothing reads it yet.
+
 ## Calls for the user
 
-- Raise the server's per-upload cap on bought-together links (250) so a week offline uploads in
-  ~10 requests instead of 84. Needs a server change first and an older-server fallback in the
-  app. Recommendation: later, with the next server release.
-- Money opening refetches up to 500 expenses each visit (fix/060-real-bugs caaa4b433, for
-  correctness). At two years that is 500 rows with splits per open. A server delta (changed since
-  a cursor, plus deleted ids) would make it O(changes). Recommendation: yes, next server release.
-- Sub-groups (floors, kitchens) so a hall's lists, chores and splits default to "my kitchen".
-  Recommendation: yes, after the 120-person numbers below are in; it is what makes a hall calm,
-  more than search. Not built.
-- Temporary members with an end date (a guest for two weeks who drops out of rotations and new
-  splits by themselves). Recommendation: yes, small; it is away mode (D-54) with an end.
-- Roles beyond admin (a floor lead who can remove people on their floor). Recommendation: not
-  now; admin plus sub-groups covers it.
-- A member cap: none today. Nothing breaks at 303 people and statement counts are flat.
-  Recommendation: no hard cap. If you want a guard, a soft warning above about 300 people.
-- An expense now notifies only the people in it, not the whole household (65a172b26). That is a
-  product change. Recommendation: keep it.
-- List visits notify everyone (73 per person per week at 303 people). Recommendation: notify only
-  the people who follow or use that list.
-- A repeating expense split "among whoever lives there", so departures do not pause it and
-  arrivals join it. Recommendation: yes, with the money agent.
-- Presence sends the whole online list on every change. Recommendation: a "joined / left" delta
-  frame, in an app release first and then on the server.
+- Money "what changed": shipped as a 304 when nothing changed. A true delta (changed since a
+  cursor, plus deleted ids) would also make a visit after one new expense cheap. Recommendation:
+  only if a big household reports slow Money visits; the 304 covers the common case.
+- Chore rotations by section (a rotation among the chore's section). Recommendation: yes, by the
+  chores agent, who owns rotations.
+- A section's own notifications (a list push only to the section). D-62 already sends list
+  pushes only to people who use the list, which covers most of it. Recommendation: not now.
+- Roles beyond admin (a floor lead who can change their floor's section). Recommendation: not
+  now; anyone joins or leaves a section themselves, an admin does the rest.
+- A member cap: none, a quiet note above about 300 (D-62, done).
