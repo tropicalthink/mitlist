@@ -7,6 +7,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../utils/chore_next_due.dart';
 import 'meal_plan_repository.dart';
+import 'outbox_drainer.dart';
 
 /// Read-through cache for the household calendar.
 ///
@@ -241,7 +242,8 @@ class CalendarRepository {
           : op.type;
       switch (type) {
         case 'deleteChore':
-          deleted.add(id);
+          // Refused, it waits in the sync sheet; the chore stays.
+          if (!outboxOpFailedForGood(op)) deleted.add(id);
         case 'completeChore' || 'skipChore':
           done.add(id);
           doneAt[id] = op.createdAt.toLocal();

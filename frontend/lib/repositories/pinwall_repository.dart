@@ -269,6 +269,9 @@ class PinwallRepository {
           }
           entries.insert(0, _pendingPost(op, payload, tempId).toJson());
         case _deleteOp:
+          // Refused, it waits in the sync sheet; the note stays as the
+          // server holds it.
+          if (outboxOpFailedForGood(op)) continue;
           entries.removeWhere((e) => e['id'] == postId);
         case _updateOp:
           patch(postId, (e) {

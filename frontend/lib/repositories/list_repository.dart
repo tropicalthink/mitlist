@@ -398,9 +398,10 @@ class ListRepository {
     return remote.length;
   }
 
-  /// Server [lists] as cache rows, minus the ones with a queued delete or
-  /// archive, and with a rename / type change still on its way kept as it is
-  /// locally (one failed for good waits in the sync sheet instead).
+  /// Server [lists] as cache rows, minus the ones with a delete or archive
+  /// still on its way, and with a rename / type change still on its way kept
+  /// as it is locally. A change failed for good (refused) waits in the sync
+  /// sheet instead, and the list shows as the server holds it.
   Future<List<ListsTableCompanion>> _mergePendingListChanges(
     List<ItemList> lists,
   ) async {
@@ -411,13 +412,10 @@ class ListRepository {
     final removed = <String>{};
     final edited = <String>{};
     for (final op in pending) {
+      if (outboxOpFailedForGood(op)) continue;
       final listId = _decodePayload(op.payloadJson)?['listId'];
       if (listId is! String) continue;
-      if (op.type != 'updateList') {
-        removed.add(listId);
-      } else if (!outboxOpFailedForGood(op)) {
-        edited.add(listId);
-      }
+      (op.type == 'updateList' ? edited : removed).add(listId);
     }
     final rows = <ListsTableCompanion>[];
     for (final list in lists) {
@@ -2398,6 +2396,8 @@ class ListRepository {
       return;
     }
     await _remote.archiveList(listId, idempotencyKey: idempotencyKey);
+    // Back on screen if a refusal had put it there before a Retry.
+    await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId))).go();
     await _db.deleteOutboxOp(opId);
   }
 
@@ -2414,6 +2414,8 @@ class ListRepository {
       // Already gone (deleted on another device): that is what we wanted.
       if (!_isNotFound(e)) rethrow;
     }
+    // Back on screen if a refusal had put it there before a Retry.
+    await deleteListLocal(listId);
     await _db.deleteOutboxOp(opId);
   }
 

@@ -238,6 +238,9 @@ class FinanceRepository {
     final previousById = {for (final expense in previous) expense.id: expense};
     final deleted = <String>{};
     for (final op in await _db.getOutboxOpsByType('deleteExpense')) {
+      // Refused, it waits in the sync sheet; the expense stays as the server
+      // holds it.
+      if (outboxOpFailedForGood(op)) continue;
       final payload = _decode(op.payloadJson);
       final id = payload?['expenseId'];
       if (id is String) deleted.add(id);
@@ -1152,7 +1155,8 @@ class FinanceRepository {
             byId[id] = _applyRecurringPatch(
                 old, (payload['patch'] as Map).cast<String, dynamic>());
           case 'deleteRecurringExpense':
-            byId.remove(payload['id']);
+            // Refused, it waits in the sync sheet; the rule stays.
+            if (!outboxOpFailedForGood(op)) byId.remove(payload['id']);
         }
       } catch (_) {
         // Malformed ops are the drainer's problem.

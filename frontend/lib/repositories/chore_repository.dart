@@ -162,6 +162,9 @@ class ChoreRepository {
       if (payload == null) continue;
       if (op.type == 'createChore' && payload['groupId'] != groupId) continue;
       if (op.type == _widgetOpType && !_isWidgetDone(op, payload)) continue;
+      // Refused, it waits in the sync sheet; the chore stays as the server
+      // holds it.
+      if (op.type == 'deleteChore' && outboxOpFailedForGood(op)) continue;
       try {
         if (op.type == _widgetOpType) {
           _applyChoreOp(

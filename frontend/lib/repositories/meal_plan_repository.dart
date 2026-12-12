@@ -304,6 +304,9 @@ class MealPlanRepository {
               plan: plan,
             ));
           case deleteType:
+            // Refused, it waits in the sync sheet; the meal stays as the
+            // server holds it.
+            if (outboxOpFailedForGood(op)) continue;
             changes.add(PendingMealPlanChange(
               type: op.type,
               planId: payload['planId'] as String,
