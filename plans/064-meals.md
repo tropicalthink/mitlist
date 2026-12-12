@@ -117,10 +117,28 @@ D. Inference on import: meal type, cuisine, time.
 
 ## Wave 2 (D-57: the user approved the calls as recommended)
 
-On new-main-fr 72e8abbf8 (meals, daily loop and onboarding merged). Migrations claimed on Heed T-36: 000111 (meal plan entries without a recipe), 000112 (recipe_cooks).
+On new-main-fr 72e8abbf8. Migrations: 000112 `recipe_cooks`, 000113 meal plan entries (000107 to 000111 are other branches'; checked with `git ls-tree` on feat/064-chores, perf/064-scale, feat/067-daily-loop and fix/060-real-bugs before committing).
 
-- Leftovers and eating out: a planned meal without a recipe, with a note; older apps never see such rows (opt-in query), server first. In flight.
-- Cooked history: one server table feeding favourites, "last cooked" and suggestions, offline-first writes. In flight.
-- Held-out gold cases for scaled amounts and meal type, written by someone who did not write the rules, scored without tuning. In flight.
-- Cook-mode timer alarms in the background (local notifications, permission asked when a timer starts, prompt budget). Next.
-- Later (user): shared Probably have, cook from the chore rotation. Rounding stays as is.
+| Target | Before | After | How measured |
+|---|---|---|---|
+| Wrong lines on the week's list when the week has leftovers and a night out | 5 (leftovers read as the recipe again) | 0 | `test/meals/week_list_eval_test.dart`, leftovers + out week |
+| Taps to plan eating out on Friday | not possible | 2 | widget test |
+| Suggestions: meal cooked that night in the top 3 (household with 16 planned-but-not-cooked dinners) | 28/52 reading plans | 35/52 reading cooks (mean rank 7.52 → 4.23) | `test/utils/meal_suggestions_eval_test.dart`, `household_12w_cooks.json` |
+| Cook timer heard with the phone locked or another app open | never | an alarm per running timer (inexact on Android 12+) | `test/screens/recipes/cook_mode_alarms_test.dart` (10) |
+| Held-out amounts (130, written without seeing the rules) | 117/130 (ranges 0/8) | 127/130 | `recipe_quantity_heldout_test.dart` |
+| Held-out amounts, sealed half (65, never looked at while fixing) | 57/65 | 62/65 | same, sealed rows |
+| Held-out meal type, sealed half (precision / coverage) | 85.4% / 72.9% | 87.8% / 75.0% | `recipe_inference_heldout_test.dart` |
+| Held-out cuisine, sealed half | 83.3% / 76.9% | 84.6% / 84.6% | same |
+
+Notes on the numbers: the held-out sets are small (one recipe moves a sealed figure about 2 points); three sealed range lines were seen by accident during the fix, so "ranges 3/3" on the sealed half is not fully blind.
+
+Bugs met on the way, each with a failing test first: deleting a recipe took the leftovers nights that reused it (now they stay, unnamed); leftovers and eating out offered "Cooked" after the entries and cooks branches met; a pending recipe edit dropped the total time.
+
+Found, not fixed:
+- An older app planning into a slot that holds a hidden leftovers or eating-out entry gets a 409 (the slot is taken); passes once the app updates.
+- A cook recorded for a meal planned offline is sent before the meal, so the server keeps it unlinked from the meal (it still counts).
+- German "gr." / "kl." are read as grams and teaspoons ("2 gr. Zwiebeln" is two big onions); English "T"/"t" cannot be told apart.
+- A recipe imported offline shows one amount instead of a range until it syncs; the server's old meal-plan list generate (not used by the app, D-33) takes the low end.
+- Meal type misses left on the seen half: vegetable sides, "mini croque", pannenkoeken, "croissant met roerei", hummus.
+
+Later (user): shared Probably have, cook from the chore rotation. Rounding stays as is.
