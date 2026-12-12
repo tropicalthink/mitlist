@@ -62,7 +62,7 @@ void main() {
           .getSingle();
       expect(item.name, 'Milk');
       // v18 added notes as empty text.
-      expect(item.note ?? '', isEmpty);
+      expect(item.note, isEmpty);
       final recipe = await (upgraded.select(upgraded.recipesTable)
             ..where((t) => t.id.equals('r1')))
           .getSingle();
@@ -104,7 +104,7 @@ void main() {
 /// the CREATE text, which ALTER TABLE writes differently.
 Map<String, Object> _schema(s3.Database db) {
   final out = <String, Object>{};
-  final objects = db.select("SELECT type, name, tbl_name FROM sqlite_master "
+  final objects = db.select('SELECT type, name, tbl_name FROM sqlite_master '
       "WHERE name NOT LIKE 'sqlite_%' ORDER BY name");
   for (final o in objects) {
     final name = o['name'] as String;

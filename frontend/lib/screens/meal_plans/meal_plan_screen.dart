@@ -2004,7 +2004,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
           ? null
           : Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: _isSelected(c.entry)
-          ? AppIcon(name: 'check', color: Theme.of(context).colorScheme.primary)
+          ? AppIcon(name: 'check', color: MitlistTones.of(context).primaryText)
           : null,
       onTap: () => _pick(c.entry, c.recipe),
     );

@@ -5,6 +5,7 @@
 // controller extraction to prove behavior parity.
 
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/services.dart';
 
 import 'package:dio/dio.dart';
@@ -37,10 +38,28 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
+import 'package:mitlist/theme/theme.dart';
 
 import '../../support/fakes.dart' as fakes;
 
+/// The app's own faces, so rows measure and wrap as on a phone (the test
+/// font draws every glyph a full em wide).
+Future<void> _loadFonts() async {
+  for (final (family, path) in [
+    ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
+    ('Inter', 'assets/fonts/InterVariable.ttf'),
+  ]) {
+    final loader = FontLoader(family)
+      ..addFont(File(path)
+          .readAsBytes()
+          .then((bytes) => ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
+}
+
 void main() {
+  setUpAll(_loadFonts);
+
   // connectivity_plus has no platform side in tests. The tests here that do
   // not override connectivityServiceProvider build a real ConnectivityService,
   // whose status-stream MissingPluginException lands asynchronously in a later
@@ -906,6 +925,8 @@ void main() {
           sseServiceProvider.overrideWithValue(_FakeSse()),
         ],
         child: MaterialApp(
+          // The app's theme and faces: rows measure as on a phone.
+          theme: MitlistTheme.light,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const ExpensesScreen(),

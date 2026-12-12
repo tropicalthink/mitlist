@@ -1596,15 +1596,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final countSize = count == null ? Size.zero : sizeOf(count, countStyle);
       // A pixel of slack: measured and laid-out widths round differently.
       var room = constraints.maxWidth - nameSize.width - 1;
+      // The bell comes before the count: it is the only sign on screen that
+      // the list has a reminder, and the way to move it. The count moves
+      // under the name, or out, when both do not fit beside it.
+      final remindAt = _controller.remindAt;
+      final bell = remindAt != null && room >= kMinInteractiveDimension;
+      if (bell) room -= kMinInteractiveDimension;
       final beside =
           count != null && room >= MitlistSpacing.sm + countSize.width;
       final under = count != null &&
           !beside &&
           nameSize.height + countSize.height <=
               math.min(constraints.maxHeight, kToolbarHeight);
-      if (beside) room -= MitlistSpacing.sm + countSize.width;
-      final remindAt = _controller.remindAt;
-      final bell = remindAt != null && room >= kMinInteractiveDimension;
 
       final countText = count == null
           ? null
