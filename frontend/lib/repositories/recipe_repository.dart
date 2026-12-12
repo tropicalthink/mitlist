@@ -482,7 +482,9 @@ class RecipeRepository {
     final createOp = await _pendingCreateOp(recipeId);
     await _db.transaction(() async {
       await _db.upsertRecipesRows([_toRow(updated)]);
-      if (createOp != null) {
+      // A create that went out may have landed with its body: changing that
+      // body would only earn a 409 for its key, so the edit follows it.
+      if (createOp != null && outboxOpTakesFold(createOp)) {
         final payload = _decode(createOp.payloadJson)!;
         final request = (payload['request'] as Map).cast<String, dynamic>();
         await (_db.update(_db.outboxOps)
