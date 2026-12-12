@@ -124,3 +124,32 @@ func TestParseIngredientNeverPanics(t *testing.T) {
 		assert.NotPanics(t, func() { ParseIngredient(raw) }, raw)
 	}
 }
+
+// Short unit words cooks write in each language read as their unit.
+func TestParseIngredientReadsShortUnitWords(t *testing.T) {
+	cases := []struct {
+		raw  string
+		qty  float64
+		unit string
+		name string
+	}{
+		{"1 k de patatas", 1, "kg", "patatas"},
+		{"2 lts de leche", 2, "l", "leche"},
+		{"1 doz eggs", 1, "dozen", "eggs"},
+		{"2 Tbls butter", 2, "tbsp", "butter"},
+		{"1 Pr. Salz", 1, "pinch", "Salz"},
+		{"1 Bd. Petersilie", 1, "bunch", "Petersilie"},
+		{"2 Suppenlöffel Öl", 2, "tbsp", "Öl"},
+		{"2 eetl. olie", 2, "tbsp", "olie"},
+		{"1 theel. zout", 1, "tsp", "zout"},
+		{"1 koffielepel suiker", 1, "tsp", "suiker"},
+		{"2 soeplepels bloem", 2, "tbsp", "bloem"},
+		{"1 bte de pois chiches", 1, "can", "pois chiches"},
+	}
+	for _, c := range cases {
+		got := ParseIngredient(c.raw)
+		assert.Equal(t, c.qty, got.Quantity, c.raw)
+		assert.Equal(t, c.unit, got.UnitCode, c.raw)
+		assert.Equal(t, c.name, got.Name, c.raw)
+	}
+}

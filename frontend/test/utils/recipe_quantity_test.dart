@@ -21,6 +21,13 @@ void main() {
     expect(formatAmount(1, 'tl', scale: 3, locale: 'nl'), '1 el');
   });
 
+  test('short unit words cooks write scale like the unit they stand for', () {
+    expect(formatAmount(1, 'k', scale: 0.5, locale: 'es'), '500 g');
+    expect(formatAmount(2, 'eetl.', scale: 0.5, locale: 'nl'), '1 eetl.');
+    expect(formatAmount(1, 'soeplepel', scale: 0.5, locale: 'nl'), '1½ tl');
+    expect(formatAmount(1, 'Pr.', scale: 3, locale: 'de'), '3 Pr.');
+  });
+
   test('an unknown unit word is kept and its amount still reads cleanly', () {
     expect(formatAmount(2, 'large', scale: 0.5, locale: 'en'), '1 large');
     expect(formatAmount(1, 'large', scale: 1 / 3, locale: 'en'), '½ large');

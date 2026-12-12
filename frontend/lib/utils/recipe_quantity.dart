@@ -171,12 +171,16 @@ String? _spoonLanguage(String written, String locale) {
 const _spoonLanguageWords = <String, Set<String>>{
   'en': {
     'tsp', 'tsps', 'teaspoon', 'teaspoons', 'tbsp', 'tbsps', 'tbs', 'tbl', //
+    'tbls',
     'tblsp', 'tablespoon', 'tablespoons', 'cup', 'cups', 'c',
   },
-  'de': {'teelöffel', 'esslöffel', 'eßlöffel'},
+  'de': {'teelöffel', 'esslöffel', 'eßlöffel', 'suppenlöffel'},
   'fr': {'càc', 'cac', 'càs', 'cas', 'cuillèreàcafé', 'cuillèreàsoupe'},
   'es': {'cdta', 'cdita', 'cucharadita', 'cucharaditas', 'cda', 'cucharada'},
-  'nl': {'theelepel', 'theelepels', 'eetlepel', 'eetlepels'},
+  'nl': {
+    'theelepel', 'theelepels', 'eetlepel', 'eetlepels', 'theel', 'eetl', //
+    'koffielepel', 'koffielepels', 'soeplepel', 'soeplepels',
+  },
 };
 
 /// The fractions each measure is written in. Cups and teaspoons take every
