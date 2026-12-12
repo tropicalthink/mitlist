@@ -47,6 +47,7 @@ import '../../sheets/create_household_sheet.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/calendar_tour.dart';
 import '../../services/calendar_tour.dart' show calendarTourProvider;
+import '../../widgets/money_text.dart';
 
 enum _CalendarView { week, month, agenda }
 
@@ -1281,7 +1282,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
                 if (e.type == CalendarEventType.recurringExpense &&
                     e.recurringExpense != null)
-                  Text(
+                  MoneyText(
                     formatCurrency(
                       e.recurringExpense!.amount,
                       e.recurringExpense!.currency,
@@ -2165,7 +2166,7 @@ class _EventRow extends StatelessWidget {
                 ),
               if (event.type == CalendarEventType.recurringExpense &&
                   event.recurringExpense != null)
-                Text(
+                MoneyText(
                   formatCurrency(
                     event.recurringExpense!.amount,
                     event.recurringExpense!.currency,

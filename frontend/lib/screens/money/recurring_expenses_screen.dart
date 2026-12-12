@@ -24,6 +24,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/money_text.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -437,7 +438,7 @@ class _RecurringRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: MitlistSpacing.sm),
-                        Text(
+                        MoneyText(
                           formatCurrency(item.amount, item.currency),
                           maxLines: 1,
                           style: MitlistTypography.money(

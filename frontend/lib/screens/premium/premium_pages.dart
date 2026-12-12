@@ -13,6 +13,7 @@ import '../../widgets/board/board_page_sheet.dart';
 import '../../widgets/chip.dart';
 import '../money/expense_format.dart';
 import 'premium_sandbox.dart';
+import '../../widgets/money_text.dart';
 
 /// Sample money is in dollars regardless of locale, matching the feature tour:
 /// the household's real currency belongs to its real expenses.
@@ -414,7 +415,7 @@ class PremiumMoneyPage extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
-                Text(
+                MoneyText(
                   _money(state.expenseCents),
                   style: MitlistTypography.money(color: colorScheme.onSurface)
                       .copyWith(fontSize: 18),
