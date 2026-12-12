@@ -2510,6 +2510,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the recipe.'**
   String get recipeEditCouldNotSave;
 
+  /// In the recipe edit form, under Ingredients, when the server is too old to take changed ingredients and steps (they are shown read-only)
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients and steps can be changed once this server is updated.'**
+  String get recipeEditContentNeedsServerUpdate;
+
   /// Tooltip of the button that removes an ingredient line
   ///
   /// In en, this message translates to:
@@ -3965,7 +3971,7 @@ abstract class AppLocalizations {
   /// Why a recipe is suggested: cooked this often in the last twelve weeks
   ///
   /// In en, this message translates to:
-  /// **'A favourite, cooked {count} times'**
+  /// **'{count, plural, =1{A favourite, cooked once} other{A favourite, cooked {count} times}}'**
   String mealSuggestionFavouriteCooked(int count);
 
   /// Button: plans every empty dinner from today to the end of the shown week from the suggestions
@@ -7153,6 +7159,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Password must be at least 10 characters.'**
   String get authSignupPasswordMinLength;
+
+  /// A new password over 72 bytes (bcrypt's limit); accented letters and emoji take more than one
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too long. Use at most 72 characters, fewer with accents or emoji.'**
+  String get authPasswordTooLong;
 
   /// An email field holds something that is no email address (account sign-up, guest upgrade)
   ///
@@ -13342,6 +13354,18 @@ abstract class AppLocalizations {
   /// **'Log out anyway'**
   String get accountLogOutAnyway;
 
+  /// Asked when a guest taps Log out: a guest account cannot be signed back into
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of a guest account?'**
+  String get accountGuestLogoutTitle;
+
+  /// Body of the dialog a guest sees on Log out; offers Create account and Log out anyway
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t sign back into a guest account. Create an account first to keep your households and everything in them.'**
+  String get accountGuestLogoutBody;
+
   /// Deletes the account although some changes could not be saved
   ///
   /// In en, this message translates to:
@@ -13671,6 +13695,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expense updated'**
   String get expenseEditSaved;
+
+  /// In the expense edit sheet, under the payer, where the split editor would be: the server is too old to take a changed split, currency or rate
+  ///
+  /// In en, this message translates to:
+  /// **'The split can be changed once this server is updated.'**
+  String get expenseEditSplitNeedsServerUpdate;
 
   /// Title of the sheet listing every expense and payment behind the reader's balance
   ///

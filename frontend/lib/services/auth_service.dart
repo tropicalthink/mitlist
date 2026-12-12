@@ -31,6 +31,12 @@ typedef LocalDataWipe = Future<void> Function({required bool keepQueuedWrites});
 /// self-hosted server older than the field (v1.0.5 decodes bodies strictly)
 /// answers it with this 400 and applies nothing, so the caller may send the
 /// request again without the newer field.
+/// A 400 naming [field] as the one the server would not take.
+bool _refusedField(DioException e, String field) {
+  final data = e.response?.data;
+  return e.response?.statusCode == 400 && data is Map && data['field'] == field;
+}
+
 bool refusedUnknownField(DioException e) {
   final data = e.response?.data;
   return e.response?.statusCode == 400 &&
@@ -614,17 +620,24 @@ class AuthService {
   /// Updates the current user's profile.
   Future<User> updateMe(UpdateUserRequest request) async {
     try {
+      final body = request.toJson();
       Response<dynamic> response;
-      try {
-        response = await _dio.patch('/auth/me', data: request.toJson());
-      } on DioException catch (e) {
-        // A server without household time zones (v1.0.5) refuses the
-        // device's zone; the rest of the change still applies there.
-        if (request.timeZone == null || !refusedUnknownField(e)) rethrow;
-        response = await _dio.patch(
-          '/auth/me',
-          data: (request.toJson()..remove('time_zone')),
-        );
+      while (true) {
+        try {
+          response = await _dio.patch('/auth/me', data: body);
+          break;
+        } on DioException catch (e) {
+          // A v1.0.5 server refuses the device's zone (no household time
+          // zones yet) and an empty last name (a one-word name); the rest of
+          // the change still applies there.
+          if (body.containsKey('time_zone') && refusedUnknownField(e)) {
+            body.remove('time_zone');
+          } else if (body['last_name'] == '' && _refusedField(e, 'last_name')) {
+            body.remove('last_name');
+          } else {
+            rethrow;
+          }
+        }
       }
       _fetchedMe = null;
       return User.fromJson(response.data);

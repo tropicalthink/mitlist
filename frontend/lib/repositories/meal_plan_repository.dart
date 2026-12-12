@@ -368,6 +368,13 @@ class MealPlanRepository {
               ),
             ));
           case updateType:
+            // Refused, it waits in the sync sheet; the meal shows as the
+            // server holds it.
+            if (!outboxChangeShows(op,
+                madeHere:
+                    (payload['planId'] as String).startsWith(localIdPrefix))) {
+              continue;
+            }
             final plan = MealPlan.fromJson(
                 (payload['plan'] as Map).cast<String, dynamic>());
             changes.add(PendingMealPlanChange(
@@ -378,6 +385,9 @@ class MealPlanRepository {
               plan: plan,
             ));
           case deleteType:
+            // Refused, it waits in the sync sheet; the meal stays as the
+            // server holds it.
+            if (outboxOpFailedForGood(op)) continue;
             changes.add(PendingMealPlanChange(
               type: op.type,
               planId: payload['planId'] as String,
@@ -775,6 +785,15 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            // A recipe made offline: the server knows it only once its own
+            // create lands, which rewrites its id in here. Sent before, the
+            // meal is refused (404) and its key keeps that answer.
+            final recipeId = request['recipe_id'];
+            if (recipeId is String &&
+                await waitsForQueuedCreate(_db, op,
+                    createType: 'createRecipe', entityId: recipeId)) {
+              return;
+            }
             await _requireEntriesFor(request.cast<String, dynamic>());
             final created = await _remote.createMealPlanRaw(
               request.cast<String, dynamic>(),
@@ -783,6 +802,7 @@ class MealPlanRepository {
             _syncedIds[localId] = created.id;
             await _db.rewriteOutboxPayloadIds(
                 oldId: localId, newId: created.id);
+            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
             await _db.deleteOutboxOp(op.id);
             await _patchCaches(created.groupId,
                 put: created, title: payload['title'] as String?);
@@ -792,6 +812,15 @@ class MealPlanRepository {
             final patch = payload['patch'];
             if (planId == null || patch is! Map) {
               await _db.deleteOutboxOp(op.id);
+              return;
+            }
+            if (await _waitsForCreate(op, planId)) return;
+            // Sent before the recipe's create, the server answers 404, read
+            // below as the meal being gone.
+            final recipeId = patch['recipe_id'];
+            if (recipeId is String &&
+                await waitsForQueuedCreate(_db, op,
+                    createType: 'createRecipe', entityId: recipeId)) {
               return;
             }
             await _requireEntriesFor(patch.cast<String, dynamic>());
@@ -818,6 +847,7 @@ class MealPlanRepository {
           },
           deleteType: (op, payload) async {
             final planId = payload['planId'] as String?;
+            if (planId != null && await _waitsForCreate(op, planId)) return;
             if (planId != null) {
               try {
                 await _remote.deleteMealPlanRaw(planId,
@@ -863,6 +893,18 @@ class MealPlanRepository {
       throw const ApiException(entriesUnsupportedError,
           code: entriesUnsupportedError);
     }
+  }
+  /// Whether an edit or removal names a meal whose create has not synced:
+  /// the server refuses a local id (400). It stays queued until the create
+  /// lands and rewrites the id; with no create left (it was discarded), it
+  /// can never be sent and is dropped.
+  Future<bool> _waitsForCreate(OutboxOp op, String planId) async {
+    if (!planId.startsWith(localIdPrefix)) return false;
+    if (!await waitsForQueuedCreate(_db, op,
+        createType: createType, entityId: planId)) {
+      await _db.deleteOutboxOp(op.id);
+    }
+    return true;
   }
 
   static bool _isNotFound(Object e) {

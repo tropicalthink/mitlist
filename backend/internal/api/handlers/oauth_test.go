@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -138,21 +139,21 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 		{
 			name: "none configured",
 			cfg:  func() *config.Config { return &config.Config{} },
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "google only",
 			cfg: func() *config.Config {
 				return &config.Config{GoogleClientID: "id", GoogleClientSecret: "secret"}
 			},
-			want: `{"apple":false,"google":true,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":true,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "google secret missing",
 			cfg: func() *config.Config {
 				return &config.Config{GoogleClientID: "id"}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "both configured",
@@ -166,49 +167,49 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 					ApplePrivateKey:    "pem",
 				}
 			},
-			want: `{"apple":true,"google":true,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":true,"google":true,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "apple partially configured",
 			cfg: func() *config.Config {
 				return &config.Config{AppleClientID: "me.mitlist", AppleTeamID: "TEAM"}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "password only, the self-hosted default",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":true,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":true,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "password with an email provider offers reset",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true, SMTPHost: "mail.example.org"}
 			},
-			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"guest":false,"password":true,"password_reset":true,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"guest":false,"password":true,"password_reset":true,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "email provider without password auth offers no reset",
 			cfg: func() *config.Config {
 				return &config.Config{SESRegion: "eu-central-1"}
 			},
-			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"guest":false,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "guests opted in",
 			cfg: func() *config.Config {
 				return &config.Config{GuestAuthEnabled: true}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":true,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":true,"password":false,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "invite-only sign-up",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true, SignupMode: "invite"}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":true,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"invite"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"password":true,"password_reset":false,"member_stay":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"purchase_peer_links":2000,"sections":true,"signup":"invite"}`,
 		},
 	}
 
@@ -226,6 +227,19 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 			assert.JSONEq(t, tc.want, rec.Body.String())
 		})
 	}
+}
+
+// A self-hosted server tells its apps where its web app is, so the invite
+// links they share open that server and not the hosted one.
+func TestOAuth_GetProviders_ReportsWebAppURL(t *testing.T) {
+	h := NewOAuthHandler(&config.Config{FrontendURL: "https://lists.example.org"}, nil)
+	rec := httptest.NewRecorder()
+	h.GetProviders(rec, httptest.NewRequest("GET", "/api/v1/auth/oauth/providers", nil))
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, "https://lists.example.org", body["web_app_url"])
 }
 
 func TestOAuth_redirectWithHandoff_MitlistUsesQuery(t *testing.T) {

@@ -152,9 +152,6 @@ func extractDescriptionHeuristic(doc *goquery.Document) string {
 	return ""
 }
 
-// untitledRecipe is the title of a recipe read from a page that has none.
-const untitledRecipe = "Untitled recipe"
-
 func extractTitleHeuristic(doc *goquery.Document) string {
 	for _, sel := range []string{
 		`meta[property="og:title"]`,
@@ -173,7 +170,8 @@ func extractTitleHeuristic(doc *goquery.Document) string {
 	if t := strings.TrimSpace(doc.Find("title").First().Text()); t != "" {
 		return t
 	}
-	return untitledRecipe
+	// None: the app names the recipe after the site, in its reader's language.
+	return ""
 }
 
 // largestSrcsetCandidate picks the URL with the biggest width descriptor.

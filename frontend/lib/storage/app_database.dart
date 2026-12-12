@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/list_models.dart';
+import '../repositories/outbox_error_classifier.dart';
 import 'grocery_reference_database.dart';
 
 part 'app_database.g.dart';
@@ -65,6 +66,12 @@ class OutboxOps extends Table {
   IntColumn get attemptCount =>
       integer().named('attempt_count').withDefault(const Constant(0))();
   TextColumn get lastError => text().named('last_error').nullable()();
+
+  /// Whether the server may hold what this op wrote: its request went out
+  /// under its idempotency key and no answer refused it. Unlike the attempt
+  /// bookkeeping above, a Retry leaves it as it is; a refusal clears it and
+  /// gives the op a fresh key.
+  BoolColumn get sent => boolean().withDefault(const Constant(false))();
 
   /// The domain entity this op mutates, e.g. 'listItem', 'expense'. Lets the
   /// failed-changes review UI label an op and the per-row flag find it.
@@ -472,7 +479,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -869,20 +876,63 @@ FROM recipes_table;
               await m.addColumn(expensesTable, expensesTable.splitsJson);
             }
           }
-          if (from < 21) {
-            // A recipe's total time as its source gave it. Rows cached before
-            // read 0 until the next refresh. Guarded like v19, and skipped
-            // when an earlier step here created the table whole.
+          // A build of fix/060 from before it took in main's v21 numbered
+          // the outbox's sent column v21, so a v21 database may have sent and
+          // lack total_time: v21 and v22 each add their column when it is
+          // missing, whatever the version says.
+          Future<bool> hasColumn(String table, String column) async =>
+              (await customSelect(
+                'SELECT 1 FROM pragma_table_info(?) WHERE name = ?;',
+                variables: [
+                  Variable.withString(table),
+                  Variable.withString(column)
+                ],
+              ).get())
+                  .isNotEmpty;
+          if (from < 22) {
+            // v21: a recipe's total time as its source gave it. Rows cached
+            // before read 0 until the next refresh. Guarded like v19, and
+            // skipped when an earlier step here created the table whole.
             final hasRecipes = await customSelect(
               'SELECT 1 FROM sqlite_master '
               "WHERE type = 'table' AND name = 'recipes_table';",
             ).get();
-            final hasTotal = await customSelect(
-              "SELECT 1 FROM pragma_table_info('recipes_table') "
-              "WHERE name = 'total_time';",
-            ).get();
-            if (hasRecipes.isNotEmpty && hasTotal.isEmpty) {
+            if (hasRecipes.isNotEmpty &&
+                !await hasColumn('recipes_table', 'total_time')) {
               await m.addColumn(recipesTable, recipesTable.totalTime);
+            }
+          }
+          if (from < 22) {
+            // Whether an op's key has gone out, kept apart from the retry
+            // bookkeeping a Retry clears. An op attempted before counts as
+            // sent unless the server refused it; a refused op gets a fresh
+            // key, since its old one only answers with that refusal (or a
+            // 409 once its body has changed).
+            // Guarded like v19: migration tests build partial databases.
+            final hasOutbox = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'outbox_ops';",
+            ).get();
+            // With sent already there, the pre-merge step has done all this.
+            if (hasOutbox.isNotEmpty &&
+                !await hasColumn('outbox_ops', 'sent')) {
+              await m.addColumn(outboxOps, outboxOps.sent);
+              // Refused as the app reads an answer (isOutboxRefusalStatus).
+              final refusals = [
+                for (var status = 400; status < 500; status++)
+                  if (isOutboxRefusalStatus(status)) "'http:$status'",
+              ].join(', ');
+              await customStatement('''
+              UPDATE outbox_ops SET idempotency_key =
+                idempotency_key || ':' || lower(hex(randomblob(8)))
+              WHERE idempotency_key IS NOT NULL
+                AND last_error IN ($refusals)
+            ''');
+              await customStatement('''
+              UPDATE outbox_ops SET sent = 1
+              WHERE last_attempt_at IS NOT NULL
+                AND (last_error IS NULL OR last_error NOT IN ($refusals))
+            ''');
             }
           }
         },
@@ -1004,6 +1054,12 @@ FROM recipes_table;
     await (delete(outboxOps)..where((t) => t.entityId.equals(entityId))).go();
   }
 
+  /// Queued ops whose payload names [id]: the temp id of something made
+  /// offline that another thing waits on (a meal its recipe, a note the list
+  /// it links to).
+  Future<List<OutboxOp>> getOutboxOpsNaming(String id) =>
+      (select(outboxOps)..where((t) => t.payloadJson.like('%$id%'))).get();
+
   /// Drops still-queued ops of [type] targeting [entityId]. Used to coalesce
   /// last-write-wins ops (e.g. pinwall note moves) so only the newest queued
   /// value survives.
@@ -1100,16 +1156,6 @@ FROM recipes_table;
     return (result.data['c'] as int?) ?? 0;
   }
 
-  /// IDs of list items with an unsynced outbox op (create/update/delete). Used
-  /// to keep a server refresh from deleting a row the user just added/edited
-  /// locally before the outbox has had a chance to sync it.
-  Future<Set<String>> getPendingListItemIds() async {
-    final rows = await (select(outboxOps)
-          ..where((t) => t.entityType.equals('listItem')))
-        .get();
-    return rows.map((r) => r.entityId).whereType<String>().toSet();
-  }
-
   /// Records a failed drain attempt.
   ///
   /// [countsTowardFailure] must be false when the request never reached the
@@ -1127,6 +1173,7 @@ FROM recipes_table;
         lastAttemptAt: Value(clock.now()),
         attemptCount: const Value.absent(),
         lastError: Value(error),
+        sent: const Value(true),
       ),
     );
     if (!countsTowardFailure) return;
@@ -1137,14 +1184,54 @@ FROM recipes_table;
     );
   }
 
+  /// Fails [id] for good. [sent]: its request went out and may have
+  /// landed; otherwise whether it was sent is left as it was (an op parked
+  /// behind a failed create was never sent).
   Future<void> markOutboxPermanentFailure(String id,
-      {String? error, int threshold = 10}) async {
+      {String? error, int threshold = 10, bool sent = false}) async {
     await (update(outboxOps)..where((t) => t.id.equals(id))).write(
       OutboxOpsCompanion(
         lastAttemptAt: Value(clock.now()),
         attemptCount: Value(threshold),
         lastError: Value(error),
+        sent: sent ? const Value(true) : const Value.absent(),
       ),
+    );
+  }
+
+  /// Fails [id] for good because the server refused it: nothing it wrote
+  /// landed, and the server keeps that refusal under its key. It is retried
+  /// under [idempotencyKey] instead, so a Retry asks again rather than
+  /// replaying the refusal (or meeting a 409 once its body has changed).
+  Future<void> markOutboxRefused(String id,
+      {required String error,
+      required String? idempotencyKey,
+      int threshold = 10}) async {
+    await (update(outboxOps)..where((t) => t.id.equals(id))).write(
+      OutboxOpsCompanion(
+        lastAttemptAt: Value(clock.now()),
+        attemptCount: Value(threshold),
+        lastError: Value(error),
+        sent: const Value(false),
+        idempotencyKey: Value(idempotencyKey),
+      ),
+    );
+  }
+
+  /// Notes whether the ops [ids] have gone out: set as their request
+  /// leaves, so one still in flight counts as one the server may hold.
+  ///
+  /// Tells no stream: nothing on screen shows it, and a sync must redraw
+  /// once per request, not once more as it leaves.
+  Future<void> setOutboxSent(List<String> ids, {required bool sent}) async {
+    if (ids.isEmpty) return;
+    await customUpdate(
+      'UPDATE outbox_ops SET sent = ? '
+      'WHERE id IN (${List.filled(ids.length, '?').join(', ')})',
+      variables: [
+        Variable<bool>(sent),
+        for (final id in ids) Variable<String>(id),
+      ],
     );
   }
 
@@ -1435,11 +1522,30 @@ FROM recipes_table;
         .write(ConflictsCompanion(resolvedAt: Value(DateTime.now())));
   }
 
+  /// Points queued ops naming [oldId], a temp id, at the server id [newId]
+  /// in their payload. Every create handler calls it once its create has
+  /// landed.
+  ///
+  /// An op that waited for that create while it had failed for good
+  /// (`waitsForQueuedCreate`) failed for good with it: a change to the thing
+  /// itself (named in `entity_id`), or another thing naming it in its
+  /// payload (a meal planned with a recipe made offline, a note linked to a
+  /// list made offline). Each is re-armed here, so it goes out after a Retry
+  /// of the create alone instead of staying failed behind a create the
+  /// server has.
   Future<void> rewriteOutboxPayloadIds({
     required String oldId,
     required String newId,
   }) async {
-    // Best-effort rewrite for queued ops referencing temp ids.
+    await (update(outboxOps)
+          ..where((t) =>
+              t.attemptCount.isBiggerOrEqualValue(kOutboxMaxAttempts) &
+              (t.entityId.equals(oldId) | t.payloadJson.like('%$oldId%'))))
+        .write(const OutboxOpsCompanion(
+      attemptCount: Value(0),
+      lastAttemptAt: Value(null),
+      lastError: Value(null),
+    ));
     await customUpdate(
       'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?) WHERE payload_json LIKE ?',
       variables: [
@@ -1452,9 +1558,10 @@ FROM recipes_table;
   }
 
   /// Re-points the `entity_id` column of queued ops from a temp id to the
-  /// server id, the column-side twin of [rewriteOutboxPayloadIds]. Without it,
-  /// per-entity lookups ([pendingOpCountForEntity], "is a create still
-  /// queued?") miss follow-up ops queued against the temp id before it synced.
+  /// server id, the column-side twin of [rewriteOutboxPayloadIds], which
+  /// runs first. Without it, per-entity lookups ([pendingOpCountForEntity],
+  /// "is a create still queued?") miss follow-up ops queued against the temp
+  /// id before it synced.
   Future<void> rewriteOutboxEntityIds({
     required String oldId,
     required String newId,

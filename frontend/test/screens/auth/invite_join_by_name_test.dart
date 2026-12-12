@@ -171,7 +171,8 @@ void main() {
         '/join/SUNNY-TACO?accept=1');
   });
 
-  testWidgets('a one-word name sets only the first name', (tester) async {
+  // An omitted last name kept the guest's generated one: "Sam Guest".
+  testWidgets('a one-word name clears the last name', (tester) async {
     final auth = _Auth();
     await _pump(tester, auth: auth);
     await tester.enterText(find.byType(TextField), 'Ada');
@@ -182,7 +183,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(auth.named?.firstName, 'Ada');
-    expect(auth.named?.lastName, isNull);
+    expect(auth.named?.lastName, '');
   });
 
   testWidgets('Join waits for a name', (tester) async {

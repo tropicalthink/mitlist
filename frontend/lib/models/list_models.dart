@@ -65,9 +65,9 @@ class ItemList {
       id: json['id'] as String,
       groupId: json['group_id'] as String,
       name: json['name'] as String,
-      // "" is a list an older server's rename left without a kind; the
-      // server types it from its items when it starts. It is no shopping
-      // list until then.
+      // "" is a list an older server's rename left without a kind; a newer
+      // server types it from its items when it starts. The app does not
+      // guess one (D-51): it is no shopping list until then.
       type: json['type'] as String? ?? 'shopping',
       itemCount: json['item_count'] as int?,
       isArchived: json['archived_at'] != null,

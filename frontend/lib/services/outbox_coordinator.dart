@@ -355,7 +355,12 @@ class OutboxCoordinator {
   ///
   /// For a failed *create* the server never accepted the row, so the optimistic
   /// local entity is deleted — otherwise it lingers as ghost data the server
-  /// will never have. For a failed update/delete we cannot reconstruct the
+  /// will never have. What waits on that create goes with it, or it would
+  /// go out naming an id the server never knows: changes to the thing, and
+  /// things naming it (a meal planned with a recipe made offline), each
+  /// discarded as if on its own row. A note linked to it is the person's own
+  /// words: it stays and goes out without the link. For a failed
+  /// update/delete we cannot reconstruct the
   /// server's value locally, so we drop the op and re-fetch the affected
   /// collection from the server (best-effort) to reconcile the local row.
   Future<void> discardFailedOp(String opId) async {
@@ -367,6 +372,9 @@ class OutboxCoordinator {
     final isCreate =
         op.type.startsWith('create') || _isWidgetAdd(op) || _isItemAdd(op);
 
+    if (isCreate && entityId != null) {
+      await _pinwallRepo.dropLinksTo(entityId);
+    }
     if (isCreate && entityType != null && entityId != null) {
       await _db.deleteLocalEntity(entityType, entityId);
     }
@@ -374,6 +382,9 @@ class OutboxCoordinator {
     if (isCreate && entityId != null) {
       // Changes to what was never made can never be sent.
       await _db.deleteOutboxOpsForEntity(entityId);
+      for (final waiting in await _db.getOutboxOpsNaming(entityId)) {
+        await discardFailedOp(waiting.id);
+      }
     }
 
     if (!isCreate) {

@@ -1323,6 +1323,7 @@
   "@recipeEditCouldNotSave": {
     "description": "Toast when an edited recipe could not be saved"
   },
+  "recipeEditContentNeedsServerUpdate": "Les ingrédients et les étapes pourront être modifiés une fois ce serveur mis à jour.",
   "recipeCreationRemoveIngredient": "Retirer l'ingrédient {index}",
   "@recipeCreationRemoveIngredient": {
     "description": "Tooltip of the button that removes an ingredient line",
@@ -2311,7 +2312,7 @@
   "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Pas mangé depuis une semaine} other{Pas mangé depuis {weeks} semaines}}",
   "mealSuggestionNew": "Nouvelle, jamais planifiée",
   "mealSuggestionFavourite": "Un classique, planifié {count} fois",
-  "mealSuggestionFavouriteCooked": "Un classique, cuisiné {count} fois",
+  "mealSuggestionFavouriteCooked": "{count, plural, =1{Un classique, cuisiné une fois} other{Un classique, cuisiné {count} fois}}",
   "mealPlanFillDinners": "Remplir les dîners libres",
   "mealPlanHomeCount": "{home} sur {total} à la maison",
   "mealPlanHomeAway": "{count, plural, =1{{names} n'est pas là} other{{names} ne sont pas là}}",
@@ -3927,6 +3928,7 @@
     "description": "Password input label"
   },
   "authSignupPasswordMinLength": "Le mot de passe doit contenir au moins 10 caractères.",
+  "authPasswordTooLong": "Le mot de passe est trop long. Utilise au plus 72 caractères, moins avec des accents ou des emojis.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },
@@ -5885,6 +5887,8 @@
   "accountDeleteFailedChangesBody": "Si tu supprimes ton compte maintenant, ce qui n’a pas pu être enregistré sera perdu. Vérifie-le pour réessayer ou l’abandonner.",
   "accountReviewFailedChanges": "Vérifier les modifications",
   "accountLogOutAnyway": "Se déconnecter quand même",
+  "accountGuestLogoutTitle": "Se déconnecter du compte invité ?",
+  "accountGuestLogoutBody": "Tu ne pourras pas te reconnecter à un compte invité. Crée d'abord un compte pour garder tes foyers et tout ce qu'ils contiennent.",
   "accountDeleteAnyway": "Supprimer quand même",
   "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
   "pinwallDeleteNote": "Supprimer la note",
@@ -5941,6 +5945,7 @@
   "expenseEditTitle": "Modifier la dépense",
   "expenseEditAction": "Modifier",
   "expenseEditSaved": "Dépense mise à jour",
+  "expenseEditSplitNeedsServerUpdate": "La répartition pourra être modifiée une fois ce serveur mis à jour.",
   "balanceExplainTitle": "Le détail de ton solde",
   "balanceExplainLink": "Voir le détail",
   "balanceExplainEarlier": "Dépenses et paiements antérieurs",

@@ -3723,6 +3723,9 @@ class FakeChoreRepository implements ChoreRepository {
   @override
   Future<void> afterWidgetDone(String choreId, {required bool refused}) async {}
 
+  @override
+  String resolveId(String id) => id;
+
   /// How many times a screen subscribed to the chore list.
   int watchCalls = 0;
   final StreamController<List<CurrentChore>> _controller;
@@ -4173,6 +4176,9 @@ class FakePinwallRepository implements PinwallRepository {
 
   @override
   String resolveId(String id) => id;
+
+  @override
+  Future<void> dropLinksTo(String entityId) async {}
 
   @override
   Future<String?> syncPostNow(String postId) async => postId;

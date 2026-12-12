@@ -1619,6 +1619,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeEditCouldNotSave => 'No se pudo guardar la receta.';
 
   @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Los ingredientes y los pasos se podrán cambiar cuando este servidor se actualice.';
+
+  @override
   String recipeCreationRemoveIngredient(int index) {
     return 'Quitar el ingrediente $index';
   }
@@ -2472,7 +2476,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String mealSuggestionFavouriteCooked(int count) {
-    return 'Un favorito, cocinado $count veces';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Un favorito, cocinado $count veces',
+      one: 'Un favorito, cocinado una vez',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4378,6 +4388,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get authSignupPasswordMinLength =>
       'La contraseña debe tener al menos 10 caracteres.';
+
+  @override
+  String get authPasswordTooLong =>
+      'La contraseña es demasiado larga. Usa como máximo 72 caracteres, menos si lleva acentos o emojis.';
 
   @override
   String get authEmailInvalid => 'Escribe un correo electrónico válido.';
@@ -8310,6 +8324,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountLogOutAnyway => 'Cerrar sesión igualmente';
 
   @override
+  String get accountGuestLogoutTitle =>
+      '¿Cerrar sesión en la cuenta de invitado?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'No podrás volver a entrar en una cuenta de invitado. Crea una cuenta antes para conservar tus hogares y todo lo que hay en ellos.';
+
+  @override
   String get accountDeleteAnyway => 'Eliminar igualmente';
 
   @override
@@ -8567,6 +8589,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Gasto actualizado';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'El reparto se podrá cambiar cuando este servidor se actualice.';
 
   @override
   String get balanceExplainTitle => 'Cómo se forma tu saldo';

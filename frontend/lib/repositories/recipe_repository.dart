@@ -493,10 +493,9 @@ class RecipeRepository {
     final createOp = await _pendingCreateOp(recipeId);
     await _db.transaction(() async {
       await _db.upsertRecipesRows([_toRow(updated)]);
-      // A create that went out may have reached the server, so its retry
-      // must send the same body (the server answers a key once); the edit
-      // then follows it as an update.
-      if (createOp != null && createOp.lastAttemptAt == null) {
+      // A create that went out may have landed with its body: changing that
+      // body would only earn a 409 for its key, so the edit follows it.
+      if (createOp != null && outboxOpTakesFold(createOp)) {
         final payload = _decode(createOp.payloadJson)!;
         final request = (payload['request'] as Map).cast<String, dynamic>();
         await (_db.update(_db.outboxOps)
@@ -531,11 +530,14 @@ class RecipeRepository {
     await _db.transaction(() async {
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(recipeId)))
           .go();
-      if (await _pendingCreateRequest(recipeId) != null) {
-        // The server never had it (its create is queued or was refused), so
-        // the delete is dropping its create and everything queued under its
-        // temp id. A delete sent under that id 404s while the failed create
-        // stays, brings the recipe back and would create it on Retry all.
+      final create = await _pendingCreateOp(recipeId);
+      if (create != null && await dropCreateIfUnsent(_db, create)) {
+        // The server cannot have it (its create never went out, or was
+        // refused), so the delete is dropping its create and everything
+        // queued under its temp id. A delete sent under that id 404s while
+        // the failed create stays, brings the recipe back and would create
+        // it on Retry all. A create that went out unanswered stays instead,
+        // and the delete below follows it under the temp id.
         await _db.deleteOutboxOpsForEntity(recipeId);
         for (final op in await _opsOfTypes(const [
           'addRecipeToCollection',
@@ -874,7 +876,9 @@ class RecipeRepository {
     if (_isDraining) return;
     _isDraining = true;
     try {
-      await OutboxDrainer(_db).drain(
+      // A full batch may have more behind it: a meal planned with a recipe
+      // made offline waits until that recipe's create has gone out.
+      while (await OutboxDrainer(_db).drain(
         types: const [...recipeOpTypes, ...collectionOpTypes, ...cookOpTypes],
         handlers: {
           'recordRecipeCook': _syncRecordCook,
@@ -944,7 +948,7 @@ class RecipeRepository {
             await _db.deleteOutboxOp(op.id);
           },
         },
-      );
+      )) {}
     } finally {
       _isDraining = false;
     }

@@ -58,6 +58,14 @@ class _V105Server implements HttpClientAdapter {
           {'error': 'validation_error', 'message': 'invalid request body'},
           400);
     }
+    // v1.0.5 required a last name on PATCH /auth/me.
+    if (path == '/auth/me' && body['last_name'] == '') {
+      return _json({
+        'error': 'validation_error',
+        'message': 'validation error on last_name: last_name is required',
+        'field': 'last_name',
+      }, 400);
+    }
     accepted.putIfAbsent(path, () => []).add(body);
     const stamp = '2026-01-01T00:00:00Z';
     return switch (path) {
@@ -166,6 +174,20 @@ void main() {
     expect(me.language, 'de');
     expect(server.accepted['/auth/me'], [
       {'language': 'de'},
+    ]);
+  });
+
+  // A one-word name sends an empty last name, which a v1.0.5 server refuses;
+  // the first name still reaches it.
+  test('a one-word name reaches a v1.0.5 server', () async {
+    final (container, server) = await _app();
+    final auth = await container.read(authServiceProviderAsync.future);
+
+    await auth
+        .updateMe(const UpdateUserRequest(firstName: 'Sam', lastName: ''));
+
+    expect(server.accepted['/auth/me'], [
+      {'first_name': 'Sam'},
     ]);
   });
 }

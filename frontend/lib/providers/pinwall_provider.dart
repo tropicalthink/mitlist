@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/group_models.dart';
 import '../models/pinwall_media_models.dart';
 import '../models/pinwall_models.dart';
+import '../providers/chore_provider.dart';
+import '../providers/finance_provider.dart';
 import '../providers/list_provider.dart';
 import '../providers/presence_provider.dart' show boardMembersProvider;
 import '../repositories/pinwall_repository.dart';
@@ -23,6 +25,15 @@ final pinwallRepositoryProvider =
     db: db,
     remote: service,
     onLocalWrite: ref.watch(syncSchedulerProvider).noteLocalWrite,
+    // Read only when a linked note syncs: the board needs none of them.
+    resolveLinkedId: (type, id) async => switch (type) {
+      'list' =>
+        (await ref.read(listRepositoryProvider.future)).resolveListId(id),
+      'chore' => (await ref.read(choreRepositoryProvider.future)).resolveId(id),
+      'expense' =>
+        (await ref.read(financeRepositoryProvider.future)).resolveId(id),
+      _ => id,
+    },
   );
 });
 

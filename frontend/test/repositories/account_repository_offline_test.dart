@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,6 +127,82 @@ void main() {
         'tips_emails_enabled': false,
       });
       expect(await db.outboxCount(), 0);
+    });
+
+    test('a change the server refused does not ride along with the next one',
+        () async {
+      // v1.0.5 refuses an empty last name.
+      final strict = AccountRepository(
+        db: db,
+        updateMe: (request) async {
+          if (request.lastName == '') {
+            throw DioException(
+              requestOptions: RequestOptions(path: '/auth/me'),
+              response: Response(
+                requestOptions: RequestOptions(path: '/auth/me'),
+                statusCode: 400,
+              ),
+              type: DioExceptionType.badResponse,
+            );
+          }
+          sent.add(request);
+        },
+        notifications: notifications,
+        onLocalWrite: () {},
+      );
+      await strict.queueProfileUpdate(firstName: 'Cher', lastName: '');
+      await strict.drainOutboxOnce();
+      expect(sent, isEmpty);
+
+      await strict.queueProfileUpdate(tipsEmailsEnabled: false);
+      await strict.drainOutboxOnce();
+
+      expect(sent.single.toJson(), {'tips_emails_enabled': false});
+    });
+
+    test(
+        'a refused change replaced by a newer one is neither shown nor sent '
+        'again', () async {
+      // v1.0.5 refuses an empty last name.
+      final asked = <Map<String, dynamic>>[];
+      final strict = AccountRepository(
+        db: db,
+        updateMe: (request) async {
+          asked.add(request.toJson());
+          if (request.lastName == '') {
+            throw DioException(
+              requestOptions: RequestOptions(path: '/auth/me'),
+              response: Response(
+                requestOptions: RequestOptions(path: '/auth/me'),
+                statusCode: 400,
+              ),
+              type: DioExceptionType.badResponse,
+            );
+          }
+        },
+        notifications: notifications,
+        onLocalWrite: () {},
+      );
+      await strict.queueProfileUpdate(firstName: 'Mo', lastName: '');
+      await strict.drainOutboxOnce();
+      await strict.queueProfileUpdate(firstName: 'Mo', lastName: 'Smith');
+      await strict.drainOutboxOnce();
+
+      final server = User.fromJson({
+        ..._user().toJson(),
+        'first_name': 'Mo',
+        'last_name': 'Smith',
+      });
+      expect((await strict.withPendingProfile(server)).lastName, 'Smith');
+
+      // Retry in the sync sheet.
+      await db.resetFailedOutboxOps();
+      await strict.drainOutboxOnce();
+
+      expect(asked, [
+        {'first_name': 'Mo', 'last_name': ''},
+        {'first_name': 'Mo', 'last_name': 'Smith'},
+      ]);
     });
   });
 

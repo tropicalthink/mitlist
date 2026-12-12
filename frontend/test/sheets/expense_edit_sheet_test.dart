@@ -13,6 +13,7 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
@@ -89,6 +90,10 @@ void main() {
             .overrideWith((ref) async => _FakeGroups(group, members)),
         authServiceProviderAsync.overrideWith((ref) async => _FakeAuth(user)),
         financeRepositoryProvider.overrideWith((ref) async => finance),
+        // A server that takes a changed split (expense_edit_older_server_test
+        // covers one that does not).
+        serverProvidersAnswerProvider
+            .overrideWith((ref) async => {'expense_split_edit': true}),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

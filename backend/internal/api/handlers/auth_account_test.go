@@ -146,3 +146,28 @@ func TestAuth_WebPasswordResetHonoursRememberMe(t *testing.T) {
 		}
 	}
 }
+
+// Joining by name with one word ("Sam") shows "Sam" to the household. The
+// app sends only the first name for one word (an app before 2026-12-12
+// always does), so before, the guest's generated English last name stayed
+// and every housemate saw "Sam Guest", in every language.
+func TestAuth_GuestNamedWithOneWordIsThatName(t *testing.T) {
+	clearTables(t)
+	router, _ := newAuthRouter(t)
+
+	rec := execRequest(t, router, "POST", "/api/v1/auth/guest", nil, "")
+	requireStatus(t, rec, http.StatusCreated)
+	var guest map[string]any
+	parseJSONResponse(t, rec, &guest)
+	token := guest["access_token"].(string)
+
+	rec = execRequest(t, router, "PATCH", "/api/v1/auth/me", map[string]any{"first_name": "Sam"}, token)
+	requireStatus(t, rec, http.StatusOK)
+
+	rec = execRequest(t, router, "GET", "/api/v1/auth/me", nil, token)
+	requireStatus(t, rec, http.StatusOK)
+	var me map[string]any
+	parseJSONResponse(t, rec, &me)
+	assert.Equal(t, "Sam", me["first_name"])
+	assert.Equal(t, "", me["last_name"])
+}

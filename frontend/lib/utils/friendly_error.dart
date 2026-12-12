@@ -191,6 +191,7 @@ String? _fieldRefusal(String serverMessage, AppLocalizations l10n) {
   if (message.contains('password must be at least')) {
     return l10n.authSignupPasswordMinLength;
   }
+  if (message.contains('password too long')) return l10n.authPasswordTooLong;
   if (message.contains('invalid email format')) return l10n.authEmailInvalid;
   return null;
 }

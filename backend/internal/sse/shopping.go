@@ -1,6 +1,7 @@
 package sse
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"sync"
@@ -21,15 +22,37 @@ const ShoppingStaleAfter = 15 * time.Minute
 // shopping which lists right now. An older app ignores it.
 const ShoppingEventType = "presence:shopping"
 
+// NodeShoppingType marks a Watch event carrying a trip started, renewed or
+// ended on another node; its Payload is a ShoppingTrip. It is never stored or
+// sent to a stream.
+const NodeShoppingType = "shopping:node"
+
+// ShoppingTrip is one person's trip as the nodes tell each other. No lists
+// ends it; StaleIn is what is left of it, so each node's own clock counts it
+// down.
+type ShoppingTrip struct {
+	UserID  string        `json:"user_id"`
+	ListIDs []string      `json:"list_ids,omitempty"`
+	StaleIn time.Duration `json:"stale_in"`
+}
+
+// ShoppingSharer is implemented by stores that tell the other API nodes about
+// the trips said to this one. Such a store's Watch also yields the other
+// nodes' trips, as NodeShoppingType events.
+type ShoppingSharer interface {
+	ShareShopping(ctx context.Context, groupID string, trip ShoppingTrip) error
+}
+
 type shopper struct {
 	listIDs []string
 	until   time.Time
 }
 
 // shoppingBoard keeps, in memory only, who is on a shopping trip in each
-// household. Nothing is written anywhere: an entry goes when the trip ends or
-// goes stale, and a restart forgets them all (the apps say so again within
-// five minutes).
+// household. Every node keeps one, and the nodes tell each other each trip
+// said to them (ShoppingSharer). Nothing is written anywhere: an entry goes
+// when the trip ends or goes stale, and a restart forgets them all (the apps
+// say so again within five minutes).
 type shoppingBoard struct {
 	mu      sync.Mutex
 	now     func() time.Time
@@ -64,9 +87,35 @@ type ShoppingPerson struct {
 	StaleIn int `json:"stale_in"`
 }
 
+// set records userID's trip on listIDs in groupID, stale after staleIn.
+func (b *shoppingBoard) set(groupID, userID string, listIDs []string, staleIn time.Duration) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	now := b.now()
+	b.pruneLocked(now)
+	if b.byGroup[groupID] == nil {
+		b.byGroup[groupID] = make(map[string]shopper)
+	}
+	b.byGroup[groupID][userID] = shopper{listIDs: listIDs, until: now.Add(staleIn)}
+}
+
+// end forgets userID's trip in groupID, reporting whether there was one.
+func (b *shoppingBoard) end(groupID, userID string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if _, had := b.byGroup[groupID][userID]; !had {
+		return false
+	}
+	delete(b.byGroup[groupID], userID)
+	if len(b.byGroup[groupID]) == 0 {
+		delete(b.byGroup, groupID)
+	}
+	return true
+}
+
 // SetShopping records that userID is shopping listIDs in groupID, for
-// ShoppingStaleAfter from now, and tells the household. No lists ends the
-// trip instead.
+// ShoppingStaleAfter from now, and tells the household and the other nodes.
+// No lists ends the trip instead.
 func (h *Hub) SetShopping(groupID, userID string, listIDs []string) {
 	if len(listIDs) == 0 {
 		h.EndShopping(groupID, userID)
@@ -75,35 +124,49 @@ func (h *Hub) SetShopping(groupID, userID string, listIDs []string) {
 	ids := slices.Clone(listIDs)
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
-	b := h.shopping
-	b.mu.Lock()
-	now := b.now()
-	b.pruneLocked(now)
-	if b.byGroup[groupID] == nil {
-		b.byGroup[groupID] = make(map[string]shopper)
-	}
-	b.byGroup[groupID][userID] = shopper{listIDs: ids, until: now.Add(ShoppingStaleAfter)}
-	b.mu.Unlock()
+	h.shopping.set(groupID, userID, ids, ShoppingStaleAfter)
 	// Every word is told, not only a change: it carries the new deadline,
 	// which is what keeps the line up on the other phones.
 	h.publishShopping(groupID)
+	h.shareShopping(groupID, ShoppingTrip{UserID: userID, ListIDs: ids, StaleIn: ShoppingStaleAfter})
 }
 
 // EndShopping forgets userID's trip in groupID and tells the household when
-// there was one.
+// there was one here. The other nodes are told either way: the trip may have
+// been said to one of them.
 func (h *Hub) EndShopping(groupID, userID string) {
-	b := h.shopping
-	b.mu.Lock()
-	_, had := b.byGroup[groupID][userID]
-	if had {
-		delete(b.byGroup[groupID], userID)
-		if len(b.byGroup[groupID]) == 0 {
-			delete(b.byGroup, groupID)
-		}
-	}
-	b.mu.Unlock()
-	if had {
+	if h.shopping.end(groupID, userID) {
 		h.publishShopping(groupID)
+	}
+	h.shareShopping(groupID, ShoppingTrip{UserID: userID})
+}
+
+func (h *Hub) shareShopping(groupID string, trip ShoppingTrip) {
+	sharer, ok := h.store.(ShoppingSharer)
+	if !ok {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = sharer.ShareShopping(ctx, groupID, trip)
+}
+
+// applyNodeShopping puts a trip another node was told on this node's board
+// and shows it to the household's streams here.
+func (h *Hub) applyNodeShopping(event Event) {
+	var trip ShoppingTrip
+	if json.Unmarshal(event.Payload, &trip) != nil || trip.UserID == "" {
+		return
+	}
+	if len(trip.ListIDs) == 0 {
+		if !h.shopping.end(event.GroupID, trip.UserID) {
+			return
+		}
+	} else {
+		h.shopping.set(event.GroupID, trip.UserID, trip.ListIDs, trip.StaleIn)
+	}
+	if ev, err := h.ShoppingEvent(event.GroupID); err == nil {
+		h.deliver(ev)
 	}
 }
 

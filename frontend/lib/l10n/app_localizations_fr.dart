@@ -1619,6 +1619,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Impossible d\'enregistrer la recette.';
 
   @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Les ingrédients et les étapes pourront être modifiés une fois ce serveur mis à jour.';
+
+  @override
   String recipeCreationRemoveIngredient(int index) {
     return 'Retirer l\'ingrédient $index';
   }
@@ -2473,7 +2477,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String mealSuggestionFavouriteCooked(int count) {
-    return 'Un classique, cuisiné $count fois';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Un classique, cuisiné $count fois',
+      one: 'Un classique, cuisiné une fois',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4393,6 +4403,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get authSignupPasswordMinLength =>
       'Le mot de passe doit contenir au moins 10 caractères.';
+
+  @override
+  String get authPasswordTooLong =>
+      'Le mot de passe est trop long. Utilise au plus 72 caractères, moins avec des accents ou des emojis.';
 
   @override
   String get authEmailInvalid => 'Saisis une adresse e-mail valide.';
@@ -8328,6 +8342,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountLogOutAnyway => 'Se déconnecter quand même';
 
   @override
+  String get accountGuestLogoutTitle => 'Se déconnecter du compte invité ?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'Tu ne pourras pas te reconnecter à un compte invité. Crée d\'abord un compte pour garder tes foyers et tout ce qu\'ils contiennent.';
+
+  @override
   String get accountDeleteAnyway => 'Supprimer quand même';
 
   @override
@@ -8586,6 +8607,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Dépense mise à jour';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'La répartition pourra être modifiée une fois ce serveur mis à jour.';
 
   @override
   String get balanceExplainTitle => 'Le détail de ton solde';

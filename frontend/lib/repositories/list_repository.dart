@@ -404,8 +404,10 @@ class ListRepository {
     return remote.length;
   }
 
-  /// Server [lists] as cache rows, minus the ones with a queued delete or
-  /// archive, and with a queued rename / type change kept as it is locally.
+  /// Server [lists] as cache rows, minus the ones with a delete or archive
+  /// still on its way, and with a rename / type change still on its way kept
+  /// as it is locally. A change failed for good (refused) waits in the sync
+  /// sheet instead, and the list shows as the server holds it.
   Future<List<ListsTableCompanion>> _mergePendingListChanges(
     List<ItemList> lists,
   ) async {
@@ -413,10 +415,10 @@ class ListRepository {
           ..where((t) =>
               t.type.isIn(const ['updateList', 'archiveList', 'deleteList'])))
         .get();
-    if (pending.isEmpty) return lists.map(_toListsRow).toList();
     final removed = <String>{};
     final edited = <String>{};
     for (final op in pending) {
+      if (outboxOpFailedForGood(op)) continue;
       final listId = _decodePayload(op.payloadJson)?['listId'];
       if (listId is! String) continue;
       (op.type == 'updateList' ? edited : removed).add(listId);
@@ -529,11 +531,15 @@ class ListRepository {
     await _patchListPreviewFromLocalItems(listId);
   }
 
-  /// What the outbox still holds for [listId]'s items: the items with an op
-  /// queued, and the queued whole-list clears and reorders. Taken before a
-  /// refresh's GET and again after it (see [_reconcileListItems]).
+  /// What the outbox still holds for [listId]'s items that lays over the
+  /// server's copy: the items with a change queued (see [_shownItemOps]), and
+  /// the queued whole-list clears and reorders. Taken before a refresh's GET
+  /// and again after it (see [_reconcileListItems]).
   Future<_PendingListWrites> _pendingListWrites(String listId) async {
-    final itemIds = await _db.getPendingListItemIds();
+    final itemOps = await (_db.select(_db.outboxOps)
+          ..where((t) => t.entityType.equals('listItem')))
+        .get();
+    final itemIds = {for (final op in _shownItemOps(itemOps)) op.entityId!};
     // A queued clear or reorder of the whole list is not tied to any one item,
     // so the server copy (or, offline, the cached copy of it) still shows the
     // rows the clear removed and the order before the reorder.
@@ -549,6 +555,10 @@ class ListRepository {
     for (final op in listOps) {
       if (op.type == 'reorderItems') {
         reorders = true;
+      } else if (!outboxChangeShows(op)) {
+        // Refused, a clear waits in the sync sheet; the items show as the
+        // server holds them.
+        continue;
       } else if (_decodePayload(op.payloadJson)?['onlyChecked'] == true) {
         clearsChecked = true;
       } else {
@@ -1079,7 +1089,7 @@ class ListRepository {
       await _db.transaction(() async {
         await _db.replaceTempItemId(tempId: tempId, server: server);
         await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
-        await _rewriteOutboxEntityIds(tempId, server.id);
+        await _db.rewriteOutboxEntityIds(oldId: tempId, newId: server.id);
       });
       _announceItemId(tempId, server.id);
     } else {
@@ -1152,10 +1162,12 @@ class ListRepository {
     _afterLocalWrite();
   }
 
-  /// Deletes [itemId] locally and queues a `deleteItem`. An item whose
-  /// create has not been sent yet (added this visit, still queued) needs no
-  /// request at all: its queued ops are withdrawn instead, and kept for
-  /// [restoreItemsOfflineFirst] to queue again on undo.
+  /// Deletes [itemId] locally and queues a `deleteItem`. An item the server
+  /// cannot have (its create is still queued and never went out, or was
+  /// refused) needs no request at all: its queued ops are withdrawn instead,
+  /// and kept for [restoreItemsOfflineFirst] to queue again on undo. One
+  /// whose create went out unanswered may be on the server: the create
+  /// stays and the delete follows it.
   Future<void> deleteItemOfflineFirst(String listId, String itemId) async {
     listId = resolveListId(listId);
     itemId = resolveItemId(itemId);
@@ -1168,22 +1180,46 @@ class ListRepository {
             .go();
         await _patchListPreviewFromLocalItems(listId);
         if (canWithdraw && await _withdrawNeverSentItem(itemId)) return;
-        await _db.enqueueOutbox(
-          id: _uuid.v4(),
-          type: 'deleteItem',
-          payload: {'listId': listId, 'itemId': itemId},
-          idempotencyKey: 'deleteItem:$itemId',
-          entityType: 'listItem',
-          entityId: itemId,
-        );
+        if (canWithdraw && await _withdrawUnsentRestore(itemId)) return;
+        await _queueDeleteItem(listId, itemId);
         queued = true;
       });
     });
     if (queued) _afterLocalWrite();
   }
 
-  /// When [itemId]'s create is still queued and was never attempted (so the
-  /// server cannot have the row), removes every queued op of the item and
+  /// Queues a `deleteItem` under a key of its own. The server answers a key
+  /// it has seen with that request's answer for 7 days, so a second delete of
+  /// the item (after an undo put it back) under the first one's key would be
+  /// answered "deleted" and delete nothing.
+  Future<void> _queueDeleteItem(String listId, String itemId) async {
+    final opId = _uuid.v4();
+    await _db.enqueueOutbox(
+      id: opId,
+      type: 'deleteItem',
+      payload: {'listId': listId, 'itemId': itemId},
+      idempotencyKey: 'deleteItem:$itemId:$opId',
+      entityType: 'listItem',
+      entityId: itemId,
+    );
+  }
+
+  /// Withdraws a queued `restoreItem` of [itemId] that never went out: the
+  /// delete it undid stands on the server, so deleting the item again (a
+  /// redo) needs no request, and housemates never see it come back. Runs
+  /// inside the caller's transaction, with no drain running. Returns whether
+  /// it did.
+  Future<bool> _withdrawUnsentRestore(String itemId) async =>
+      await (_db.delete(_db.outboxOps)
+            ..where((t) =>
+                t.type.equals('restoreItem') &
+                t.entityId.equals(itemId) &
+                t.sent.equals(false)))
+          .go() >
+      0;
+
+  /// When [itemId]'s create is still queued and the server cannot have the
+  /// row ([dropCreateIfUnsent]), removes every queued op of the item and
   /// remembers them in [_withdrawnItemOps]. Runs inside the caller's
   /// transaction, with no drain running. Returns whether it did.
   Future<bool> _withdrawNeverSentItem(String itemId) async {
@@ -1196,9 +1232,7 @@ class ListRepository {
         op.type == 'createItem' ||
         (op.type == 'addItemAmount' &&
             _decodePayload(op.payloadJson)?['tempId'] == itemId));
-    if (create == null ||
-        create.lastAttemptAt != null ||
-        create.attemptCount > 0) {
+    if (create == null || !await dropCreateIfUnsent(_db, create)) {
       return false;
     }
     await (_db.delete(_db.outboxOps)
@@ -1316,8 +1350,7 @@ class ListRepository {
         .getSingleOrNull();
     if (newest == null ||
         newest.type != 'updateItem' ||
-        newest.lastAttemptAt != null ||
-        newest.attemptCount > 0) {
+        outboxOpMayHaveLanded(newest)) {
       return false;
     }
     final patch = _decodePayload(newest.payloadJson)?['patch'];
@@ -1392,7 +1425,7 @@ class ListRepository {
       restoreItemsOfflineFirst(item.listId, [item]);
 
   /// Puts deleted or cleared rows back exactly as they were. A delete (or
-  /// the clear [clearOpId]) still queued, with no drain running, is simply
+  /// the clear [clearOpId]) never sent, with no drain running, is simply
   /// withdrawn: the server never hears of it. Otherwise the server already
   /// removed the row (or is about to), and a `restoreItem` op asks it to put
   /// the same row back; an older server without that route gets the row
@@ -1412,7 +1445,8 @@ class ListRepository {
         var clearWithdrawn = false;
         if (canWithdraw && clearOpId != null) {
           clearWithdrawn = await (_db.delete(_db.outboxOps)
-                    ..where((t) => t.id.equals(clearOpId)))
+                    ..where(
+                        (t) => t.id.equals(clearOpId) & t.sent.equals(false)))
                   .go() >
               0;
         }
@@ -1435,7 +1469,9 @@ class ListRepository {
           if (canWithdraw) {
             final withdrawn = await (_db.delete(_db.outboxOps)
                   ..where((t) =>
-                      t.type.equals('deleteItem') & t.entityId.equals(item.id)))
+                      t.type.equals('deleteItem') &
+                      t.entityId.equals(item.id) &
+                      t.sent.equals(false)))
                 .go();
             if (withdrawn > 0) continue;
           }
@@ -1489,15 +1525,8 @@ class ListRepository {
         await _patchListPreviewFromLocalItems(listId);
         for (final itemId in ids) {
           if (canWithdraw && await _withdrawNeverSentItem(itemId)) continue;
-          await _db.enqueueOutbox(
-            id: _uuid.v4(),
-            type: 'deleteItem',
-            payload: {'listId': listId, 'itemId': itemId},
-            idempotencyKey:
-                'deleteItem:$itemId:${DateTime.now().toIso8601String()}',
-            entityType: 'listItem',
-            entityId: itemId,
-          );
+          if (canWithdraw && await _withdrawUnsentRestore(itemId)) continue;
+          await _queueDeleteItem(listId, itemId);
           queued = true;
         }
       });
@@ -1514,7 +1543,7 @@ class ListRepository {
   /// A tick that only moved the tally (a word below the promotion threshold)
   /// has its tally put back too.
   ///
-  /// A purchase whose op already reached the server (the app was paused
+  /// A purchase whose op already went out, answered or not (the app was paused
   /// mid-visit, a flush ran) is left alone, counts included: there is no route
   /// to withdraw it, and its history row keeps a re-tick within
   /// [kPurchaseRecheckWindow] from counting twice. Returns how many purchases
@@ -1546,7 +1575,8 @@ class ListRepository {
             final removed = await (_db.delete(_db.outboxOps)
                   ..where((t) =>
                       t.type.equals('recordPurchase') &
-                      t.entityId.equals(eventId)))
+                      t.entityId.equals(eventId) &
+                      t.sent.equals(false)))
                 .go();
             // Already sent: the server counts it, so this device does too.
             if (removed == 0) continue;
@@ -1568,7 +1598,8 @@ class ListRepository {
           final removed = await (_db.delete(_db.outboxOps)
                 ..where((t) =>
                     t.type.equals('recordPurchase') &
-                    t.entityId.equals(row.id)))
+                    t.entityId.equals(row.id) &
+                    t.sent.equals(false)))
               .go();
           if (removed == 0) continue;
           await (_db.delete(_db.purchaseHistoryTable)
@@ -1603,9 +1634,11 @@ class ListRepository {
   // ---------------------------------------------------------------------------
 
   /// Renames and/or retypes a list. The cache changes at once and the change
-  /// is queued as an `updateList` op. A list that has not reached the server
-  /// yet has its queued create rewritten instead, so it is created under the
-  /// new name rather than created and then renamed.
+  /// is queued as an `updateList` op. A list whose create has not gone out
+  /// yet has that create rewritten instead, so it is created under the new
+  /// name rather than created and then renamed. A create that went out
+  /// unanswered is left as sent: the server answers its key with a 409 for
+  /// any other body, so the rename waits behind it as an `updateList`.
   Future<void> updateListOfflineFirst(
     String listId,
     UpdateListRequest req,
@@ -1622,29 +1655,26 @@ class ListRepository {
       ));
 
       final create = await _queuedCreateList(listId);
-      if (create != null) {
-        // One that went out may have reached the server, so its retry must
-        // send the same body (the server answers a key once). Its sync sends
-        // the new name after it, as for a rename made while it was in flight.
-        if (create.lastAttemptAt != null) return;
+      if (create != null && !outboxOpMayHaveLanded(create)) {
         final payload = _decodePayload(create.payloadJson) ?? {};
         payload.addAll(patch);
         await _writeOutboxPayload(create.id, payload);
         return;
       }
 
-      // Fold an edit that has not been sent yet into this one, so a burst of
+      // Fold an edit not sent yet (nor refused) into this one, so a burst of
       // renames syncs as the last name instead of every intermediate one.
-      final earlier = (await _db.getOutboxOpsByType('updateList'))
+      final older = (await _db.getOutboxOpsByType('updateList'))
           .where((op) => op.entityId == listId)
           .toList();
       final merged = <String, dynamic>{};
-      for (final op in earlier) {
+      for (final op in older.where(outboxOpTakesFold)) {
         final previous = _decodePayload(op.payloadJson)?['patch'];
         if (previous is Map) merged.addAll(previous.cast<String, dynamic>());
         await _db.deleteOutboxOp(op.id);
       }
       merged.addAll(patch);
+      await dropReplacedFields(_db, older, merged);
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'updateList',
@@ -1683,19 +1713,25 @@ class ListRepository {
 
   /// Deletes a list and its items locally and queues a `deleteList` op. Every
   /// op still queued for the list is dropped with it: the server would only
-  /// answer them with a 404. A list that never reached the server needs no
-  /// request at all — dropping its queued create is the whole delete.
+  /// answer them with a 404. A list the server cannot have needs no request
+  /// at all — dropping its queued create is the whole delete. A create that
+  /// went out unanswered may have made the list: it stays, and the delete
+  /// follows it under the temporary id.
   Future<void> deleteListOfflineFirst(String listId) async {
     listId = resolveListId(listId);
-    final local = isLocalListId(listId);
+    var queue = !isLocalListId(listId);
     await _db.transaction(() async {
       await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
           .go();
       await _db.deleteItemsForList(listId);
       for (final op in await _queuedOpsForList(listId)) {
+        if (op.type == 'createList') {
+          if (!await dropCreateIfUnsent(_db, op)) queue = true;
+          continue;
+        }
         await _db.deleteOutboxOp(op.id);
       }
-      if (local) return;
+      if (!queue) return;
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'deleteList',
@@ -1706,7 +1742,7 @@ class ListRepository {
       );
     });
     _itemsFetched.remove(listId);
-    if (!local) _afterLocalWrite();
+    if (queue) _afterLocalWrite();
   }
 
   /// Schedules (or clears, with null) the list's household reminder through
@@ -1946,25 +1982,6 @@ class ListRepository {
         .write(OutboxOpsCompanion(payloadJson: Value(jsonEncode(payload))));
   }
 
-  /// Points queued ops' `entity_id` from a temporary id at the server id.
-  /// [AppDatabase.rewriteOutboxPayloadIds] only rewrites payloads, and the
-  /// entity id is what "is this row still pending?" lookups key on.
-  Future<void> _rewriteOutboxEntityIds(String oldId, String newId) async {
-    // Changes parked with a failed create (see [_heldForItemAdd]) go out
-    // now that it has landed, after a Retry of the create alone.
-    await (_db.update(_db.outboxOps)
-          ..where((t) =>
-              t.entityId.equals(oldId) &
-              t.attemptCount.isBiggerOrEqualValue(kOutboxMaxAttempts)))
-        .write(const OutboxOpsCompanion(
-      attemptCount: Value(0),
-      lastAttemptAt: Value(null),
-      lastError: Value(null),
-    ));
-    await (_db.update(_db.outboxOps)..where((t) => t.entityId.equals(oldId)))
-        .write(OutboxOpsCompanion(entityId: Value(newId)));
-  }
-
   /// Called after a write has queued an op (always after its transaction).
   /// Production passes [_onLocalWrite], which only opens the sync session;
   /// without it (tests, direct constructions) the op drains right away.
@@ -2192,10 +2209,11 @@ class ListRepository {
   /// for good it is parked with it (failed, with the add's error), so Retry
   /// sends both in order and nothing keeps the app draining meanwhile. A
   /// Retry of the add alone releases it once the add lands
-  /// ([_rewriteOutboxEntityIds]); discarding the add drops it.
+  /// ([AppDatabase.rewriteOutboxPayloadIds]); discarding the add drops it.
   Future<bool> _heldForItemAdd(
       OutboxOp op, Map<String, dynamic> payload) async {
     if (!_waitsForItemAdd(op, payload)) return false;
+    await holdOutboxOp(_db, op);
     final itemId = payload['itemId'];
     for (final add in await _db.getFailedOutboxOps()) {
       final added = add.type == _widgetRequestOp
@@ -2262,11 +2280,13 @@ class ListRepository {
       final serverId = _syncedListIds[listId];
       if (serverId != null) {
         await _db.rewriteOutboxPayloadIds(oldId: listId, newId: serverId);
-        await _rewriteOutboxEntityIds(listId, serverId);
+        await _db.rewriteOutboxEntityIds(oldId: listId, newId: serverId);
         return handler(op, {...payload, 'listId': serverId});
       }
       if (await _queuedCreateList(listId) == null) {
         await _db.deleteOutboxOp(op.id);
+      } else {
+        await holdOutboxOp(_db, op);
       }
     };
   }
@@ -2323,7 +2343,7 @@ class ListRepository {
             ..where((t) => t.listId.equals(tempId)))
           .write(ListItemsTableCompanion(listId: Value(created.id)));
       await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
-      await _rewriteOutboxEntityIds(tempId, created.id);
+      await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
       await _db.deleteOutboxOp(opId);
 
       if (!stillQueued) {
@@ -2336,7 +2356,8 @@ class ListRepository {
           entityId: created.id,
         );
       } else if (local != null &&
-          (local.name != created.name || local.type != created.type)) {
+          (local.name != created.name || local.type != created.type) &&
+          !await _renameQueued(created, local)) {
         // Renamed while the create was in flight, too late to rewrite it.
         await _db.enqueueOutbox(
           id: _uuid.v4(),
@@ -2364,6 +2385,23 @@ class ListRepository {
     await _patchListPreviewFromLocalItems(created.id);
   }
 
+  /// Whether a queued `updateList` already brings [created] to [local]'s
+  /// name and type: a rename made once the create may have landed is queued
+  /// as its own update (updateListOfflineFirst), so the create needs no
+  /// follow-up for it.
+  Future<bool> _renameQueued(ItemList created, ListsTableData local) async {
+    for (final op in await _db.getOutboxOpsByType('updateList')) {
+      if (op.entityId != created.id) continue;
+      final patch = _decodePayload(op.payloadJson)?['patch'];
+      if (patch is! Map) continue;
+      if ((patch['name'] ?? created.name) == local.name &&
+          (patch['type'] ?? created.type) == local.type) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<void> _syncUpdateList(
       String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
     final listId = payload['listId'] as String?;
@@ -2374,6 +2412,8 @@ class ListRepository {
     }
     // A v1.0.5 server sets the type to the body's, so a rename without one
     // erased it: every edit carries the type the list has, when it has one.
+    // The cache holds only a type the server gave or a person picked: one
+    // the app guessed would be stored for everyone (D-51).
     var type = patch['type'] as String?;
     if (type == null) {
       final row = await (_db.select(_db.listsTable)
@@ -2398,6 +2438,8 @@ class ListRepository {
       return;
     }
     await _remote.archiveList(listId, idempotencyKey: idempotencyKey);
+    // Back on screen if a refusal had put it there before a Retry.
+    await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId))).go();
     await _db.deleteOutboxOp(opId);
   }
 
@@ -2414,6 +2456,8 @@ class ListRepository {
       // Already gone (deleted on another device): that is what we wanted.
       if (!_isNotFound(e)) rethrow;
     }
+    // Back on screen if a refusal had put it there before a Retry.
+    await deleteListLocal(listId);
     await _db.deleteOutboxOp(opId);
   }
 
@@ -2590,7 +2634,7 @@ class ListRepository {
       await _db.replaceTempItemId(tempId: tempId, server: server);
     }
     await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
-    await _rewriteOutboxEntityIds(tempId, server.id);
+    await _db.rewriteOutboxEntityIds(oldId: tempId, newId: server.id);
   }
 
   /// Op types that travel together in one [ListService.sendListOps] request.
@@ -2910,7 +2954,7 @@ class ListRepository {
         .get();
     final fields = <String, Set<String>>{};
     final other = <String>{};
-    for (final op in ops) {
+    for (final op in _shownItemOps(ops)) {
       final id = op.entityId!;
       if (op.type != 'updateItem') {
         other.add(id);
@@ -2924,6 +2968,21 @@ class ListRepository {
       for (final e in fields.entries)
         if (!other.contains(e.key)) e.key: e.value
     };
+  }
+
+  /// The item changes among [ops] that lay over the server's copy of their
+  /// item (see [outboxChangeShows]): every change on its way, and every
+  /// change to an item added on this device, which has no server copy. A
+  /// refused edit or delete of a server item waits in the sync sheet, and
+  /// the item shows as the server holds it.
+  static Iterable<OutboxOp> _shownItemOps(List<OutboxOp> ops) {
+    final madeHere = {
+      for (final op in ops)
+        _itemAddedBy(op.type, _decodePayload(op.payloadJson))
+    };
+    return ops.where((op) =>
+        op.entityId != null &&
+        outboxChangeShows(op, madeHere: madeHere.contains(op.entityId)));
   }
 
   /// The server's row in a 409 answer, or null.
@@ -3135,6 +3194,21 @@ class ListRepository {
                 .whereType<String>(),
       ];
       if (cleared.isNotEmpty) await _db.deleteListItemsByIds(cleared);
+      // A refused delete shows the item again (see [_shownItemOps]); a Retry
+      // that lands it takes the item away, unless an undo has put it back
+      // since (its restore is queued).
+      final deleted = {
+        for (final d in done)
+          if (d.op.op.type == 'deleteItem') d.op.payload['itemId'] as String,
+      };
+      if (deleted.isNotEmpty) {
+        final restored = await (_db.select(_db.outboxOps)
+              ..where((t) =>
+                  t.type.equals('restoreItem') & t.entityId.isIn(deleted)))
+            .get();
+        await _db.deleteListItemsByIds(deleted
+            .difference({for (final op in restored) op.entityId}).toList());
+      }
       for (final listId in {for (final d in done) d.op.payload['listId']}) {
         await _patchListPreviewFromLocalItems(listId as String);
       }

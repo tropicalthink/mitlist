@@ -136,14 +136,17 @@ class AccountRepository {
     if (patch.isEmpty) return;
     await _db.transaction(() async {
       final merged = <String, dynamic>{};
-      for (final op in await _db.getOutboxOpsByType(updateProfileOp)) {
-        // Never fold into an op the drain may be sending right now; a second
-        // request with the newer values is harmless.
-        if (op.lastAttemptAt != null) continue;
+      final older = await _db.getOutboxOpsByType(updateProfileOp);
+      for (final op in older) {
+        // Never fold into an op that may have landed (its key holds its
+        // body) or was refused. A second request with the newer values is
+        // harmless.
+        if (!outboxOpTakesFold(op)) continue;
         merged.addAll(_patchOf(op) ?? const {});
         await _db.deleteOutboxOp(op.id);
       }
       merged.addAll(patch);
+      await dropReplacedFields(_db, older, merged);
       final id = _uuid.v4();
       await _db.enqueueOutbox(
         id: id,
@@ -158,10 +161,12 @@ class AccountRepository {
     _afterLocalWrite();
   }
 
-  /// [user] with every still-queued profile change applied. For a fresh (or
-  /// offline-cached) `GET /auth/me` that may predate them.
+  /// [user] with every profile change still on its way applied. For a
+  /// fresh (or offline-cached) `GET /auth/me` that may predate them.
   Future<User> withPendingProfile(User user) async {
-    final ops = await _db.getOutboxOpsByType(updateProfileOp);
+    final ops = (await _db.getOutboxOpsByType(updateProfileOp))
+        .where((op) => !outboxOpFailedForGood(op))
+        .toList();
     if (ops.isEmpty) return user;
     final json = user.toJson();
     for (final op in ops) {
@@ -219,7 +224,7 @@ class AccountRepository {
     await _db.transaction(() async {
       // Single reads are covered by the read-all.
       for (final op in await _db.getOutboxOpsByType(markNotificationReadOp)) {
-        if (op.lastAttemptAt == null) await _db.deleteOutboxOp(op.id);
+        if (!outboxOpMayHaveLanded(op)) await _db.deleteOutboxOp(op.id);
       }
       await _db.deleteOutboxOpsByTypeAndEntity(
           markAllNotificationsReadOp, _inboxEntityId);
@@ -305,15 +310,19 @@ class AccountRepository {
     final deleted = <String>{};
     final deletedUnread = <String>{};
     DateTime? readAllBefore;
-    for (final op in await _db.getOutboxOpsByType(markNotificationReadOp)) {
+    // Refused, a change waits in the sync sheet; the inbox shows what the
+    // server holds.
+    Future<List<OutboxOp>> shown(String type) async =>
+        (await _db.getOutboxOpsByType(type)).where(outboxChangeShows).toList();
+    for (final op in await shown(markNotificationReadOp)) {
       if (op.entityId != null) read.add(op.entityId!);
     }
-    for (final op in await _db.getOutboxOpsByType(deleteNotificationOp)) {
+    for (final op in await shown(deleteNotificationOp)) {
       if (op.entityId == null) continue;
       deleted.add(op.entityId!);
       if (_payload(op)?['wasUnread'] == true) deletedUnread.add(op.entityId!);
     }
-    for (final op in await _db.getOutboxOpsByType(markAllNotificationsReadOp)) {
+    for (final op in await shown(markAllNotificationsReadOp)) {
       final before =
           DateTime.tryParse(_payload(op)?['before'] as String? ?? '') ??
               op.createdAt;
@@ -355,7 +364,7 @@ class AccountRepository {
     await _db.transaction(() async {
       for (final op
           in await _db.getOutboxOpsByType(updateNotificationPreferenceOp)) {
-        if (op.entityId == pref.groupId && op.lastAttemptAt == null) {
+        if (op.entityId == pref.groupId && !outboxOpMayHaveLanded(op)) {
           await _db.deleteOutboxOp(op.id);
         }
       }
@@ -372,11 +381,14 @@ class AccountRepository {
     _afterLocalWrite();
   }
 
-  /// [prefs] with every still-queued preference change applied.
+  /// [prefs] with every preference change on its way applied. A refused one
+  /// waits in the sync sheet, and the preferences show what the server holds.
   Future<List<NotificationPreferenceModel>> withPendingPreferences(
     List<NotificationPreferenceModel> prefs,
   ) async {
-    final ops = await _db.getOutboxOpsByType(updateNotificationPreferenceOp);
+    final ops = (await _db.getOutboxOpsByType(updateNotificationPreferenceOp))
+        .where(outboxChangeShows)
+        .toList();
     if (ops.isEmpty) return prefs;
     final latest = <String, Map<String, dynamic>>{};
     for (final op in ops) {
@@ -446,6 +458,8 @@ class AccountRepository {
 
   Future<void> drainOutboxOnce() async {
     final notifications = _notifications;
+    var inboxLanded = false;
+    var preferencesLanded = false;
     await OutboxDrainer(_db).drain(
       // Without the notification service those ops are left for a
       // repository that has one, instead of being dropped as unhandled.
@@ -470,17 +484,20 @@ class AccountRepository {
             await _ignoringNotFound(
                 () => notifications.markAsRead(payload['id'] as String));
             await _db.deleteOutboxOp(op.id);
+            inboxLanded = true;
           },
           markAllNotificationsReadOp: (op, payload) async {
             await notifications.markAllAsRead(
               before: DateTime.tryParse(payload['before'] as String? ?? ''),
             );
             await _db.deleteOutboxOp(op.id);
+            inboxLanded = true;
           },
           deleteNotificationOp: (op, payload) async {
             await _ignoringNotFound(() =>
                 notifications.deleteNotification(payload['id'] as String));
             await _db.deleteOutboxOp(op.id);
+            inboxLanded = true;
           },
           updateNotificationPreferenceOp: (op, payload) async {
             final pref = (payload['pref'] as Map).cast<String, dynamic>();
@@ -489,10 +506,31 @@ class AccountRepository {
                   {...pref, 'id': '', 'user_id': ''}),
             );
             await _db.deleteOutboxOp(op.id);
+            preferencesLanded = true;
           },
         },
       },
     );
+    if (notifications == null) return;
+    await _saveServerCopies(notifications,
+        inbox: inboxLanded, preferences: preferencesLanded);
+  }
+
+  /// Reads the inbox (the first page it loads, and the unread count) and the
+  /// preferences back after changes to them landed, so the copies the
+  /// screens paint first and offline (the response cache) hold them: a
+  /// change a refusal had taken off screen shows there once a Retry lands.
+  static Future<void> _saveServerCopies(NotificationService notifications,
+      {required bool inbox, required bool preferences}) async {
+    try {
+      if (inbox) {
+        await notifications.listNotifications();
+        await notifications.countUnreadNotifications();
+      }
+      if (preferences) await notifications.getPreferences();
+    } catch (_) {
+      // Best-effort: the next visit reads them live.
+    }
   }
 
   /// A notification that is already gone (deleted on another device, or

@@ -142,6 +142,8 @@ Future<_Planner> _open(
             memberStay: false,
             mealPlanEntries: serverTakesEntries,
             sections: false,
+            expenseSplitEdit: true,
+            recipeContentEdit: true,
           )),
     ],
     child: MaterialApp(

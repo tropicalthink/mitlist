@@ -1607,6 +1607,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Couldn\'t save the recipe.';
 
   @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Ingredients and steps can be changed once this server is updated.';
+
+  @override
   String recipeCreationRemoveIngredient(int index) {
     return 'Remove ingredient $index';
   }
@@ -2453,7 +2457,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mealSuggestionFavouriteCooked(int count) {
-    return 'A favourite, cooked $count times';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'A favourite, cooked $count times',
+      one: 'A favourite, cooked once',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4348,6 +4358,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authSignupPasswordMinLength =>
       'Password must be at least 10 characters.';
+
+  @override
+  String get authPasswordTooLong =>
+      'Password is too long. Use at most 72 characters, fewer with accents or emoji.';
 
   @override
   String get authEmailInvalid => 'Enter a valid email address.';
@@ -8238,6 +8252,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountLogOutAnyway => 'Log out anyway';
 
   @override
+  String get accountGuestLogoutTitle => 'Log out of a guest account?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'You can\'t sign back into a guest account. Create an account first to keep your households and everything in them.';
+
+  @override
   String get accountDeleteAnyway => 'Delete anyway';
 
   @override
@@ -8494,6 +8515,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Expense updated';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'The split can be changed once this server is updated.';
 
   @override
   String get balanceExplainTitle => 'How your balance adds up';

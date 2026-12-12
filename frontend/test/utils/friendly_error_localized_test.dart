@@ -76,6 +76,15 @@ void main() {
           de.authSignupPasswordMinLength);
     });
 
+    test('a password the server finds too long says so in German', () {
+      expect(
+          friendlyErrorMessage(
+              _refusal(400, 'validation_error',
+                  'validation error on password: password too long'),
+              de),
+          'Das Passwort ist zu lang. Nutze höchstens 72 Zeichen, mit Umlauten oder Emojis weniger.');
+    });
+
     test('an address the server finds malformed says so in German', () {
       expect(
           friendlyErrorMessage(

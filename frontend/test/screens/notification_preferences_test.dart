@@ -286,6 +286,15 @@ void main() {
     groupId: '11111111-1111-1111-1111-111111111111',
   );
 
+  // The server no longer sends "Chore due soon" (D-59), so a switch for it
+  // did nothing; the day-of reminder keeps its own.
+  testWidgets('there is no Chore due reminders switch', (tester) async {
+    await pumpOne(tester, defaults);
+
+    expect(find.text('Chore due reminders'), findsNothing);
+    expect(find.text("My chores, on the morning they're due"), findsOneWidget);
+  });
+
   testWidgets('a server that cannot send email offers no email switch',
       (tester) async {
     await pumpOne(tester, defaults, server: const {'email': false});

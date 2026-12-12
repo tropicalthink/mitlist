@@ -1642,6 +1642,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Rezept konnte nicht gespeichert werden.';
 
   @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Zutaten und Schritte lassen sich ändern, sobald dieser Server aktualisiert ist.';
+
+  @override
   String recipeCreationRemoveIngredient(int index) {
     return 'Zutat $index entfernen';
   }
@@ -2501,7 +2505,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String mealSuggestionFavouriteCooked(int count) {
-    return 'Beliebt, $count-mal gekocht';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Beliebt, $count-mal gekocht',
+      one: 'Beliebt, einmal gekocht',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4425,6 +4435,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get authSignupPasswordMinLength =>
       'Passwort muss mindestens 10 Zeichen lang sein.';
+
+  @override
+  String get authPasswordTooLong =>
+      'Das Passwort ist zu lang. Nutze höchstens 72 Zeichen, mit Umlauten oder Emojis weniger.';
 
   @override
   String get authEmailInvalid => 'Gib eine gültige E-Mail-Adresse ein.';
@@ -8361,6 +8375,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountLogOutAnyway => 'Trotzdem abmelden';
 
   @override
+  String get accountGuestLogoutTitle => 'Gastkonto abmelden?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'In ein Gastkonto kannst du dich nicht wieder anmelden. Erstelle zuerst ein Konto, damit du deine Haushalte und alles darin behältst.';
+
+  @override
   String get accountDeleteAnyway => 'Trotzdem löschen';
 
   @override
@@ -8620,6 +8641,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Ausgabe aktualisiert';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'Die Aufteilung lässt sich ändern, sobald dieser Server aktualisiert ist.';
 
   @override
   String get balanceExplainTitle => 'So setzt sich dein Saldo zusammen';

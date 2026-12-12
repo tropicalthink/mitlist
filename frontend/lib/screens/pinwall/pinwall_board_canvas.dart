@@ -112,7 +112,8 @@ class BoardWallPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final base = dark ? const Color(0xFF14110E) : const Color(0xFF7C7064);
+    final base =
+        dark ? MitlistColors.pinwallWallDark : MitlistColors.pinwallWall;
     canvas.drawRect(rect, Paint()..color = base);
 
     // Faint vertical plaster streaks for a hand-troweled texture.

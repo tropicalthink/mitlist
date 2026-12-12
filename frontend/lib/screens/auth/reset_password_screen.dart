@@ -111,6 +111,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       setState(() => _passwordError = l10n.authSignupPasswordMinLength);
       return;
     }
+    if (PasswordPolicy.isTooLong(password)) {
+      setState(() => _passwordError = l10n.authPasswordTooLong);
+      return;
+    }
     if (password != confirm) {
       setState(() => _confirmError = l10n.accountPasswordsMismatch);
       return;

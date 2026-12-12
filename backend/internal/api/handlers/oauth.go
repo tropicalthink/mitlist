@@ -97,8 +97,12 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // (a temporary member's last day, D-62); the app offers it only when told.
 // "meal_plan_entries" says a planned meal can be leftovers or eating out; an
 // older server refuses kind and note, so the app sends them only when told.
+// "expense_split_edit" says an expense's edit takes fx_rate, base_amount,
+// split_mode and splits; "recipe_content_edit" says a recipe's edit takes
+// ingredients and steps. An older server refuses those fields, and with them
+// the whole edit, so the app offers each change only when told.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
-	api.RespondJSON(w, http.StatusOK, map[string]any{
+	body := map[string]any{
 		"google":         h.googleClient.Configured(),
 		"apple":          h.appleClient.Configured(),
 		"password":       h.passwordAuth,
@@ -118,11 +122,22 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"purchase_peer_links": maxPurchasePeerLinks,
 		// The household's sections (GET /groups/{id}/sections, plans/064).
 		"sections": true,
+		// PATCH /expenses/{id} takes fx_rate, base_amount, split_mode, splits.
+		"expense_split_edit": true,
+		// PATCH /recipes/{id} takes ingredients and steps.
+		"recipe_content_edit": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.
 		"signup": h.signupMode,
-	})
+	}
+	// Where this server's web app is (FRONTEND_URL), so the links an app
+	// shares (household invites) open this server and not the hosted one.
+	// A missing key means the app falls back to its own idea of the address.
+	if h.frontendURL != "" {
+		body["web_app_url"] = h.frontendURL
+	}
+	api.RespondJSON(w, http.StatusOK, body)
 }
 
 // GetGoogle initiates Google OAuth by redirecting to the provider.

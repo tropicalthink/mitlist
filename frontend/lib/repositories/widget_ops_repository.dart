@@ -184,9 +184,7 @@ class WidgetOpsRepository {
       for (final op in await _db.getOutboxOpsByType(outboxType)) {
         if (op.entityType == 'chore' && op.entityId == choreId) last = op;
       }
-      if (last == null || last.attemptCount > 0 || last.lastAttemptAt != null) {
-        return false;
-      }
+      if (last == null || outboxOpMayHaveLanded(last)) return false;
       await _db.deleteOutboxOp(last.id);
       return true;
     } finally {

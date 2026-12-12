@@ -195,7 +195,7 @@ internal fun bucketLabel(context: Context, row: ChoreRow, now: Long = System.cur
 private fun BucketHeader(bucket: ChoreBucket) {
     val context = LocalContext.current
     WidgetText(
-        bucketName(context, bucket).uppercase(),
+        bucketName(context, bucket),
         modifier = GlanceModifier.fillMaxWidth().padding(start = 8.dp, top = 6.dp, bottom = 2.dp),
         size = 11.sp,
         bold = true,

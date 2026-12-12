@@ -63,109 +63,58 @@ func (h *EmailUnsubscribeHandler) Hero(w http.ResponseWriter, r *http.Request) {
 // is nothing to enumerate either way, since a token cannot be guessed.
 func (h *EmailUnsubscribeHandler) Unsubscribe(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	language := pageLanguage(nil, r)
+	// The link names the email's language; an older link has none, so the
+	// account's stored language decides, else the browser's.
+	linkLanguage := r.URL.Query().Get("lang")
+	if !onboarding.WritesIn(linkLanguage) {
+		linkLanguage = ""
+	}
+	text := onboarding.UnsubscribePageCopy(pageLanguage(linkLanguage, nil, r))
 	if !middleware.CheckLimit("email-unsubscribe:"+middleware.ExtractIP(r), 20, 20.0/600) {
 		w.Header().Set("Retry-After", "60")
-		http.Error(w, unsubscribeWording[language].Busy, http.StatusTooManyRequests)
+		http.Error(w, text.Busy, http.StatusTooManyRequests)
 		return
 	}
 	userID, ok := onboarding.ParseUnsubscribeToken([]byte(h.cfg.SecretKey), r.URL.Query().Get("token"))
 	if !ok {
-		words := unsubscribeWording[language]
-		h.render(w, http.StatusBadRequest, language, words.BrokenTitle, words.BrokenBody)
+		h.render(w, http.StatusBadRequest, text, text.BadLinkTitle, text.BadLinkBody)
 		return
 	}
-	if user, err := h.store.GetByID(r.Context(), userID); err == nil {
-		language = pageLanguage(user.Language, r)
+	if linkLanguage == "" {
+		if user, err := h.store.GetByID(r.Context(), userID); err == nil {
+			text = onboarding.UnsubscribePageCopy(pageLanguage("", user.Language, r))
+		}
 	}
-	words := unsubscribeWording[language]
 	if err := h.store.SetTipsEmailsEnabled(r.Context(), userID, false); err != nil {
-		http.Error(w, words.Failed, http.StatusInternalServerError)
+		h.render(w, http.StatusInternalServerError, text, text.FailedTitle, text.FailedBody)
 		return
 	}
-	h.render(w, http.StatusOK, language, words.DoneTitle, words.DoneBody)
+	h.render(w, http.StatusOK, text, text.DoneTitle, text.DoneBody)
 }
 
 type unsubscribePage struct {
-	Language string
-	Title    string
-	Body     string
-	Open     string
-	App      string
+	Lang    string
+	Title   string
+	Body    string
+	OpenApp string
+	App     string
 }
 
-// unsubscribeWords is the page in one language. It names the app's own
-// setting and tab ("Tips by email" under You) as the app's translations do.
-type unsubscribeWords struct {
-	BrokenTitle, BrokenBody, DoneTitle, DoneBody, Open, Busy, Failed string
-}
-
-// unsubscribeWording covers validation.SupportedLanguages, every language
-// requestLanguage answers with.
-var unsubscribeWording = map[string]unsubscribeWords{
-	"en": {
-		BrokenTitle: "That link did not work",
-		BrokenBody:  "The unsubscribe link is incomplete or has been altered. Open the email again and use the link at the bottom, or turn tips off in the app under You.",
-		DoneTitle:   "You're unsubscribed",
-		DoneBody:    "No more tips from mitlist. Account emails, like a password reset you ask for, still arrive. Changed your mind? Turn tips back on in the app under You.",
-		Open:        "Open mitlist",
-		Busy:        "Please wait a moment and try again.",
-		Failed:      "Something went wrong on our side. Please try again in a minute.",
-	},
-	"de": {
-		BrokenTitle: "Dieser Link hat nicht funktioniert",
-		BrokenBody:  "Der Abmeldelink ist unvollständig oder wurde verändert. Öffne die E-Mail noch einmal und nimm den Link ganz unten, oder schalte „Tipps per E-Mail“ in der App unter „Du“ aus.",
-		DoneTitle:   "Du bist abgemeldet",
-		DoneBody:    "Keine Tipps mehr von mitlist. Konto-E-Mails, etwa wenn du dein Passwort zurücksetzt, kommen weiterhin an. Doch wieder Lust darauf? Schalte „Tipps per E-Mail“ in der App unter „Du“ wieder ein.",
-		Open:        "mitlist öffnen",
-		Busy:        "Warte kurz und versuch es dann noch einmal.",
-		Failed:      "Bei uns ist etwas schiefgelaufen. Versuch es in einer Minute noch einmal.",
-	},
-	"fr": {
-		BrokenTitle: "Ce lien n'a pas marché",
-		BrokenBody:  "Le lien de désabonnement est incomplet ou a été modifié. Rouvre l'e-mail et utilise le lien tout en bas, ou désactive «\u00a0Conseils par e-mail\u00a0» dans l'appli, sous «\u00a0Toi\u00a0».",
-		DoneTitle:   "Plus de conseils par e-mail",
-		DoneBody:    "Tu ne recevras plus de conseils de mitlist. Les e-mails liés à ton compte, comme une réinitialisation de mot de passe que tu demandes, arrivent toujours. Tu as changé d'avis\u00a0? Réactive «\u00a0Conseils par e-mail\u00a0» dans l'appli, sous «\u00a0Toi\u00a0».",
-		Open:        "Ouvrir mitlist",
-		Busy:        "Patiente un instant, puis réessaie.",
-		Failed:      "Un souci de notre côté. Réessaie dans une minute.",
-	},
-	"es": {
-		BrokenTitle: "Este enlace no ha funcionado",
-		BrokenBody:  "El enlace para darte de baja está incompleto o se ha modificado. Vuelve a abrir el correo y usa el enlace del final, o desactiva «Consejos por correo» en la app, en «Tú».",
-		DoneTitle:   "Te has dado de baja",
-		DoneBody:    "Ya no recibirás consejos de mitlist. Los correos de la cuenta, como el de restablecer la contraseña cuando lo pidas, siguen llegando. ¿Has cambiado de idea? Vuelve a activar «Consejos por correo» en la app, en «Tú».",
-		Open:        "Abrir mitlist",
-		Busy:        "Espera un momento y vuelve a intentarlo.",
-		Failed:      "Algo ha fallado por nuestra parte. Vuelve a intentarlo en un minuto.",
-	},
-	"nl": {
-		BrokenTitle: "Deze link werkte niet",
-		BrokenBody:  "De afmeldlink is onvolledig of aangepast. Open de e-mail opnieuw en gebruik de link onderaan, of zet ‘Tips per e-mail’ uit in de app onder ‘Jij’.",
-		DoneTitle:   "Je bent afgemeld",
-		DoneBody:    "Geen tips meer van mitlist. Account-e-mails, zoals een wachtwoordreset die je zelf aanvraagt, komen gewoon aan. Toch weer tips? Zet ‘Tips per e-mail’ weer aan in de app onder ‘Jij’.",
-		Open:        "mitlist openen",
-		Busy:        "Wacht even en probeer het opnieuw.",
-		Failed:      "Er ging bij ons iets mis. Probeer het over een minuut opnieuw.",
-	},
-}
-
-// pageLanguage is the account's stored language when it has one the page is
-// written in, else the one the browser asks for, else English.
-func pageLanguage(stored *string, r *http.Request) string {
-	if stored != nil {
-		if _, ok := unsubscribeWording[*stored]; ok {
-			return *stored
-		}
+// pageLanguage is the email's language when the link names one, else the
+// account's stored language when the page is written in it, else the one the
+// browser asks for (UnsubscribePageCopy falls back on English).
+func pageLanguage(link string, stored *string, r *http.Request) string {
+	if link != "" {
+		return link
 	}
-	if language := requestLanguage(r); language != "" {
-		return language
+	if stored != nil && onboarding.WritesIn(*stored) {
+		return *stored
 	}
-	return "en"
+	return requestLanguage(r)
 }
 
-func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, language, title, body string) {
-	page := unsubscribePage{Language: language, Title: title, Body: body, Open: unsubscribeWording[language].Open, App: h.cfg.FrontendURL}
+func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, text onboarding.UnsubscribePage, title, body string) {
+	page := unsubscribePage{Lang: text.Lang, Title: title, Body: body, OpenApp: text.OpenApp, App: h.cfg.FrontendURL}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = unsubscribeTemplate.Execute(w, page)
@@ -174,7 +123,7 @@ func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, lang
 // The page borrows the emails' desk so the click lands somewhere that looks
 // like where it came from.
 var unsubscribeTemplate = template.Must(template.New("unsubscribe").Parse(`<!DOCTYPE html>
-<html lang="{{.Language}}">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -197,7 +146,7 @@ var unsubscribeTemplate = template.Must(template.New("unsubscribe").Parse(`<!DOC
   <div class="card">
     <h1>{{.Title}}</h1>
     <p>{{.Body}}</p>
-    {{if .App}}<a class="btn" href="{{.App}}">{{.Open}} &rarr;</a>{{end}}
+    {{if .App}}<a class="btn" href="{{.App}}">{{.OpenApp}} &rarr;</a>{{end}}
   </div>
 </div>
 </body>

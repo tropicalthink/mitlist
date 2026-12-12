@@ -166,8 +166,8 @@ func TestRender_CarriesUnsubscribeAndButton(t *testing.T) {
 }
 
 func TestUnsubscribeURL(t *testing.T) {
-	got := UnsubscribeURL("https://api.mitlist.me/", "/api", "tok")
-	if got != "https://api.mitlist.me/api/v1/email/unsubscribe?token=tok" {
+	got := UnsubscribeURL("https://api.mitlist.me/", "/api", "tok", "de")
+	if got != "https://api.mitlist.me/api/v1/email/unsubscribe?token=tok&lang=de" {
 		t.Errorf("url = %q", got)
 	}
 }
@@ -432,4 +432,19 @@ func TestFrenchEmails_SayTuLikeTheApp(t *testing.T) {
 	check("re-engagement subject", msg.Subject)
 	check("re-engagement html", html.UnescapeString(tags.ReplaceAllString(msg.HTML, " ")))
 	check("re-engagement text", msg.Text)
+}
+
+func TestUnsubscribePages_CoverEverySupportedLanguage(t *testing.T) {
+	for _, lang := range validation.SupportedLanguages {
+		page := UnsubscribePageCopy(lang)
+		if page.Lang != lang {
+			t.Errorf("%s: page is in %q", lang, page.Lang)
+		}
+		v := reflect.ValueOf(page)
+		for i := 0; i < v.NumField(); i++ {
+			if strings.TrimSpace(v.Field(i).String()) == "" {
+				t.Errorf("%s: %s is empty", lang, v.Type().Field(i).Name)
+			}
+		}
+	}
 }

@@ -133,7 +133,7 @@ func (j *Reengagement) run(ctx context.Context) (sent, failed int) {
 
 func (j *Reengagement) send(c reengagementCandidate) error {
 	token := onboarding.UnsubscribeToken(j.secret, c.ID)
-	unsubscribe := onboarding.UnsubscribeURL(j.apiURL, j.apiPrefix, token)
+	unsubscribe := onboarding.UnsubscribeURL(j.apiURL, j.apiPrefix, token, c.Language)
 	msg := onboarding.RenderReengagement(c.Language, c.FirstName, onboarding.ReengagementLinks{
 		AppURL:         j.appURL,
 		UnsubscribeURL: unsubscribe,

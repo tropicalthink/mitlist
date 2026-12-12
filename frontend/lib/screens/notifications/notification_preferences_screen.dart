@@ -228,7 +228,8 @@ class _NotificationPreferencesScreenState
         id: pref.id,
         userId: pref.userId,
         groupId: pref.groupId,
-        choreDue: field == 'chore_due' ? value : pref.choreDue,
+        // No switch: the server no longer sends Chore due soon (D-59).
+        choreDue: pref.choreDue,
         choreDueDayOf: field == 'chore_due_day_of' ? value : pref.choreDueDayOf,
         listItemAdded: field == 'list_item_added' ? value : pref.listItemAdded,
         expenseCreated:

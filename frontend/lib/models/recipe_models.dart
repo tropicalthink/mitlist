@@ -606,6 +606,8 @@ class RecipeClipResponse {
   final int? prepTimeMinutes;
   final int? cookTimeMinutes;
   final int? totalTimeMinutes;
+
+  /// The page's yield as written ("4 Portionen", "Serves 4").
   final String? servings;
 
   /// How many servings [servings] names ("Serves 4" is 4), from the server;
@@ -639,7 +641,7 @@ class RecipeClipResponse {
   });
 
   /// The servings to save: [servingsCount], else the first whole number in
-  /// [servings] ("4 servings"), for a server that does not send the count.
+  /// [servings] ("4 servings"); null when neither names one.
   int? get servingCount {
     final count = servingsCount;
     if (count != null && count > 0) return count;
@@ -651,7 +653,9 @@ class RecipeClipResponse {
   factory RecipeClipResponse.fromJson(Map<String, dynamic> json) {
     final ing = json['ingredients'];
     return RecipeClipResponse(
-      title: json['title'] as String? ?? 'Untitled recipe',
+      // Empty for a page without one: the app names it in the reader's
+      // language.
+      title: json['title'] as String? ?? '',
       sourceUrl: json['source_url'] as String? ?? '',
       description: json['description'] as String? ?? '',
       author: json['author'] as String? ?? '',
@@ -667,7 +671,7 @@ class RecipeClipResponse {
       cookTimeMinutes: json['cook_time_minutes'] as int?,
       totalTimeMinutes: json['total_time_minutes'] as int?,
       servings: json['servings'] as String?,
-      servingsCount: json['servings_count'] as int?,
+      servingsCount: (json['servings_count'] as num?)?.toInt(),
       ingredients: (ing is List)
           ? ing
               .whereType<Map>()

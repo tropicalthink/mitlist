@@ -237,6 +237,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               setSheetState(() => error = l10n.authSignupPasswordMinLength);
               return;
             }
+            if (PasswordPolicy.isTooLong(newPassword)) {
+              setSheetState(() => error = l10n.authPasswordTooLong);
+              return;
+            }
             if (newPassword != confirmPassword) {
               setSheetState(() => error = l10n.accountPasswordsMismatch);
               return;

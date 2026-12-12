@@ -7,6 +7,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../utils/chore_next_due.dart';
 import 'meal_plan_repository.dart';
+import 'outbox_drainer.dart';
 
 /// Read-through cache for the household calendar.
 ///
@@ -236,6 +237,9 @@ class CalendarRepository {
       final payload = _decodeMap(op.payloadJson);
       final id = payload?['choreId'];
       if (id is! String) continue;
+      // Refused, a change waits in the sync sheet; the chore stays as the
+      // server holds it.
+      if (!outboxChangeShows(op, madeHere: id.startsWith('local-'))) continue;
       final type = op.type == 'widgetRequest'
           ? (payload?['type'] == 'chore.complete' ? 'completeChore' : null)
           : op.type;

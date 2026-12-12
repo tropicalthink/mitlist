@@ -831,7 +831,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                       color: MitlistColors.neutral50,
                       padding: const EdgeInsets.all(MitlistSpacing.sm),
                       child: QrImageView(
-                        data: buildWebInviteLink(code),
+                        data: buildWebInviteLink(
+                          code,
+                          base: ref.watch(inviteLinkBaseProvider).valueOrNull,
+                        ),
                         version: QrVersions.auto,
                         size: 132,
                         backgroundColor: Colors.transparent,
@@ -876,7 +879,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                     _markInvited();
                     unawaited(SharePlus.instance.share(
                       ShareParams(
-                        text: inviteShareText(code, l10n),
+                        text: inviteShareText(
+                          code,
+                          l10n,
+                          base: ref.read(inviteLinkBaseProvider).valueOrNull,
+                        ),
                       ),
                     ));
                   },

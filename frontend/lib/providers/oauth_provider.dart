@@ -97,13 +97,19 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// [mealPlanEntries]: a planned meal can be leftovers or eating out (kind and
 /// note); an older server refuses them. Null when the server could not be
 /// asked. [sections]: the household's sections (plans/064); an older server
-/// has none, so the app shows none.
+/// has none, so the app shows none. [expenseSplitEdit]: an expense's edit
+/// may change its split, currency rate and base amount. [recipeContentEdit]:
+/// a recipe's edit may replace its ingredients and steps. An older server
+/// refuses those fields and the whole edit with them, so the editors offer
+/// each change only when told.
 typedef ServerFeatures = ({
   bool email,
   bool pinwallReminderEdit,
   bool memberStay,
   bool? mealPlanEntries,
   bool sections,
+  bool expenseSplitEdit,
+  bool recipeContentEdit,
 });
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
@@ -117,5 +123,7 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     memberStay: data?['member_stay'] == true,
     mealPlanEntries: data == null ? null : data['meal_plan_entries'] == true,
     sections: data?['sections'] == true,
+    expenseSplitEdit: data?['expense_split_edit'] == true,
+    recipeContentEdit: data?['recipe_content_edit'] == true,
   );
 });

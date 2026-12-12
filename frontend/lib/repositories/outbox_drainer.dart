@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:uuid/uuid.dart';
 
 import '../services/api_error_mapper.dart';
 import '../storage/app_database.dart';
@@ -31,7 +33,12 @@ abstract final class OutboxErrorCode {
 
   static String of(Object error) {
     final cause = error is ApiException ? error.cause : error;
-    if (cause is! DioException) return failed;
+    if (cause is! DioException) {
+      // A failure the app named itself, before any request
+      // (MealPlanRepository.entriesUnsupportedError): its own code.
+      if (error is ApiException && error.code != null) return error.code!;
+      return failed;
+    }
     switch (cause.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
@@ -47,6 +54,113 @@ abstract final class OutboxErrorCode {
         return unreachable;
     }
   }
+}
+
+/// Whether the server may hold what [op] wrote: it went out and no answer
+/// said it was refused (no answer, a timeout, a 5xx, a 409 for its key, or a
+/// failure on the device after it left). A refusal (any other 4xx) and an
+/// op never sent leave nothing on the server. A Retry does not change it.
+bool outboxOpMayHaveLanded(OutboxOp op) => op.sent;
+
+/// Whether a newer change may be folded into [op] (merged into it, or it
+/// into the change that replaces it): never sent, so no key on the server
+/// holds its body, and not failed for good, so no refusal comes with it.
+bool outboxOpTakesFold(OutboxOp op) => !op.sent && !outboxOpFailedForGood(op);
+
+/// Whether [op] failed for good: it waits in the sync sheet for Retry or
+/// Discard and is not on its way to the server, so no overlay of pending
+/// changes lays it over what the server holds.
+bool outboxOpFailedForGood(OutboxOp op) =>
+    op.attemptCount >= kOutboxMaxAttempts;
+
+/// Whether [op], a change to something, lays over the server's copy of it on
+/// screen: while it is on its way. Failed for good (refused, say), it waits
+/// in the sync sheet for Retry or Discard, and the screen shows what the
+/// server holds. A change to something made on this device ([madeHere])
+/// always shows: no server copy stands in for it, and it fails for good only
+/// waiting with that thing's create.
+bool outboxChangeShows(OutboxOp op, {bool madeHere = false}) =>
+    madeHere || !outboxOpFailedForGood(op);
+
+/// A newer edit of a thing sets the fields of [patch]: the older edits of it
+/// in [older] that failed for good without reaching the server (refused, or
+/// parked) lose those fields, and go when none is left. Retried, they would
+/// send the replaced values over the newer ones. Each op's payload holds its
+/// fields under `patch`.
+Future<void> dropReplacedFields(
+  AppDatabase db,
+  Iterable<OutboxOp> older,
+  Map<String, dynamic> patch,
+) async {
+  for (final op in older) {
+    if (op.sent || !outboxOpFailedForGood(op)) continue;
+    final payload = jsonDecode(op.payloadJson);
+    if (payload is! Map || payload['patch'] is! Map) continue;
+    final left = Map<String, dynamic>.of(
+        (payload['patch'] as Map).cast<String, dynamic>())
+      ..removeWhere((field, _) => patch.containsKey(field));
+    if (left.isEmpty) {
+      await db.deleteOutboxOp(op.id);
+      continue;
+    }
+    await (db.update(db.outboxOps)..where((t) => t.id.equals(op.id))).write(
+        OutboxOpsCompanion(
+            payloadJson: Value(jsonEncode({...payload, 'patch': left}))));
+  }
+}
+
+/// Keeps [op] queued without sending it, as unsent as it was before the
+/// drainer handed it over. Every handler that holds an op back calls it.
+Future<void> holdOutboxOp(AppDatabase db, OutboxOp op) async {
+  if (!op.sent) await db.setOutboxSent([op.id], sent: false);
+}
+
+/// Whether [code] is the server refusing an op: nothing it wrote landed.
+bool _isRefusal(String code) {
+  final status = OutboxErrorCode.statusOf(code);
+  return status != null && isOutboxRefusalStatus(status);
+}
+
+/// Clears [create] out of the way of a delete of what it makes. Returns true
+/// when the create was dropped: the server cannot have it, so dropping it is
+/// the whole delete. Otherwise the create stays queued (re-armed if it had
+/// failed for good, so it goes out first) and the caller queues the delete
+/// under the temp id, which the create's sync points at the server id.
+Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
+  if (!outboxOpMayHaveLanded(create)) {
+    await db.deleteOutboxOp(create.id);
+    return true;
+  }
+  if (create.attemptCount >= kOutboxMaxAttempts) {
+    await db.resetFailedOutboxOps(id: create.id);
+  }
+  return false;
+}
+
+/// Whether [op] must wait for a queued [createType] op of [entityId]: true
+/// while one is queued. [op] stays queued without spending an attempt, and
+/// as unsent as it was; when that create has failed for good, [op] is parked
+/// with it, so "Retry" sends both in order. A Retry of the create alone
+/// re-arms [op] once the create lands ([AppDatabase.rewriteOutboxPayloadIds]).
+Future<bool> waitsForQueuedCreate(
+  AppDatabase db,
+  OutboxOp op, {
+  required String createType,
+  required String entityId,
+}) async {
+  final creates = (await db.getOutboxOpsByType(createType))
+      .where((c) => c.entityId == entityId)
+      .toList();
+  if (creates.isEmpty) return false;
+  await holdOutboxOp(db, op);
+  if (creates.every((c) => c.attemptCount >= kOutboxMaxAttempts)) {
+    await db.markOutboxPermanentFailure(
+      op.id,
+      error: creates.first.lastError,
+      threshold: kOutboxMaxAttempts,
+    );
+  }
+  return true;
 }
 
 /// Ops a drain sends together in one request instead of one call each (see
@@ -105,14 +219,28 @@ class OutboxDrainer {
       final requests = List.of(gathered);
       gatheredOps.clear();
       gathered.clear();
+      // Sent from here on: the request may land even if no answer comes.
+      final unsent = [
+        for (final op in ops)
+          if (!op.sent) op.id
+      ];
+      await _db.setOutboxSent(unsent, sent: true);
       final List<Object?> errors;
       try {
         errors = await batch!.send(requests);
       } catch (e) {
-        // Nothing ran; the first op stands for the request.
+        // The first op stands for the request. Refused, none of it landed.
+        if (_isRefusal(OutboxErrorCode.of(e))) {
+          await _db.setOutboxSent(unsent, sent: false);
+        }
         await _settle(ops.first, e);
         return false;
       }
+      // The server stops at an op to retry: the ops after it did not run.
+      await _db.setOutboxSent([
+        for (final op in ops.skip(errors.length))
+          if (!op.sent) op.id
+      ], sent: false);
       for (var i = 0; i < errors.length; i++) {
         final error = errors[i];
         if (error != null && !await _settle(ops[i], error)) return false;
@@ -146,6 +274,9 @@ class OutboxDrainer {
           continue;
         }
       }
+      // Sent from here on: the request may land even if no answer comes. A
+      // handler that holds the op back says so ([holdOutboxOp]).
+      if (!read.op.sent) await _db.setOutboxSent([read.op.id], sent: true);
       try {
         await handler(read.op, read.payload);
       } catch (e) {
@@ -195,8 +326,17 @@ class OutboxDrainer {
         );
         return false;
       case OutboxErrorDisposition.permanent:
-        await _db.markOutboxPermanentFailure(op.id,
-            error: code, threshold: kOutboxMaxAttempts);
+        if (_isRefusal(code)) {
+          await _db.markOutboxRefused(op.id,
+              error: code,
+              idempotencyKey: op.idempotencyKey == null
+                  ? null
+                  : '${op.type}:${const Uuid().v4()}',
+              threshold: kOutboxMaxAttempts);
+        } else {
+          await _db.markOutboxPermanentFailure(op.id,
+              error: code, threshold: kOutboxMaxAttempts, sent: true);
+        }
         return true;
       case OutboxErrorDisposition.conflict:
         // The server rejected the write because the row changed under us

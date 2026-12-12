@@ -279,6 +279,8 @@ void main() {
             memberStay: false,
             mealPlanEntries: true,
             sections: true,
+            expenseSplitEdit: true,
+            recipeContentEdit: true,
           )),
       sectionServiceProvider.overrideWith((ref) async => sections),
     ]);
@@ -309,6 +311,8 @@ void main() {
             memberStay: false,
             mealPlanEntries: true,
             sections: true,
+            expenseSplitEdit: true,
+            recipeContentEdit: true,
           )),
       sectionServiceProvider
           .overrideWith((ref) async => _FakeSectionService(none: true)),

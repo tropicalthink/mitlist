@@ -1635,6 +1635,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Recept kon niet worden opgeslagen.';
 
   @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Ingrediënten en stappen kun je wijzigen zodra deze server is bijgewerkt.';
+
+  @override
   String recipeCreationRemoveIngredient(int index) {
     return 'Ingrediënt $index verwijderen';
   }
@@ -2485,7 +2489,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String mealSuggestionFavouriteCooked(int count) {
-    return 'Favoriet, $count keer gekookt';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Favoriet, $count keer gekookt',
+      one: 'Favoriet, één keer gekookt',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4396,6 +4406,10 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get authSignupPasswordMinLength =>
       'Wachtwoord moet minstens 10 tekens lang zijn.';
+
+  @override
+  String get authPasswordTooLong =>
+      'Het wachtwoord is te lang. Gebruik maximaal 72 tekens, minder met accenten of emoji.';
 
   @override
   String get authEmailInvalid => 'Vul een geldig e-mailadres in.';
@@ -8323,6 +8337,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountLogOutAnyway => 'Toch uitloggen';
 
   @override
+  String get accountGuestLogoutTitle => 'Uitloggen bij je gastaccount?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'Bij een gastaccount kun je niet opnieuw inloggen. Maak eerst een account aan om je huishoudens en alles daarin te houden.';
+
+  @override
   String get accountDeleteAnyway => 'Toch verwijderen';
 
   @override
@@ -8582,6 +8603,10 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Uitgave bijgewerkt';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'De verdeling kun je wijzigen zodra deze server is bijgewerkt.';
 
   @override
   String get balanceExplainTitle => 'Zo is je saldo opgebouwd';

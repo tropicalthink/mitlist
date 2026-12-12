@@ -4992,6 +4992,15 @@ class $OutboxOpsTable extends OutboxOps
   late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
       'last_error', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _sentMeta = const VerificationMeta('sent');
+  @override
+  late final GeneratedColumn<bool> sent = GeneratedColumn<bool>(
+      'sent', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("sent" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _entityTypeMeta =
       const VerificationMeta('entityType');
   @override
@@ -5014,6 +5023,7 @@ class $OutboxOpsTable extends OutboxOps
         lastAttemptAt,
         attemptCount,
         lastError,
+        sent,
         entityType,
         entityId
       ];
@@ -5074,6 +5084,10 @@ class $OutboxOpsTable extends OutboxOps
       context.handle(_lastErrorMeta,
           lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta));
     }
+    if (data.containsKey('sent')) {
+      context.handle(
+          _sentMeta, sent.isAcceptableOrUnknown(data['sent']!, _sentMeta));
+    }
     if (data.containsKey('entity_type')) {
       context.handle(
           _entityTypeMeta,
@@ -5109,6 +5123,8 @@ class $OutboxOpsTable extends OutboxOps
           .read(DriftSqlType.int, data['${effectivePrefix}attempt_count'])!,
       lastError: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}last_error']),
+      sent: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}sent'])!,
       entityType: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}entity_type']),
       entityId: attachedDatabase.typeMapping
@@ -5132,6 +5148,12 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
   final int attemptCount;
   final String? lastError;
 
+  /// Whether the server may hold what this op wrote: its request went out
+  /// under its idempotency key and no answer refused it. Unlike the attempt
+  /// bookkeeping above, a Retry leaves it as it is; a refusal clears it and
+  /// gives the op a fresh key.
+  final bool sent;
+
   /// The domain entity this op mutates, e.g. 'listItem', 'expense'. Lets the
   /// failed-changes review UI label an op and the per-row flag find it.
   final String? entityType;
@@ -5148,6 +5170,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
       this.lastAttemptAt,
       required this.attemptCount,
       this.lastError,
+      required this.sent,
       this.entityType,
       this.entityId});
   @override
@@ -5167,6 +5190,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
     }
+    map['sent'] = Variable<bool>(sent);
     if (!nullToAbsent || entityType != null) {
       map['entity_type'] = Variable<String>(entityType);
     }
@@ -5192,6 +5216,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
       lastError: lastError == null && nullToAbsent
           ? const Value.absent()
           : Value(lastError),
+      sent: Value(sent),
       entityType: entityType == null && nullToAbsent
           ? const Value.absent()
           : Value(entityType),
@@ -5213,6 +5238,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
       lastAttemptAt: serializer.fromJson<DateTime?>(json['lastAttemptAt']),
       attemptCount: serializer.fromJson<int>(json['attemptCount']),
       lastError: serializer.fromJson<String?>(json['lastError']),
+      sent: serializer.fromJson<bool>(json['sent']),
       entityType: serializer.fromJson<String?>(json['entityType']),
       entityId: serializer.fromJson<String?>(json['entityId']),
     );
@@ -5229,6 +5255,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
       'lastAttemptAt': serializer.toJson<DateTime?>(lastAttemptAt),
       'attemptCount': serializer.toJson<int>(attemptCount),
       'lastError': serializer.toJson<String?>(lastError),
+      'sent': serializer.toJson<bool>(sent),
       'entityType': serializer.toJson<String?>(entityType),
       'entityId': serializer.toJson<String?>(entityId),
     };
@@ -5243,6 +5270,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
           Value<DateTime?> lastAttemptAt = const Value.absent(),
           int? attemptCount,
           Value<String?> lastError = const Value.absent(),
+          bool? sent,
           Value<String?> entityType = const Value.absent(),
           Value<String?> entityId = const Value.absent()}) =>
       OutboxOp(
@@ -5256,6 +5284,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
             lastAttemptAt.present ? lastAttemptAt.value : this.lastAttemptAt,
         attemptCount: attemptCount ?? this.attemptCount,
         lastError: lastError.present ? lastError.value : this.lastError,
+        sent: sent ?? this.sent,
         entityType: entityType.present ? entityType.value : this.entityType,
         entityId: entityId.present ? entityId.value : this.entityId,
       );
@@ -5276,6 +5305,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
           ? data.attemptCount.value
           : this.attemptCount,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      sent: data.sent.present ? data.sent.value : this.sent,
       entityType:
           data.entityType.present ? data.entityType.value : this.entityType,
       entityId: data.entityId.present ? data.entityId.value : this.entityId,
@@ -5293,6 +5323,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
           ..write('lastAttemptAt: $lastAttemptAt, ')
           ..write('attemptCount: $attemptCount, ')
           ..write('lastError: $lastError, ')
+          ..write('sent: $sent, ')
           ..write('entityType: $entityType, ')
           ..write('entityId: $entityId')
           ..write(')'))
@@ -5300,8 +5331,18 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
   }
 
   @override
-  int get hashCode => Object.hash(id, type, payloadJson, idempotencyKey,
-      createdAt, lastAttemptAt, attemptCount, lastError, entityType, entityId);
+  int get hashCode => Object.hash(
+      id,
+      type,
+      payloadJson,
+      idempotencyKey,
+      createdAt,
+      lastAttemptAt,
+      attemptCount,
+      lastError,
+      sent,
+      entityType,
+      entityId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5314,6 +5355,7 @@ class OutboxOp extends DataClass implements Insertable<OutboxOp> {
           other.lastAttemptAt == this.lastAttemptAt &&
           other.attemptCount == this.attemptCount &&
           other.lastError == this.lastError &&
+          other.sent == this.sent &&
           other.entityType == this.entityType &&
           other.entityId == this.entityId);
 }
@@ -5327,6 +5369,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
   final Value<DateTime?> lastAttemptAt;
   final Value<int> attemptCount;
   final Value<String?> lastError;
+  final Value<bool> sent;
   final Value<String?> entityType;
   final Value<String?> entityId;
   final Value<int> rowid;
@@ -5339,6 +5382,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
     this.lastAttemptAt = const Value.absent(),
     this.attemptCount = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.sent = const Value.absent(),
     this.entityType = const Value.absent(),
     this.entityId = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5352,6 +5396,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
     this.lastAttemptAt = const Value.absent(),
     this.attemptCount = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.sent = const Value.absent(),
     this.entityType = const Value.absent(),
     this.entityId = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5368,6 +5413,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
     Expression<DateTime>? lastAttemptAt,
     Expression<int>? attemptCount,
     Expression<String>? lastError,
+    Expression<bool>? sent,
     Expression<String>? entityType,
     Expression<String>? entityId,
     Expression<int>? rowid,
@@ -5381,6 +5427,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
       if (lastAttemptAt != null) 'last_attempt_at': lastAttemptAt,
       if (attemptCount != null) 'attempt_count': attemptCount,
       if (lastError != null) 'last_error': lastError,
+      if (sent != null) 'sent': sent,
       if (entityType != null) 'entity_type': entityType,
       if (entityId != null) 'entity_id': entityId,
       if (rowid != null) 'rowid': rowid,
@@ -5396,6 +5443,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
       Value<DateTime?>? lastAttemptAt,
       Value<int>? attemptCount,
       Value<String?>? lastError,
+      Value<bool>? sent,
       Value<String?>? entityType,
       Value<String?>? entityId,
       Value<int>? rowid}) {
@@ -5408,6 +5456,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
       lastAttemptAt: lastAttemptAt ?? this.lastAttemptAt,
       attemptCount: attemptCount ?? this.attemptCount,
       lastError: lastError ?? this.lastError,
+      sent: sent ?? this.sent,
       entityType: entityType ?? this.entityType,
       entityId: entityId ?? this.entityId,
       rowid: rowid ?? this.rowid,
@@ -5441,6 +5490,9 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (sent.present) {
+      map['sent'] = Variable<bool>(sent.value);
+    }
     if (entityType.present) {
       map['entity_type'] = Variable<String>(entityType.value);
     }
@@ -5464,6 +5516,7 @@ class OutboxOpsCompanion extends UpdateCompanion<OutboxOp> {
           ..write('lastAttemptAt: $lastAttemptAt, ')
           ..write('attemptCount: $attemptCount, ')
           ..write('lastError: $lastError, ')
+          ..write('sent: $sent, ')
           ..write('entityType: $entityType, ')
           ..write('entityId: $entityId, ')
           ..write('rowid: $rowid')
@@ -12931,6 +12984,7 @@ typedef $$OutboxOpsTableCreateCompanionBuilder = OutboxOpsCompanion Function({
   Value<DateTime?> lastAttemptAt,
   Value<int> attemptCount,
   Value<String?> lastError,
+  Value<bool> sent,
   Value<String?> entityType,
   Value<String?> entityId,
   Value<int> rowid,
@@ -12944,6 +12998,7 @@ typedef $$OutboxOpsTableUpdateCompanionBuilder = OutboxOpsCompanion Function({
   Value<DateTime?> lastAttemptAt,
   Value<int> attemptCount,
   Value<String?> lastError,
+  Value<bool> sent,
   Value<String?> entityType,
   Value<String?> entityId,
   Value<int> rowid,
@@ -12982,6 +13037,9 @@ class $$OutboxOpsTableFilterComposer
 
   ColumnFilters<String> get lastError => $composableBuilder(
       column: $table.lastError, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get sent => $composableBuilder(
+      column: $table.sent, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get entityType => $composableBuilder(
       column: $table.entityType, builder: (column) => ColumnFilters(column));
@@ -13026,6 +13084,9 @@ class $$OutboxOpsTableOrderingComposer
   ColumnOrderings<String> get lastError => $composableBuilder(
       column: $table.lastError, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<bool> get sent => $composableBuilder(
+      column: $table.sent, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get entityType => $composableBuilder(
       column: $table.entityType, builder: (column) => ColumnOrderings(column));
 
@@ -13066,6 +13127,9 @@ class $$OutboxOpsTableAnnotationComposer
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
 
+  GeneratedColumn<bool> get sent =>
+      $composableBuilder(column: $table.sent, builder: (column) => column);
+
   GeneratedColumn<String> get entityType => $composableBuilder(
       column: $table.entityType, builder: (column) => column);
 
@@ -13104,6 +13168,7 @@ class $$OutboxOpsTableTableManager extends RootTableManager<
             Value<DateTime?> lastAttemptAt = const Value.absent(),
             Value<int> attemptCount = const Value.absent(),
             Value<String?> lastError = const Value.absent(),
+            Value<bool> sent = const Value.absent(),
             Value<String?> entityType = const Value.absent(),
             Value<String?> entityId = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -13117,6 +13182,7 @@ class $$OutboxOpsTableTableManager extends RootTableManager<
             lastAttemptAt: lastAttemptAt,
             attemptCount: attemptCount,
             lastError: lastError,
+            sent: sent,
             entityType: entityType,
             entityId: entityId,
             rowid: rowid,
@@ -13130,6 +13196,7 @@ class $$OutboxOpsTableTableManager extends RootTableManager<
             Value<DateTime?> lastAttemptAt = const Value.absent(),
             Value<int> attemptCount = const Value.absent(),
             Value<String?> lastError = const Value.absent(),
+            Value<bool> sent = const Value.absent(),
             Value<String?> entityType = const Value.absent(),
             Value<String?> entityId = const Value.absent(),
             Value<int> rowid = const Value.absent(),
@@ -13143,6 +13210,7 @@ class $$OutboxOpsTableTableManager extends RootTableManager<
             lastAttemptAt: lastAttemptAt,
             attemptCount: attemptCount,
             lastError: lastError,
+            sent: sent,
             entityType: entityType,
             entityId: entityId,
             rowid: rowid,

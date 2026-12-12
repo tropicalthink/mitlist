@@ -171,10 +171,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     // No "confirm password" field (plans/048 stage 6): the field's eye
     // button shows what was typed, which catches the same typos without a
     // second field.
-    if (!PasswordPolicy.isSatisfied(password)) {
-      setState(() {
-        _passwordError = l10n.authSignupPasswordMinLength;
-      });
+    final passwordError = !PasswordPolicy.isSatisfied(password)
+        ? l10n.authSignupPasswordMinLength
+        : PasswordPolicy.isTooLong(password)
+            ? l10n.authPasswordTooLong
+            : null;
+    if (passwordError != null) {
+      setState(() => _passwordError = passwordError);
       _passwordFocus.requestFocus();
       return;
     }

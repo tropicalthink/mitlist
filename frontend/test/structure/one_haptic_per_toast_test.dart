@@ -47,4 +47,61 @@ void main() {
       reason: 'Drop the Haptics call; the toast already plays one.',
     );
   });
+
+  test('no haptic right after an AppToast that plays one', () {
+    // Looks back from each Haptics call through the statements before it at
+    // the same level of its block, to the start of the block or a dialog or
+    // sheet.
+    final haptic =
+        RegExp(r'Haptics\.(success|failure|light|medium|heavy|selection)\(\)');
+    final toast = RegExp(r'AppToast\.(success|error|undo)\(');
+    final prompt = RegExp(
+        r'\.show\w*\(|showAppDialog|showAppBottomSheet|showModalBottomSheet|showDialog');
+    int indent(String line) => line.length - line.trimLeft().length;
+
+    final offenders = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final lines = entity.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (!haptic.hasMatch(lines[i])) continue;
+        final depth = indent(lines[i]);
+        for (var j = i - 1; j >= 0; j--) {
+          final line = lines[j];
+          if (line.trim().isEmpty) continue;
+          if (indent(line) < depth) break;
+          if (prompt.hasMatch(line)) break;
+          if (indent(line) == depth && toast.hasMatch(line)) {
+            offenders.add('${entity.path}:${i + 1}');
+            break;
+          }
+        }
+      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'Drop the Haptics call; the toast already plays one.',
+    );
+  });
+
+  test('haptics go through utils/haptics.dart', () {
+    final offenders = <String>[];
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      if (entity.path.endsWith('utils/haptics.dart')) continue;
+      final lines = entity.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (lines[i].contains('HapticFeedback.')) {
+          offenders.add('${entity.path}:${i + 1}');
+        }
+      }
+    }
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'Call Haptics (utils/haptics.dart), whose kinds carry one '
+          'meaning each, instead of HapticFeedback.',
+    );
+  });
 }

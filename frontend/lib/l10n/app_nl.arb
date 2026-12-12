@@ -1323,6 +1323,7 @@
   "@recipeEditCouldNotSave": {
     "description": "Toast when an edited recipe could not be saved"
   },
+  "recipeEditContentNeedsServerUpdate": "Ingrediënten en stappen kun je wijzigen zodra deze server is bijgewerkt.",
   "recipeCreationRemoveIngredient": "Ingrediënt {index} verwijderen",
   "@recipeCreationRemoveIngredient": {
     "description": "Tooltip of the button that removes an ingredient line",
@@ -2311,7 +2312,7 @@
   "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Een week niet gegeten} other{{weeks} weken niet gegeten}}",
   "mealSuggestionNew": "Nieuw, nog niet gepland",
   "mealSuggestionFavourite": "Favoriet, {count} keer gepland",
-  "mealSuggestionFavouriteCooked": "Favoriet, {count} keer gekookt",
+  "mealSuggestionFavouriteCooked": "{count, plural, =1{Favoriet, één keer gekookt} other{Favoriet, {count} keer gekookt}}",
   "mealPlanFillDinners": "Lege avondeten invullen",
   "mealPlanHomeCount": "{home} van {total} thuis",
   "mealPlanHomeAway": "{count, plural, other{{names} niet thuis}}",
@@ -3927,6 +3928,7 @@
     "description": "Password input label"
   },
   "authSignupPasswordMinLength": "Wachtwoord moet minstens 10 tekens lang zijn.",
+  "authPasswordTooLong": "Het wachtwoord is te lang. Gebruik maximaal 72 tekens, minder met accenten of emoji.",
   "@authSignupPasswordMinLength": {
     "description": "Password too short validation"
   },
@@ -5885,6 +5887,8 @@
   "accountDeleteFailedChangesBody": "Als je je account nu verwijdert, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.",
   "accountReviewFailedChanges": "Wijzigingen bekijken",
   "accountLogOutAnyway": "Toch uitloggen",
+  "accountGuestLogoutTitle": "Uitloggen bij je gastaccount?",
+  "accountGuestLogoutBody": "Bij een gastaccount kun je niet opnieuw inloggen. Maak eerst een account aan om je huishoudens en alles daarin te houden.",
   "accountDeleteAnyway": "Toch verwijderen",
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
@@ -5941,6 +5945,7 @@
   "expenseEditTitle": "Uitgave bewerken",
   "expenseEditAction": "Bewerken",
   "expenseEditSaved": "Uitgave bijgewerkt",
+  "expenseEditSplitNeedsServerUpdate": "De verdeling kun je wijzigen zodra deze server is bijgewerkt.",
   "balanceExplainTitle": "Zo is je saldo opgebouwd",
   "balanceExplainLink": "Bekijk de opbouw",
   "balanceExplainEarlier": "Eerdere uitgaven en betalingen",

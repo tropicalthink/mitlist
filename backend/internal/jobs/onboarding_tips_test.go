@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -304,5 +305,33 @@ func TestOnboardingTips_WritesInTheStoredLanguage(t *testing.T) {
 	}
 	if subjects[unknown.Email] != step.Subject {
 		t.Errorf("account without a language got %q, want the English %q", subjects[unknown.Email], step.Subject)
+	}
+}
+
+// The unsubscribe link names the language the email is written in, so the
+// page it opens speaks it too.
+func TestOnboardingTips_UnsubscribeLinkNamesTheLanguage(t *testing.T) {
+	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
+	german := onboardingCandidate{ID: uuid.New(), Email: "de@example.com", CreatedAt: now.Add(-24 * time.Hour), Language: "de"}
+	repo := &fakeOnboardingRepo{
+		candidates: []onboardingCandidate{german},
+		ledger:     map[uuid.UUID]map[string]onboardingLedgerEntry{},
+	}
+	mailer := &fakeMailer{}
+	job := newOnboardingTips(repo, mailer, logger.New("test"))
+	job.now = func() time.Time { return now }
+
+	job.run(context.Background())
+	if len(mailer.sent) != 1 {
+		t.Fatalf("sent %d emails, want 1", len(mailer.sent))
+	}
+	var link string
+	for _, h := range mailer.sent[0].headers {
+		if h.Name == "List-Unsubscribe" {
+			link = h.Value
+		}
+	}
+	if !strings.Contains(link, "lang=de") {
+		t.Errorf("List-Unsubscribe = %q, want it to name lang=de", link)
 	}
 }
