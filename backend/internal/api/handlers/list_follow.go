@@ -3,12 +3,14 @@ package handlers
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 )
@@ -94,6 +96,12 @@ func (h *ListFollowHandler) respond(w http.ResponseWriter, r *http.Request, list
 }
 
 func listFollowArgs(w http.ResponseWriter, r *http.Request) (uuid.UUID, uuid.UUID, bool) {
+	// The reader's own setting: an integration or widget credential has no
+	// say in it.
+	if middleware.IsIntegrationCredential(r.Context()) {
+		api.RespondError(w, fmt.Errorf("a list's notify setting needs an interactive session: %w", api.ErrPermissionDenied))
+		return uuid.Nil, uuid.Nil, false
+	}
 	userID, err := currentUserID(r)
 	if err != nil {
 		api.RespondError(w, err)
