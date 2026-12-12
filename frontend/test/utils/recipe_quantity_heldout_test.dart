@@ -11,7 +11,7 @@ import 'package:mitlist/utils/recipe_quantity.dart';
 // Sealed half: cases at even positions (1-based) are scored but never shown.
 // Only their aggregate is printed, so fixes are made from the seen half (odd
 // positions) and the sealed score stays an honest held-out number.
-const _floor = 0.9;
+const _floor = 0.97;
 
 /// Unit words to one key, from the shared unit contract, so "Tbsp" and
 /// "tablespoons" compare equal. Words it does not list compare as written.
