@@ -63,6 +63,7 @@ var personalSections = []exportSection{
 		"integration_credentials c WHERE c.user_id = $1", "c.created_at, c.id")},
 	{"notification_preferences", arrayOf("to_jsonb(p) - 'user_id'", "notification_preferences p WHERE p.user_id = $1", "p.created_at, p.id")},
 	{"notifications", arrayOf("to_jsonb(n) - 'user_id'", "notifications n WHERE n.user_id = $1", "n.created_at, n.id")},
+	{"list_notification_follows", arrayOf("to_jsonb(f) - 'user_id'", "list_notification_follows f WHERE f.user_id = $1", "f.list_id")},
 	{"calendar_connections", arrayOf("to_jsonb(c) - ARRAY['user_id', 'ics_url_encrypted', 'http_etag', 'http_last_modified', 'content_hash']",
 		"calendar_connections c WHERE c.user_id = $1", "c.created_at, c.id")},
 	{"calendars", arrayOf("to_jsonb(c) - 'user_id'", "external_calendars c WHERE c.user_id = $1", "c.created_at, c.id")},

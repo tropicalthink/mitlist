@@ -119,6 +119,7 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO lists (id, group_id, name, type) VALUES ($1, $2, 'Groceries', 'shopping')`, list, g)
 	exec(`INSERT INTO list_items (id, list_id, name, added_by, claimed_by) VALUES ($1, $2, 'Milk', $3, $3)`, item, list, u)
 	exec(`INSERT INTO list_notification_batches (group_id, actor_id, list_id, actor_name, list_name, last_item_name) VALUES ($1, $2, $3, 'Ada', 'Groceries', 'Milk')`, g, u, list)
+	exec(`INSERT INTO list_notification_follows (list_id, user_id, opened_at, notify) VALUES ($1, $2, now(), true)`, list, u)
 	exec(`INSERT INTO activity_notification_batches (group_id, actor_id, n_type, scope_key, actor_name, title, body) VALUES ($1, $2, 'expense_created', 'k', 'Ada', 'Ada paid', 'Groceries')`, g, u)
 	exec(`INSERT INTO activity_logs (group_id, user_id, action, entity_type, entity_id) VALUES ($1, $2, 'created', 'list', $3)`, g, u, list)
 	exec(`INSERT INTO attachments (group_id, user_id, purpose, object_key) VALUES ($1, $2, 'list_item_photo', 'del/photo.jpg')`, g, u)
