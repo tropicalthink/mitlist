@@ -294,23 +294,42 @@ class GroupMemberProfile {
   /// pickers for new work must skip them (see [isActive]).
   final DateTime? leftAt;
 
+  /// A temporary member's last day in the household (D-62), as a local
+  /// date; null for someone staying. Once it is over the server ends the
+  /// membership the way leaving does.
+  final DateTime? leavesOn;
+
   const GroupMemberProfile({
     required this.userId,
     required this.displayName,
     required this.role,
     this.supporter = false,
     this.leftAt,
+    this.leavesOn,
   });
 
   bool get isActive => leftAt == null;
 
-  GroupMemberProfile copyWith({DateTime? leftAt}) => GroupMemberProfile(
+  GroupMemberProfile copyWith({
+    DateTime? leftAt,
+    DateTime? leavesOn,
+    bool clearLeavesOn = false,
+  }) =>
+      GroupMemberProfile(
         userId: userId,
         displayName: displayName,
         role: role,
         supporter: supporter,
         leftAt: leftAt ?? this.leftAt,
+        leavesOn: clearLeavesOn ? null : leavesOn ?? this.leavesOn,
       );
+
+  /// A "YYYY-MM-DD" day as a local date.
+  static DateTime? parseDay(Object? value) {
+    if (value is! String) return null;
+    final day = DateTime.tryParse(value);
+    return day == null ? null : DateTime(day.year, day.month, day.day);
+  }
 
   factory GroupMemberProfile.fromJson(Map<String, dynamic> json) =>
       GroupMemberProfile(
@@ -322,5 +341,6 @@ class GroupMemberProfile {
         leftAt: json['left_at'] == null
             ? null
             : DateTime.tryParse(json['left_at'] as String),
+        leavesOn: parseDay(json['leaves_on']),
       );
 }

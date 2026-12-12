@@ -154,6 +154,22 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'stay_ending_you':
+      if (group != null) {
+        return NotificationText(
+          title: l10n.notificationStayEndingYouTitle,
+          body: l10n.notificationStayEndingYouBody(group),
+        );
+      }
+      break;
+    case 'stay_ending_housemate':
+      if (actor != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationStayEndingHousemateTitle(actor),
+          body: l10n.notificationStayEndingHousemateBody(actor, group),
+        );
+      }
+      break;
     case 'settlement_requested_you_paid':
       if (actor != null && amount != null && group != null) {
         return NotificationText(

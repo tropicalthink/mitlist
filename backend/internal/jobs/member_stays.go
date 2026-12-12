@@ -1,0 +1,124 @@
+package jobs
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/mitlist-app/mitlist/internal/householdtime"
+	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
+	"github.com/mitlist-app/mitlist/pkg/logger"
+)
+
+// stayReminderDays is how many days before a temporary member's last day
+// they, and the housemates they would settle with, are reminded to settle up.
+const stayReminderDays = 3
+
+// MemberStays looks after temporary members (D-62): a few days before a
+// member's last day it reminds them and the housemates the Money tab would
+// have them settle with (nobody when their balance is even), in the
+// household's morning; once the day is over in the household it ends the
+// membership the way leaving does (repositories.EndFinishedStays), so their
+// balance stays and can be settled, their turns pass on and what they held
+// is let go. Runs hourly.
+type MemberStays struct {
+	db         repositories.DBTX
+	dispatcher NotificationDispatcher // nil sends no reminders
+	hub        *sse.Hub
+	log        *logger.Logger
+}
+
+// NewMemberStays creates the job.
+func NewMemberStays(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *MemberStays {
+	return &MemberStays{db: db, dispatcher: dispatcher, log: log}
+}
+
+// SetHub gives the job the hub that tells households someone left.
+func (j *MemberStays) SetHub(h *sse.Hub) { j.hub = h }
+
+// Run runs the job now.
+func (j *MemberStays) Run() { j.RunAt(time.Now()) }
+
+// RunAt runs the job as if the time were now.
+func (j *MemberStays) RunAt(now time.Time) {
+	if j.db == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	j.remind(ctx, now)
+	j.end(ctx, now)
+}
+
+func (j *MemberStays) remind(ctx context.Context, now time.Time) {
+	if j.dispatcher == nil {
+		return
+	}
+	due, err := repositories.ClaimStayReminders(ctx, j.db, now, stayReminderDays,
+		householdtime.MorningHour, householdtime.MorningHour+choreReminderWindow-1)
+	if err != nil {
+		j.log.WithError(err).Error().Msg("claim stay reminders failed")
+		return
+	}
+	finance := repositories.NewFinanceRepo(j.db)
+	for _, stay := range due {
+		balances, err := finance.GetGroupBalanceAggregates(ctx, stay.GroupID)
+		if err != nil {
+			j.log.WithError(err).Error().Str("group_id", stay.GroupID.String()).Msg("stay reminder balances failed")
+			continue
+		}
+		partners := services.SettleUpPartners(balances, stay.UserID)
+		if len(partners) == 0 {
+			continue
+		}
+		dedupe := "stay-ending:" + stay.UserID.String() + ":" + stay.GroupID.String() + ":" + stay.LeavesOn.Format(time.DateOnly)
+		you := models.NotificationPayload{
+			Screen:    models.ScreenSettlements,
+			GroupID:   stay.GroupID.String(),
+			DedupeKey: dedupe,
+			Copy: models.NewNotificationCopy(models.NotificationTemplateStayEndingYou,
+				map[string]string{"group_name": stay.GroupName}),
+		}
+		j.send(ctx, []uuid.UUID{stay.UserID}, stay.GroupID, "Settle up before you go",
+			"Your stay in "+stay.GroupName+" ends soon. Check your balance and settle up.", you)
+		housemates := you
+		housemates.DedupeKey = dedupe + ":housemates"
+		housemates.Copy = models.NewNotificationCopy(models.NotificationTemplateStayEndingHousemate,
+			map[string]string{"actor_name": stay.LeaverName, "group_name": stay.GroupName})
+		j.send(ctx, partners, stay.GroupID, "Settle up with "+stay.LeaverName,
+			stay.LeaverName+" leaves "+stay.GroupName+" soon. Settle up before they go.", housemates)
+	}
+}
+
+func (j *MemberStays) send(ctx context.Context, to []uuid.UUID, groupID uuid.UUID, title, body string, payload models.NotificationPayload) {
+	if err := j.dispatcher.DispatchToUsers(ctx, to, groupID, models.NotificationTypeStayEnding, title, body, payload); err != nil {
+		j.log.WithError(err).Warn().Str("group_id", groupID.String()).Msg("stay reminder not sent")
+	}
+}
+
+func (j *MemberStays) end(ctx context.Context, now time.Time) {
+	tx, err := j.db.Begin(ctx)
+	if err != nil {
+		j.log.WithError(err).Error().Msg("begin ending stays failed")
+		return
+	}
+	defer tx.Rollback(ctx)
+	left, err := repositories.EndFinishedStays(ctx, tx, now)
+	if err != nil {
+		j.log.WithError(err).Error().Msg("ending stays failed")
+		return
+	}
+	if len(left) == 0 {
+		return
+	}
+	if err := tx.Commit(ctx); err != nil {
+		j.log.WithError(err).Error().Msg("commit ended stays failed")
+		return
+	}
+	services.PublishMembersLeft(j.hub, left)
+	j.log.Info().Int("members", len(left)).Msg("temporary members' stays ended")
+}

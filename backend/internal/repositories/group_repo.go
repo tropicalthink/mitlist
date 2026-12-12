@@ -262,7 +262,8 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 		INSERT INTO group_memberships (id, group_id, user_id, role, joined_at)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (group_id, user_id) DO UPDATE
-			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL
+			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL,
+			    leaves_on = NULL, leave_reminded_on = NULL
 			WHERE group_memberships.left_at IS NOT NULL
 		RETURNING id
 	`
@@ -316,6 +317,84 @@ func (r *GroupRepository) UpdateMembership(ctx context.Context, m *models.GroupM
 func (r *GroupRepository) EndMembership(ctx context.Context, id uuid.UUID) error {
 	_, err := endMemberships(ctx, r.pool, "id = $1", id)
 	return err
+}
+
+// SetMemberStay sets the last day a temporary member stays in a household,
+// or clears it (nil) so they stay. A changed day is reminded again.
+func (r *GroupRepository) SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE group_memberships SET leaves_on = $3::date, leave_reminded_on = NULL
+		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+// EndFinishedStays ends, in the caller's transaction, the memberships of
+// temporary members whose last day is over in their household's time zone,
+// through the same path as leaving (endMemberships), and returns who left.
+// A household is never left empty: a stay ends only while someone else in it
+// is staying on.
+func EndFinishedStays(ctx context.Context, db DBTX, now time.Time) ([]EndedMembership, error) {
+	return endMemberships(ctx, db, `leaves_on <= ($1::timestamptz AT TIME ZONE 'UTC')::date
+		AND leaves_on < ($1::timestamptz AT TIME ZONE household_time_zone(group_memberships.group_id))::date
+		AND EXISTS (
+			SELECT 1 FROM group_memberships o
+			WHERE o.group_id = group_memberships.group_id AND o.left_at IS NULL
+			  AND o.user_id <> group_memberships.user_id
+			  AND (o.leaves_on IS NULL
+			       OR o.leaves_on >= ($1::timestamptz AT TIME ZONE household_time_zone(o.group_id))::date)
+		)`, now)
+}
+
+// StayReminder is a temporary member whose last day is close, to be reminded
+// to settle up.
+type StayReminder struct {
+	GroupID    uuid.UUID
+	UserID     uuid.UUID
+	GroupName  string
+	LeaverName string
+	LeavesOn   time.Time
+}
+
+// ClaimStayReminders marks, and returns, the temporary members whose last day
+// is [daysBefore] days away or nearer in their household and who have not
+// been reminded of that day, while their household is between [fromHour]
+// and [toHour] o'clock. Each claimed day is reminded once, by one replica.
+func ClaimStayReminders(ctx context.Context, db DBTX, now time.Time, daysBefore, fromHour, toHour int) ([]StayReminder, error) {
+	rows, err := db.Query(ctx, `
+		WITH due AS (
+			SELECT gm.id, household_time_zone(gm.group_id) AS zone
+			FROM group_memberships gm
+			WHERE gm.left_at IS NULL AND gm.leaves_on IS NOT NULL
+			  AND gm.leave_reminded_on IS DISTINCT FROM gm.leaves_on
+			  AND gm.leaves_on <= ($1::timestamptz AT TIME ZONE 'UTC')::date + $2::int + 1
+		), claimed AS (
+			UPDATE group_memberships gm SET leave_reminded_on = gm.leaves_on
+			FROM due
+			WHERE gm.id = due.id
+			  AND gm.leave_reminded_on IS DISTINCT FROM gm.leaves_on
+			  AND gm.leaves_on - $2::int <= ($1::timestamptz AT TIME ZONE due.zone)::date
+			  AND gm.leaves_on >= ($1::timestamptz AT TIME ZONE due.zone)::date
+			  AND extract(hour FROM $1::timestamptz AT TIME ZONE due.zone) BETWEEN $3::int AND $4::int
+			RETURNING gm.group_id, gm.user_id, gm.leaves_on
+		)
+		SELECT c.group_id, c.user_id, g.name, u.first_name, c.leaves_on
+		FROM claimed c
+		JOIN groups g ON g.id = c.group_id
+		JOIN users u ON u.id = c.user_id
+		ORDER BY c.group_id, c.user_id`, now, daysBefore, fromHour, toHour)
+	if err != nil {
+		return nil, fmt.Errorf("claim stay reminders: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (StayReminder, error) {
+		var s StayReminder
+		return s, row.Scan(&s.GroupID, &s.UserID, &s.GroupName, &s.LeaverName, &s.LeavesOn)
+	})
 }
 
 // EndedMembership is a person who has just left a household.
@@ -585,7 +664,7 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 		           SELECT 1 FROM billing_supporter_purchases sp
 		           WHERE sp.user_id = u.id AND sp.status = 'paid'
 		       ) AS supporter,
-		       gm.left_at
+		       gm.left_at, CASE WHEN gm.left_at IS NULL THEN to_char(gm.leaves_on, 'YYYY-MM-DD') END
 		FROM group_memberships gm
 		JOIN users u ON u.id = gm.user_id
 		WHERE gm.group_id = $1
@@ -600,7 +679,7 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 	var profiles []models.GroupMemberProfile
 	for rows.Next() {
 		var p models.GroupMemberProfile
-		if err := rows.Scan(&p.UserID, &p.DisplayName, &p.Role, &p.Supporter, &p.LeftAt); err != nil {
+		if err := rows.Scan(&p.UserID, &p.DisplayName, &p.Role, &p.Supporter, &p.LeftAt, &p.LeavesOn); err != nil {
 			return nil, err
 		}
 		profiles = append(profiles, p)

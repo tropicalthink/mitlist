@@ -236,6 +236,9 @@ class ExpensesController extends ChangeNotifier {
   String? get groupId => _groupId;
   String? get currentUserId => _currentUserId;
 
+  /// The household's members as last read, former ones included.
+  List<GroupMemberProfile> get members => _members;
+
   /// False until the household records its first expense or settlement (the
   /// summary only has entries for members with money activity). "Nothing to
   /// settle" and "nothing recorded yet" are different empty states.

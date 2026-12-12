@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:intl/intl.dart';
 import '../../models/chore_models.dart';
+import '../../models/group_models.dart' show GroupMemberProfile;
 import '../../providers/auth_provider.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/group_provider.dart';
@@ -37,6 +38,7 @@ import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../utils/member_stays.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -107,6 +109,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   String? _groupId;
   final Logger _logger = Logger();
   Map<String, String> _memberNames = {};
+
+  /// The household's members as last read, for whose stay ends soon (D-62).
+  List<GroupMemberProfile> _members = const [];
 
   /// The rows last applied, kept to relabel them when member names arrive.
   List<CurrentChore> _current = const [];
@@ -252,6 +257,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       final members = await groupService.listMembers(gid);
       if (!mounted || _groupId != gid) return;
       _memberNames = {for (final m in members) m.userId: m.displayName};
+      _members = members;
       _applyCurrentChores(_current, allowSkeleton: _isLoading);
     } catch (_) {}
   }
@@ -1609,6 +1615,14 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     onAction: away.mine ? _endAway : null,
                   ),
                 ),
+              if (_memberNames.length >= 2)
+                if (stayLine(
+                  l10n: l10n,
+                  members: _members,
+                  myUserId: _myUserId,
+                )
+                    case final leaving?)
+                  SliverToBoxAdapter(child: _AwayLine(text: leaving)),
               if (_refreshFailed)
                 SliverToBoxAdapter(
                   child: Padding(

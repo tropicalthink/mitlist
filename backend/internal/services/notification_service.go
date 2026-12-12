@@ -526,7 +526,8 @@ func preferenceForType(pref *models.NotificationPreference, nType string) bool {
 		models.NotificationTypeRecurringExpensePaused,
 		models.NotificationTypeSettlementRequested,
 		models.NotificationTypeSettlementConfirmed,
-		models.NotificationTypeSettlementDeclined:
+		models.NotificationTypeSettlementDeclined,
+		models.NotificationTypeStayEnding:
 		return pref.ExpenseCreated
 	case models.NotificationTypeMealPlanChanged:
 		return pref.MealPlanChanged

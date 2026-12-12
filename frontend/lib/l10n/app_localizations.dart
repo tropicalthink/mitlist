@@ -14116,6 +14116,115 @@ abstract class AppLocalizations {
   /// **'Meat and fish'**
   String get aisleMeatAndFish;
 
+  /// Household settings: tooltip of the button that sets a member's last day
+  ///
+  /// In en, this message translates to:
+  /// **'When {name} leaves'**
+  String memberStayTooltip(String name);
+
+  /// Household settings: title of the dialog and date picker for a temporary member's last day
+  ///
+  /// In en, this message translates to:
+  /// **'Staying until'**
+  String get memberStayTitle;
+
+  /// Household settings: what a last day does
+  ///
+  /// In en, this message translates to:
+  /// **'For a guest or someone subletting. After their last day they leave the household like anyone who leaves: what they owe or are owed stays and can be settled, and their chores pass on.'**
+  String get memberStayExplain;
+
+  /// Household settings: button that opens the date picker for a last day
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day'**
+  String get memberStayPick;
+
+  /// Household settings: button that changes a member's last day
+  ///
+  /// In en, this message translates to:
+  /// **'Change day'**
+  String get memberStayChange;
+
+  /// Household settings: button that clears a member's last day (they stay)
+  ///
+  /// In en, this message translates to:
+  /// **'Not leaving'**
+  String get memberStayKeep;
+
+  /// Household settings: under a member's name, their last day
+  ///
+  /// In en, this message translates to:
+  /// **'Leaves on {date}'**
+  String memberLeavesOn(String date);
+
+  /// A housemate's last day (toast, and the quiet line on Chores)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} leaves on {date}'**
+  String memberStaySet(String name, String date);
+
+  /// The reader's own last day in the household
+  ///
+  /// In en, this message translates to:
+  /// **'You leave on {date}'**
+  String memberStaySetYou(String date);
+
+  /// Toast: a member's last day was cleared
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is staying'**
+  String memberStayCleared(String name);
+
+  /// Toast: the reader cleared their own last day
+  ///
+  /// In en, this message translates to:
+  /// **'You’re staying'**
+  String get memberStayClearedYou;
+
+  /// Chores tab: several housemates leave in the next two weeks; names is a comma-separated list
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving soon: {names}'**
+  String memberStayMany(String names);
+
+  /// Money, settle up: the reader leaves the household soon
+  ///
+  /// In en, this message translates to:
+  /// **'You leave on {date}. Settle up before you go.'**
+  String moneyStaySettleYou(String date);
+
+  /// Money, settle up: a housemate leaves the household soon
+  ///
+  /// In en, this message translates to:
+  /// **'{name} leaves on {date}. Settle up before they go.'**
+  String moneyStaySettleOne(String name, String date);
+
+  /// Notification title: the reader's stay in a household ends in a few days and they have a balance
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up before you go'**
+  String get notificationStayEndingYouTitle;
+
+  /// Notification body: the reader's stay ends soon
+  ///
+  /// In en, this message translates to:
+  /// **'Your stay in {groupName} ends soon. Check your balance and settle up.'**
+  String notificationStayEndingYouBody(String groupName);
+
+  /// Notification title: a housemate the reader would settle with leaves soon
+  ///
+  /// In en, this message translates to:
+  /// **'Settle up with {actorName}'**
+  String notificationStayEndingHousemateTitle(String actorName);
+
+  /// Notification body: a housemate leaves the household soon
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} leaves {groupName} soon. Settle up before they go.'**
+  String notificationStayEndingHousemateBody(
+      String actorName, String groupName);
+
   /// Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it
   ///
   /// In en, this message translates to:

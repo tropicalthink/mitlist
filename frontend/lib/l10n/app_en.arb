@@ -10957,6 +10957,142 @@
   "@aisleMeatAndFish": {
     "description": "A store aisle with the meat and fish counters (shopping trip heading)"
   },
+  "memberStayTooltip": "When {name} leaves",
+  "@memberStayTooltip": {
+    "description": "Household settings: tooltip of the button that sets a member's last day",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberStayTitle": "Staying until",
+  "@memberStayTitle": {
+    "description": "Household settings: title of the dialog and date picker for a temporary member's last day"
+  },
+  "memberStayExplain": "For a guest or someone subletting. After their last day they leave the household like anyone who leaves: what they owe or are owed stays and can be settled, and their chores pass on.",
+  "@memberStayExplain": {
+    "description": "Household settings: what a last day does"
+  },
+  "memberStayPick": "Pick a day",
+  "@memberStayPick": {
+    "description": "Household settings: button that opens the date picker for a last day"
+  },
+  "memberStayChange": "Change day",
+  "@memberStayChange": {
+    "description": "Household settings: button that changes a member's last day"
+  },
+  "memberStayKeep": "Not leaving",
+  "@memberStayKeep": {
+    "description": "Household settings: button that clears a member's last day (they stay)"
+  },
+  "memberLeavesOn": "Leaves on {date}",
+  "@memberLeavesOn": {
+    "description": "Household settings: under a member's name, their last day",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memberStaySet": "{name} leaves on {date}",
+  "@memberStaySet": {
+    "description": "A housemate's last day (toast, and the quiet line on Chores)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memberStaySetYou": "You leave on {date}",
+  "@memberStaySetYou": {
+    "description": "The reader's own last day in the household",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memberStayCleared": "{name} is staying",
+  "@memberStayCleared": {
+    "description": "Toast: a member's last day was cleared",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberStayClearedYou": "You’re staying",
+  "@memberStayClearedYou": {
+    "description": "Toast: the reader cleared their own last day"
+  },
+  "memberStayMany": "Leaving soon: {names}",
+  "@memberStayMany": {
+    "description": "Chores tab: several housemates leave in the next two weeks; names is a comma-separated list",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyStaySettleYou": "You leave on {date}. Settle up before you go.",
+  "@moneyStaySettleYou": {
+    "description": "Money, settle up: the reader leaves the household soon",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyStaySettleOne": "{name} leaves on {date}. Settle up before they go.",
+  "@moneyStaySettleOne": {
+    "description": "Money, settle up: a housemate leaves the household soon",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationStayEndingYouTitle": "Settle up before you go",
+  "@notificationStayEndingYouTitle": {
+    "description": "Notification title: the reader's stay in a household ends in a few days and they have a balance"
+  },
+  "notificationStayEndingYouBody": "Your stay in {groupName} ends soon. Check your balance and settle up.",
+  "@notificationStayEndingYouBody": {
+    "description": "Notification body: the reader's stay ends soon",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationStayEndingHousemateTitle": "Settle up with {actorName}",
+  "@notificationStayEndingHousemateTitle": {
+    "description": "Notification title: a housemate the reader would settle with leaves soon",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationStayEndingHousemateBody": "{actorName} leaves {groupName} soon. Settle up before they go.",
+  "@notificationStayEndingHousemateBody": {
+    "description": "Notification body: a housemate leaves the household soon",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      },
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
   "recurringSplitEveryone": "Split among everyone living here",
   "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"}
 }

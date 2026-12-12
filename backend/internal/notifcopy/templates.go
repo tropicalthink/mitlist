@@ -95,6 +95,16 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 			return m.notificationSettlementRequestTitle, m.notificationSettlementMemberLeftBody,
 				map[string]string{"actorName": actor, "otherName": other, "amount": amount, "groupName": group}, true
 		}
+	case models.NotificationTemplateStayEndingYou:
+		if group != "" {
+			return m.notificationStayEndingYouTitle, m.notificationStayEndingYouBody,
+				map[string]string{"groupName": group}, true
+		}
+	case models.NotificationTemplateStayEndingHousemate:
+		if actor != "" && group != "" {
+			return m.notificationStayEndingHousemateTitle, m.notificationStayEndingHousemateBody,
+				map[string]string{"actorName": actor, "groupName": group}, true
+		}
 	case models.NotificationTemplateMealPlanChanged:
 		if actor != "" && group != "" {
 			return m.notificationMealPlanTitle, m.notificationMealPlanBody,

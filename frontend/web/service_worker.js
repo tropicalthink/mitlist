@@ -156,6 +156,14 @@ function messagesFor(m, copy, language) {
       return [m.notificationSettlementRequestTitle, m.notificationSettlementMemberLeftBody,
         { actorName: actor, otherName: other, amount, groupName: group }];
     }
+    case 'stay_ending_you':
+      if (!group) return null;
+      return [m.notificationStayEndingYouTitle, m.notificationStayEndingYouBody,
+        { groupName: group }];
+    case 'stay_ending_housemate':
+      if (!actor || !group) return null;
+      return [m.notificationStayEndingHousemateTitle, m.notificationStayEndingHousemateBody,
+        { actorName: actor, groupName: group }];
     case 'meal_plan_changed':
       if (!actor || !group) return null;
       return [m.notificationMealPlanTitle, m.notificationMealPlanBody, { actorName: actor, groupName: group }];

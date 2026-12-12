@@ -111,6 +111,8 @@ type GroupRepo interface {
 	UpdateMembership(ctx context.Context, m *models.GroupMembership) error
 	// EndMembership retires a membership, keeping the row for history.
 	EndMembership(ctx context.Context, id uuid.UUID) error
+	// SetMemberStay sets (or, nil, clears) a temporary member's last day.
+	SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error
 	CreateInvite(ctx context.Context, invite *models.GroupInvite) error
 	// ExpireInvites ends every invite code of a household that still works.
 	ExpireInvites(ctx context.Context, groupID uuid.UUID) error

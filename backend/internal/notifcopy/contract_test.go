@@ -90,4 +90,5 @@ var everyTemplate = []string{
 	models.NotificationTemplateMealPlanChanged, models.NotificationTemplateMealPlanChangedDigest,
 	models.NotificationTemplateExpensesCreatedDigest, models.NotificationTemplateWeeklyDigest,
 	models.NotificationTemplatePinwallReminder, models.NotificationTemplateListReminder,
+	models.NotificationTemplateStayEndingYou, models.NotificationTemplateStayEndingHousemate,
 }

@@ -34,6 +34,15 @@ type memberOrderSyncer interface {
 	SyncMemberOrderForGroup(ctx context.Context, groupID uuid.UUID) error
 }
 
+// stayTurnPasser hands on a temporary member's chore turns due after their
+// last day (ChoreService). Optional, like memberOrderSyncer.
+type stayTurnPasser interface {
+	PassOnTurnsAfterStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn time.Time) error
+}
+
+// maxStayDays is how far ahead a temporary member's last day may be set.
+const maxStayDays = 366
+
 // fileDeleter deletes stored attachment files (AttachmentService).
 type fileDeleter interface {
 	DeleteFiles(keys []string)
@@ -557,6 +566,76 @@ func (s *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID
 		publishDomainEvent(s.hub, EventCalendarExternalChanged, groupID, map[string]string{"user_id": userID.String()})
 	}
 	return err
+}
+
+// SetMemberStay sets the last day a temporary member stays in a household
+// (D-62: a guest for three weeks, a summer subletter), or clears it when
+// leavesOn is nil. An admin sets it for anyone; anyone else only for
+// themselves (D-21: only admins decide that someone else goes). The member's
+// chore turns due after that day pass on at once; once the day is over the
+// membership ends the way leaving does (jobs.MemberStays), and a few days
+// before it they are reminded to settle up.
+func (s *GroupService) SetMemberStay(ctx context.Context, userID, groupID, targetUserID uuid.UUID, leavesOn *string) (*string, error) {
+	var day *time.Time
+	if leavesOn != nil {
+		d, err := time.Parse(time.DateOnly, strings.TrimSpace(*leavesOn))
+		if err != nil {
+			return nil, &api.ValidationError{Field: "leaves_on", Message: "leaves_on must be a date (YYYY-MM-DD)"}
+		}
+		zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
+		if err != nil {
+			return nil, err
+		}
+		now := time.Now().In(householdtime.Location(zone))
+		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+		switch {
+		case d.Before(today):
+			return nil, &api.ValidationError{Field: "leaves_on", Message: "that day is already over"}
+		case d.After(today.AddDate(0, 0, maxStayDays)):
+			return nil, &api.ValidationError{Field: "leaves_on", Message: "leaves_on is at most a year away"}
+		}
+		day = &d
+	}
+	err := s.groupRepo.WithTx(ctx, func(repo repositories.GroupRepo) error {
+		if err := repo.LockGroup(ctx, groupID); err != nil {
+			return err
+		}
+		if targetUserID != userID {
+			if err := requireAdmin(ctx, repo, userID, groupID); err != nil {
+				return err
+			}
+		}
+		if _, err := repo.GetMembership(ctx, groupID, targetUserID); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
+				return &api.NotFoundError{Resource: "membership"}
+			}
+			return err
+		}
+		if day != nil {
+			members, err := repo.ListMembershipsByGroup(ctx, groupID)
+			if err != nil {
+				return err
+			}
+			if len(members) <= 1 {
+				return &api.ValidationError{Field: "leaves_on", Message: "the only member of a household cannot leave it"}
+			}
+		}
+		return repo.SetMemberStay(ctx, groupID, targetUserID, day)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if passer, ok := s.memberOrders.(stayTurnPasser); ok && day != nil {
+		if err := passer.PassOnTurnsAfterStay(context.WithoutCancel(ctx), groupID, targetUserID, *day); err != nil {
+			log.Warn().Err(err).Str("group_id", groupID.String()).Msg("passing on turns after a stay failed")
+		}
+	}
+	publishDomainEvent(s.hub, "member:stay_changed", groupID, map[string]string{"user_id": targetUserID.String()})
+	if day == nil {
+		return nil, nil
+	}
+	out := day.Format(time.DateOnly)
+	return &out, nil
 }
 
 // UpdateMemberRole changes a member's role. Only admins may do so.

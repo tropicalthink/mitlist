@@ -44,6 +44,8 @@ const (
 	NotificationTemplateWeeklyDigest            = "weekly_digest"
 	NotificationTemplatePinwallReminder         = "pinwall_reminder"
 	NotificationTemplateListReminder            = "list_reminder"
+	NotificationTemplateStayEndingYou           = "stay_ending_you"
+	NotificationTemplateStayEndingHousemate     = "stay_ending_housemate"
 )
 
 func NewNotificationCopy(template string, params map[string]string) *NotificationCopy {

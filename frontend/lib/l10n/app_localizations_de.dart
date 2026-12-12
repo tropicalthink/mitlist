@@ -8922,5 +8922,83 @@ class AppLocalizationsDe extends AppLocalizations {
   String get aisleMeatAndFish => 'Fleisch und Fisch';
 
   @override
+  String memberStayTooltip(String name) {
+    return 'Wann $name geht';
+  }
+
+  @override
+  String get memberStayTitle => 'Bleibt bis';
+
+  @override
+  String get memberStayExplain =>
+      'Für Gäste oder Untermieter. Nach ihrem letzten Tag verlassen sie den Haushalt wie alle, die gehen: Offene Beträge bleiben und lassen sich ausgleichen, ihre Aufgaben gehen an die anderen.';
+
+  @override
+  String get memberStayPick => 'Tag wählen';
+
+  @override
+  String get memberStayChange => 'Tag ändern';
+
+  @override
+  String get memberStayKeep => 'Bleibt doch';
+
+  @override
+  String memberLeavesOn(String date) {
+    return 'Geht am $date';
+  }
+
+  @override
+  String memberStaySet(String name, String date) {
+    return '$name geht am $date';
+  }
+
+  @override
+  String memberStaySetYou(String date) {
+    return 'Du gehst am $date';
+  }
+
+  @override
+  String memberStayCleared(String name) {
+    return '$name bleibt';
+  }
+
+  @override
+  String get memberStayClearedYou => 'Du bleibst';
+
+  @override
+  String memberStayMany(String names) {
+    return 'Gehen bald: $names';
+  }
+
+  @override
+  String moneyStaySettleYou(String date) {
+    return 'Du gehst am $date. Gleich vorher aus, was offen ist.';
+  }
+
+  @override
+  String moneyStaySettleOne(String name, String date) {
+    return '$name geht am $date. Gleicht vorher aus, was offen ist.';
+  }
+
+  @override
+  String get notificationStayEndingYouTitle => 'Vor dem Gehen ausgleichen';
+
+  @override
+  String notificationStayEndingYouBody(String groupName) {
+    return 'Dein Aufenthalt in $groupName endet bald. Sieh dir deinen Saldo an und gleich aus.';
+  }
+
+  @override
+  String notificationStayEndingHousemateTitle(String actorName) {
+    return 'Mit $actorName ausgleichen';
+  }
+
+  @override
+  String notificationStayEndingHousemateBody(
+      String actorName, String groupName) {
+    return '$actorName verlässt $groupName bald. Gleicht vorher aus, was offen ist.';
+  }
+
+  @override
   String get recurringSplitEveryone => 'Geteilt durch alle, die hier wohnen';
 }

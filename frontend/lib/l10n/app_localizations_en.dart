@@ -8796,5 +8796,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aisleMeatAndFish => 'Meat and fish';
 
   @override
+  String memberStayTooltip(String name) {
+    return 'When $name leaves';
+  }
+
+  @override
+  String get memberStayTitle => 'Staying until';
+
+  @override
+  String get memberStayExplain =>
+      'For a guest or someone subletting. After their last day they leave the household like anyone who leaves: what they owe or are owed stays and can be settled, and their chores pass on.';
+
+  @override
+  String get memberStayPick => 'Pick a day';
+
+  @override
+  String get memberStayChange => 'Change day';
+
+  @override
+  String get memberStayKeep => 'Not leaving';
+
+  @override
+  String memberLeavesOn(String date) {
+    return 'Leaves on $date';
+  }
+
+  @override
+  String memberStaySet(String name, String date) {
+    return '$name leaves on $date';
+  }
+
+  @override
+  String memberStaySetYou(String date) {
+    return 'You leave on $date';
+  }
+
+  @override
+  String memberStayCleared(String name) {
+    return '$name is staying';
+  }
+
+  @override
+  String get memberStayClearedYou => 'You’re staying';
+
+  @override
+  String memberStayMany(String names) {
+    return 'Leaving soon: $names';
+  }
+
+  @override
+  String moneyStaySettleYou(String date) {
+    return 'You leave on $date. Settle up before you go.';
+  }
+
+  @override
+  String moneyStaySettleOne(String name, String date) {
+    return '$name leaves on $date. Settle up before they go.';
+  }
+
+  @override
+  String get notificationStayEndingYouTitle => 'Settle up before you go';
+
+  @override
+  String notificationStayEndingYouBody(String groupName) {
+    return 'Your stay in $groupName ends soon. Check your balance and settle up.';
+  }
+
+  @override
+  String notificationStayEndingHousemateTitle(String actorName) {
+    return 'Settle up with $actorName';
+  }
+
+  @override
+  String notificationStayEndingHousemateBody(
+      String actorName, String groupName) {
+    return '$actorName leaves $groupName soon. Settle up before they go.';
+  }
+
+  @override
   String get recurringSplitEveryone => 'Split among everyone living here';
 }

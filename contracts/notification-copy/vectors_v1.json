@@ -976,6 +976,71 @@
           "body": "Groceries · 4 items open"
         }
       }
+    },
+    {
+      "name": "stay ending, the one leaving",
+      "copy": {
+        "version": 1,
+        "template": "stay_ending_you",
+        "params": {
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Vor dem Gehen ausgleichen",
+          "body": "Dein Aufenthalt in Flat 3B endet bald. Sieh dir deinen Saldo an und gleich aus."
+        },
+        "en": {
+          "title": "Settle up before you go",
+          "body": "Your stay in Flat 3B ends soon. Check your balance and settle up."
+        },
+        "es": {
+          "title": "Salda antes de irte",
+          "body": "Tu estancia en Flat 3B termina pronto. Revisa tu saldo y salda lo pendiente."
+        },
+        "fr": {
+          "title": "Règle tout avant de partir",
+          "body": "Ton séjour dans Flat 3B se termine bientôt. Vérifie ton solde et règle ce qui reste."
+        },
+        "nl": {
+          "title": "Verreken voor je gaat",
+          "body": "Je verblijf in Flat 3B eindigt binnenkort. Bekijk je saldo en verreken."
+        }
+      }
+    },
+    {
+      "name": "stay ending, a housemate they settle with",
+      "copy": {
+        "version": 1,
+        "template": "stay_ending_housemate",
+        "params": {
+          "actor_name": "Lea",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Mit Lea ausgleichen",
+          "body": "Lea verlässt Flat 3B bald. Gleicht vorher aus, was offen ist."
+        },
+        "en": {
+          "title": "Settle up with Lea",
+          "body": "Lea leaves Flat 3B soon. Settle up before they go."
+        },
+        "es": {
+          "title": "Saldar con Lea",
+          "body": "Lea deja Flat 3B pronto. Saldad lo pendiente antes de que se vaya."
+        },
+        "fr": {
+          "title": "Régler avec Lea",
+          "body": "Lea quitte Flat 3B bientôt. Réglez ce qui reste avant son départ."
+        },
+        "nl": {
+          "title": "Verrekenen met Lea",
+          "body": "Lea verlaat Flat 3B binnenkort. Verreken alles voor die gaat."
+        }
+      }
     }
   ]
 }

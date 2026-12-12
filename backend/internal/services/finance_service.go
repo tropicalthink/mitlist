@@ -373,6 +373,22 @@ func balancesFromAggregates(aggregates []models.BalanceAggregate) []models.Balan
 	return balances
 }
 
+// SettleUpPartners is who userID pays or is paid by in the reimbursements
+// the Money tab suggests for a household with these balances: nobody when
+// their balance is even.
+func SettleUpPartners(aggregates []models.BalanceAggregate, userID uuid.UUID) []uuid.UUID {
+	var partners []uuid.UUID
+	for _, r := range suggestReimbursements(balancesFromAggregates(aggregates)) {
+		switch userID {
+		case r.FromUserID:
+			partners = append(partners, r.ToUserID)
+		case r.ToUserID:
+			partners = append(partners, r.FromUserID)
+		}
+	}
+	return partners
+}
+
 // UpdateExpense updates an existing expense.
 func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense) error {
 	return s.UpdateExpenseWithSplitMode(ctx, userID, expense, "", nil)

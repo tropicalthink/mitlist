@@ -2,6 +2,7 @@ package mocks
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -109,6 +110,11 @@ func (m *MockGroupRepo) UpdateMembership(ctx context.Context, membership *models
 
 func (m *MockGroupRepo) EndMembership(ctx context.Context, id uuid.UUID) error {
 	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockGroupRepo) SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error {
+	args := m.Called(ctx, groupID, userID, leavesOn)
 	return args.Error(0)
 }
 
