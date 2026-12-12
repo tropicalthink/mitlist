@@ -310,6 +310,30 @@ void main() {
   });
 
   test(
+      'an item added to a list that failed for good, then deleted, never '
+      'reaches the server', () async {
+    final lists = _Lists()..failCreatesWith = 400;
+    final listRepo = ListRepository(db: db, remote: lists, autoSync: false);
+    addTearDown(listRepo.dispose);
+    final list = await listRepo.createListOfflineFirst(
+        const CreateListRequest(groupId: _groupId, name: 'Party'));
+    final milk = await listRepo.createItemOfflineFirst(
+        list.id, const CreateListItemRequest(name: 'Milk'));
+    await listRepo.drainOutboxOnce();
+    expect(await db.outboxFailedCount(), 1);
+
+    await listRepo.deleteItemOfflineFirst(list.id, milk.id);
+    lists.failCreatesWith = null;
+    await db.resetFailedOutboxOps();
+    await afterBackoff(listRepo.drainOutboxOnce);
+
+    expect(lists.lists, hasLength(1));
+    expect(lists.createItemCalls, isEmpty);
+    expect(lists.deleteItemCalls, isEmpty);
+    expect(await db.outboxCount(), 0);
+  });
+
+  test(
       'a note parked behind a list that failed for good is deleted without '
       'a request', () async {
     final lists = _Lists()..failCreatesWith = 500;
