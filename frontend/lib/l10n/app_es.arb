@@ -5994,5 +5994,6 @@
   "listNotifyMeOff": "Ya no recibirás avisos de {listName}",
   "listNotifyMeFailed": "No se pudo cambiar. Inténtalo de nuevo.",
   "notificationListUpdatedSeveralBody": "{actorName} y {others, plural, =1{otra persona} other{{others} personas más}} añadieron {count} artículos a {listName} en {groupName}.",
-  "notificationListUpdatedSeveralNamesBody": "{actorName} y {others, plural, =1{otra persona} other{{others} personas más}} añadieron {count} artículos a {listName} en {groupName}: {itemNames}"
+  "notificationListUpdatedSeveralNamesBody": "{actorName} y {others, plural, =1{otra persona} other{{others} personas más}} añadieron {count} artículos a {listName} en {groupName}: {itemNames}",
+  "weekStoryGroupTitle": "Tu semana en {groupName}"
 }

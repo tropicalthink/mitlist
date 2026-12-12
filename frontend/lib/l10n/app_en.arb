@@ -10989,5 +10989,14 @@
         "type": "String"
       }
     }
+  },
+  "weekStoryGroupTitle": "Your week in {groupName}",
+  "@weekStoryGroupTitle": {
+    "description": "Title of the Monday push and email, naming the household (plans/067)",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -5994,5 +5994,6 @@
   "listNotifyMeOff": "Geen meldingen meer van {listName}",
   "listNotifyMeFailed": "Dat lukte niet. Probeer het opnieuw.",
   "notificationListUpdatedSeveralBody": "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} voegden {count} items toe aan {listName} in {groupName}.",
-  "notificationListUpdatedSeveralNamesBody": "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} voegden {count} items toe aan {listName} in {groupName}: {itemNames}"
+  "notificationListUpdatedSeveralNamesBody": "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} voegden {count} items toe aan {listName} in {groupName}: {itemNames}",
+  "weekStoryGroupTitle": "Je week in {groupName}"
 }

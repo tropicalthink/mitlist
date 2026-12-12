@@ -5994,5 +5994,6 @@
   "listNotifyMeOff": "Plus de notifications pour {listName}",
   "listNotifyMeFailed": "Impossible de modifier. Réessaie.",
   "notificationListUpdatedSeveralBody": "{actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}} ont ajouté {count} éléments à {listName} dans {groupName}.",
-  "notificationListUpdatedSeveralNamesBody": "{actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}} ont ajouté {count} éléments à {listName} dans {groupName} : {itemNames}"
+  "notificationListUpdatedSeveralNamesBody": "{actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}} ont ajouté {count} éléments à {listName} dans {groupName} : {itemNames}",
+  "weekStoryGroupTitle": "Ta semaine dans {groupName}"
 }
