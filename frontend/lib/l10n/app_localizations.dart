@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// Item count with plural forms
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  /// **'{count, plural, =1{{count} item} other{{count} items}}'**
   String commonItemCount(num count);
 
   /// Account integrations page title
@@ -857,7 +857,7 @@ abstract class AppLocalizations {
   /// Load sheet summary line
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 chore} other{{count} chores}} done in the last {days} days'**
+  /// **'{count, plural, =1{{count} chore} other{{count} chores}} done in the last {days} days'**
   String choreLoadSummary(num count, int days);
 
   /// Error snackbar when chore completion fails
@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// House-wide verdict in the hero counting overdue chores across all members
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 chore overdue in the house} other{{count} chores overdue in the house}}'**
+  /// **'{count, plural, =1{{count} chore overdue in the house} other{{count} chores overdue in the house}}'**
   String choreHouseOverdue(num count);
 
   /// Who the turn passes to after the current assignee, shown on rotating chores
@@ -1127,7 +1127,7 @@ abstract class AppLocalizations {
   /// Share of open chores
   ///
   /// In en, this message translates to:
-  /// **'{my, plural, =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
+  /// **'{my, plural, =0{None of the {total} open chores are yours} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
   String choreCarryingShare(num my, num total);
 
   /// Share label when no chores
@@ -1673,7 +1673,7 @@ abstract class AppLocalizations {
   /// Header count label when filtered
   ///
   /// In en, this message translates to:
-  /// **'{visible} of {total} recipes'**
+  /// **'{visible} of {total, plural, =1{{total} recipe} other{{total} recipes}}'**
   String recipeCountLabel(num visible, num total);
 
   /// Filter chip: all recipes
@@ -1733,7 +1733,7 @@ abstract class AppLocalizations {
   /// Snackbar after adding only missing ingredients
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Nothing missing — you\'re all set} =1{1 missing item added} other{{count} missing items added}}'**
+  /// **'{count, plural, =0{Nothing missing — you\'re all set} =1{{count} missing item added} other{{count} missing items added}}'**
   String recipeAddMissingAdded(num count);
 
   /// Products catalog screen title
@@ -1931,7 +1931,7 @@ abstract class AppLocalizations {
   /// Recipe count on a cookbook row
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}'**
+  /// **'{count, plural, =0{No recipes} =1{{count} recipe} other{{count} recipes}}'**
   String cookbooksRecipeCount(num count);
 
   /// Cookbooks no-household description
@@ -1979,7 +1979,7 @@ abstract class AppLocalizations {
   /// Snackbar after adding recipes to a cookbook
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 recipe added} other{{count} recipes added}}'**
+  /// **'{count, plural, =1{{count} recipe added} other{{count} recipes added}}'**
   String cookbookRecipesAdded(num count);
 
   /// Rating value and count
@@ -2063,7 +2063,7 @@ abstract class AppLocalizations {
   /// Toast after a recipe photo filled the form
   ///
   /// In en, this message translates to:
-  /// **'Read {ingredients, plural, =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =1{1 step} other{{steps} steps}}. Check them before saving.'**
+  /// **'Read {ingredients, plural, =1{{ingredients} ingredient} other{{ingredients} ingredients}} and {steps, plural, =1{{steps} step} other{{steps} steps}}. Check them before saving.'**
   String recipePhotoRead(int ingredients, int steps);
 
   /// Capture screen title when photographing a receipt
@@ -2099,13 +2099,13 @@ abstract class AppLocalizations {
   /// Subtitle of the remember-purchases switch
   ///
   /// In en, this message translates to:
-  /// **'Count {count, plural, =1{1 item} other{{count} items}} you usually buy as bought, for restock and suggestions'**
+  /// **'Count {count, plural, =1{{count} item} other{{count} items}} you usually buy as bought, for restock and suggestions'**
   String receiptRememberPurchasesDesc(int count);
 
   /// Expense sheet switch after a receipt scan: tick off the open shopping-list items the receipt shows were bought
   ///
   /// In en, this message translates to:
-  /// **'Tick off {count, plural, =1{1 item} other{{count} items}} on your lists'**
+  /// **'Tick off {count, plural, =1{{count} item} other{{count} items}} on your lists'**
   String receiptTickListItems(int count);
 
   /// Input label for recipe URL
@@ -2195,7 +2195,7 @@ abstract class AppLocalizations {
   /// Toast after a recipe link filled the form: how many ingredients and steps it brought
   ///
   /// In en, this message translates to:
-  /// **'Imported {ingredients, plural, =0{no ingredients} =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{1 step} other{{steps} steps}}'**
+  /// **'Imported {ingredients, plural, =0{no ingredients} =1{{ingredients} ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{{steps} step} other{{steps} steps}}'**
   String recipeCreationImportedCounts(int ingredients, int steps);
 
   /// Toast action when a recipe link could not be imported offline: import it once the connection is back
@@ -2213,13 +2213,13 @@ abstract class AppLocalizations {
   /// Toast after saved recipe links were imported in the background
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Imported 1 recipe from a saved link.} other{Imported {count} recipes from saved links.}}'**
+  /// **'{count, plural, =1{Imported {count} recipe from a saved link.} other{Imported {count} recipes from saved links.}}'**
   String recipeImportQueueImported(int count);
 
   /// Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 page couldn\'t be read, so it\'s saved as a link.} other{{count} pages couldn\'t be read, so they\'re saved as links.}}'**
+  /// **'{count, plural, =1{{count} page couldn\'t be read, so it\'s saved as a link.} other{{count} pages couldn\'t be read, so they\'re saved as links.}}'**
   String recipeImportQueueSavedAsLinks(int count);
 
   /// Snackbar when URL fetch fails
@@ -2273,7 +2273,7 @@ abstract class AppLocalizations {
   /// Toast when saved recipe links were videos with no recipe text; each is kept with its title, picture and link
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 video has no written recipe, so it\'s saved with its link.} other{{count} videos have no written recipe, so they\'re saved with their links.}}'**
+  /// **'{count, plural, =1{{count} video has no written recipe, so it\'s saved with its link.} other{{count} videos have no written recipe, so they\'re saved with their links.}}'**
   String recipeImportQueueVideos(int count);
 
   /// Snackbar when recipe is created
@@ -3509,7 +3509,7 @@ abstract class AppLocalizations {
   /// Snackbar when items are scanned
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item added to list} other{{count} items added to list}}'**
+  /// **'{count, plural, =1{{count} item added to list} other{{count} items added to list}}'**
   String listDetailItemsAdded(num count);
 
   /// Snackbar when scan fails to start
@@ -3827,7 +3827,7 @@ abstract class AppLocalizations {
   /// Semantics: event count for a day
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 event} other{{count} events}}'**
+  /// **'{count, plural, =1{{count} event} other{{count} events}}'**
   String calendarDayEvents(num count);
 
   /// Semantics hint: long-press opens the day options menu
@@ -4013,7 +4013,7 @@ abstract class AppLocalizations {
   /// Meal servings in calendar
   ///
   /// In en, this message translates to:
-  /// **'{servings, plural, =1{1 serving} other{{servings} servings}}'**
+  /// **'{servings, plural, =1{{servings} serving} other{{servings} servings}}'**
   String calendarServingsPpl(num servings);
 
   /// No-household description for calendar
@@ -4091,8 +4091,14 @@ abstract class AppLocalizations {
   /// Compact servings display
   ///
   /// In en, this message translates to:
-  /// **'{servings, plural, =1{1 serving} other{{servings} servings}}'**
+  /// **'{servings, plural, =1{{servings} serving} other{{servings} servings}}'**
   String mealPlanServings(num servings);
+
+  /// Snackbar when shopping list is created
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Shopping list created with {count} item} other{Shopping list created with {count} items}}'**
+  String mealPlanShoppingListCreated(num count);
 
   /// Name of the shopping list made from a week of meal plans; date is the week's first day, like "Dec 8"
   ///
@@ -5357,7 +5363,7 @@ abstract class AppLocalizations {
   /// Button text showing photo count
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 photo added} other{{count} photos added}}'**
+  /// **'{count, plural, =1{{count} photo added} other{{count} photos added}}'**
   String shareTargetPhotosAdded(num count);
 
   /// Preview placeholder text
@@ -6179,7 +6185,7 @@ abstract class AppLocalizations {
   /// Banner text when syncing with count
   ///
   /// In en, this message translates to:
-  /// **'Syncing {count} changes…'**
+  /// **'{count, plural, =1{Syncing {count} change…} other{Syncing {count} changes…}}'**
   String offlineBannerSyncingCount(num count);
 
   /// Banner text while the cold-start refresh pulls fresh data
@@ -6215,7 +6221,7 @@ abstract class AppLocalizations {
   /// Banner text when sync failed with count
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t sync {count} changes'**
+  /// **'{count, plural, =1{Couldn\'t sync {count} change} other{Couldn\'t sync {count} changes}}'**
   String offlineBannerFailedCount(num count);
 
   /// Banner text when sync failed (single)
@@ -6227,7 +6233,7 @@ abstract class AppLocalizations {
   /// Sync banner: multiple conflicts to resolve
   ///
   /// In en, this message translates to:
-  /// **'{count} changes need your review'**
+  /// **'{count, plural, =1{{count} change needs your review} other{{count} changes need your review}}'**
   String offlineBannerConflictCount(int count);
 
   /// Sync banner: one conflict to resolve
@@ -6293,7 +6299,7 @@ abstract class AppLocalizations {
   /// Open (unchecked) item count on a hub list card
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{All done} =1{1 left} other{{count} left}}'**
+  /// **'{count, plural, =0{All done} =1{{count} left} other{{count} left}}'**
   String listOpenCount(num count);
 
   /// Toggle list view
@@ -7139,7 +7145,7 @@ abstract class AppLocalizations {
   /// Household size shown under its name on the invite accept page
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 member} other{{count} members}}'**
+  /// **'{count, plural, =1{{count} member} other{{count} members}}'**
   String authJoinMemberCount(int count);
 
   /// Primary button that joins the household from an invite
@@ -7603,6 +7609,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add to list'**
   String get sheetRecipeAddToListTitle;
+
+  /// Snackbar when ingredients are added
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} item added} other{{count} items added}}'**
+  String sheetRecipeAddToListAdded(num count);
 
   /// Sheet title for joining a household
   ///
@@ -8671,7 +8683,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationWeeklyDigestBody.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}'**
+  /// **'{count, plural, =0{No household activity this week} =1{Your household had {count} activity this week} other{Your household had {count} activities this week}}'**
   String notificationWeeklyDigestBody(num count);
 
   /// Weekly digest body naming the household it is about
@@ -8695,7 +8707,7 @@ abstract class AppLocalizations {
   /// Body for a list reminder: list name plus unchecked item count
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{{listName}} =1{{listName} · 1 item left} other{{listName} · {count} items left}}'**
+  /// **'{count, plural, =0{{listName}} =1{{listName} · {count} item left} other{{listName} · {count} items left}}'**
   String notificationListReminderBody(String listName, int count);
 
   /// List menu item: schedule a household reminder
@@ -8977,7 +8989,7 @@ abstract class AppLocalizations {
   /// Member count after joining household
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 member already inside} other{{count} members already inside}}'**
+  /// **'{count, plural, =1{{count} member already inside} other{{count} members already inside}}'**
   String joinMembersAlreadyInside(num count);
 
   /// Error when QR code cannot be rendered
@@ -9031,7 +9043,7 @@ abstract class AppLocalizations {
   /// Split summary: shares mode
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} share} other{{count} shares}} · {perShare} per share'**
+  /// **'{count, plural, =1{{count} share · {perShare} per share} other{{count} shares · {perShare} per share}}'**
   String expenseCreationSplitSharesPerShare(num count, String perShare);
 
   /// Equal split per person
@@ -9139,7 +9151,7 @@ abstract class AppLocalizations {
   /// Semantics label for recipe step count
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
+  /// **'{count, plural, =1{{count} step} other{{count} steps}}'**
   String recipeDetailStepCount(num count);
 
   /// US Dollar currency label
@@ -9367,7 +9379,7 @@ abstract class AppLocalizations {
   /// Number of locally collected OCR training lines
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{No corrected lines} =1{1 corrected line} other{{count} corrected lines}}'**
+  /// **'{count, plural, =0{No corrected lines} =1{{count} corrected line} other{{count} corrected lines}}'**
   String accountOcrTrainingSamples(int count);
 
   /// Deletes locally collected OCR training data
@@ -9673,7 +9685,7 @@ abstract class AppLocalizations {
   /// Caption after a sample chore is ticked off, naming how long until it returns
   ///
   /// In en, this message translates to:
-  /// **'Back to you in {count} turns'**
+  /// **'{count, plural, =1{Back to you in {count} turn} other{Back to you in {count} turns}}'**
   String premiumChoresTurnEvery(int count);
 
   /// Eyebrow label on the plan page of the premium flow
@@ -9883,7 +9895,7 @@ abstract class AppLocalizations {
   /// Feature vote count
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 vote} other{{count} votes}}'**
+  /// **'{count, plural, =1{{count} vote} other{{count} votes}}'**
   String featureBoardVotes(num count);
 
   /// Board status: the team has seen the request but not started it
@@ -10009,7 +10021,7 @@ abstract class AppLocalizations {
   /// Comment count on a board item
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{No comments} =1{1 comment} other{{count} comments}}'**
+  /// **'{count, plural, =0{No comments} =1{{count} comment} other{{count} comments}}'**
   String featureBoardComments(int count);
 
   /// Heading above the comment thread
@@ -10075,13 +10087,13 @@ abstract class AppLocalizations {
   /// Relative time in minutes
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 min ago} other{{count} min ago}}'**
+  /// **'{count, plural, =1{{count} min ago} other{{count} min ago}}'**
   String featureBoardTimeMinutesAgo(int count);
 
   /// Relative time in hours
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  /// **'{count, plural, =1{{count} hour ago} other{{count} hours ago}}'**
   String featureBoardTimeHoursAgo(int count);
 
   /// Relative time in days
@@ -10369,7 +10381,7 @@ abstract class AppLocalizations {
   /// Kitchen quick-action tile subtitle
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Group your recipes} =1{1 cookbook} other{{count} cookbooks}}'**
+  /// **'{count, plural, =0{Group your recipes} =1{{count} cookbook} other{{count} cookbooks}}'**
   String recipeQuickCookbooksDesc(num count);
 
   /// Kitchen quick-action tile title
@@ -10381,7 +10393,7 @@ abstract class AppLocalizations {
   /// Kitchen quick-action tile subtitle
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Plan the week} =1{1 meal this week} other{{count} meals this week}}'**
+  /// **'{count, plural, =0{Plan the week} =1{{count} meal this week} other{{count} meals this week}}'**
   String recipeQuickMealPlanDesc(num count);
 
   /// Chip that opens the sort picker, showing the active sort
@@ -10441,7 +10453,7 @@ abstract class AppLocalizations {
   /// Submit button in the add-recipes picker
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =0{Select recipes} =1{Add 1 recipe} other{Add {count} recipes}}'**
+  /// **'{count, plural, =0{Select recipes} =1{Add {count} recipe} other{Add {count} recipes}}'**
   String cookbookAddRecipesSubmit(num count);
 
   /// Picker empty state after a search
@@ -11383,7 +11395,7 @@ abstract class AppLocalizations {
   /// Home at-a-glance lists row: unchecked items across the household's lists
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item left} other{{count} items left}}'**
+  /// **'{count, plural, =1{{count} item left} other{{count} items left}}'**
   String hubStatsItemsLeft(num count);
 
   /// Pinwall board index card: caption under the unchecked item count
@@ -11647,7 +11659,7 @@ abstract class AppLocalizations {
   /// Needs you card: how many days a chore of the caller's is overdue
   ///
   /// In en, this message translates to:
-  /// **'{days, plural, =1{1 day overdue} other{{days} days overdue}}'**
+  /// **'{days, plural, =1{{days} day overdue} other{{days} days overdue}}'**
   String needsYouOverdueDays(num days);
 
   /// Needs you card: when a pinwall reminder goes off later today. time is a localised clock time
@@ -11923,7 +11935,7 @@ abstract class AppLocalizations {
   /// Welcome screen from an invite link: the household and how many live in it
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{to {household} · 1 person} other{to {household} · {count} people}}'**
+  /// **'{count, plural, =1{to {household} · {count} person} other{to {household} · {count} people}}'**
   String welcomeInviteTo(String household, num count);
 
   /// Welcome screen from an invite link when the sender is unknown
@@ -12301,7 +12313,7 @@ abstract class AppLocalizations {
   /// Toast after an undo put several removed list items back
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Restored 1 item} other{Restored {count} items}}'**
+  /// **'{count, plural, =1{Restored {count} item} other{Restored {count} items}}'**
   String listUndoRestoredItems(num count);
 
   /// Toast when an undo could not be saved
@@ -13177,19 +13189,19 @@ abstract class AppLocalizations {
   /// Toast after finishing a shopping trip whose items had no prices
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Trip done, 1 item} other{Trip done, {count} items}}'**
+  /// **'{count, plural, =1{Trip done, {count} item} other{Trip done, {count} items}}'**
   String shoppingTripItemsDone(int count);
 
   /// Scan review button that adds the reviewed items to the list it was opened from
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Add 1 item} other{Add {count} items}}'**
+  /// **'{count, plural, =1{Add {count} item} other{Add {count} items}}'**
   String scanReviewAddItems(int count);
 
   /// Scan review button when no list was chosen yet; asks which list next
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Add 1 item to a list} other{Add {count} items to a list}}'**
+  /// **'{count, plural, =1{Add {count} item to a list} other{Add {count} items to a list}}'**
   String scanReviewAddItemsToList(int count);
 
   /// Delete account refused because local changes are still waiting to sync
@@ -13255,7 +13267,7 @@ abstract class AppLocalizations {
   /// Tooltip of the composer's photo button once photos are picked
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 photo added} other{{count} photos added}}'**
+  /// **'{count, plural, =1{{count} photo added} other{{count} photos added}}'**
   String pinwallPhotosAdded(num count);
 
   /// No description provided for @welcomePillarLists.
@@ -13333,7 +13345,7 @@ abstract class AppLocalizations {
   /// Scan review button when the scan goes to a known list
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Add 1 item to {list}} other{Add {count} items to {list}}}'**
+  /// **'{count, plural, =1{Add {count} item to {list}} other{Add {count} items to {list}}}'**
   String scanReviewAddItemsTo(int count, String list);
 
   /// Polish round 2 (expenseRowYouPaid)
@@ -13393,7 +13405,7 @@ abstract class AppLocalizations {
   /// Screen reader label for the ingredient list on a recipe
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 ingredient} other{{count} ingredients}}'**
+  /// **'{count, plural, =1{{count} ingredient} other{{count} ingredients}}'**
   String recipeDetailIngredientCount(int count);
 
   /// Polish round 2 (expenseRecordShort)
@@ -13489,7 +13501,7 @@ abstract class AppLocalizations {
   /// Folded row at the end of a shopping list; opening it shows what the household will probably need soon
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 thing running low} other{{count} things running low}}'**
+  /// **'{count, plural, =1{{count} thing running low} other{{count} things running low}}'**
   String runningLowCount(int count);
 
   /// How many items of the list are checked off, beside the list name in the title

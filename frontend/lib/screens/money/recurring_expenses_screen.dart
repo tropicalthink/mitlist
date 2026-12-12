@@ -30,6 +30,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/money_text.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -367,11 +368,11 @@ class _RecurringExpensesScreenState
     final divider = Theme.of(context).colorScheme.outlineVariant;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearance,
+        MitlistSpacing.fabClearanceOf(context),
       ),
       children: [
         AppCard(
@@ -510,7 +511,7 @@ class _RecurringRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: MitlistSpacing.sm),
-                        Text(
+                        MoneyText(
                           formatCurrency(item.amount, item.currency),
                           maxLines: 1,
                           style: MitlistTypography.money(

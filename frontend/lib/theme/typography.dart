@@ -143,6 +143,26 @@ class MitlistTypography {
         color: color ?? MitlistColors.textPrimary,
       );
 
+  /// [amount] set in [style] (a [money] style), with the spaces in it
+  /// ("18,20 €", "€ 2,49", "1 234,56 €") in the text face: a monospace space
+  /// is a whole digit wide, which reads as a gap before the currency.
+  static TextSpan moneySpan(String amount, TextStyle? style) {
+    final spaces = RegExp('[\u0020\u00a0\u2009\u202f]+');
+    final spaceStyle = (style ?? const TextStyle())
+        .copyWith(fontFamily: bodyFamily, fontFeatures: const []);
+    final children = <TextSpan>[];
+    var at = 0;
+    for (final m in spaces.allMatches(amount)) {
+      if (m.start > at) {
+        children.add(TextSpan(text: amount.substring(at, m.start)));
+      }
+      children.add(TextSpan(text: m[0], style: spaceStyle));
+      at = m.end;
+    }
+    if (at < amount.length) children.add(TextSpan(text: amount.substring(at)));
+    return TextSpan(style: style, children: children);
+  }
+
   /// A value that is not money (a count, a quantity, a step number, a code):
   /// the text face with tabular figures.
   static TextStyle figure(

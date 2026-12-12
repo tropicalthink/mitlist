@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
 class MitlistSpacing {
   static const double space0 = 0;
   static const double space0_5 = 2;
@@ -30,4 +34,12 @@ class MitlistSpacing {
   /// a gap, so the button never covers the last row or an empty state's
   /// button.
   static const double fabClearance = 96;
+
+  /// [fabClearance] at the reader's text size: the button's label (up to two
+  /// lines) grows with large text, so the room under the last row does too.
+  static double fabClearanceOf(BuildContext context) {
+    const label = 14.0, lineHeight = 1.43, lines = 2;
+    final grown = MediaQuery.textScalerOf(context).scale(label) - label;
+    return fabClearance + math.max(0.0, grown) * lineHeight * lines;
+  }
 }

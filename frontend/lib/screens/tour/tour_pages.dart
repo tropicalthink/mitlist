@@ -15,6 +15,7 @@ import '../../widgets/chip.dart';
 import '../money/expense_format.dart';
 import 'tour_screen.dart';
 import 'tour_state.dart';
+import '../../widgets/money_text.dart';
 
 /// Sample money is in dollars regardless of locale; the real household picks
 /// its own currency when it is created.
@@ -375,7 +376,7 @@ class _ExpenseHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: MitlistSpacing.sm),
-        Text(
+        MoneyText(
           amount,
           style: MitlistTypography.money(color: colorScheme.onSurface)
               .copyWith(fontSize: 18),

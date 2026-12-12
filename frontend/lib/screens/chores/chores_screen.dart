@@ -1875,8 +1875,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                   ),
               ],
             ],
-            const SliverToBoxAdapter(
-              child: SizedBox(height: MitlistSpacing.fabClearance),
+            SliverToBoxAdapter(
+              child: SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
             ),
           ],
         ),

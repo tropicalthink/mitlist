@@ -79,11 +79,11 @@ class ExpenseSettlementsBody extends StatelessWidget {
       onRefresh: onRefresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsets.fromLTRB(
           MitlistSpacing.md,
           MitlistSpacing.sm,
           MitlistSpacing.md,
-          MitlistSpacing.fabClearance,
+          MitlistSpacing.fabClearanceOf(context),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

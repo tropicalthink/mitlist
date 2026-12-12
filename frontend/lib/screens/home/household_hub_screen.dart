@@ -937,8 +937,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   ],
                                   // Clear the Quick add FAB so it never sits
                                   // on the last activity row.
-                                  const SizedBox(
-                                    height: MitlistSpacing.fabClearance,
+                                  SizedBox(
+                                    height:
+                                        MitlistSpacing.fabClearanceOf(context),
                                   ),
                                 ]),
                               ),

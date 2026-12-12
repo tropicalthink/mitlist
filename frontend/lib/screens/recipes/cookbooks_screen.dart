@@ -221,11 +221,11 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
     final me = ref.watch(currentUserIdProvider).valueOrNull;
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearance,
+        MitlistSpacing.fabClearanceOf(context),
       ),
       itemCount: _items.length,
       separatorBuilder: (_, __) => const SizedBox.shrink(),

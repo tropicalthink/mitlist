@@ -65,92 +65,101 @@ class ExpenseTimelineBody extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      onRefresh: onRefresh,
-      child: CustomScrollView(
-        controller: controller,
-        slivers: [
-          if (header.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [...header, const AppDivider()],
+    return LayoutBuilder(builder: (context, constraints) {
+      // When any row needs the amounts under its words (German, large text),
+      // every row takes that shape, so the column reads evenly.
+      final rowWidth = constraints.maxWidth - 2 * MitlistSpacing.md;
+      final stacked = groups.any((g) => g.expenses
+          .any((e) => _ExpenseRow.needsStacking(context, e, rowWidth)));
+      return RefreshIndicator(
+        color: Theme.of(context).colorScheme.primary,
+        onRefresh: onRefresh,
+        child: CustomScrollView(
+          controller: controller,
+          slivers: [
+            if (header.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [...header, const AppDivider()],
+                ),
               ),
-            ),
-          // One group per day: its header pins only while the day's rows are on
-          // screen, then scrolls away with them instead of stacking up.
-          for (final group in groups)
-            SliverMainAxisGroup(
-              slivers: [
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _StickyDateHeaderDelegate(
-                    // Grows with the text so a large font never clips the date.
-                    height: math.max(
-                      MitlistSpacing.space10,
-                      MediaQuery.textScalerOf(context).scale(20) +
-                          MitlistSpacing.md,
-                    ),
-                    child: Container(
-                      color: Theme.of(context).colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.md,
+            // One group per day: its header pins only while the day's rows are on
+            // screen, then scrolls away with them instead of stacking up.
+            for (final group in groups)
+              SliverMainAxisGroup(
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _StickyDateHeaderDelegate(
+                      // Grows with the text so a large font never clips the date.
+                      height: math.max(
+                        MitlistSpacing.space10,
+                        MediaQuery.textScalerOf(context).scale(20) +
+                            MitlistSpacing.md,
                       ),
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        group.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
+                      child: Container(
+                        color: Theme.of(context).colorScheme.surface,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.md,
+                        ),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          group.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final expense = group.expenses[index];
-                    return ListEntrance(
-                      index: index,
-                      child: _ExpenseRow(
-                        expense: expense,
-                        initials: initials[expense.payerId] ??
-                            avatarInitials(expense.payer),
-                        roster: roster,
-                        onTap: () => onOpenExpense(expense),
-                      ),
-                    );
-                  }, childCount: group.expenses.length),
-                ),
-              ],
-            ),
-          if (isLoadingMore || hasPageError)
-            SliverPadding(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              sliver: SliverToBoxAdapter(
-                child: hasPageError
-                    ? AppAlert(
-                        type: AppAlertType.error,
-                        message: l10n.expenseLoadMoreError,
-                      )
-                    : Center(
-                        child: AppSpinner(
-                          size: AppSpinnerSize.sm,
-                          color: Theme.of(context).colorScheme.primary,
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final expense = group.expenses[index];
+                      return ListEntrance(
+                        index: index,
+                        child: _ExpenseRow(
+                          expense: expense,
+                          initials: initials[expense.payerId] ??
+                              avatarInitials(expense.payer),
+                          roster: roster,
+                          onTap: () => onOpenExpense(expense),
+                          stacked: stacked,
                         ),
-                      ),
+                      );
+                    }, childCount: group.expenses.length),
+                  ),
+                ],
               ),
+            if (isLoadingMore || hasPageError)
+              SliverPadding(
+                padding: const EdgeInsets.all(MitlistSpacing.md),
+                sliver: SliverToBoxAdapter(
+                  child: hasPageError
+                      ? AppAlert(
+                          type: AppAlertType.error,
+                          message: l10n.expenseLoadMoreError,
+                        )
+                      : Center(
+                          child: AppSpinner(
+                            size: AppSpinnerSize.sm,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
             ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: MitlistSpacing.fabClearance),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -187,12 +196,46 @@ class _ExpenseRow extends ConsumerWidget {
   final Iterable<String> roster;
   final VoidCallback onTap;
 
+  /// The amounts go under the words instead of beside them; decided for
+  /// the whole list ([needsStacking]), so every row has the same shape.
+  final bool stacked;
+
   const _ExpenseRow({
     required this.expense,
     required this.initials,
     required this.roster,
     required this.onTap,
+    required this.stacked,
   });
+
+  /// The amount side takes at most this share of a row.
+  static const _amountShare = 0.4;
+
+  /// Whether [expense] does not fit as words beside amounts in a row
+  /// [rowWidth] wide (inside its padding): its category would not fit beside
+  /// the amount side, or what the reader owes would not fit in it.
+  static bool needsStacking(
+      BuildContext context, ExpenseDisplay expense, double rowWidth) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    final amountMax = rowWidth * _amountShare;
+    final textWidth = rowWidth -
+        MitlistSpacing.space10 -
+        MitlistSpacing.md -
+        MitlistSpacing.sm -
+        amountMax -
+        (expenseCategoryIcon(expense.category) == null
+            ? 0
+            : MitlistSpacing.space4 + MitlistSpacing.xs);
+    if (isNamedExpenseCategory(expense.category) &&
+        _widthOf(context, expenseCategoryLabel(l10n, expense.category),
+                textTheme.bodySmall) >
+            textWidth) {
+      return true;
+    }
+    final share = _ShareLine.of(context, expense);
+    return share != null && share.width(context) > amountMax;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -224,97 +267,172 @@ class _ExpenseRow extends ConsumerWidget {
             horizontal: MitlistSpacing.md,
             vertical: MitlistSpacing.sm,
           ),
-          child: Row(
-            children: [
-              MemberBadge(
-                userId: expense.payerId,
-                initials: initials,
-                roster: roster,
-                size: MitlistSpacing.space10,
-              ),
-              const SizedBox(width: MitlistSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final rowWidth = constraints.maxWidth;
+            final category = isNamedExpenseCategory(expense.category)
+                ? expenseCategoryLabel(l10n, expense.category)
+                : null;
+            final secondaryStyle =
+                textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+            Widget amountSide(CrossAxisAlignment align) => Column(
+                  crossAxisAlignment: align,
                   children: [
-                    Text(
-                      expense.description,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        formatExpenseCurrency(expense.amount,
+                            currency: expense.currency),
+                        maxLines: 1,
+                        style: textTheme.titleSmall
+                            ?.copyWith(fontFeatures: amountFigures),
+                      ),
                     ),
-                    Row(
-                      children: [
-                        if (!failedToSave && categoryIcon != null) ...[
-                          Icon(
-                            categoryIcon,
-                            key: const ValueKey('expense-row-category-icon'),
-                            size: MitlistSpacing.space4,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: MitlistSpacing.xs),
-                        ],
-                        Flexible(
-                          child: Text(
-                            failedToSave
-                                ? l10n.listItemFailedSave
-                                : [
-                                    expense.payerIsMe
-                                        ? l10n.expenseRowYouPaid
-                                        : l10n.expensePaidBy(expense.payer),
-                                    if (isNamedExpenseCategory(
-                                        expense.category))
-                                      expenseCategoryLabel(
-                                          l10n, expense.category),
-                                  ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                                color: failedToSave
-                                    ? scheme.error
-                                    : scheme.onSurfaceVariant),
-                          ),
+                    if (expense.isConverted)
+                      Text(
+                        l10n.expenseConvertedAmount(formatExpenseCurrency(
+                            expense.baseAmount,
+                            currency: expense.baseCurrency)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontFeatures: amountFigures,
                         ),
-                      ],
-                    ),
-                    if (receipt != null)
-                      _ReceiptUploadLine(
-                        failed: receipt.failed,
-                        onRetry: () => uploads.retry(receipt),
                       ),
+                    if (share != null) share,
                   ],
+                );
+            final amountMax = rowWidth * _amountShare;
+            return Row(
+              crossAxisAlignment: stacked
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
+              children: [
+                MemberBadge(
+                  userId: expense.payerId,
+                  initials: initials,
+                  roster: roster,
+                  size: MitlistSpacing.space10,
                 ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    formatExpenseCurrency(expense.amount,
-                        currency: expense.currency),
-                    maxLines: 1,
-                    style: textTheme.titleSmall
-                        ?.copyWith(fontFeatures: amountFigures),
-                  ),
-                  if (expense.isConverted)
-                    Text(
-                      l10n.expenseConvertedAmount(formatExpenseCurrency(
-                          expense.baseAmount,
-                          currency: expense.baseCurrency)),
-                      maxLines: 1,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        fontFeatures: amountFigures,
+                const SizedBox(width: MitlistSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        expense.description,
+                        maxLines: stacked ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleSmall,
                       ),
-                    ),
-                  if (share != null) share,
+                      if (failedToSave)
+                        Text(
+                          l10n.listItemFailedSave,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall
+                              ?.copyWith(color: scheme.error),
+                        )
+                      else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (categoryIcon != null) ...[
+                              Icon(
+                                categoryIcon,
+                                key: const ValueKey(
+                                    'expense-row-category-icon'),
+                                size: MitlistSpacing.space4,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: MitlistSpacing.xs),
+                            ],
+                            Flexible(
+                              child: _PaidByLine(
+                                payer: expense.payerIsMe
+                                    ? l10n.expenseRowYouPaid
+                                    : l10n.expensePaidBy(expense.payer),
+                                category: category,
+                                style: secondaryStyle,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (receipt != null)
+                        _ReceiptUploadLine(
+                          failed: receipt.failed,
+                          onRetry: () => uploads.retry(receipt),
+                        ),
+                      if (stacked) ...[
+                        const SizedBox(height: MitlistSpacing.xs),
+                        amountSide(CrossAxisAlignment.start),
+                      ],
+                    ],
+                  ),
+                ),
+                if (!stacked) ...[
+                  const SizedBox(width: MitlistSpacing.sm),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: amountMax),
+                    child: amountSide(CrossAxisAlignment.end),
+                  ),
                 ],
-              ),
-            ],
-          ),
+              ],
+            );
+          }),
         ),
       ),
     );
+  }
+}
+
+/// How wide [text] is in [style] at the reader's text size, on one line.
+double _widthOf(BuildContext context, String text, TextStyle? style) =>
+    _widthOfSpan(context, TextSpan(text: text, style: style));
+
+double _widthOfSpan(BuildContext context, TextSpan span) {
+  final painter = TextPainter(
+    text: TextSpan(style: DefaultTextStyle.of(context).style, children: [span]),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  return width;
+}
+
+/// "Paid by Jonas · Groceries" under a row's description. When both do not
+/// fit on one line (German at 360 dp, large text) the category gets a line of
+/// its own, so it is never cut; the payer shortens first.
+class _PaidByLine extends StatelessWidget {
+  const _PaidByLine({required this.payer, this.category, this.style});
+
+  final String payer;
+  final String? category;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final category = this.category;
+    Text line(String text) => Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        );
+    if (category == null) return line(payer);
+    final joined = '$payer · $category';
+    return LayoutBuilder(builder: (context, constraints) {
+      if (_widthOf(context, joined, style) <= constraints.maxWidth) {
+        return line(joined);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [line(payer), line(category)],
+      );
+    });
   }
 }
 
@@ -342,31 +460,41 @@ class _ShareLine extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  TextSpan _span(BuildContext context) {
     final theme = Theme.of(context);
     final color = owes
         ? MitlistTones.of(context).primaryText
         : theme.colorScheme.tertiary;
     final style = theme.textTheme.bodySmall?.copyWith(color: color);
     final at = text.indexOf(amount);
-    return Text.rich(
-      key: const ValueKey('expense-row-share'),
-      at < 0
-          ? TextSpan(text: text)
-          : TextSpan(children: [
+    return TextSpan(
+      style: style,
+      children: at < 0
+          ? [TextSpan(text: text)]
+          : [
               TextSpan(text: text.substring(0, at)),
-              TextSpan(
-                text: amount,
-                style: MitlistTypography.money(
+              MitlistTypography.moneySpan(
+                amount,
+                MitlistTypography.money(
                   color: color,
                   weight: FontWeight.w500,
                 ).copyWith(fontSize: style?.fontSize),
               ),
               TextSpan(text: text.substring(at + amount.length)),
-            ]),
-      style: style,
-      maxLines: 1,
+            ],
+    );
+  }
+
+  /// How wide the line is on one line at the reader's text size.
+  double width(BuildContext context) => _widthOfSpan(context, _span(context));
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      key: const ValueKey('expense-row-share'),
+      _span(context),
+      textAlign: TextAlign.end,
+      maxLines: 2,
       overflow: TextOverflow.ellipsis,
     );
   }

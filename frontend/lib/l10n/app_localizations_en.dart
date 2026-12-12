@@ -137,7 +137,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count items',
-      one: '1 item',
+      one: '$count item',
     );
     return '$_temp0';
   }
@@ -442,7 +442,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count chores',
-      one: '1 chore',
+      one: '$count chore',
     );
     return '$_temp0 done in the last $days days';
   }
@@ -544,7 +544,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count chores overdue in the house',
-      one: '1 chore overdue in the house',
+      one: '$count chore overdue in the house',
     );
     return '$_temp0';
   }
@@ -686,6 +686,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$my of $total open chores are yours',
       one: '$my of $_temp0 is yours',
+      zero: 'None of the $total open chores are yours',
     );
     return '$_temp1';
   }
@@ -979,7 +980,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String recipeCountLabel(num visible, num total) {
-    return '$visible of $total recipes';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total recipes',
+      one: '$total recipe',
+    );
+    return '$visible of $_temp0';
   }
 
   @override
@@ -1023,7 +1030,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count missing items added',
-      one: '1 missing item added',
+      one: '$count missing item added',
       zero: 'Nothing missing — you\'re all set',
     );
     return '$_temp0';
@@ -1136,7 +1143,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count recipes',
-      one: '1 recipe',
+      one: '$count recipe',
       zero: 'No recipes',
     );
     return '$_temp0';
@@ -1171,7 +1178,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count recipes added',
-      one: '1 recipe added',
+      one: '$count recipe added',
     );
     return '$_temp0';
   }
@@ -1227,13 +1234,13 @@ class AppLocalizationsEn extends AppLocalizations {
       ingredients,
       locale: localeName,
       other: '$ingredients ingredients',
-      one: '1 ingredient',
+      one: '$ingredients ingredient',
     );
     String _temp1 = intl.Intl.pluralLogic(
       steps,
       locale: localeName,
       other: '$steps steps',
-      one: '1 step',
+      one: '$steps step',
     );
     return 'Read $_temp0 and $_temp1. Check them before saving.';
   }
@@ -1261,7 +1268,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count items',
-      one: '1 item',
+      one: '$count item',
     );
     return 'Count $_temp0 you usually buy as bought, for restock and suggestions';
   }
@@ -1272,7 +1279,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count items',
-      one: '1 item',
+      one: '$count item',
     );
     return 'Tick off $_temp0 on your lists';
   }
@@ -1333,14 +1340,14 @@ class AppLocalizationsEn extends AppLocalizations {
       ingredients,
       locale: localeName,
       other: '$ingredients ingredients',
-      one: '1 ingredient',
+      one: '$ingredients ingredient',
       zero: 'no ingredients',
     );
     String _temp1 = intl.Intl.pluralLogic(
       steps,
       locale: localeName,
       other: '$steps steps',
-      one: '1 step',
+      one: '$steps step',
       zero: 'no steps',
     );
     return 'Imported $_temp0 and $_temp1';
@@ -1366,7 +1373,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Imported $count recipes from saved links.',
-      one: 'Imported 1 recipe from a saved link.',
+      one: 'Imported $count recipe from a saved link.',
     );
     return '$_temp0';
   }
@@ -1377,7 +1384,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count pages couldn\'t be read, so they\'re saved as links.',
-      one: '1 page couldn\'t be read, so it\'s saved as a link.',
+      one: '$count page couldn\'t be read, so it\'s saved as a link.',
     );
     return '$_temp0';
   }
@@ -1420,7 +1427,7 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other:
           '$count videos have no written recipe, so they\'re saved with their links.',
-      one: '1 video has no written recipe, so it\'s saved with its link.',
+      one: '$count video has no written recipe, so it\'s saved with its link.',
     );
     return '$_temp0';
   }
@@ -2139,7 +2146,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count items added to list',
-      one: '1 item added to list',
+      one: '$count item added to list',
     );
     return '$_temp0';
   }
@@ -2319,7 +2326,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count events',
-      one: '1 event',
+      one: '$count event',
     );
     return '$_temp0';
   }
@@ -2470,7 +2477,7 @@ class AppLocalizationsEn extends AppLocalizations {
       servings,
       locale: localeName,
       other: '$servings servings',
-      one: '1 serving',
+      one: '$servings serving',
     );
     return '$_temp0';
   }
@@ -2522,7 +2529,18 @@ class AppLocalizationsEn extends AppLocalizations {
       servings,
       locale: localeName,
       other: '$servings servings',
-      one: '1 serving',
+      one: '$servings serving',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealPlanShoppingListCreated(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Shopping list created with $count items',
+      one: 'Shopping list created with $count item',
     );
     return '$_temp0';
   }
@@ -3265,7 +3283,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count photos added',
-      one: '1 photo added',
+      one: '$count photo added',
     );
     return '$_temp0';
   }
@@ -3720,7 +3738,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String offlineBannerSyncingCount(num count) {
-    return 'Syncing $count changes…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Syncing $count changes…',
+      one: 'Syncing $count change…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3744,7 +3768,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String offlineBannerFailedCount(num count) {
-    return 'Couldn\'t sync $count changes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Couldn\'t sync $count changes',
+      one: 'Couldn\'t sync $count change',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3752,7 +3782,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String offlineBannerConflictCount(int count) {
-    return '$count changes need your review';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes need your review',
+      one: '$count change needs your review',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3793,7 +3829,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count left',
-      one: '1 left',
+      one: '$count left',
       zero: 'All done',
     );
     return '$_temp0';
@@ -4278,7 +4314,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count members',
-      one: '1 member',
+      one: '$count member',
     );
     return '$_temp0';
   }
@@ -4542,6 +4578,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sheetRecipeAddToListTitle => 'Add to list';
+
+  @override
+  String sheetRecipeAddToListAdded(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items added',
+      one: '$count item added',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get sheetJoinTitle => 'Join household';
@@ -5191,7 +5238,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Your household had $count activities this week',
-      one: 'Your household had 1 activity this week',
+      one: 'Your household had $count activity this week',
       zero: 'No household activity this week',
     );
     return '$_temp0';
@@ -5221,7 +5268,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$listName · $count items left',
-      one: '$listName · 1 item left',
+      one: '$listName · $count item left',
       zero: '$listName',
     );
     return '$_temp0';
@@ -5404,7 +5451,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count members already inside',
-      one: '1 member already inside',
+      one: '$count member already inside',
     );
     return '$_temp0';
   }
@@ -5451,10 +5498,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count shares',
-      one: '$count share',
+      other: '$count shares · $perShare per share',
+      one: '$count share · $perShare per share',
     );
-    return '$_temp0 · $perShare per share';
+    return '$_temp0';
   }
 
   @override
@@ -5531,7 +5578,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count steps',
-      one: '1 step',
+      one: '$count step',
     );
     return '$_temp0';
   }
@@ -5665,7 +5712,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count corrected lines',
-      one: '1 corrected line',
+      one: '$count corrected line',
       zero: 'No corrected lines',
     );
     return '$_temp0';
@@ -5854,7 +5901,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String premiumChoresTurnEvery(int count) {
-    return 'Back to you in $count turns';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Back to you in $count turns',
+      one: 'Back to you in $count turn',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5982,7 +6035,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count votes',
-      one: '1 vote',
+      one: '$count vote',
     );
     return '$_temp0';
   }
@@ -6057,7 +6110,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count comments',
-      one: '1 comment',
+      one: '$count comment',
       zero: 'No comments',
     );
     return '$_temp0';
@@ -6101,7 +6154,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count min ago',
-      one: '1 min ago',
+      one: '$count min ago',
     );
     return '$_temp0';
   }
@@ -6112,7 +6165,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count hours ago',
-      one: '1 hour ago',
+      one: '$count hour ago',
     );
     return '$_temp0';
   }
@@ -6323,7 +6376,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count cookbooks',
-      one: '1 cookbook',
+      one: '$count cookbook',
       zero: 'Group your recipes',
     );
     return '$_temp0';
@@ -6338,7 +6391,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count meals this week',
-      one: '1 meal this week',
+      one: '$count meal this week',
       zero: 'Plan the week',
     );
     return '$_temp0';
@@ -6383,7 +6436,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Add $count recipes',
-      one: 'Add 1 recipe',
+      one: 'Add $count recipe',
       zero: 'Select recipes',
     );
     return '$_temp0';
@@ -6921,7 +6974,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count items left',
-      one: '1 item left',
+      one: '$count item left',
     );
     return '$_temp0';
   }
@@ -7109,7 +7162,7 @@ class AppLocalizationsEn extends AppLocalizations {
       days,
       locale: localeName,
       other: '$days days overdue',
-      one: '1 day overdue',
+      one: '$days day overdue',
     );
     return '$_temp0';
   }
@@ -7275,7 +7328,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'to $household · $count people',
-      one: 'to $household · 1 person',
+      one: 'to $household · $count person',
     );
     return '$_temp0';
   }
@@ -7502,7 +7555,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Restored $count items',
-      one: 'Restored 1 item',
+      one: 'Restored $count item',
     );
     return '$_temp0';
   }
@@ -8052,7 +8105,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Trip done, $count items',
-      one: 'Trip done, 1 item',
+      one: 'Trip done, $count item',
     );
     return '$_temp0';
   }
@@ -8063,7 +8116,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Add $count items',
-      one: 'Add 1 item',
+      one: 'Add $count item',
     );
     return '$_temp0';
   }
@@ -8074,7 +8127,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Add $count items to a list',
-      one: 'Add 1 item to a list',
+      one: 'Add $count item to a list',
     );
     return '$_temp0';
   }
@@ -8127,7 +8180,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count photos added',
-      one: '1 photo added',
+      one: '$count photo added',
     );
     return '$_temp0';
   }
@@ -8178,7 +8231,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Add $count items to $list',
-      one: 'Add 1 item to $list',
+      one: 'Add $count item to $list',
     );
     return '$_temp0';
   }
@@ -8232,7 +8285,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count ingredients',
-      one: '1 ingredient',
+      one: '$count ingredient',
     );
     return '$_temp0';
   }
@@ -8299,7 +8352,7 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count things running low',
-      one: '1 thing running low',
+      one: '$count thing running low',
     );
     return '$_temp0';
   }

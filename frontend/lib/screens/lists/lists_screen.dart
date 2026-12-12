@@ -766,12 +766,13 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   static const double _minTileWidth = 190.0;
 
   /// The bottom inset keeps the floating "New list" button off the last row.
-  static const EdgeInsets _contentPadding = EdgeInsets.fromLTRB(
-    MitlistSpacing.md,
-    MitlistSpacing.md,
-    MitlistSpacing.md,
-    MitlistSpacing.fabClearance,
-  );
+  static EdgeInsets _contentPadding(BuildContext context) =>
+      EdgeInsets.fromLTRB(
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.fabClearanceOf(context),
+      );
 
   static int _gridColumns(double maxWidth) =>
       (maxWidth / _minTileWidth).floor().clamp(2, 5);
@@ -789,7 +790,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       builder: (context, constraints) {
         final columns = _gridColumns(constraints.maxWidth);
         final columnWidth = (constraints.maxWidth -
-                _contentPadding.horizontal -
+                _contentPadding(context).horizontal -
                 MitlistSpacing.md * (columns - 1)) /
             columns;
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
@@ -806,7 +807,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         return SingleChildScrollView(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: _contentPadding,
+          padding: _contentPadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -849,7 +850,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     return ListView.separated(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: _contentPadding,
+      padding: _contentPadding(context),
       itemCount:
           lists.length + (_isLoadingMore || _loadMoreError != null ? 1 : 0),
       separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.md),

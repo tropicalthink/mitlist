@@ -154,7 +154,7 @@
       }
     }
   },
-  "commonItemCount": "{count, plural, =0{Aucun élément} =1{1 élément} other{{count} éléments}}",
+  "commonItemCount": "{count, plural, =0{Aucun élément} =1{{count} élément} other{{count} éléments}}",
   "@commonItemCount": {
     "description": "Item count with plural forms",
     "placeholders": {
@@ -455,7 +455,7 @@
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
   },
-  "choreHouseOverdue": "{count, plural, =1{1 tâche en retard à la maison} other{{count} tâches en retard à la maison}}",
+  "choreHouseOverdue": "{count, plural, =1{{count} tâche en retard à la maison} other{{count} tâches en retard à la maison}}",
   "@choreHouseOverdue": {
     "description": "House-wide verdict in the hero counting overdue chores across all members",
     "placeholders": {
@@ -546,7 +546,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my, plural, =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
+  "choreCarryingShare": "{my, plural, =0{Aucune des {total} tâches en cours n'est pour toi} =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -902,7 +902,7 @@
   "@recipeBuildKitchenDesc": {
     "description": "Empty state description for no recipes"
   },
-  "recipeCountLabel": "{visible} sur {total} recettes",
+  "recipeCountLabel": "{visible} sur {total, plural, =1{{total} recette} other{{total} recettes}}",
   "@recipeCountLabel": {
     "description": "Header count label when filtered",
     "placeholders": {
@@ -964,7 +964,7 @@
   },
   "recipeAddToList": "Ajouter à la liste",
   "recipeAddOnlyMissing": "Ajouter seulement ce qui manque",
-  "recipeAddMissingAdded": "{count, plural, =0{Rien ne manque, tout est là} =1{1 article manquant ajouté} other{{count} articles manquants ajoutés}}",
+  "recipeAddMissingAdded": "{count, plural, =0{Rien ne manque, tout est là} =1{{count} article manquant ajouté} other{{count} articles manquants ajoutés}}",
   "productsTitle": "Produits",
   "productsSearchHint": "Rechercher des produits",
   "productsNoResults": "Aucun produit ne correspond à ta recherche",
@@ -997,7 +997,7 @@
   "cookbooksCouldNotDelete": "Impossible de supprimer le livre de recettes",
   "cookbooksDeleteTitle": "Supprimer le livre de recettes ?",
   "cookbooksDeleteBody": "Cela supprime le livre de recettes. Tes recettes restent dans ta cuisine.",
-  "cookbooksRecipeCount": "{count, plural, =0{Aucune recette} =1{1 recette} other{{count} recettes}}",
+  "cookbooksRecipeCount": "{count, plural, =0{Aucune recette} =1{{count} recette} other{{count} recettes}}",
   "cookbooksNoHouseholdDesc": "Rejoins ou crée un foyer pour créer des livres de recettes.",
   "cookbookDetailEmptyTitle": "Aucune recette ici pour l'instant",
   "cookbookDetailEmptyDesc": "Ajoute des recettes à ce livre de recettes pour les voir ici.",
@@ -1005,7 +1005,7 @@
   "cookbookAddRecipesSheetTitle": "Ajouter des recettes",
   "cookbookRemoveRecipe": "Retirer du livre de recettes",
   "cookbookRecipeRemoved": "Retirée du livre de recettes",
-  "cookbookRecipesAdded": "{count, plural, =1{1 recette ajoutée} other{{count} recettes ajoutées}}",
+  "cookbookRecipesAdded": "{count, plural, =1{{count} recette ajoutée} other{{count} recettes ajoutées}}",
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
   },
@@ -1051,14 +1051,14 @@
   "recipePhotoTitle": "Photographier la recette",
   "recipePhotoReading": "Lecture de la recette…",
   "recipePhotoNothingFound": "Aucune recette trouvée sur la photo. Essaie de plus près, bien de face.",
-  "recipePhotoRead": "{ingredients, plural, =1{1 ingrédient} other{{ingredients} ingrédients}} et {steps, plural, =1{1 étape} other{{steps} étapes}} lus. Vérifie-les avant d’enregistrer.",
+  "recipePhotoRead": "{ingredients, plural, =1{{ingredients} ingrédient} other{{ingredients} ingrédients}} et {steps, plural, =1{{steps} étape} other{{steps} étapes}} lus. Vérifie-les avant d’enregistrer.",
   "receiptScanTitle": "Photographier le ticket",
   "receiptScanReading": "Lecture du ticket…",
   "receiptScanNoTotal": "Aucun total trouvé sur le ticket. Saisis le montant toi-même.",
   "receiptScanCheckTotal": "Les lignes du ticket ne correspondent pas à son total. Vérifie le montant et les notes.",
   "receiptRememberPurchases": "Retenir les achats",
-  "receiptRememberPurchasesDesc": "Compter {count, plural, =1{1 article habituel} other{{count} articles habituels}} comme achetés, pour le réassort et les suggestions",
-  "receiptTickListItems": "Cocher {count, plural, =1{1 article} other{{count} articles}} sur tes listes",
+  "receiptRememberPurchasesDesc": "Compter {count, plural, =1{{count} article habituel} other{{count} articles habituels}} comme achetés, pour le réassort et les suggestions",
+  "receiptTickListItems": "Cocher {count, plural, =1{{count} article} other{{count} articles}} sur tes listes",
   "@recipeCreationTypeItInDesc": {
     "description": "Card subtitle: type manually"
   },
@@ -1117,7 +1117,7 @@
   },
   "recipeListItemNote": "De la recette : {title}",
   "cookModeUnscaled": "{ingredient} (non ajusté)",
-  "recipeCreationImportedCounts": "Importé : {ingredients, plural, =0{aucun ingrédient} =1{1 ingrédient} other{{ingredients} ingrédients}} et {steps, plural, =0{aucune étape} =1{1 étape} other{{steps} étapes}}",
+  "recipeCreationImportedCounts": "Importé : {ingredients, plural, =0{aucun ingrédient} =1{{ingredients} ingrédient} other{{ingredients} ingrédients}} et {steps, plural, =0{aucune étape} =1{{steps} étape} other{{steps} étapes}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
@@ -1142,7 +1142,7 @@
       }
     }
   },
-  "recipeImportQueueImported": "{count, plural, =1{1 recette importée depuis un lien enregistré.} other{{count} recettes importées depuis des liens enregistrés.}}",
+  "recipeImportQueueImported": "{count, plural, =1{{count} recette importée depuis un lien enregistré.} other{{count} recettes importées depuis des liens enregistrés.}}",
   "@recipeImportQueueImported": {
     "description": "Toast after saved recipe links were imported in the background",
     "placeholders": {
@@ -1151,7 +1151,7 @@
       }
     }
   },
-  "recipeImportQueueSavedAsLinks": "{count, plural, =1{1 page n’a pas pu être lue, elle est enregistrée comme lien.} other{{count} pages n’ont pas pu être lues, elles sont enregistrées comme liens.}}",
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{{count} page n’a pas pu être lue, elle est enregistrée comme lien.} other{{count} pages n’ont pas pu être lues, elles sont enregistrées comme liens.}}",
   "@recipeImportQueueSavedAsLinks": {
     "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
     "placeholders": {
@@ -1168,7 +1168,7 @@
   "recipeImportTextUnsupported": "Ce serveur ne sait pas encore lire les recettes collées. Colle un lien ou saisis la recette.",
   "recipeImportTextReadOnDevice": "Ce serveur ne sait pas encore lire les recettes collées, l’app l’a donc lue. Vérifie ce qu’elle a trouvé.",
   "recipeImportTextReadOffline": "Tu es hors ligne, l’app l’a donc lue. Vérifie ce qu’elle a trouvé.",
-  "recipeImportQueueVideos": "{count, plural, =1{1 vidéo n’a pas de recette écrite, elle est enregistrée avec son lien.} other{{count} vidéos n’ont pas de recette écrite, elles sont enregistrées avec leurs liens.}}",
+  "recipeImportQueueVideos": "{count, plural, =1{{count} vidéo n’a pas de recette écrite, elle est enregistrée avec son lien.} other{{count} vidéos n’ont pas de recette écrite, elles sont enregistrées avec leurs liens.}}",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
   },
@@ -2031,7 +2031,7 @@
   "@listDetailCouldNotReorder": {
     "description": "Snackbar when reorder fails"
   },
-  "listDetailItemsAdded": "{count, plural, =1{1 élément ajouté à la liste} other{{count} éléments ajoutés à la liste}}",
+  "listDetailItemsAdded": "{count, plural, =1{{count} élément ajouté à la liste} other{{count} éléments ajoutés à la liste}}",
   "@listDetailItemsAdded": {
     "description": "Snackbar when items are scanned",
     "placeholders": {
@@ -2250,7 +2250,7 @@
     "description": "Today label"
   },
   "calendarDayLabel": "Jour {day}",
-  "calendarDayEvents": "{count, plural, =1{1 événement} other{{count} événements}}",
+  "calendarDayEvents": "{count, plural, =1{{count} événement} other{{count} événements}}",
   "calendarDayMenuHint": "Ouvre les options du jour",
   "@calendarDayLabel": {
     "description": "Semantics: specific day",
@@ -2322,7 +2322,7 @@
   "@calendarEventReminder": {
     "description": "Default event label: reminder"
   },
-  "calendarServingsPpl": "{servings, plural, =1{1 portion} other{{servings} portions}}",
+  "calendarServingsPpl": "{servings, plural, =1{{servings} portion} other{{servings} portions}}",
   "@calendarServingsPpl": {
     "description": "Meal servings in calendar",
     "placeholders": {
@@ -2395,11 +2395,20 @@
   "@mealPlanRecipeFallback": {
     "description": "Fallback title when recipe name missing"
   },
-  "mealPlanServings": "{servings, plural, =1{1 portion} other{{servings} portions}}",
+  "mealPlanServings": "{servings, plural, =1{{servings} portion} other{{servings} portions}}",
   "@mealPlanServings": {
     "description": "Compact servings display",
     "placeholders": {
       "servings": {
+        "type": "num"
+      }
+    }
+  },
+  "mealPlanShoppingListCreated": "{count, plural, =1{Liste de courses créée avec {count} article} other{Liste de courses créée avec {count} articles}}",
+  "@mealPlanShoppingListCreated": {
+    "description": "Snackbar when shopping list is created",
+    "placeholders": {
+      "count": {
         "type": "num"
       }
     }
@@ -3116,7 +3125,7 @@
   "@shareTargetAddPhotos": {
     "description": "Button to add photos"
   },
-  "shareTargetPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
+  "shareTargetPhotosAdded": "{count, plural, =1{{count} photo ajoutée} other{{count} photos ajoutées}}",
   "@shareTargetPhotosAdded": {
     "description": "Button text showing photo count",
     "placeholders": {
@@ -3425,7 +3434,7 @@
   "offlineBannerRetryHint": "Les modifications seront renvoyées automatiquement dès que la connexion reviendra.",
   "offlineBannerOfflineHint": "Tu peux continuer à modifier hors ligne. Tout se synchronisera à ta reconnexion.",
   "offlineBannerBarOffline": "Hors ligne, tes modifications se synchroniseront à la reconnexion",
-  "offlineBannerSyncingCount": "Synchronisation de {count} modifications…",
+  "offlineBannerSyncingCount": "{count, plural, =1{Synchronisation de {count} modification…} other{Synchronisation de {count} modifications…}}",
   "initialSyncRefreshing": "Actualisation…",
   "@initialSyncRefreshing": {
     "description": "Banner text while the cold-start refresh pulls fresh data"
@@ -3437,9 +3446,9 @@
   "syncLastUpdated": "Dernière mise à jour : {when}",
   "initialSyncSavedCopy": "Copie enregistrée · dernière mise à jour : {when}",
   "offlineBannerSyncing": "Synchronisation des modifications…",
-  "offlineBannerFailedCount": "Impossible de synchroniser {count} modifications",
+  "offlineBannerFailedCount": "{count, plural, =1{Impossible de synchroniser {count} modification} other{Impossible de synchroniser {count} modifications}}",
   "offlineBannerFailedOne": "Impossible de synchroniser une modification",
-  "offlineBannerConflictCount": "{count} modifications à vérifier",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} modification à vérifier} other{{count} modifications à vérifier}}",
   "offlineBannerConflictOne": "Une modification à vérifier",
   "offlineBannerRetry": "Réessayer",
   "composerScanList": "Scanner la liste",
@@ -3450,7 +3459,7 @@
   "listItemQuantityAmount": "Quantité",
   "listItemNoteLabel": "Note",
   "listDetailProgress": "{done} sur {total} faits",
-  "listOpenCount": "{count, plural, =0{Tout est fait} =1{1 restant} other{{count} restants}}",
+  "listOpenCount": "{count, plural, =0{Tout est fait} =1{{count} restant} other{{count} restants}}",
   "listSortListView": "Vue liste",
   "listItemAddedBy": "Ajouté par {name}",
   "listItemMarkUnchecked": "Marquer {name} comme non coché",
@@ -3666,7 +3675,7 @@
     "description": "Sign in CTA with invite context"
   },
   "authJoinInvitedTo": "On t'invite à rejoindre",
-  "authJoinMemberCount": "{count, plural, =1{1 membre} other{{count} membres}}",
+  "authJoinMemberCount": "{count, plural, =1{{count} membre} other{{count} membres}}",
   "authJoinAccept": "Accepter l'invitation",
   "authJoinDecline": "Refuser",
   "authJoinCheckingInvite": "Vérification de l'invitation…",
@@ -3985,11 +3994,11 @@
   "notificationExpensesDigestBody": "{actorName} a ajouté {count} dépenses dans {groupName}.",
   "notificationExpensesDigestNamesBody": "{actorName} a ajouté {count} dépenses dans {groupName} : {expenseNames}",
   "notificationWeeklyDigestTitle": "Résumé de la semaine",
-  "notificationWeeklyDigestBody": "{count, plural, =0{Aucune activité dans le foyer cette semaine} =1{1 activité dans ton foyer cette semaine} other{{count} activités dans ton foyer cette semaine}}",
+  "notificationWeeklyDigestBody": "{count, plural, =0{Aucune activité dans le foyer cette semaine} =1{{count} activité dans ton foyer cette semaine} other{{count} activités dans ton foyer cette semaine}}",
   "notificationWeeklyDigestGroupBody": "{count, plural, =0{Aucune activité dans {groupName} cette semaine} =1{1 activité dans {groupName} cette semaine} other{{count} activités dans {groupName} cette semaine}}",
   "notificationPinwallReminderTitle": "Rappel",
   "notificationListReminderTitle": "Rappel de liste",
-  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 élément restant} other{{listName} · {count} éléments restants}}",
+  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · {count} élément restant} other{{listName} · {count} éléments restants}}",
   "listReminderMenuSet": "Ajouter un rappel",
   "listReminderMenuChange": "Modifier le rappel",
   "listReminderMenuClear": "Supprimer le rappel",
@@ -4296,7 +4305,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} part} other{{count} parts}} · {perShare} par part",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} part · {perShare} par part} other{{count} parts · {perShare} par part}}",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -4491,7 +4500,7 @@
       }
     }
   },
-  "joinMembersAlreadyInside": "{count, plural, =1{1 membre déjà présent} other{{count} membres déjà présents}}",
+  "joinMembersAlreadyInside": "{count, plural, =1{{count} membre déjà présent} other{{count} membres déjà présents}}",
   "@joinMembersAlreadyInside": {
     "description": "Member count after joining household",
     "placeholders": {
@@ -4560,7 +4569,7 @@
   "@recipeAddToListTargetList": {
     "description": "Dropdown label for target list"
   },
-  "recipeDetailStepCount": "{count, plural, =1{1 étape} other{{count} étapes}}",
+  "recipeDetailStepCount": "{count, plural, =1{{count} étape} other{{count} étapes}}",
   "@recipeDetailStepCount": {
     "description": "Semantics label for recipe step count",
     "placeholders": {
@@ -4920,6 +4929,15 @@
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
+  "sheetRecipeAddToListAdded": "{count, plural, =1{{count} élément ajouté} other{{count} éléments ajoutés}}",
+  "@sheetRecipeAddToListAdded": {
+    "description": "Snackbar when ingredients are added",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "sheetRecipeAddToListTitle": "Ajouter à la liste",
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
@@ -5009,7 +5027,7 @@
   "accountOcrTrainingTitle": "Améliorer l’OCR manuscrit hors ligne",
   "accountOcrTrainingDescription": "Les lignes vérifiées manuellement restent sur cet appareil jusqu’à leur exportation ou suppression. Rien n’est envoyé.",
   "accountOcrTrainingExport": "Exporter les données d’entraînement OCR",
-  "accountOcrTrainingSamples": "{count, plural, =0{Aucune ligne corrigée} =1{1 ligne corrigée} other{{count} lignes corrigées}}",
+  "accountOcrTrainingSamples": "{count, plural, =0{Aucune ligne corrigée} =1{{count} ligne corrigée} other{{count} lignes corrigées}}",
   "accountOcrTrainingClear": "Supprimer les données d’entraînement OCR",
   "accountOcrTrainingExportEmpty": "Il n’y a pas encore de lignes OCR corrigées à exporter.",
   "accountOcrTrainingClearTitle": "Supprimer les données d’entraînement OCR ?",
@@ -5056,7 +5074,7 @@
   "premiumChoresEyebrow": "Tâches",
   "premiumChoresHeadline": "Ton tour revient moins souvent",
   "premiumChoresBody": "Le roulement se partage entre tous les membres du foyer. Coche une tâche pour la passer : à {count}, ton nom revient dans {count} tours.",
-  "premiumChoresTurnEvery": "À toi de nouveau dans {count} tours",
+  "premiumChoresTurnEvery": "{count, plural, =1{À toi de nouveau dans {count} tour} other{À toi de nouveau dans {count} tours}}",
   "premiumPlanEyebrow": "Premium",
   "premiumPlanHeadline": "Ouvrir le foyer",
   "premiumSeeThePlan": "Voir l’offre",
@@ -5092,7 +5110,7 @@
   "featureBoardShipped": "Disponible",
   "featureBoardUpvote": "Voter pour la fonctionnalité",
   "featureBoardRemoveUpvote": "Retirer le vote",
-  "featureBoardVotes": "{count, plural, =1{1 vote} other{{count} votes}}",
+  "featureBoardVotes": "{count, plural, =1{{count} vote} other{{count} votes}}",
   "featureBoardUnderReview": "En cours d'examen",
   "featureBoardFilterAll": "Tout",
   "featureBoardFilterFeatures": "Fonctionnalités",
@@ -5113,7 +5131,7 @@
   "featureBoardBugDescriptionHint": "Qu'as-tu fait, et que s'est-il passé à la place ?",
   "featureBoardBugEmpty": "Ajoute un bref résumé du bug.",
   "featureBoardBugCreated": "Merci, ton signalement est sur le tableau.",
-  "featureBoardComments": "{count, plural, =0{Aucun commentaire} =1{1 commentaire} other{{count} commentaires}}",
+  "featureBoardComments": "{count, plural, =0{Aucun commentaire} =1{{count} commentaire} other{{count} commentaires}}",
   "featureBoardCommentsHeading": "Conversation",
   "featureBoardTeamBadge": "Équipe mitlist",
   "featureBoardYou": "Toi",
@@ -5124,8 +5142,8 @@
   "featureBoardNoComments": "Pas encore de commentaires. Une question ou un cas d'usage ? Lance la conversation.",
   "featureBoardDetailLoadFailed": "Impossible de charger cette demande",
   "featureBoardTimeJustNow": "À l'instant",
-  "featureBoardTimeMinutesAgo": "{count, plural, =1{il y a 1 min} other{il y a {count} min}}",
-  "featureBoardTimeHoursAgo": "{count, plural, =1{il y a 1 heure} other{il y a {count} heures}}",
+  "featureBoardTimeMinutesAgo": "{count, plural, =1{il y a {count} min} other{il y a {count} min}}",
+  "featureBoardTimeHoursAgo": "{count, plural, =1{il y a {count} heure} other{il y a {count} heures}}",
   "featureBoardTimeDaysAgo": "{count, plural, =1{Hier} other{il y a {count} jours}}",
   "featureBoardStatusInProgressHint": "Nous y travaillons en ce moment.",
   "featureBoardStatusUnderReviewHint": "Nous l'avons vu et l'étudions. Les votes et commentaires aident.",
@@ -5173,9 +5191,9 @@
   "sharedRecipeGetAppTitle": "Cuisine-la avec mitlist",
   "sharedRecipeGetAppBody": "Télécharge l'app pour enregistrer des recettes, planifier les repas et préparer la liste de courses avec ton foyer.",
   "recipeQuickCookbooks": "Livres de recettes",
-  "recipeQuickCookbooksDesc": "{count, plural, =0{Regroupe tes recettes} =1{1 livre} other{{count} livres}}",
+  "recipeQuickCookbooksDesc": "{count, plural, =0{Regroupe tes recettes} =1{{count} livre} other{{count} livres}}",
   "recipeQuickMealPlan": "Menu de la semaine",
-  "recipeQuickMealPlanDesc": "{count, plural, =0{Planifie la semaine} =1{1 repas cette semaine} other{{count} repas cette semaine}}",
+  "recipeQuickMealPlanDesc": "{count, plural, =0{Planifie la semaine} =1{{count} repas cette semaine} other{{count} repas cette semaine}}",
   "recipeSortChip": "Tri : {label}",
   "recipeFiltersClear": "Effacer les filtres",
   "cookbooksShareWithHousehold": "Partager avec le foyer",
@@ -5185,7 +5203,7 @@
   "cookbooksEdit": "Modifier",
   "cookbooksOpen": "Ouvrir le livre {name}",
   "cookbookAddRecipesSearchHint": "Rechercher des recettes",
-  "cookbookAddRecipesSubmit": "{count, plural, =0{Sélectionne des recettes} =1{Ajouter 1 recette} other{Ajouter {count} recettes}}",
+  "cookbookAddRecipesSubmit": "{count, plural, =0{Sélectionne des recettes} =1{Ajouter {count} recette} other{Ajouter {count} recettes}}",
   "cookbookAddRecipesNoMatch": "Aucune recette ne correspond",
   "cookbookAddRecipesAlreadyIn": "Déjà dans ce livre",
   "cookbookDetailPersonal": "Livre personnel",
@@ -5218,7 +5236,7 @@
   "choreLedgerSomeone": "Quelqu'un",
   "choreLedgerYesterday": "hier",
   "choreLedgerYou": "Toi",
-  "choreLoadSummary": "{count, plural, =1{1 tâche faite} other{{count} tâches faites}} au cours des {days} derniers jours",
+  "choreLoadSummary": "{count, plural, =1{{count} tâche faite} other{{count} tâches faites}} au cours des {days} derniers jours",
   "choreUpForGrabs": "À prendre",
   "choreWhoAlways": "Toujours {name}",
   "choreWhoAmongSelected": "Tourne entre les {count} personnes que tu as choisies.",
@@ -5408,7 +5426,7 @@
   "hubBalanceNoExpenses": "Pas encore de dépenses",
   "hubBalanceYouOweLabel": "Tu dois",
   "hubBalanceOwedToYouLabel": "On te doit",
-  "hubStatsItemsLeft": "{count, plural, =1{1 élément restant} other{{count} éléments restants}}",
+  "hubStatsItemsLeft": "{count, plural, =1{{count} élément restant} other{{count} éléments restants}}",
   "hubStatsItemsLeftLabel": "{count, plural, =1{élément restant} other{éléments restants}}",
   "hubStatsListsEmpty": "Les listes sont vides",
   "settlementAlreadySettled": "{name} a déjà réglé",
@@ -5452,7 +5470,7 @@
   "needsYouKindList": "Liste",
   "needsYouKindReminder": "Rappel",
   "needsYouDueToday": "À faire aujourd'hui",
-  "needsYouOverdueDays": "{days, plural, =1{1 jour de retard} other{{days} jours de retard}}",
+  "needsYouOverdueDays": "{days, plural, =1{{days} jour de retard} other{{days} jours de retard}}",
   "needsYouReminderAt": "Aujourd'hui à {time}",
   "needsYouSettle": "Régler",
   "needsYouOpen": "Ouvrir",
@@ -5498,7 +5516,7 @@
   "needsYouNothingYetDesc": "Voici ce qui se passe à la maison.",
   "joinLandingOpen": "Ouvrir {name}",
   "welcomeInviteFrom": "{name} t'invite",
-  "welcomeInviteTo": "{count, plural, =1{à {household} · 1 personne} other{à {household} · {count} personnes}}",
+  "welcomeInviteTo": "{count, plural, =1{à {household} · {count} personne} other{à {household} · {count} personnes}}",
   "welcomeInviteJoin": "Rejoins {household} pour partager listes, tâches et argent.",
   "welcomeInviteExpiredTitle": "Cette invitation a expiré",
   "welcomeInviteExpiredBody": "Demande un nouveau lien à la personne qui te l'a envoyé.",
@@ -5698,7 +5716,7 @@
   "listUndoRedoTooltip": "Rétablir",
   "listUndoChangedElsewhere": "Quelqu'un d'autre a modifié cet élément, il n'a donc pas été annulé",
   "listUndoRedoChangedElsewhere": "Quelqu'un d'autre a modifié cet élément, il n'a donc pas été rétabli",
-  "listUndoRestoredItems": "{count, plural, =1{1 élément restauré} other{{count} éléments restaurés}}",
+  "listUndoRestoredItems": "{count, plural, =1{{count} élément restauré} other{{count} éléments restaurés}}",
   "listUndoCouldNotUndo": "Impossible d'annuler. Réessaie.",
   "listUndoCouldNotRedo": "Impossible de rétablir. Réessaie.",
   "listUndoOutboxRestoreItem": "Restaurer l'élément",
@@ -5844,9 +5862,9 @@
   "needsYouPaidYou": "{name} t’a payé {amount}",
   "needsYouPaidYouDetail": "Confirme une fois reçu",
   "needsYouPaidYouConfirmed": "Confirmé : {name} t’a payé {amount}",
-  "shoppingTripItemsDone": "{count, plural, =1{Courses faites, 1 article} other{Courses faites, {count} articles}}",
-  "scanReviewAddItems": "{count, plural, =1{Ajouter 1 article} other{Ajouter {count} articles}}",
-  "scanReviewAddItemsToList": "{count, plural, =1{Ajouter 1 article à une liste} other{Ajouter {count} articles à une liste}}",
+  "shoppingTripItemsDone": "{count, plural, =1{Courses faites, {count} article} other{Courses faites, {count} articles}}",
+  "scanReviewAddItems": "{count, plural, =1{Ajouter {count} article} other{Ajouter {count} articles}}",
+  "scanReviewAddItemsToList": "{count, plural, =1{Ajouter {count} article à une liste} other{Ajouter {count} articles à une liste}}",
   "accountDeleteNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Reconnecte-toi à internet, laisse-les se synchroniser, puis supprime ton compte.",
   "accountLogoutNeedsSync": "Certaines modifications ne sont pas encore synchronisées. Reconnecte-toi à internet, laisse-les se synchroniser, puis déconnecte-toi.",
   "accountFailedChangesTitle": "{count, plural, =1{1 modification n’a pas pu être enregistrée} other{{count} modifications n’ont pas pu être enregistrées}}",
@@ -5857,7 +5875,7 @@
   "accountDeleteAnyway": "Supprimer quand même",
   "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
   "pinwallDeleteNote": "Supprimer la note",
-  "pinwallPhotosAdded": "{count, plural, =1{1 photo ajoutée} other{{count} photos ajoutées}}",
+  "pinwallPhotosAdded": "{count, plural, =1{{count} photo ajoutée} other{{count} photos ajoutées}}",
   "welcomePillarLists": "Tout le monde ajoute, qui est au magasin achète.",
   "welcomePillarMoney": "Partage les dépenses et vois qui doit quoi.",
   "welcomePillarChores": "Les tâches tournent, chacun sait à qui c'est le tour.",
@@ -5870,9 +5888,9 @@
   "authLoginHeading": "Content de te revoir",
   "authSignupHeading": "Crée ton compte",
   "mealPlanChangeRecipe": "Changer de recette",
-  "scanReviewAddItemsTo": "{count, plural, =1{Ajouter 1 article à {list}} other{Ajouter {count} articles à {list}}}",
+  "scanReviewAddItemsTo": "{count, plural, =1{Ajouter {count} article à {list}} other{Ajouter {count} articles à {list}}}",
   "scanReviewReadAs": "Lu comme « {text} »",
-  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrédient} other{{count} ingrédients}}",
+  "recipeDetailIngredientCount": "{count, plural, =1{{count} ingrédient} other{{count} ingrédients}}",
   "expenseRowYouPaid": "Tu as payé",
   "expenseRowYouOwe": "Tu dois {amount}",
   "expenseRowYouLent": "Tu as avancé {amount}",
@@ -5897,7 +5915,7 @@
   "hubChecklistOtherWays": "Autres façons de commencer",
   "listItemCheckedToast": "Coché : {name}",
   "listItemRemovedToast": "Retiré : {name}",
-  "runningLowCount": "{count, plural, =1{1 chose bientôt épuisée} other{{count} choses bientôt épuisées}}",
+  "runningLowCount": "{count, plural, =1{{count} chose bientôt épuisée} other{{count} choses bientôt épuisées}}",
   "listDetailProgressShort": "{done} sur {total}",
   "pinwallLinkExpenses": "Dépenses",
   "pinwallDeleteNoteBody": "Plus personne du foyer ne la verra.",
