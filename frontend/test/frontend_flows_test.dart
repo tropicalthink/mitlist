@@ -4092,6 +4092,9 @@ class FakePinwallRepository implements PinwallRepository {
   String resolveId(String id) => id;
 
   @override
+  Future<void> dropLinksTo(String entityId) async {}
+
+  @override
   Future<String?> syncPostNow(String postId) async => postId;
 
   @override
