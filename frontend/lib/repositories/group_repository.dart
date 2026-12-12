@@ -222,18 +222,21 @@ class GroupRepository {
     Group? result;
     await _db.transaction(() async {
       final merged = <String, dynamic>{};
-      for (final op in await _db.getOutboxOpsByType(updateGroupOp)) {
-        if (op.entityId != groupId) continue;
-        final older = _payloadPatch(op);
-        if (older == null || _isZonesOnly(older) != zonesOnly) continue;
+      final older = (await _db.getOutboxOpsByType(updateGroupOp))
+          .where((op) => op.entityId == groupId)
+          .toList();
+      for (final op in older) {
+        final earlier = _payloadPatch(op);
+        if (earlier == null || _isZonesOnly(earlier) != zonesOnly) continue;
         // Never fold into an op that may have landed (its key holds its
         // body) or was refused. A second, newer request is harmless (the
         // patch is absolute).
         if (!outboxOpTakesFold(op)) continue;
-        merged.addAll(older);
+        merged.addAll(earlier);
         await _db.deleteOutboxOp(op.id);
       }
       merged.addAll(patch);
+      await dropReplacedFields(_db, older, merged);
       final opId = _uuid.v4();
       await _db.enqueueOutbox(
         id: opId,
@@ -294,14 +297,14 @@ class GroupRepository {
     );
   }
 
-  /// Lays every still-queued detail edit for [group] on top of it, oldest
-  /// first. Used wherever a server copy of a household is cached (this
+  /// Lays every detail edit for [group] still on its way on top of it,
+  /// oldest first (one failed for good waits in the sync sheet instead). Used wherever a server copy of a household is cached (this
   /// repository, the Home aggregate), so a refresh that lands before the
   /// drain does not undo an offline rename.
   static Future<Group> withPendingEdits(AppDatabase db, Group group) async {
     var patched = group;
     for (final op in await db.getOutboxOpsByType(updateGroupOp)) {
-      if (op.entityId != group.id) continue;
+      if (op.entityId != group.id || outboxOpFailedForGood(op)) continue;
       final patch = _payloadPatch(op);
       if (patch != null) patched = _applyPatch(patched, patch);
     }

@@ -136,7 +136,8 @@ class AccountRepository {
     if (patch.isEmpty) return;
     await _db.transaction(() async {
       final merged = <String, dynamic>{};
-      for (final op in await _db.getOutboxOpsByType(updateProfileOp)) {
+      final older = await _db.getOutboxOpsByType(updateProfileOp);
+      for (final op in older) {
         // Never fold into an op that may have landed (its key holds its
         // body) or was refused. A second request with the newer values is
         // harmless.
@@ -145,6 +146,7 @@ class AccountRepository {
         await _db.deleteOutboxOp(op.id);
       }
       merged.addAll(patch);
+      await dropReplacedFields(_db, older, merged);
       final id = _uuid.v4();
       await _db.enqueueOutbox(
         id: id,
@@ -159,10 +161,12 @@ class AccountRepository {
     _afterLocalWrite();
   }
 
-  /// [user] with every still-queued profile change applied. For a fresh (or
-  /// offline-cached) `GET /auth/me` that may predate them.
+  /// [user] with every profile change still on its way applied. For a
+  /// fresh (or offline-cached) `GET /auth/me` that may predate them.
   Future<User> withPendingProfile(User user) async {
-    final ops = await _db.getOutboxOpsByType(updateProfileOp);
+    final ops = (await _db.getOutboxOpsByType(updateProfileOp))
+        .where((op) => !outboxOpFailedForGood(op))
+        .toList();
     if (ops.isEmpty) return user;
     final json = user.toJson();
     for (final op in ops) {

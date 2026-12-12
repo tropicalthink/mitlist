@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:uuid/uuid.dart';
 
 import '../services/api_error_mapper.dart';
@@ -59,8 +60,40 @@ bool outboxOpMayHaveLanded(OutboxOp op) => op.sent;
 /// Whether a newer change may be folded into [op] (merged into it, or it
 /// into the change that replaces it): never sent, so no key on the server
 /// holds its body, and not failed for good, so no refusal comes with it.
-bool outboxOpTakesFold(OutboxOp op) =>
-    !op.sent && op.attemptCount < kOutboxMaxAttempts;
+bool outboxOpTakesFold(OutboxOp op) => !op.sent && !outboxOpFailedForGood(op);
+
+/// Whether [op] failed for good: it waits in the sync sheet for Retry or
+/// Discard and is not on its way to the server, so no overlay of pending
+/// changes lays it over what the server holds.
+bool outboxOpFailedForGood(OutboxOp op) =>
+    op.attemptCount >= kOutboxMaxAttempts;
+
+/// A newer edit of a thing sets the fields of [patch]: the older edits of it
+/// in [older] that failed for good without reaching the server (refused, or
+/// parked) lose those fields, and go when none is left. Retried, they would
+/// send the replaced values over the newer ones. Each op's payload holds its
+/// fields under `patch`.
+Future<void> dropReplacedFields(
+  AppDatabase db,
+  Iterable<OutboxOp> older,
+  Map<String, dynamic> patch,
+) async {
+  for (final op in older) {
+    if (op.sent || !outboxOpFailedForGood(op)) continue;
+    final payload = jsonDecode(op.payloadJson);
+    if (payload is! Map || payload['patch'] is! Map) continue;
+    final left = Map<String, dynamic>.of(
+        (payload['patch'] as Map).cast<String, dynamic>())
+      ..removeWhere((field, _) => patch.containsKey(field));
+    if (left.isEmpty) {
+      await db.deleteOutboxOp(op.id);
+      continue;
+    }
+    await (db.update(db.outboxOps)..where((t) => t.id.equals(op.id))).write(
+        OutboxOpsCompanion(
+            payloadJson: Value(jsonEncode({...payload, 'patch': left}))));
+  }
+}
 
 /// Keeps [op] queued without sending it, as unsent as it was before the
 /// drainer handed it over. Every handler that holds an op back calls it.

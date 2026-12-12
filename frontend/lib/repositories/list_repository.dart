@@ -399,7 +399,8 @@ class ListRepository {
   }
 
   /// Server [lists] as cache rows, minus the ones with a queued delete or
-  /// archive, and with a queued rename / type change kept as it is locally.
+  /// archive, and with a rename / type change still on its way kept as it is
+  /// locally (one failed for good waits in the sync sheet instead).
   Future<List<ListsTableCompanion>> _mergePendingListChanges(
     List<ItemList> lists,
   ) async {
@@ -412,7 +413,11 @@ class ListRepository {
     for (final op in pending) {
       final listId = _decodePayload(op.payloadJson)?['listId'];
       if (listId is! String) continue;
-      (op.type == 'updateList' ? edited : removed).add(listId);
+      if (op.type != 'updateList') {
+        removed.add(listId);
+      } else if (!outboxOpFailedForGood(op)) {
+        edited.add(listId);
+      }
     }
     final rows = <ListsTableCompanion>[];
     for (final list in lists) {
@@ -1643,16 +1648,17 @@ class ListRepository {
 
       // Fold an edit not sent yet (nor refused) into this one, so a burst of
       // renames syncs as the last name instead of every intermediate one.
-      final earlier = (await _db.getOutboxOpsByType('updateList'))
-          .where((op) => op.entityId == listId && outboxOpTakesFold(op))
+      final older = (await _db.getOutboxOpsByType('updateList'))
+          .where((op) => op.entityId == listId)
           .toList();
       final merged = <String, dynamic>{};
-      for (final op in earlier) {
+      for (final op in older.where(outboxOpTakesFold)) {
         final previous = _decodePayload(op.payloadJson)?['patch'];
         if (previous is Map) merged.addAll(previous.cast<String, dynamic>());
         await _db.deleteOutboxOp(op.id);
       }
       merged.addAll(patch);
+      await dropReplacedFields(_db, older, merged);
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'updateList',
