@@ -25,7 +25,7 @@ a feature is "not showing up" in a local build, check this table first.
 | `GLITCHTIP_DSN` | `lib/config/error_reporting_config.dart` | `''` | Sentry/GlitchTip is never initialised: no crash or error reports, nothing sent. |
 | `ENVIRONMENT` | `lib/config/error_reporting_config.dart` | `production` in release builds, else `development` | Only tags crash reports. |
 | `SENTRY_RELEASE`, `SENTRY_DIST` | the Sentry SDK | `<package>@<version>+<build>` from the app's own version | Only names the release a report belongs to. |
-| `WEB_APP_URL` | `lib/utils/invite_link.dart:10` | `https://app.mitlist.me` | Shareable invite links point at the official web app instead of your host. |
+| `WEB_APP_URL` | `lib/utils/invite_link.dart` | Web: the origin that served the app. Elsewhere: `https://app.mitlist.me` | Nothing on a current server: invite links open the web app the server reports (`web_app_url` in `/oauth/providers`, its `FRONTEND_URL`). Only a server too old to report it leaves the links on this default. |
 | `TERMS_URL` | `lib/config/iap_config.dart:32` | `https://mitlist.me/terms` | Store paywall links to the official terms page. |
 | `PRIVACY_URL` | `lib/config/iap_config.dart:36` | `https://mitlist.me/privacy` | Store paywall links to the official privacy page. |
 

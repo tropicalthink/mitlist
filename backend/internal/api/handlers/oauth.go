@@ -89,7 +89,7 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // (sign-up then skips verification too). A missing key on an older server
 // means reset is available whenever "password" is.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
-	api.RespondJSON(w, http.StatusOK, map[string]any{
+	body := map[string]any{
 		"google":         h.googleClient.Configured(),
 		"apple":          h.appleClient.Configured(),
 		"password":       h.passwordAuth,
@@ -99,7 +99,14 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.
 		"signup": h.signupMode,
-	})
+	}
+	// Where this server's web app is (FRONTEND_URL), so the links an app
+	// shares (household invites) open this server and not the hosted one.
+	// A missing key means the app falls back to its own idea of the address.
+	if h.frontendURL != "" {
+		body["web_app_url"] = h.frontendURL
+	}
+	api.RespondJSON(w, http.StatusOK, body)
 }
 
 // GetGoogle initiates Google OAuth by redirecting to the provider.

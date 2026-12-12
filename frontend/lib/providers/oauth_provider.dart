@@ -44,38 +44,46 @@ const OAuthProviderAvailability _unknownAvailability = (
   signup: SignupMode.open,
 );
 
-/// Fetches `/oauth/providers` so sign-in buttons and forms for methods the
-/// server does not offer can be hidden instead of dead-ending at the backend.
-final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
+/// The server's `/oauth/providers` answer: what it offers and how it is set
+/// up. Null when it could not be asked.
+final serverCapabilitiesProvider = FutureProvider<Map<dynamic, dynamic>?>((
   ref,
 ) async {
   final dio = ref.watch(dioProvider);
   try {
     final response = await dio.get('/oauth/providers');
     final data = response.data;
-    if (data is! Map) {
-      return _unknownAvailability;
-    }
-    // Missing key: a backend that predates PASSWORD_AUTH_ENABLED.
-    final password = data['password'] != false;
-    return (
-      google: data['google'] == true,
-      apple: data['apple'] == true,
-      password: password,
-      // Missing key: a backend that predates GUEST_AUTH_ENABLED, which the
-      // hosted service never ran with guests on anyway. Closed until told.
-      guest: data['guest'] == true,
-      // Missing key: a backend that predates the flag, where reset came with
-      // passwords unconditionally.
-      passwordReset: password && data['password_reset'] != false,
-      // Missing key: a server from before SIGNUP_MODE, which is open.
-      signup: switch (data['signup']) {
-        'invite' => SignupMode.invite,
-        'closed' => SignupMode.closed,
-        _ => SignupMode.open,
-      },
-    );
+    return data is Map ? data : null;
   } catch (_) {
-    return _unknownAvailability;
+    return null;
   }
+});
+
+/// Reads [serverCapabilitiesProvider] so sign-in buttons and forms for
+/// methods the server does not offer can be hidden instead of dead-ending at
+/// the backend.
+final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
+  ref,
+) async {
+  final data = await ref.watch(serverCapabilitiesProvider.future);
+  if (data == null) return _unknownAvailability;
+  // Missing key: a backend that predates PASSWORD_AUTH_ENABLED.
+  final password = data['password'] != false;
+  return (
+    google: data['google'] == true,
+    apple: data['apple'] == true,
+    password: password,
+    // Missing key: a backend that predates GUEST_AUTH_ENABLED, which the
+    // hosted service never ran with guests on anyway. Closed until told.
+    guest: data['guest'] == true,
+    // Missing key: a backend that predates the flag, where reset came with
+    // passwords unconditionally.
+    passwordReset: password && data['password_reset'] != false,
+    // Missing key: a server from before SIGNUP_MODE, which is open.
+    signup: switch (data['signup']) {
+      'invite' => SignupMode.invite,
+      'closed' => SignupMode.closed,
+      _ => SignupMode.open,
+    },
+  );
 });

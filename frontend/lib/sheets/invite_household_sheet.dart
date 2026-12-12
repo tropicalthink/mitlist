@@ -79,7 +79,13 @@ class InviteHouseholdSheet extends ConsumerStatefulWidget {
         const InviteMemberRequest(role: 'member'),
       );
       await SharePlus.instance.share(
-        ShareParams(text: inviteShareText(invite.code, l10n)),
+        ShareParams(
+          text: inviteShareText(
+            invite.code,
+            l10n,
+            base: await container.read(inviteLinkBaseProvider.future),
+          ),
+        ),
       );
     } catch (e) {
       if (e is ApiException && e.isPaymentRequired) {
@@ -296,7 +302,12 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
                                     ? Colors.white
                                     : Colors.black;
                             return QrImageView(
-                              data: buildWebInviteLink(code),
+                              data: buildWebInviteLink(
+                                code,
+                                base: ref
+                                    .watch(inviteLinkBaseProvider)
+                                    .valueOrNull,
+                              ),
                               version: QrVersions.auto,
                               size: InviteHouseholdSheet._qrSize,
                               backgroundColor: Colors.transparent,
@@ -379,7 +390,13 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
             onPressed: code.isEmpty
                 ? null
                 : () => SharePlus.instance.share(
-                      ShareParams(text: inviteShareText(code, l10n)),
+                      ShareParams(
+                        text: inviteShareText(
+                          code,
+                          l10n,
+                          base: ref.read(inviteLinkBaseProvider).valueOrNull,
+                        ),
+                      ),
                     ),
           ),
         ],
