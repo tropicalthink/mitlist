@@ -155,6 +155,7 @@ The mobile scanner uses bundled **PP-OCRv6 ONNX models** and an on-device grocer
 
 ### Households and the activity feed
 - Removing another member needs the admin role (D-21, `GroupService.RemoveMember`); anyone can leave.
+- Temporary members (D-62): a member's last day (`leaves_on`, `PUT`/`DELETE /groups/{id}/members/{user_id}/stay`) is set by themselves or an admin. Turns due after it pass on at once and the rotation counts them away from the next day (`LoadRotationContext`); job `member-stays` (hourly at :05) reminds them and the housemates the Money tab pairs them with to settle up 3 days before, in the household's morning (`stay_ending`, none for an even balance), and ends the membership through `endMemberships` once the day is over in the household's zone, never emptying a household. App: household settings (own row's button, an admin taps others' rows), and a quiet line on Chores and Money for last days in the next 14 days (`utils/member_stays.dart`); offered only where `/oauth/providers` says `member_stay`, so deploy the server first.
 - Any member may edit an expense, and every edit shows in the feed (D-22): `UpdateExpense`/`UpdateExpenseWithSplits` write an `expense_edits` row in the same transaction when something changed, and `GET /activity` returns it as type `expense_edited` with a `change` object (`changed`: amount, description, payer, date, category, notes, split; `amount_before`/`amount_after` in cents, `currency`, `currency_before` when it changed). The Home feed says "Changed Groceries from €30.00 to €42.00" for an amount change, else "Edited Groceries" (`formatActivityLine` in `utils/hub_helpers.dart`).
 - List templates were removed (D-24); chore templates (`/chore-templates`) stay.
 
@@ -328,8 +329,9 @@ showAppDialog<bool>(
 | 000106 | `recipe_ingredients.note`, `recipe_ingredients.section` and `recipes.total_time`: what a recipe link import reads survives saving (plans/062) |
 | 000107 | `member_away`: a member's time away (household dates, both ends included); chore turns pass over them (plans/064) |
 | 000108 | `chores.effort` (1 to 3, empty counts as 2): the split and "whoever has done least" count effort points (plans/064) |
+| 000115 | `group_memberships.leaves_on` and `leave_reminded_on`: a temporary member's last day and the day their settle-up reminder went out for (D-62) |
 
-Latest migration: `000108_chore_effort`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
+Latest migration: `000115_membership_stay`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
 
 ## Key API Endpoints Added
 
@@ -353,6 +355,7 @@ Latest migration: `000108_chore_effort`. A file runs as one transaction: fill a 
 | various | `/calendar/external/*` | Shared calendars (session auth only): `connections` (GET/POST/PATCH/DELETE, `/{id}/sync`, `/{id}/device-sync`), `calendars/{id}/shares` (PUT), `events/mine` (GET), `overrides` (GET/PUT); `GET /calendar?include=external` adds housemates' events |
 | `GET` | `/chores/current`, `/chores/{id}/details` | A done turn carries `completed_by` (who did it; a housemate who covered differs from `user_id`). Additive: older apps ignore it, and the app reads a missing one as the assignee. New chores start their rotation with whoever holds the fewest open turns, and "whoever has done it least" counts the doer (plans/064) |
 | `GET`/`PUT`/`DELETE` | `/chores/away` | Away mode (plans/064), the member's own only: `PUT {group_id, starts_on, ends_on}` (household dates) passes their open turns due then to housemates; rotations and "whoever has done least" skip them on a turn's due day, reminders and the weekly summary skip them. "Whoever has done least" (`choreschedule.Ledger`) weighs each member's effort points, done and open, against their even share of the work due on the days they were home, so time away leaves no debt. The app hides "I'm away" when `GET` answers 404/405 |
+| `PUT`/`DELETE` | `/groups/{id}/members/{user_id}/stay` | Temporary members (D-62): `{"leaves_on": "YYYY-MM-DD"}` (from the household's today, at most a year ahead; not for a sole member), set by the member or an admin; `DELETE` means they stay. `GET /groups/{id}/members` sends `leaves_on`; `/oauth/providers` says `member_stay`. The app hides the option on a server without it |
 | `POST`/`PATCH` | `/chores`, `/chores/{id}` | Take an optional `effort` (1 to 3); `GET /chores/load` adds `points`. An older server refuses the field (400), so the app sends the save again without it under a fresh idempotency key: no deploy order |
 | `POST` | `/chores/{id}/complete` | Takes an optional `assignment_id` (the widget snapshot's chores carry the turn they show): a completion naming a turn that is no longer pending answers 409 and completes nothing |
 | `POST` | `/auth/guest/convert` | Answers with `claim`: the emailed code proves that conversion only, so the app passes it to verify |

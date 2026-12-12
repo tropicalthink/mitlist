@@ -91,6 +91,23 @@ Walked as a newcomer on the Chores tab (counting from the tab):
 | Cover a housemate's turn | tick their row under Everyone | 1, but nothing said it counted for you | fixed: "You · for Aylin" |
 | Weekly summary | You → Weekly summary | 2, outside Chores | to look at |
 
+## Temporary members (D-62)
+
+A guest for three weeks or a summer subletter gets a last day: they set it themselves, or an admin does (D-21). Built server first on the away-mode ledger and the one leave path:
+
+- `PUT`/`DELETE /groups/{id}/members/{user_id}/stay`, migration 000115 (`group_memberships.leaves_on`, `leave_reminded_on`, plain SQL). Turns due after the last day pass on the moment it is set; the rotation counts them away from the next day, so nothing new lands on them.
+- Job `member-stays` (hourly): 3 days before, in the household's morning, the member and the housemates the Money tab pairs them with hear "Settle up before you go" / "Settle up with Lea" once (nothing for an even balance); once the day is over in the household's zone the membership ends through `endMemberships`, so the balance stays and can be settled, open turns pass on, and whatever leaving lets go of (perf/064-scale's claims and dinners once it lands) is let go. A household is never emptied.
+- App: household settings (own row "Staying until"; an admin taps a housemate's row, so 40 rows stay a plain list), "Lea leaves on Jan 10" on Chores and "… Settle up before they go" on Money for the next 14 days; several read "Leaving soon: three names, N more".
+
+| | before | after |
+|---|---|---|
+| Steps to say a guest leaves on a date | none: someone had to remember to remove them that day | 3 (row, Pick a day, OK) |
+| Turns given to someone after they left | kept piling until removal | 0 (passed on when the day is set; tested) |
+| Housemates told before they go | never | a line on Chores and Money 14 days ahead, a reminder 3 days ahead when money is open |
+| Balance after the stay ends | n/a | kept and settleable (tested) |
+
+Screenshots: `before3/` (383a7848f) and `after3/` in the 064 scratchpad: Chores tab, household settings and the dialog, 390 wide en light and dark, 360 wide de.
+
 ## Evidence
 
 Screenshots (390 wide en light/dark, 360 wide de), rendered on ada with a scratch harness that is not in the repo: `before/` at a2f1d41eb, `after/` at this branch, in the 064 scratchpad (empty state, list with icons and split line, Done recently, the sheet after typing "Clean the oven", the common-chores page).
