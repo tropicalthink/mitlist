@@ -35,6 +35,10 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../scanner/document_photo_reader.dart';
 
+/// The title a server before the fix sends for a page without one. Read as
+/// no title, so the recipe is named after the site in the reader's language.
+const _olderServerUntitled = 'Untitled recipe';
+
 class RecipeCreationScreen extends ConsumerStatefulWidget {
   final String? initialTitle;
   final String? initialIngredients;
@@ -187,7 +191,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       if (!mounted) return;
 
       if (_titleController.text.trim().isEmpty &&
-          clip.title.trim().isNotEmpty) {
+          clip.title.trim().isNotEmpty &&
+          clip.title.trim() != _olderServerUntitled) {
         _titleController.text = clip.title.trim();
       }
 
