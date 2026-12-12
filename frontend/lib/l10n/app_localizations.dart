@@ -1622,6 +1622,48 @@ abstract class AppLocalizations {
   /// **'A-Z'**
   String get recipeSortAZ;
 
+  /// Sort option: recipes the household cooked most first
+  ///
+  /// In en, this message translates to:
+  /// **'Most cooked'**
+  String get recipeSortMostCooked;
+
+  /// Library row: the household cooked this at least three times in twelve weeks
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get recipeFavourite;
+
+  /// How often the household cooked a recipe
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Cooked once} other{Cooked {count} times}}'**
+  String recipeCookedCount(int count);
+
+  /// After the cook count: when it was last cooked; when is recipeCookedDaysAgo or similar
+  ///
+  /// In en, this message translates to:
+  /// **'last {when}'**
+  String recipeCookedLast(String when);
+
+  /// When a recipe was last cooked, in days
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{today} =1{yesterday} other{{days} days ago}}'**
+  String recipeCookedDaysAgo(int days);
+
+  /// When a recipe was last cooked, in weeks
+  ///
+  /// In en, this message translates to:
+  /// **'{weeks, plural, =1{a week ago} other{{weeks} weeks ago}}'**
+  String recipeCookedWeeksAgo(int weeks);
+
+  /// When a recipe was last cooked, in months
+  ///
+  /// In en, this message translates to:
+  /// **'{months, plural, =1{a month ago} other{{months} months ago}}'**
+  String recipeCookedMonthsAgo(int months);
+
   /// FAB text and tooltip to add recipe
   ///
   /// In en, this message translates to:
@@ -2786,6 +2828,12 @@ abstract class AppLocalizations {
   /// **'Finished — nice work'**
   String get cookModeFinished;
 
+  /// Toast when finishing cook mode recorded the cook in the household history; has Undo
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded as cooked'**
+  String get cookModeRecordedCooked;
+
   /// Semantics: finish cooking
   ///
   /// In en, this message translates to:
@@ -3914,6 +3962,12 @@ abstract class AppLocalizations {
   /// **'A favourite, planned {count} times'**
   String mealSuggestionFavourite(int count);
 
+  /// Why a recipe is suggested: cooked this often in the last twelve weeks
+  ///
+  /// In en, this message translates to:
+  /// **'A favourite, cooked {count} times'**
+  String mealSuggestionFavouriteCooked(int count);
+
   /// Button: plans every empty dinner from today to the end of the shown week from the suggestions
   ///
   /// In en, this message translates to:
@@ -3973,6 +4027,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No recipe left to suggest this week'**
   String get mealPlanNothingToFill;
+
+  /// A planned meal of leftovers (no recipe cooked)
+  ///
+  /// In en, this message translates to:
+  /// **'Leftovers'**
+  String get mealEntryLeftovers;
+
+  /// Leftovers of a recipe cooked earlier; title is the recipe
+  ///
+  /// In en, this message translates to:
+  /// **'Leftovers: {title}'**
+  String mealEntryLeftoversOf(String title);
+
+  /// A planned meal eaten out (no recipe, nothing to shop for)
+  ///
+  /// In en, this message translates to:
+  /// **'Eating out'**
+  String get mealEntryEatingOut;
+
+  /// Under a leftovers suggestion in the meal picker: when its recipe was planned; day is a weekday name
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked {day}'**
+  String mealEntryCookedOn(String day);
+
+  /// Menu item on leftovers or eating out: pick something else
+  ///
+  /// In en, this message translates to:
+  /// **'Change meal'**
+  String get mealPlanChangeMeal;
+
+  /// Menu item: add a short note to a planned meal
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note'**
+  String get mealPlanAddNote;
+
+  /// Menu item and sheet title: change a planned meal's note
+  ///
+  /// In en, this message translates to:
+  /// **'Edit note'**
+  String get mealPlanEditNote;
+
+  /// Hint in the note field of a planned meal
+  ///
+  /// In en, this message translates to:
+  /// **'Like “at Mira\'s” or “pizza night”'**
+  String get mealPlanNoteHint;
+
+  /// Failed change: a leftovers or eating-out night the household's server is too old to save
+  ///
+  /// In en, this message translates to:
+  /// **'This server can\'t save leftovers or eating out yet. It stays on this device until the server is updated.'**
+  String get mealPlanEntriesUnsupported;
 
   /// Calendar day action: opens the meal plan on that day to add a meal
   ///
@@ -4093,6 +4201,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{servings, plural, =1{{servings} serving} other{{servings} servings}}'**
   String mealPlanServings(num servings);
+
+  /// After a planned meal: it was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked'**
+  String get mealPlanCooked;
+
+  /// Tooltip: mark a planned meal from today or before as cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as cooked'**
+  String get mealPlanMarkCooked;
+
+  /// Tooltip: take back that a planned meal was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not cooked'**
+  String get mealPlanUnmarkCooked;
 
   /// Snackbar when shopping list is created
   ///
@@ -11098,6 +11224,18 @@ abstract class AppLocalizations {
   /// **'Remove meal'**
   String get outboxOpRemoveMeal;
 
+  /// Outbox op label: record that a recipe was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as cooked'**
+  String get outboxOpRecordCook;
+
+  /// Outbox op label: take back that a recipe was cooked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not cooked'**
+  String get outboxOpUndoCook;
+
   /// Outbox op label: create a cookbook
   ///
   /// In en, this message translates to:
@@ -13869,6 +14007,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Planned for {day}'**
   String recipePlannedFor(String day);
+
+  /// Name of the phone's notification channel for cook mode timers that end while the app is in the background, shown in the system's notification settings
+  ///
+  /// In en, this message translates to:
+  /// **'Cook mode timers'**
+  String get cookModeTimerAlarmChannel;
 
   /// Cook mode: toast when one step's timer has run out; time is the timer's length such as "10 min"
   ///

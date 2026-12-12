@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/calendar_models.dart';
+import '../../models/meal_plan_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/calendar_provider.dart';
 import '../../providers/external_calendar_provider.dart';
@@ -90,6 +91,16 @@ enum _CalendarView { week, month, agenda }
       ),
   };
 }
+
+/// The title an event shows: as the server wrote it, except leftovers and
+/// eating out, which say what they are in the reader's language.
+String _eventTitle(CalendarEvent event, AppLocalizations l10n) =>
+    switch (event.mealPlan?.entry) {
+      EatingOut() => l10n.mealEntryEatingOut,
+      Leftovers(recipeId: null) => l10n.mealEntryLeftovers,
+      Leftovers() when event.title.isEmpty => l10n.mealEntryLeftovers,
+      _ => event.title,
+    };
 
 /// What an event is, in the reader's language: a meal says which meal.
 /// Shown when it has no title, and under the title in the agenda.
@@ -1175,7 +1186,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             final label = e.type == CalendarEventType.externalEvent
                 ? '${_personName(e.external!.userId, l10n)}: '
                     '${_externalEventText(e, l10n)}'
-                : (e.title.isNotEmpty ? e.title : _eventLabel(e, l10n));
+                : (_eventTitle(e, l10n).isNotEmpty
+                    ? _eventTitle(e, l10n)
+                    : _eventLabel(e, l10n));
             return PopupMenuItem<String>(
               value: 'event_${e.id}',
               onTap: () => _showEventDetail(context, e),
@@ -1392,13 +1405,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
-                    e.title.isNotEmpty ? e.title : label,
+                    _eventTitle(e, l10n).isNotEmpty
+                        ? _eventTitle(e, l10n)
+                        : label,
                     style: Theme.of(context).textTheme.bodyMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (e.type == CalendarEventType.mealPlan && e.mealPlan != null)
+                // Servings are a recipe's: leftovers and eating out have none.
+                if (e.type == CalendarEventType.mealPlan &&
+                    e.mealPlan?.entry is RecipeMeal)
                   Text(
                     l10n.calendarServingsPpl(e.mealPlan!.servings),
                     maxLines: 1,
@@ -2317,7 +2334,9 @@ class _EventRow extends StatelessWidget {
               const SizedBox(width: MitlistSpacing.sm),
               Expanded(
                 child: Text(
-                  event.title.isNotEmpty ? event.title : label,
+                  _eventTitle(event, l10n).isNotEmpty
+                      ? _eventTitle(event, l10n)
+                      : label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w500,
@@ -2327,7 +2346,7 @@ class _EventRow extends StatelessWidget {
                 ),
               ),
               if (event.type == CalendarEventType.mealPlan &&
-                  event.mealPlan != null)
+                  event.mealPlan?.entry is RecipeMeal)
                 Text(
                   l10n.calendarServingsPpl(event.mealPlan!.servings),
                   style: MitlistTypography.labelXSmall(),

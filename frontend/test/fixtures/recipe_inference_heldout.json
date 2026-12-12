@@ -1,0 +1,2684 @@
+{
+  "rules": [
+    "Held-out hand labels (plan 064) for recipes from sites outside the 062 corpus, in five languages, written before reading the inference rules or their gold set. Each recipe keeps its source domain, title, ingredient lines as written and the times the page states (no method text, D-45).",
+    "Same meaning as recipe_inference_gold.json: meal lists every fair meal type, the labeller's first choice first; 'other' means none fits. cuisine only when clear, from the app's cuisines; cuisine_optional: fair, nobody would miss it.",
+    "The first meal type and every cuisine were labelled blind; the extra fair meal types and the optional flags were added after reading the gold file's shape. cuisine_outside_tags: the cuisine the labeller wrote that the app has no tag for (German, Dutch, Swiss...); the app should guess none there.",
+    "Every recipe here is holdout: no rule may be tuned on them."
+  ],
+  "recipes": [
+    {
+      "id": "heldout-en-1",
+      "source": "onceuponachef.com",
+      "lang": "en",
+      "title": "Banana Bread",
+      "total_minutes": 65,
+      "prep_minutes": 20,
+      "cook_minutes": 45,
+      "ingredients": [
+        "1¾ cups all-purpose flour, spooned into measuring cup and leveled-off",
+        "1 teaspoon baking soda",
+        "1 teaspoon baking powder",
+        "½ teaspoon salt",
+        "½ cup (1 stick) unsalted butter, softened",
+        "¾ cup sugar",
+        "2 large eggs",
+        "1 cup mashed very ripe bananas, from 2 to 3 large bananas",
+        "2 tablespoons fresh lemon juice, from 1 lemon",
+        "1½ teaspoons vanilla extract"
+      ],
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-2",
+      "source": "onceuponachef.com",
+      "lang": "en",
+      "title": "Homemade Caesar Salad Dressing",
+      "total_minutes": 10,
+      "prep_minutes": 10,
+      "cook_minutes": null,
+      "ingredients": [
+        "2 small cloves garlic, minced",
+        "1 teaspoon anchovy paste (see note)",
+        "2 tablespoons freshly squeezed lemon juice, from one lemon",
+        "1 teaspoon Dijon mustard (I like the brand Maille)",
+        "1 teaspoon Worcestershire sauce",
+        "1 cup mayonnaise, best quality such as Hellmann's or Duke's",
+        "½ cup freshly grated Parmigiano-Reggiano",
+        "¼ teaspoon salt",
+        "¼ teaspoon freshly ground black pepper"
+      ],
+      "meal": [
+        "other"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-3",
+      "source": "onceuponachef.com",
+      "lang": "en",
+      "title": "Roasted Brussels Sprouts (Balsamic & Honey)",
+      "total_minutes": 30,
+      "prep_minutes": 10,
+      "cook_minutes": 20,
+      "ingredients": [
+        "1½ lb Brussels sprouts, halved, stems and ragged outer leaves removed (see note)",
+        "3 tablespoons extra-virgin olive oil",
+        "¾ teaspoon kosher salt",
+        "½ teaspoon freshly ground black pepper",
+        "1 tablespoon balsamic vinegar",
+        "1 teaspoon honey"
+      ],
+      "meal": [
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-4",
+      "source": "natashaskitchen.com",
+      "lang": "en",
+      "title": "Beef Stroganoff Recipe",
+      "total_minutes": 30,
+      "prep_minutes": 15,
+      "cook_minutes": 15,
+      "ingredients": [
+        "1 lb top sirloin steak, thinly sliced into strips*",
+        "2 Tbsp olive oil",
+        "2 Tbsp unsalted butter",
+        "1/2 medium onion, finely chopped",
+        "1/2 lb brown mushrooms, thickly sliced",
+        "1 garlic cloves, minced",
+        "1 Tbsp all-purpose flour",
+        "1 cup beef broth",
+        "3/4 cup heavy whipping cream",
+        "1/4 cup sour cream",
+        "1 Tbsp Worcestershire sauce",
+        "1/2 tsp dijon mustard",
+        "1/2 tsp salt",
+        "1/4 tsp black pepper",
+        "1 Tbsp green onion or parsley, to garnish",
+        "8-12 oz egg noodles, optional, to serve"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "russian"
+    },
+    {
+      "id": "heldout-en-5",
+      "source": "natashaskitchen.com",
+      "lang": "en",
+      "title": "Classic Borscht Recipe (Beet Soup)",
+      "total_minutes": 70,
+      "prep_minutes": 30,
+      "cook_minutes": 40,
+      "ingredients": [
+        "3 medium beets, peeled and grated",
+        "4 Tbsp olive oil, divided",
+        "8 cups chicken broth , + 2 cups water",
+        "3 medium yukon potatoes, peeled and sliced into bite-sized pieces",
+        "2 carrots, peeled and thinly sliced",
+        "2 celery ribs, trimmed and finely chopped",
+        "1 small red bell pepper, finely chopped, optional",
+        "1 medium onion, finely chopped",
+        "4 Tbsp ketchup or 3 Tbsp tomato sauce",
+        "1 can white cannelini beans with their juice",
+        "2 bay leaves",
+        "2-3 Tbsp white vinegar, or to taste",
+        "1 tsp sea salt, or to taste",
+        "1/4 tsp black pepper, freshly ground",
+        "1 large garlic clove, pressed",
+        "3 Tbsp chopped dill"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "ukrainian"
+    },
+    {
+      "id": "heldout-en-6",
+      "source": "natashaskitchen.com",
+      "lang": "en",
+      "title": "Best Mashed Potatoes",
+      "total_minutes": 40,
+      "prep_minutes": 15,
+      "cook_minutes": 25,
+      "ingredients": [
+        "4 lbs russet potatoes, (12 medium) peeled",
+        "1 1/4 cups hot milk, (use 1 to 1 1/4 cups) I used whole milk",
+        "16 Tbsp unsalted butter (2 sticks), at room temperature (not melted)",
+        "1 1/2 tsp salt, or to taste (I used sea salt)",
+        "1 Tbsp fresh parsley or chives, finely chopped for garnish (optional)"
+      ],
+      "meal": [
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-7",
+      "source": "thewoksoflife.com",
+      "lang": "en",
+      "title": "Mapo Tofu",
+      "total_minutes": 35,
+      "prep_minutes": 10,
+      "cook_minutes": 25,
+      "ingredients": [
+        "½ cup oil (divided)",
+        "1-2 fresh Thai bird chili peppers (thinly sliced)",
+        "6-8 dried red chilies (roughly chopped)",
+        "1/2- 1 1/2 tablespoons Sichuan peppercorns (powdered or finely ground, reserving 1/4 teaspoon for garnish at the end; if you want a milder flavor use 1/2 or 1 teaspoon ground Sichuan peppercorn)",
+        "3 tablespoons ginger (finely minced)",
+        "3 tablespoons garlic (finely minced)",
+        "8 ounces ground pork",
+        "1-2 tablespoons spicy bean sauce (depending on your desired salt/spice levels)",
+        "2/3 cup low sodium chicken broth (or water)",
+        "1 pound silken tofu (cut into 1 inch/2.5cm cubes)",
+        "1/4 cup water",
+        "1 1/2 teaspoons cornstarch",
+        "1/4 teaspoon sesame oil (optional)",
+        "1/4 teaspoon sugar (optional)",
+        "1 scallion (finely chopped)"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "chinese"
+      ]
+    },
+    {
+      "id": "heldout-en-8",
+      "source": "thewoksoflife.com",
+      "lang": "en",
+      "title": "Egg Fried Rice",
+      "total_minutes": 25,
+      "prep_minutes": 15,
+      "cook_minutes": 10,
+      "ingredients": [
+        "5 cups cooked rice",
+        "5 large eggs (divided)",
+        "¼ teaspoon paprika",
+        "¼ teaspoon turmeric",
+        "3 tablespoons oil (divided)",
+        "1 medium onion (finely chopped)",
+        "½ red bell pepper (finely chopped)",
+        "1/2 cup frozen peas (thawed)",
+        "1 1/2 teaspoons salt",
+        "¼ teaspoon sugar",
+        "¼ teaspoon black pepper",
+        "2 scallions (chopped)"
+      ],
+      "meal": [
+        "side",
+        "main"
+      ],
+      "cuisine": [
+        "chinese"
+      ]
+    },
+    {
+      "id": "heldout-en-9",
+      "source": "thewoksoflife.com",
+      "lang": "en",
+      "title": "Hot and Sour Soup – A Chinese Takeout “Standard”",
+      "total_minutes": 80,
+      "prep_minutes": 60,
+      "cook_minutes": 20,
+      "ingredients": [
+        "4 oz. pork shoulder (finely julienned)",
+        "1 tablespoon water",
+        "Pinch of salt",
+        "2 teaspoons vegetable oil",
+        "1 teaspoon cornstarch",
+        "1 to 2 dried red chili peppers (optional)",
+        "0.3 ounce dried lily flower (rehydrated, ½ cup after rehydrating)",
+        "0.3 ounce dried wood ear mushrooms (1/2 cup after rehydrating & slicing)",
+        "0.3 ounce dried shiitake mushrooms (1/2 cup after rehydrating & slicing)",
+        "3 ounces spiced dry tofu",
+        "4 ounces fresh firm tofu",
+        "4 ounces bamboo shoots",
+        "1 large egg",
+        "1 scallion (finely diced)",
+        "8 cups low sodium chicken stock",
+        "½ teaspoon salt (or to taste)",
+        "¼ teaspoon sugar",
+        "1 to 2 teaspoons fresh ground white pepper (or to taste)",
+        "2 teaspoons dark soy or mushroom soy sauce",
+        "1 tablespoon light soy sauce or seasoned soy sauce",
+        "1 teaspoon sesame oil",
+        "1/3 to ½ cup white vinegar",
+        "1/3 cup cornstarch",
+        "¼ cup water"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "chinese"
+      ]
+    },
+    {
+      "id": "heldout-en-10",
+      "source": "inspiredtaste.net",
+      "lang": "en",
+      "title": "Easy Scones",
+      "total_minutes": 25,
+      "prep_minutes": 10,
+      "cook_minutes": 15,
+      "ingredients": [
+        "2 cups (260 g) all-purpose flour, spooned and leveled, plus more as needed",
+        "⅓ cup (65 g) sugar, plus more for the tops, see tips below for using honey",
+        "2 ½ teaspoons baking powder, use aluminum-free",
+        "½ teaspoon fine sea salt",
+        "6 tablespoons (85 g) cold unsalted butter, cut into small pieces",
+        "1 cup cold (235 ml) heavy cream, plus more for the tops",
+        "2 teaspoons vanilla extract",
+        "1 cup mix-ins, like berries, dried fruit, chocolate chips, or nuts (optional)"
+      ],
+      "meal": [
+        "baking",
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-11",
+      "source": "inspiredtaste.net",
+      "lang": "en",
+      "title": "Easy 5 Minute Banana Smoothie",
+      "total_minutes": 5,
+      "prep_minutes": 5,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 banana",
+        "Half an orange, peeled and quartered",
+        "⅓ cup Greek yogurt",
+        "¼ cup water or milk (dairy or non-dairy)",
+        "1 to 2 teaspoons honey or maple syrup, optional"
+      ],
+      "meal": [
+        "drink",
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-12",
+      "source": "inspiredtaste.net",
+      "lang": "en",
+      "title": "Easy Hummus (Better than Store-Bought)",
+      "total_minutes": 10,
+      "prep_minutes": 10,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 (15-ounce) can chickpeas, drained or 1 ½ cups cooked chickpeas (250g)",
+        "¼ cup fresh lemon juice, from 1 large lemon (60ml)",
+        "¼ cup well-stirred tahini, try our tahini recipe (60ml)",
+        "1 small garlic clove, minced",
+        "2 tablespoons extra-virgin olive oil, plus more for serving (30ml)",
+        "½ teaspoon ground cumin",
+        "Salt to taste",
+        "2 to 3 tablespoons cold water or aquafaba (45ml)",
+        "Dash ground paprika, sumac, or Za’atar for serving"
+      ],
+      "meal": [
+        "snack",
+        "side"
+      ],
+      "cuisine": [
+        "middle_eastern"
+      ]
+    },
+    {
+      "id": "heldout-de-1",
+      "source": "kochbar.de",
+      "lang": "de",
+      "title": "Kartoffelsuppe",
+      "total_minutes": 30,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "Kartoffeln 500 g",
+        "Gemüsebrühe 750 ml",
+        "Sahne, süß 200 g",
+        "Wiener Würstchen 2",
+        "Petersilienblätter 1 Hand voll",
+        "Möhre 1",
+        "Salz etwas",
+        "Pfeffer etwas",
+        "Muskatnuss frisch gerieben etwas"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-2",
+      "source": "kochbar.de",
+      "lang": "de",
+      "title": "Rindsrouladen",
+      "total_minutes": 45,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "Rinderroulade | 3",
+        "Zwiebel | 1",
+        "Speck | 75 g",
+        "Senf | 1 TL",
+        "Salz | etwas",
+        "Pfeffer | etwas",
+        "Petersilie | etwas",
+        "Butterschmalz | etwas",
+        "Rinderbrühe | 500 ml",
+        "Sahne | 200 ml",
+        "Speisestärke | etwas"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-3",
+      "source": "essen-und-trinken.de",
+      "lang": "de",
+      "title": "Leckerer Apfelkuchen",
+      "total_minutes": 60,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "125 g Butter (weich)",
+        "125 g Zucker",
+        "2 Bio-Eier (Kl. L)",
+        "1 Prise Salz",
+        "1 Spritzer Zitronen",
+        "160 g Mehl",
+        "1 Tl Backpulver",
+        "7 El Milch",
+        "850 g Äpfel (z.B. Boskop)"
+      ],
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-4",
+      "source": "essen-und-trinken.de",
+      "lang": "de",
+      "title": "Schwäbischer Kartoffelsalat",
+      "total_minutes": 45,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "500 g festkochende Kartoffeln",
+        "2 weiße Zwiebeln",
+        "125 ml Brühe",
+        "2 El Weißweinessig",
+        "2 El Öl",
+        "1 El Senf",
+        "Salz",
+        "Pfeffer",
+        "Muskat"
+      ],
+      "meal": [
+        "salad",
+        "side"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-5",
+      "source": "kitchenstories.com",
+      "lang": "de",
+      "title": "Herzhaftes Gulasch",
+      "total_minutes": 120,
+      "prep_minutes": 120,
+      "cook_minutes": null,
+      "ingredients": [
+        "750 g Rindergulasch",
+        "1 Zwiebel",
+        "1 Zehe Knoblauch",
+        "1 EL Tomatenmark",
+        "0.5 TL Cayennepfeffer",
+        "2 TL edelsüßes Paprikapulver",
+        "0.5 TL Kümmelsamen",
+        "0.5 TL gemahlene Muskatnuss",
+        "1 Lorbeerblatt",
+        "400 ml stückige Tomaten aus der Dose",
+        "400 ml Wasser",
+        "1 rote Paprika",
+        "1 gelbe Paprika",
+        "Salz",
+        "Pfeffer",
+        "Pflanzenöl (zum Anbraten)",
+        "saure Sahne (zum Servieren)"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-de-6",
+      "source": "little.fooby.ch",
+      "lang": "de",
+      "title": "Schnelles Birchermüesli",
+      "total_minutes": 15,
+      "prep_minutes": 15,
+      "cook_minutes": null,
+      "ingredients": [
+        "2 rotschalige Äpfel",
+        "1 Zitrone",
+        "8 EL Haferflocken",
+        "2 Becher Jogurt nature (360 g)",
+        "3 EL Milch",
+        "1 TL flüssiger Honig",
+        "250 g Beeren",
+        "2 EL Sonnenblumenkerne"
+      ],
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "swiss"
+    },
+    {
+      "id": "heldout-de-7",
+      "source": "fooby.ch",
+      "lang": "de",
+      "title": "Zürcher Geschnetzeltes",
+      "total_minutes": 30,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "Bratbutter",
+        "400 g Kalbsplätzli (z.B. Nuss, Bäggli), in feinen Streifen",
+        "200 g Kalbsnierli, in feinen Streifen",
+        "1 EL Weissmehl",
+        "½ TL Salz",
+        "wenig Pfeffer",
+        "1 EL Butter",
+        "200 g Champignons, in Scheibchen",
+        "½ Zwiebeln, fein gehackt",
+        "1 dl Weisswein",
+        "2 dl Vollrahm",
+        "1 dl Fleischbouillon",
+        "1 EL Maizena",
+        "Salz, Pfeffer, nach Bedarf",
+        "2 EL Petersilie, fein gehackt"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "swiss"
+    },
+    {
+      "id": "heldout-de-8",
+      "source": "kuechengoetter.de",
+      "lang": "de",
+      "title": "Grundrezept Spätzleteig",
+      "total_minutes": 60,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "400 g Mehl (oder Spätzlemehl)",
+        "Salz",
+        "4 Eier (Größe M)",
+        "200 ml Mineralwasser (oder Leitungswasser)",
+        "2 EL Butter (nach Belieben)"
+      ],
+      "meal": [
+        "side"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-9",
+      "source": "kuechengoetter.de",
+      "lang": "de",
+      "title": "Klassischer Gurkensalat",
+      "total_minutes": 30,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 große Salatgurke",
+        "Salz",
+        "150 g saure Sahne",
+        "50 g Naturjoghurt",
+        "2 EL Weißweinessig",
+        "1 TL Zucker",
+        "3 Stängel Dill",
+        "schwarzer Pfeffer aus der Mühle"
+      ],
+      "meal": [
+        "salad"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-en-13",
+      "source": "springlane.de",
+      "lang": "en",
+      "title": "Turkish lens soup: a hearty and healthy dish for every occasion",
+      "total_minutes": 40,
+      "prep_minutes": 10,
+      "cook_minutes": 30,
+      "ingredients": [
+        "250 g red lentils",
+        "1 onion",
+        "1 garlic clove",
+        "1 carrot (approx. 100 g)",
+        "1 potato",
+        "1 tbsp olive oil",
+        "1.4 L vegetable broth",
+        "salt and pepper",
+        "2 tbsp olive oil",
+        "1 tsp dried mint",
+        "1 tsp sweet paprika powder",
+        "Lemon wedges"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "middle_eastern"
+      ],
+      "cuisine_optional": true,
+      "cuisine_outside_tags": "turkish"
+    },
+    {
+      "id": "heldout-de-10",
+      "source": "zuckerjagdwurst.com",
+      "lang": "de",
+      "title": "Veganer Gyros Taco mit Tzatziki",
+      "total_minutes": 30,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "400 g Natur- oder Räuchertofu",
+        "3 EL veganer Quark",
+        "3 EL Gyros-Gewürzmischung",
+        "Pflanzenöl zum Braten",
+        "Sojasoße (optional)",
+        "3 Pitataschen (z. B. glutenfreie Pita von Schär)",
+        "300 g Tiefkühlpommes",
+        "1 rote Zwiebel",
+        "20 g Petersilie",
+        "300 g frische Tomaten",
+        "1 Gurke",
+        "1 Romanasalat",
+        "100 g frischer Rotkohl",
+        "1 veganer Feta",
+        "100 g schwarze entsteinte Oliven",
+        "Zitrone",
+        "200 g veganer Skyr",
+        "0.5 Gurke",
+        "2 Knoblauchzehen",
+        "10 g Dill",
+        "Salz",
+        "Pfeffer"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-de-11",
+      "source": "kochbar.de",
+      "lang": "de",
+      "title": "frikadellen- einfach, schnell und lecker",
+      "total_minutes": 20,
+      "prep_minutes": 10,
+      "cook_minutes": 10,
+      "ingredients": [
+        "Hackfleisch gemischt | 500 g",
+        "Zwiebel | 1 Stk.",
+        "Ei | 1 Stk.",
+        "Petersilie TK | 1 Pk.",
+        "Senf mittelscharf | 1 EL",
+        "Tomatenmark | 1 EL",
+        "Salz | etwas",
+        "Pfeffer aus der Mühle | etwas",
+        "Paprika edelsüß | etwas",
+        "Paniermehl | 5 EL",
+        "Öl für die Pfanne | etwas"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-12",
+      "source": "fooby.ch",
+      "lang": "de",
+      "title": "Rosis Käse Spätzle",
+      "total_minutes": 60,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "400 g Weissmehl",
+        "4 Eier",
+        "2 dl kohlensäurehaltiges Mineralwasser",
+        "¾ dl Milch",
+        "wenig Muskat",
+        "150 g Gruyère, fein gerieben",
+        "150 g Freiburger Vacherin, fein gerieben",
+        "50 g Rotschmierkäse (z.B. Limburger), fein gerieben",
+        "60 g Butter",
+        "3 Zwiebeln, in feinen Streifen",
+        "½ EL Senf",
+        "½ Schalotten, fein gehackt",
+        "1 Knoblauchzehe, fein gehackt",
+        "4 EL Aceto balsamico",
+        "4 EL Olivenöl",
+        "Salz, Pfeffer, nach Bedarf",
+        "1 Eisbergsalat, in mundgerechten Stücken",
+        "100 g Lauch, in feinen Ringen",
+        "1 Stängel Stangensellerie, in feinen Scheibchen",
+        "1 Bund Radiesli, in Schnitzen",
+        "20 g Kresse",
+        "1 Bund Dill, zerzupft",
+        "1 Bund glattblättrige Petersilie, zerzupft"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-fr-1",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Quiche lorraine (la meilleure)",
+      "total_minutes": null,
+      "prep_minutes": 40,
+      "cook_minutes": 60,
+      "ingredients": [
+        "430 ml (1 3/4 tasse) de farine tout usage non blanchie",
+        "2,5 ml (1/2 c. à thé) de poudre à pâte",
+        "125 ml (1/2 tasse) de beurre non salé froid, coupé en cubes",
+        "90 ml (6 c. à soupe) d’eau glacée",
+        "1 oeuf",
+        "225 g (1/2 lb) de tranches de bacon d’environ 1/2 cm (1/4 po) d’épaisseur, coupées en lardons",
+        "1 gros oignon, émincé",
+        "500 ml (2 tasses) de crème fraîche",
+        "6 oeufs",
+        "375 ml (1 1/2 tasse) fromage gruyère râpé",
+        "Sel et poivre"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "heldout-fr-2",
+      "source": "ptitchef.com",
+      "lang": "fr",
+      "title": "Soupe à l'oignon, un classique",
+      "total_minutes": 80,
+      "prep_minutes": 35,
+      "cook_minutes": 45,
+      "ingredients": [
+        "500 gr d'oignons",
+        "60 gr de beurre",
+        "1 c. à soupe de farine",
+        "1 cube de bouillon",
+        "1 c. à soupe de sucre",
+        "2 litres d'eau",
+        "thym",
+        "sel",
+        "poivre",
+        "1 baguette de pain rassie",
+        "200 gr de fromage râpé"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "heldout-fr-3",
+      "source": "ptitchef.com",
+      "lang": "fr",
+      "title": "Comment faire des crêpes ?",
+      "total_minutes": 40,
+      "prep_minutes": 10,
+      "cook_minutes": 30,
+      "ingredients": [
+        "250 g de farine",
+        "1/2 litre de lait",
+        "3 œufs",
+        "1 pincée de sel"
+      ],
+      "meal": [
+        "dessert",
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "heldout-fr-4",
+      "source": "ptitchef.com",
+      "lang": "fr",
+      "title": "Bœuf bourguignon",
+      "total_minutes": 200,
+      "prep_minutes": 20,
+      "cook_minutes": 180,
+      "ingredients": [
+        "500 gr de jarret de boeuf",
+        "2 oignons",
+        "2 carottes",
+        "1 bouquet garni",
+        "75 cl vin rouge",
+        "100 gr de lardons",
+        "1 gousse d'ail",
+        "100 gr de champignons de Paris",
+        "sel",
+        "poivre"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "heldout-fr-5",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Tarte Tatin (la meilleure)",
+      "total_minutes": null,
+      "prep_minutes": 50,
+      "cook_minutes": 95,
+      "ingredients": [
+        "225 g (1 1/2 tasse) de farine tout usage non blanchie",
+        "2,5 ml (1/2 c. à thé) de sel",
+        "170 g (3/4 tasse) de beurre non salé, froid et coupé en fines tranches",
+        "90 ml (6 c. à soupe) d’eau, glacée",
+        "15 ml (1 c. à soupe) de vinaigre de cidre",
+        "8 à 9 pommes moyennes Gala ou Cortland, pelées, épépinées et coupées en quartiers",
+        "160 g (3/4 tasse) de sucre",
+        "60 ml (1/4 tasse) d’eau",
+        "30 ml (2 c. à soupe) de beurre non salé",
+        "15 ml (1 c. à soupe) de vinaigre de cidre",
+        "1 gousse de vanille, fendue en deux et grattée"
+      ],
+      "meal": [
+        "dessert",
+        "baking"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "heldout-fr-6",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Pâté chinois",
+      "total_minutes": null,
+      "prep_minutes": 20,
+      "cook_minutes": 60,
+      "ingredients": [
+        "680 g (4 tasses) de pommes de terre Russet ou Yukon Gold pelées et coupées en cubes",
+        "55 g (¼ tasse) de beurre",
+        "125 ml (½ tasse) de lait",
+        "450 g (1 lb) de boeuf haché maigre ou mi-maigre",
+        "1 oignon, haché finement",
+        "1 boîte de 540 ml (19 oz) de maïs en crème",
+        "Paprika doux, au goût",
+        "Persil séché, au goût"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "canadian"
+    },
+    {
+      "id": "heldout-fr-7",
+      "source": "ptitchef.com",
+      "lang": "fr",
+      "title": "La (vraie) salade niçoise",
+      "total_minutes": 20,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "10 tomates moyennes",
+        "1 concombre",
+        "200 g de petites fèves et/ou 12 petits artichauts du pays coupés en rondelles (c'est selon la saison, en l 'occurence aujourd'hui j ai mis 6 artichauts violets)",
+        "2 poivrons verts",
+        "6 petits oignons frais (cebettes)",
+        "10 feuilles de basilic",
+        "1 gousse d'ail",
+        "3 oeufs durs",
+        "12 filets d anchois (ou une boite de thon de 300 g..ce que j ai choisi)",
+        "100 g d'olives noires de NICE",
+        "Huile d'olive",
+        "sel et poivre"
+      ],
+      "meal": [
+        "salad"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "heldout-fr-8",
+      "source": "hervecuisine.com",
+      "lang": "fr",
+      "title": "Recette du Gâteau pomme de terre et grana padano",
+      "total_minutes": null,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 kg de pommes de terre (bintje ou monalisa, qui tient pendant la cuisson en étant moelleuse)",
+        "200g de Grana Padano",
+        "30 cl de creme liquide",
+        "70 cl de lait",
+        "Muscade, sel, poivre",
+        "Thym, ail, 2 oeufs"
+      ],
+      "meal": [
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-fr-9",
+      "source": "hervecuisine.com",
+      "lang": "fr",
+      "title": "Mousse au chocolat : recette facile et inratable",
+      "total_minutes": null,
+      "prep_minutes": 15,
+      "cook_minutes": 0,
+      "ingredients": [
+        "25 g de sucre",
+        "25 g de beurre demi-sel",
+        "4 oeufs bien frais",
+        "150 g de chocolat noir à pâtisser (ou blanc, ou au lait...)"
+      ],
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-fr-10",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Pain doré et coulis de fraises",
+      "total_minutes": null,
+      "prep_minutes": 20,
+      "cook_minutes": 10,
+      "ingredients": [
+        "270 g (2 tasses) de fraises fraîches ou surgelées et décongelées",
+        "55 g (1/4 tasse) de sucre",
+        "125 ml (½ tasse) de lait",
+        "55 g (¼ tasse) de cassonade",
+        "2 oeufs",
+        "2,5 ml (½ c. à thé) d’extrait de vanille",
+        "4 tranches de pain blanc",
+        "30 ml (2 c. à soupe) de beurre non salé",
+        "Sucre à glacer, pour le service"
+      ],
+      "meal": [
+        "breakfast",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-fr-11",
+      "source": "ptitchef.com",
+      "lang": "fr",
+      "title": "Carottes râpées au cumin",
+      "total_minutes": 5,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "4 ou 5 carottes",
+        "1 gousse d'ail",
+        "1 cuillère à café rase de graines de cumin",
+        "Moutarde",
+        "sel",
+        "poivre",
+        "vinaigre (ou citron)",
+        "double quantité d'huile que de vinaigre"
+      ],
+      "meal": [
+        "salad"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-fr-12",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Sangria au vin rouge (la meilleure)",
+      "total_minutes": null,
+      "prep_minutes": 20,
+      "cook_minutes": 5,
+      "ingredients": [
+        "500 ml (2 tasses) de jus d’orange",
+        "1 orange, coupée en fines tranches",
+        "1 citron, le jus seulement",
+        "105 g (1/2 tasse) de sucre",
+        "60 ml (1/4 tasse) de cognac",
+        "1 bouteille de vin rouge de 750 ml (3 tasses)",
+        "1 pêche, dénoyautée et coupée en fines tranches, et plus pour le service",
+        "1 pomme verte ou rouge, non pelée, épépinée et coupée en fines tranches, et plus pour le service",
+        "2 bâtons de cannelle",
+        "Glaçons"
+      ],
+      "meal": [
+        "drink"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-fr-13",
+      "source": "hervecuisine.com",
+      "lang": "fr",
+      "title": "Mini Croque Monsieur: recette facile et rapide",
+      "total_minutes": null,
+      "prep_minutes": 20,
+      "cook_minutes": 10,
+      "ingredients": [
+        "75 de beurre",
+        "75 de farine",
+        "1 litre de lait entier ou demi-écrémé",
+        "Muscade",
+        "Baies",
+        "Sel, poivre",
+        "Gruyère râpé",
+        "Jambon fumé",
+        "Tranches de pain de mie sans croûte",
+        "Pics en bois"
+      ],
+      "meal": [
+        "snack"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "heldout-fr-14",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Muffins aux bleuets",
+      "total_minutes": null,
+      "prep_minutes": 30,
+      "cook_minutes": 25,
+      "ingredients": [
+        "225 g (1 ½ tasse) de farine tout usage non blanchie",
+        "100 g (1 tasse) de flocons d’avoine à cuisson rapide",
+        "210 g (1 tasse) de cassonade",
+        "10 ml (2 c. à thé) de poudre à pâte",
+        "2,5 ml (½ c. à thé) de sel",
+        "250 ml (1 tasse) de yogourt nature 2 %",
+        "125 ml (½ tasse) d’huile de canola",
+        "2 oeufs",
+        "30 ml (2 c. à soupe) de miel",
+        "5 ml (1 c. à thé) d’extrait de vanille",
+        "265 g (1 ¾ tasse) de gros bleuets frais ou surgelés"
+      ],
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-es-1",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Tortilla de patatas (con cebolla) a la española. Receta tradicional, la tortilla de toda la vida",
+      "total_minutes": 50,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "8 huevos camperos o 10 huevos normales.",
+        "1 kg de patatas especiales para fritura",
+        "Aceite de oliva virgen extra para la fritura de las patatas",
+        "1 cebolla grande (opcional)",
+        "Sal (al gusto)"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-2",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Cómo hacer una paella valenciana",
+      "total_minutes": 90,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "700 g. de arroz bomba La Fallera",
+        "1/2 pollo de corral",
+        "400 g. de conejo (importante que incluya cabeza e higadillos)",
+        "150 g. de “bachoqueta”, judía verde plana (en este caso roja)",
+        "150 g. de garrofón",
+        "200 g. de alcachofas (3 alcachofas medianas)",
+        "Aceite de oliva virgen extra",
+        "1 cucharadita de pimentón dulce",
+        "Tomate triturado",
+        "7 hebras de azafrán",
+        "Romero fresco",
+        "7 g. de sal fina (o al gusto de cada casa)",
+        "2,1 litros de agua",
+        "Para esta receta y cantidades, una paella de 50 cm. de diámetro"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-3",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Croquetas caseras de jamón",
+      "total_minutes": 60,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "½ l. de leche entera",
+        "200 ml. de caldo de cocido o carne",
+        "1 cebolla mediana",
+        "250 g. de jamón serrano picado",
+        "1 cucharada de mantequilla (15 g.)",
+        "2 cucharadas de aceite de oliva virgen extra (30 ml.)",
+        "100 g. de harina de trigo",
+        "1 cucharada de almidón de maíz (25 g.)",
+        "5 g. de sal fina (o al gusto de cada casa)",
+        "2 g. de nuez moscada (o al gusto de cada casa)",
+        "Para rebozar las croquetas:",
+        "Pan rallado (unos 150 g. aprox.)",
+        "2 huevos L",
+        "Aceite de oliva virgen extra suave (el necesario para la fritura)"
+      ],
+      "meal": [
+        "snack"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-4",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Flan de huevo casero y fácil",
+      "total_minutes": 70,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "3 huevos camperos",
+        "6 yemas de huevos camperos",
+        "200 g. de azúcar (2 cucharaditas por flan, si los quieres menos dulce añadid menos)",
+        "750 ml de leche entera",
+        "Para el caramelo: 5 cucharadas de azúcar granulada blanca",
+        "Un poco de agua (3 cucharadas)",
+        "Unas gotas de zumón de limón exprimido."
+      ],
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-es-5",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Gazpacho con tomate pera y pepino",
+      "total_minutes": 35,
+      "prep_minutes": 30,
+      "cook_minutes": 5,
+      "ingredients": [
+        "1.200 g de tomate pera",
+        "un trozo de pepino",
+        "un trozo de cebolleta",
+        "un trozo de pimiento rojo",
+        "un trozo de pimiento verde",
+        "1 diente de ajo",
+        "30 g de miga de pan",
+        "aceite de oliva virgen extra",
+        "50 ml vinagre de Jerez",
+        "sal",
+        "perejil",
+        "3 rebanadas de pan",
+        "100 g de jamón serrano",
+        "8 huevos de codorniz"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-6",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Lentejas estofadas, la receta tradicional con verduras",
+      "total_minutes": 60,
+      "prep_minutes": 15,
+      "cook_minutes": 55,
+      "ingredients": [
+        "1 l de caldo de carne",
+        "250 g de lentejas pardina",
+        "1 ajo",
+        "1/2 cebolla",
+        "1/2 pimiento morrón verde",
+        "1/2 pimiento morrón rojo",
+        "1/2 pimiento morrón amarillo",
+        "1 puerro",
+        "Un trozo de apio",
+        "2 zanahorias",
+        "2 cucharadas de tomate frito",
+        "2 ñoras",
+        "1 hoja de laurel",
+        "Pimentón",
+        "Cayena (opcional)",
+        "Sal y pimienta al gusto",
+        "3 cucharadas de aceite de oliva"
+      ],
+      "meal": [
+        "main",
+        "soup"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-es-7",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Ensalada mixta, receta de Karlos Arguiñano",
+      "total_minutes": 35,
+      "prep_minutes": 10,
+      "cook_minutes": 25,
+      "ingredients": [
+        "18 hojas de lechuga",
+        "8 hojas de lechuga hoja de roble",
+        "2 patatas",
+        "1 tomate",
+        "4 espárragos blancos",
+        "24 aceitunas",
+        "4 huevos",
+        "100 gramos de atún en conserva",
+        "vinagre",
+        "aceite de oliva virgen extra",
+        "sal"
+      ],
+      "meal": [
+        "salad"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-es-8",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Salmorejo cordobés casero. Receta andaluza fácil paso a paso",
+      "total_minutes": 25,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "150 ml de aceite de oliva virgen extra",
+        "1 Kg. de tomates rojos bien maduros.",
+        "200 g. de pan de telera cordobesa o si no encontráis pan de trigo blanco (mejor que tenga un día o dos)",
+        "1 diente de ajo de Montalbán o similar (la cantidad de ajo al gusto, mucha gente le añade sólo medio)",
+        "10 g. de sal (al gusto)"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-9",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Bizcocho casero de yogur, el más fácil y esponjoso",
+      "total_minutes": 45,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "Vamos a utilizar la medida del envase de un yogur (normalmente trae 125 g.)",
+        "1 medida de yogur de aceite suave de oliva",
+        "1 medida de yogur (en este caso natural azucarado)",
+        "2 medidas de yogur de azúcar blanquilla",
+        "3 medidas de yogur de harina de trigo (o de maíz)",
+        "3 huevos tamaño mediano",
+        "1 sobrecito de levadura química en polvo o polvo de hornear (16 g.)",
+        "1 pizca de sal",
+        "un poquito de mantequilla y una pizca de harina, para la base del bizcocho"
+      ],
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-nl-1",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Boerenkool stamppot met worst",
+      "total_minutes": 30,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 kg kruimige aardappels",
+        "500 g gesneden boerenkool",
+        "200 g spekblokjes",
+        "1 Gelderse rookworst van 285 gram",
+        "200 ml volle melk warm",
+        "20 g roomboter",
+        "70 g walnoten",
+        "zout en peper naar smaak"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "dutch"
+    },
+    {
+      "id": "heldout-nl-2",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Hachee uit de slowcooker",
+      "total_minutes": 360,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "750 g riblappen",
+        "300 g uien",
+        "50 g boter",
+        "50 g bloem",
+        "65 g ontbijtkoek",
+        "200 ml runderbouillon",
+        "2 el balsamico azijn",
+        "2 blaadjes laurier",
+        "3 kruidnagels",
+        "5 g verse peterselie",
+        "Peper en zout"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "dutch"
+    },
+    {
+      "id": "heldout-nl-3",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Bananenbrood – gezond recept",
+      "total_minutes": 55,
+      "prep_minutes": 10,
+      "cook_minutes": 45,
+      "ingredients": [
+        "4 rijpe bananen",
+        "3 eieren",
+        "150 g amandelmeel",
+        "60 g dadels 3 medjool dadels",
+        "2 tl bakpoeder",
+        "50 g pure chocola",
+        "snuf zout",
+        "30 g kokosrasp",
+        "75 g gemengde noten",
+        "1 tl koekkruiden"
+      ],
+      "meal": [
+        "baking",
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-4",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Tomatensoep recept: de lekkerste soep van verse tomaten",
+      "total_minutes": 45,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "750 g tomaten bijv. Romatomaten",
+        "2 uien",
+        "2 teentjes knoflook",
+        "0,5 rode peper",
+        "1 ltr (kippen)bouillon",
+        "1 tl oregano",
+        "15 g verse basilicum",
+        "Peper en zout",
+        "Olijfolie"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-5",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Overnight oats met blauwe bessen en kokos",
+      "total_minutes": 10,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "½ citroen",
+        "100 g havervlokken",
+        "300 ml hazelnootmelk",
+        "1 el kokosschilfer",
+        "2 el ahornsiroop",
+        "80 g blauwe bessen",
+        "1 handvol pistachenoot"
+      ],
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-6",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Pepernoten (kruidnoten)",
+      "total_minutes": 35,
+      "prep_minutes": 15,
+      "cook_minutes": 20,
+      "ingredients": [
+        "250 g zelfrijzend bakmeel",
+        "125 g donkerbruine basterdsuiker",
+        "100 g koude harde boter",
+        "75 ml melk",
+        "4 tl speculaaskruiden",
+        "snuf zout"
+      ],
+      "meal": [
+        "baking",
+        "snack"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "dutch"
+    },
+    {
+      "id": "heldout-nl-7",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Broccolisalade met feta, dadel en granaatappel",
+      "total_minutes": 15,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 broccoli",
+        "25 gr pistachenoten",
+        "1 chilipeper",
+        "handvol koriander",
+        "handvol munt",
+        "6 medjool dadels",
+        "1 limoen",
+        "stukje gember",
+        "1 groene chilipeper",
+        "1 el ahornsiroop",
+        "2 kl rijstazijn",
+        "olijfolie",
+        "zout en zwarte peper",
+        "zout",
+        "zwarte peper",
+        "100 gr feta",
+        "handvol granaatappelpitten"
+      ],
+      "meal": [
+        "salad"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-8",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Groentesoep met asperges",
+      "total_minutes": 20,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "800 g witte asperges, in grote stukken",
+        "4 groene asperges, in stukjes",
+        "2 uien, fijngesnipperd",
+        "1 prei, in ringen",
+        "1 romanesco, in roosjes",
+        "1½ l groentebouillon",
+        "2 el boter",
+        "1 bosje peterselie, fijngehakt"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-es-10",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Patatas bravas, receta de Joseba Arguiñano",
+      "total_minutes": 35,
+      "prep_minutes": 10,
+      "cook_minutes": 25,
+      "ingredients": [
+        "2 patatas",
+        "1 cebolla",
+        "½ cucharada de pimentón dulce",
+        "1 cucharada de pimentón picante",
+        "2 cucharadas de harina",
+        "250 mililitros de caldo de pollo",
+        "aceite de oliva virgen extra",
+        "sal al gusto",
+        "perejil fresco picado"
+      ],
+      "meal": [
+        "snack",
+        "side"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-11",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Arroz con leche, receta de Karlos Arguiñano",
+      "total_minutes": 55,
+      "prep_minutes": 5,
+      "cook_minutes": 50,
+      "ingredients": [
+        "1 litro de leche",
+        "100 g de arroz especial postres",
+        "70 g de azúcar",
+        "2 trozos de corteza de limón",
+        "2 trozos de corteza de naranja",
+        "1 rama de canela",
+        "1/2 vaina de vainilla",
+        "canela en polvo"
+      ],
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-es-12",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Pan casero de tomate seco: receta crujiente de Joseba Arguiñano",
+      "total_minutes": 55,
+      "prep_minutes": 15,
+      "cook_minutes": 40,
+      "ingredients": [
+        "450 g de harina de fuerza",
+        "225 ml de agua",
+        "25 ml aceite de oliva virgen extra",
+        "100 g de masa madre",
+        "10 g de sal fina",
+        "30 g de aceituna verde deshidratada",
+        "60 g de tomate deshidratado en aceite",
+        "15 g de levadura de panadería"
+      ],
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-14",
+      "source": "onceuponachef.com",
+      "lang": "en",
+      "title": "Challah French Toast",
+      "total_minutes": 15,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "6 large eggs",
+        "¾ cup low-fat milk",
+        "¾ cup heavy cream",
+        "2 tablespoons honey",
+        "1½ teaspoons vanilla extract",
+        "2 teaspoons cinnamon",
+        "Heaping ¼ teaspoon salt",
+        "1 loaf day old challah, brioche or other good bread sliced ¾-inch (2-cm) thick",
+        "Unsalted butter",
+        "Vegetable oil",
+        "Maple syrup, for serving"
+      ],
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-15",
+      "source": "onceuponachef.com",
+      "lang": "en",
+      "title": "Lemonade",
+      "total_minutes": 20,
+      "prep_minutes": 15,
+      "cook_minutes": 5,
+      "ingredients": [
+        "1 cup sugar",
+        "5 cups cold water, divided",
+        "1 cup fresh lemon juice, from 6 to 8 lemons",
+        "1 lemon, thinly sliced"
+      ],
+      "meal": [
+        "drink"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-16",
+      "source": "onceuponachef.com",
+      "lang": "en",
+      "title": "Chocolate Chip Cookies",
+      "total_minutes": 45,
+      "prep_minutes": 30,
+      "cook_minutes": 12,
+      "ingredients": [
+        "1 cup (2 sticks) unsalted butter, at room temperature",
+        "⅔ cup granulated sugar",
+        "¾ cup (packed) dark brown sugar (fine to substitute light)",
+        "1 teaspoon vanilla extract",
+        "2 large eggs",
+        "1 teaspoon salt",
+        "1 teaspoon baking soda",
+        "2½ cups all-purpose flour, spooned into measuring cup and leveled-off (see note)",
+        "2 cups (12 oz) semi-sweet chocolate chips, best quality such as Ghirardelli"
+      ],
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-17",
+      "source": "natashaskitchen.com",
+      "lang": "en",
+      "title": "Easy Chicken Noodle Soup Recipe",
+      "total_minutes": 65,
+      "prep_minutes": 15,
+      "cook_minutes": 50,
+      "ingredients": [
+        "4 chicken thighs, skins removed (bone-in or boneless)",
+        "8 cups chicken broth, we used low sodium",
+        "6 cups water",
+        "2 Tbsp olive oil, to saute vegetables",
+        "1 medium onion, finely chopped",
+        "2 medium celery sticks, finely chopped",
+        "2 carrots, sliced into rings",
+        "6 oz rotini pasta",
+        "3 Tbsp fresh or frozen dill",
+        "1 tsp Mrs. Dash, or your favorite salt-free seasoning",
+        "1 Tbsp sea salt, or to taste",
+        "1 garlic clove, pressed"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-18",
+      "source": "natashaskitchen.com",
+      "lang": "en",
+      "title": "Coleslaw Recipe with Creamy Dressing",
+      "total_minutes": 10,
+      "prep_minutes": 10,
+      "cook_minutes": 0,
+      "ingredients": [
+        "6 cups green cabbage, thinly shredded (Half a head)",
+        "2 cups red cabbage, thinly shredded (1/4 of a head)",
+        "1 large carrot, grated or julienned",
+        "1/2 cup chopped green onion, finely chopped",
+        "2/3 cup mayonnaise",
+        "1 Tbsp honey, or granulated sugar, plus more to taste",
+        "1/4 tsp fine sea salt",
+        "1/4 tsp black pepper",
+        "2 Tbsp lemon juice, *"
+      ],
+      "meal": [
+        "salad",
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-19",
+      "source": "thewoksoflife.com",
+      "lang": "en",
+      "title": "Restaurant-Style Chicken Lo Mein",
+      "total_minutes": 30,
+      "prep_minutes": 20,
+      "cook_minutes": 10,
+      "ingredients": [
+        "1 pound fresh lo mein egg noodles",
+        "8 oz. boneless skinless chicken thighs (or chicken breast, cut into thin strips)",
+        "2 teaspoons cornstarch",
+        "2 teaspoons water",
+        "2 teaspoons oil (plus more for cooking)",
+        "1 teaspoon oyster sauce",
+        "2 tablespoons hot water",
+        "1/8 teaspoon salt",
+        "1/8 teaspoon sugar",
+        "1 tablespoon light soy sauce",
+        "4 teaspoons dark soy sauce",
+        "1 teaspoon sesame oil",
+        "1/8 teaspoon white pepper",
+        "1 clove garlic (minced)",
+        "4 cups cabbage (shredded)",
+        "2 medium carrots (julienned—about 1 1/2 cups)",
+        "1 tablespoon shaoxing wine (or dry sherry cooking wine)",
+        "2 cups mung bean sprouts",
+        "2 scallions (julienned)"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "chinese"
+      ]
+    },
+    {
+      "id": "heldout-en-20",
+      "source": "thewoksoflife.com",
+      "lang": "en",
+      "title": "9-Layer Chinese Scallion Pancakes",
+      "total_minutes": 95,
+      "prep_minutes": 75,
+      "cook_minutes": 20,
+      "ingredients": [
+        "2 ½ cups flour",
+        "½ teaspoon salt",
+        "1/8 teaspoon sugar",
+        "1/8 teaspoon five spice powder (optional)",
+        "¾ cup water",
+        "2 tablespoons soy sauce",
+        "2 tablespoons water",
+        "Pinch of sugar",
+        "¼ teaspoon mashed garlic (optional)",
+        "1 tablespoon oil",
+        "4-5 scallions (chopped)",
+        "salt",
+        "1 tablespoon sesame seeds",
+        "Oil (for cooking)"
+      ],
+      "meal": [
+        "snack",
+        "side"
+      ],
+      "cuisine": [
+        "chinese"
+      ]
+    },
+    {
+      "id": "heldout-en-21",
+      "source": "inspiredtaste.net",
+      "lang": "en",
+      "title": "The Best Fudgy Brownies",
+      "total_minutes": 45,
+      "prep_minutes": 15,
+      "cook_minutes": 30,
+      "ingredients": [
+        "10 tablespoons unsalted butter (142 g)",
+        "1 ¼ cups granulated sugar (250 g)",
+        "¾ cup plus 2 tablespoons unsweetened cocoa powder, _spooned and leveled_ (75 g)",
+        "1 teaspoon vanilla extract",
+        "¼ teaspoon fine sea salt",
+        "2 large **cold** eggs",
+        "½ cup all-purpose flour, _spooned and leveled_ (65 g)",
+        "⅔ cup chopped walnuts, pecans, or chocolate chips, optional (80 g)"
+      ],
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-en-22",
+      "source": "inspiredtaste.net",
+      "lang": "en",
+      "title": "Pico de Gallo (Fresh & Easy)",
+      "total_minutes": 20,
+      "prep_minutes": 20,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 ½ pounds (680 g) of tomatoes, chopped (4 to 5 medium)",
+        "1 medium onion, chopped (about ⅔ cup)",
+        "1 jalapeño pepper, finely diced, remove seeds and membranes for a mild salsa",
+        "½ cup finely chopped fresh cilantro leaves",
+        "Juice of 1 lime",
+        "Salt to taste"
+      ],
+      "meal": [
+        "snack",
+        "side"
+      ],
+      "cuisine": [
+        "mexican"
+      ]
+    },
+    {
+      "id": "heldout-de-13",
+      "source": "kochbar.de",
+      "lang": "de",
+      "title": "Pfannkuchen",
+      "total_minutes": 20,
+      "prep_minutes": 5,
+      "cook_minutes": 15,
+      "ingredients": [
+        "Mehl | 400 Gramm",
+        "Eier | 3",
+        "Salz | 1 Prise",
+        "Zucker | 4 EL",
+        "Milch | etwas"
+      ],
+      "meal": [
+        "main",
+        "dessert",
+        "breakfast"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-14",
+      "source": "essen-und-trinken.de",
+      "lang": "de",
+      "title": "Käsekuchen",
+      "total_minutes": 120,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "120 g Weizenstärke",
+        "200 g Mehl",
+        "0.5 Tl Salz",
+        "1 Bio-Ei",
+        "1 Bio-Eigelb",
+        "150 g Butter",
+        "0.5 Tl Backpulver",
+        "120 g Puderzucker",
+        "Mehl (zum Bearbeiten)",
+        "etwas Puderzucker (gesiebt, zum Bestreuen)",
+        "200 g Zucker",
+        "100 g Mehl",
+        "1 Pk. Vanillezucker",
+        "100 ml Milch",
+        "5 Bio-Eier (Kl. M, getrennt)",
+        "800 g Magerquark",
+        "1 Bio-Zitrone (Schale abgerieben)",
+        "300 g Schlagsahne",
+        "Salz"
+      ],
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-15",
+      "source": "kuechengoetter.de",
+      "lang": "de",
+      "title": "Tomatensalat mit Speckdressing",
+      "total_minutes": 25,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "600 g feste vollreife Tomaten",
+        "1 milde rote Zwiebel oder weiße Zwiebel",
+        "Salz",
+        "schwarzer Pfeffer",
+        "8 Stängel Basilikum",
+        "1 Zweig Thymian",
+        "1 Zweig Oregano",
+        "50 g Frühstücksspeck oder Pancetta in dünnen Scheiben",
+        "2 Scheiben Toastbrot",
+        "5 EL Olivenöl",
+        "1 EL milder Essig (z. B. Apfelessig)",
+        "2 EL Gemüsebrühe (Instant)",
+        "½ TL Honig"
+      ],
+      "meal": [
+        "salad"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-de-16",
+      "source": "kitchenstories.com",
+      "lang": "de",
+      "title": "Das perfekte Rührei",
+      "total_minutes": 10,
+      "prep_minutes": 10,
+      "cook_minutes": null,
+      "ingredients": [
+        "2 Eier",
+        "10 g Butter",
+        "Salz",
+        "Pfeffer",
+        "Frühlingszwiebeln zum Servieren"
+      ],
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-de-17",
+      "source": "kochbar.de",
+      "lang": "de",
+      "title": "Kartoffelpuffer",
+      "total_minutes": null,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "Kartoffeln 1 kg",
+        "Mehl 5 EL",
+        "Salz 1 ½ TL",
+        "Pfeffer aus der Mühle ½ TL",
+        "Zwiebel 1",
+        "Eier 4",
+        "Öl 3 EL",
+        "Butter zum Ausbacken etwas",
+        "Apfelmus aus meinem KB oder gekauft. etwas"
+      ],
+      "meal": [
+        "main",
+        "side",
+        "snack"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-18",
+      "source": "essen-und-trinken.de",
+      "lang": "de",
+      "title": "Bratwurst-Servietten-Knödel mit Sauerkraut",
+      "total_minutes": 140,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "3 weiße Zwiebeln",
+        "3 El El Öl",
+        "1 Dose Dosen Weinsauerkraut (680 g)",
+        "500 ml ml Geflügelfond",
+        "6 Wacholderbeeren",
+        "4 Lorbeerblätter",
+        "300 g g durchwachsener Speck (am Stück)",
+        "Salz",
+        "Pfeffer",
+        "Zucker",
+        "150 g g Laugenbrötchen",
+        "1 weiße Zwiebel",
+        "0.5 Bund Bund glatte Petersilie",
+        "4 Stiel Stiele Majoran",
+        "1 El El Butter",
+        "150 ml ml Milch",
+        "300 g g Bratwurstbrät (fein)",
+        "100 ml ml Schlagsahne",
+        "3 Bio-Eier (Kl. M)",
+        "Salz",
+        "Pfeffer",
+        "Muskat",
+        "2 Schalotten",
+        "1 El El Butter",
+        "2 Lorbeerblätter",
+        "120 ml ml trockener Weißwein",
+        "300 ml ml Schlagsahne",
+        "Salz",
+        "Pfeffer",
+        "Zucker",
+        "3 Tl Tl körniger Senf",
+        "0.5 Bund Bund glatte Petersilie",
+        "1 El El Mehl",
+        "100 ml ml Öl"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-19",
+      "source": "kochbar.de",
+      "lang": "de",
+      "title": "selbstgemachter Eierlikör",
+      "total_minutes": 90,
+      "prep_minutes": 15,
+      "cook_minutes": 20,
+      "ingredients": [
+        "Bio-Eigelb | 8",
+        "Kondensmilch evtl. Bio, min. 10% Fett | 375 ml",
+        "Puderzucker | 250 gr.",
+        "Vanilleschoten (nur Mark) | 2 Stück",
+        "Weinbrand | 200 ml",
+        "Zucker | 1 Prise"
+      ],
+      "meal": [
+        "drink"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-de-20",
+      "source": "kuechengoetter.de",
+      "lang": "de",
+      "title": "Laugen-Brezeln",
+      "total_minutes": 240,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "70 g Weizenmehl (Type 550)",
+        "1 g frische Hefe",
+        "250 g Weizenmehl (Type 550)",
+        "40 ml kaltes Wasser",
+        "60 ml kalte Milch",
+        "10 g Butter",
+        "10 g Margarine",
+        "10 g frische Hefe",
+        "6 g Salz",
+        "1 TL Honig",
+        "1 Eigelb (Größe M)",
+        "1 l Wasser",
+        "100 g Natron (aus dem Supermarkt)",
+        "Mehl zum Arbeiten",
+        "grobes Salz zum Bestreuen"
+      ],
+      "meal": [
+        "baking",
+        "snack"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "german"
+    },
+    {
+      "id": "heldout-fr-15",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Soupe aux pois à l'ancienne",
+      "total_minutes": null,
+      "prep_minutes": 15,
+      "cook_minutes": 180,
+      "ingredients": [
+        "310 g (1 1/2 tasse) de pois jaunes entiers, rincés et égouttés",
+        "115 g (1/4 lb) de flanc de porc salé (lard salé entrelardé), coupé en deux morceaux",
+        "375 g (2 1/2 tasses) d’oignons hachés",
+        "30 ml (2 c. à soupe) de beurre",
+        "145 g (1 tasse) de carottes coupées en dés",
+        "135 g (1 tasse) de céleri coupé en dés",
+        "1,5 litre (6 tasses) d'eau",
+        "3 feuilles de laurier",
+        "10 ml (2 c. à thé) de feuilles de sarriette ciselée ou 2,5 ml (1/2 c. à thé) de sarriette moulue"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "canadian"
+    },
+    {
+      "id": "heldout-fr-16",
+      "source": "ricardocuisine.com",
+      "lang": "fr",
+      "title": "Pâtés à la viande (aussi appelés tourtières)",
+      "total_minutes": null,
+      "prep_minutes": 45,
+      "cook_minutes": 110,
+      "ingredients": [
+        "4 oignons, hachés",
+        "4 gousses d’ail, hachées",
+        "45 ml (3 c. à soupe) d’huile d’olive",
+        "1,4 kg (3 lb) de porc haché",
+        "1,4 kg (3 lb) de veau haché",
+        "4 pommes de terre, pelées et coupées en dés",
+        "250 ml (1 tasse) de bouillon de poulet",
+        "95 g (3/4 tasse) de chapelure",
+        "2,5 ml (1/2 c. à thé) de muscade moulue",
+        "2,5 ml (1/2 c. à thé) de cannelle moulue",
+        "12 abaisses de pâte brisée maison ou du commerce"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "canadian"
+    },
+    {
+      "id": "heldout-fr-17",
+      "source": "ptitchef.com",
+      "lang": "fr",
+      "title": "Gaufres légères et croustillantes",
+      "total_minutes": 34,
+      "prep_minutes": 30,
+      "cook_minutes": 4,
+      "ingredients": [
+        "250 gr de farine",
+        "2 œufs",
+        "40 gr de sucre",
+        "40 gr de beurre",
+        "40 cl de lait",
+        "1 c. à café d'extrait de vanille"
+      ],
+      "meal": [
+        "dessert",
+        "snack",
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-fr-18",
+      "source": "ptitchef.com",
+      "lang": "fr",
+      "title": "Taboulé oriental très facile",
+      "total_minutes": 135,
+      "prep_minutes": 15,
+      "cook_minutes": null,
+      "ingredients": [
+        "150 gr de couscous grains moyens",
+        "2 tomates",
+        "1/2 oignon",
+        "10 cl de jus de citron (jus de 2 citrons)",
+        "60 ml d'huile d'olive",
+        "1 petit bouquet de persil",
+        "1 petit bouquet de menthe",
+        "sel",
+        "poivre"
+      ],
+      "meal": [
+        "salad",
+        "side"
+      ],
+      "cuisine": [
+        "middle_eastern"
+      ]
+    },
+    {
+      "id": "heldout-es-13",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Huevos rotos con jamón. Receta fácil y deliciosa para toda la familia",
+      "total_minutes": 30,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 k de patatas para freír (6-7 patatas)",
+        "6 huevos grandes camperos",
+        "2 cebollas grandes",
+        "Sal y pimienta negra recién molida (Al gusto)",
+        "Aceite de oliva virgen extra (para la fritura)",
+        "5 lonchas de jamón serrano",
+        "4 pìmientos del piquillo asados",
+        "Perejil picado fresco para adornar"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-14",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Fabada asturiana. Receta tradicional paso a paso",
+      "total_minutes": 180,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "500 g de fabes",
+        "250 g de panceta curada asturiana",
+        "2 chorizos asturianos",
+        "2 morcillas asturianas",
+        "Agua",
+        "200 g de hueso de jamón",
+        "Sal (al gusto)",
+        "3 hebras de azafrán"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-15",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Cómo hacer sangría casera. Receta de la bebida del verano",
+      "total_minutes": 5,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "750 ml. de vino tinto joven (de calidad)",
+        "1 naranja en rodajas",
+        "1 limón en rodajas",
+        "1 manzana en rodajas",
+        "50 ml. de brandy o coñac",
+        "50 ml. de vermut",
+        "1 cucharada generosa de azúcar (o en este caso 40 ml. de almíbar)",
+        "20 ml. de ginebra",
+        "1 lata (330 ml) de gaseosa o de refresco cítrico (de naranja o limón, de la marca que más os guste)",
+        "Hielo",
+        "Un jarra grande",
+        "1/2 rama de canela (opcional)",
+        "1/2 rama de canela (opcional)"
+      ],
+      "meal": [
+        "drink"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-16",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Ensaladilla rusa de Karlos Arguiñano",
+      "total_minutes": 60,
+      "prep_minutes": 15,
+      "cook_minutes": 45,
+      "ingredients": [
+        "2 o 3 patatas",
+        "4 zanahorias",
+        "2 huevos",
+        "20 aceitunas",
+        "3 cucharadas de guisantes",
+        "2 latas de atún en aceite",
+        "2/4 mayonesa casera",
+        "sal",
+        "perejil"
+      ],
+      "meal": [
+        "salad",
+        "snack"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-es-17",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Magdalenas de manzana",
+      "total_minutes": 90,
+      "prep_minutes": 15,
+      "cook_minutes": 20,
+      "ingredients": [
+        "1 manzana",
+        "2 huevos L",
+        "100 gramos de harina de trigo",
+        "100 gramos de mantequilla (a temperatura ambiente)",
+        "100 gramos de azúcar",
+        "10 gramos de levadura química",
+        "1 cucharada de leche"
+      ],
+      "meal": [
+        "baking",
+        "breakfast"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "heldout-es-18",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Crema de calabacín fácil. Receta ideal para una cena saludable",
+      "total_minutes": 40,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "600 g. de calabacín",
+        "1 cebolla mediana",
+        "1 patata mediana",
+        "100 ml de nata (podéis sustituirla por leche, incluso por leche de soja)",
+        "250 ml de caldo de verduras",
+        "Aceite de oliva virgen extra",
+        "Sal (al gusto de cada casa)",
+        "Pimienta negra recién molida (opcional)"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-es-19",
+      "source": "hogarmania.com",
+      "lang": "es",
+      "title": "Pisto manchego con bacalao, receta de Karlos Arguiñano",
+      "total_minutes": 40,
+      "prep_minutes": 10,
+      "cook_minutes": 30,
+      "ingredients": [
+        "4 lomos de bacalao desalado",
+        "1 kilo de tomate pera maduro",
+        "4 pimientos verdes",
+        "4 huevos",
+        "aceite de oliva virgen extra",
+        "sal",
+        "perejil"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-es-20",
+      "source": "recetasderechupete.com",
+      "lang": "es",
+      "title": "Torrijas caseras. Receta del mejor postre de Semana Santa",
+      "total_minutes": 25,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 barra de pan del día anterior o una barra específica para torrijas (de venta en casi todas las pastelerías). La de esta receta tenía la escandalera de 55 cm.",
+        "5 huevos medianos",
+        "Para la leche aromatizada:",
+        "1 litro y medio de leche entera",
+        "1 palo de canela-rama",
+        "1 vaina de vainilla",
+        "10 ml. de licor de anís",
+        "La piel de medio limón, naranja o mandarina (el cítrico que más os guste)",
+        "Para la fritura de la torrijas: 1/2 litro de aceite de oliva virgen extra suave o aceite de girasol",
+        "Para la presentación con azúcar y canela:",
+        "300 g. de azúcar blanca",
+        "1 cucharada de canela molida"
+      ],
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": [
+        "spanish"
+      ]
+    },
+    {
+      "id": "heldout-nl-9",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Pannenkoeken recept",
+      "total_minutes": 20,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "250 g tarwebloem",
+        "2 eieren",
+        "500 ml melk",
+        "snuf zout",
+        "olie of boter om in te bakken"
+      ],
+      "meal": [
+        "main",
+        "dessert"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "dutch"
+    },
+    {
+      "id": "heldout-nl-10",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Zuurkoolstamppot met spek",
+      "total_minutes": 30,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "750 g aardapppels",
+        "500 g zuurkool",
+        "1 appel",
+        "200 ml warme melk",
+        "20 g roomboter",
+        "150 g plakjes gerookt spek",
+        "200 ml rundvleesbouillon",
+        "1 el appelazijn",
+        "1 el maïzena",
+        "3 blaadjes laurier",
+        "Peper en zout"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "dutch"
+    },
+    {
+      "id": "heldout-nl-11",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Kippensoep",
+      "total_minutes": 80,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 hele kip ongeveer 1200 gram",
+        "2 ltr water",
+        "2 st prei",
+        "2 wortelen",
+        "2 stengels bleekselderij",
+        "1 ui",
+        "75 g vermicelli",
+        "1 blaadje laurier",
+        "2 stukjes foelie",
+        "1 cm gember",
+        "3 peperkorrels gekneusd",
+        "3 kruidnagels",
+        "15 g verse peterselie",
+        "Peper en zout",
+        "Soepstengels"
+      ],
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-12",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Appeltaart",
+      "total_minutes": 105,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "5-6 appels",
+        "350 g patent bloem en extra voor het uitrollen van het deeg",
+        "2 eieren middelgroot",
+        "175 g witte basterdsuiker",
+        "250 g roomboter op kamertemperatuur",
+        "110 g gedroogde abrikozen",
+        "60 g rozijnen",
+        "3 el abrikozenjam",
+        "2 tl bakpoeder",
+        "1 tl kaneelpoeder",
+        "0,25 tl zout",
+        "lekker met slagroom",
+        "Springvorm 23 cm"
+      ],
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "dutch"
+    },
+    {
+      "id": "heldout-nl-13",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Rosti ovenschotel",
+      "total_minutes": 75,
+      "prep_minutes": 30,
+      "cook_minutes": 45,
+      "ingredients": [
+        "200 g gerookte spekreepjes",
+        "400 g rösti diepvries, hoeft niet ontdooid",
+        "400 g sperziebonen",
+        "2 preien",
+        "2 uien",
+        "3 takjes peterselie",
+        "4 g bieslook",
+        "1 el vloeibare boter",
+        "150 g roomkaas",
+        "1 el grove mosterd",
+        "peper en zout"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-14",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Wraps gevuld met gehakt",
+      "total_minutes": 35,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "500 g rundergehakt",
+        "8 tortilla's",
+        "1 ui, fijngehakt",
+        "2 rode paprika's, in reepjes",
+        "200 g tomatenblokjes",
+        "100 g kaas, geraspt",
+        "3 el olijfolie",
+        "1 el basilicum, gehakt",
+        "2 kl peterselie, fijngehakt",
+        "peper",
+        "zout"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-15",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Croissant met roerei, ontbijtspek en geroosterde tomaten",
+      "total_minutes": 15,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "8 plakjes ontbijtspek",
+        "4 croissants",
+        "4 trosjes kerstomaten",
+        "8 eieren",
+        "120 ml room",
+        "1 el boter",
+        "1 el olijfolie",
+        "2 el bieslook, fijngehakt",
+        "1 el tijmblaadje, fijngehakt",
+        "peper",
+        "zout"
+      ],
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-16",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Smoothie bowl",
+      "total_minutes": 15,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 banaan, bevroren in plakjes",
+        "300 g aardbeien, bevroren",
+        "400 ml kokosmelk",
+        "2 el agavesiroop",
+        "100 g frambozen",
+        "2 el inca bessen",
+        "2 el pompoenpitten",
+        "1 handvol pecannoot"
+      ],
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-17",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Brownies",
+      "total_minutes": 40,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "75 g fondantchocolade, in stukjes",
+        "40 g bloem",
+        "30 g amandelpoeder",
+        "2 eieren",
+        "100 g rietsuiker",
+        "100 g boter",
+        "1 kl vanille-extract",
+        "3 g zeezout"
+      ],
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "heldout-nl-18",
+      "source": "uitpaulineskeuken.nl",
+      "lang": "nl",
+      "title": "Saté babi",
+      "total_minutes": 135,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "600 gr varkenshaas",
+        "2 el ketjap manis",
+        "2 teentjes knoflook",
+        "1 chilipeper",
+        "2 el olijfolie",
+        "Zout",
+        "75 gr ongezouten pinda’s",
+        "1 klein uitje gesnipperd",
+        "1 tl komijn",
+        "1 tl korianderzaad",
+        "1 tl sambal",
+        "1 teentje knoflook",
+        "1,5 el ketjap",
+        "175 ml water"
+      ],
+      "meal": [
+        "main"
+      ],
+      "cuisine": [],
+      "cuisine_outside_tags": "indonesian"
+    },
+    {
+      "id": "heldout-nl-19",
+      "source": "15gram.be",
+      "lang": "nl",
+      "title": "Hummus met geroosterde groenten, koriander, munt en noten",
+      "total_minutes": 50,
+      "prep_minutes": null,
+      "cook_minutes": null,
+      "ingredients": [
+        "1 gele biet",
+        "1 rode biet",
+        "400 gr zoete aardappel",
+        "2 kl komijn",
+        "400 gr kikkererwten (blik)",
+        "3 el tahin",
+        "1 teentje knoflook",
+        "½ citroen",
+        "1 el witte wijnazijn",
+        "10 gr munt",
+        "75 gr notenmengeling",
+        "olijfolie",
+        "snuifje paprikapoeder",
+        "1 kl honing",
+        "zwarte peper en zout"
+      ],
+      "meal": [
+        "main",
+        "salad"
+      ],
+      "cuisine": []
+    }
+  ]
+}

@@ -81,6 +81,12 @@ class Recipe {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// How often the household cooked it and when last (plans/064). Null when
+  /// not known: an older server, a read naming no household, or a copy
+  /// read back from the device cache.
+  final int? cookCount;
+  final DateTime? lastCookedAt;
+
   /// Whether housemates can actually see this. False for a household recipe
   /// whose group was deleted, which the server reports as visibility
   /// 'household' with no group.
@@ -116,6 +122,8 @@ class Recipe {
     this.groupId,
     required this.createdAt,
     required this.updatedAt,
+    this.cookCount,
+    this.lastCookedAt,
   });
 
   /// The time a person plans around: the source's total, else prep plus cook.
@@ -149,6 +157,9 @@ class Recipe {
         groupId: json['group_id'] as String?,
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
+        cookCount: json['cook_count'] as int?,
+        lastCookedAt:
+            DateTime.tryParse(json['last_cooked_at'] as String? ?? ''),
       );
 
   Map<String, dynamic> toJson() => {
@@ -175,6 +186,55 @@ class Recipe {
         'group_id': groupId,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
+        if (cookCount != null) 'cook_count': cookCount,
+        if (lastCookedAt != null)
+          'last_cooked_at': lastCookedAt!.toIso8601String(),
+      };
+}
+
+/// One time the household cooked a recipe (plans/064). [id] is made on the
+/// device that recorded it, so a replay of the same cook stays one cook.
+class RecipeCook {
+  final String id;
+  final String groupId;
+  final String recipeId;
+
+  /// Who cooked; null once that account is gone.
+  final String? userId;
+  final DateTime cookedAt;
+  final int? servings;
+
+  /// The planned meal this was, if any.
+  final String? mealPlanId;
+
+  const RecipeCook({
+    required this.id,
+    required this.groupId,
+    required this.recipeId,
+    this.userId,
+    required this.cookedAt,
+    this.servings,
+    this.mealPlanId,
+  });
+
+  factory RecipeCook.fromJson(Map<String, dynamic> json) => RecipeCook(
+        id: json['id'] as String,
+        groupId: json['group_id'] as String,
+        recipeId: json['recipe_id'] as String,
+        userId: json['user_id'] as String?,
+        cookedAt: DateTime.parse(json['cooked_at'] as String),
+        servings: json['servings'] as int?,
+        mealPlanId: json['meal_plan_id'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'group_id': groupId,
+        'recipe_id': recipeId,
+        if (userId != null) 'user_id': userId,
+        'cooked_at': cookedAt.toUtc().toIso8601String(),
+        if (servings != null) 'servings': servings,
+        if (mealPlanId != null) 'meal_plan_id': mealPlanId,
       };
 }
 
@@ -630,7 +690,14 @@ class RecipeIngredient {
   final String id;
   final String recipeId;
   final String name;
+
+  /// The amount, or the low end of a range ("2-3 tbsp" is 2).
   final double quantity;
+
+  /// The high end of a range ("2-3 tbsp" is 3), null for one amount. Read
+  /// from the server's `quantity_max`; a server that does not send it gives
+  /// one amount.
+  final double? quantityMax;
   final String unit;
   final String rawText;
 
@@ -647,6 +714,7 @@ class RecipeIngredient {
     required this.recipeId,
     required this.name,
     this.quantity = 0,
+    this.quantityMax,
     this.unit = '',
     this.rawText = '',
     this.note = '',
@@ -654,18 +722,25 @@ class RecipeIngredient {
     this.position = 0,
   });
 
-  factory RecipeIngredient.fromJson(Map<String, dynamic> json) =>
-      RecipeIngredient(
-        id: json['id'] as String,
-        recipeId: json['recipe_id'] as String,
-        name: json['name'] as String? ?? '',
-        quantity: _parseQuantity(json['quantity']),
-        unit: json['unit'] as String? ?? '',
-        rawText: json['raw_text'] as String? ?? '',
-        note: json['note'] as String? ?? '',
-        section: json['section'] as String? ?? '',
-        position: json['position'] as int? ?? 0,
-      );
+  /// What goes on a shopping list: the top of a range, so there is enough.
+  double get listQuantity => quantityMax ?? quantity;
+
+  factory RecipeIngredient.fromJson(Map<String, dynamic> json) {
+    final quantity = _parseQuantity(json['quantity']);
+    final max = _parseQuantity(json['quantity_max']);
+    return RecipeIngredient(
+      id: json['id'] as String,
+      recipeId: json['recipe_id'] as String,
+      name: json['name'] as String? ?? '',
+      quantity: quantity,
+      quantityMax: quantity > 0 && max > quantity ? max : null,
+      unit: json['unit'] as String? ?? '',
+      rawText: json['raw_text'] as String? ?? '',
+      note: json['note'] as String? ?? '',
+      section: json['section'] as String? ?? '',
+      position: json['position'] as int? ?? 0,
+    );
+  }
 
   static double _parseQuantity(dynamic raw) {
     if (raw == null) return 0;

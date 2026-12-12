@@ -970,6 +970,62 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeSortAZ => 'A-Z';
 
   @override
+  String get recipeSortMostCooked => 'Vaakst gekookt';
+
+  @override
+  String get recipeFavourite => 'Favoriet';
+
+  @override
+  String recipeCookedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count keer gekookt',
+      one: 'Eén keer gekookt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedLast(String when) {
+    return 'laatst $when';
+  }
+
+  @override
+  String recipeCookedDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days dagen geleden',
+      one: 'gisteren',
+      zero: 'vandaag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weken geleden',
+      one: 'een week geleden',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedMonthsAgo(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months maanden geleden',
+      one: 'een maand geleden',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeAddRecipe => 'Recept toevoegen';
 
   @override
@@ -1758,6 +1814,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeFinished => 'Klaar, goed gedaan';
 
   @override
+  String get cookModeRecordedCooked => 'Genoteerd als gekookt';
+
+  @override
   String get cookModeFinishCooking => 'Koken afronden';
 
   @override
@@ -2425,6 +2484,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String mealSuggestionFavouriteCooked(int count) {
+    return 'Favoriet, $count keer gekookt';
+  }
+
+  @override
   String get mealPlanFillDinners => 'Lege avondeten invullen';
 
   @override
@@ -2485,6 +2549,38 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get mealPlanNothingToFill =>
       'Geen recept meer om voor te stellen deze week';
+
+  @override
+  String get mealEntryLeftovers => 'Restjes';
+
+  @override
+  String mealEntryLeftoversOf(String title) {
+    return 'Restjes: $title';
+  }
+
+  @override
+  String get mealEntryEatingOut => 'Uit eten';
+
+  @override
+  String mealEntryCookedOn(String day) {
+    return 'Gekookt op $day';
+  }
+
+  @override
+  String get mealPlanChangeMeal => 'Maaltijd wijzigen';
+
+  @override
+  String get mealPlanAddNote => 'Notitie toevoegen';
+
+  @override
+  String get mealPlanEditNote => 'Notitie bewerken';
+
+  @override
+  String get mealPlanNoteHint => 'Bijvoorbeeld ‘bij Mira’ of ‘pizza-avond’';
+
+  @override
+  String get mealPlanEntriesUnsupported =>
+      'Deze server kan restjes en uit eten nog niet opslaan. Het blijft op dit apparaat tot de server is bijgewerkt.';
 
   @override
   String get calendarPlanMeal => 'Maaltijd plannen';
@@ -2566,6 +2662,15 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mealPlanCooked => 'Gekookt';
+
+  @override
+  String get mealPlanMarkCooked => 'Markeren als gekookt';
+
+  @override
+  String get mealPlanUnmarkCooked => 'Markeren als niet gekookt';
 
   @override
   String mealPlanShoppingListCreated(num count) {
@@ -6849,6 +6954,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get outboxOpRemoveMeal => 'Maaltijd verwijderen';
 
   @override
+  String get outboxOpRecordCook => 'Markeren als gekookt';
+
+  @override
+  String get outboxOpUndoCook => 'Markeren als niet gekookt';
+
+  @override
   String get outboxOpCreateCookbook => 'Kookboek maken';
 
   @override
@@ -8714,6 +8825,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String recipePlannedFor(String day) {
     return 'Gepland voor $day';
   }
+
+  @override
+  String get cookModeTimerAlarmChannel => 'Kookmodus-timers';
 
   @override
   String cookModeTimerDoneStep(int step, String time) {

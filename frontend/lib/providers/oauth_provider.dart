@@ -94,10 +94,14 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// clear its reminder; an older server refuses the field, so the editor
 /// offers it only when told. [memberStay]: a member can be given a last day
 /// in the household (D-62); an older server has no such route.
+/// [mealPlanEntries]: a planned meal can be leftovers or eating out (kind and
+/// note); an older server refuses them. Null when the server could not be
+/// asked.
 typedef ServerFeatures = ({
   bool email,
   bool pinwallReminderEdit,
   bool memberStay,
+  bool? mealPlanEntries,
 });
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
@@ -109,5 +113,6 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     pinwallReminderEdit: data?['pinwall_reminder_edit'] == true,
     // Missing key or no answer: the route may not exist.
     memberStay: data?['member_stay'] == true,
+    mealPlanEntries: data == null ? null : data['meal_plan_entries'] == true,
   );
 });

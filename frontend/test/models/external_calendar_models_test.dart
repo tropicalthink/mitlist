@@ -226,7 +226,8 @@ void main() {
       final events = await service.getCalendar(
           'g1', DateTime(2026, 12, 1), DateTime(2026, 12, 7));
       expect(adapter.requests.single.path, '/calendar');
-      expect(adapter.requests.single.queryParameters['include'], 'external');
+      expect(adapter.requests.single.queryParameters['include'],
+          'external,entries');
       expect(events.single.type, CalendarEventType.externalEvent);
       expect(events.single.title, isEmpty);
     });

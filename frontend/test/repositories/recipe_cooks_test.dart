@@ -1,0 +1,242 @@
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' as drift;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/repositories/recipe_repository.dart';
+import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/storage/app_database.dart';
+
+// plans/064: the household's cooked history on the device. A cook shows at
+// once, reaches the server once, can be taken back, and an older server
+// without the history keeps nothing from working.
+
+AppDatabase _memoryDb() =>
+    AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+        closeStreamsSynchronously: true));
+
+DioException _status(int status, {Object? data}) => DioException(
+    requestOptions: RequestOptions(path: '/recipes/cooks'),
+    response: Response(
+        requestOptions: RequestOptions(path: '/recipes/cooks'),
+        statusCode: status,
+        data: data),
+    type: DioExceptionType.badResponse);
+
+DioException _offline() => DioException(
+    requestOptions: RequestOptions(path: '/recipes/cooks'),
+    type: DioExceptionType.connectionError);
+
+/// A server's cooked history: rows by id, as the API keeps them.
+class _Server implements RecipeService {
+  bool offline = false;
+
+  /// A server from before migration 000112: chi answers 405 or a bare 404.
+  bool old = false;
+  final Map<String, RecipeCook> cooks = {};
+  int posts = 0, deletes = 0, lists = 0;
+
+  void _check() {
+    if (offline) throw _offline();
+    if (old) throw _status(405);
+  }
+
+  @override
+  Future<RecipeCook> recordCookRaw(
+    String recipeId,
+    Map<String, dynamic> cook, {
+    String? idempotencyKey,
+  }) async {
+    _check();
+    posts++;
+    final stored = RecipeCook.fromJson({...cook, 'recipe_id': recipeId});
+    return cooks.putIfAbsent(stored.id, () => stored);
+  }
+
+  @override
+  Future<void> deleteCookRaw(
+    String recipeId,
+    String cookId, {
+    String? idempotencyKey,
+  }) async {
+    _check();
+    deletes++;
+    if (cooks.remove(cookId) == null) {
+      throw _status(404, data: {'error': 'not_found'});
+    }
+  }
+
+  @override
+  Future<List<RecipeCook>> listCooks(String groupId, {DateTime? since}) async {
+    if (offline) throw _offline();
+    if (old) throw _status(404, data: '404 page not found');
+    lists++;
+    return [
+      for (final c in cooks.values)
+        if (c.groupId == groupId) c
+    ];
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Recipe _recipe(String id, {int? cookCount, DateTime? last, String? groupId}) =>
+    Recipe(
+        id: id,
+        title: id,
+        description: '',
+        prepTime: 0,
+        cookTime: 0,
+        servings: 4,
+        groupId: groupId,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        cookCount: cookCount,
+        lastCookedAt: last);
+
+void main() {
+  late AppDatabase db;
+  late _Server server;
+  late RecipeRepository repo;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    db = _memoryDb();
+    server = _Server();
+    repo = RecipeRepository(db: db, remote: server, autoSync: false);
+  });
+
+  tearDown(() => db.close());
+
+  test('a cook recorded offline shows at once and reaches the server once',
+      () async {
+    server.offline = true;
+    final cook = await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'curry', servings: 3);
+    // The same cook again (cook mode finished twice) is still one cook.
+    await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'curry', id: cook.id, servings: 3);
+
+    final here = await repo.loadCooks('g1');
+    expect([for (final c in here.cooks) c.recipeId], ['curry']);
+    expect(here.tally(_recipe('curry')).count, 1);
+
+    server.offline = false;
+    await repo.drainOutboxOnce();
+    await repo.drainOutboxOnce();
+    expect(server.posts, 1);
+    expect(server.cooks.keys, [cook.id]);
+    expect(server.cooks[cook.id]!.servings, 3);
+
+    final after = await repo.loadCooks('g1');
+    expect([for (final c in after.cooks) c.id], [cook.id]);
+    expect(after.unsent, isEmpty);
+  });
+
+  test('undo before the cook was sent sends nothing', () async {
+    server.offline = true;
+    final cook =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'soup');
+    await repo.undoCookOfflineFirst(cook);
+    expect((await repo.loadCooks('g1')).cooks, isEmpty);
+
+    server.offline = false;
+    await repo.drainOutboxOnce();
+    expect(server.posts, 0);
+    expect(server.deletes, 0);
+  });
+
+  test('undo after the cook was sent deletes it there, and counts at once',
+      () async {
+    final cook =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'soup');
+    await repo.drainOutboxOnce();
+    expect(server.cooks, contains(cook.id));
+
+    server.offline = true;
+    await repo.undoCookOfflineFirst(cook);
+    // The server still says 1; this device knows better already.
+    final cooks = await repo.loadCooks('g1');
+    expect(cooks.tally(_recipe('soup', cookCount: 1, groupId: 'g1')).count, 0);
+
+    server.offline = false;
+    await repo.drainOutboxOnce();
+    expect(server.cooks, isEmpty);
+    expect((await repo.loadCooks('g1')).cooks, isEmpty);
+  });
+
+  test('a recipe\'s server count adds the cooks not sent yet', () async {
+    server.offline = true;
+    final last = DateTime(2026, 12, 1, 19);
+    await repo.recordCookOfflineFirst(
+        groupId: 'g1', recipeId: 'chili', cookedAt: last);
+    final cooks = await repo.loadCooks('g1');
+    final tally = cooks.tally(_recipe('chili',
+        cookCount: 3, last: DateTime(2026, 11, 2), groupId: 'g1'));
+    expect(tally.count, 4);
+    expect(tally.last!.isAtSameMomentAs(last), isTrue);
+  });
+
+  test('an older server keeps cooks on the device and is asked no more',
+      () async {
+    server.old = true;
+    final first =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'pie');
+    await repo.drainOutboxOnce();
+    // No op left behind to retry, and the cook is still the household's.
+    expect(await db.getOutboxOpsByType('recordRecipeCook'), isEmpty);
+    expect(
+        [for (final c in (await repo.loadCooks('g1')).cooks) c.id], [first.id]);
+
+    final second =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'pie');
+    await repo.drainOutboxOnce();
+    expect(server.posts, 0);
+    final kept = await repo.loadCooks('g1');
+    expect(kept.tally(_recipe('pie')).count, 2);
+
+    // Taken back on the device, it is gone without asking the server.
+    await repo.undoCookOfflineFirst(second);
+    expect((await repo.loadCooks('g1')).tally(_recipe('pie')).count, 1);
+    expect(server.deletes, 0);
+  });
+
+  test('cooks kept for an older server go out once the server has a history',
+      () async {
+    server.old = true;
+    final kept =
+        await repo.recordCookOfflineFirst(groupId: 'g1', recipeId: 'pie');
+    await repo.drainOutboxOnce();
+
+    // The server is upgraded; a new session asks again.
+    server.old = false;
+    final later = RecipeRepository(db: db, remote: server, autoSync: false);
+    await later.loadCooks('g1');
+    await later.drainOutboxOnce();
+    expect(server.cooks.keys, [kept.id]);
+    expect((await later.loadCooks('g1')).cooks.single.id, kept.id);
+  });
+
+  test('a cook of a recipe deleted meanwhile is dropped, not retried',
+      () async {
+    final r = RecipeRepository(db: db, remote: _GoneRecipe(), autoSync: false);
+    await r.recordCookOfflineFirst(groupId: 'g1', recipeId: 'deleted');
+    await r.drainOutboxOnce();
+    expect(await db.getOutboxOpsByType('recordRecipeCook'), isEmpty);
+  });
+}
+
+/// A server where the recipe no longer exists: our JSON 404.
+class _GoneRecipe extends _Server {
+  @override
+  Future<RecipeCook> recordCookRaw(
+    String recipeId,
+    Map<String, dynamic> cook, {
+    String? idempotencyKey,
+  }) async {
+    throw _status(404, data: {'error': 'not_found', 'message': 'not found'});
+  }
+}

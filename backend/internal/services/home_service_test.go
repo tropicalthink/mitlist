@@ -46,8 +46,9 @@ func (f homeRecipeReaderFunc) getRecipesForMember(ctx context.Context, userID, g
 func TestHomeServiceBuildsPartialSnapshot(t *testing.T) {
 	user := &models.User{ID: uuid.New(), IsActive: true, IsVerified: true}
 	group := &models.Group{ID: uuid.New(), Name: "Home"}
-	plan := models.MealPlan{ID: uuid.New(), GroupID: group.ID, RecipeID: uuid.New()}
-	recipe := &models.Recipe{ID: plan.RecipeID, UserID: user.ID, Title: "Soup"}
+	soupID := uuid.New()
+	plan := models.MealPlan{ID: uuid.New(), GroupID: group.ID, RecipeID: &soupID}
+	recipe := &models.Recipe{ID: soupID, UserID: user.ID, Title: "Soup"}
 	date := time.Date(2026, time.September, 18, 0, 0, 0, 0, time.UTC)
 
 	service := NewHomeService(
@@ -68,8 +69,8 @@ func TestHomeServiceBuildsPartialSnapshot(t *testing.T) {
 		homeRecipeReaderFunc(func(_ context.Context, userID, groupID uuid.UUID, recipeIDs []uuid.UUID) (map[uuid.UUID]*models.Recipe, error) {
 			require.Equal(t, user.ID, userID)
 			require.Equal(t, group.ID, groupID)
-			require.Equal(t, []uuid.UUID{plan.RecipeID}, recipeIDs)
-			return map[uuid.UUID]*models.Recipe{plan.RecipeID: recipe}, nil
+			require.Equal(t, []uuid.UUID{soupID}, recipeIDs)
+			return map[uuid.UUID]*models.Recipe{soupID: recipe}, nil
 		}),
 	)
 
@@ -113,8 +114,8 @@ func TestHomeServiceReusesMembershipProofAndBatchesRecipes(t *testing.T) {
 	recipeID := uuid.New()
 	date := time.Date(2026, time.September, 18, 0, 0, 0, 0, time.UTC)
 	plans := []models.MealPlan{
-		{ID: uuid.New(), GroupID: group.ID, RecipeID: recipeID},
-		{ID: uuid.New(), GroupID: group.ID, RecipeID: recipeID},
+		{ID: uuid.New(), GroupID: group.ID, RecipeID: &recipeID},
+		{ID: uuid.New(), GroupID: group.ID, RecipeID: &recipeID},
 	}
 	recipe := &models.Recipe{ID: recipeID, UserID: user.ID, Title: "Soup"}
 

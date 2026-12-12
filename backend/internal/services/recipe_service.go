@@ -136,7 +136,7 @@ func readTypedIngredient(ing *models.RecipeIngredient) {
 	read := ParseIngredient(ing.RawText)
 	ing.Name = read.Name
 	if ing.Quantity == "" && read.Quantity > 0 {
-		ing.Quantity = strconv.FormatFloat(math.Round(read.Quantity*100)/100, 'f', -1, 64)
+		ing.Quantity = amountText(read.Quantity)
 	}
 	if ing.Unit == "" {
 		ing.Unit = read.Unit
@@ -144,6 +144,34 @@ func readTypedIngredient(ing *models.RecipeIngredient) {
 	if ing.Note == "" {
 		ing.Note = read.Note
 	}
+}
+
+// amountText writes an amount the way quantity columns hold it: "2", "0.5".
+func amountText(v float64) string {
+	return strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64)
+}
+
+// withRanges fills each ingredient's QuantityMax from the words it was
+// written with ("2-3 tbsp vinegar" is 2 to 3), read with ParseIngredient
+// whenever ingredients are sent. The range is not stored, so recipes saved
+// before the app showed ranges have them too. An ingredient whose amount
+// or unit was changed since (no longer the line's low end) keeps one
+// amount.
+func withRanges(ings []models.RecipeIngredient) []models.RecipeIngredient {
+	for i := range ings {
+		ing := &ings[i]
+		low, err := strconv.ParseFloat(ing.Quantity, 64)
+		if err != nil || ing.RawText == "" {
+			continue
+		}
+		read := ParseIngredient(ing.RawText)
+		if read.QuantityMax <= read.Quantity || math.Abs(low-read.Quantity) > 0.005 ||
+			!strings.EqualFold(strings.TrimSpace(ing.Unit), read.Unit) {
+			continue
+		}
+		ing.QuantityMax = amountText(read.QuantityMax)
+	}
+	return ings
 }
 
 func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
@@ -307,7 +335,8 @@ func (s *RecipeService) ListIngredientsForRecipe(ctx context.Context, userID, re
 	if _, err := s.GetRecipe(ctx, userID, recipeID); err != nil {
 		return nil, err
 	}
-	return s.recipeRepo.ListIngredients(ctx, recipeID)
+	ings, err := s.recipeRepo.ListIngredients(ctx, recipeID)
+	return withRanges(ings), err
 }
 
 func (s *RecipeService) ListStepsForRecipe(ctx context.Context, userID, recipeID uuid.UUID) ([]models.RecipeStep, error) {

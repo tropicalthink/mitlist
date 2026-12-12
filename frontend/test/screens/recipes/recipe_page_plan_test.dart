@@ -194,7 +194,7 @@ Future<List<MealPlan>> _plannedHere(WidgetTester tester, _Page page) async {
       from: _day(today), to: _day(today.add(const Duration(days: 6)))));
   return [
     for (final p in plans!)
-      if (p.recipeId == _id) p
+      if (p.cookedRecipeId == _id) p
   ];
 }
 

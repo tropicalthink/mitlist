@@ -1,7 +1,56 @@
 import 'dart:convert';
 
 import '../l10n/app_localizations.dart';
+import '../repositories/meal_plan_repository.dart' show MealPlanRepository;
+import '../repositories/outbox_drainer.dart' show OutboxErrorCode;
 import '../storage/app_database.dart';
+import 'friendly_error.dart';
+
+/// Why [op] failed, as the failed-changes list says it, in the reader's
+/// words ([outboxErrorText]), or the app's own for a failure it named itself;
+/// null when unknown.
+String? outboxOpErrorText(AppLocalizations l10n, OutboxOp op) =>
+    switch (op.lastError?.trim()) {
+      null || '' => null,
+      MealPlanRepository.entriesUnsupportedError =>
+        l10n.mealPlanEntriesUnsupported,
+      final error => outboxErrorText(l10n, error),
+    };
+
+/// Why a change did not go through, in the reader's words. [stored] is an
+/// op's `last_error`: an [OutboxErrorCode], or the English words an op that
+/// failed before this version stored.
+String outboxErrorText(AppLocalizations l10n, String stored) {
+  final status = OutboxErrorCode.statusOf(stored);
+  if (status != null) {
+    return switch (status) {
+      401 => l10n.errorSignInAgain,
+      403 => l10n.errorNoPermission,
+      404 || 410 => l10n.errorNotFound,
+      409 => l10n.errorConflict,
+      408 || 429 || >= 500 => l10n.errorServerHiccup,
+      _ => l10n.syncErrorRejected,
+    };
+  }
+  return switch (stored) {
+    OutboxErrorCode.unreachable ||
+    OutboxErrorCode.timeout ||
+    'Network error. Please check your connection.' ||
+    'Request timed out. Please check your connection.' ||
+    'This network wants you to sign in first.' =>
+      l10n.commonCheckConnection,
+    'Your session expired. Please sign in again.' => l10n.errorSignInAgain,
+    "You don't have permission to do that." => l10n.errorNoPermission,
+    'Not found.' => l10n.errorNotFound,
+    'That already exists.' => l10n.errorConflict,
+    'Something went wrong on our end. Please try again.' =>
+      l10n.errorServerHiccup,
+    OutboxErrorCode.failed => l10n.errorGenericRetry,
+    // Any other English an old op holds (the server's own message): a known
+    // refusal in the reader's words, else a plain failure outside English.
+    _ => syncErrorText(stored, l10n),
+  };
+}
 
 /// Product area an outbox op belongs to, for picking a leading icon.
 enum OutboxOpDomain { list, money, chores, recipes, pinboard, telemetry, other }
@@ -56,6 +105,8 @@ OutboxOpDomain outboxOpDomain(OutboxOp op) {
     case 'deleteCollection':
     case 'addRecipeToCollection':
     case 'removeRecipeFromCollection':
+    case 'recordRecipeCook':
+    case 'deleteRecipeCook':
       return OutboxOpDomain.recipes;
     case 'createPinwallPost':
     case 'updatePinwallPost':
@@ -149,6 +200,8 @@ String outboxOpLabel(
     'deleteCollection' => l10n.outboxOpDeleteCookbook,
     'addRecipeToCollection' => l10n.outboxOpAddToCookbook,
     'removeRecipeFromCollection' => l10n.outboxOpRemoveFromCookbook,
+    'recordRecipeCook' => l10n.outboxOpRecordCook,
+    'deleteRecipeCook' => l10n.outboxOpUndoCook,
     'createChore' => l10n.outboxOpCreateChore,
     'completeChore' => l10n.sheetFailedChangesOpCompleteChore,
     'skipChore' => l10n.sheetFailedChangesOpSkipChore,

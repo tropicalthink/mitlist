@@ -21,6 +21,8 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart' show cookScale;
+import '../../utils/cooked_summary.dart';
+import '../../utils/household_cooks.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/format_number.dart';
 import '../../utils/haptics.dart';
@@ -54,11 +56,16 @@ class RecipeDetailScreen extends ConsumerStatefulWidget {
   /// cook mode and "Add to list" start from it instead of the recipe's own.
   final int? plannedServings;
 
+  /// The planned meal this was opened from: finishing cook mode records
+  /// that meal as cooked.
+  final String? plannedMealId;
+
   const RecipeDetailScreen({
     super.key,
     required this.recipeId,
     this.initial,
     this.plannedServings,
+    this.plannedMealId,
   });
 
   @override
@@ -291,6 +298,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         'ingredients': _ingredients,
         'steps': _steps,
         'servings': _scalable ? _servings : widget.plannedServings,
+        'mealPlanId': widget.plannedMealId,
       },
     );
   }
@@ -521,6 +529,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final colorScheme = theme.colorScheme;
     final nutritionMap = _parseNutrition(recipe.nutritionJson);
     final equipmentList = _parseEquipment(recipe.equipmentJson);
+    final cooks = ref.watch(activeHouseholdCooksProvider).valueOrNull ??
+        HouseholdCooks.empty;
+    final cooked = cookedSummary(cooks.tally(recipe), l10n);
     final facts = [
       if (recipe.prepTime > 0)
         _Fact(
@@ -561,6 +572,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             color: colorScheme.onSurfaceVariant,
           ),
         ),
+        if (cooked != null) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          Text(
+            cooked,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
         if (recipe.ratingValue > 0) ...[
           const SizedBox(height: MitlistSpacing.xs),
           Row(
@@ -778,8 +800,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   static Widget _ingredientRow(
       RecipeIngredient ing, ThemeData theme, ColorScheme colorScheme,
       {required double scale, required String locale}) {
-    final amount =
-        formatAmount(ing.quantity, ing.unit, scale: scale, locale: locale);
+    final amount = formatAmount(ing.quantity, ing.unit,
+        quantityMax: ing.quantityMax, scale: scale, locale: locale);
     final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),

@@ -81,7 +81,7 @@ TodayMeal _meal(String id, DateTime day, String title) => (
         groupId: _groupId,
         date: day,
         slot: 'dinner',
-        recipeId: 'recipe-$id',
+        entry: RecipeMeal('recipe-$id'),
         servings: 2,
         createdAt: _created,
         updatedAt: _created,

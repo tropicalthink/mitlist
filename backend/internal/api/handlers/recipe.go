@@ -23,6 +23,7 @@ type RecipeHandler struct {
 	clipCache  *services.RecipeClipCache
 	listSvc    *services.ListService
 	grocerySvc *services.GroceryService
+	cooks      *services.RecipeCookService
 }
 
 // NewRecipeHandler creates a new RecipeHandler.
@@ -37,6 +38,13 @@ func NewRecipeHandler(service *services.RecipeService, scrapeSvc *services.Recip
 // SetGroceryService injects the grocery service for ingredient resolution.
 func (h *RecipeHandler) SetGroceryService(svc *services.GroceryService) {
 	h.grocerySvc = svc
+}
+
+// SetCookService injects the cooked history (plans/064). Without it the
+// cook routes are not registered and recipe reads carry no cook counts,
+// as on a server from before them. Call it before RegisterRoutes.
+func (h *RecipeHandler) SetCookService(svc *services.RecipeCookService) {
+	h.cooks = svc
 }
 
 func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
@@ -55,6 +63,11 @@ func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/recipes/{id}/add-to-list", h.AddToList)
 	r.Post("/recipes/{id}/add-missing-to-list", h.AddMissingToList)
 	r.Post("/recipes/clip", h.ClipRecipe)
+	if h.cooks != nil {
+		r.Get("/recipes/cooks", h.ListCooks)
+		r.Post("/recipes/{id}/cooks", h.RecordCook)
+		r.Delete("/recipes/{id}/cooks/{cook_id}", h.UndoCook)
+	}
 
 	r.Post("/collections", h.CreateCollection)
 	r.Get("/collections", h.ListCollections)
@@ -234,6 +247,12 @@ func (h *RecipeHandler) ListRecipes(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
+	if h.cooks != nil && groupID != nil {
+		if err := h.cooks.AddStats(r.Context(), *groupID, recipes); err != nil {
+			api.RespondError(w, err)
+			return
+		}
+	}
 
 	api.RespondJSON(w, http.StatusOK, recipes)
 }
@@ -280,6 +299,26 @@ func (h *RecipeHandler) GetRecipe(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		api.RespondError(w, err)
 		return
+	}
+	if h.cooks != nil {
+		asked, err := optionalGroupID(r)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		household, err := h.cooks.StatsHousehold(r.Context(), userID, asked, recipe)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		if household != nil {
+			one := []models.Recipe{*recipe}
+			if err := h.cooks.AddStats(r.Context(), *household, one); err != nil {
+				api.RespondError(w, err)
+				return
+			}
+			recipe = &one[0]
+		}
 	}
 
 	api.RespondJSON(w, http.StatusOK, recipe)
@@ -1042,4 +1081,111 @@ func (h *RecipeHandler) RemoveFromCollection(w http.ResponseWriter, r *http.Requ
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// ------------------------------------------------------------------
+// Cooked history (plans/064)
+// ------------------------------------------------------------------
+
+type recordCookRequest struct {
+	ID         uuid.UUID  `json:"id"`
+	GroupID    uuid.UUID  `json:"group_id"`
+	CookedAt   *time.Time `json:"cooked_at"`
+	Servings   *int       `json:"servings"`
+	MealPlanID *uuid.UUID `json:"meal_plan_id"`
+}
+
+// RecordCook stores one cook of a recipe: 201 when new, 200 with the cook
+// already stored when the same id (an outbox replay) or a planned meal
+// already cooked comes again.
+func (h *RecipeHandler) RecordCook(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	recipeID, err := parseUUIDParam(r, "id")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	var req recordCookRequest
+	if err := decodeJSON(r, &req); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	cook, created, err := h.cooks.Record(r.Context(), userID, recipeID, services.RecordCook{
+		ID:         req.ID,
+		GroupID:    req.GroupID,
+		CookedAt:   req.CookedAt,
+		Servings:   req.Servings,
+		MealPlanID: req.MealPlanID,
+	})
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+	api.RespondJSON(w, status, cook)
+}
+
+// UndoCook removes one cook, as the Undo after recording it does.
+func (h *RecipeHandler) UndoCook(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	recipeID, err := parseUUIDParam(r, "id")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	cookID, err := parseUUIDParam(r, "cook_id")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	if err := h.cooks.Undo(r.Context(), userID, recipeID, cookID); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ListCooks returns the household's cooks since ?since (RFC 3339; a year
+// back when left out), newest first, of the recipes the caller can open.
+func (h *RecipeHandler) ListCooks(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	groupID, err := optionalGroupID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	if groupID == nil {
+		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "is required"})
+		return
+	}
+	var since *time.Time
+	if raw := strings.TrimSpace(r.URL.Query().Get("since")); raw != "" {
+		t, err := time.Parse(time.RFC3339, raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "since", Message: "must be an RFC 3339 time"})
+			return
+		}
+		since = &t
+	}
+	cooks, err := h.cooks.List(r.Context(), userID, *groupID, since)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusOK, cooks)
 }

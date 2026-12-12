@@ -55,6 +55,17 @@ class _Recipes implements RecipeService {
           'raw_text': '200 g red lentils',
           'position': 0,
         }),
+        // A range, as the server sends it: amounts are strings.
+        RecipeIngredient.fromJson({
+          'id': 'i2',
+          'recipe_id': _id,
+          'name': 'white vinegar',
+          'quantity': '2',
+          'quantity_max': '3',
+          'unit': 'tbsp',
+          'raw_text': '2-3 tbsp white vinegar',
+          'position': 1,
+        }),
       ];
 
   @override
@@ -203,6 +214,17 @@ void main() {
         find.descendant(of: sheet, matching: find.text('6')), findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.textContaining('300')),
         findsOneWidget);
+  });
+
+  testWidgets('a range reads as a range on the page and in cook mode',
+      (tester) async {
+    final l10n = await _open(tester, planned: 8);
+    // 2-3 tbsp for the recipe's 4 is 4-6 tbsp for 8: one unit for both ends.
+    expect(find.text('4–6 tbsp'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(AppButton, l10n.recipeDetailCook));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('4–6 tbsp'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('the stepper never goes under one serving', (tester) async {

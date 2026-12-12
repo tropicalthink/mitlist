@@ -668,6 +668,12 @@ func (c *Container) RecipeService() *services.RecipeService {
 	return c.recipeService
 }
 
+// RecipeCookService returns the household's cooked history (plans/064).
+// Built for its one caller, the recipe handler.
+func (c *Container) RecipeCookService() *services.RecipeCookService {
+	return services.NewRecipeCookService(repositories.NewRecipeCookRepo(c.db), c.RecipeService(), c.GroupRepo(), c.MealPlanRepo())
+}
+
 // MealPlanService returns the singleton meal plan service.
 func (c *Container) MealPlanService() *services.MealPlanService {
 	c.mealPlanServiceOnce.Do(func() {

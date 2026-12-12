@@ -221,6 +221,9 @@ func TestRecipeRepo_DeleteRecipe(t *testing.T) {
 	mock.ExpectExec("DELETE FROM recipe_steps WHERE recipe_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+	mock.ExpectExec("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers'").
+		WithArgs(id).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	planID, groupID := uuid.New(), uuid.New()
 	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id").
 		WithArgs(id).
@@ -250,6 +253,9 @@ func TestRecipeRepo_DeleteRecipe_NotFound(t *testing.T) {
 	mock.ExpectExec("DELETE FROM recipe_steps WHERE recipe_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
+	mock.ExpectExec("UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = .* AND kind = 'leftovers'").
+		WithArgs(id).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectQuery("DELETE FROM meal_plans WHERE recipe_id = .* RETURNING id, group_id").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "group_id"}))

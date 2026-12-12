@@ -159,6 +159,15 @@ class MealPlanRepository {
   /// Production hook for the sync session; see [_afterLocalWrite].
   final void Function()? _onLocalWrite;
 
+  /// Whether the server takes leftovers and eating out (`meal_plan_entries`);
+  /// null when it could not be asked. Without it, the server is taken to.
+  final Future<bool?> Function()? _entriesSupported;
+
+  /// What [OutboxOp.lastError] holds for a meal the server cannot save: a
+  /// leftovers or eating-out night queued for a server too old to take it.
+  /// The failed-changes list says it in the reader's language.
+  static const entriesUnsupportedError = 'meal_plan_entries_unsupported';
+
   bool _isDraining = false;
 
   /// Households whose notification digest should be released once their
@@ -195,11 +204,13 @@ class MealPlanRepository {
     Uuid? uuid,
     bool autoSync = true,
     void Function()? onLocalWrite,
+    Future<bool?> Function()? entriesSupported,
   })  : _db = db,
         _remote = remote,
         _uuid = uuid ?? const Uuid(),
         _autoSync = autoSync,
-        _onLocalWrite = onLocalWrite;
+        _onLocalWrite = onLocalWrite,
+        _entriesSupported = entriesSupported;
 
   /// The meal-plan API takes `from`/`to` as pre-formatted day strings, so they
   /// are already a stable key.
@@ -349,7 +360,7 @@ class MealPlanRepository {
                 groupId: request['group_id'] as String,
                 date: DateTime.parse(request['date'] as String),
                 slot: request['slot'] as String? ?? 'dinner',
-                recipeId: request['recipe_id'] as String,
+                entry: MealEntry.fromJson(request),
                 servings: request['servings'] as int? ?? 1,
                 cookUserId: request['cook_user_id'] as String?,
                 createdAt: queuedAt,
@@ -443,7 +454,7 @@ class MealPlanRepository {
         mealPlan: CalendarMealPlan(
           mealPlanId: plan.id,
           slot: plan.slot,
-          recipeId: plan.recipeId,
+          entry: plan.entry,
           servings: plan.servings,
           cookUserId: plan.cookUserId,
         ),
@@ -486,7 +497,7 @@ class MealPlanRepository {
       groupId: req.groupId,
       date: DateTime.parse(req.date),
       slot: req.slot,
-      recipeId: req.recipeId,
+      entry: req.entry,
       servings: req.servings,
       cookUserId: req.cookUserId,
       createdAt: now,
@@ -512,7 +523,11 @@ class MealPlanRepository {
       groupId: current.groupId,
       date: patch.date != null ? DateTime.parse(patch.date!) : current.date,
       slot: patch.slot ?? current.slot,
-      recipeId: patch.recipeId ?? current.recipeId,
+      entry: patch.entry ??
+          switch (patch.recipeId) {
+            final id? => RecipeMeal(id),
+            null => current.entry,
+          },
       servings: patch.servings ?? current.servings,
       cookUserId: patch.cookUserId ?? current.cookUserId,
       createdAt: current.createdAt,
@@ -594,17 +609,20 @@ class MealPlanRepository {
     Future<String?> Function(String name)? linkName,
   }) async {
     final today = DateTime(now.year, now.month, now.day);
+    // Only recipe meals are cooked: leftovers and eating out add nothing.
     final plans = [
       for (final p in await getCached(groupId, from: from, to: to) ??
           await load(groupId, from: from, to: to))
-        if (!DateTime(p.date.year, p.date.month, p.date.day).isBefore(today)) p,
+        if (p.cookedRecipeId != null &&
+            !DateTime(p.date.year, p.date.month, p.date.day).isBefore(today))
+          p,
     ];
     if (plans.isEmpty) {
       throw const MealPlanShoppingListException(
           MealPlanShoppingListFailure.noPlans);
     }
 
-    final ids = plans.map((p) => p.recipeId).toSet().toList();
+    final ids = plans.map((p) => p.cookedRecipeId!).toSet().toList();
     final (recipeList, ingredientList) = await (
       Future.wait([for (final id in ids) _orNull(() => recipeOf(id))]),
       Future.wait([for (final id in ids) _orNull(() => ingredientsOf(id))]),
@@ -617,9 +635,9 @@ class MealPlanRepository {
         links[groceryNameKey(name)] ??= linkName?.call(name) ?? _none;
     final meals = <PlannedMeal>[];
     for (final plan in plans) {
-      final recipe = recipes[plan.recipeId];
+      final recipe = recipes[plan.cookedRecipeId];
       final recipeServings = recipe?.servings ?? 0;
-      final recipeLines = ingredients[plan.recipeId];
+      final recipeLines = ingredients[plan.cookedRecipeId];
       meals.add(PlannedMeal(
         date: plan.date,
         title: recipe?.title ?? '',
@@ -634,7 +652,7 @@ class MealPlanRepository {
                       when name.isNotEmpty)
                     MealIngredient(
                       name: name,
-                      quantity: ing.quantity,
+                      quantity: ing.listQuantity,
                       unit: ing.unit,
                       canonicalItemId: await link(name),
                     ),
@@ -757,6 +775,7 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            await _requireEntriesFor(request.cast<String, dynamic>());
             final created = await _remote.createMealPlanRaw(
               request.cast<String, dynamic>(),
               idempotencyKey: op.idempotencyKey,
@@ -775,6 +794,7 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            await _requireEntriesFor(patch.cast<String, dynamic>());
             final MealPlan updated;
             try {
               updated = await _remote.updateMealPlanRaw(
@@ -827,6 +847,21 @@ class MealPlanRepository {
       if (await hasPendingChanges(groupId)) continue;
       _flushAfterDrain.remove(groupId);
       await _remote.flushMealPlanNotifications(groupId);
+    }
+  }
+
+  /// Throws when [body] is a leftovers or eating-out meal (or a note) and
+  /// the server said it cannot take one: sent anyway, an older server
+  /// refuses it, and sent without its kind it would be a recipe to cook. The
+  /// op then stays queued as a failed change (shown on this device) until a
+  /// retry finds the server updated. An unknown answer sends it: the server
+  /// decides.
+  Future<void> _requireEntriesFor(Map<String, dynamic> body) async {
+    if (!mealRequestNeedsEntries(body)) return;
+    final supported = await _entriesSupported?.call();
+    if (supported == false) {
+      throw const ApiException(entriesUnsupportedError,
+          code: entriesUnsupportedError);
     }
   }
 
@@ -901,7 +936,7 @@ class MealPlanRepository {
             'meal_plan': {
               'meal_plan_id': put.id,
               'slot': put.slot,
-              'recipe_id': put.recipeId,
+              ...put.entry.toJson(),
               'servings': put.servings,
               if (put.cookUserId != null) 'cook_user_id': put.cookUserId,
             },

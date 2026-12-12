@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -21,6 +22,18 @@ func NewHomeHandler(service *services.HomeService) *HomeHandler {
 
 func (h *HomeHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/groups/{id}/home", h.GetSnapshot)
+}
+
+// recipeHomeMealsOnly keeps today's recipe meals, for apps that read every
+// meal as a recipe (include=entries asks for the rest).
+func recipeHomeMealsOnly(meals []models.HomeMeal) []models.HomeMeal {
+	out := make([]models.HomeMeal, 0, len(meals))
+	for _, m := range meals {
+		if m.Plan.IsRecipeMeal() {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 func (h *HomeHandler) GetSnapshot(w http.ResponseWriter, r *http.Request) {
@@ -46,6 +59,9 @@ func (h *HomeHandler) GetSnapshot(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		api.RespondError(w, err)
 		return
+	}
+	if !wantsInclude(r, includeMealEntries) {
+		snapshot.TodayMeals = recipeHomeMealsOnly(snapshot.TodayMeals)
 	}
 	api.RespondJSON(w, http.StatusOK, snapshot)
 }

@@ -140,7 +140,7 @@ func clearTables(t *testing.T) {
 	ctx := context.Background()
 	tables := []string{
 		"collection_recipes", "collections",
-		"recipe_shares", "recipe_steps", "recipe_ingredients", "recipes",
+		"recipe_cooks", "recipe_shares", "recipe_steps", "recipe_ingredients", "recipes",
 		"settlement_methods", "payment_methods",
 		"splits", "settlements", "recurring_expenses", "expenses", "expense_categories",
 		"chore_completions", "chore_assignments", "chore_rotation_states", "chores",
@@ -464,6 +464,7 @@ func newRecipeRouter(t *testing.T) (chi.Router, *RecipeHandler) {
 	svc := services.NewRecipeService(recipeRepo, newTestGroupRepo(), newTestUserRepo())
 	listSvc := services.NewListService(newTestListRepo(), newTestGroupRepo())
 	h := NewRecipeHandler(svc, services.NewRecipeScrapingService(), listSvc)
+	h.SetCookService(services.NewRecipeCookService(repositories.NewRecipeCookRepo(testDB), svc, newTestGroupRepo(), repositories.NewMealPlanRepo(testDB)))
 
 	r := chi.NewRouter()
 	r.Use(testAuthMiddleware)

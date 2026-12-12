@@ -44,9 +44,11 @@ class CalendarService {
         'group_id': groupId,
         'from': fromBound,
         'to': toBound,
-        // Housemates' shared calendars. Opt-in on the server because older
-        // builds read unknown event types as meal plans.
-        'include': 'external',
+        // Housemates' shared calendars, and meals that are not a recipe
+        // (leftovers, eating out). Opt-in on the server because older
+        // builds read unknown event types as meal plans and every meal as a
+        // recipe.
+        'include': 'external,entries',
       });
       final data = r.data as Map<String, dynamic>;
       return data['events'] as List<dynamic>? ?? [];

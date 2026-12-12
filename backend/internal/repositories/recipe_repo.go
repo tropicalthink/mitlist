@@ -534,8 +534,15 @@ func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.M
 		return nil, err
 	}
 
-	// The recipe's delete would cascade to these too; deleting them here
-	// says which they were.
+	// A leftovers night outlives the recipe it reused: it lets go of the
+	// recipe before the meals planned with it are deleted below.
+	_, err = tx.Exec(ctx, `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// The recipe's delete would cascade to the other meals too; deleting
+	// them here says which they were.
 	rows, err := tx.Query(ctx, `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, id)
 	if err != nil {
 		return nil, err

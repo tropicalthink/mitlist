@@ -5,14 +5,17 @@ import 'package:intl/intl.dart';
 import 'recipe_units.dart';
 
 /// [quantity] of [unit] at [scale] times the recipe, written the way a cook
-/// writes it: "⅓ cup", "1½ tbsp", "12,5 g", "1.25 kg", "2 cloves".
+/// writes it: "⅓ cup", "1½ tbsp", "12,5 g", "1.25 kg", "2 cloves". With
+/// [quantityMax] above [quantity] the line is a range ("2–3 tbsp"): both ends
+/// are written in one unit, chosen so that both read cleanly in it, and ends
+/// that come out the same are written once.
 ///
 /// Unscaled, the author's unit stays and only the number is tidied (0.33 cup
 /// is ⅓ cup, 0.5 l is "0,5 l" in German). Scaled:
 /// - metric amounts are rounded to what a scale shows and move to kg or l at
 ///   1000 and back to g or ml under 1;
 /// - spoons and cups move within one system to the unit that reads cleanly
-///   (3 tsp is 1 tbsp; 4 tbsp is ¼ cup, in English only);
+///   (3 tsp is 1 tbsp; 4 tbsp is ¼ cup, in English only; see [_spoon]);
 /// - counts go to the nearest half, never under a half (a pinch never under
 ///   one), and the unit word agrees with the number ("1 clove", "2 cloves").
 ///
@@ -21,45 +24,63 @@ import 'recipe_units.dart';
 String formatAmount(
   double quantity,
   String unit, {
+  double? quantityMax,
   double scale = 1,
   required String locale,
 }) {
   final written = unit.trim();
   if (quantity <= 0) return written;
-  final value = quantity * scale;
+  // One amount, or a range's low and high end.
+  final values = [
+    quantity * scale,
+    if (quantityMax != null && quantityMax > quantity) quantityMax * scale,
+  ];
+  final top = values.last;
   final known = ingredientUnit(written);
   final style = _styleOf(written, known);
   final scaled = (scale - 1).abs() > 1e-9;
 
-  if (!scaled) return _join(_number(value, style, locale), written);
+  String each(String Function(double) write) =>
+      _range([for (final v in values) write(v)]);
+
+  if (!scaled) return _join(each((v) => _number(v, style, locale)), written);
 
   switch (style) {
     case _Style.metric:
-      final (amount, code) = _metric(value, known!);
+      // The unit the top end reads in, for both ends: "0.5–1 kg".
+      final (amount, code) = _metric(top, known!);
       final word = code == known.code ? written : code;
-      return _join(_decimal(_roundMetric(amount, code), locale), word);
+      return _join(
+        each((v) => _decimal(_roundMetric(v * amount / top, code), locale)),
+        word,
+      );
     case _Style.spoon:
-      final spoon = _spoon(value, known!, written, locale);
+      final spoon = _spoon(values, known!, written, locale);
       if (spoon != null) return spoon;
       return _join(
-        _number(value, _Style.fraction, locale),
-        _agree(written, known, value),
+        each((v) => _number(v, _Style.fraction, locale)),
+        _agree(written, known, top),
       );
     case _Style.count:
       final floor = known?.loose ?? false ? 1.0 : 0.5;
-      final halves = math.max(floor, (value * 2).round() / 2);
+      double halves(double v) => math.max(floor, (v * 2).round() / 2);
       return _join(
-        _number(halves, style, locale),
-        known == null ? written : _agree(written, known, halves),
+        each((v) => _number(halves(v), style, locale)),
+        known == null ? written : _agree(written, known, halves(top)),
       );
     case _Style.fraction:
-      final shown = _snap(value, 0.06) ?? value;
+      final shown = _snap(top, 0.06) ?? top;
       return _join(
-        _number(value, style, locale),
+        each((v) => _number(v, style, locale)),
         known == null ? written : _agree(written, known, shown),
       );
   }
 }
+
+/// One amount, or a range's two ends joined by an en dash: "4–6". Ends
+/// that read the same are one amount.
+String _range(List<String> ends) =>
+    ends.length == 2 && ends.first != ends.last ? ends.join('–') : ends.first;
 
 /// How a unit's amounts are written.
 enum _Style {
@@ -150,19 +171,43 @@ String? _spoonLanguage(String written, String locale) {
 const _spoonLanguageWords = <String, Set<String>>{
   'en': {
     'tsp', 'tsps', 'teaspoon', 'teaspoons', 'tbsp', 'tbsps', 'tbs', 'tbl', //
+    'tbls',
     'tblsp', 'tablespoon', 'tablespoons', 'cup', 'cups', 'c',
   },
-  'de': {'teelöffel', 'esslöffel', 'eßlöffel'},
+  'de': {'teelöffel', 'esslöffel', 'eßlöffel', 'suppenlöffel'},
   'fr': {'càc', 'cac', 'càs', 'cas', 'cuillèreàcafé', 'cuillèreàsoupe'},
   'es': {'cdta', 'cdita', 'cucharadita', 'cucharaditas', 'cda', 'cucharada'},
-  'nl': {'theelepel', 'theelepels', 'eetlepel', 'eetlepels'},
+  'nl': {
+    'theelepel', 'theelepels', 'eetlepel', 'eetlepels', 'theel', 'eetl', //
+    'koffielepel', 'koffielepels', 'soeplepel', 'soeplepels',
+  },
 };
 
-/// [value] of a spoon or cup in the largest of cup, tbsp, tsp that holds it
-/// as a whole number or kitchen fraction: 4½ tsp is 1½ tbsp, 4 tbsp is ¼ cup,
-/// ½ tbsp is 1½ tsp. Null when the written word's language is unknown.
+/// The fractions each measure is written in. Cups and teaspoons take every
+/// kitchen fraction (measuring cups come in thirds, 1⅛ cups is a cup and 2
+/// tbsp); a tablespoon only quarters and halves, never thirds or sixths:
+/// 1⅔ tbsp is 5 tsp.
+const _spoonParts = <String, List<double>>{
+  'cup': _kitchenParts,
+  'tbsp': [1 / 4, 1 / 2, 3 / 4],
+  'tsp': _kitchenParts,
+};
+
+/// [values] (one amount, or a range's two ends) of a spoon or cup in one of
+/// cup, tbsp, tsp, the first that reads cleanly:
+/// 1. the largest that holds every end as a whole number or one of its
+///    [_spoonParts] (within 3%): cups from a quarter, tablespoons from one,
+///    else teaspoons. 4½ tsp is 1½ tbsp, 4 tbsp is ¼ cup, ½ tbsp is 1½ tsp,
+///    4 tsp stays 4 tsp, and a range moves to a bigger unit only when both
+///    ends do ("4–6 tbsp", never "¼ cup–6 tbsp");
+/// 2. from half a cup, one amount that is a quarter-cup measure plus one to
+///    three tablespoons is written that way, as a cook measures it:
+///    "¾ cup + 2 tbsp" for ⅞ cup (checked right after cups, before
+///    tablespoons);
+/// 3. else the largest the top end fills, near enough.
+/// Null when the written word's language is unknown.
 String? _spoon(
-  double value,
+  List<double> values,
   IngredientUnit unit,
   String written,
   String locale,
@@ -170,38 +215,51 @@ String? _spoon(
   final lang = _spoonLanguage(written, locale);
   final words = lang == null ? null : _spoonWords[lang];
   if (words == null || !words.containsKey(unit.code)) return null;
-  final ml = value * unit.factor;
+  final mls = [for (final v in values) v * unit.factor];
   final ladder = [
     for (final code in const ['cup', 'tbsp', 'tsp'])
       if (words.containsKey(code)) (code, ingredientUnit(code)!.factor),
   ];
-  String show(String code, double amount) {
-    final word = code == unit.code ? written : words[code]!;
-    final agreed = code == unit.code
-        ? _agree(word, unit, amount)
-        : code == 'cup' && amount > 1
-            ? 'cups'
-            : word;
-    return _join(_fraction(amount), agreed);
-  }
+  String word(String code, double top) => code == unit.code
+      ? _agree(written, unit, top)
+      : code == 'cup' && top > 1
+          ? 'cups'
+          : words[code]!;
+  String show(String code, List<double> amounts) => _join(
+      _range([for (final a in amounts) _fraction(a)]),
+      word(code, amounts.last));
 
-  // A unit that holds it cleanly (within 3%): cups from a quarter, spoons
-  // from one.
   for (final (code, factor) in ladder) {
-    final v = ml / factor;
+    final vs = [for (final ml in mls) ml / factor];
     final min = code == 'cup' ? 0.25 : (code == ladder.last.$1 ? 0 : 1);
-    if (v < min) continue;
-    final snapped = _snap(v, v * 0.03);
-    if (snapped != null && snapped > 0) return show(code, snapped);
+    if (vs.last < min) continue;
+    final snapped = [
+      for (final v in vs) _snap(v, v * 0.03, _spoonParts[code]!),
+    ];
+    if (snapped.every((s) => s != null && s > 0)) {
+      return show(code, snapped.cast<double>());
+    }
+    if (code == 'cup' && vs.length == 1 && vs.single >= 0.5) {
+      final cups = (vs.single * 4).floor() / 4;
+      final spoons = ((vs.single - cups) * 16).round();
+      if (spoons >= 1 &&
+          spoons <= 3 &&
+          (cups + spoons / 16 - vs.single).abs() <= vs.single * 0.03) {
+        return '${show('cup', [cups])} + $spoons ${words['tbsp']}';
+      }
+    }
   }
-  // Else the largest one it fills, near enough.
   for (final (code, factor) in ladder) {
-    final v = ml / factor;
-    if (v < 1 && code != ladder.last.$1) continue;
-    final snapped = _snap(v, 0.06);
-    if (snapped != null && snapped > 0) return show(code, snapped);
+    final vs = [for (final ml in mls) ml / factor];
+    if (vs.last < 1 && code != ladder.last.$1) continue;
+    final snapped = [
+      for (final v in vs) _snap(v, 0.06, _spoonParts[code]!),
+    ];
+    if (snapped.every((s) => s != null && s > 0)) {
+      return show(code, snapped.cast<double>());
+    }
     return _join(
-      _decimal(_oneDecimal(v), locale),
+      _range([for (final v in vs) _decimal(_oneDecimal(v), locale)]),
       code == unit.code ? written : words[code]!,
     );
   }
@@ -221,14 +279,20 @@ const _fractions = <(double, String)>[
   (3 / 4, '¾'),
 ];
 
-/// [v] at the nearest whole number or kitchen fraction, when that is within
-/// [tolerance]; else null.
-double? _snap(double v, double tolerance) {
+const _kitchenParts = [1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4];
+
+/// [v] at the nearest whole number or one of [parts] past it (every kitchen
+/// fraction by default), when that is within [tolerance]; else null.
+double? _snap(
+  double v,
+  double tolerance, [
+  List<double> parts = _kitchenParts,
+]) {
   final whole = v.floorToDouble();
   var best = whole;
   for (final candidate in [
     whole,
-    for (final (f, _) in _fractions) whole + f,
+    for (final f in parts) whole + f,
     whole + 1,
   ]) {
     if ((candidate - v).abs() < (best - v).abs()) best = candidate;

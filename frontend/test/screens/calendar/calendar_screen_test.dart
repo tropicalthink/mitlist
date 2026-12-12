@@ -10,6 +10,7 @@ import 'package:mitlist/models/group_models.dart';
 import 'dart:async';
 
 import 'package:mitlist/models/external_calendar_models.dart';
+import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/providers/calendar_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show sseServiceProvider;
@@ -191,7 +192,7 @@ void main() {
           mealPlan: CalendarMealPlan(
             mealPlanId: id,
             slot: slot,
-            recipeId: 'r-$id',
+            entry: RecipeMeal('r-$id'),
             servings: 2,
           ),
         );

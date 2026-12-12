@@ -879,6 +879,13 @@
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
   },
+  "recipeSortMostCooked": "Les plus cuisinées",
+  "recipeFavourite": "Favorite",
+  "recipeCookedCount": "{count, plural, =1{Cuisiné une fois} other{Cuisiné {count} fois}}",
+  "recipeCookedLast": "la dernière fois {when}",
+  "recipeCookedDaysAgo": "{days, plural, =0{aujourd’hui} =1{hier} other{il y a {days} jours}}",
+  "recipeCookedWeeksAgo": "{weeks, plural, =1{il y a une semaine} other{il y a {weeks} semaines}}",
+  "recipeCookedMonthsAgo": "{months, plural, =1{il y a un mois} other{il y a {months} mois}}",
   "recipeAddRecipe": "Ajouter une recette",
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
@@ -1540,6 +1547,7 @@
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
+  "cookModeRecordedCooked": "Noté comme cuisiné",
   "cookModeFinishCooking": "Terminer la cuisson",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
@@ -2291,6 +2299,7 @@
   "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Pas mangé depuis une semaine} other{Pas mangé depuis {weeks} semaines}}",
   "mealSuggestionNew": "Nouvelle, jamais planifiée",
   "mealSuggestionFavourite": "Un classique, planifié {count} fois",
+  "mealSuggestionFavouriteCooked": "Un classique, cuisiné {count} fois",
   "mealPlanFillDinners": "Remplir les dîners libres",
   "mealPlanHomeCount": "{home} sur {total} à la maison",
   "mealPlanHomeAway": "{count, plural, =1{{names} n'est pas là} other{{names} ne sont pas là}}",
@@ -2301,6 +2310,15 @@
   "mealPlanMakeServingsHint": "{count, plural, =1{Prévoir pour la personne à la maison} other{Prévoir pour les {count} personnes à la maison}}",
   "mealPlanFilledDinners": "{count, plural, =1{1 dîner planifié} other{{count} dîners planifiés}}",
   "mealPlanNothingToFill": "Plus aucune recette à proposer cette semaine",
+  "mealEntryLeftovers": "Restes",
+  "mealEntryLeftoversOf": "Restes : {title}",
+  "mealEntryEatingOut": "Repas à l'extérieur",
+  "mealEntryCookedOn": "Cuisiné {day}",
+  "mealPlanChangeMeal": "Changer le repas",
+  "mealPlanAddNote": "Ajouter une note",
+  "mealPlanEditNote": "Modifier la note",
+  "mealPlanNoteHint": "Par exemple « chez Mira » ou « soirée pizza »",
+  "mealPlanEntriesUnsupported": "Ce serveur ne peut pas encore enregistrer les restes ni les repas à l'extérieur. Cela reste sur cet appareil jusqu'à la mise à jour du serveur.",
   "calendarPlanMeal": "Planifier un repas",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
@@ -2404,6 +2422,9 @@
       }
     }
   },
+  "mealPlanCooked": "Cuisiné",
+  "mealPlanMarkCooked": "Marquer comme cuisiné",
+  "mealPlanUnmarkCooked": "Marquer comme non cuisiné",
   "mealPlanShoppingListCreated": "{count, plural, =1{Liste de courses créée avec {count} article} other{Liste de courses créée avec {count} articles}}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
@@ -5374,6 +5395,8 @@
   "outboxOpAddMeal": "Planifier un repas",
   "outboxOpUpdateMeal": "Modifier le repas",
   "outboxOpRemoveMeal": "Retirer le repas",
+  "outboxOpRecordCook": "Marquer comme cuisiné",
+  "outboxOpUndoCook": "Marquer comme non cuisiné",
   "outboxOpCreateCookbook": "Créer un livre de recettes",
   "outboxOpUpdateCookbook": "Modifier le livre de recettes",
   "outboxOpDeleteCookbook": "Supprimer le livre de recettes",
@@ -5974,6 +5997,7 @@
   "recipePlanOn": "Prévoir pour {day}",
   "recipePlanDinnerPlanned": "Dîner prévu",
   "recipePlannedFor": "Prévu pour {day}",
+  "cookModeTimerAlarmChannel": "Minuteurs du mode cuisine",
   "cookModeTimerDoneStep": "Étape {step} : minuteur de {time} terminé",
   "recipeSuggestedTagsFrom": "Suggérées d’après {words}",
   "recipeSuggestedTagSemantics": "Étiquette suggérée {tag}, d’après {words}",

@@ -954,6 +954,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeSortAZ => 'A-Z';
 
   @override
+  String get recipeSortMostCooked => 'Most cooked';
+
+  @override
+  String get recipeFavourite => 'Favourite';
+
+  @override
+  String recipeCookedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cooked $count times',
+      one: 'Cooked once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedLast(String when) {
+    return 'last $when';
+  }
+
+  @override
+  String recipeCookedDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days ago',
+      one: 'yesterday',
+      zero: 'today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: '$weeks weeks ago',
+      one: 'a week ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedMonthsAgo(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months ago',
+      one: 'a month ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeAddRecipe => 'Add recipe';
 
   @override
@@ -1730,6 +1786,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookModeFinished => 'Finished — nice work';
 
   @override
+  String get cookModeRecordedCooked => 'Recorded as cooked';
+
+  @override
   String get cookModeFinishCooking => 'Finish cooking';
 
   @override
@@ -2393,6 +2452,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String mealSuggestionFavouriteCooked(int count) {
+    return 'A favourite, cooked $count times';
+  }
+
+  @override
   String get mealPlanFillDinners => 'Fill empty dinners';
 
   @override
@@ -2452,6 +2516,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mealPlanNothingToFill => 'No recipe left to suggest this week';
+
+  @override
+  String get mealEntryLeftovers => 'Leftovers';
+
+  @override
+  String mealEntryLeftoversOf(String title) {
+    return 'Leftovers: $title';
+  }
+
+  @override
+  String get mealEntryEatingOut => 'Eating out';
+
+  @override
+  String mealEntryCookedOn(String day) {
+    return 'Cooked $day';
+  }
+
+  @override
+  String get mealPlanChangeMeal => 'Change meal';
+
+  @override
+  String get mealPlanAddNote => 'Add a note';
+
+  @override
+  String get mealPlanEditNote => 'Edit note';
+
+  @override
+  String get mealPlanNoteHint => 'Like “at Mira\'s” or “pizza night”';
+
+  @override
+  String get mealPlanEntriesUnsupported =>
+      'This server can\'t save leftovers or eating out yet. It stays on this device until the server is updated.';
 
   @override
   String get calendarPlanMeal => 'Plan a meal';
@@ -2533,6 +2629,15 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mealPlanCooked => 'Cooked';
+
+  @override
+  String get mealPlanMarkCooked => 'Mark as cooked';
+
+  @override
+  String get mealPlanUnmarkCooked => 'Mark as not cooked';
 
   @override
   String mealPlanShoppingListCreated(num count) {
@@ -6777,6 +6882,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outboxOpRemoveMeal => 'Remove meal';
 
   @override
+  String get outboxOpRecordCook => 'Mark as cooked';
+
+  @override
+  String get outboxOpUndoCook => 'Mark as not cooked';
+
+  @override
   String get outboxOpCreateCookbook => 'Create cookbook';
 
   @override
@@ -8619,6 +8730,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String recipePlannedFor(String day) {
     return 'Planned for $day';
   }
+
+  @override
+  String get cookModeTimerAlarmChannel => 'Cook mode timers';
 
   @override
   String cookModeTimerDoneStep(int step, String time) {

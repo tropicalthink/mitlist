@@ -879,6 +879,13 @@
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
   },
+  "recipeSortMostCooked": "Vaakst gekookt",
+  "recipeFavourite": "Favoriet",
+  "recipeCookedCount": "{count, plural, =1{Eén keer gekookt} other{{count} keer gekookt}}",
+  "recipeCookedLast": "laatst {when}",
+  "recipeCookedDaysAgo": "{days, plural, =0{vandaag} =1{gisteren} other{{days} dagen geleden}}",
+  "recipeCookedWeeksAgo": "{weeks, plural, =1{een week geleden} other{{weeks} weken geleden}}",
+  "recipeCookedMonthsAgo": "{months, plural, =1{een maand geleden} other{{months} maanden geleden}}",
   "recipeAddRecipe": "Recept toevoegen",
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
@@ -1540,6 +1547,7 @@
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
+  "cookModeRecordedCooked": "Genoteerd als gekookt",
   "cookModeFinishCooking": "Koken afronden",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
@@ -2291,6 +2299,7 @@
   "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Een week niet gegeten} other{{weeks} weken niet gegeten}}",
   "mealSuggestionNew": "Nieuw, nog niet gepland",
   "mealSuggestionFavourite": "Favoriet, {count} keer gepland",
+  "mealSuggestionFavouriteCooked": "Favoriet, {count} keer gekookt",
   "mealPlanFillDinners": "Lege avondeten invullen",
   "mealPlanHomeCount": "{home} van {total} thuis",
   "mealPlanHomeAway": "{count, plural, other{{names} niet thuis}}",
@@ -2301,6 +2310,15 @@
   "mealPlanMakeServingsHint": "{count, plural, =1{Plannen voor de ene persoon thuis} other{Plannen voor de {count} mensen thuis}}",
   "mealPlanFilledDinners": "{count, plural, =1{1 avondeten gepland} other{{count} avondeten gepland}}",
   "mealPlanNothingToFill": "Geen recept meer om voor te stellen deze week",
+  "mealEntryLeftovers": "Restjes",
+  "mealEntryLeftoversOf": "Restjes: {title}",
+  "mealEntryEatingOut": "Uit eten",
+  "mealEntryCookedOn": "Gekookt op {day}",
+  "mealPlanChangeMeal": "Maaltijd wijzigen",
+  "mealPlanAddNote": "Notitie toevoegen",
+  "mealPlanEditNote": "Notitie bewerken",
+  "mealPlanNoteHint": "Bijvoorbeeld ‘bij Mira’ of ‘pizza-avond’",
+  "mealPlanEntriesUnsupported": "Deze server kan restjes en uit eten nog niet opslaan. Het blijft op dit apparaat tot de server is bijgewerkt.",
   "calendarPlanMeal": "Maaltijd plannen",
   "@calendarEventMeal": {
     "description": "Default event label: meal"
@@ -2404,6 +2422,9 @@
       }
     }
   },
+  "mealPlanCooked": "Gekookt",
+  "mealPlanMarkCooked": "Markeren als gekookt",
+  "mealPlanUnmarkCooked": "Markeren als niet gekookt",
   "mealPlanShoppingListCreated": "{count, plural, =1{Boodschappenlijst gemaakt met {count} item} other{Boodschappenlijst gemaakt met {count} items}}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
@@ -5374,6 +5395,8 @@
   "outboxOpAddMeal": "Maaltijd plannen",
   "outboxOpUpdateMeal": "Maaltijd bijwerken",
   "outboxOpRemoveMeal": "Maaltijd verwijderen",
+  "outboxOpRecordCook": "Markeren als gekookt",
+  "outboxOpUndoCook": "Markeren als niet gekookt",
   "outboxOpCreateCookbook": "Kookboek maken",
   "outboxOpUpdateCookbook": "Kookboek bewerken",
   "outboxOpDeleteCookbook": "Kookboek verwijderen",
@@ -5974,6 +5997,7 @@
   "recipePlanOn": "Inplannen voor {day}",
   "recipePlanDinnerPlanned": "Avondeten gepland",
   "recipePlannedFor": "Gepland voor {day}",
+  "cookModeTimerAlarmChannel": "Kookmodus-timers",
   "cookModeTimerDoneStep": "Stap {step}: timer van {time} is klaar",
   "recipeSuggestedTagsFrom": "Voorgesteld op basis van {words}",
   "recipeSuggestedTagSemantics": "Voorgestelde tag {tag}, op basis van {words}",

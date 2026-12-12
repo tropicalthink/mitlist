@@ -3,49 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/outbox_provider.dart';
-import '../repositories/outbox_drainer.dart' show OutboxErrorCode;
 import '../storage/app_database.dart';
 import '../theme/spacing.dart';
-import '../utils/friendly_error.dart';
 import '../utils/outbox_op_label.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
 import '../widgets/app_bottom_sheet.dart';
-
-/// Why a change did not go through, in the reader's words. [stored] is an
-/// op's `last_error`: an [OutboxErrorCode], or the English words an op that
-/// failed before this version stored.
-String outboxErrorText(AppLocalizations l10n, String stored) {
-  final status = OutboxErrorCode.statusOf(stored);
-  if (status != null) {
-    return switch (status) {
-      401 => l10n.errorSignInAgain,
-      403 => l10n.errorNoPermission,
-      404 || 410 => l10n.errorNotFound,
-      409 => l10n.errorConflict,
-      408 || 429 || >= 500 => l10n.errorServerHiccup,
-      _ => l10n.syncErrorRejected,
-    };
-  }
-  return switch (stored) {
-    OutboxErrorCode.unreachable ||
-    OutboxErrorCode.timeout ||
-    'Network error. Please check your connection.' ||
-    'Request timed out. Please check your connection.' ||
-    'This network wants you to sign in first.' =>
-      l10n.commonCheckConnection,
-    'Your session expired. Please sign in again.' => l10n.errorSignInAgain,
-    "You don't have permission to do that." => l10n.errorNoPermission,
-    'Not found.' => l10n.errorNotFound,
-    'That already exists.' => l10n.errorConflict,
-    'Something went wrong on our end. Please try again.' =>
-      l10n.errorServerHiccup,
-    OutboxErrorCode.failed => l10n.errorGenericRetry,
-    // Any other English an old op holds (the server's own message): a known
-    // refusal in the reader's words, else a plain failure outside English.
-    _ => syncErrorText(stored, l10n),
-  };
-}
 
 /// Shows the failed-changes review surface: every dead-lettered outbox op with
 /// its error, and per-change Retry / Discard actions. This is the dead-letter
@@ -137,10 +100,10 @@ class _FailedOpCard extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium,
           ),
-          if (op.lastError != null && op.lastError!.isNotEmpty) ...[
+          if (outboxOpErrorText(l10nChild, op) case final error?) ...[
             const SizedBox(height: MitlistSpacing.xs),
             Text(
-              outboxErrorText(l10nChild, op.lastError!),
+              error,
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.error),
             ),

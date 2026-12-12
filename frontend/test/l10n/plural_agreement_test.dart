@@ -69,9 +69,6 @@ final Map<String, _Render> _plurals = {
   'featureBoardTimeMinutesAgo': (l, n) => l.featureBoardTimeMinutesAgo(n),
   'featureBoardTimeHoursAgo': (l, n) => l.featureBoardTimeHoursAgo(n),
   'featureBoardTimeDaysAgo': (l, n) => l.featureBoardTimeDaysAgo(n),
-  'weeklySummaryActivities': (l, n) => l.weeklySummaryActivities(n),
-  'weeklySummaryActiveMembers': (l, n) => l.weeklySummaryActiveMembers(n, n),
-  'weeklySummaryNudgeRollBody': (l, n) => l.weeklySummaryNudgeRollBody(n),
   'recipeQuickCookbooksDesc': (l, n) => l.recipeQuickCookbooksDesc(n),
   'recipeQuickMealPlanDesc': (l, n) => l.recipeQuickMealPlanDesc(n),
   'cookbookAddRecipesSubmit': (l, n) => l.cookbookAddRecipesSubmit(n),
@@ -109,7 +106,6 @@ final Map<String, _Render> _main = {
   'offlineBannerConflictCount': (l, n) => l.offlineBannerConflictCount(n),
   'hubStatsOverdueCount': (l, n) => l.hubStatsOverdueCount(n),
   'recipeServesLabel': (l, n) => l.recipeServesLabel(n),
-  'weeklySummaryActiveMembers': (l, n) => l.weeklySummaryActiveMembers(n, n),
 };
 
 /// Reviewed renderings at 0, 1, 2 and 5.
@@ -205,12 +201,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Serves 2',
       'Serves 5',
     ],
-    'weeklySummaryActiveMembers': [
-      '0 of 0 housemates pitched in.',
-      '1 of 1 housemate pitched in.',
-      '2 of 2 housemates pitched in.',
-      '5 of 5 housemates pitched in.',
-    ],
   },
   'de': {
     'choreCarryingShare4': [
@@ -302,12 +292,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Für 1 Portion',
       'Für 2 Portionen',
       'Für 5 Portionen',
-    ],
-    'weeklySummaryActiveMembers': [
-      '0 von 0 Mitbewohnern haben mitgemacht.',
-      '1 von 1 Mitbewohner hat mitgemacht.',
-      '2 von 2 Mitbewohnern haben mitgemacht.',
-      '5 von 5 Mitbewohnern haben mitgemacht.',
     ],
   },
   'fr': {
@@ -401,12 +385,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Pour 2 pers.',
       'Pour 5 pers.',
     ],
-    'weeklySummaryActiveMembers': [
-      '0 coloc sur 0 a participé.',
-      '1 coloc sur 1 a participé.',
-      '2 colocs sur 2 ont participé.',
-      '5 colocs sur 5 ont participé.',
-    ],
   },
   'es': {
     'choreCarryingShare4': [
@@ -499,12 +477,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Para 2',
       'Para 5',
     ],
-    'weeklySummaryActiveMembers': [
-      '0 de 0 miembros han colaborado.',
-      '1 de 1 miembro ha colaborado.',
-      '2 de 2 miembros han colaborado.',
-      '5 de 5 miembros han colaborado.',
-    ],
   },
   'nl': {
     'choreCarryingShare4': [
@@ -596,12 +568,6 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Voor 1 persoon',
       'Voor 2 personen',
       'Voor 5 personen',
-    ],
-    'weeklySummaryActiveMembers': [
-      '0 van de 0 huisgenoten deden mee.',
-      '1 van 1 huisgenoot deed mee.',
-      '2 van de 2 huisgenoten deden mee.',
-      '5 van de 5 huisgenoten deden mee.',
     ],
   },
 };

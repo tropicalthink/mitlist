@@ -90,6 +90,7 @@ func (s *RecipeService) GetSharedRecipe(ctx context.Context, token string) (*Sha
 	if err != nil {
 		return nil, err
 	}
+	ingredients = withRanges(ingredients)
 	steps, err := s.recipeRepo.ListSteps(ctx, recipe.ID)
 	if err != nil {
 		return nil, err

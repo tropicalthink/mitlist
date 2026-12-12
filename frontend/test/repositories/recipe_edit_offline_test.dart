@@ -183,6 +183,22 @@ void main() {
         ['red lentils', 'carrot']);
   });
 
+  test('a pending edit keeps the recipe\'s total time', () async {
+    server.seed('r1', 'Lentil soup');
+    server.recipes['r1']!['total_time'] = 45;
+    final current = await repo.loadRecipe('r1');
+    expect(current.totalTime, 45);
+
+    server.offline = true;
+    await repo.updateRecipeOfflineFirst(
+        current, const UpdateRecipeRequest(title: 'Red lentil soup'));
+    server.offline = false;
+
+    final shown = await repo.loadRecipe('r1');
+    expect(shown.title, 'Red lentil soup');
+    expect(shown.totalTime, 45);
+  });
+
   test('the sync sends the edit as it was made, once', () async {
     server.seed('r1', 'Lentil soup',
         ingredientNames: ['lentils'], stepTexts: ['Cook.']);

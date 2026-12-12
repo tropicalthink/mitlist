@@ -205,9 +205,12 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 		recipeIDs := make([]uuid.UUID, 0, len(plans))
 		seenRecipes := make(map[uuid.UUID]struct{}, len(plans))
 		for _, p := range plans {
-			if _, ok := seenRecipes[p.RecipeID]; !ok {
-				seenRecipes[p.RecipeID] = struct{}{}
-				recipeIDs = append(recipeIDs, p.RecipeID)
+			if p.RecipeID == nil {
+				continue
+			}
+			if _, ok := seenRecipes[*p.RecipeID]; !ok {
+				seenRecipes[*p.RecipeID] = struct{}{}
+				recipeIDs = append(recipeIDs, *p.RecipeID)
 			}
 		}
 		// A plan is the household's; its recipe title shows only to a
@@ -249,14 +252,19 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 		len(plans)+len(assignments)+len(recurring)+len(pinwallPosts)+len(listsDue)+len(expenses))
 
 	// Meal plans
-	for _, p := range plans {
+	for i := range plans {
+		p := &plans[i]
 		// A recipe the reader may not read (a housemate's private one) leaves
 		// no title: the app names the meal by its slot and the export by the
-		// reader's word for a meal, each in the reader's language.
-		title := ""
-		if recipe, ok := recipeTitles[p.RecipeID]; ok && recipe != nil {
-			title = recipe.Title
+		// reader's word for a meal, each in the reader's language. Leftovers
+		// and eating out are named by mealTitle.
+		recipeTitle := ""
+		if p.RecipeID != nil {
+			if recipe := recipeTitles[*p.RecipeID]; recipe != nil {
+				recipeTitle = recipe.Title
+			}
 		}
+		title := mealTitle(p, recipeTitle, user.Language)
 		events = append(events, models.CalendarEvent{
 			ID:      p.ID.String(),
 			Type:    models.EventTypeMealPlan,
@@ -266,7 +274,9 @@ func (s *CalendarService) householdEvents(ctx context.Context, user *models.User
 			MealPlan: &models.CalendarMealPlan{
 				MealPlanID: p.ID,
 				Slot:       p.Slot,
+				Kind:       p.Kind,
 				RecipeID:   p.RecipeID,
+				Note:       p.Note,
 				Servings:   p.Servings,
 				CookUserID: p.CookUserID,
 			},

@@ -28,7 +28,13 @@ final mealsOnDayProvider = FutureProvider.autoDispose
   final recipes = await ref.read(recipeRepositoryProvider.future);
   return [
     for (final plan in plans)
-      (plan: plan, recipe: await recipes.getRecipeOnce(plan.recipeId)),
+      (
+        plan: plan,
+        recipe: switch (plan.entry.recipeId) {
+          final id? => await recipes.getRecipeOnce(id),
+          null => null,
+        },
+      ),
   ];
 });
 

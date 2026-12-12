@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/calendar_models.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/providers/calendar_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -44,7 +45,7 @@ CalendarEvent _meal({String title = 'Lasagne', String slot = 'dinner'}) =>
       date: _today,
       groupId: _groupId,
       mealPlan: CalendarMealPlan(
-          mealPlanId: 'm1', slot: slot, recipeId: 'r1', servings: 4),
+          mealPlanId: 'm1', slot: slot, entry: RecipeMeal('r1'), servings: 4),
     );
 
 final _chore = CalendarEvent(

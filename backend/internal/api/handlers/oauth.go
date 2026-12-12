@@ -95,6 +95,8 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // server refuses the field, so the app offers the change only when told.
 // "member_stay" says PUT/DELETE /groups/{id}/members/{user_id}/stay exist
 // (a temporary member's last day, D-62); the app offers it only when told.
+// "meal_plan_entries" says a planned meal can be leftovers or eating out; an
+// older server refuses kind and note, so the app sends them only when told.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusOK, map[string]any{
 		"google":         h.googleClient.Configured(),
@@ -107,6 +109,10 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"pinwall_reminder_edit": true,
 		// PUT/DELETE /groups/{id}/members/{user_id}/stay.
 		"member_stay": true,
+		// Meal plans take kind and note (leftovers, eating out) on
+		// POST/PATCH /meal-plans, and include=entries returns them on
+		// GET /meal-plans, /calendar and /groups/{id}/home.
+		"meal_plan_entries": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.

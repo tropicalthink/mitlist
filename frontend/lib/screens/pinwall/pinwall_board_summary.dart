@@ -14,6 +14,7 @@ import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/haptics.dart';
+import '../../utils/meal_entry_label.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/hub/pinned_memo_card.dart';
 import '../../widgets/pinwall/pinwall_stat_rows.dart';
@@ -258,8 +259,12 @@ class BoardTonightTicket extends ConsumerWidget {
 
     final hasMeal = selected != null;
     final title = hasMeal
-        ? (selected.recipe?.title ?? l10n.tonightRecipe)
+        ? (mealTitle(selected.plan.entry, selected.recipe?.title, l10n) ??
+            l10n.tonightRecipe)
         : l10n.tonightNothingPlanned;
+    // Leftovers open the recipe they reuse; only a recipe meal is cooked.
+    final recipeId = selected?.plan.entry.recipeId;
+    final cookedId = selected?.plan.cookedRecipeId;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -320,14 +325,12 @@ class BoardTonightTicket extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     GestureDetector(
-                      onTap: hasMeal
+                      onTap: recipeId != null
                           ? () {
                               unawaited(Haptics.light());
                               context.pushNamed(
                                 'recipeDetail',
-                                pathParameters: {
-                                  'recipeId': selected!.plan.recipeId
-                                },
+                                pathParameters: {'recipeId': recipeId},
                               );
                             }
                           : null,
@@ -338,10 +341,10 @@ class BoardTonightTicket extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (hasMeal) ...[
+                    if (cookedId != null) ...[
                       const SizedBox(height: MitlistSpacing.xs),
                       Text(
-                        l10n.recipeServesLabel(selected.plan.servings),
+                        l10n.recipeServesLabel(selected!.plan.servings),
                         style: MitlistTypography.figure(color: muted),
                       ),
                     ],
@@ -369,7 +372,7 @@ class BoardTonightTicket extends ConsumerWidget {
                 child: Row(
                   children: [
                     const Spacer(),
-                    if (hasMeal)
+                    if (cookedId != null)
                       AppButton(
                         text: l10n.tonightCook,
                         size: AppButtonSize.sm,
@@ -377,13 +380,11 @@ class BoardTonightTicket extends ConsumerWidget {
                           unawaited(Haptics.light());
                           context.pushNamed(
                             'recipeCook',
-                            pathParameters: {
-                              'recipeId': selected!.plan.recipeId
-                            },
+                            pathParameters: {'recipeId': cookedId},
                           );
                         },
                       )
-                    else
+                    else if (!hasMeal)
                       AppButton(
                         text: l10n.tonightPlanDinner,
                         variant: AppButtonVariant.outline,

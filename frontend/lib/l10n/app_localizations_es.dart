@@ -960,6 +960,62 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeSortAZ => 'A-Z';
 
   @override
+  String get recipeSortMostCooked => 'Las más cocinadas';
+
+  @override
+  String get recipeFavourite => 'Favorita';
+
+  @override
+  String recipeCookedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cocinado $count veces',
+      one: 'Cocinado una vez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedLast(String when) {
+    return 'la última vez $when';
+  }
+
+  @override
+  String recipeCookedDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'hace $days días',
+      one: 'ayer',
+      zero: 'hoy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'hace $weeks semanas',
+      one: 'hace una semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedMonthsAgo(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'hace $months meses',
+      one: 'hace un mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeAddRecipe => 'Añadir receta';
 
   @override
@@ -1742,6 +1798,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeFinished => 'Terminado. Buen trabajo';
 
   @override
+  String get cookModeRecordedCooked => 'Anotado como cocinado';
+
+  @override
   String get cookModeFinishCooking => 'Terminar de cocinar';
 
   @override
@@ -2412,6 +2471,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String mealSuggestionFavouriteCooked(int count) {
+    return 'Un favorito, cocinado $count veces';
+  }
+
+  @override
   String get mealPlanFillDinners => 'Completar las cenas libres';
 
   @override
@@ -2473,6 +2537,39 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get mealPlanNothingToFill =>
       'No quedan recetas que sugerir esta semana';
+
+  @override
+  String get mealEntryLeftovers => 'Sobras';
+
+  @override
+  String mealEntryLeftoversOf(String title) {
+    return 'Sobras: $title';
+  }
+
+  @override
+  String get mealEntryEatingOut => 'Comer fuera';
+
+  @override
+  String mealEntryCookedOn(String day) {
+    return 'Cocinado el $day';
+  }
+
+  @override
+  String get mealPlanChangeMeal => 'Cambiar comida';
+
+  @override
+  String get mealPlanAddNote => 'Añadir una nota';
+
+  @override
+  String get mealPlanEditNote => 'Editar nota';
+
+  @override
+  String get mealPlanNoteHint =>
+      'Por ejemplo «en casa de Mira» o «noche de pizza»';
+
+  @override
+  String get mealPlanEntriesUnsupported =>
+      'Este servidor aún no puede guardar sobras ni comidas fuera. Se queda en este dispositivo hasta que se actualice el servidor.';
 
   @override
   String get calendarPlanMeal => 'Planificar una comida';
@@ -2554,6 +2651,15 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mealPlanCooked => 'Cocinado';
+
+  @override
+  String get mealPlanMarkCooked => 'Marcar como cocinado';
+
+  @override
+  String get mealPlanUnmarkCooked => 'Marcar como no cocinado';
 
   @override
   String mealPlanShoppingListCreated(num count) {
@@ -6826,6 +6932,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get outboxOpRemoveMeal => 'Quitar comida';
 
   @override
+  String get outboxOpRecordCook => 'Marcar como cocinado';
+
+  @override
+  String get outboxOpUndoCook => 'Marcar como no cocinado';
+
+  @override
   String get outboxOpCreateCookbook => 'Crear recetario';
 
   @override
@@ -8709,6 +8821,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String recipePlannedFor(String day) {
     return 'Planificado para $day';
   }
+
+  @override
+  String get cookModeTimerAlarmChannel => 'Temporizadores del modo cocina';
 
   @override
   String cookModeTimerDoneStep(int step, String time) {

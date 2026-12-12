@@ -33,6 +33,7 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/haptics.dart';
+import '../../utils/meal_entry_label.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_day.dart';
 import '../../utils/home_summary.dart';
@@ -379,7 +380,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         id: 'meal:${tonight.plan.id}',
         kind: l10n.navKitchen,
         accent: scheme.tertiary,
-        title: tonight.recipe?.title ?? l10n.tonightRecipe,
+        title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
+            l10n.tonightRecipe,
         detail: [
           mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
           if (_whoIsHome(mealDay, tonight.plan.slot, l10n) case final home?)

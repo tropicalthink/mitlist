@@ -26,7 +26,8 @@ class HomeService {
     try {
       final response = await _dio.get(
         '/groups/$groupId/home',
-        queryParameters: {'date': date},
+        // With leftovers and eating out; an older server ignores it.
+        queryParameters: {'date': date, 'include': 'entries'},
         // Home writes this aggregate into the hub, pinwall and meal-plan
         // Drift caches. A stale offline copy would overwrite them with older
         // data than they already hold, so offline this fails and Home keeps

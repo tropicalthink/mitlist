@@ -64,7 +64,7 @@ void main() {
     await repo.createOfflineFirst(CreateMealPlanRequest(
       groupId: _groupId,
       date: DateFormat('yyyy-MM-dd').format(DateTime.now()),
-      recipeId: '11111111-1111-1111-1111-111111111111',
+      entry: const RecipeMeal('11111111-1111-1111-1111-111111111111'),
     ));
 
     final meals = await container.read(todayMealPlansProvider(_groupId).future);

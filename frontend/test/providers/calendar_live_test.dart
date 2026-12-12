@@ -145,7 +145,7 @@ void main() {
       const CreateMealPlanRequest(
         groupId: _groupId,
         date: '2026-12-10',
-        recipeId: '11111111-1111-1111-1111-111111111111',
+        entry: RecipeMeal('11111111-1111-1111-1111-111111111111'),
       ),
       recipeTitle: 'Soup',
     );

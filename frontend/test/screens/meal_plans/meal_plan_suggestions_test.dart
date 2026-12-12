@@ -162,7 +162,7 @@ Future<List<({String day, String recipe})>> _queued(AppDatabase db) async => [
       for (final p in MealPlanRepository.applyPending(
           const [], await MealPlanRepository.pendingChanges(db),
           groupId: _groupId, from: '2000-01-01', to: '2100-01-01'))
-        (day: MealPlanRepository.day(p.date), recipe: p.recipeId),
+        (day: MealPlanRepository.day(p.date), recipe: p.cookedRecipeId!),
     ];
 
 Finder _inSheet(String text) =>
@@ -183,17 +183,43 @@ void main() {
     await _settle(tester);
 
     expect(find.text('Suggested'), findsOneWidget);
-    expect(find.text('All recipes'), findsOneWidget);
     expect(find.text('Usually every week'), findsOneWidget);
     expect(find.text('Usually every 2 weeks'), findsOneWidget);
     expect(find.text('New, not planned yet'), findsOneWidget);
-    final allRecipes = _top(find.text('All recipes'));
-    expect(_top(find.text('Usually every week')), lessThan(allRecipes));
     expect(_top(find.text('Usually every week')),
         lessThan(_top(find.text('Usually every 2 weeks'))));
     // Bolognese is suggested; pizza, already planned this week, is not.
-    expect(_tops(_inSheet('Bolognese')), contains(lessThan(allRecipes)));
+    final suggested = _top(find.text('Suggested'));
+    expect(_tops(_inSheet('Bolognese')), contains(greaterThan(suggested)));
+
+    // Leftovers and eating out come first (D-57): the recipes are below.
+    await tester.dragUntilVisible(
+        find.text('All recipes'),
+        find.descendant(
+            of: find.byType(AppBottomSheet), matching: find.byType(ListView)),
+        const Offset(0, -60));
+    await _settle(tester);
+    expect(find.text('All recipes'), findsOneWidget);
+    final allRecipes = _top(find.text('All recipes'));
+    for (final reason in [
+      'Usually every week',
+      'Usually every 2 weeks',
+      'New, not planned yet'
+    ]) {
+      expect(_tops(find.text(reason)), everyElement(lessThan(allRecipes)));
+    }
     expect(_tops(_inSheet('Pizza')), everyElement(greaterThan(allRecipes)));
+    expect(_inSheet('Pizza'), findsWidgets);
+  });
+
+  testWidgets('leftovers and eating out fit a small German phone',
+      (tester) async {
+    await _open(tester, smallGerman: true);
+    await tester.tap(find.text('Mahlzeit hinzufügen').first);
+    await _settle(tester);
+    expect(_inSheet('Auswärts essen'), findsOneWidget);
+    expect(_inSheet('Reste'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('searching shows matches by tag, without suggestions',

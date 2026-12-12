@@ -1218,6 +1218,59 @@
   "@recipeSortAZ": {
     "description": "Sort alphabetically"
   },
+  "recipeSortMostCooked": "Most cooked",
+  "@recipeSortMostCooked": {
+    "description": "Sort option: recipes the household cooked most first"
+  },
+  "recipeFavourite": "Favourite",
+  "@recipeFavourite": {
+    "description": "Library row: the household cooked this at least three times in twelve weeks"
+  },
+  "recipeCookedCount": "{count, plural, =1{Cooked once} other{Cooked {count} times}}",
+  "@recipeCookedCount": {
+    "description": "How often the household cooked a recipe",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCookedLast": "last {when}",
+  "@recipeCookedLast": {
+    "description": "After the cook count: when it was last cooked; when is recipeCookedDaysAgo or similar",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeCookedDaysAgo": "{days, plural, =0{today} =1{yesterday} other{{days} days ago}}",
+  "@recipeCookedDaysAgo": {
+    "description": "When a recipe was last cooked, in days",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCookedWeeksAgo": "{weeks, plural, =1{a week ago} other{{weeks} weeks ago}}",
+  "@recipeCookedWeeksAgo": {
+    "description": "When a recipe was last cooked, in weeks",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCookedMonthsAgo": "{months, plural, =1{a month ago} other{{months} months ago}}",
+  "@recipeCookedMonthsAgo": {
+    "description": "When a recipe was last cooked, in months",
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
   "recipeAddRecipe": "Add recipe",
   "@recipeAddRecipe": {
     "description": "FAB text and tooltip to add recipe"
@@ -2177,6 +2230,10 @@
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
+  "cookModeRecordedCooked": "Recorded as cooked",
+  "@cookModeRecordedCooked": {
+    "description": "Toast when finishing cook mode recorded the cook in the household history; has Undo"
+  },
   "cookModeFinishCooking": "Finish cooking",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
@@ -3022,6 +3079,15 @@
       }
     }
   },
+  "mealSuggestionFavouriteCooked": "A favourite, cooked {count} times",
+  "@mealSuggestionFavouriteCooked": {
+    "description": "Why a recipe is suggested: cooked this often in the last twelve weeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mealPlanFillDinners": "Fill empty dinners",
   "@mealPlanFillDinners": {
     "description": "Button: plans every empty dinner from today to the end of the shown week from the suggestions"
@@ -3105,6 +3171,52 @@
   "mealPlanNothingToFill": "No recipe left to suggest this week",
   "@mealPlanNothingToFill": {
     "description": "Toast when every recipe is already planned this week or in the last six days"
+  },
+  "mealEntryLeftovers": "Leftovers",
+  "@mealEntryLeftovers": {
+    "description": "A planned meal of leftovers (no recipe cooked)"
+  },
+  "mealEntryLeftoversOf": "Leftovers: {title}",
+  "@mealEntryLeftoversOf": {
+    "description": "Leftovers of a recipe cooked earlier; title is the recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "mealEntryEatingOut": "Eating out",
+  "@mealEntryEatingOut": {
+    "description": "A planned meal eaten out (no recipe, nothing to shop for)"
+  },
+  "mealEntryCookedOn": "Cooked {day}",
+  "@mealEntryCookedOn": {
+    "description": "Under a leftovers suggestion in the meal picker: when its recipe was planned; day is a weekday name",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanChangeMeal": "Change meal",
+  "@mealPlanChangeMeal": {
+    "description": "Menu item on leftovers or eating out: pick something else"
+  },
+  "mealPlanAddNote": "Add a note",
+  "@mealPlanAddNote": {
+    "description": "Menu item: add a short note to a planned meal"
+  },
+  "mealPlanEditNote": "Edit note",
+  "@mealPlanEditNote": {
+    "description": "Menu item and sheet title: change a planned meal's note"
+  },
+  "mealPlanNoteHint": "Like “at Mira's” or “pizza night”",
+  "@mealPlanNoteHint": {
+    "description": "Hint in the note field of a planned meal"
+  },
+  "mealPlanEntriesUnsupported": "This server can't save leftovers or eating out yet. It stays on this device until the server is updated.",
+  "@mealPlanEntriesUnsupported": {
+    "description": "Failed change: a leftovers or eating-out night the household's server is too old to save"
   },
   "calendarPlanMeal": "Plan a meal",
   "@calendarPlanMeal": {
@@ -3211,6 +3323,18 @@
         "type": "num"
       }
     }
+  },
+  "mealPlanCooked": "Cooked",
+  "@mealPlanCooked": {
+    "description": "After a planned meal: it was cooked"
+  },
+  "mealPlanMarkCooked": "Mark as cooked",
+  "@mealPlanMarkCooked": {
+    "description": "Tooltip: mark a planned meal from today or before as cooked"
+  },
+  "mealPlanUnmarkCooked": "Mark as not cooked",
+  "@mealPlanUnmarkCooked": {
+    "description": "Tooltip: take back that a planned meal was cooked"
   },
   "mealPlanShoppingListCreated": "{count, plural, =1{Shopping list created with {count} item} other{Shopping list created with {count} items}}",
   "@mealPlanShoppingListCreated": {
@@ -8768,6 +8892,14 @@
   "@outboxOpRemoveMeal": {
     "description": "Outbox op label: remove a planned meal"
   },
+  "outboxOpRecordCook": "Mark as cooked",
+  "@outboxOpRecordCook": {
+    "description": "Outbox op label: record that a recipe was cooked"
+  },
+  "outboxOpUndoCook": "Mark as not cooked",
+  "@outboxOpUndoCook": {
+    "description": "Outbox op label: take back that a recipe was cooked"
+  },
   "outboxOpCreateCookbook": "Create cookbook",
   "@outboxOpCreateCookbook": {
     "description": "Outbox op label: create a cookbook"
@@ -10700,6 +10832,10 @@
         "type": "String"
       }
     }
+  },
+  "cookModeTimerAlarmChannel": "Cook mode timers",
+  "@cookModeTimerAlarmChannel": {
+    "description": "Name of the phone's notification channel for cook mode timers that end while the app is in the background, shown in the system's notification settings"
   },
   "cookModeTimerDoneStep": "Step {step}: {time} timer done",
   "@cookModeTimerDoneStep": {

@@ -971,6 +971,62 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeSortAZ => 'A-Z';
 
   @override
+  String get recipeSortMostCooked => 'Am häufigsten gekocht';
+
+  @override
+  String get recipeFavourite => 'Favorit';
+
+  @override
+  String recipeCookedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count-mal gekocht',
+      one: 'Einmal gekocht',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedLast(String when) {
+    return 'zuletzt $when';
+  }
+
+  @override
+  String recipeCookedDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'vor $days Tagen',
+      one: 'gestern',
+      zero: 'heute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'vor $weeks Wochen',
+      one: 'vor einer Woche',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedMonthsAgo(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'vor $months Monaten',
+      one: 'vor einem Monat',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeAddRecipe => 'Rezept hinzufügen';
 
   @override
@@ -1767,6 +1823,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookModeFinished => 'Fertig. Guten Appetit';
 
   @override
+  String get cookModeRecordedCooked => 'Als gekocht vermerkt';
+
+  @override
   String get cookModeFinishCooking => 'Kochen beenden';
 
   @override
@@ -2441,6 +2500,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String mealSuggestionFavouriteCooked(int count) {
+    return 'Beliebt, $count-mal gekocht';
+  }
+
+  @override
   String get mealPlanFillDinners => 'Freie Abendessen füllen';
 
   @override
@@ -2500,6 +2564,38 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get mealPlanNothingToFill => 'Diese Woche ist kein Rezept mehr übrig';
+
+  @override
+  String get mealEntryLeftovers => 'Reste';
+
+  @override
+  String mealEntryLeftoversOf(String title) {
+    return 'Reste: $title';
+  }
+
+  @override
+  String get mealEntryEatingOut => 'Auswärts essen';
+
+  @override
+  String mealEntryCookedOn(String day) {
+    return 'Gekocht am $day';
+  }
+
+  @override
+  String get mealPlanChangeMeal => 'Mahlzeit ändern';
+
+  @override
+  String get mealPlanAddNote => 'Notiz hinzufügen';
+
+  @override
+  String get mealPlanEditNote => 'Notiz bearbeiten';
+
+  @override
+  String get mealPlanNoteHint => 'Etwa „bei Mira“ oder „Pizzaabend“';
+
+  @override
+  String get mealPlanEntriesUnsupported =>
+      'Dieser Server kann Reste und Auswärtsessen noch nicht speichern. Es bleibt auf diesem Gerät, bis der Server aktualisiert ist.';
 
   @override
   String get calendarPlanMeal => 'Mahlzeit planen';
@@ -2581,6 +2677,15 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get mealPlanCooked => 'Gekocht';
+
+  @override
+  String get mealPlanMarkCooked => 'Als gekocht markieren';
+
+  @override
+  String get mealPlanUnmarkCooked => 'Als nicht gekocht markieren';
 
   @override
   String mealPlanShoppingListCreated(num count) {
@@ -6885,6 +6990,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get outboxOpRemoveMeal => 'Mahlzeit entfernen';
 
   @override
+  String get outboxOpRecordCook => 'Als gekocht markieren';
+
+  @override
+  String get outboxOpUndoCook => 'Als nicht gekocht markieren';
+
+  @override
   String get outboxOpCreateCookbook => 'Kochbuch anlegen';
 
   @override
@@ -8740,6 +8851,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String recipePlannedFor(String day) {
     return 'Geplant für $day';
   }
+
+  @override
+  String get cookModeTimerAlarmChannel => 'Kochmodus-Timer';
 
   @override
   String cookModeTimerDoneStep(int step, String time) {

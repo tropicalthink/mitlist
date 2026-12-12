@@ -38,7 +38,7 @@ func TestCalendarService_GetCalendar_BatchesRecipeAndChoreLookups(t *testing.T) 
 
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return([]models.MealPlan{{
-		ID: planID, GroupID: groupID, Date: from, RecipeID: recipeID,
+		ID: planID, GroupID: groupID, Date: from, RecipeID: &recipeID,
 	}}, nil)
 	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{recipeID}, mock.Anything, mock.Anything).Return(map[uuid.UUID]*models.Recipe{
 		recipeID: {ID: recipeID, Title: "Pasta"},
@@ -90,7 +90,7 @@ func TestCalendarService_MealFromAPrivateRecipeHasNoEnglishTitle(t *testing.T) {
 
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
 	mpRepo.On("ListMealPlansByGroup", mock.Anything, groupID, from, to).Return([]models.MealPlan{{
-		ID: uuid.New(), GroupID: groupID, Date: from, Slot: "dinner", RecipeID: recipeID,
+		ID: uuid.New(), GroupID: groupID, Date: from, Slot: "dinner", RecipeID: &recipeID,
 	}}, nil)
 	recipeRepo.On("GetReadableRecipesByIDs", mock.Anything, []uuid.UUID{recipeID}, mock.Anything, mock.Anything).
 		Return(map[uuid.UUID]*models.Recipe{}, nil)

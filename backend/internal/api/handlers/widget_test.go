@@ -282,7 +282,7 @@ func TestWidgetSnapshotNamesTonightsMealOnlyToItsReaders(t *testing.T) {
 	now := time.Now().UTC()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	require.NoError(t, repositories.NewMealPlanRepo(testDB).CreateMealPlan(context.Background(),
-		&models.MealPlan{GroupID: w.flat1.ID, Date: today, Slot: "dinner", RecipeID: secret.ID, Servings: 2}))
+		&models.MealPlan{GroupID: w.flat1.ID, Date: today, Slot: "dinner", RecipeID: &secret.ID, Servings: 2}))
 
 	tonight := func(token string) *services.WidgetMeal {
 		t.Helper()
