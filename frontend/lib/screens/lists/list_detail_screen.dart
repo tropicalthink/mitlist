@@ -21,6 +21,8 @@ import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
+import '../../models/section_models.dart';
+import '../../providers/section_provider.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../sheets/cost_summary_sheet.dart';
@@ -1070,6 +1072,61 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
+  /// The household's sections (plans/064); none for most households.
+  List<HouseholdSection> _sectionsHere() {
+    final groupId = _controller.groupId;
+    if (groupId == null) return const [];
+    return ref.watch(householdSectionsProvider(groupId)).valueOrNull ??
+        const [];
+  }
+
+  /// Puts this list in one section, or back with the whole household.
+  Future<void> _pickSection() async {
+    final groupId = _controller.groupId;
+    if (groupId == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final sections =
+        ref.read(householdSectionsProvider(groupId)).valueOrNull ?? const [];
+    final listId = _controller.listId;
+    final current =
+        sections.where((s) => s.listIds.contains(listId)).firstOrNull?.id;
+    Widget option(String label, String? id) => InkWell(
+          onTap: () => Navigator.of(context).pop((id: id)),
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(label,
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                if (id == current) const AppIcon(name: 'check', size: 18),
+              ],
+            ),
+          ),
+        );
+    final picked = await showAppDialog<({String? id})>(
+      context: context,
+      title: l10n.listSectionPickTitle,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          option(l10n.listSectionWholeHousehold, null),
+          for (final s in sections) option(s.name, s.id),
+        ],
+      ),
+    );
+    if (picked == null || picked.id == current || !mounted) return;
+    try {
+      final service = await ref.read(sectionServiceProvider.future);
+      await service.placeList(listId, picked.id);
+    } catch (_) {
+      if (mounted) AppToast.error(context, l10n.commonSomethingWentWrong);
+    }
+    ref.invalidate(householdSectionsProvider(groupId));
+  }
+
   void _onMenuSelected(String value) {
     switch (value) {
       case 'complete_all':
@@ -1089,6 +1146,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         break;
       case 'archive':
         _archiveList();
+        break;
+      case 'section':
+        _pickSection();
         break;
       case 'delete':
         _deleteList();
@@ -1329,6 +1389,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   Widget _buildScaffold(AppLocalizations l10n) {
+    final hasSections = _sectionsHere().isNotEmpty;
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -1417,6 +1478,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       PopupMenuItem(
                         value: 'cost_summary',
                         child: Text(l10n.listDetailCostSummary),
+                      ),
+                    // A big household's sections (plans/064).
+                    if (hasSections)
+                      PopupMenuItem(
+                        value: 'section',
+                        child: Text(l10n.listSectionMenu),
                       ),
                     const PopupMenuDivider(),
                     PopupMenuItem(

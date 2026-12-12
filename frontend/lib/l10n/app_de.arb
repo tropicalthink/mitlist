@@ -1,4 +1,7 @@
 {
+  "listSectionMenu": "Bereich",
+  "listSectionPickTitle": "Wessen Liste ist das?",
+  "listSectionWholeHousehold": "Der ganze Haushalt",
   "sectionsTitle": "Bereiche",
   "sectionsHint": "Stockwerke oder Küchen eines großen Haushalts. Listen und Aufteilungen können für einen Bereich sein.",
   "sectionsAdd": "Bereich hinzufügen",

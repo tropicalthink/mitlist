@@ -4851,6 +4851,15 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get listSectionMenu => 'Afdeling';
+
+  @override
+  String get listSectionPickTitle => 'Van wie is deze lijst?';
+
+  @override
+  String get listSectionWholeHousehold => 'Het hele huishouden';
+
+  @override
   String get sectionsTitle => 'Afdelingen';
 
   @override

@@ -1,4 +1,7 @@
 {
+  "listSectionMenu": "Afdeling",
+  "listSectionPickTitle": "Van wie is deze lijst?",
+  "listSectionWholeHousehold": "Het hele huishouden",
   "sectionsTitle": "Afdelingen",
   "sectionsHint": "Verdiepingen of keukens van een groot huishouden. Lijsten en verdelingen kunnen voor één afdeling zijn.",
   "sectionsAdd": "Afdeling toevoegen",

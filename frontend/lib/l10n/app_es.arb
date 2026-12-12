@@ -1,4 +1,7 @@
 {
+  "listSectionMenu": "Sección",
+  "listSectionPickTitle": "De quién es esta lista?",
+  "listSectionWholeHousehold": "Todo el hogar",
   "sectionsTitle": "Secciones",
   "sectionsHint": "Plantas o cocinas de un hogar grande. Las listas y los repartos pueden ser de una sección.",
   "sectionsAdd": "Añadir una sección",

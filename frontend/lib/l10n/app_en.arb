@@ -6082,6 +6082,18 @@
     "description": "Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).",
     "placeholders": {"count": {"type": "int"}}
   },
+  "listSectionMenu": "Section",
+  "@listSectionMenu": {
+    "description": "List menu: put this list in a section of a big household (plans/064)."
+  },
+  "listSectionPickTitle": "Whose list is this?",
+  "@listSectionPickTitle": {
+    "description": "Dialog title: choose the section a list belongs to."
+  },
+  "listSectionWholeHousehold": "The whole household",
+  "@listSectionWholeHousehold": {
+    "description": "Section choice: the list belongs to everyone in the household."
+  },
   "sectionsTitle": "Sections",
   "@sectionsTitle": {
     "description": "Household settings: title of the sections card (floors or kitchens of a big household, plans/064)."

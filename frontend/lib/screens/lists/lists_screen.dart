@@ -8,7 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
+import '../../models/section_models.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../providers/group_provider.dart';
+import '../../providers/section_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/shopping_presence_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
@@ -80,6 +84,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   String? _error;
   String? _loadMoreError;
   final List<ItemList> _lists = [];
+
+  /// The section chip chosen (plans/064), null for every list.
+  String? _sectionId;
   StreamSubscription<List<ItemList>>? _listsSub;
   final ScrollController _scrollController = ScrollController();
   bool _isGrid = true;
@@ -312,8 +319,37 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
   bool get _hasAnyList => _lists.any((l) => !l.isArchived);
 
+  /// The sections the person is in that have lists (plans/064): a chip
+  /// each on the bar. None in a household without sections.
+  /// The chip bar watches them (in build); filtering only reads.
+  List<HouseholdSection> _mySections({bool watch = true}) {
+    T get<T>(ProviderListenable<T> p) => watch ? ref.watch(p) : ref.read(p);
+    final explicit = widget.groupId;
+    final groupId =
+        isValidGroupId(explicit) ? explicit : get(currentGroupIdProvider);
+    final me = get(currentUserIdProvider).valueOrNull;
+    if (groupId == null || me == null) return const [];
+    final sections =
+        get(householdSectionsProvider(groupId)).valueOrNull ?? const [];
+    return [
+      for (final s in sections)
+        if (s.memberIds.contains(me) && s.listIds.isNotEmpty) s,
+    ];
+  }
+
   List<ItemList> get _filteredLists {
     var result = List<ItemList>.from(_lists.where((l) => !l.isArchived));
+
+    final sectionId = _sectionId;
+    if (sectionId != null) {
+      final section = _mySections(watch: false)
+          .where((s) => s.id == sectionId)
+          .firstOrNull;
+      if (section != null) {
+        final ids = section.listIds.toSet();
+        result = result.where((l) => ids.contains(l.id)).toList();
+      }
+    }
 
     if (_filter != _FilterOption.all) {
       final wanted = switch (_filter) {
@@ -728,9 +764,13 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
             _FilterOption.custom => kinds.contains('custom'),
           };
       labelMap.removeWhere((option, _) => !offered(option));
-      if (labelMap.length <= 2 && _filter == _FilterOption.all) {
-        return const SizedBox.shrink();
-      }
+    }
+    final sections = _mySections();
+    if (!_isLoading &&
+        sections.isEmpty &&
+        labelMap.length <= 2 &&
+        _filter == _FilterOption.all) {
+      return const SizedBox.shrink();
     }
 
     return SingleChildScrollView(
@@ -740,7 +780,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         vertical: MitlistSpacing.sm,
       ),
       child: Row(
-        children: labelMap.entries.map((entry) {
+        children: _withSectionChips(labelMap.entries.map((entry) {
           final option = entry.key;
           final label = _chipLabel(option, entry.value);
           return Padding(
@@ -755,9 +795,29 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
               },
             ),
           );
-        }).toList(),
+        }).toList(), sections),
       ),
     );
+  }
+
+  /// A chip per section of the person's (plans/064), right after All, where
+  /// a hall member looks first; tapped again, every list.
+  List<Widget> _withSectionChips(
+      List<Widget> kinds, List<HouseholdSection> sections) {
+    final chips = [
+      for (final section in sections)
+        Padding(
+          padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+          child: AppChip(
+            label: section.name,
+            selected: _sectionId == section.id,
+            onSelected: (_) => setState(() =>
+                _sectionId = _sectionId == section.id ? null : section.id),
+          ),
+        ),
+    ];
+    if (chips.isEmpty) return kinds;
+    return [...kinds.take(1), ...chips, ...kinds.skip(1)];
   }
 
   // Shared grid geometry so the skeleton and the loaded grid agree on column

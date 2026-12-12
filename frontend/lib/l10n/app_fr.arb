@@ -1,4 +1,7 @@
 {
+  "listSectionMenu": "Section",
+  "listSectionPickTitle": "À qui est cette liste?",
+  "listSectionWholeHousehold": "Tout le foyer",
   "sectionsTitle": "Sections",
   "sectionsHint": "Étages ou cuisines d’un grand foyer. Les listes et les partages peuvent concerner une section.",
   "sectionsAdd": "Ajouter une section",

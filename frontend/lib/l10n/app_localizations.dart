@@ -8078,6 +8078,24 @@ abstract class AppLocalizations {
   /// **'{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.'**
   String sheetGroupSettingsVeryBigNote(int count);
 
+  /// List menu: put this list in a section of a big household (plans/064).
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get listSectionMenu;
+
+  /// Dialog title: choose the section a list belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose list is this?'**
+  String get listSectionPickTitle;
+
+  /// Section choice: the list belongs to everyone in the household.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole household'**
+  String get listSectionWholeHousehold;
+
   /// Household settings: title of the sections card (floors or kitchens of a big household, plans/064).
   ///
   /// In en, this message translates to:

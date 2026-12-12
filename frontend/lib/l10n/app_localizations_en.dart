@@ -4801,6 +4801,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get listSectionMenu => 'Section';
+
+  @override
+  String get listSectionPickTitle => 'Whose list is this?';
+
+  @override
+  String get listSectionWholeHousehold => 'The whole household';
+
+  @override
   String get sectionsTitle => 'Sections';
 
   @override
