@@ -461,25 +461,36 @@ func (r *FinanceRepo) CreateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
-	_, err = r.pool.Exec(ctx, `
-		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb)
-	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON)
-	return err
+	return r.pool.QueryRow(ctx, `
+		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, split_everyone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
+		RETURNING split_everyone
+	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON).Scan(&re.SplitEveryone)
+}
+
+// splitsEveryoneLivingSQL is true when a rule with split mode `mode` and
+// split inputs `inputs` (jsonb) splits equally between everyone living in
+// household `group` now: such a rule follows the household as people move
+// in and out (D-62, recurring_expenses.split_everyone).
+func splitsEveryoneLivingSQL(group, mode, inputs string) string {
+	return `(` + mode + ` IN ('equal', 'evenly') AND jsonb_array_length(` + inputs + `::jsonb) > 0 AND NOT EXISTS (
+			SELECT 1 FROM group_memberships gm
+			WHERE gm.group_id = ` + group + ` AND gm.left_at IS NULL AND gm.role IN ('admin', 'member')
+			  AND NOT ` + inputs + `::jsonb @> jsonb_build_array(jsonb_build_object('user_id', gm.user_id::text))))`
 }
 
 // GetRecurringExpenseByID retrieves a recurring expense by its ID.
 func (r *FinanceRepo) GetRecurringExpenseByID(ctx context.Context, id uuid.UUID) (*models.RecurringExpense, error) {
 	row := r.pool.QueryRow(ctx, `
 		SELECT id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at,
-		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text
+		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, split_everyone
 		FROM recurring_expenses
 		WHERE id = $1
 	`, id)
 
 	var re models.RecurringExpense
 	var splitInputsJSON string
-	err := row.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Currency, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.SplitMode, &splitInputsJSON)
+	err := row.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Currency, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.SplitMode, &splitInputsJSON, &re.SplitEveryone)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
@@ -498,7 +509,7 @@ func (r *FinanceRepo) ListRecurringExpenses(ctx context.Context, groupID uuid.UU
 
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, group_id, payer_id, amount, description, category, frequency, next_due, is_active, created_at, currency,
-		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text
+		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, split_everyone
 		FROM recurring_expenses
 		WHERE group_id = $1
 		ORDER BY next_due ASC, created_at ASC
@@ -513,7 +524,7 @@ func (r *FinanceRepo) ListRecurringExpenses(ctx context.Context, groupID uuid.UU
 	for rows.Next() {
 		var re models.RecurringExpense
 		var splitInputsJSON string
-		if err := rows.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.Currency, &re.SplitMode, &splitInputsJSON); err != nil {
+		if err := rows.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.Currency, &re.SplitMode, &splitInputsJSON, &re.SplitEveryone); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(splitInputsJSON), &re.SplitInputs); err != nil {
@@ -624,12 +635,20 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		anchorDay = &day
 	}
 
-	if _, err := tx.Exec(ctx, `
+	// A rule that split between everyone stays so while it is still an
+	// equal split between the same people: an older app sends back the
+	// people it was saved with, who may not include a newcomer.
+	if err := tx.QueryRow(ctx, `
 		UPDATE recurring_expenses
 		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
-		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb
+		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb,
+		    split_everyone = `+splitsEveryoneLivingSQL("recurring_expenses.group_id", "$10", "$11")+`
+		      OR (split_everyone AND $10 IN ('equal', 'evenly')
+		          AND (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements(recurring_expenses.split_inputs) x)
+		            = (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements($11::jsonb) x))
 		WHERE id = $12
-	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID); err != nil {
+		RETURNING split_everyone
+	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID).Scan(&re.SplitEveryone); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

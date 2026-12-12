@@ -533,6 +533,12 @@ class RecurringExpense {
   final String splitMode;
   final List<RecurringSplitInput> splitInputs;
 
+  /// True when the rule is split equally between whoever lives in the
+  /// household when it runs, not between the people it names (D-62): the
+  /// server works it out as the rule is saved. Null from an older server,
+  /// and on a rule still waiting in the outbox.
+  final bool? splitEveryone;
+
   const RecurringExpense({
     required this.id,
     required this.groupId,
@@ -547,6 +553,7 @@ class RecurringExpense {
     required this.createdAt,
     this.splitMode = 'payer_only',
     this.splitInputs = const [],
+    this.splitEveryone,
   });
 
   factory RecurringExpense.fromJson(Map<String, dynamic> json) =>
@@ -569,6 +576,7 @@ class RecurringExpense {
                     (e as Map).cast<String, dynamic>()))
                 .toList() ??
             const [],
+        splitEveryone: json['split_everyone'] as bool?,
       );
 
   /// Inverse of [fromJson], for the offline recurring-expenses cache and the
@@ -587,6 +595,7 @@ class RecurringExpense {
         'created_at': createdAt.toUtc().toIso8601String(),
         'split_mode': splitMode,
         'split_inputs': splitInputs.map((e) => e.toJson()).toList(),
+        if (splitEveryone != null) 'split_everyone': splitEveryone,
       };
 
   /// True while this rule exists only in the local outbox.

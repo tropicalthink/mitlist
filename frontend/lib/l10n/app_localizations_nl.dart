@@ -8894,4 +8894,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Vlees en vis';
+
+  @override
+  String get recurringSplitEveryone => 'Gedeeld door iedereen die hier woont';
 }

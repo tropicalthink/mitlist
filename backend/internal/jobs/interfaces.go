@@ -61,6 +61,15 @@ type choreReminderRepo interface {
 type recurringExpenseRepo interface {
 	ListDueRecurringExpenses(ctx context.Context, now time.Time) ([]dueRecurringExpense, error)
 	ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue, nextDue time.Time, anchorDay int) error
+	// ListHouseholdMembers returns who lives in the household now: the
+	// people a split can name.
+	ListHouseholdMembers(ctx context.Context, groupID uuid.UUID) ([]householdMember, error)
+}
+
+// householdMember is someone living in a household, and since when.
+type householdMember struct {
+	UserID   uuid.UUID
+	JoinedAt time.Time
 }
 
 type groupActivity struct {

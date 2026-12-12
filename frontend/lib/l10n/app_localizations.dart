@@ -14115,6 +14115,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Meat and fish'**
   String get aisleMeatAndFish;
+
+  /// Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it
+  ///
+  /// In en, this message translates to:
+  /// **'Split among everyone living here'**
+  String get recurringSplitEveryone;
 }
 
 class _AppLocalizationsDelegate

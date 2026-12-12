@@ -1103,7 +1103,7 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 	if re.Amount <= 0 {
 		return api.ErrValidation
 	}
-	if err := s.validateRecurringSplitConfig(ctx, re); err != nil {
+	if err := s.validateRecurringSplitConfig(ctx, re, nil); err != nil {
 		return err
 	}
 	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
@@ -1166,7 +1166,13 @@ func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid
 		}
 	}
 	re.GroupID = existing.GroupID
-	if err := s.validateRecurringSplitConfig(ctx, re); err != nil {
+	// Someone already in the split who has since moved out may stay named:
+	// the job leaves them out (D-62).
+	named := make(map[uuid.UUID]bool, len(existing.SplitInputs))
+	for _, si := range existing.SplitInputs {
+		named[si.UserID] = true
+	}
+	if err := s.validateRecurringSplitConfig(ctx, re, named); err != nil {
 		return err
 	}
 	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
@@ -1196,13 +1202,17 @@ func (s *FinanceService) requireHouseholdCurrency(ctx context.Context, re *model
 	return nil
 }
 
-// validateRecurringSplitConfig validates split_mode and split_inputs if a non-payer-only mode is set.
-func (s *FinanceService) validateRecurringSplitConfig(ctx context.Context, re *models.RecurringExpense) error {
+// validateRecurringSplitConfig validates split_mode and split_inputs if a
+// non-payer-only mode is set. Everyone named must live in the household,
+// except the people in formerlyNamed (already in the rule's split).
+func (s *FinanceService) validateRecurringSplitConfig(ctx context.Context, re *models.RecurringExpense, formerlyNamed map[uuid.UUID]bool) error {
 	if re.SplitMode == "" || re.SplitMode == "payer_only" {
 		return nil
 	}
-	// Validate every referenced user is a group member.
 	for _, si := range re.SplitInputs {
+		if formerlyNamed[si.UserID] {
+			continue
+		}
 		if err := s.requireMember(ctx, re.GroupID, si.UserID); err != nil {
 			return &api.ValidationError{Message: "split user must be a member of this group"}
 		}

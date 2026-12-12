@@ -148,6 +148,10 @@ func (r loopWeeklyRepo) GetUserPreference(_ context.Context, u, g uuid.UUID) (*m
 
 type loopBillRepo struct{ next time.Time }
 
+func (r *loopBillRepo) ListHouseholdMembers(context.Context, uuid.UUID) ([]householdMember, error) {
+	return nil, nil
+}
+
 func (r *loopBillRepo) ListDueRecurringExpenses(context.Context, time.Time) ([]dueRecurringExpense, error) {
 	return nil, nil
 }

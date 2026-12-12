@@ -8899,4 +8899,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Boucherie et poissonnerie';
+
+  @override
+  String get recurringSplitEveryone => 'Partagé entre tous ceux qui vivent ici';
 }

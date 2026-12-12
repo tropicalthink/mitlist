@@ -8920,4 +8920,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Fleisch und Fisch';
+
+  @override
+  String get recurringSplitEveryone => 'Geteilt durch alle, die hier wohnen';
 }

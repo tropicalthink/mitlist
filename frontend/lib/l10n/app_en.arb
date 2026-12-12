@@ -10956,5 +10956,7 @@
   "aisleMeatAndFish": "Meat and fish",
   "@aisleMeatAndFish": {
     "description": "A store aisle with the meat and fish counters (shopping trip heading)"
-  }
+  },
+  "recurringSplitEveryone": "Split among everyone living here",
+  "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"}
 }

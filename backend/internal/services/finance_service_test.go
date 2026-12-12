@@ -1154,6 +1154,41 @@ func TestUpdateRecurringExpense_ResumeWithFormerPayerRefused(t *testing.T) {
 	financeRepo.AssertNotCalled(t, "UpdateRecurringExpense", ctx, mock.Anything)
 }
 
+// D-62: someone in a rule's split moving out no longer stops it. The job
+// drops them, so a paused rule naming them can be resumed and edited as it
+// stands; adding someone who does not live there is still refused.
+func TestUpdateRecurringExpense_SplitNamingSomeoneWhoLeftCanBeResumed(t *testing.T) {
+	ctx := context.Background()
+	adminID, sam, outsider := uuid.New(), uuid.New(), uuid.New()
+	reID, groupID := uuid.New(), uuid.New()
+
+	financeRepo := new(mocks.MockFinanceRepo)
+	groupRepo := new(mocks.MockGroupRepo)
+	svc := NewFinanceService(financeRepo, groupRepo)
+
+	paused := &models.RecurringExpense{
+		ID: reID, GroupID: groupID, PayerID: adminID, Amount: 4000, Currency: "EUR",
+		SplitMode:   "equal",
+		SplitInputs: []models.RecurringSplitInput{{UserID: adminID}, {UserID: sam}},
+		IsActive:    false,
+	}
+	financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(paused, nil)
+	groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{Role: "admin"}, nil)
+	groupRepo.On("GetMembership", ctx, groupID, sam).Return(nil, pgx.ErrNoRows)
+	groupRepo.On("GetMembership", ctx, groupID, outsider).Return(nil, pgx.ErrNoRows)
+	groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "EUR"}, nil)
+	financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+
+	resume := *paused
+	resume.IsActive = true
+	require.NoError(t, svc.UpdateRecurringExpense(ctx, adminID, &resume))
+
+	add := *paused
+	add.SplitInputs = append([]models.RecurringSplitInput{{UserID: outsider}}, paused.SplitInputs...)
+	var valErr *api.ValidationError
+	require.ErrorAs(t, svc.UpdateRecurringExpense(ctx, adminID, &add), &valErr)
+}
+
 func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()
