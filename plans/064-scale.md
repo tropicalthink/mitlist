@@ -226,10 +226,10 @@ What it scopes, and how:
 | Notifications | Follow what the thing already does: list pushes go to the people who use the list (D-62), chore pushes to the turn's holder, expense pushes to the people in it. A section list's first users are its section. No section-wide broadcast is added. | As today. |
 | Home | "Needs you" is already personal (D-41). The feed stays the household's; a later step may show your section's first. | As today. |
 
-Invisible for small houses: the Sections card in household settings appears only for a big
-household (12 or more people, `kBigHouseholdMembers`) or one that already has sections. A
-household with no sections sends and shows nothing new: no chip, no grouping, no default. An
-older app ignores the new fields (lists and chores simply look household-wide).
+Invisible for small houses: sections show only in a big household (12 or more people,
+`kBigHouseholdMembers`), and a smaller one never asks the server about them. A household that
+shrinks below 12 keeps its sections on the server and sees household-wide lists again. A big
+household with no sections sees only the Sections card in settings. An older app ignores them.
 
 Who may change them: an admin creates, renames and deletes sections and places people; any member
 may join or leave a section themselves (calm: nobody waits for an admin to say "I live on floor
@@ -239,14 +239,15 @@ their kitchen.
 
 Server (backward-compatible, plain SQL, D-38):
 - Migration: `household_sections (id, group_id, name, created_at)`, unique name per household;
-  `household_section_members (section_id, user_id, group_id)`; nullable `lists.section_id` and
-  `chores.section_id` referencing a section, `ON DELETE SET NULL`, so deleting a section makes
-  its lists and chores household-wide again.
+  `household_section_members (section_id, user_id)`; nullable `lists.section_id` referencing a
+  section, `ON DELETE SET NULL`, so deleting a section makes its lists household-wide again.
+  Chores get their column with rotations by section (not built).
 - `GET /groups/{id}/sections` lists them with their active members; `POST`, `PATCH`, `DELETE
   /groups/{id}/sections[/{sid}]` (admin); `PUT /groups/{id}/sections/{sid}/members` (admin,
   replaces) and `POST`/`DELETE /groups/{id}/sections/{sid}/members/me` (anyone, themselves).
-- Lists take and return `section_id` (a section of the list's household, else 400). Chores take
-  and return it; the rotation reads the section's members when it is set.
+- `PUT /lists/{id}/section` places a list (a section of the list's household, else 400); `GET
+  /groups/{id}/sections` returns each section's `list_ids`, so list routes stay unchanged. Chores
+  would take it with rotations by section; not built.
 - `/oauth/providers` says `sections: true`, so the app offers them only on a server that has
   them.
 
@@ -276,8 +277,8 @@ Measured on ada with the houses harness unless marked otherwise.
   count at 540 ops with the bigger cap was not re-measured; about 9 uploads is inferred from 70
   uploads at 250 links.
 - Sections: server beefed2a9 (000117), settings and split chip 5910cf112, lists c62b557ef.
-  Chore rotations by section are offered to the chores agent (Heed T-38); `chores.section_id`
-  exists and nothing reads it yet.
+  Chore rotations by section are not built and have no column yet; they are offered to the
+  chores agent (Heed T-38), who would add `chores.section_id` with them.
 
 ## Calls for the user
 

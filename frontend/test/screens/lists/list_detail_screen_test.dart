@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/section_models.dart';
 import 'package:mitlist/providers/section_provider.dart';
 import 'package:dio/dio.dart' show Dio;
@@ -220,6 +221,7 @@ Future<_Repo> _open(
   _Bundled? bundled,
   DateTime? remindAt,
   List<Override> extra = const [],
+  List<Group> groups = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (largeTextGerman) {
@@ -242,7 +244,7 @@ Future<_Repo> _open(
       listServiceProviderAsync
           .overrideWith((ref) async => service ?? _Service()),
       listRepositoryProvider.overrideWith((ref) async => repo),
-      cachedGroupsProvider.overrideWith((ref) async => const []),
+      cachedGroupsProvider.overrideWith((ref) async => groups),
       runningLowProvider.overrideWith((ref, id) async => runningLow),
       bundledGrocerySuggestionServiceProvider
           .overrideWithValue(bundled ?? _Bundled()),
@@ -296,7 +298,16 @@ void main() {
   testWidgets('a list of a big household goes into a kitchen from the menu',
       (tester) async {
     final sections = _Sections();
-    await _open(tester, const [], extra: [
+    await _open(tester, const [], groups: [
+      Group(
+        id: _gid,
+        name: 'Hall',
+        description: '',
+        memberCount: 40,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    ], extra: [
       householdSectionsProvider.overrideWith((ref, _) async => const [
             HouseholdSection(
                 id: 's2', name: 'Kitchen 2', memberIds: [], listIds: []),

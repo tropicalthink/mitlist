@@ -95,7 +95,11 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// offers it only when told.
 /// [sections]: the household's sections (plans/064); an older server has
 /// none, so the app shows none.
-typedef ServerFeatures = ({bool email, bool pinwallReminderEdit, bool sections});
+typedef ServerFeatures = ({
+  bool email,
+  bool pinwallReminderEdit,
+  bool sections
+});
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
   final data = await ref.watch(serverProvidersAnswerProvider.future);

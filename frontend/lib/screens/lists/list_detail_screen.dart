@@ -1076,8 +1076,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   List<HouseholdSection> _sectionsHere() {
     final groupId = _controller.groupId;
     if (groupId == null) return const [];
-    return ref.watch(householdSectionsProvider(groupId)).valueOrNull ??
-        const [];
+    return watchSectionsOfBigHousehold(ref, groupId);
   }
 
   /// Puts this list in one section, or back with the whole household.
@@ -1098,8 +1097,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(label,
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child:
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 if (id == current) const AppIcon(name: 'check', size: 18),
               ],

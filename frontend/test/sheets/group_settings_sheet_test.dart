@@ -606,7 +606,10 @@ class _FakeSectionService extends SectionService {
       ? const []
       : const [
           HouseholdSection(
-              id: 's1', name: 'Kitchen 2', memberIds: ['a', 'b', 'c'], listIds: [])
+              id: 's1',
+              name: 'Kitchen 2',
+              memberIds: ['a', 'b', 'c'],
+              listIds: [])
         ];
 
   @override

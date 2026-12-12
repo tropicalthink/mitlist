@@ -23,25 +23,25 @@ class SectionService {
         ];
       });
 
-  Future<void> create(String groupId, String name) => _call(
-      () => _dio.post('/groups/$groupId/sections', data: {'name': name}));
+  Future<void> create(String groupId, String name) =>
+      _call(() => _dio.post('/groups/$groupId/sections', data: {'name': name}));
 
   Future<void> rename(String groupId, String sectionId, String name) =>
-      _call(() => _dio.patch('/groups/$groupId/sections/$sectionId',
-          data: {'name': name}));
+      _call(() => _dio
+          .patch('/groups/$groupId/sections/$sectionId', data: {'name': name}));
 
   Future<void> delete(String groupId, String sectionId) =>
       _call(() => _dio.delete('/groups/$groupId/sections/$sectionId'));
 
-  Future<void> join(String groupId, String sectionId) => _call(
-      () => _dio.post('/groups/$groupId/sections/$sectionId/members/me'));
+  Future<void> join(String groupId, String sectionId) =>
+      _call(() => _dio.post('/groups/$groupId/sections/$sectionId/members/me'));
 
   Future<void> leave(String groupId, String sectionId) => _call(
       () => _dio.delete('/groups/$groupId/sections/$sectionId/members/me'));
 
   /// Puts a list in a section, or the whole household's for null.
-  Future<void> placeList(String listId, String? sectionId) => _call(
-      () => _dio.put('/lists/$listId/section', data: {'section_id': sectionId}));
+  Future<void> placeList(String listId, String? sectionId) => _call(() =>
+      _dio.put('/lists/$listId/section', data: {'section_id': sectionId}));
 
   Future<T> _call<T>(Future<T> Function() body) async {
     try {

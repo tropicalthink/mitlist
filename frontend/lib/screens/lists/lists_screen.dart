@@ -42,6 +42,7 @@ import '../../widgets/skeleton.dart';
 import '../../widgets/list/shopping_now_line.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/masonry_flow.dart';
+import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../widgets/mitlist_app_bar.dart';
 import 'list_detail_screen.dart';
 
@@ -329,6 +330,11 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         isValidGroupId(explicit) ? explicit : get(currentGroupIdProvider);
     final me = get(currentUserIdProvider).valueOrNull;
     if (groupId == null || me == null) return const [];
+    final groups = get(cachedGroupsProvider).valueOrNull ?? const [];
+    final count =
+        groups.where((g) => g.id == groupId).firstOrNull?.memberCount ?? 0;
+    // A small household never asks for sections (plans/064).
+    if (!isBigHousehold(count)) return const [];
     final sections =
         get(householdSectionsProvider(groupId)).valueOrNull ?? const [];
     return [
@@ -342,9 +348,8 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
     final sectionId = _sectionId;
     if (sectionId != null) {
-      final section = _mySections(watch: false)
-          .where((s) => s.id == sectionId)
-          .firstOrNull;
+      final section =
+          _mySections(watch: false).where((s) => s.id == sectionId).firstOrNull;
       if (section != null) {
         final ids = section.listIds.toSet();
         result = result.where((l) => ids.contains(l.id)).toList();
@@ -780,22 +785,24 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         vertical: MitlistSpacing.sm,
       ),
       child: Row(
-        children: _withSectionChips(labelMap.entries.map((entry) {
-          final option = entry.key;
-          final label = _chipLabel(option, entry.value);
-          return Padding(
-            padding: const EdgeInsets.only(right: MitlistSpacing.sm),
-            child: AppChip(
-              label: label,
-              selected: _filter == option,
-              onSelected: (_) {
-                setState(() => _filter = option);
-                SharedPreferences.getInstance()
-                    .then((p) => p.setInt('lists_filter', _filter.index));
-              },
-            ),
-          );
-        }).toList(), sections),
+        children: _withSectionChips(
+            labelMap.entries.map((entry) {
+              final option = entry.key;
+              final label = _chipLabel(option, entry.value);
+              return Padding(
+                padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+                child: AppChip(
+                  label: label,
+                  selected: _filter == option,
+                  onSelected: (_) {
+                    setState(() => _filter = option);
+                    SharedPreferences.getInstance()
+                        .then((p) => p.setInt('lists_filter', _filter.index));
+                  },
+                ),
+              );
+            }).toList(),
+            sections),
       ),
     );
   }

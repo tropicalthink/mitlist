@@ -53,6 +53,7 @@ class FinanceService {
     }
     return answer;
   }
+
   static Future<FinanceService> create([Ref? ref]) async {
     final dio = resolveDio(ref);
     return FinanceService._(dio);

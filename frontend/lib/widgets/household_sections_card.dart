@@ -16,8 +16,7 @@ import 'app_toast.dart';
 import 'member_search.dart';
 
 /// Household settings' sections (plans/064): floors or kitchens of a big
-/// household. Shown only for a big household or one that has sections, on a
-/// server that has them (the provider gives none otherwise). Anyone may join
+/// household. Shown only for a big household, on a server that has them. Anyone may join
 /// or leave one; an admin adds, renames and deletes them.
 class HouseholdSectionsCard extends ConsumerWidget {
   const HouseholdSectionsCard({
@@ -41,10 +40,8 @@ class HouseholdSectionsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!serverHasSections) return const SizedBox.shrink();
-    final sections =
-        ref.watch(householdSectionsProvider(groupId)).valueOrNull;
-    if (sections == null) return const SizedBox.shrink();
-    if (sections.isEmpty && !isBigHousehold(activeMembers)) {
+    final sections = ref.watch(householdSectionsProvider(groupId)).valueOrNull;
+    if (sections == null || !isBigHousehold(activeMembers)) {
       return const SizedBox.shrink();
     }
     final l10n = AppLocalizations.of(context)!;

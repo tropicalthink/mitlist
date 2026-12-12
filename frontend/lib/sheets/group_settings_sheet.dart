@@ -503,9 +503,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             activeMembers: _members.where((m) => m.isActive).length,
             meId: _meId,
             isAdmin: _iAmAdmin,
+            // A small household never asks the server about sections.
             serverHasSections:
-                ref.watch(serverFeaturesProvider).valueOrNull?.sections ??
-                    false,
+                isBigHousehold(_members.where((m) => m.isActive).length) &&
+                    (ref.watch(serverFeaturesProvider).valueOrNull?.sections ??
+                        false),
           ),
           _buildMembersSection(),
           const SizedBox(height: MitlistSpacing.lg),

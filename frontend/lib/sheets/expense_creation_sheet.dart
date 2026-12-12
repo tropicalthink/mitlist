@@ -859,6 +859,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final groupId = _groupId;
     final me = _myId;
     if (groupId == null || me == null) return const [];
+    // Only a big household's split shows them; a small one never asks.
+    if (!isBigHousehold(_members.length)) return const [];
     final sections =
         ref.watch(householdSectionsProvider(groupId)).valueOrNull ?? const [];
     final here = {for (final m in _members) m.userId};
