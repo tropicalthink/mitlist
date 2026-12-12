@@ -1624,10 +1624,10 @@ class ListRepository {
         return;
       }
 
-      // Fold an edit that has not been sent yet into this one, so a burst of
+      // Fold an edit not sent yet (nor refused) into this one, so a burst of
       // renames syncs as the last name instead of every intermediate one.
       final earlier = (await _db.getOutboxOpsByType('updateList'))
-          .where((op) => op.entityId == listId)
+          .where((op) => op.entityId == listId && outboxOpTakesFold(op))
           .toList();
       final merged = <String, dynamic>{};
       for (final op in earlier) {

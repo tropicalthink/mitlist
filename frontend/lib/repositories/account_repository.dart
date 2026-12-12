@@ -137,9 +137,10 @@ class AccountRepository {
     await _db.transaction(() async {
       final merged = <String, dynamic>{};
       for (final op in await _db.getOutboxOpsByType(updateProfileOp)) {
-        // Never fold into an op that may have landed: its key holds its
-        // body. A second request with the newer values is harmless.
-        if (outboxOpMayHaveLanded(op)) continue;
+        // Never fold into an op that may have landed (its key holds its
+        // body) or was refused. A second request with the newer values is
+        // harmless.
+        if (!outboxOpTakesFold(op)) continue;
         merged.addAll(_patchOf(op) ?? const {});
         await _db.deleteOutboxOp(op.id);
       }

@@ -56,6 +56,12 @@ abstract final class OutboxErrorCode {
 /// op never sent leave nothing on the server. A Retry does not change it.
 bool outboxOpMayHaveLanded(OutboxOp op) => op.sent;
 
+/// Whether a newer change may be folded into [op] (merged into it, or it
+/// into the change that replaces it): never sent, so no key on the server
+/// holds its body, and not failed for good, so no refusal comes with it.
+bool outboxOpTakesFold(OutboxOp op) =>
+    !op.sent && op.attemptCount < kOutboxMaxAttempts;
+
 /// Whether [code] is the server refusing an op: nothing it wrote landed.
 bool _isRefusal(String code) {
   final status = OutboxErrorCode.statusOf(code);
