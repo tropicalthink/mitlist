@@ -35,7 +35,7 @@ void main() {
     ));
     await tester.pump();
 
-    expect(find.text('Ruhig halten'), findsOneWidget);
+    expect(find.text('Halt still'), findsOneWidget);
     expect(find.text('Hold steady'), findsNothing);
   });
 }

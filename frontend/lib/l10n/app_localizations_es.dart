@@ -5231,6 +5231,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String notificationWeeklyDigestGroupBody(String groupName, num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$groupName tuvo $count actividades esta semana',
+      one: '$groupName tuvo 1 actividad esta semana',
+      zero: 'No hubo actividad en $groupName esta semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationPinwallReminderTitle => 'Recordatorio';
 
   @override
@@ -8467,7 +8479,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String splitByItemLine(int count) {
-    return 'Repartir por artículo · $count artículos';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artículos',
+      one: '1 artículo',
+    );
+    return 'Repartir por artículo · $_temp0';
   }
 
   @override
@@ -8640,7 +8658,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String listPlanAlreadyOn(int count) {
-    return '$count ya están';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ya están',
+      one: '1 ya está',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -8679,12 +8703,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String listPlanAdded(int count, String list) {
-    return '$count añadidos a $list';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count añadidos a $list',
+      one: '1 añadido a $list',
+    );
+    return '$_temp0';
   }
 
   @override
   String listPlanAddedAlready(int count, String list, int already) {
-    return '$count añadidos a $list, $already ya estaban';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count añadidos a $list, $already ya estaban',
+      one: '1 añadido a $list, $already ya estaban',
+    );
+    return '$_temp0';
   }
 
   @override

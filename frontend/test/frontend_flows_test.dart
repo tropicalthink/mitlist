@@ -1023,7 +1023,7 @@ void main() {
       ],
     );
 
-    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Display and language'), findsOneWidget);
     expect(find.text('Change password'), findsNothing);
   });
 

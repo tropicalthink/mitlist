@@ -22,7 +22,10 @@ NotificationText resolveNotificationText({
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
   final template = copy['template'];
-  final params = _stringMap(copy['params']);
+  // The server leaves params out when a copy has none (a photo-only note).
+  final params = copy['params'] == null
+      ? const <String, String>{}
+      : _stringMap(copy['params']);
   if (template is! String || params == null) {
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
@@ -214,7 +217,10 @@ NotificationText resolveNotificationText({
       if (count != null && count >= 0) {
         return NotificationText(
           title: l10n.notificationWeeklyDigestTitle,
-          body: l10n.notificationWeeklyDigestBody(count),
+          // Copy from a server that named no household.
+          body: group == null
+              ? l10n.notificationWeeklyDigestBody(count)
+              : l10n.notificationWeeklyDigestGroupBody(group, count),
         );
       }
       break;

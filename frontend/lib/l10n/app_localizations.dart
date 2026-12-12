@@ -8674,6 +8674,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}'**
   String notificationWeeklyDigestBody(num count);
 
+  /// Weekly digest body naming the household it is about
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}'**
+  String notificationWeeklyDigestGroupBody(String groupName, num count);
+
   /// No description provided for @notificationPinwallReminderTitle.
   ///
   /// In en, this message translates to:
@@ -13621,7 +13627,7 @@ abstract class AppLocalizations {
   /// Row in the expense sheet when the notes hold receipt lines; opens the split by item page
   ///
   /// In en, this message translates to:
-  /// **'Split by item · {count} items'**
+  /// **'Split by item · {count, plural, =1{1 item} other{{count} items}}'**
   String splitByItemLine(int count);
 
   /// The same row once split by item; parts is like "Mo €31.80, Ana €4.20"

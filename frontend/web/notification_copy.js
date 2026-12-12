@@ -42,6 +42,7 @@ self.notificationCatalog = {
     "notificationSettlementRequestTitle": "Ausgleich bestätigen",
     "notificationSettlementYouPaidBody": "{actorName} hat in {groupName} eine Zahlung über {amount} von dir eingetragen. Bestätige, um die Salden zu aktualisieren.",
     "notificationWeeklyDigestBody": "{count, plural, =0{Diese Woche gab es keine Haushaltsaktivität} =1{Dein Haushalt hatte diese Woche 1 Aktivität} other{Dein Haushalt hatte diese Woche {count} Aktivitäten}}",
+    "notificationWeeklyDigestGroupBody": "{count, plural, =0{Diese Woche gab es in {groupName} keine Aktivität} =1{{groupName} hatte diese Woche 1 Aktivität} other{{groupName} hatte diese Woche {count} Aktivitäten}}",
     "notificationWeeklyDigestTitle": "Wochenübersicht",
     "pinwallPhotoNote": "Fotonotiz"
   },
@@ -84,6 +85,7 @@ self.notificationCatalog = {
     "notificationSettlementRequestTitle": "Settlement to confirm",
     "notificationSettlementYouPaidBody": "{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.",
     "notificationWeeklyDigestBody": "{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}",
+    "notificationWeeklyDigestGroupBody": "{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}",
     "notificationWeeklyDigestTitle": "Weekly summary",
     "pinwallPhotoNote": "Photo note"
   },
@@ -126,6 +128,7 @@ self.notificationCatalog = {
     "notificationSettlementRequestTitle": "Pago por confirmar",
     "notificationSettlementYouPaidBody": "{actorName} dice que le pagaste {amount} en {groupName}. Confirma para actualizar los saldos.",
     "notificationWeeklyDigestBody": "{count, plural, =0{No hubo actividad en el hogar esta semana} =1{Tu hogar tuvo 1 actividad esta semana} other{Tu hogar tuvo {count} actividades esta semana}}",
+    "notificationWeeklyDigestGroupBody": "{count, plural, =0{No hubo actividad en {groupName} esta semana} =1{{groupName} tuvo 1 actividad esta semana} other{{groupName} tuvo {count} actividades esta semana}}",
     "notificationWeeklyDigestTitle": "Resumen semanal",
     "pinwallPhotoNote": "Nota con foto"
   },
@@ -168,6 +171,7 @@ self.notificationCatalog = {
     "notificationSettlementRequestTitle": "Règlement à confirmer",
     "notificationSettlementYouPaidBody": "{actorName} indique que tu lui as versé {amount} dans {groupName}. Confirme pour actualiser les soldes.",
     "notificationWeeklyDigestBody": "{count, plural, =0{Aucune activité dans le foyer cette semaine} =1{1 activité dans ton foyer cette semaine} other{{count} activités dans ton foyer cette semaine}}",
+    "notificationWeeklyDigestGroupBody": "{count, plural, =0{Aucune activité dans {groupName} cette semaine} =1{1 activité dans {groupName} cette semaine} other{{count} activités dans {groupName} cette semaine}}",
     "notificationWeeklyDigestTitle": "Résumé de la semaine",
     "pinwallPhotoNote": "Note photo"
   },
@@ -210,6 +214,7 @@ self.notificationCatalog = {
     "notificationSettlementRequestTitle": "Betaling bevestigen",
     "notificationSettlementYouPaidBody": "{actorName} zegt dat je {amount} hebt betaald in {groupName}. Bevestig om de saldi bij te werken.",
     "notificationWeeklyDigestBody": "{count, plural, =0{Deze week gebeurde er niets in je huishouden} =1{Je huishouden had deze week 1 activiteit} other{Je huishouden had deze week {count} activiteiten}}",
+    "notificationWeeklyDigestGroupBody": "{count, plural, =0{Deze week gebeurde er niets in {groupName}} =1{{groupName} had deze week 1 activiteit} other{{groupName} had deze week {count} activiteiten}}",
     "notificationWeeklyDigestTitle": "Weekoverzicht",
     "pinwallPhotoNote": "Fotonotitie"
   }

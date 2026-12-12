@@ -150,6 +150,7 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, na
 	// The email subject and body; the app and web push draw their own copy
 	// from the template. It names the household: someone in two gets two.
 	title := "Weekly summary"
+	params := map[string]string{"activity_count": fmt.Sprintf("%d", count), "group_name": name}
 	if name == "" {
 		name = "Your household"
 	}
@@ -160,9 +161,7 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, na
 	notifPayload := models.NotificationPayload{
 		Screen:  models.ScreenWeeklySummary,
 		GroupID: groupID.String(),
-		Copy: models.NewNotificationCopy(models.NotificationTemplateWeeklyDigest, map[string]string{
-			"activity_count": fmt.Sprintf("%d", count),
-		}),
+		Copy:    models.NewNotificationCopy(models.NotificationTemplateWeeklyDigest, params),
 	}
 
 	// Someone away gets no summary that week.

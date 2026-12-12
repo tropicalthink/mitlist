@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
@@ -13,6 +14,9 @@ import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/recipes/recipe_detail_screen.dart';
 import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/services/scan/canonical_link_service.dart';
+import 'package:mitlist/services/scan/canonical_resolver_service.dart';
+import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/sheets/recipe_add_to_list_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/app_button.dart';
@@ -62,6 +66,27 @@ class _Recipes implements RecipeService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// The household knows no grocery items yet: lines match by name alone.
+class _NoLinks extends CanonicalLinkService {
+  _NoLinks(AppDatabase db) : super(CanonicalResolverService(db));
+
+  @override
+  Future<ResolutionContext?> prepareContext(
+    String groupId, {
+    List<String> listContext = const [],
+  }) async =>
+      null;
+
+  @override
+  Future<String?> resolveHighConfidence(
+    String itemName,
+    String groupId, {
+    List<String> listContext = const [],
+    ResolutionContext? context,
+  }) async =>
+      null;
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -93,6 +118,9 @@ void main() {
       overrides: [
         recipeRepositoryProvider.overrideWith((ref) async => recipes),
         listRepositoryProvider.overrideWith((ref) async => lists),
+        appDatabaseProvider.overrideWithValue(db),
+        grocerySeedProvider.overrideWith((ref) async {}),
+        canonicalLinkServiceProvider.overrideWithValue(_NoLinks(db)),
         cachedGroupsProvider.overrideWith((ref) async => [
               Group(id: 'g1', name: 'Home', createdAt: now, updatedAt: now),
             ]),

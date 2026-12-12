@@ -265,7 +265,6 @@ func TestGroupLifecycle_RemovedMembersChoreTurnPassesOn(t *testing.T) {
 	gid := createGroupViaAPI(t, router, adminTok, "Chore House")
 	requireStatus(t, joinViaAPI(t, router, exTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
 	choreID, due := choreTurnHeldBy(t, choreRouter, adminTok, gid, ex.ID)
-	householdAtNine(t, gid)
 
 	requireStatus(t, execRequest(t, router, "DELETE", "/api/v1/groups/"+gid.String()+"/members/"+ex.ID.String(), nil, adminTok), http.StatusNoContent)
 

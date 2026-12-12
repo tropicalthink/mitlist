@@ -96,7 +96,7 @@ func TestRecurringExpenseJob_TellsOpenAppsAboutAPause(t *testing.T) {
 	ch := hub.Subscribe(groupID.String(), "")
 	defer hub.Unsubscribe(groupID.String(), ch)
 
-	re := dueDailyRule(groupID, time.Now().UTC().Add(-time.Hour))
+	re := dueDailyRule(groupID, time.Now().UTC().Add(-24*time.Hour))
 	repo := new(mockRecurringExpenseRepo)
 	repo.On("ListDueRecurringExpenses", mock.Anything, mock.Anything).
 		Return([]dueRecurringExpense{{RecurringExpense: re}}, nil)

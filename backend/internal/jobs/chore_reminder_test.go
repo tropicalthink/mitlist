@@ -106,6 +106,11 @@ func TestChoreReminder_OneMorningPushPerPersonListingTheirChores(t *testing.T) {
 	dishes := turnDue(jo, group, "Dishes", today, zone)
 	tomorrow := turnDue(jo, group, "Hoover", today.AddDate(0, 0, 1), zone)
 	plants := turnDue(sam, group, "Plants", today, zone)
+	// Stored at their day's midnight, so due all day ("log when done"); a
+	// timed turn due before the morning would be overdue by then.
+	for _, turn := range []*choreTurn{&bins, &dishes, &tomorrow, &plants} {
+		turn.DayOnly = true
+	}
 	store := newFakeChoreTurns(bins, dishes, tomorrow, plants)
 	inbox := &reminderInbox{}
 	job := &ChoreReminder{repo: store, dispatcher: inbox, log: logger.New("test")}

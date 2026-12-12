@@ -214,18 +214,24 @@ func TestChoreAway_NotificationsStayQuiet(t *testing.T) {
 	awayOwner := w.member(w.details(t, first.ID).PendingAssignment.UserID)
 	homeOwner := w.member(w.details(t, second.ID).PendingAssignment.UserID)
 	require.NotEqual(t, awayOwner.ID, homeOwner.ID)
-	_, err := testDB.Exec(ctx, `UPDATE chore_assignments SET due_date = NOW() + INTERVAL '2 hours' WHERE status = 'pending'`)
+	// Both jobs run on the household's Monday morning (its zone is UTC): the
+	// chores are due later that day, and the holiday runs from yesterday
+	// past that Monday.
+	morning := digestMorning()
+	_, err := testDB.Exec(ctx, `UPDATE groups SET time_zone = 'UTC' WHERE id = $1`, w.group.ID)
 	require.NoError(t, err)
-	w.awayInThePast(t, awayOwner, -1, 3)
+	_, err = testDB.Exec(ctx, `UPDATE chore_assignments SET due_date = $1 WHERE status = 'pending'`, morning.Add(2*time.Hour))
+	require.NoError(t, err)
+	w.awayInThePast(t, awayOwner, -1, 8)
 
 	reminders := &recordingDispatcher{}
-	jobs.NewChoreReminderWithDispatcher(testDB, reminders, logger.New("test")).Run()
+	jobs.NewChoreReminderWithDispatcher(testDB, reminders, logger.New("test")).RunAt(morning)
 	assert.Contains(t, reminders.users, homeOwner.ID)
 	assert.NotContains(t, reminders.users, awayOwner.ID, "someone away was reminded of a chore")
 
 	w.post(t, "/api/v1/chores/"+second.ID.String()+"/complete")
 	summary := &recordingDispatcher{}
-	jobs.NewWeeklySummaryWithDispatcher(testDB, summary, logger.New("test")).Run()
+	jobs.NewWeeklySummaryWithDispatcher(testDB, summary, logger.New("test")).RunAt(morning)
 	assert.False(t, summary.group, "the weekly summary went to the whole household")
 	assert.Contains(t, summary.users, homeOwner.ID)
 	assert.NotContains(t, summary.users, awayOwner.ID, "someone away got the weekly summary")

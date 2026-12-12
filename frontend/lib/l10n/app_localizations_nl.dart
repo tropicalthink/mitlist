@@ -5252,6 +5252,18 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String notificationWeeklyDigestGroupBody(String groupName, num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$groupName had deze week $count activiteiten',
+      one: '$groupName had deze week 1 activiteit',
+      zero: 'Deze week gebeurde er niets in $groupName',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationPinwallReminderTitle => 'Herinnering';
 
   @override
@@ -8489,7 +8501,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String splitByItemLine(int count) {
-    return 'Per artikel verdelen · $count artikelen';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artikelen',
+      one: '1 artikel',
+    );
+    return 'Per artikel verdelen · $_temp0';
   }
 
   @override
@@ -8662,7 +8680,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String listPlanAlreadyOn(int count) {
-    return '$count staan er al op';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count staan er al op',
+      one: '1 staat er al op',
+    );
+    return '$_temp0';
   }
 
   @override

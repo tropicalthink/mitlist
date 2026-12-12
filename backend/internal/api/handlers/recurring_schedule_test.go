@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -104,7 +105,9 @@ func TestRecurringCatchUpIsCapped(t *testing.T) {
 		"frequency": "daily", "next_due": start.Format(time.RFC3339), "is_active": true,
 	})
 
-	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	// A period falls due on the household's morning of its day (its zone is
+	// UTC here): run once the last missed one is due.
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).RunAt(householdtime.MorningOf(start.AddDate(0, 0, 59)))
 
 	var want []string
 	for d := 29; d <= 59; d++ {
@@ -148,8 +151,9 @@ func TestRecurringNewDueDateMovesItsDay(t *testing.T) {
 		map[string]any{"next_due": moved.Format(time.RFC3339)}, tok)
 	requireStatus(t, rec, http.StatusOK)
 	require.Equal(t, day(moved), day(getRecurringExpense(t, router, tok, re.ID).NextDue))
-	time.Sleep(time.Until(moved.Add(time.Second)))
-	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	// The moved period falls due on the household's morning of its day (its
+	// zone is UTC here), or at its own time when that is later.
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).RunAt(householdtime.MorningOf(moved))
 
 	assert.Equal(t, append(written, day(moved)), expenseDates(t, router, tok, h.group.ID), "the moved period is written once")
 	// The month after, on the new day, or on the last day of a shorter month.

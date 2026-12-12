@@ -82,7 +82,8 @@ class GroupRepository {
     int limit = 50,
     bool forceRefresh = false,
   }) async {
-    final cached = await getGroupsOnce();
+    final row = await _db.getGroupsListOnce();
+    final cached = _decode(row?.groupsJson);
 
     if (forceRefresh || cached.isEmpty) {
       try {
@@ -94,7 +95,9 @@ class GroupRepository {
         await _persist(fresh);
         return fresh;
       } catch (_) {
-        if (!forceRefresh && cached.isNotEmpty) return cached;
+        // An empty list this device has stored is an answer (the person left
+        // or deleted their last household); only a list never fetched is not.
+        if (!forceRefresh && row != null) return cached;
         rethrow;
       }
     }

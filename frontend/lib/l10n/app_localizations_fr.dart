@@ -5250,6 +5250,18 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String notificationWeeklyDigestGroupBody(String groupName, num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count activités dans $groupName cette semaine',
+      one: '1 activité dans $groupName cette semaine',
+      zero: 'Aucune activité dans $groupName cette semaine',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get notificationPinwallReminderTitle => 'Rappel';
 
   @override
@@ -8488,7 +8500,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String splitByItemLine(int count) {
-    return 'Partager par article · $count articles';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count articles',
+      one: '1 article',
+    );
+    return 'Partager par article · $_temp0';
   }
 
   @override
@@ -8700,12 +8718,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String listPlanAdded(int count, String list) {
-    return '$count ajoutés à $list';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ajoutés à $list',
+      one: '1 ajouté à $list',
+    );
+    return '$_temp0';
   }
 
   @override
   String listPlanAddedAlready(int count, String list, int already) {
-    return '$count ajoutés à $list, $already déjà dedans';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ajoutés à $list, $already déjà dedans',
+      one: '1 ajouté à $list, $already déjà dedans',
+    );
+    return '$_temp0';
   }
 
   @override

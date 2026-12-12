@@ -41,6 +41,7 @@ type messages struct {
 	notificationExpensesDigestNamesBody          string
 	notificationWeeklyDigestTitle                string
 	notificationWeeklyDigestBody                 string
+	notificationWeeklyDigestGroupBody            string
 	notificationPinwallReminderTitle             string
 	pinwallPhotoNote                             string
 	calendarEventMeal                            string
@@ -92,6 +93,7 @@ var catalog = map[string]messages{
 		notificationExpensesDigestNamesBody:          "{actorName} hat {count} Ausgaben in {groupName} hinzugefügt: {expenseNames}",
 		notificationWeeklyDigestTitle:                "Wochenübersicht",
 		notificationWeeklyDigestBody:                 "{count, plural, =0{Diese Woche gab es keine Haushaltsaktivität} =1{Dein Haushalt hatte diese Woche 1 Aktivität} other{Dein Haushalt hatte diese Woche {count} Aktivitäten}}",
+		notificationWeeklyDigestGroupBody:            "{count, plural, =0{Diese Woche gab es in {groupName} keine Aktivität} =1{{groupName} hatte diese Woche 1 Aktivität} other{{groupName} hatte diese Woche {count} Aktivitäten}}",
 		notificationPinwallReminderTitle:             "Erinnerung",
 		pinwallPhotoNote:                             "Fotonotiz",
 		calendarEventMeal:                            "Mahlzeit",
@@ -141,6 +143,7 @@ var catalog = map[string]messages{
 		notificationExpensesDigestNamesBody:          "{actorName} added {count} expenses in {groupName}: {expenseNames}",
 		notificationWeeklyDigestTitle:                "Weekly summary",
 		notificationWeeklyDigestBody:                 "{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}",
+		notificationWeeklyDigestGroupBody:            "{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}",
 		notificationPinwallReminderTitle:             "Reminder",
 		pinwallPhotoNote:                             "Photo note",
 		calendarEventMeal:                            "Meal",
@@ -190,6 +193,7 @@ var catalog = map[string]messages{
 		notificationExpensesDigestNamesBody:          "{actorName} añadió {count} gastos en {groupName}: {expenseNames}",
 		notificationWeeklyDigestTitle:                "Resumen semanal",
 		notificationWeeklyDigestBody:                 "{count, plural, =0{No hubo actividad en el hogar esta semana} =1{Tu hogar tuvo 1 actividad esta semana} other{Tu hogar tuvo {count} actividades esta semana}}",
+		notificationWeeklyDigestGroupBody:            "{count, plural, =0{No hubo actividad en {groupName} esta semana} =1{{groupName} tuvo 1 actividad esta semana} other{{groupName} tuvo {count} actividades esta semana}}",
 		notificationPinwallReminderTitle:             "Recordatorio",
 		pinwallPhotoNote:                             "Nota con foto",
 		calendarEventMeal:                            "Comida",
@@ -239,6 +243,7 @@ var catalog = map[string]messages{
 		notificationExpensesDigestNamesBody:          "{actorName} a ajouté {count} dépenses dans {groupName} : {expenseNames}",
 		notificationWeeklyDigestTitle:                "Résumé de la semaine",
 		notificationWeeklyDigestBody:                 "{count, plural, =0{Aucune activité dans le foyer cette semaine} =1{1 activité dans ton foyer cette semaine} other{{count} activités dans ton foyer cette semaine}}",
+		notificationWeeklyDigestGroupBody:            "{count, plural, =0{Aucune activité dans {groupName} cette semaine} =1{1 activité dans {groupName} cette semaine} other{{count} activités dans {groupName} cette semaine}}",
 		notificationPinwallReminderTitle:             "Rappel",
 		pinwallPhotoNote:                             "Note photo",
 		calendarEventMeal:                            "Repas",
@@ -288,6 +293,7 @@ var catalog = map[string]messages{
 		notificationExpensesDigestNamesBody:          "{actorName} voegde {count} uitgaven toe in {groupName}: {expenseNames}",
 		notificationWeeklyDigestTitle:                "Weekoverzicht",
 		notificationWeeklyDigestBody:                 "{count, plural, =0{Deze week gebeurde er niets in je huishouden} =1{Je huishouden had deze week 1 activiteit} other{Je huishouden had deze week {count} activiteiten}}",
+		notificationWeeklyDigestGroupBody:            "{count, plural, =0{Deze week gebeurde er niets in {groupName}} =1{{groupName} had deze week 1 activiteit} other{{groupName} had deze week {count} activiteiten}}",
 		notificationPinwallReminderTitle:             "Herinnering",
 		pinwallPhotoNote:                             "Fotonotitie",
 		calendarEventMeal:                            "Maaltijd",

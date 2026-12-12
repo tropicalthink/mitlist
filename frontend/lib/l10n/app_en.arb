@@ -6501,6 +6501,7 @@
   "notificationExpensesDigestNamesBody": "{actorName} added {count} expenses in {groupName}: {expenseNames}",
   "notificationWeeklyDigestTitle": "Weekly summary",
   "notificationWeeklyDigestBody": "{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}",
+  "notificationWeeklyDigestGroupBody": "{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}",
   "notificationPinwallReminderTitle": "Reminder",
   "notificationListReminderTitle": "List reminder",
   "@notificationListReminderTitle": {
@@ -6773,6 +6774,17 @@
   },
   "@notificationWeeklyDigestBody": {
     "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@notificationWeeklyDigestGroupBody": {
+    "description": "Weekly digest body naming the household it is about",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      },
       "count": {
         "type": "num"
       }
@@ -10517,7 +10529,7 @@
   },
   "splitByItemTitle": "Split by item",
   "@splitByItemTitle": {"description":"Title of the page that says who each line of a receipt is for"},
-  "splitByItemLine": "Split by item · {count} items",
+  "splitByItemLine": "Split by item · {count, plural, =1{1 item} other{{count} items}}",
   "@splitByItemLine": {"description":"Row in the expense sheet when the notes hold receipt lines; opens the split by item page","placeholders":{"count":{"type":"int"}}},
   "splitByItemLineParts": "Split by item · {parts}",
   "@splitByItemLineParts": {"description":"The same row once split by item; parts is like \"Mo €31.80, Ana €4.20\"","placeholders":{"parts":{"type":"String"}}},

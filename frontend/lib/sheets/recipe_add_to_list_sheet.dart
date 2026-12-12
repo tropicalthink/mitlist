@@ -331,7 +331,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
     setState(() => _isSubmitting = true);
     final note = AppLocalizations.of(context)!
-        .recipeAddToListFromRecipe(widget.recipeTitle);
+        .recipeAddToListNoteFrom(widget.recipeTitle);
     try {
       // Added locally and queued, like typing the items in by hand. The
       // ticked ingredients are scaled, linked to the household's grocery
@@ -386,7 +386,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
 
     setState(() => _isSubmittingMissing = true);
     final note = AppLocalizations.of(context)!
-        .recipeAddToListFromRecipe(widget.recipeTitle);
+        .recipeAddToListNoteFrom(widget.recipeTitle);
     try {
       // Diffed against the local copy of the list, which also holds items
       // added offline that the server has not seen yet.

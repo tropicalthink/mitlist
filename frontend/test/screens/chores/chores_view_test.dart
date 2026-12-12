@@ -422,6 +422,9 @@ void main() {
       _chore('c1', 'Clean the bathroom', status: 'completed'),
     ]);
 
+    // Done recently starts folded.
+    await tester.tap(find.text('Done recently'));
+    await settle(tester);
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
     // Due in two days, done now: a week after the turn's day.
     final now = DateTime.now();

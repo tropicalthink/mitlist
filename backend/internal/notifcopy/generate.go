@@ -54,6 +54,7 @@ var catalogKeys = []string{
 	"notificationExpensesDigestNamesBody",
 	"notificationWeeklyDigestTitle",
 	"notificationWeeklyDigestBody",
+	"notificationWeeklyDigestGroupBody",
 	"notificationPinwallReminderTitle",
 	"pinwallPhotoNote",
 	"calendarEventMeal",

@@ -102,8 +102,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
 
   /// The emailed code without the spaces a paste or a careful typist adds;
   /// the server compares it in upper case.
-  String get _code =>
-      _verificationController.text.replaceAll(RegExp(r'\s'), '').toUpperCase();
+  String get _code {
+    final code = _verificationController.text.replaceAll(RegExp(r'\s'), '');
+    return code.toUpperCase();
+  }
 
   /// Codes are 8 characters: once all of them are in, verify without
   /// waiting for a tap (plans/066).

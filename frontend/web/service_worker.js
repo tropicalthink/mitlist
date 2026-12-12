@@ -101,6 +101,11 @@ function messagesFor(m, copy, language) {
       const which = { chore_due_soon: 'DueSoon', chore_due_today: 'DueToday', chore_overdue: 'Overdue' }[copy.template];
       return [m[`notificationChore${which}Title`], m[`notificationChore${which}Body`], { choreName: chore }];
     }
+    case 'chores_today': {
+      const chores = value('chore_names');
+      if (!chores) return null;
+      return [m.notificationChoresTodayTitle, m.notificationChoresTodayBody, { chores }];
+    }
     case 'list_items_added': {
       const list = value('list_name');
       const item = value('last_item_name');
@@ -173,7 +178,9 @@ function messagesFor(m, copy, language) {
     case 'weekly_digest': {
       const n = count('activity_count');
       if (n === null || n < 0) return null;
-      return [m.notificationWeeklyDigestTitle, m.notificationWeeklyDigestBody, { count: String(n) }];
+      // Copy from a server that named no household.
+      const body = group ? m.notificationWeeklyDigestGroupBody : m.notificationWeeklyDigestBody;
+      return [m.notificationWeeklyDigestTitle, body, { count: String(n), groupName: group }];
     }
     case 'pinwall_reminder': {
       // A note can be just a photo: no text, still a reminder. The note's
@@ -197,7 +204,9 @@ function localizedNotification(data, payload) {
   if (typeof copy === 'string') {
     try { copy = JSON.parse(copy); } catch (_) { copy = null; }
   }
-  if (!copy || copy.version !== 1 || !copy.template || !copy.params) return data;
+  if (!copy || copy.version !== 1 || !copy.template) return data;
+  // The server leaves params out when a copy has none (a photo-only note).
+  copy = { ...copy, params: copy.params || {} };
   const catalog = self.notificationCatalog || {};
   const language = (self.navigator.language || 'en').split('-')[0].toLowerCase();
   const m = catalog[language] || catalog.en;

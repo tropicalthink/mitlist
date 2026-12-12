@@ -16,7 +16,7 @@ void main() {
     await pumpGuestAccount(tester, GuestAuth(claim: null, keepsGuest: true));
     await upgradeWithEmail(tester, 'sam@example.com');
 
-    expect(find.text('Account created. Welcome!'), findsNothing);
+    expect(find.text('Account created. Welcome.'), findsNothing);
     expect(find.text('Verify your email'), findsOneWidget);
     Navigator.of(tester.element(find.text('Verify your email'))).pop();
     await settle(tester);

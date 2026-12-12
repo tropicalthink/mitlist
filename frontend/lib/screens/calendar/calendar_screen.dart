@@ -1206,7 +1206,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         case 'view_week':
           _openWeekForDay(day);
         case 'plan_meal':
-          unawaited(_planMeal(day));
+          _planMeal(day);
         case 'add_chore':
           // Don't stuff the date into the chore's title. (Pre-filling the due
           // date is a follow-up once the sheet exposes it.)
@@ -1234,14 +1234,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return weekStart.isBefore(today) ? today : weekStart;
   }
 
-  /// Opens the meal plan on [day]'s week with its recipes up, then shows
-  /// what was planned on coming back.
-  Future<void> _planMeal(DateTime day) async {
-    await context.pushNamed('mealPlan', queryParameters: {
+  /// Opens the meal plan on [day]'s week with its recipes up. The meal plan
+  /// is inside the shell, so this goes there rather than pushing a second
+  /// shell (test/structure/no_push_tab_roots); the calendar's window reads
+  /// again on its own when a meal is planned (calendarEventsProvider).
+  void _planMeal(DateTime day) {
+    context.goNamed('mealPlan', queryParameters: {
       'date': DateFormat('yyyy-MM-dd').format(day),
       'add': '1',
     });
-    if (mounted) ref.invalidate(calendarEventsProvider);
   }
 
   /// The empty calendar's one action: chores are the most common dated item.

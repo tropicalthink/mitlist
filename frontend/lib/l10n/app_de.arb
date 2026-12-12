@@ -1301,6 +1301,7 @@
   "notificationExpensesDigestNamesBody": "{actorName} hat {count} Ausgaben in {groupName} hinzugefügt: {expenseNames}",
   "notificationWeeklyDigestTitle": "Wochenübersicht",
   "notificationWeeklyDigestBody": "{count, plural, =0{Diese Woche gab es keine Haushaltsaktivität} =1{Dein Haushalt hatte diese Woche 1 Aktivität} other{Dein Haushalt hatte diese Woche {count} Aktivitäten}}",
+  "notificationWeeklyDigestGroupBody": "{count, plural, =0{Diese Woche gab es in {groupName} keine Aktivität} =1{{groupName} hatte diese Woche 1 Aktivität} other{{groupName} hatte diese Woche {count} Aktivitäten}}",
   "notificationPinwallReminderTitle": "Erinnerung",
   "notificationListReminderTitle": "Listenerinnerung",
   "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 Eintrag offen} other{{listName} · {count} Einträge offen}}",

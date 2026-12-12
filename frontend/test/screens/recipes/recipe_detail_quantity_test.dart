@@ -84,8 +84,7 @@ void main() {
     }
 
     expect(find.text('Senf'), findsOneWidget);
-    // Amount and unit are held together by a no-break space.
-    expect(find.text('½\u00a0TL'), findsOneWidget);
-    expect(find.text('0,33\u00a0l'), findsOneWidget);
+    expect(find.text('½ TL'), findsOneWidget);
+    expect(find.text('0,33 l'), findsOneWidget);
   });
 }

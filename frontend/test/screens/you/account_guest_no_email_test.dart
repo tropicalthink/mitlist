@@ -16,7 +16,7 @@ void main() {
     await upgradeWithEmail(tester, 'sam@example.com');
 
     expect(find.text('Verify your email'), findsNothing);
-    expect(find.text('Account created. Welcome!'), findsOneWidget);
+    expect(find.text('Account created. Welcome.'), findsOneWidget);
     expect(find.text("You're on a guest account"), findsNothing);
     expect(find.text('Finish setting up your account'), findsNothing);
     await tester.pump(const Duration(seconds: 10));
