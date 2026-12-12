@@ -1159,19 +1159,43 @@ class ListRepository {
             .go();
         await _patchListPreviewFromLocalItems(listId);
         if (canWithdraw && await _withdrawNeverSentItem(itemId)) return;
-        await _db.enqueueOutbox(
-          id: _uuid.v4(),
-          type: 'deleteItem',
-          payload: {'listId': listId, 'itemId': itemId},
-          idempotencyKey: 'deleteItem:$itemId',
-          entityType: 'listItem',
-          entityId: itemId,
-        );
+        if (canWithdraw && await _withdrawUnsentRestore(itemId)) return;
+        await _queueDeleteItem(listId, itemId);
         queued = true;
       });
     });
     if (queued) _afterLocalWrite();
   }
+
+  /// Queues a `deleteItem` under a key of its own. The server answers a key
+  /// it has seen with that request's answer for 7 days, so a second delete of
+  /// the item (after an undo put it back) under the first one's key would be
+  /// answered "deleted" and delete nothing.
+  Future<void> _queueDeleteItem(String listId, String itemId) async {
+    final opId = _uuid.v4();
+    await _db.enqueueOutbox(
+      id: opId,
+      type: 'deleteItem',
+      payload: {'listId': listId, 'itemId': itemId},
+      idempotencyKey: 'deleteItem:$itemId:$opId',
+      entityType: 'listItem',
+      entityId: itemId,
+    );
+  }
+
+  /// Withdraws a queued `restoreItem` of [itemId] that never went out: the
+  /// delete it undid stands on the server, so deleting the item again (a
+  /// redo) needs no request, and housemates never see it come back. Runs
+  /// inside the caller's transaction, with no drain running. Returns whether
+  /// it did.
+  Future<bool> _withdrawUnsentRestore(String itemId) async =>
+      await (_db.delete(_db.outboxOps)
+            ..where((t) =>
+                t.type.equals('restoreItem') &
+                t.entityId.equals(itemId) &
+                t.sent.equals(false)))
+          .go() >
+      0;
 
   /// When [itemId]'s create is still queued and the server cannot have the
   /// row ([dropCreateIfUnsent]), removes every queued op of the item and
@@ -1480,15 +1504,8 @@ class ListRepository {
         await _patchListPreviewFromLocalItems(listId);
         for (final itemId in ids) {
           if (canWithdraw && await _withdrawNeverSentItem(itemId)) continue;
-          await _db.enqueueOutbox(
-            id: _uuid.v4(),
-            type: 'deleteItem',
-            payload: {'listId': listId, 'itemId': itemId},
-            idempotencyKey:
-                'deleteItem:$itemId:${DateTime.now().toIso8601String()}',
-            entityType: 'listItem',
-            entityId: itemId,
-          );
+          if (canWithdraw && await _withdrawUnsentRestore(itemId)) continue;
+          await _queueDeleteItem(listId, itemId);
           queued = true;
         }
       });
