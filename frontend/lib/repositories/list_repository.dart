@@ -1380,7 +1380,7 @@ class ListRepository {
       restoreItemsOfflineFirst(item.listId, [item]);
 
   /// Puts deleted or cleared rows back exactly as they were. A delete (or
-  /// the clear [clearOpId]) still queued, with no drain running, is simply
+  /// the clear [clearOpId]) never sent, with no drain running, is simply
   /// withdrawn: the server never hears of it. Otherwise the server already
   /// removed the row (or is about to), and a `restoreItem` op asks it to put
   /// the same row back; an older server without that route gets the row
@@ -1400,7 +1400,8 @@ class ListRepository {
         var clearWithdrawn = false;
         if (canWithdraw && clearOpId != null) {
           clearWithdrawn = await (_db.delete(_db.outboxOps)
-                    ..where((t) => t.id.equals(clearOpId)))
+                    ..where(
+                        (t) => t.id.equals(clearOpId) & t.sent.equals(false)))
                   .go() >
               0;
         }
@@ -1423,7 +1424,9 @@ class ListRepository {
           if (canWithdraw) {
             final withdrawn = await (_db.delete(_db.outboxOps)
                   ..where((t) =>
-                      t.type.equals('deleteItem') & t.entityId.equals(item.id)))
+                      t.type.equals('deleteItem') &
+                      t.entityId.equals(item.id) &
+                      t.sent.equals(false)))
                 .go();
             if (withdrawn > 0) continue;
           }
@@ -1502,7 +1505,7 @@ class ListRepository {
   /// A tick that only moved the tally (a word below the promotion threshold)
   /// has its tally put back too.
   ///
-  /// A purchase whose op already reached the server (the app was paused
+  /// A purchase whose op already went out, answered or not (the app was paused
   /// mid-visit, a flush ran) is left alone, counts included: there is no route
   /// to withdraw it, and its history row keeps a re-tick within
   /// [kPurchaseRecheckWindow] from counting twice. Returns how many purchases
@@ -1534,7 +1537,8 @@ class ListRepository {
             final removed = await (_db.delete(_db.outboxOps)
                   ..where((t) =>
                       t.type.equals('recordPurchase') &
-                      t.entityId.equals(eventId)))
+                      t.entityId.equals(eventId) &
+                      t.sent.equals(false)))
                 .go();
             // Already sent: the server counts it, so this device does too.
             if (removed == 0) continue;
@@ -1556,7 +1560,8 @@ class ListRepository {
           final removed = await (_db.delete(_db.outboxOps)
                 ..where((t) =>
                     t.type.equals('recordPurchase') &
-                    t.entityId.equals(row.id)))
+                    t.entityId.equals(row.id) &
+                    t.sent.equals(false)))
               .go();
           if (removed == 0) continue;
           await (_db.delete(_db.purchaseHistoryTable)
