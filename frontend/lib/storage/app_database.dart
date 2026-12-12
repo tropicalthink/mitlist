@@ -1144,16 +1144,6 @@ FROM recipes_table;
     return (result.data['c'] as int?) ?? 0;
   }
 
-  /// IDs of list items with an unsynced outbox op (create/update/delete). Used
-  /// to keep a server refresh from deleting a row the user just added/edited
-  /// locally before the outbox has had a chance to sync it.
-  Future<Set<String>> getPendingListItemIds() async {
-    final rows = await (select(outboxOps)
-          ..where((t) => t.entityType.equals('listItem')))
-        .get();
-    return rows.map((r) => r.entityId).whereType<String>().toSet();
-  }
-
   /// Records a failed drain attempt.
   ///
   /// [countsTowardFailure] must be false when the request never reached the

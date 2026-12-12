@@ -525,11 +525,15 @@ class ListRepository {
     await _patchListPreviewFromLocalItems(listId);
   }
 
-  /// What the outbox still holds for [listId]'s items: the items with an op
-  /// queued, and the queued whole-list clears and reorders. Taken before a
-  /// refresh's GET and again after it (see [_reconcileListItems]).
+  /// What the outbox still holds for [listId]'s items that lays over the
+  /// server's copy: the items with a change queued (see [_shownItemOps]), and
+  /// the queued whole-list clears and reorders. Taken before a refresh's GET
+  /// and again after it (see [_reconcileListItems]).
   Future<_PendingListWrites> _pendingListWrites(String listId) async {
-    final itemIds = await _db.getPendingListItemIds();
+    final itemOps = await (_db.select(_db.outboxOps)
+          ..where((t) => t.entityType.equals('listItem')))
+        .get();
+    final itemIds = {for (final op in _shownItemOps(itemOps)) op.entityId!};
     // A queued clear or reorder of the whole list is not tied to any one item,
     // so the server copy (or, offline, the cached copy of it) still shows the
     // rows the clear removed and the order before the reorder.
@@ -545,6 +549,10 @@ class ListRepository {
     for (final op in listOps) {
       if (op.type == 'reorderItems') {
         reorders = true;
+      } else if (!outboxChangeShows(op)) {
+        // Refused, a clear waits in the sync sheet; the items show as the
+        // server holds them.
+        continue;
       } else if (_decodePayload(op.payloadJson)?['onlyChecked'] == true) {
         clearsChecked = true;
       } else {
@@ -2916,7 +2924,7 @@ class ListRepository {
         .get();
     final fields = <String, Set<String>>{};
     final other = <String>{};
-    for (final op in ops) {
+    for (final op in _shownItemOps(ops)) {
       final id = op.entityId!;
       if (op.type != 'updateItem') {
         other.add(id);
@@ -2930,6 +2938,21 @@ class ListRepository {
       for (final e in fields.entries)
         if (!other.contains(e.key)) e.key: e.value
     };
+  }
+
+  /// The item changes among [ops] that lay over the server's copy of their
+  /// item (see [outboxChangeShows]): every change on its way, and every
+  /// change to an item added on this device, which has no server copy. A
+  /// refused edit or delete of a server item waits in the sync sheet, and
+  /// the item shows as the server holds it.
+  static Iterable<OutboxOp> _shownItemOps(List<OutboxOp> ops) {
+    final madeHere = {
+      for (final op in ops)
+        _itemAddedBy(op.type, _decodePayload(op.payloadJson))
+    };
+    return ops.where((op) =>
+        op.entityId != null &&
+        outboxChangeShows(op, madeHere: madeHere.contains(op.entityId)));
   }
 
   /// The server's row in a 409 answer, or null.
@@ -3141,6 +3164,21 @@ class ListRepository {
                 .whereType<String>(),
       ];
       if (cleared.isNotEmpty) await _db.deleteListItemsByIds(cleared);
+      // A refused delete shows the item again (see [_shownItemOps]); a Retry
+      // that lands it takes the item away, unless an undo has put it back
+      // since (its restore is queued).
+      final deleted = {
+        for (final d in done)
+          if (d.op.op.type == 'deleteItem') d.op.payload['itemId'] as String,
+      };
+      if (deleted.isNotEmpty) {
+        final restored = await (_db.select(_db.outboxOps)
+              ..where((t) =>
+                  t.type.equals('restoreItem') & t.entityId.isIn(deleted)))
+            .get();
+        await _db.deleteListItemsByIds(deleted
+            .difference({for (final op in restored) op.entityId}).toList());
+      }
       for (final listId in {for (final d in done) d.op.payload['listId']}) {
         await _patchListPreviewFromLocalItems(listId as String);
       }
