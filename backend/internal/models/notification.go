@@ -27,6 +27,9 @@ const (
 	NotificationTypeWeeklyDigest            = "weekly_digest"
 	NotificationTypePinwallReminder         = "pinwall_reminder"
 	NotificationTypeListReminder            = "list_reminder"
+	// NotificationTypeStayEnding reminds a temporary member, and those they
+	// would settle with, to settle up before their last day (D-62).
+	NotificationTypeStayEnding = "stay_ending"
 )
 
 // ActivityNotificationBatch is one interactive event queued for coalescing.

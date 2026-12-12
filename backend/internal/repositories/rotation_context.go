@@ -14,7 +14,8 @@ import (
 // choreschedule.PickAssignee) into a ledger for the fairness window ending
 // on [today] (a time in the household's zone): its current members, when
 // they joined and their time away (all of it not over before the window, so
-// a turn due later can see who is away then), the turns each holds open, and
+// a turn due later can see who is away then; a temporary member is away
+// from the day after their last one, D-62), the turns each holds open, and
 // the effort points each did per household day.
 func LoadRotationContext(ctx context.Context, db DBTX, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
 	ledger := choreschedule.NewLedger(today)
@@ -22,7 +23,7 @@ func LoadRotationContext(ctx context.Context, db DBTX, groupID uuid.UUID, today 
 	windowStart := time.Date(first.Year(), first.Month(), first.Day(), 0, 0, 0, 0, today.Location())
 
 	rows, err := db.Query(ctx, `
-		SELECT user_id, joined_at FROM group_memberships
+		SELECT user_id, joined_at, leaves_on FROM group_memberships
 		WHERE group_id = $1 AND left_at IS NULL
 	`, groupID)
 	if err != nil {
@@ -31,11 +32,17 @@ func LoadRotationContext(ctx context.Context, db DBTX, groupID uuid.UUID, today 
 	for rows.Next() {
 		var userID uuid.UUID
 		var joined time.Time
-		if err := rows.Scan(&userID, &joined); err != nil {
+		var leavesOn *time.Time
+		if err := rows.Scan(&userID, &joined, &leavesOn); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scan member: %w", err)
 		}
-		ledger.Members[userID] = choreschedule.Presence{Joined: joined.In(today.Location())}
+		p := choreschedule.Presence{Joined: joined.In(today.Location())}
+		if leavesOn != nil {
+			gone := leavesOn.AddDate(0, 0, 1)
+			p.Away = append(p.Away, choreschedule.DateRange{Start: gone, End: gone.AddDate(100, 0, 0)})
+		}
+		ledger.Members[userID] = p
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {

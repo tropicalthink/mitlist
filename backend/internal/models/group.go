@@ -58,6 +58,10 @@ type GroupMemberProfile struct {
 	// LeftAt is set for former members. They are listed so history keeps its
 	// names; clients must not offer them for new assignments or splits.
 	LeftAt *time.Time `json:"left_at,omitempty"`
+	// LeavesOn is a temporary member's last day in the household
+	// (YYYY-MM-DD, D-62); omitted for someone staying. Once that day is over
+	// the membership ends the way leaving does.
+	LeavesOn *string `json:"leaves_on,omitempty"`
 }
 
 // GroupInvite stores an invite code for joining a group. A code admits anyone

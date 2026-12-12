@@ -1258,6 +1258,19 @@ func (s *ChoreService) ClearAway(ctx context.Context, user *models.User, groupID
 	return s.choreRepo.ClearMemberAway(ctx, groupID, user.ID, choreschedule.Day(now))
 }
 
+// PassOnTurnsAfterStay gives a temporary member's open turns due after
+// their last day to the housemates the chores would pick (GroupService
+// calls it once the day is saved, which the rotation reads as away from the
+// day after).
+func (s *ChoreService) PassOnTurnsAfterStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn time.Time) error {
+	now, err := s.householdNow(ctx, groupID)
+	if err != nil {
+		return err
+	}
+	gone := leavesOn.AddDate(0, 0, 1)
+	return s.passOnTurns(ctx, groupID, userID, choreschedule.DateRange{Start: gone, End: gone.AddDate(100, 0, 0)}, now)
+}
+
 // passOnTurns gives each open turn of [userID] due while they are away to
 // the housemate the chore would pick for that day, keeping its due date, so
 // nothing waits for them and goes overdue.

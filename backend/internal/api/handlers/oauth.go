@@ -93,6 +93,8 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // older server means the app shows them as before.
 // "pinwall_reminder_edit" says a note's edit takes remind_at; an older
 // server refuses the field, so the app offers the change only when told.
+// "member_stay" says PUT/DELETE /groups/{id}/members/{user_id}/stay exist
+// (a temporary member's last day, D-62); the app offers it only when told.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 	api.RespondJSON(w, http.StatusOK, map[string]any{
 		"google":         h.googleClient.Configured(),
@@ -103,6 +105,8 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"email":          h.emailOn,
 		// PUT /pinwall/posts/{id} takes remind_at (set, move, clear).
 		"pinwall_reminder_edit": true,
+		// PUT/DELETE /groups/{id}/members/{user_id}/stay.
+		"member_stay": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.

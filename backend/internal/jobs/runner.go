@@ -130,6 +130,14 @@ func (r *Runner) RegisterAll() {
 		r.register("activity-notification-digest", "* * * * *", ad.Run, true)
 	}
 
+	// Temporary members (D-62): settle-up reminders a few days before a
+	// member's last day, then the stay ends once that day is over. Hourly, so
+	// each household is served in its own morning and right after its
+	// midnight.
+	ms := NewMemberStays(r.db, r.dispatcher, r.log)
+	ms.SetHub(r.hub)
+	r.register("member-stays", "5 * * * *", ms.Run, true)
+
 	// Guest lifecycle — daily at 03:15. Guests are locked after 30 days without
 	// activity and retained for a 180-day recovery grace period before cleanup.
 	gc := NewGuestCleanup(r.db, r.log)

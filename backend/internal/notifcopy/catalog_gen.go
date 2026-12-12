@@ -32,6 +32,10 @@ type messages struct {
 	notificationSettlementConfirmedBody          string
 	notificationSettlementDeclinedTitle          string
 	notificationSettlementDeclinedBody           string
+	notificationStayEndingYouTitle               string
+	notificationStayEndingYouBody                string
+	notificationStayEndingHousemateTitle         string
+	notificationStayEndingHousemateBody          string
 	notificationMealPlanTitle                    string
 	notificationMealPlanBody                     string
 	notificationMealPlanDigestBody               string
@@ -84,6 +88,10 @@ var catalog = map[string]messages{
 		notificationSettlementConfirmedBody:          "{actorName} hat deinen Ausgleich über {amount} in {groupName} bestätigt.",
 		notificationSettlementDeclinedTitle:          "Ausgleich abgelehnt",
 		notificationSettlementDeclinedBody:           "{actorName} hat deinen Ausgleich über {amount} in {groupName} abgelehnt.",
+		notificationStayEndingYouTitle:               "Vor dem Gehen ausgleichen",
+		notificationStayEndingYouBody:                "Dein Aufenthalt in {groupName} endet bald. Sieh dir deinen Saldo an und gleich aus.",
+		notificationStayEndingHousemateTitle:         "Mit {actorName} ausgleichen",
+		notificationStayEndingHousemateBody:          "{actorName} verlässt {groupName} bald. Gleicht vorher aus, was offen ist.",
 		notificationMealPlanTitle:                    "Essensplan aktualisiert",
 		notificationMealPlanBody:                     "{actorName} hat den Essensplan in {groupName} aktualisiert.",
 		notificationMealPlanDigestBody:               "{actorName} hat {count} Änderungen am Essensplan in {groupName} vorgenommen.",
@@ -134,6 +142,10 @@ var catalog = map[string]messages{
 		notificationSettlementConfirmedBody:          "{actorName} confirmed your settlement of {amount} in {groupName}.",
 		notificationSettlementDeclinedTitle:          "Settlement declined",
 		notificationSettlementDeclinedBody:           "{actorName} declined your settlement of {amount} in {groupName}.",
+		notificationStayEndingYouTitle:               "Settle up before you go",
+		notificationStayEndingYouBody:                "Your stay in {groupName} ends soon. Check your balance and settle up.",
+		notificationStayEndingHousemateTitle:         "Settle up with {actorName}",
+		notificationStayEndingHousemateBody:          "{actorName} leaves {groupName} soon. Settle up before they go.",
 		notificationMealPlanTitle:                    "Meal plan updated",
 		notificationMealPlanBody:                     "{actorName} updated the meal plan in {groupName}.",
 		notificationMealPlanDigestBody:               "{actorName} made {count} changes to the meal plan in {groupName}.",
@@ -184,6 +196,10 @@ var catalog = map[string]messages{
 		notificationSettlementConfirmedBody:          "{actorName} confirmó tu pago de {amount} en {groupName}.",
 		notificationSettlementDeclinedTitle:          "Pago rechazado",
 		notificationSettlementDeclinedBody:           "{actorName} rechazó tu pago de {amount} en {groupName}.",
+		notificationStayEndingYouTitle:               "Salda antes de irte",
+		notificationStayEndingYouBody:                "Tu estancia en {groupName} termina pronto. Revisa tu saldo y salda lo pendiente.",
+		notificationStayEndingHousemateTitle:         "Saldar con {actorName}",
+		notificationStayEndingHousemateBody:          "{actorName} deja {groupName} pronto. Saldad lo pendiente antes de que se vaya.",
 		notificationMealPlanTitle:                    "Plan de comidas actualizado",
 		notificationMealPlanBody:                     "{actorName} actualizó el plan de comidas de {groupName}.",
 		notificationMealPlanDigestBody:               "{actorName} hizo {count} cambios en el plan de comidas de {groupName}.",
@@ -234,6 +250,10 @@ var catalog = map[string]messages{
 		notificationSettlementConfirmedBody:          "{actorName} a confirmé ton règlement de {amount} dans {groupName}.",
 		notificationSettlementDeclinedTitle:          "Règlement refusé",
 		notificationSettlementDeclinedBody:           "{actorName} a refusé ton règlement de {amount} dans {groupName}.",
+		notificationStayEndingYouTitle:               "Règle tout avant de partir",
+		notificationStayEndingYouBody:                "Ton séjour dans {groupName} se termine bientôt. Vérifie ton solde et règle ce qui reste.",
+		notificationStayEndingHousemateTitle:         "Régler avec {actorName}",
+		notificationStayEndingHousemateBody:          "{actorName} quitte {groupName} bientôt. Réglez ce qui reste avant son départ.",
 		notificationMealPlanTitle:                    "Menu mis à jour",
 		notificationMealPlanBody:                     "{actorName} a mis à jour le menu dans {groupName}.",
 		notificationMealPlanDigestBody:               "{actorName} a apporté {count} modifications au menu dans {groupName}.",
@@ -284,6 +304,10 @@ var catalog = map[string]messages{
 		notificationSettlementConfirmedBody:          "{actorName} bevestigde je betaling van {amount} in {groupName}.",
 		notificationSettlementDeclinedTitle:          "Betaling afgewezen",
 		notificationSettlementDeclinedBody:           "{actorName} wees je betaling van {amount} in {groupName} af.",
+		notificationStayEndingYouTitle:               "Verreken voor je gaat",
+		notificationStayEndingYouBody:                "Je verblijf in {groupName} eindigt binnenkort. Bekijk je saldo en verreken.",
+		notificationStayEndingHousemateTitle:         "Verrekenen met {actorName}",
+		notificationStayEndingHousemateBody:          "{actorName} verlaat {groupName} binnenkort. Verreken alles voor die gaat.",
 		notificationMealPlanTitle:                    "Maaltijdplanning bijgewerkt",
 		notificationMealPlanBody:                     "{actorName} heeft de maaltijdplanning in {groupName} bijgewerkt.",
 		notificationMealPlanDigestBody:               "{actorName} heeft {count} wijzigingen gemaakt in de maaltijdplanning van {groupName}.",
