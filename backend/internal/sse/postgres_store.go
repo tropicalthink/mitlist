@@ -54,16 +54,44 @@ type PostgresStore struct {
 
 	// own holds the ids of events this store wrote whose notification has not
 	// come back yet: the hub delivered them when they were published, so Watch
-	// does not read them back.
-	ownMu sync.Mutex
-	own   map[int64]struct{}
+	// does not read them back. appending holds the appends still running: an
+	// INSERT's notification can arrive before its Append has noted the id, so
+	// Watch waits for the appends that were running when it arrived.
+	ownMu     sync.Mutex
+	own       map[int64]struct{}
+	appending map[chan struct{}]struct{}
 }
 
-// noteOwn remembers an id this store wrote (bounded: an id whose
-// notification never arrives is dropped eventually, and costs one read).
-func (s *PostgresStore) noteOwn(id int64) {
+// ownAppendWait bounds how long Watch waits for this store's running appends
+// before reading a notified event back.
+const ownAppendWait = 2 * time.Second
+
+// beginAppend registers an append whose ids are not noted yet.
+func (s *PostgresStore) beginAppend() chan struct{} {
+	done := make(chan struct{})
 	s.ownMu.Lock()
 	defer s.ownMu.Unlock()
+	if s.appending == nil {
+		s.appending = make(map[chan struct{}]struct{})
+	}
+	s.appending[done] = struct{}{}
+	return done
+}
+
+// endAppend notes the ids an append wrote (none when it failed) and ends it.
+func (s *PostgresStore) endAppend(done chan struct{}, ids ...int64) {
+	s.ownMu.Lock()
+	defer s.ownMu.Unlock()
+	for _, id := range ids {
+		s.noteOwnLocked(id)
+	}
+	delete(s.appending, done)
+	close(done)
+}
+
+// noteOwnLocked remembers an id this store wrote (bounded: an id whose
+// notification never arrives is dropped eventually, and costs one read).
+func (s *PostgresStore) noteOwnLocked(id int64) {
 	if s.own == nil {
 		s.own = make(map[int64]struct{})
 	}
@@ -77,10 +105,38 @@ func (s *PostgresStore) noteOwn(id int64) {
 }
 
 // takeOwn reports whether the notified event id is one this store wrote.
-func (s *PostgresStore) takeOwn(payload string) bool {
+// When it is not noted yet, it waits for the appends running now: the one
+// that wrote it, if any, is among them.
+func (s *PostgresStore) takeOwn(ctx context.Context, payload string) bool {
 	id, err := strconv.ParseInt(payload, 10, 64)
 	if err != nil {
 		return false
+	}
+	s.ownMu.Lock()
+	if _, ok := s.own[id]; ok {
+		delete(s.own, id)
+		s.ownMu.Unlock()
+		return true
+	}
+	running := make([]chan struct{}, 0, len(s.appending))
+	for done := range s.appending {
+		running = append(running, done)
+	}
+	s.ownMu.Unlock()
+	if len(running) == 0 {
+		return false
+	}
+	timer := time.NewTimer(ownAppendWait)
+	defer timer.Stop()
+wait:
+	for _, done := range running {
+		select {
+		case <-done:
+		case <-timer.C:
+			break wait
+		case <-ctx.Done():
+			return false
+		}
 	}
 	s.ownMu.Lock()
 	defer s.ownMu.Unlock()
@@ -116,6 +172,7 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 	var version int
 	var origin string
 	var createdAt time.Time
+	done := s.beginAppend()
 	err := s.db.QueryRow(ctx, `
 		INSERT INTO sse_events (group_id, event_type, payload, origin)
 		VALUES ($1, $2, $3::jsonb, $4)
@@ -123,9 +180,10 @@ func (s *PostgresStore) Append(ctx context.Context, event Event) (Event, error) 
 		event.GroupID, event.Type, []byte(event.Payload), s.origin,
 	).Scan(&id, &version, &origin, &createdAt)
 	if err != nil {
+		s.endAppend(done)
 		return event, err
 	}
-	s.noteOwn(id)
+	s.endAppend(done, id)
 	event.ID = strconv.FormatInt(id, 10)
 	event.Version = version
 	event.Origin = origin
@@ -158,6 +216,9 @@ func (s *PostgresStore) AppendMany(ctx context.Context, events []Event) ([]Event
 	}
 	// Rows are inserted in the order of events (ORDER BY n), so their serial
 	// ids rise in that order.
+	done := s.beginAppend()
+	var ids []int64
+	defer func() { s.endAppend(done, ids...) }()
 	rows, err := s.db.Query(ctx, `
 		INSERT INTO sse_events (group_id, event_type, payload, origin)
 		SELECT e.group_id::uuid, e.event_type, e.payload::jsonb, $4
@@ -182,7 +243,7 @@ func (s *PostgresStore) AppendMany(ctx context.Context, events []Event) ([]Event
 			return nil, err
 		}
 		stored = append(stored, row)
-		s.noteOwn(row.id)
+		ids = append(ids, row.id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -407,7 +468,7 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 				return true
 			}
 			for _, event := range missed {
-				if s.takeOwn(event.ID) {
+				if s.takeOwn(ctx, event.ID) {
 					if id, perr := strconv.ParseInt(event.ID, 10, 64); perr == nil && id > *last {
 						*last = id
 					}
@@ -453,7 +514,7 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 			continue
 		}
 		// This process already handed its own events to its streams.
-		if s.takeOwn(notification.Payload) {
+		if s.takeOwn(ctx, notification.Payload) {
 			if id, perr := strconv.ParseInt(notification.Payload, 10, 64); perr == nil && id > *last {
 				*last = id
 			}

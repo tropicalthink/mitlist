@@ -1180,6 +1180,8 @@ func TestUpdateRecurringExpense_SplitNamingSomeoneWhoLeftCanBeResumed(t *testing
 	groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{Role: "admin"}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, sam).Return(nil, pgx.ErrNoRows)
 	groupRepo.On("GetMembership", ctx, groupID, outsider).Return(nil, pgx.ErrNoRows)
+	// The household's members are read once (requireMembers): sam has left.
+	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: adminID, Role: "admin"}}, nil)
 	groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "EUR"}, nil)
 	financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
 
