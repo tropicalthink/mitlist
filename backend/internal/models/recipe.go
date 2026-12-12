@@ -80,8 +80,12 @@ type RecipeIngredient struct {
 	RecipeID uuid.UUID `json:"recipe_id"`
 	Name     string    `json:"name"`
 	Quantity string    `json:"quantity"`
-	Unit     string    `json:"unit"`
-	RawText  string    `json:"raw_text"`
+	// QuantityMax is the high end of a range the line writes ("2-3 tbsp"
+	// is "3"), read from RawText each time the ingredient is sent and not
+	// stored; empty for one amount.
+	QuantityMax string `json:"quantity_max,omitempty" db:"-"`
+	Unit        string `json:"unit"`
+	RawText     string `json:"raw_text"`
 	// Note is the preparation or remark after the name ("finely chopped");
 	// Section is the group heading the line sits under ("For the sauce").
 	// Empty when the source had none.
