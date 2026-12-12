@@ -293,16 +293,11 @@ const _glyphWords = <_Words>[
     'margarina',
     'ghee'
   ]),
-  _Words(ItemGlyph('🍦', 'dairy'), [
-    'yogurt',
-    'yoghurt',
-    'joghurt',
-    'yaourt',
-    'yogur',
-    'skyr',
-    'pudding',
-    'vla'
-  ]),
+  // A yoghurt is a bowl, not a cone: the soft-serve picture read as ice
+  // cream on every list.
+  _Words(ItemGlyph('🥣', 'dairy'),
+      ['yogurt', 'yoghurt', 'joghurt', 'yaourt', 'yogur', 'skyr']),
+  _Words(ItemGlyph('🍮', 'dairy'), ['pudding', 'vla', 'custard', 'flan']),
   _Words(ItemGlyph('🍨', 'frozen'), [
     'ice cream',
     'eis',

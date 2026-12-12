@@ -40,6 +40,25 @@ void main() {
     });
   });
 
+  test('dairy pictures: a yoghurt is not an ice cream', () {
+    for (final word in [
+      'Joghurt',
+      'yoghurt',
+      'Yaourt',
+      'yogur',
+      'Skyr',
+      'Naturjoghurt'
+    ]) {
+      expect(_emoji(name: word), '🥣', reason: word);
+    }
+    expect(_emoji(id: 'yogurt'), '🥣');
+    expect(_emoji(name: 'Vla'), '🍮');
+    expect(_emoji(name: 'Eis'), '🍨');
+    expect(_emoji(name: 'Havermelk'), '🥛');
+    expect(_emoji(name: 'Sahne'), '🥛');
+    expect(_emoji(name: 'Käse'), '🧀');
+  });
+
   test('an unknown word falls back to its kind, then to nothing', () {
     final kind = itemGlyphFor(name: 'Fassi', category: 'dairy');
     expect(kind?.glyph.emoji, '🥛');
