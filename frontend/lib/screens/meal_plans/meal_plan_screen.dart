@@ -509,17 +509,18 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       final repo = await ref.read(mealPlanRepositoryProvider.future);
       final servings = _usualServings;
       for (final (day, recipe) in picks) {
-        added.add(await repo.createOfflineFirst(
-          CreateMealPlanRequest(
-            groupId: _resolvedGroupId!,
-            date: _formatDate(day),
-            slot: 'dinner',
-            entry: RecipeMeal(recipe.id),
-            servings:
-                newMealServings(_homeFor(day, 'dinner'), usual: servings) ??
-                    recipe.servings,
-          ),
-          recipeTitle: recipe.title,
+        added.add(
+          await repo.createOfflineFirst(
+            CreateMealPlanRequest(
+              groupId: _resolvedGroupId!,
+              date: _formatDate(day),
+              slot: 'dinner',
+              entry: RecipeMeal(recipe.id),
+              servings:
+                  newMealServings(_homeFor(day, 'dinner'), usual: servings) ??
+                      recipe.servings,
+            ),
+            recipeTitle: recipe.title,
           ),
         );
         picked.add(recipe);
@@ -752,7 +753,9 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
   /// the household's history.
   Future<void> _toggleCooked(MealPlan plan, RecipeCook? cooked) async {
     final groupId = _resolvedGroupId;
-    if (groupId == null || groupId.isEmpty) return;
+    // Leftovers and eating out cook nothing.
+    final recipeId = plan.cookedRecipeId;
+    if (groupId == null || groupId.isEmpty || recipeId == null) return;
     unawaited(Haptics.selection());
     final repo = await ref.read(recipeRepositoryProvider.future);
     if (cooked != null) {
@@ -761,7 +764,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     } else {
       final cook = await repo.recordCookOfflineFirst(
         groupId: groupId,
-        recipeId: plan.recipeId,
+        recipeId: recipeId,
         cookedAt: _cookedAt(plan),
         servings: plan.servings,
         mealPlanId: plan.id,
@@ -1311,21 +1314,23 @@ class _DayCard extends StatelessWidget {
                   _ => null,
                 },
                 onMatchHome: (count) => onServings(plan.id, count),
-                cooked: past ? cookOf(plan.id) != null : null,
+                cooked: past && plan.cookedRecipeId != null
+                    ? cookOf(plan.id) != null
+                    : null,
                 onCooked: () => onCooked(plan),
                 // The planned servings go along, so cooking and adding to a
                 // list start from the amount the household planned for.
                 // Leftovers open the recipe they reuse as it is; a meal with
                 // no recipe opens its note.
                 onOpen: switch (plan.entry) {
-                  RecipeMeal(:final recipeId) => () => context.pushNamed(
-                      'recipeDetail',
-                      pathParameters: {'recipeId': recipeId},
-                      queryParameters: {
-                        'servings': '${plan.servings}',
-                        'meal': plan.id,
-                      },
-                      extra: recipeCache[recipeId]),
+                  RecipeMeal(:final recipeId) => () =>
+                      context.pushNamed('recipeDetail',
+                          pathParameters: {'recipeId': recipeId},
+                          queryParameters: {
+                            'servings': '${plan.servings}',
+                            'meal': plan.id,
+                          },
+                          extra: recipeCache[recipeId]),
                   MealEntry(recipeId: final recipeId?) => () =>
                       context.pushNamed('recipeDetail',
                           pathParameters: {'recipeId': recipeId},
@@ -1800,7 +1805,7 @@ class _RecipePickerSheetState extends ConsumerState<_RecipePickerSheet> {
     if (known == null) return null;
     final day = DateTime(widget.date.year, widget.date.month, widget.date.day);
     PlannedMeal? latest;
-    for (final m in known) {
+    for (final m in [...known.plans, ...known.cooks]) {
       final d = DateTime(m.date.year, m.date.month, m.date.day);
       final ago = day.difference(d).inDays;
       if (ago < 1 || ago > _leftoversWindowDays) continue;

@@ -54,8 +54,12 @@ class _QuietSse extends SseService {
   Future<void> connect(String groupId) async {}
 }
 
-/// Tonight's dinner is soup, tomorrow's is pie.
+/// Tonight's dinner is soup (or the soup's leftovers), tomorrow's is pie.
 class _MealPlans implements MealPlanService {
+  _MealPlans({this.leftoversTonight = false});
+
+  final bool leftoversTonight;
+
   @override
   Future<List<dynamic>> listMealPlansRaw(
     String groupId, {
@@ -74,7 +78,13 @@ class _MealPlans implements MealPlanService {
           'created_at': '2026-01-01T00:00:00Z',
           'updated_at': '2026-01-01T00:00:00Z',
         };
-    return [meal('plan-soup', 0, 'soup'), meal('plan-pie', 1, 'pie')];
+    return [
+      {
+        ...meal('plan-soup', 0, 'soup'),
+        if (leftoversTonight) 'kind': 'leftovers',
+      },
+      meal('plan-pie', 1, 'pie'),
+    ];
   }
 
   @override
@@ -105,15 +115,10 @@ void _quietPlugins() {
   FlutterSecureStorage.setMockInitialValues({});
 }
 
-void main() {
-  setUp(() {
-    _quietPlugins();
-    SharedPreferences.setMockInitialValues({});
-  });
+typedef _Opened = (AppLocalizations, AppDatabase, Future<void> Function());
 
-  testWidgets(
-      'tonight\'s dinner is marked cooked in one tap, and tomorrow\'s '
-      'cannot be', (tester) async {
+Future<_Opened> _open(WidgetTester tester,
+    {bool leftoversTonight = false}) async {
     await tester.binding.setSurfaceSize(const Size(1200, 4000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
@@ -131,7 +136,9 @@ void main() {
           sseServiceProvider.overrideWithValue(_QuietSse()),
           mealPlanRepositoryProvider.overrideWith((ref) async =>
               MealPlanRepository(
-                  db: db, remote: _MealPlans(), autoSync: false)),
+                  db: db,
+                  remote: _MealPlans(leftoversTonight: leftoversTonight),
+                  autoSync: false)),
           recipeRepositoryProvider.overrideWith((ref) async => recipes)
         ],
         child: MaterialApp(
@@ -149,6 +156,19 @@ void main() {
       }
     }
 
+    return (l10n, db, settle);
+}
+
+void main() {
+  setUp(() {
+    _quietPlugins();
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets(
+      'tonight\'s dinner is marked cooked in one tap, and tomorrow\'s '
+      'cannot be', (tester) async {
+    final (l10n, db, settle) = await _open(tester);
     await settle();
     expect(find.text('Soup'), findsOneWidget);
     expect(find.text('Pie'), findsOneWidget);
@@ -178,5 +198,13 @@ void main() {
     expect(
         await tester.runAsync(() => db.getOutboxOpsByType('recordRecipeCook')),
         isEmpty);
+  });
+
+  testWidgets('a leftovers night cooks nothing, so it offers no Cooked',
+      (tester) async {
+    final (l10n, _, settle) = await _open(tester, leftoversTonight: true);
+    await settle();
+    expect(find.text('Pie'), findsOneWidget);
+    expect(find.byTooltip(l10n.mealPlanMarkCooked), findsNothing);
   });
 }
