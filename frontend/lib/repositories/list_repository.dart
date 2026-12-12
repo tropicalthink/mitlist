@@ -1073,7 +1073,7 @@ class ListRepository {
       await _db.transaction(() async {
         await _db.replaceTempItemId(tempId: tempId, server: server);
         await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
-        await _rewriteOutboxEntityIds(tempId, server.id);
+        await _db.rewriteOutboxEntityIds(oldId: tempId, newId: server.id);
       });
       _announceItemId(tempId, server.id);
     } else {
@@ -1966,25 +1966,6 @@ class ListRepository {
         .write(OutboxOpsCompanion(payloadJson: Value(jsonEncode(payload))));
   }
 
-  /// Points queued ops' `entity_id` from a temporary id at the server id.
-  /// [AppDatabase.rewriteOutboxPayloadIds] only rewrites payloads, and the
-  /// entity id is what "is this row still pending?" lookups key on.
-  Future<void> _rewriteOutboxEntityIds(String oldId, String newId) async {
-    // Changes parked with a failed create (see [_heldForItemAdd]) go out
-    // now that it has landed, after a Retry of the create alone.
-    await (_db.update(_db.outboxOps)
-          ..where((t) =>
-              t.entityId.equals(oldId) &
-              t.attemptCount.isBiggerOrEqualValue(kOutboxMaxAttempts)))
-        .write(const OutboxOpsCompanion(
-      attemptCount: Value(0),
-      lastAttemptAt: Value(null),
-      lastError: Value(null),
-    ));
-    await (_db.update(_db.outboxOps)..where((t) => t.entityId.equals(oldId)))
-        .write(OutboxOpsCompanion(entityId: Value(newId)));
-  }
-
   /// Called after a write has queued an op (always after its transaction).
   /// Production passes [_onLocalWrite], which only opens the sync session;
   /// without it (tests, direct constructions) the op drains right away.
@@ -2206,7 +2187,7 @@ class ListRepository {
   /// for good it is parked with it (failed, with the add's error), so Retry
   /// sends both in order and nothing keeps the app draining meanwhile. A
   /// Retry of the add alone releases it once the add lands
-  /// ([_rewriteOutboxEntityIds]); discarding the add drops it.
+  /// ([AppDatabase.rewriteOutboxEntityIds]); discarding the add drops it.
   Future<bool> _heldForItemAdd(
       OutboxOp op, Map<String, dynamic> payload) async {
     if (!_waitsForItemAdd(op, payload)) return false;
@@ -2277,7 +2258,7 @@ class ListRepository {
       final serverId = _syncedListIds[listId];
       if (serverId != null) {
         await _db.rewriteOutboxPayloadIds(oldId: listId, newId: serverId);
-        await _rewriteOutboxEntityIds(listId, serverId);
+        await _db.rewriteOutboxEntityIds(oldId: listId, newId: serverId);
         return handler(op, {...payload, 'listId': serverId});
       }
       if (await _queuedCreateList(listId) == null) {
@@ -2340,7 +2321,7 @@ class ListRepository {
             ..where((t) => t.listId.equals(tempId)))
           .write(ListItemsTableCompanion(listId: Value(created.id)));
       await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
-      await _rewriteOutboxEntityIds(tempId, created.id);
+      await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
       await _db.deleteOutboxOp(opId);
 
       if (!stillQueued) {
@@ -2609,7 +2590,7 @@ class ListRepository {
       await _db.replaceTempItemId(tempId: tempId, server: server);
     }
     await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
-    await _rewriteOutboxEntityIds(tempId, server.id);
+    await _db.rewriteOutboxEntityIds(oldId: tempId, newId: server.id);
   }
 
   /// Op types that travel together in one [ListService.sendListOps] request.

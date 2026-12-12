@@ -669,6 +669,7 @@ class MealPlanRepository {
             _syncedIds[localId] = created.id;
             await _db.rewriteOutboxPayloadIds(
                 oldId: localId, newId: created.id);
+            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
             await _db.deleteOutboxOp(op.id);
             await _patchCaches(created.groupId,
                 put: created, title: payload['title'] as String?);
