@@ -421,7 +421,6 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     setState(() => _busy.add(id));
     final l10n = AppLocalizations.of(context)!;
     try {
-      unawaited(Haptics.success());
       final repo = await ref.read(choreRepositoryProvider.future);
       await repo.completeOfflineFirst(chore.chore.id, groupId: _groupId);
       _trackAction('chore_done');
@@ -495,7 +494,6 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final id = 'confirm:${s.id}';
     if (_busy.contains(id)) return;
     final l10n = AppLocalizations.of(context)!;
-    unawaited(Haptics.light());
     setState(() => _busy.add(id));
     try {
       final repo = await ref.read(financeRepositoryProvider.future);

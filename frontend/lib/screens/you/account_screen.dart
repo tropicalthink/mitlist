@@ -58,7 +58,6 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../utils/calendar_export_window.dart';
 import '../../utils/email_address.dart';
-import '../../utils/haptics.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/supporter_badge.dart';
@@ -1579,7 +1578,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           .convert(expenses.map((e) => e.toJson()).toList());
       await Clipboard.setData(ClipboardData(text: json));
       if (!mounted) return;
-      unawaited(Haptics.light());
       AppToast.success(context, l10n.accountJSONCopied);
     } catch (e) {
       if (!mounted) return;

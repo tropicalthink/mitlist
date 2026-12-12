@@ -204,7 +204,6 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       text: code,
       selection: TextSelection.collapsed(offset: code.length),
     );
-    unawaited(Haptics.light());
     setState(() => _error = null);
     AppToast.success(context, l10n.joinPasteFilled);
   }

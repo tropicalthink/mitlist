@@ -280,7 +280,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    unawaited(Haptics.light());
     try {
       await _controller.recordSettlement(
           suggestion, AppLocalizations.of(context)!);

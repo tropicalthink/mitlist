@@ -899,7 +899,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         initial: _controller.remindAt,
       );
       if (!mounted || picked == null) return;
-      unawaited(Haptics.light());
       await _controller.setReminder(picked);
       if (!mounted) return;
       AppToast.success(

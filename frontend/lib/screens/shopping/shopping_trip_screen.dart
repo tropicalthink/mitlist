@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,6 +24,7 @@ import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
+import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -502,7 +502,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     final tickedAt = checked ? DateTime.now() : _tickedAt.remove(itemId);
     if (checked) _tickedAt[itemId] = tickedAt!;
     // A light tap of feedback every time something lands in the basket.
-    unawaited(HapticFeedback.selectionClick());
+    unawaited(Haptics.selection());
     setState(() {
       checked ? _checkedItemIds.add(itemId) : _checkedItemIds.remove(itemId);
     });
@@ -549,7 +549,6 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     }
     // One list names the expense; a trip across lists leaves it to the person.
     final description = listIds.length == 1 ? _listName(listIds.single) : null;
-    unawaited(HapticFeedback.heavyImpact());
     _showDoneStamp(count, totalCents);
     _endLiveActivity(totalCents);
     setState(() => _checkedItemIds.clear());
@@ -580,7 +579,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// The trip's empty state: make a shopping list, put something on it, and
   /// come back to a trip that has items to shop for.
   Future<void> _createList() async {
-    unawaited(HapticFeedback.lightImpact());
+    unawaited(Haptics.light());
     await createListAndOpen(context, initialType: 'shopping');
     if (mounted) await _load();
   }

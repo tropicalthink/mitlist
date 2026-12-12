@@ -20,7 +20,6 @@ import '../../services/scan/recipe_text_parser.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
-import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/recipe_ingredient_line.dart';
@@ -331,7 +330,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       if (!mounted) return;
       if (context.mounted) context.pop(true);
       AppToast.success(context, l10n.recipeCreationCreated);
-      unawaited(Haptics.success());
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
