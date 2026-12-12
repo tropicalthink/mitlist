@@ -8831,4 +8831,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Carne y pescado';
+
+  @override
+  String get recurringSplitEveryone =>
+      'Dividido entre todos los que viven aquí';
 }
