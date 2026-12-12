@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -149,7 +150,13 @@ func TestRecurringNewDueDateMovesItsDay(t *testing.T) {
 	requireStatus(t, rec, http.StatusOK)
 	require.Equal(t, day(moved), day(getRecurringExpense(t, router, tok, re.ID).NextDue))
 	time.Sleep(time.Until(moved.Add(time.Second)))
-	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	// A period is written on its day's morning in the household's time, so
+	// the job looks at the moved day after that morning has come.
+	at := time.Now()
+	if morning := householdtime.MorningOf(moved); at.Before(morning) {
+		at = morning
+	}
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).RunAt(at)
 
 	assert.Equal(t, append(written, day(moved)), expenseDates(t, router, tok, h.group.ID), "the moved period is written once")
 	// The month after, on the new day, or on the last day of a shorter month.

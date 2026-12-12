@@ -68,8 +68,13 @@ type dueRecurringExpense struct {
 
 // Run executes the recurring expense processing job.
 func (j *RecurringExpenseJob) Run() {
+	j.RunAt(time.Now())
+}
+
+// RunAt writes every period due by now.
+func (j *RecurringExpenseJob) RunAt(now time.Time) {
 	ctx := context.Background()
-	now := time.Now().UTC()
+	now = now.UTC()
 	j.log.Info().Msg("recurring expense job started")
 
 	expenses, err := j.repo.ListDueRecurringExpenses(ctx, now)
