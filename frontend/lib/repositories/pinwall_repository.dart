@@ -262,6 +262,12 @@ class PinwallRepository {
       }
       if (payload['groupId'] != groupId) continue;
       final postId = payload['postId'] as String?;
+      // Refused, a change waits in the sync sheet; the note shows as the
+      // server holds it.
+      if (op.type != _createOp &&
+          !outboxChangeShows(op, madeHere: _isLocalId(postId ?? ''))) {
+        continue;
+      }
       switch (op.type) {
         case _createOp:
           final tempId = payload['tempId'] as String?;
@@ -270,9 +276,6 @@ class PinwallRepository {
           }
           entries.insert(0, _pendingPost(op, payload, tempId).toJson());
         case _deleteOp:
-          // Refused, it waits in the sync sheet; the note stays as the
-          // server holds it.
-          if (outboxOpFailedForGood(op)) continue;
           entries.removeWhere((e) => e['id'] == postId);
         case _updateOp:
           patch(postId, (e) {
@@ -702,6 +705,13 @@ class PinwallRepository {
               size: payload['size'] as String? ?? '',
               idempotencyKey: op.idempotencyKey,
             );
+            // Back on screen if a refusal had taken it off before a Retry.
+            await _patchCachedPost(
+                payload['groupId'] as String, payload['postId'] as String, (e) {
+              e['content'] = payload['content'];
+              _setOrClear(e.cast(), 'color', payload['color'] as String?);
+              _setOrClear(e.cast(), 'size', payload['size'] as String?);
+            });
           } on DioException catch (e) {
             // Edits are last-write-wins; a 409 means an idempotency-key clash,
             // not a conflict to resolve. Drop the op and let refresh/SSE
@@ -723,6 +733,12 @@ class PinwallRepository {
               y: (payload['y'] as num).toDouble(),
               idempotencyKey: op.idempotencyKey,
             );
+            // Back on screen if a refusal had taken it off before a Retry.
+            await _patchCachedPostPosition(
+                payload['groupId'] as String,
+                payload['postId'] as String,
+                (payload['x'] as num).toDouble(),
+                (payload['y'] as num).toDouble());
           } on DioException catch (e) {
             // Ops queued by older builds reused one idempotency key per post,
             // which the server answers with a bare 409 on the next move.

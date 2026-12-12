@@ -294,6 +294,13 @@ class MealPlanRepository {
               ),
             ));
           case updateType:
+            // Refused, it waits in the sync sheet; the meal shows as the
+            // server holds it.
+            if (!outboxChangeShows(op,
+                madeHere:
+                    (payload['planId'] as String).startsWith(localIdPrefix))) {
+              continue;
+            }
             final plan = MealPlan.fromJson(
                 (payload['plan'] as Map).cast<String, dynamic>());
             changes.add(PendingMealPlanChange(

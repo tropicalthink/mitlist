@@ -245,11 +245,13 @@ class FinanceRepository {
       final id = payload?['expenseId'];
       if (id is String) deleted.add(id);
     }
+    final madeHere = <String>{};
     for (final op in await _db.getOutboxOpsByType('createExpense')) {
       final payload = _decode(op.payloadJson);
       final request = payload?['request'];
       final id = payload?['tempId'];
       if (request is! Map || id is! String) continue;
+      madeHere.add(id);
       if (request['group_id'] != groupId) continue;
       try {
         byId[id] = _expenseFromCreate(
@@ -266,6 +268,9 @@ class FinanceRepository {
       final id = payload?['expenseId'];
       final patch = payload?['patch'];
       if (id is! String || patch is! Map) continue;
+      // Refused, it waits in the sync sheet; the expense shows as the
+      // server holds it.
+      if (!outboxChangeShows(op, madeHere: madeHere.contains(id))) continue;
       final old = byId[id] ?? previousById[id];
       if (old == null || old.groupId != groupId) continue;
       try {
@@ -278,13 +283,15 @@ class FinanceRepository {
         .toList(growable: false);
   }
 
-  /// [expense] with every still-queued edit for it applied, oldest first.
+  /// [expense] (the server's) with every edit for it still on its way
+  /// applied, oldest first.
   Future<api.Expense> _withQueuedEdits(api.Expense expense) async {
     var result = expense;
     for (final op in await _db.getOutboxOpsByType('updateExpense')) {
       final payload = _decode(op.payloadJson);
       final patch = payload?['patch'];
       if (payload?['expenseId'] != expense.id || patch is! Map) continue;
+      if (!outboxChangeShows(op)) continue;
       try {
         result = _applyExpensePatch(result, patch.cast<String, dynamic>());
       } catch (_) {}
@@ -1150,6 +1157,11 @@ class FinanceRepository {
             byId[local.id] = local;
           case 'updateRecurringExpense':
             final id = payload['id'] as String;
+            // Refused, it waits in the sync sheet; the rule shows as the
+            // server holds it.
+            if (!outboxChangeShows(op, madeHere: id.startsWith('local-'))) {
+              continue;
+            }
             final old = byId[id];
             if (old == null) continue;
             byId[id] = _applyRecurringPatch(

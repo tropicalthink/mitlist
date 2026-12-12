@@ -68,6 +68,15 @@ bool outboxOpTakesFold(OutboxOp op) => !op.sent && !outboxOpFailedForGood(op);
 bool outboxOpFailedForGood(OutboxOp op) =>
     op.attemptCount >= kOutboxMaxAttempts;
 
+/// Whether [op], a change to something, lays over the server's copy of it on
+/// screen: while it is on its way. Failed for good (refused, say), it waits
+/// in the sync sheet for Retry or Discard, and the screen shows what the
+/// server holds. A change to something made on this device ([madeHere])
+/// always shows: no server copy stands in for it, and it fails for good only
+/// waiting with that thing's create.
+bool outboxChangeShows(OutboxOp op, {bool madeHere = false}) =>
+    madeHere || !outboxOpFailedForGood(op);
+
 /// A newer edit of a thing sets the fields of [patch]: the older edits of it
 /// in [older] that failed for good without reaching the server (refused, or
 /// parked) lose those fields, and go when none is left. Retried, they would

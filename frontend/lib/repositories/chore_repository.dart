@@ -162,9 +162,13 @@ class ChoreRepository {
       if (payload == null) continue;
       if (op.type == 'createChore' && payload['groupId'] != groupId) continue;
       if (op.type == _widgetOpType && !_isWidgetDone(op, payload)) continue;
-      // Refused, it waits in the sync sheet; the chore stays as the server
-      // holds it.
-      if (op.type == 'deleteChore' && outboxOpFailedForGood(op)) continue;
+      // Refused, a change waits in the sync sheet; the chore shows as the
+      // server holds it.
+      final choreId = payload['choreId'] as String? ?? op.entityId ?? '';
+      if (op.type != 'createChore' &&
+          !outboxChangeShows(op, madeHere: _isLocalId(choreId))) {
+        continue;
+      }
       try {
         if (op.type == _widgetOpType) {
           _applyChoreOp(
@@ -1223,6 +1227,11 @@ class ChoreRepository {
       }
     }
     await _db.deleteOutboxOp(op.id);
+    // The pass ends with what the server now holds, a change a refusal had
+    // taken off screen before a Retry included.
+    if (_decodePayload(op.payloadJson)?['groupId'] case final String groupId) {
+      _refreshAfterDrain.add(groupId);
+    }
   }
 
   /// Deletes the first undo of [op]'s chore queued after it.
