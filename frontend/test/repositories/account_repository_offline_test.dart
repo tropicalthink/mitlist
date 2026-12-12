@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -126,6 +127,37 @@ void main() {
         'tips_emails_enabled': false,
       });
       expect(await db.outboxCount(), 0);
+    });
+
+    test('a change the server refused does not ride along with the next one',
+        () async {
+      // v1.0.5 refuses an empty last name.
+      final strict = AccountRepository(
+        db: db,
+        updateMe: (request) async {
+          if (request.lastName == '') {
+            throw DioException(
+              requestOptions: RequestOptions(path: '/auth/me'),
+              response: Response(
+                requestOptions: RequestOptions(path: '/auth/me'),
+                statusCode: 400,
+              ),
+              type: DioExceptionType.badResponse,
+            );
+          }
+          sent.add(request);
+        },
+        notifications: notifications,
+        onLocalWrite: () {},
+      );
+      await strict.queueProfileUpdate(firstName: 'Cher', lastName: '');
+      await strict.drainOutboxOnce();
+      expect(sent, isEmpty);
+
+      await strict.queueProfileUpdate(tipsEmailsEnabled: false);
+      await strict.drainOutboxOnce();
+
+      expect(sent.single.toJson(), {'tips_emails_enabled': false});
     });
   });
 

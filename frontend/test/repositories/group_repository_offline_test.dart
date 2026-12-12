@@ -56,6 +56,16 @@ class _GroupService implements GroupService {
   Future<Group> updateGroup(String groupId, UpdateGroupRequest request) async {
     final error = updateError;
     if (error != null) Error.throwWithStackTrace(error, StackTrace.current);
+    if (request.name != null && request.name!.trim().isEmpty) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/groups/$groupId'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/groups/$groupId'),
+          statusCode: 400,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
     updates.add((groupId, request));
     final current = groups.firstWhere((g) => g.id == groupId);
     final updated = Group(
@@ -226,6 +236,20 @@ void main() {
     expect(
         (await GroupRepository.withPendingEdits(db, _group('g1', 'Home'))).name,
         'Flat');
+  });
+
+  test('an edit the server refused does not ride along with the next one',
+      () async {
+    await repo.queueGroupUpdate('g1', const UpdateGroupRequest(name: ''));
+    await repo.drainOutboxOnce();
+    expect(service.updates, isEmpty);
+
+    await repo.queueGroupUpdate(
+        'g1', const UpdateGroupRequest(description: 'Ours'));
+    await repo.drainOutboxOnce();
+
+    expect(service.updates.single.$2.name, isNull);
+    expect(service.updates.single.$2.description, 'Ours');
   });
 
   test('chore zone edits are not folded into admin-only detail edits',
