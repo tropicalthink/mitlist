@@ -359,4 +359,39 @@ void main() {
       return sse;
     });
   });
+
+  testWidgets('presence: the app asks for changes and keeps the full set',
+      (tester) async {
+    final server = FakeSseServer();
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(server.requests.last.uri.queryParameters['presence'], 'delta',
+          reason: 'a server that knows deltas sends only who came or went');
+
+      server.publishTransient('presence:state', 'g1', {
+        'user_ids': ['a', 'b']
+      });
+      await _elapse(tester, const Duration(seconds: 1));
+      server.publishTransient('presence:delta', 'g1', {
+        'joined': ['c'],
+        'left': ['a'],
+      });
+      await _elapse(tester, const Duration(seconds: 1));
+      final state = sse.lastEvent('presence:state', 'g1');
+      expect((state!.payload['user_ids'] as List).toSet(), {'b', 'c'});
+
+      // An older server ignores the ask and keeps sending the whole list.
+      server.publishTransient('presence:state', 'g1', {
+        'user_ids': ['d']
+      });
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(
+          (sse.lastEvent('presence:state', 'g1')!.payload['user_ids'] as List)
+              .toSet(),
+          {'d'});
+      return sse;
+    });
+  });
 }
