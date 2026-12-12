@@ -534,9 +534,16 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         // starts with the whole household selected. A roster rebuilt from
         // cached balances also names people who left, and nothing says who
         // did, so it starts with only the person adding.
-        final restored = _initialSplitInputs.keys
-            .where((id) => active.any((m) => m.userId == id))
-            .toSet();
+        // A rule split between everyone is split between everyone living
+        // here now, people who moved in since it was saved too (D-62).
+        final everyone = widget.initialRecurring?.splitEveryone == true &&
+            _splitMode == 'equal' &&
+            !rosterFromCache;
+        final restored = everyone
+            ? {for (final m in active) m.userId}
+            : _initialSplitInputs.keys
+                .where((id) => active.any((m) => m.userId == id))
+                .toSet();
         _selectedMemberIds
           ..clear()
           ..addAll(restored.isNotEmpty

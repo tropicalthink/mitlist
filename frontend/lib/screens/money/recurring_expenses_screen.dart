@@ -206,13 +206,11 @@ class _RecurringExpensesScreenState
     final l10n = AppLocalizations.of(context)!;
     final groupId = _groupId;
     if (groupId == null) return;
-    // The job paused a rule naming someone who left, and the server refuses
-    // to resume it until the rule names only members.
+    // The job paused a rule whose payer left, and the server refuses to
+    // resume it until someone living here pays it. Someone in the split
+    // moving out does not stop it: the job leaves them out (D-62).
     final members = _memberIds;
-    if (!item.isActive &&
-        members != null &&
-        [item.payerId, ...item.splitInputs.map((s) => s.userId)]
-            .any((id) => !members.contains(id))) {
+    if (!item.isActive && members != null && !members.contains(item.payerId)) {
       AppToast.error(context,
           l10n.notificationRecurringExpensePausedMemberLeft(item.description));
       return;
@@ -526,6 +524,13 @@ class _RecurringRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(color: muted),
                     ),
+                    if (item.splitEveryone == true)
+                      Text(
+                        l10n.recurringSplitEveryone,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(color: muted),
+                      ),
                   ],
                 ),
               ),

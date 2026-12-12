@@ -265,49 +265,73 @@ void main() {
         [userId]);
   });
 
-  // The recurring job pauses a rule that names someone who left, and the
-  // server refuses to resume it until the split names only members. Resume
-  // says so instead of showing the rule active and failing to sync.
-  testWidgets('resuming a rule that names someone who left explains why not',
-      (tester) async {
-    final finance = _FakeRecurringFinanceService(groupId, userId)
-      ..items = [
-        RecurringExpense(
-          id: '33333333-3333-3333-3333-333333333333',
-          groupId: groupId,
-          payerId: userId,
-          amount: 4000,
-          description: 'Internet',
-          category: 'utilities',
-          currency: 'EUR',
-          frequency: 'monthly',
-          nextDue: DateTime.now().add(const Duration(days: 10)),
-          isActive: false,
-          createdAt: DateTime.utc(2026, 1, 1),
-          splitMode: 'equal',
-          splitInputs: const [
-            RecurringSplitInput(userId: userId),
-            RecurringSplitInput(userId: otherId),
-          ],
-        ),
-      ];
-    await pumpScreen(tester, finance, roster: [
-      members.first,
-      GroupMemberProfile(
-        userId: otherId,
-        displayName: 'Sam',
-        role: 'member',
-        leftAt: DateTime.utc(2026, 2, 1),
-      ),
-    ]);
-    final l10n = lookupAppLocalizations(const Locale('en'));
+  RecurringExpense internet({
+    String payerId = userId,
+    bool isActive = true,
+    bool? splitEveryone,
+    List<RecurringSplitInput> splitInputs = const [
+      RecurringSplitInput(userId: userId),
+      RecurringSplitInput(userId: otherId),
+    ],
+  }) =>
+      RecurringExpense(
+        id: '33333333-3333-3333-3333-333333333333',
+        groupId: groupId,
+        payerId: payerId,
+        amount: 4000,
+        description: 'Internet',
+        category: 'utilities',
+        currency: 'EUR',
+        frequency: 'monthly',
+        nextDue: DateTime.now().add(const Duration(days: 10)),
+        isActive: isActive,
+        createdAt: DateTime.utc(2026, 1, 1),
+        splitMode: 'equal',
+        splitInputs: splitInputs,
+        splitEveryone: splitEveryone,
+      );
+  final samLeft = [
+    members.first,
+    GroupMemberProfile(
+      userId: otherId,
+      displayName: 'Sam',
+      role: 'member',
+      leftAt: DateTime.utc(2026, 2, 1),
+    ),
+  ];
 
+  Future<void> resume(WidgetTester tester) async {
+    final l10n = lookupAppLocalizations(const Locale('en'));
     await tester.tap(find.byTooltip(l10n.commonOptions));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.recurringResumeTooltip));
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+  }
+
+  // D-62: someone in the split moving out no longer stops a rule; the job
+  // leaves them out. A rule they paid is still refused, and says why.
+  testWidgets('a rule whose split names someone who left resumes',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [internet(isActive: false)];
+    await pumpScreen(tester, finance, roster: samLeft);
+
+    await resume(tester);
+
+    expect(finance.lastUpdate?.isActive, isTrue);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('resuming a rule paid by someone who left explains why not',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [internet(isActive: false, payerId: otherId)];
+    await pumpScreen(tester, finance, roster: samLeft);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    await resume(tester);
 
     expect(finance.lastUpdate, isNull);
     expect(
@@ -316,6 +340,44 @@ void main() {
         findsOneWidget);
     expect(find.textContaining(l10n.recurringPaused), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
+  });
+
+  // A rule split between everyone says so, and an edit keeps it that way:
+  // Sam moved in after it was made and is in the split the edit saves.
+  testWidgets('a rule split between everyone says so and keeps a newcomer in',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [
+        internet(
+          splitEveryone: true,
+          splitInputs: const [RecurringSplitInput(userId: userId)],
+        ),
+      ];
+    await pumpScreen(tester, finance);
+
+    expect(find.text('Split among everyone living here'), findsOneWidget);
+
+    await tester.tap(find.text('Internet'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(finance.lastUpdate?.splitInputs?.map((s) => s.userId).toSet(),
+        {userId, otherId});
+  });
+
+  testWidgets('a rule between chosen people does not claim everyone',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [internet(splitEveryone: false)];
+    await pumpScreen(tester, finance);
+
+    expect(find.text('Internet'), findsOneWidget);
+    expect(find.text('Split among everyone living here'), findsNothing);
   });
 
   // A housemate's new rule, or the job advancing one, reaches the open screen
