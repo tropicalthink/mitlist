@@ -237,6 +237,14 @@ class RecipeServer implements RecipeService {
   }
 
   @override
+  Future<Recipe> updateRecipeRaw(String id, Map<String, dynamic> body,
+      {String? idempotencyKey}) async {
+    final recipe = recipes[id];
+    if (recipe == null) throw notFound('/recipes/$id');
+    return recipes[id] = Recipe.fromJson({...recipe.toJson(), ...body});
+  }
+
+  @override
   Future<void> deleteRecipe(String id, {String? idempotencyKey}) async {
     if (recipes.remove(id) == null) throw notFound('/recipes/$id');
   }
