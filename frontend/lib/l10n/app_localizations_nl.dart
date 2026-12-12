@@ -8841,4 +8841,82 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Vlees en vis';
+
+  @override
+  String memberStayTooltip(String name) {
+    return 'Wanneer $name vertrekt';
+  }
+
+  @override
+  String get memberStayTitle => 'Blijft tot';
+
+  @override
+  String get memberStayExplain =>
+      'Voor een gast of onderhuurder. Na de laatste dag verlaat die het huishouden zoals iedereen die vertrekt: wat er openstaat blijft en kan worden verrekend, en de taken gaan naar de anderen.';
+
+  @override
+  String get memberStayPick => 'Dag kiezen';
+
+  @override
+  String get memberStayChange => 'Dag wijzigen';
+
+  @override
+  String get memberStayKeep => 'Blijft toch';
+
+  @override
+  String memberLeavesOn(String date) {
+    return 'Vertrekt op $date';
+  }
+
+  @override
+  String memberStaySet(String name, String date) {
+    return '$name vertrekt op $date';
+  }
+
+  @override
+  String memberStaySetYou(String date) {
+    return 'Je vertrekt op $date';
+  }
+
+  @override
+  String memberStayCleared(String name) {
+    return '$name blijft';
+  }
+
+  @override
+  String get memberStayClearedYou => 'Je blijft';
+
+  @override
+  String memberStayMany(String names) {
+    return 'Vertrekken binnenkort: $names';
+  }
+
+  @override
+  String moneyStaySettleYou(String date) {
+    return 'Je vertrekt op $date. Verreken alles voor je gaat.';
+  }
+
+  @override
+  String moneyStaySettleOne(String name, String date) {
+    return '$name vertrekt op $date. Verreken alles voor die gaat.';
+  }
+
+  @override
+  String get notificationStayEndingYouTitle => 'Verreken voor je gaat';
+
+  @override
+  String notificationStayEndingYouBody(String groupName) {
+    return 'Je verblijf in $groupName eindigt binnenkort. Bekijk je saldo en verreken.';
+  }
+
+  @override
+  String notificationStayEndingHousemateTitle(String actorName) {
+    return 'Verrekenen met $actorName';
+  }
+
+  @override
+  String notificationStayEndingHousemateBody(
+      String actorName, String groupName) {
+    return '$actorName verlaat $groupName binnenkort. Verreken alles voor die gaat.';
+  }
 }

@@ -8846,4 +8846,82 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Boucherie et poissonnerie';
+
+  @override
+  String memberStayTooltip(String name) {
+    return 'Quand $name part';
+  }
+
+  @override
+  String get memberStayTitle => 'Reste jusqu’au';
+
+  @override
+  String get memberStayExplain =>
+      'Pour un invité ou un sous-locataire. Après son dernier jour, il quitte le foyer comme toute personne qui part : ce qu’il doit ou ce qu’on lui doit reste et peut être réglé, et ses tâches passent aux autres.';
+
+  @override
+  String get memberStayPick => 'Choisir un jour';
+
+  @override
+  String get memberStayChange => 'Changer le jour';
+
+  @override
+  String get memberStayKeep => 'Ne part plus';
+
+  @override
+  String memberLeavesOn(String date) {
+    return 'Part le $date';
+  }
+
+  @override
+  String memberStaySet(String name, String date) {
+    return '$name part le $date';
+  }
+
+  @override
+  String memberStaySetYou(String date) {
+    return 'Tu pars le $date';
+  }
+
+  @override
+  String memberStayCleared(String name) {
+    return '$name reste';
+  }
+
+  @override
+  String get memberStayClearedYou => 'Tu restes';
+
+  @override
+  String memberStayMany(String names) {
+    return 'Partent bientôt : $names';
+  }
+
+  @override
+  String moneyStaySettleYou(String date) {
+    return 'Tu pars le $date. Règle ce qui reste avant de partir.';
+  }
+
+  @override
+  String moneyStaySettleOne(String name, String date) {
+    return '$name part le $date. Réglez ce qui reste avant son départ.';
+  }
+
+  @override
+  String get notificationStayEndingYouTitle => 'Règle tout avant de partir';
+
+  @override
+  String notificationStayEndingYouBody(String groupName) {
+    return 'Ton séjour dans $groupName se termine bientôt. Vérifie ton solde et règle ce qui reste.';
+  }
+
+  @override
+  String notificationStayEndingHousemateTitle(String actorName) {
+    return 'Régler avec $actorName';
+  }
+
+  @override
+  String notificationStayEndingHousemateBody(
+      String actorName, String groupName) {
+    return '$actorName quitte $groupName bientôt. Réglez ce qui reste avant son départ.';
+  }
 }

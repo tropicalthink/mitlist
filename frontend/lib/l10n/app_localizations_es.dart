@@ -8831,4 +8831,82 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Carne y pescado';
+
+  @override
+  String memberStayTooltip(String name) {
+    return 'Cuándo se va $name';
+  }
+
+  @override
+  String get memberStayTitle => 'Se queda hasta';
+
+  @override
+  String get memberStayExplain =>
+      'Para un invitado o alguien que subalquila. Después de su último día deja el hogar como cualquiera que se va: lo que debe o le deben se mantiene y se puede saldar, y sus tareas pasan a los demás.';
+
+  @override
+  String get memberStayPick => 'Elegir un día';
+
+  @override
+  String get memberStayChange => 'Cambiar el día';
+
+  @override
+  String get memberStayKeep => 'Ya no se va';
+
+  @override
+  String memberLeavesOn(String date) {
+    return 'Se va el $date';
+  }
+
+  @override
+  String memberStaySet(String name, String date) {
+    return '$name se va el $date';
+  }
+
+  @override
+  String memberStaySetYou(String date) {
+    return 'Te vas el $date';
+  }
+
+  @override
+  String memberStayCleared(String name) {
+    return '$name se queda';
+  }
+
+  @override
+  String get memberStayClearedYou => 'Te quedas';
+
+  @override
+  String memberStayMany(String names) {
+    return 'Se van pronto: $names';
+  }
+
+  @override
+  String moneyStaySettleYou(String date) {
+    return 'Te vas el $date. Salda lo pendiente antes de irte.';
+  }
+
+  @override
+  String moneyStaySettleOne(String name, String date) {
+    return '$name se va el $date. Saldad lo pendiente antes de que se vaya.';
+  }
+
+  @override
+  String get notificationStayEndingYouTitle => 'Salda antes de irte';
+
+  @override
+  String notificationStayEndingYouBody(String groupName) {
+    return 'Tu estancia en $groupName termina pronto. Revisa tu saldo y salda lo pendiente.';
+  }
+
+  @override
+  String notificationStayEndingHousemateTitle(String actorName) {
+    return 'Saldar con $actorName';
+  }
+
+  @override
+  String notificationStayEndingHousemateBody(
+      String actorName, String groupName) {
+    return '$actorName deja $groupName pronto. Saldad lo pendiente antes de que se vaya.';
+  }
 }
