@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -226,6 +227,19 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 			assert.JSONEq(t, tc.want, rec.Body.String())
 		})
 	}
+}
+
+// A self-hosted server tells its apps where its web app is, so the invite
+// links they share open that server and not the hosted one.
+func TestOAuth_GetProviders_ReportsWebAppURL(t *testing.T) {
+	h := NewOAuthHandler(&config.Config{FrontendURL: "https://lists.example.org"}, nil)
+	rec := httptest.NewRecorder()
+	h.GetProviders(rec, httptest.NewRequest("GET", "/api/v1/auth/oauth/providers", nil))
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	var body map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	assert.Equal(t, "https://lists.example.org", body["web_app_url"])
 }
 
 func TestOAuth_redirectWithHandoff_MitlistUsesQuery(t *testing.T) {
