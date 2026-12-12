@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
 
@@ -116,12 +117,12 @@ func (s *GuestService) CreateGuestForIdentity(ctx context.Context, ip, installID
 }
 
 func (s *GuestService) createGuest(ctx context.Context) (*models.User, string, string, error) {
-	name := generateGuestName()
+	// No last name: a guest who then gives one word ("Sam") is "Sam", not
+	// "Sam Guest" in English whatever the household's language.
 	user := &models.User{
 		ID:         uuid.New(),
 		Email:      fmt.Sprintf("guest_%s@mitlist.local", uuid.NewString()),
-		FirstName:  name,
-		LastName:   "Guest",
+		FirstName:  generateGuestName(),
 		IsActive:   true,
 		IsVerified: true,
 		IsGuest:    true,
@@ -271,6 +272,17 @@ func generateGuestName() string {
 	adj := guestAdjectives[secureIndex(len(guestAdjectives))]
 	noun := guestNouns[secureIndex(len(guestNouns))]
 	return fmt.Sprintf("%s %s", adj, noun)
+}
+
+// isGeneratedGuestName reports whether a guest still has the name it was
+// made with: "<adjective> <noun>", with the last name "Guest" on a guest
+// made before 2026-12-12.
+func isGeneratedGuestName(first, last string) bool {
+	if last == "Guest" {
+		return true
+	}
+	adjective, noun, ok := strings.Cut(first, " ")
+	return last == "" && ok && slices.Contains(guestAdjectives, adjective) && slices.Contains(guestNouns, noun)
 }
 
 func secureIndex(length int) int {

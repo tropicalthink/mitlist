@@ -558,7 +558,8 @@ class _JoinByNameState extends ConsumerState<_JoinByName> {
       try {
         await auth.updateMe(UpdateUserRequest(
           firstName: parts.first,
-          lastName: parts.length > 1 ? parts.skip(1).join(' ') : null,
+          // Empty, not left out: one word is the whole name.
+          lastName: parts.length > 1 ? parts.skip(1).join(' ') : '',
         ));
       } catch (_) {
         // The household still gets them; the name can be set again in You.
