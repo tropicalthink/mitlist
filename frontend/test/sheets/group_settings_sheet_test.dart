@@ -272,8 +272,7 @@ void main() {
     }
     final sections = _FakeSectionService();
     await _openSheetAsAdmin(tester, groups, extra: [
-      serverFeaturesProvider.overrideWith((ref) async =>
-          (
+      serverFeaturesProvider.overrideWith((ref) async => (
             email: true,
             pinwallReminderEdit: true,
             memberStay: false,
@@ -304,8 +303,7 @@ void main() {
 
   testWidgets('a small household sees no sections', (tester) async {
     await _openSheetAsAdmin(tester, _FakeGroupService(), extra: [
-      serverFeaturesProvider.overrideWith((ref) async =>
-          (
+      serverFeaturesProvider.overrideWith((ref) async => (
             email: true,
             pinwallReminderEdit: true,
             memberStay: false,

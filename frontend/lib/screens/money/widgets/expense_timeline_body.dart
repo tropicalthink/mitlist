@@ -167,96 +167,96 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
       final stacked = groups.any((g) => g.expenses
           .any((e) => _ExpenseRow.needsStacking(context, e, rowWidth)));
       return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      onRefresh: widget.onRefresh,
-      child: Stack(
-        children: [
-          CustomScrollView(
-            key: _viewportKey,
-            controller: widget.controller,
-            slivers: [
-              if (widget.header.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [...widget.header, const AppDivider()],
-                  ),
-                ),
-              SliverList(
-                delegate: SliverChildBuilderDelegate((context, index) {
-                  var g = _lastAtOrBefore(starts, index);
-                  final group = groups[g];
-                  final row = index - starts[g] - 1;
-                  if (row < 0) {
-                    return _DayHeaderMarker(
-                      key: ValueKey('expense-day-$g'),
-                      group: g,
-                      headers: _headers,
-                      onPlaced: _placeSticky,
-                      child:
-                          _DayHeader(label: group.label, height: headerHeight),
-                    );
-                  }
-                  final expense = group.expenses[row];
-                  return ListEntrance(
-                    index: row,
-                    child: _ExpenseRow(
-                      expense: expense,
-                      initials: widget.initials[expense.payerId] ??
-                          avatarInitials(expense.payer),
-                      roster: widget.roster,
-                      onTap: () => widget.onOpenExpense(expense),
-                      stacked: stacked,
+        color: Theme.of(context).colorScheme.primary,
+        onRefresh: widget.onRefresh,
+        child: Stack(
+          children: [
+            CustomScrollView(
+              key: _viewportKey,
+              controller: widget.controller,
+              slivers: [
+                if (widget.header.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [...widget.header, const AppDivider()],
                     ),
-                  );
-                }, childCount: count),
-              ),
-              if (widget.isLoadingMore || widget.hasPageError)
-                SliverPadding(
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  sliver: SliverToBoxAdapter(
-                    child: widget.hasPageError
-                        ? AppAlert(
-                            type: AppAlertType.error,
-                            message: l10n.expenseLoadMoreError,
-                          )
-                        : Center(
-                            child: AppSpinner(
-                              size: AppSpinnerSize.sm,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
                   ),
+                SliverList(
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    var g = _lastAtOrBefore(starts, index);
+                    final group = groups[g];
+                    final row = index - starts[g] - 1;
+                    if (row < 0) {
+                      return _DayHeaderMarker(
+                        key: ValueKey('expense-day-$g'),
+                        group: g,
+                        headers: _headers,
+                        onPlaced: _placeSticky,
+                        child: _DayHeader(
+                            label: group.label, height: headerHeight),
+                      );
+                    }
+                    final expense = group.expenses[row];
+                    return ListEntrance(
+                      index: row,
+                      child: _ExpenseRow(
+                        expense: expense,
+                        initials: widget.initials[expense.payerId] ??
+                            avatarInitials(expense.payer),
+                        roster: widget.roster,
+                        onTap: () => widget.onOpenExpense(expense),
+                        stacked: stacked,
+                      ),
+                    );
+                  }, childCount: count),
                 ),
-              SliverToBoxAdapter(
-                child:
-                    SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
-              ),
-            ],
-          ),
-          ValueListenableBuilder<_Sticky>(
-            valueListenable: _sticky,
-            builder: (context, sticky, _) {
-              final group = sticky.group;
-              if (group == null || group >= groups.length) {
-                return const SizedBox.shrink();
-              }
-              return Positioned(
-                top: sticky.push,
-                left: 0,
-                right: 0,
-                // The same words are in the list's own header for screen
-                // readers.
-                child: ExcludeSemantics(
-                  child: _DayHeader(
-                      label: groups[group].label, height: headerHeight),
+                if (widget.isLoadingMore || widget.hasPageError)
+                  SliverPadding(
+                    padding: const EdgeInsets.all(MitlistSpacing.md),
+                    sliver: SliverToBoxAdapter(
+                      child: widget.hasPageError
+                          ? AppAlert(
+                              type: AppAlertType.error,
+                              message: l10n.expenseLoadMoreError,
+                            )
+                          : Center(
+                              child: AppSpinner(
+                                size: AppSpinnerSize.sm,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child:
+                      SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
                 ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
+              ],
+            ),
+            ValueListenableBuilder<_Sticky>(
+              valueListenable: _sticky,
+              builder: (context, sticky, _) {
+                final group = sticky.group;
+                if (group == null || group >= groups.length) {
+                  return const SizedBox.shrink();
+                }
+                return Positioned(
+                  top: sticky.push,
+                  left: 0,
+                  right: 0,
+                  // The same words are in the list's own header for screen
+                  // readers.
+                  child: ExcludeSemantics(
+                    child: _DayHeader(
+                        label: groups[group].label, height: headerHeight),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      );
     });
   }
 
@@ -505,8 +505,8 @@ class _ExpenseRow extends ConsumerWidget {
                             if (categoryIcon != null) ...[
                               Icon(
                                 categoryIcon,
-                                key: const ValueKey(
-                                    'expense-row-category-icon'),
+                                key:
+                                    const ValueKey('expense-row-category-icon'),
                                 size: MitlistSpacing.space4,
                                 color: scheme.onSurfaceVariant,
                               ),

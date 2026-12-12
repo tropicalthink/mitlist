@@ -894,6 +894,7 @@ class MealPlanRepository {
           code: entriesUnsupportedError);
     }
   }
+
   /// Whether an edit or removal names a meal whose create has not synced:
   /// the server refuses a local id (400). It stays queued until the create
   /// lands and rewrites the id; with no create left (it was discarded), it
