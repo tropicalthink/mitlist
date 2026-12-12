@@ -1462,7 +1462,17 @@ class FinanceRepository {
       }
       return;
     }
-    if (groupId is String) _summaryDirty.add(groupId);
+    if (groupId is String) {
+      _summaryDirty.add(groupId);
+      // Back on screen if a refusal had put it there before a Retry.
+      await _db.upsertSettlements(
+        groupId: groupId,
+        settlementsJson: jsonEncode([
+          for (final s in await getSettlementsOnce(groupId))
+            if (s.id != settlementId) s.toJson(),
+        ]),
+      );
+    }
     await _db.deleteOutboxOp(opId);
   }
 
