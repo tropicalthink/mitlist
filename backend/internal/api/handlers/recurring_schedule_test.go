@@ -53,6 +53,16 @@ func expenseDates(t *testing.T, router http.Handler, token string, groupID uuid.
 
 func day(t time.Time) string { return t.UTC().Format("2006-01-02T15:04Z") }
 
+// yesterdayMorning is MorningHour yesterday in UTC, the test households'
+// zone. A period is written on its day's morning (householdtime.MorningOf), so
+// a rule due "an hour ago" is not due yet when the suite runs before 09:00;
+// one due yesterday morning has reached the household at any hour, and a
+// monthly rule's next period is weeks away.
+func yesterdayMorning() time.Time {
+	now := time.Now().UTC()
+	return time.Date(now.Year(), now.Month(), now.Day()-1, householdtime.MorningHour, 0, 0, 0, time.UTC)
+}
+
 // A monthly expense set to the 31st falls due on the last day of every
 // month and returns to the 31st after a shorter month. Each month is written
 // once, dated to its own month, including the months that went by while the
@@ -99,13 +109,15 @@ func TestRecurringCatchUpIsCapped(t *testing.T) {
 	router, _ := newFinanceRouter(t)
 	h := newFinanceHousehold(t)
 	tok := generateTestToken(h.admin.ID)
-	start := time.Now().UTC().Add(-time.Hour).AddDate(0, 0, -59).Truncate(time.Second)
+	start := yesterdayMorning().AddDate(0, 0, -59)
 	re := createRecurringExpense(t, router, tok, map[string]any{
 		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 500, "currency": "USD", "description": "Lunch",
 		"frequency": "daily", "next_due": start.Format(time.RFC3339), "is_active": true,
 	})
 
-	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).Run()
+	// Run yesterday afternoon: today's lunch would be due or not depending
+	// on the hour the suite runs.
+	jobs.NewRecurringExpenseJob(testDB, nil, logger.New("test")).RunAt(yesterdayMorning().Add(6 * time.Hour))
 
 	var want []string
 	for d := 29; d <= 59; d++ {

@@ -138,7 +138,7 @@ func TestRecurringExpenseJobWritesDueExpense(t *testing.T) {
 	adminTok := generateTestToken(h.admin.ID)
 	rec := execRequest(t, router, "POST", "/api/v1/recurring-expenses", map[string]any{
 		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 6000, "currency": "USD", "description": "Rent",
-		"frequency": "monthly", "next_due": time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), "is_active": true,
+		"frequency": "monthly", "next_due": yesterdayMorning().Format(time.RFC3339), "is_active": true,
 		"split_mode": "equal", "split_inputs": []map[string]any{{"user_id": h.admin.ID}, {"user_id": h.other.ID}},
 	}, adminTok)
 	requireStatus(t, rec, http.StatusCreated)
@@ -223,7 +223,7 @@ func TestRecurringExpenseJobSkipsPartiesWhoLeft(t *testing.T) {
 	router, _ := newFinanceRouter(t)
 	h := newFinanceHousehold(t)
 	adminTok := generateTestToken(h.admin.ID)
-	due := time.Now().UTC().Add(-time.Hour).Format(time.RFC3339)
+	due := yesterdayMorning().Format(time.RFC3339)
 	create := func(description string, payer uuid.UUID, splitMode string, splitUsers ...uuid.UUID) uuid.UUID {
 		inputs := make([]map[string]any, 0, len(splitUsers))
 		for _, u := range splitUsers {
