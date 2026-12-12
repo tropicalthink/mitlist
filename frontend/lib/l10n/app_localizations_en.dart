@@ -4801,6 +4801,43 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sectionsTitle => 'Sections';
+
+  @override
+  String get sectionsHint =>
+      'Floors or kitchens of a big household. Lists and splits can be for one section.';
+
+  @override
+  String get sectionsAdd => 'Add a section';
+
+  @override
+  String get sectionsJoin => 'Join';
+
+  @override
+  String get sectionsLeave => 'Leave';
+
+  @override
+  String get sectionsChange => 'Change section';
+
+  @override
+  String get sectionsDelete => 'Delete section';
+
+  @override
+  String get sectionsNameHint => 'Kitchen 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+      zero: 'No one yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Invite';
 
   @override

@@ -4879,6 +4879,43 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get sectionsTitle => 'Bereiche';
+
+  @override
+  String get sectionsHint =>
+      'Stockwerke oder Küchen eines großen Haushalts. Listen und Aufteilungen können für einen Bereich sein.';
+
+  @override
+  String get sectionsAdd => 'Bereich hinzufügen';
+
+  @override
+  String get sectionsJoin => 'Beitreten';
+
+  @override
+  String get sectionsLeave => 'Verlassen';
+
+  @override
+  String get sectionsChange => 'Bereich ändern';
+
+  @override
+  String get sectionsDelete => 'Bereich löschen';
+
+  @override
+  String get sectionsNameHint => 'Küche 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen',
+      one: '1 Person',
+      zero: 'Noch niemand',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Einladen';
 
   @override

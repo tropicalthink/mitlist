@@ -10,6 +10,10 @@ import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/providers/section_provider.dart';
+import 'package:mitlist/models/section_models.dart';
+import 'package:mitlist/services/section_service.dart';
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -121,7 +125,9 @@ GoRouter _router(GoRoute home) => GoRouter(routes: [home, _householdRoute()]);
 /// from a plain screen.
 Future<ProviderContainer> _openSheetAsAdmin(
     WidgetTester tester, _FakeGroupService groups,
-    {String me = _adminId, Locale? locale}) async {
+    {String me = _adminId,
+    Locale? locale,
+    List<Override> extra = const []}) async {
   await tester.binding.setSurfaceSize(const Size(800, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
@@ -137,6 +143,7 @@ Future<ProviderContainer> _openSheetAsAdmin(
             .overrideWith((ref) async => _FakeAttachmentService()),
         currentUserIdProvider.overrideWith((ref) async => me),
         authStateProvider.overrideWith((ref) => true),
+        ...extra,
       ],
       child: MaterialApp.router(
         locale: locale,
@@ -251,6 +258,50 @@ void main() {
         findsOneWidget);
     expect(find.text('Invite'), findsWidgets,
         reason: 'inviting still works: the note is not a cap');
+  });
+
+  testWidgets('a big household has sections: anyone joins, an admin adds',
+      (tester) async {
+    final groups = _FakeGroupService();
+    for (var i = 0; i < 20; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+        displayName: 'Resident ${i + 1}',
+        role: 'member',
+      ));
+    }
+    final sections = _FakeSectionService();
+    await _openSheetAsAdmin(tester, groups, extra: [
+      serverFeaturesProvider.overrideWith((ref) async =>
+          (email: true, pinwallReminderEdit: true, sections: true)),
+      sectionServiceProvider.overrideWith((ref) async => sections),
+    ]);
+
+    expect(find.text('Sections'), findsOneWidget);
+    expect(find.text('Kitchen 2'), findsOneWidget);
+    expect(find.text('3 people'), findsOneWidget);
+    await tester.ensureVisible(find.text('Join'));
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(sections.calls, ['join s1']);
+
+    await tester.ensureVisible(find.text('Add a section'));
+    await tester.tap(find.text('Add a section'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput).last, 'Kitchen 3');
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    expect(sections.calls.last, 'create Kitchen 3');
+  });
+
+  testWidgets('a small household sees no sections', (tester) async {
+    await _openSheetAsAdmin(tester, _FakeGroupService(), extra: [
+      serverFeaturesProvider.overrideWith((ref) async =>
+          (email: true, pinwallReminderEdit: true, sections: true)),
+      sectionServiceProvider
+          .overrideWith((ref) async => _FakeSectionService(none: true)),
+    ]);
+    expect(find.text('Sections'), findsNothing);
   });
 
   testWidgets('a small household lists everyone with no search',
@@ -542,4 +593,27 @@ void main() {
         await GroupRepository(db: db, groups: groups).getGroupsOnce();
     expect(cached.single.memberCount, 1);
   });
+}
+
+class _FakeSectionService extends SectionService {
+  _FakeSectionService({this.none = false}) : super(Dio());
+
+  final bool none;
+  final calls = <String>[];
+
+  @override
+  Future<List<HouseholdSection>> list(String groupId) async => none
+      ? const []
+      : const [
+          HouseholdSection(
+              id: 's1', name: 'Kitchen 2', memberIds: ['a', 'b', 'c'], listIds: [])
+        ];
+
+  @override
+  Future<void> join(String groupId, String sectionId) async =>
+      calls.add('join $sectionId');
+
+  @override
+  Future<void> create(String groupId, String name) async =>
+      calls.add('create $name');
 }

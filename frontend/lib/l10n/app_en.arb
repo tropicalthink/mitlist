@@ -6082,6 +6082,43 @@
     "description": "Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).",
     "placeholders": {"count": {"type": "int"}}
   },
+  "sectionsTitle": "Sections",
+  "@sectionsTitle": {
+    "description": "Household settings: title of the sections card (floors or kitchens of a big household, plans/064)."
+  },
+  "sectionsHint": "Floors or kitchens of a big household. Lists and splits can be for one section.",
+  "@sectionsHint": {
+    "description": "Household settings: what sections are for."
+  },
+  "sectionsAdd": "Add a section",
+  "@sectionsAdd": {
+    "description": "Household settings: button and dialog title to add a section (admin)."
+  },
+  "sectionsJoin": "Join",
+  "@sectionsJoin": {
+    "description": "Household settings: join this section."
+  },
+  "sectionsLeave": "Leave",
+  "@sectionsLeave": {
+    "description": "Household settings: leave this section."
+  },
+  "sectionsChange": "Change section",
+  "@sectionsChange": {
+    "description": "Tooltip: rename or delete a section (admin)."
+  },
+  "sectionsDelete": "Delete section",
+  "@sectionsDelete": {
+    "description": "Dialog button: delete a section; its lists become the whole household's."
+  },
+  "sectionsNameHint": "Kitchen 2",
+  "@sectionsNameHint": {
+    "description": "Example name of a section in the name field."
+  },
+  "sectionsPeople": "{count, plural, =0{No one yet} =1{1 person} other{{count} people}}",
+  "@sectionsPeople": {
+    "description": "How many people are in a section.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "sheetGroupSettingsInvite": "Invite",
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"

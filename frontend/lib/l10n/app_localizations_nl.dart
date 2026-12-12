@@ -4851,6 +4851,43 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get sectionsTitle => 'Afdelingen';
+
+  @override
+  String get sectionsHint =>
+      'Verdiepingen of keukens van een groot huishouden. Lijsten en verdelingen kunnen voor één afdeling zijn.';
+
+  @override
+  String get sectionsAdd => 'Afdeling toevoegen';
+
+  @override
+  String get sectionsJoin => 'Meedoen';
+
+  @override
+  String get sectionsLeave => 'Verlaten';
+
+  @override
+  String get sectionsChange => 'Afdeling wijzigen';
+
+  @override
+  String get sectionsDelete => 'Afdeling verwijderen';
+
+  @override
+  String get sectionsNameHint => 'Keuken 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personen',
+      one: '1 persoon',
+      zero: 'Nog niemand',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Uitnodigen';
 
   @override

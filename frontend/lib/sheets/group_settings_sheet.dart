@@ -10,6 +10,7 @@ import '../providers/attachment_provider.dart';
 import '../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../providers/group_provider.dart';
+import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../providers/household_departure_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
@@ -34,6 +35,7 @@ import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 
 import '../widgets/app_toast.dart';
+import '../widgets/household_sections_card.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -496,6 +498,15 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           const SizedBox(height: MitlistSpacing.lg),
           _buildChoreZonesSection(),
           const SizedBox(height: MitlistSpacing.lg),
+          HouseholdSectionsCard(
+            groupId: widget.groupId,
+            activeMembers: _members.where((m) => m.isActive).length,
+            meId: _meId,
+            isAdmin: _iAmAdmin,
+            serverHasSections:
+                ref.watch(serverFeaturesProvider).valueOrNull?.sections ??
+                    false,
+          ),
           _buildMembersSection(),
           const SizedBox(height: MitlistSpacing.lg),
           _buildDangerZone(),

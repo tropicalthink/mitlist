@@ -93,7 +93,9 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// notifications. [pinwallReminderEdit]: a note's edit may set, move or
 /// clear its reminder; an older server refuses the field, so the editor
 /// offers it only when told.
-typedef ServerFeatures = ({bool email, bool pinwallReminderEdit});
+/// [sections]: the household's sections (plans/064); an older server has
+/// none, so the app shows none.
+typedef ServerFeatures = ({bool email, bool pinwallReminderEdit, bool sections});
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
   final data = await ref.watch(serverProvidersAnswerProvider.future);
@@ -102,5 +104,6 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     email: data?['email'] != false,
     // Missing key or no answer: the edit might be refused, so it waits.
     pinwallReminderEdit: data?['pinwall_reminder_edit'] == true,
+    sections: data?['sections'] == true,
   );
 });

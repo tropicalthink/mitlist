@@ -8078,6 +8078,60 @@ abstract class AppLocalizations {
   /// **'{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.'**
   String sheetGroupSettingsVeryBigNote(int count);
 
+  /// Household settings: title of the sections card (floors or kitchens of a big household, plans/064).
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get sectionsTitle;
+
+  /// Household settings: what sections are for.
+  ///
+  /// In en, this message translates to:
+  /// **'Floors or kitchens of a big household. Lists and splits can be for one section.'**
+  String get sectionsHint;
+
+  /// Household settings: button and dialog title to add a section (admin).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a section'**
+  String get sectionsAdd;
+
+  /// Household settings: join this section.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get sectionsJoin;
+
+  /// Household settings: leave this section.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get sectionsLeave;
+
+  /// Tooltip: rename or delete a section (admin).
+  ///
+  /// In en, this message translates to:
+  /// **'Change section'**
+  String get sectionsChange;
+
+  /// Dialog button: delete a section; its lists become the whole household's.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete section'**
+  String get sectionsDelete;
+
+  /// Example name of a section in the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen 2'**
+  String get sectionsNameHint;
+
+  /// How many people are in a section.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one yet} =1{1 person} other{{count} people}}'**
+  String sectionsPeople(int count);
+
   /// Button to invite a member
   ///
   /// In en, this message translates to:

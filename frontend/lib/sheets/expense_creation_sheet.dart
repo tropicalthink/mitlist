@@ -17,6 +17,7 @@ import '../providers/attachment_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/finance_provider.dart';
 import '../providers/group_provider.dart';
+import '../providers/section_provider.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/list_provider.dart' show grocerySeedProvider;
 import '../repositories/finance_repository.dart';
@@ -848,6 +849,32 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       } else {
         _selectedMemberIds.remove(memberId);
       }
+    });
+    _markDirty();
+  }
+
+  /// The sections the person is in (plans/064), as split choices: the
+  /// people of each who live here. None without sections.
+  List<({String name, Set<String> ids})> _mySections() {
+    final groupId = _groupId;
+    final me = _myId;
+    if (groupId == null || me == null) return const [];
+    final sections =
+        ref.watch(householdSectionsProvider(groupId)).valueOrNull ?? const [];
+    final here = {for (final m in _members) m.userId};
+    return [
+      for (final s in sections)
+        if (s.memberIds.contains(me))
+          (name: s.name, ids: s.memberIds.where(here.contains).toSet()),
+    ];
+  }
+
+  /// A section's people at once.
+  void _onSplitSelectPeople(Set<String> ids) {
+    setState(() {
+      _selectedMemberIds
+        ..clear()
+        ..addAll(ids);
     });
     _markDirty();
   }
@@ -1915,6 +1942,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             onModeChanged: _onSplitModeChanged,
             onMemberChanged: _onSplitMemberChanged,
             onSelectAll: _onSplitSelectAll,
+            sections: _mySections(),
+            onSelectPeople: _onSplitSelectPeople,
             onValueChanged: _onSplitValueChanged,
           ),
         ] else if (!_aloneInHousehold) ...[
@@ -1992,6 +2021,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                           onModeChanged: _onSplitModeChanged,
                           onMemberChanged: _onSplitMemberChanged,
                           onSelectAll: _onSplitSelectAll,
+                          sections: _mySections(),
+                          onSelectPeople: _onSplitSelectPeople,
                           onValueChanged: _onSplitValueChanged,
                         ),
                       ],
@@ -2444,6 +2475,10 @@ class _SplitOptions extends StatelessWidget {
   final ValueChanged<String> onModeChanged;
   final void Function(String memberId, bool selected) onMemberChanged;
   final ValueChanged<bool> onSelectAll;
+
+  /// The person's sections (plans/064): one chip each picks its people.
+  final List<({String name, Set<String> ids})> sections;
+  final ValueChanged<Set<String>> onSelectPeople;
   final VoidCallback onValueChanged;
 
   const _SplitOptions({
@@ -2460,6 +2495,8 @@ class _SplitOptions extends StatelessWidget {
     required this.onModeChanged,
     required this.onMemberChanged,
     required this.onSelectAll,
+    this.sections = const [],
+    required this.onSelectPeople,
     required this.onValueChanged,
   });
 
@@ -2623,6 +2660,14 @@ class _SplitOptions extends StatelessWidget {
                 selected: selectedMemberIds.isEmpty,
                 onSelected: (_) => onSelectAll(false),
               ),
+              for (final section in sections)
+                if (section.ids.isNotEmpty)
+                  AppChip(
+                    label: section.name,
+                    selected: selectedMemberIds.length == section.ids.length &&
+                        selectedMemberIds.containsAll(section.ids),
+                    onSelected: (_) => onSelectPeople(section.ids),
+                  ),
             ],
           ),
           const SizedBox(height: MitlistSpacing.sm),

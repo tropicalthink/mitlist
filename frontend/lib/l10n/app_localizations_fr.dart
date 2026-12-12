@@ -4848,6 +4848,43 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get sectionsTitle => 'Sections';
+
+  @override
+  String get sectionsHint =>
+      'Étages ou cuisines d’un grand foyer. Les listes et les partages peuvent concerner une section.';
+
+  @override
+  String get sectionsAdd => 'Ajouter une section';
+
+  @override
+  String get sectionsJoin => 'Rejoindre';
+
+  @override
+  String get sectionsLeave => 'Quitter';
+
+  @override
+  String get sectionsChange => 'Modifier la section';
+
+  @override
+  String get sectionsDelete => 'Supprimer la section';
+
+  @override
+  String get sectionsNameHint => 'Cuisine 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes',
+      one: '1 personne',
+      zero: 'Personne pour l’instant',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Inviter';
 
   @override

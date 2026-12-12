@@ -1,4 +1,13 @@
 {
+  "sectionsTitle": "Secciones",
+  "sectionsHint": "Plantas o cocinas de un hogar grande. Las listas y los repartos pueden ser de una sección.",
+  "sectionsAdd": "Añadir una sección",
+  "sectionsJoin": "Unirme",
+  "sectionsLeave": "Salir",
+  "sectionsChange": "Cambiar sección",
+  "sectionsDelete": "Eliminar sección",
+  "sectionsNameHint": "Cocina 2",
+  "sectionsPeople": "{count, plural, =0{Nadie todavía} =1{1 persona} other{{count} personas}}",
   "@@locale": "es",
   "commonCancel": "Cancelar",
   "@commonCancel": {
