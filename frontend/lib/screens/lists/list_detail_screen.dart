@@ -1361,36 +1361,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     )
                   // How far along and when the house is reminded sit on the
                   // title line, not as bars of their own above the first item.
-                  : Row(
-                      children: [
-                        Flexible(
-                            flex: 3,
-                            child: Semantics(
-                              button: true,
-                              label:
-                                  l10n.listDetailEditName(_controller.listName),
-                              // The label already says the name once.
-                              excludeSemantics: true,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: _startEditingTitle,
-                                // A full 44 dp target, not just the line of text.
-                                child: Container(
-                                  constraints: const BoxConstraints(
-                                    minHeight: MitlistSpacing.space11,
-                                  ),
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Text(
-                                    _controller.listName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            )),
-                        ..._buildTitleStatus(l10n),
-                      ],
-                    ),
+                  : _buildTitleLine(l10n),
               actions: [
                 _buildUndoAction(l10n),
                 PopupMenuButton<String>(
@@ -1489,38 +1460,110 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
-  /// "6 of 14" and, when one is set, a bell for the household reminder: the
-  /// list's progress and its reminder on the title line (they were a 6px
-  /// stripe and a banner row of their own above the first item).
-  List<Widget> _buildTitleStatus(AppLocalizations l10n) {
-    final total = _controller.items.length;
-    final done = _controller.items.where((i) => i.checked).length;
-    final remindAt = _controller.remindAt;
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return [
-      if (total > 0)
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: MitlistSpacing.sm),
-            child: Text(
-              l10n.listDetailProgressShort(done, total),
+  /// The list's name, its progress ("6 of 14") and, when one is set, a bell
+  /// for the household reminder (they were a 6px stripe and a banner row of
+  /// their own above the first item).
+  ///
+  /// The name gets the room first. At 360 wide in German or Dutch, with the
+  /// undo arrow showing, one shared row cut both ("Boodschap…", "2 vo…"), so
+  /// the count sits beside the name when both fit whole, else on a second
+  /// line under it, else (very large text) it leaves the bar: the done
+  /// section still counts the ticked items, and the menu holds the reminder
+  /// when the bell has no room.
+  Widget _buildTitleLine(AppLocalizations l10n) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final theme = Theme.of(context);
+      final muted = theme.colorScheme.onSurfaceVariant;
+      final countStyle = theme.textTheme.labelMedium?.copyWith(color: muted);
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      Size sizeOf(String text, TextStyle? style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final size = painter.size;
+        painter.dispose();
+        return size;
+      }
+
+      final name = _controller.listName;
+      final total = _controller.items.length;
+      final done = _controller.items.where((i) => i.checked).length;
+      final count =
+          total > 0 ? l10n.listDetailProgressShort(done, total) : null;
+      final nameSize = sizeOf(name, DefaultTextStyle.of(context).style);
+      final countSize = count == null ? Size.zero : sizeOf(count, countStyle);
+      // A pixel of slack: measured and laid-out widths round differently.
+      var room = constraints.maxWidth - nameSize.width - 1;
+      final beside =
+          count != null && room >= MitlistSpacing.sm + countSize.width;
+      final under = count != null &&
+          !beside &&
+          nameSize.height + countSize.height <=
+              math.min(constraints.maxHeight, kToolbarHeight);
+      if (beside) room -= MitlistSpacing.sm + countSize.width;
+      final remindAt = _controller.remindAt;
+      final bell = remindAt != null && room >= kMinInteractiveDimension;
+
+      final countText = count == null
+          ? null
+          : Text(
+              count,
               key: const ValueKey('list-progress'),
               semanticsLabel: l10n.listDetailProgress(done, total),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(color: muted),
-            ),
+              softWrap: false,
+              style: countStyle,
+            );
+      final nameText = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis);
+      final tappable = Semantics(
+        button: true,
+        label: under
+            ? '${l10n.listDetailEditName(name)}. '
+                '${l10n.listDetailProgress(done, total)}'
+            : l10n.listDetailEditName(name),
+        // The label already says the name (and, stacked, the count) once.
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _startEditingTitle,
+          // A full 44 dp target, not just the line of text.
+          child: Container(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            alignment: AlignmentDirectional.centerStart,
+            child: under
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [nameText, countText!],
+                  )
+                : nameText,
           ),
         ),
-      if (remindAt != null)
-        IconButton(
-          key: const ValueKey('list-reminder'),
-          icon: AppIcon(name: 'bellOutline', size: 18, color: muted),
-          tooltip: l10n.pinwallReminderLabel(_formatReminder(remindAt)),
-          onPressed: _pickReminder,
-        ),
-    ];
+      );
+      return Row(
+        children: [
+          Flexible(child: tappable),
+          if (beside)
+            Padding(
+              padding:
+                  const EdgeInsetsDirectional.only(start: MitlistSpacing.sm),
+              child: countText,
+            ),
+          if (bell)
+            IconButton(
+              key: const ValueKey('list-reminder'),
+              icon: AppIcon(name: 'bellOutline', size: 18, color: muted),
+              tooltip: l10n.pinwallReminderLabel(_formatReminder(remindAt)),
+              onPressed: _pickReminder,
+            ),
+        ],
+      );
+    });
   }
 
   Widget _buildBody() {

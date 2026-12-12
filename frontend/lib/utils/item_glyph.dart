@@ -110,17 +110,52 @@ class _GlyphIndex {
         _phrases[folded] ?? (folded.contains(' ') ? null : _word(folded));
     if (whole != null) return whole;
     final tokens = folded.split(' ');
-    // Two-word names inside longer ones ("organic peanut butter").
-    for (var i = tokens.length - 2; i >= 0; i--) {
-      final pair = _phrases['${tokens[i]} ${tokens[i + 1]}'];
-      if (pair != null) return pair;
+    // Names inside longer ones ("organic peanut butter", "Thé glacé pêche"),
+    // in the plural too ("patates douces").
+    for (final size in const [3, 2]) {
+      for (var i = tokens.length - size; i >= 0; i--) {
+        final found = _phraseOf(tokens.sublist(i, i + size));
+        if (found != null) return found;
+      }
     }
-    // The last word names the thing in English and German ("whole milk",
-    // "Bio Milch"); French and Spanish name it first ("lait d'avoine"), so
-    // the earlier words are tried after.
-    for (final token in tokens.reversed) {
-      if (_stop.contains(token)) continue;
-      final found = _word(token);
+    // The last word names the thing in English, German and Dutch ("whole
+    // milk", "Bio Milch"); French and Spanish name it first, often joined by
+    // "de" ("jus de pomme", "fideos de huevo"): the words before the join
+    // come first. A word that says which kind of another thing ("Tomates
+    // cherry") counts only when nothing else does.
+    final join = tokens.indexWhere(_joins.contains, 1);
+    final order = join < 0
+        ? tokens.reversed
+        : [
+            ...tokens.sublist(0, join).reversed,
+            ...tokens.sublist(join).reversed
+          ];
+    for (final kinds in const [false, true]) {
+      for (final token in order) {
+        if (_stop.contains(token) || _kinds.contains(token) != kinds) continue;
+        final found = _word(token);
+        if (found != null) return found;
+      }
+    }
+    return null;
+  }
+
+  ItemGlyph? _phraseOf(List<String> words) {
+    var keys = const [''];
+    for (final word in words) {
+      final forms = {
+        word,
+        for (final end in const ['s', 'es', 'en'])
+          if (word.length > end.length + 2 && word.endsWith(end))
+            word.substring(0, word.length - end.length),
+      };
+      keys = [
+        for (final key in keys)
+          for (final form in forms) key.isEmpty ? form : '$key $form',
+      ];
+    }
+    for (final key in keys) {
+      final found = _phrases[key];
       if (found != null) return found;
     }
     return null;
@@ -147,6 +182,13 @@ class _GlyphIndex {
     return null;
   }
 }
+
+/// Words that join a thing to what it is made of or with, in French and
+/// Spanish ("jus de pomme", "nouilles aux œufs", "leche con chocolate").
+const _joins = {'de', 'd', 'du', 'des', 'del', 'a', 'al', 'au', 'aux', 'con'};
+
+/// Fruit that also names a kind of tomato.
+const _kinds = {'cherry', 'cerise', 'cerises', 'cereza', 'cerezas', 'kirsch'};
 
 const _stop = {
   'de',
@@ -218,6 +260,7 @@ const _glyphWords = <_Words>[
     'melk',
     'lait',
     'leche',
+    'lait chocolate',
     'buttermilk',
     'buttermilch',
     'karnemelk',
@@ -271,7 +314,8 @@ const _glyphWords = <_Words>[
     'ricotta',
     'halloumi',
     'parmigiano',
-    'pecorino'
+    'pecorino',
+    'queso crema'
   ]),
   _Words(ItemGlyph('🥚', 'dairy'), [
     'egg',
@@ -293,16 +337,11 @@ const _glyphWords = <_Words>[
     'margarina',
     'ghee'
   ]),
-  _Words(ItemGlyph('🍦', 'dairy'), [
-    'yogurt',
-    'yoghurt',
-    'joghurt',
-    'yaourt',
-    'yogur',
-    'skyr',
-    'pudding',
-    'vla'
-  ]),
+  // A yoghurt is a bowl, not a cone: the soft-serve picture read as ice
+  // cream on every list.
+  _Words(ItemGlyph('🥣', 'dairy'),
+      ['yogurt', 'yoghurt', 'joghurt', 'yaourt', 'yogur', 'skyr']),
+  _Words(ItemGlyph('🍮', 'dairy'), ['pudding', 'vla', 'custard', 'flan']),
   _Words(ItemGlyph('🍨', 'frozen'), [
     'ice cream',
     'eis',
@@ -559,7 +598,24 @@ const _glyphWords = <_Words>[
     'tomaten',
     'tomaat',
     'tomates',
+    'tomaatjes',
     'cherry tomatoes'
+  ]),
+  _Words(ItemGlyph('🫒', 'produce'), [
+    'olive',
+    'olives',
+    'oliven',
+    'olijf',
+    'olijven',
+    'oliva',
+    'olivas',
+    'aceituna',
+    'aceitunas',
+    'olive oil',
+    'olivenol',
+    'olijfolie',
+    'huile d olive',
+    'aceite de oliva'
   ]),
   _Words(ItemGlyph('🍆', 'produce'),
       ['eggplant', 'aubergine', 'aubergines', 'berenjena']),
@@ -715,7 +771,8 @@ const _glyphWords = <_Words>[
     'zoete aardappel',
     'patate douce',
     'boniato',
-    'batata'
+    'batata',
+    'camote'
   ]),
   _Words(ItemGlyph('🍄', 'produce'), [
     'mushroom',
@@ -787,7 +844,12 @@ const _glyphWords = <_Words>[
     'erdnussbutter',
     'pindakaas',
     'beurre de cacahuete',
+    'beurre d arachide',
     'crema de cacahuete',
+    'mantequilla de cacahuete',
+    'mantequilla de mani',
+    'crema de mani',
+    'mani',
     'nuts',
     'nusse',
     'noten',
@@ -831,7 +893,11 @@ const _glyphWords = <_Words>[
     'tagliatelle',
     'pates',
     'fideos',
-    'noodles'
+    'noodles',
+    'noedels',
+    'nouilles',
+    'espagueti',
+    'espaguetis'
   ]),
   _Words(ItemGlyph('🍚', 'pantry'),
       ['rice', 'reis', 'rijst', 'riz', 'arroz', 'basmati', 'risotto']),
@@ -925,6 +991,7 @@ const _glyphWords = <_Words>[
     'konfiture',
     'confiture',
     'mermelada',
+    'aardbeienjam',
     'nutella',
     'syrup',
     'sirup',
@@ -1187,6 +1254,7 @@ const _glyphWords = <_Words>[
     'sriracha',
     'coconut milk',
     'kokosmilch',
+    'kokosnussmilch',
     'kokosmelk',
     'lait de coco',
     'leche de coco'
@@ -1255,6 +1323,7 @@ const _glyphWords = <_Words>[
     'zumo de naranja',
     'apfelsaft',
     'appelsap',
+    'citroensap',
     'smoothie'
   ]),
   _Words(ItemGlyph('🥤', 'beverages'), [
@@ -1270,8 +1339,11 @@ const _glyphWords = <_Words>[
     'sprite',
     'energy drink',
     'iced tea',
+    'ice tea',
     'eistee',
-    'ijsthee'
+    'ijsthee',
+    'the glace',
+    'te helado'
   ]),
   _Words(ItemGlyph('💧', 'beverages'), [
     'water',

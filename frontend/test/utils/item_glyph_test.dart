@@ -40,6 +40,100 @@ void main() {
     });
   });
 
+  test('dairy pictures: a yoghurt is not an ice cream', () {
+    for (final word in [
+      'Joghurt',
+      'yoghurt',
+      'Yaourt',
+      'yogur',
+      'Skyr',
+      'Naturjoghurt'
+    ]) {
+      expect(_emoji(name: word), '🥣', reason: word);
+    }
+    expect(_emoji(id: 'yogurt'), '🥣');
+    expect(_emoji(name: 'Vla'), '🍮');
+    expect(_emoji(name: 'Eis'), '🍨');
+    expect(_emoji(name: 'Havermelk'), '🥛');
+    expect(_emoji(name: 'Sahne'), '🥛');
+    expect(_emoji(name: 'Käse'), '🧀');
+  });
+
+  // Two foods in one name: the thing is the one the language names it by,
+  // not the other food that only says which kind ("Tomates cherry" are
+  // tomatoes, not cherries). English, German and Dutch put the thing last;
+  // French and Spanish put it first, often joined by "de".
+  test('a name made of two foods draws the thing, in every language', () {
+    const compounds = {
+      '🍅': [
+        'Cherry tomatoes', 'Kirschtomaten', 'Cherry-Tomaten', //
+        'Cherrytomaatjes', 'Kerstomaatjes', 'Tomates cerises',
+        'Tomates cherry', 'Tomate cherry', 'Tomates cereza',
+      ],
+      '🍠': [
+        'Sweet potatoes', 'Süßkartoffeln', 'Zoete aardappelen', //
+        'Patates douces', 'Boniatos', 'Batatas',
+      ],
+      '🥜': [
+        'Peanut butter', 'Erdnussbutter', 'Pindakaas', //
+        'Beurre de cacahuètes', "Beurre d'arachide",
+        'Mantequilla de cacahuete', 'Mantequilla de maní', 'Crema de cacahuete',
+      ],
+      '🥢': [
+        'Coconut milk', 'Kokosmilch', 'Kokosnussmilch', 'Kokosmelk', //
+        'Lait de coco', 'Leche de coco',
+      ],
+      '🥤': [
+        'Ice tea', 'Iced tea', 'Eistee', 'IJsthee', 'Thé glacé', //
+        'Thé glacé pêche', 'Té helado',
+      ],
+      '🍝': [
+        'Egg noodles', 'Eiernudeln', 'Eiernoedels', 'Nouilles aux œufs', //
+        'Fideos de huevo', 'Espaguetis', 'Spaghettis',
+      ],
+      '🧃': [
+        'Apple juice', 'Apfelsaft', 'Appelsap', 'Jus de pomme', //
+        'Zumo de manzana', 'Lemon juice', 'Zitronensaft', 'Citroensap',
+        'Jus de citron', 'Zumo de limón',
+      ],
+      '🍲': [
+        'Chicken stock', 'Hühnerbrühe', 'Kippenbouillon', //
+        'Bouillon de poulet', 'Caldo de pollo',
+      ],
+      '🍯': [
+        'Strawberry jam', 'Erdbeermarmelade', 'Aardbeienjam', //
+        'Confiture de fraises', 'Mermelada de fresa',
+      ],
+      '🧀': [
+        'Cream cheese', 'Frischkäse', 'Roomkaas', //
+        'Fromage à la crème', 'Queso crema',
+      ],
+      '🥛': [
+        'Chocolate milk', 'Schokomilch', 'Chocomelk', //
+        'Lait chocolaté', 'Leche con chocolate',
+      ],
+      '🫒': [
+        'Olive oil', 'Olivenöl', 'Olijfolie', "Huile d'olive", //
+        'Aceite de oliva',
+      ],
+    };
+    final wrong = <String>[];
+    compounds.forEach((emoji, names) {
+      for (final name in names) {
+        final drawn = _emoji(name: name);
+        if (drawn != emoji) wrong.add('$name: $drawn, want $emoji');
+      }
+    });
+    expect(wrong, isEmpty);
+    // The other food alone still draws as itself.
+    expect(_emoji(name: 'Cerises'), '🍒');
+    expect(_emoji(name: 'cherry'), '🍒');
+    expect(_emoji(name: 'Tarte aux cerises'), '🍒');
+    expect(_emoji(name: 'Glace'), '🍨');
+    expect(_emoji(name: 'Helado de vainilla'), '🍨');
+    expect(_emoji(name: 'Manzana'), '🍎');
+  });
+
   test('an unknown word falls back to its kind, then to nothing', () {
     final kind = itemGlyphFor(name: 'Fassi', category: 'dairy');
     expect(kind?.glyph.emoji, '🥛');
@@ -103,10 +197,10 @@ void main() {
         'non-groceries given an item picture $falseItem of $notGroceries; '
         'catalog item ${pct(catalogItem, catalog)}, '
         'any ${pct(catalogAny, catalog)} of $catalog');
-    expect(linked / rows, greaterThanOrEqualTo(0.94));
-    expect(typed / rows, greaterThanOrEqualTo(0.865));
+    expect(linked / rows, greaterThanOrEqualTo(0.95));
+    expect(typed / rows, greaterThanOrEqualTo(0.88));
     expect(falseItem, 0, reason: 'a word that is not groceries gets no item');
-    expect(catalogItem / catalog, greaterThanOrEqualTo(0.68));
+    expect(catalogItem / catalog, greaterThanOrEqualTo(0.69));
     expect(catalogAny / catalog, greaterThanOrEqualTo(0.99));
   });
 }
