@@ -1022,6 +1022,12 @@ FROM recipes_table;
     await (delete(outboxOps)..where((t) => t.entityId.equals(entityId))).go();
   }
 
+  /// Queued ops whose payload names [id]: the temp id of something made
+  /// offline that another thing waits on (a meal its recipe, a note the list
+  /// it links to).
+  Future<List<OutboxOp>> getOutboxOpsNaming(String id) =>
+      (select(outboxOps)..where((t) => t.payloadJson.like('%$id%'))).get();
+
   /// Drops still-queued ops of [type] targeting [entityId]. Used to coalesce
   /// last-write-wins ops (e.g. pinwall note moves) so only the newest queued
   /// value survives.

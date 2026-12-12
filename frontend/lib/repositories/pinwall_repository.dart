@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:uuid/uuid.dart';
 
 import '../models/pinwall_models.dart';
@@ -569,6 +570,35 @@ class PinwallRepository {
       groupId: post.groupId,
       postsJson: jsonEncode(list),
     );
+  }
+
+  /// Takes the link to [entityId], something made offline whose create was
+  /// discarded, off the notes waiting to be created with it: it will never
+  /// exist. Each note keeps the person's words and goes out unlinked,
+  /// re-armed if it had failed for good waiting on that create.
+  Future<void> dropLinksTo(String entityId) async {
+    await _db.transaction(() async {
+      for (final op in await _db.getOutboxOpsByType(_createOp)) {
+        final payload = jsonDecode(op.payloadJson);
+        if (payload is! Map || payload['linkedEntityId'] != entityId) continue;
+        payload
+          ..remove('linkedEntityType')
+          ..remove('linkedEntityId');
+        await (_db.update(_db.outboxOps)..where((t) => t.id.equals(op.id)))
+            .write(OutboxOpsCompanion(payloadJson: Value(jsonEncode(payload))));
+        if (outboxOpFailedForGood(op)) {
+          await _db.resetFailedOutboxOps(id: op.id);
+        }
+        if ((payload['groupId'], payload['tempId'])
+            case (final String groupId, final String tempId)) {
+          await _patchCachedPost(groupId, tempId, (e) {
+            e
+              ..remove('linked_entity_type')
+              ..remove('linked_entity_id');
+          });
+        }
+      }
+    });
   }
 
   Future<void> _removeCachedPost(String groupId, String postId) async {
