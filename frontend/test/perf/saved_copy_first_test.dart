@@ -354,6 +354,9 @@ void main() {
           attachmentServiceProviderAsync
               .overrideWith((ref) async => _NoStorage()),
           currentUserIdProvider.overrideWith((ref) async => 'me'),
+          // What the server can do is known from sign-in, not asked here.
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => {'member_stay': true}),
         ],
       ));
       return device;
