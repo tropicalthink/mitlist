@@ -40,11 +40,18 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		if actor == "" || list == "" || item == "" || group == "" || !isCount || n <= 0 {
 			break
 		}
+		// A big household's hourly digest can carry several people's
+		// additions (plans/067).
+		others, _ := count("other_actors")
 		args := map[string]string{
 			"actorName": actor, "itemName": item, "listName": list, "groupName": group,
-			"count": strconv.Itoa(n), "itemNames": itemNames,
+			"count": strconv.Itoa(n), "itemNames": itemNames, "others": strconv.Itoa(others),
 		}
 		switch {
+		case others > 0 && itemNames != "":
+			return m.notificationListUpdatedTitle, m.notificationListUpdatedSeveralNamesBody, args, true
+		case others > 0:
+			return m.notificationListUpdatedTitle, m.notificationListUpdatedSeveralBody, args, true
 		case n == 1:
 			return m.notificationListUpdatedTitle, m.notificationListUpdatedOneBody, args, true
 		case itemNames != "":
@@ -133,6 +140,17 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 			return m.notificationWeeklyDigestTitle, m.notificationWeeklyDigestBody, args, true
 		}
 		return m.notificationWeeklyDigestTitle, m.notificationWeeklyDigestGroupBody, args, true
+	case models.NotificationTemplateWeeklyWeek:
+		body, ok := weekStoryBody(m, c.Params, language)
+		if !ok {
+			break
+		}
+		title := m.weekStoryTitle
+		if group != "" {
+			title = m.weekStoryGroupTitle
+		}
+		// The body is already in words; it is shown as written.
+		return title, "{body}", map[string]string{"body": body, "groupName": group}, true
 	case models.NotificationTemplatePinwallReminder:
 		// A note can be just a photo: no text, still a reminder. The note's
 		// text is shown as written, never read as a message.

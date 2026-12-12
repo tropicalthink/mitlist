@@ -251,7 +251,12 @@ NotificationText resolveNotificationText({
         clock.now(),
       );
       if (body.isNotEmpty) {
-        return NotificationText(title: l10n.weekStoryTitle, body: body);
+        return NotificationText(
+          title: group != null
+              ? l10n.weekStoryGroupTitle(group)
+              : l10n.weekStoryTitle,
+          body: body,
+        );
       }
       break;
     case 'weekly_digest':

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/utils/notification_copy.dart';
 
@@ -10,6 +11,9 @@ import 'package:mitlist/utils/notification_copy.dart';
 /// both run contracts/notification-copy/vectors_v1.json (the server's side is
 /// backend/internal/notifcopy/contract_test.go).
 void main() {
+  // The app has the day names from its Material localizations.
+  setUpAll(() => initializeDateFormatting());
+
   final contract = jsonDecode(
     File('../contracts/notification-copy/vectors_v1.json').readAsStringSync(),
   ) as Map<String, dynamic>;

@@ -976,6 +976,156 @@
           "body": "Groceries · 4 items open"
         }
       }
+    },
+    {
+      "name": "list items added by several people",
+      "copy": {
+        "version": 1,
+        "template": "list_items_added",
+        "params": {
+          "actor_name": "Mina",
+          "group_name": "Hall",
+          "item_count": "9",
+          "item_names": "Milk, Eggs, Rice, …",
+          "last_item_name": "Rice",
+          "list_name": "Groceries",
+          "other_actors": "2"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Groceries aktualisiert",
+          "body": "Mina und 2 weitere haben 9 Einträge zu Groceries in Hall hinzugefügt: Milk, Eggs, Rice, …"
+        },
+        "en": {
+          "title": "Groceries updated",
+          "body": "Mina and 2 others added 9 items to Groceries in Hall: Milk, Eggs, Rice, …"
+        },
+        "es": {
+          "title": "Groceries actualizada",
+          "body": "Mina y 2 personas más añadieron 9 artículos a Groceries en Hall: Milk, Eggs, Rice, …"
+        },
+        "fr": {
+          "title": "Groceries mise à jour",
+          "body": "Mina et 2 autres personnes ont ajouté 9 éléments à Groceries dans Hall : Milk, Eggs, Rice, …"
+        },
+        "nl": {
+          "title": "Groceries bijgewerkt",
+          "body": "Mina en 2 anderen voegden 9 items toe aan Groceries in Hall: Milk, Eggs, Rice, …"
+        }
+      }
+    },
+    {
+      "name": "list items added by two people",
+      "copy": {
+        "version": 1,
+        "template": "list_items_added",
+        "params": {
+          "actor_name": "Mina",
+          "group_name": "Hall",
+          "item_count": "3",
+          "last_item_name": "Rice",
+          "list_name": "Groceries",
+          "other_actors": "1"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Groceries aktualisiert",
+          "body": "Mina und eine weitere Person haben 3 Einträge zu Groceries in Hall hinzugefügt."
+        },
+        "en": {
+          "title": "Groceries updated",
+          "body": "Mina and 1 other added 3 items to Groceries in Hall."
+        },
+        "es": {
+          "title": "Groceries actualizada",
+          "body": "Mina y otra persona añadieron 3 artículos a Groceries en Hall."
+        },
+        "fr": {
+          "title": "Groceries mise à jour",
+          "body": "Mina et une autre personne ont ajouté 3 éléments à Groceries dans Hall."
+        },
+        "nl": {
+          "title": "Groceries bijgewerkt",
+          "body": "Mina en nog iemand voegden 3 items toe aan Groceries in Hall."
+        }
+      }
+    },
+    {
+      "name": "weekly week",
+      "copy": {
+        "version": 1,
+        "template": "weekly_week",
+        "params": {
+          "bills": "[{\"name\":\"Rent\",\"due\":\"2026-03-05\"},{\"name\":\"Internet\",\"due\":\"2026-03-01\"}]",
+          "chores_ahead": "5",
+          "chores_done": "6",
+          "group_name": "Flat 4B",
+          "items_bought": "14",
+          "meals_ahead": "4",
+          "meals_had": "1"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Deine Woche in Flat 4B",
+          "body": "Letzte Woche: 6 Aufgaben erledigt, 14 Sachen gekauft, 1 Essen auf dem Plan. Diese Woche: Rent fällig am Donnerstag, Internet fällig am Sonntag, 5 Aufgaben fällig, 4 Essen geplant."
+        },
+        "en": {
+          "title": "Your week in Flat 4B",
+          "body": "Last week: 6 chores done, 14 things bought, 1 meal on the plan. This week: Rent due Thursday, Internet due Sunday, 5 chores due, 4 meals planned."
+        },
+        "es": {
+          "title": "Tu semana en Flat 4B",
+          "body": "La semana pasada: 6 tareas hechas, 14 cosas compradas, 1 comida en el plan. Esta semana: Rent vence el jueves, Internet vence el domingo, 5 tareas pendientes, 4 comidas planificadas."
+        },
+        "fr": {
+          "title": "Ta semaine dans Flat 4B",
+          "body": "La semaine dernière : 6 tâches faites, 14 articles achetés, 1 repas au menu. Cette semaine : Rent à payer jeudi, Internet à payer dimanche, 5 tâches prévues, 4 repas prévus."
+        },
+        "nl": {
+          "title": "Je week in Flat 4B",
+          "body": "Vorige week: 6 klusjes gedaan, 14 dingen gekocht, 1 maaltijd op het plan. Deze week: Rent te betalen op donderdag, Internet te betalen op zondag, 5 klusjes te doen, 4 maaltijden gepland."
+        }
+      }
+    },
+    {
+      "name": "weekly week, nothing ahead, no household name",
+      "copy": {
+        "version": 1,
+        "template": "weekly_week",
+        "params": {
+          "bills": "[]",
+          "chores_ahead": "0",
+          "chores_done": "1",
+          "items_bought": "0",
+          "meals_ahead": "0",
+          "meals_had": "0"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Deine Woche zu Hause",
+          "body": "Letzte Woche: 1 Aufgabe erledigt."
+        },
+        "en": {
+          "title": "Your week at home",
+          "body": "Last week: 1 chore done."
+        },
+        "es": {
+          "title": "Tu semana en casa",
+          "body": "La semana pasada: 1 tarea hecha."
+        },
+        "fr": {
+          "title": "Ta semaine à la maison",
+          "body": "La semaine dernière : 1 tâche faite."
+        },
+        "nl": {
+          "title": "Je week thuis",
+          "body": "Vorige week: 1 klusje gedaan."
+        }
+      }
     }
   ]
 }

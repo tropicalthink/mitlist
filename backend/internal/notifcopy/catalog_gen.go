@@ -17,6 +17,18 @@ type messages struct {
 	notificationListUpdatedOneBody               string
 	notificationListUpdatedManyBody              string
 	notificationListUpdatedManyNamesBody         string
+	notificationListUpdatedSeveralBody           string
+	notificationListUpdatedSeveralNamesBody      string
+	weekStoryTitle                               string
+	weekStoryGroupTitle                          string
+	weekStoryLastWeek                            string
+	weekStoryThisWeek                            string
+	weekStoryChoresDone                          string
+	weekStoryItemsBought                         string
+	weekStoryMealsHad                            string
+	weekStoryBillOn                              string
+	weekStoryChoresAhead                         string
+	weekStoryMealsAhead                          string
 	notificationExpenseCreatedTitle              string
 	notificationExpenseCreatedBody               string
 	notificationRecurringExpenseTitle            string
@@ -69,6 +81,18 @@ var catalog = map[string]messages{
 		notificationListUpdatedOneBody:               "{actorName} hat {itemName} zu {listName} in {groupName} hinzugefügt.",
 		notificationListUpdatedManyBody:              "{actorName} hat {count} Einträge zu {listName} in {groupName} hinzugefügt.",
 		notificationListUpdatedManyNamesBody:         "{actorName} hat {count} Einträge zu {listName} in {groupName} hinzugefügt: {itemNames}",
+		notificationListUpdatedSeveralBody:           "{actorName} und {others, plural, =1{eine weitere Person} other{{others} weitere}} haben {count} Einträge zu {listName} in {groupName} hinzugefügt.",
+		notificationListUpdatedSeveralNamesBody:      "{actorName} und {others, plural, =1{eine weitere Person} other{{others} weitere}} haben {count} Einträge zu {listName} in {groupName} hinzugefügt: {itemNames}",
+		weekStoryTitle:                               "Deine Woche zu Hause",
+		weekStoryGroupTitle:                          "Deine Woche in {groupName}",
+		weekStoryLastWeek:                            "Letzte Woche: {parts}.",
+		weekStoryThisWeek:                            "Diese Woche: {parts}.",
+		weekStoryChoresDone:                          "{count, plural, =1{1 Aufgabe erledigt} other{{count} Aufgaben erledigt}}",
+		weekStoryItemsBought:                         "{count, plural, =1{1 Sache gekauft} other{{count} Sachen gekauft}}",
+		weekStoryMealsHad:                            "{count, plural, =1{1 Essen auf dem Plan} other{{count} Essen auf dem Plan}}",
+		weekStoryBillOn:                              "{name} fällig am {day}",
+		weekStoryChoresAhead:                         "{count, plural, =1{1 Aufgabe fällig} other{{count} Aufgaben fällig}}",
+		weekStoryMealsAhead:                          "{count, plural, =1{1 Essen geplant} other{{count} Essen geplant}}",
 		notificationExpenseCreatedTitle:              "Ausgabe hinzugefügt",
 		notificationExpenseCreatedBody:               "{actorName} hat {expenseName} in {groupName} hinzugefügt.",
 		notificationRecurringExpenseTitle:            "Wiederkehrende Ausgabe hinzugefügt",
@@ -119,6 +143,18 @@ var catalog = map[string]messages{
 		notificationListUpdatedOneBody:               "{actorName} added {itemName} to {listName} in {groupName}.",
 		notificationListUpdatedManyBody:              "{actorName} added {count} items to {listName} in {groupName}.",
 		notificationListUpdatedManyNamesBody:         "{actorName} added {count} items to {listName} in {groupName}: {itemNames}",
+		notificationListUpdatedSeveralBody:           "{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}.",
+		notificationListUpdatedSeveralNamesBody:      "{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}",
+		weekStoryTitle:                               "Your week at home",
+		weekStoryGroupTitle:                          "Your week in {groupName}",
+		weekStoryLastWeek:                            "Last week: {parts}.",
+		weekStoryThisWeek:                            "This week: {parts}.",
+		weekStoryChoresDone:                          "{count, plural, =1{1 chore done} other{{count} chores done}}",
+		weekStoryItemsBought:                         "{count, plural, =1{1 thing bought} other{{count} things bought}}",
+		weekStoryMealsHad:                            "{count, plural, =1{1 meal on the plan} other{{count} meals on the plan}}",
+		weekStoryBillOn:                              "{name} due {day}",
+		weekStoryChoresAhead:                         "{count, plural, =1{1 chore due} other{{count} chores due}}",
+		weekStoryMealsAhead:                          "{count, plural, =1{1 meal planned} other{{count} meals planned}}",
 		notificationExpenseCreatedTitle:              "Expense added",
 		notificationExpenseCreatedBody:               "{actorName} added {expenseName} in {groupName}.",
 		notificationRecurringExpenseTitle:            "Recurring expense added",
@@ -169,6 +205,18 @@ var catalog = map[string]messages{
 		notificationListUpdatedOneBody:               "{actorName} añadió {itemName} a {listName} en {groupName}.",
 		notificationListUpdatedManyBody:              "{actorName} añadió {count} artículos a {listName} en {groupName}.",
 		notificationListUpdatedManyNamesBody:         "{actorName} añadió {count} artículos a {listName} en {groupName}: {itemNames}",
+		notificationListUpdatedSeveralBody:           "{actorName} y {others, plural, =1{otra persona} other{{others} personas más}} añadieron {count} artículos a {listName} en {groupName}.",
+		notificationListUpdatedSeveralNamesBody:      "{actorName} y {others, plural, =1{otra persona} other{{others} personas más}} añadieron {count} artículos a {listName} en {groupName}: {itemNames}",
+		weekStoryTitle:                               "Tu semana en casa",
+		weekStoryGroupTitle:                          "Tu semana en {groupName}",
+		weekStoryLastWeek:                            "La semana pasada: {parts}.",
+		weekStoryThisWeek:                            "Esta semana: {parts}.",
+		weekStoryChoresDone:                          "{count, plural, =1{1 tarea hecha} other{{count} tareas hechas}}",
+		weekStoryItemsBought:                         "{count, plural, =1{1 cosa comprada} other{{count} cosas compradas}}",
+		weekStoryMealsHad:                            "{count, plural, =1{1 comida en el plan} other{{count} comidas en el plan}}",
+		weekStoryBillOn:                              "{name} vence el {day}",
+		weekStoryChoresAhead:                         "{count, plural, =1{1 tarea pendiente} other{{count} tareas pendientes}}",
+		weekStoryMealsAhead:                          "{count, plural, =1{1 comida planificada} other{{count} comidas planificadas}}",
 		notificationExpenseCreatedTitle:              "Gasto añadido",
 		notificationExpenseCreatedBody:               "{actorName} añadió {expenseName} en {groupName}.",
 		notificationRecurringExpenseTitle:            "Gasto recurrente añadido",
@@ -219,6 +267,18 @@ var catalog = map[string]messages{
 		notificationListUpdatedOneBody:               "{actorName} a ajouté {itemName} à {listName} dans {groupName}.",
 		notificationListUpdatedManyBody:              "{actorName} a ajouté {count} éléments à {listName} dans {groupName}.",
 		notificationListUpdatedManyNamesBody:         "{actorName} a ajouté {count} éléments à {listName} dans {groupName} : {itemNames}",
+		notificationListUpdatedSeveralBody:           "{actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}} ont ajouté {count} éléments à {listName} dans {groupName}.",
+		notificationListUpdatedSeveralNamesBody:      "{actorName} et {others, plural, =1{une autre personne} other{{others} autres personnes}} ont ajouté {count} éléments à {listName} dans {groupName} : {itemNames}",
+		weekStoryTitle:                               "Ta semaine à la maison",
+		weekStoryGroupTitle:                          "Ta semaine dans {groupName}",
+		weekStoryLastWeek:                            "La semaine dernière : {parts}.",
+		weekStoryThisWeek:                            "Cette semaine : {parts}.",
+		weekStoryChoresDone:                          "{count, plural, =1{1 tâche faite} other{{count} tâches faites}}",
+		weekStoryItemsBought:                         "{count, plural, =1{1 article acheté} other{{count} articles achetés}}",
+		weekStoryMealsHad:                            "{count, plural, =1{1 repas au menu} other{{count} repas au menu}}",
+		weekStoryBillOn:                              "{name} à payer {day}",
+		weekStoryChoresAhead:                         "{count, plural, =1{1 tâche prévue} other{{count} tâches prévues}}",
+		weekStoryMealsAhead:                          "{count, plural, =1{1 repas prévu} other{{count} repas prévus}}",
 		notificationExpenseCreatedTitle:              "Dépense ajoutée",
 		notificationExpenseCreatedBody:               "{actorName} a ajouté {expenseName} dans {groupName}.",
 		notificationRecurringExpenseTitle:            "Dépense récurrente ajoutée",
@@ -269,6 +329,18 @@ var catalog = map[string]messages{
 		notificationListUpdatedOneBody:               "{actorName} voegde {itemName} toe aan {listName} in {groupName}.",
 		notificationListUpdatedManyBody:              "{actorName} voegde {count} items toe aan {listName} in {groupName}.",
 		notificationListUpdatedManyNamesBody:         "{actorName} voegde {count} items toe aan {listName} in {groupName}: {itemNames}",
+		notificationListUpdatedSeveralBody:           "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} voegden {count} items toe aan {listName} in {groupName}.",
+		notificationListUpdatedSeveralNamesBody:      "{actorName} en {others, plural, =1{nog iemand} other{{others} anderen}} voegden {count} items toe aan {listName} in {groupName}: {itemNames}",
+		weekStoryTitle:                               "Je week thuis",
+		weekStoryGroupTitle:                          "Je week in {groupName}",
+		weekStoryLastWeek:                            "Vorige week: {parts}.",
+		weekStoryThisWeek:                            "Deze week: {parts}.",
+		weekStoryChoresDone:                          "{count, plural, =1{1 klusje gedaan} other{{count} klusjes gedaan}}",
+		weekStoryItemsBought:                         "{count, plural, =1{1 ding gekocht} other{{count} dingen gekocht}}",
+		weekStoryMealsHad:                            "{count, plural, =1{1 maaltijd op het plan} other{{count} maaltijden op het plan}}",
+		weekStoryBillOn:                              "{name} te betalen op {day}",
+		weekStoryChoresAhead:                         "{count, plural, =1{1 klusje te doen} other{{count} klusjes te doen}}",
+		weekStoryMealsAhead:                          "{count, plural, =1{1 maaltijd gepland} other{{count} maaltijden gepland}}",
 		notificationExpenseCreatedTitle:              "Uitgave toegevoegd",
 		notificationExpenseCreatedBody:               "{actorName} voegde {expenseName} toe in {groupName}.",
 		notificationRecurringExpenseTitle:            "Terugkerende uitgave toegevoegd",
