@@ -5897,6 +5897,8 @@
   "accountDeleteFailedChangesBody": "Si tu supprimes ton compte maintenant, ce qui n’a pas pu être enregistré sera perdu. Vérifie-le pour réessayer ou l’abandonner.",
   "accountReviewFailedChanges": "Vérifier les modifications",
   "accountLogOutAnyway": "Se déconnecter quand même",
+  "accountGuestLogoutTitle": "Se déconnecter du compte invité ?",
+  "accountGuestLogoutBody": "Tu ne pourras pas te reconnecter à un compte invité. Crée d'abord un compte pour garder tes foyers et tout ce qu'ils contiennent.",
   "accountDeleteAnyway": "Supprimer quand même",
   "pinwallCouldNotMoveNote": "Impossible de déplacer la note.",
   "pinwallDeleteNote": "Supprimer la note",

@@ -7773,6 +7773,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountLogOutAnyway => 'Cerrar sesión igualmente';
 
   @override
+  String get accountGuestLogoutTitle =>
+      '¿Cerrar sesión en la cuenta de invitado?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'No podrás volver a entrar en una cuenta de invitado. Crea una cuenta antes para conservar tus hogares y todo lo que hay en ellos.';
+
+  @override
   String get accountDeleteAnyway => 'Eliminar igualmente';
 
   @override

@@ -5897,6 +5897,8 @@
   "accountDeleteFailedChangesBody": "Si eliminas tu cuenta ahora, perderás lo que no se pudo guardar. Revísalo para reintentarlo o descartarlo.",
   "accountReviewFailedChanges": "Revisar cambios",
   "accountLogOutAnyway": "Cerrar sesión igualmente",
+  "accountGuestLogoutTitle": "¿Cerrar sesión en la cuenta de invitado?",
+  "accountGuestLogoutBody": "No podrás volver a entrar en una cuenta de invitado. Crea una cuenta antes para conservar tus hogares y todo lo que hay en ellos.",
   "accountDeleteAnyway": "Eliminar igualmente",
   "pinwallCouldNotMoveNote": "No se pudo mover la nota.",
   "pinwallDeleteNote": "Eliminar nota",

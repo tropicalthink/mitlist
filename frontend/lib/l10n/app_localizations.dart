@@ -12827,6 +12827,18 @@ abstract class AppLocalizations {
   /// **'Log out anyway'**
   String get accountLogOutAnyway;
 
+  /// Asked when a guest taps Log out: a guest account cannot be signed back into
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of a guest account?'**
+  String get accountGuestLogoutTitle;
+
+  /// Body of the dialog a guest sees on Log out; offers Create account and Log out anyway
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t sign back into a guest account. Create an account first to keep your households and everything in them.'**
+  String get accountGuestLogoutBody;
+
   /// Deletes the account although some changes could not be saved
   ///
   /// In en, this message translates to:

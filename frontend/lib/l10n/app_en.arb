@@ -9755,6 +9755,14 @@
   "@accountLogOutAnyway": {
     "description": "Logs out although some changes could not be saved"
   },
+  "accountGuestLogoutTitle": "Log out of a guest account?",
+  "@accountGuestLogoutTitle": {
+    "description": "Asked when a guest taps Log out: a guest account cannot be signed back into"
+  },
+  "accountGuestLogoutBody": "You can't sign back into a guest account. Create an account first to keep your households and everything in them.",
+  "@accountGuestLogoutBody": {
+    "description": "Body of the dialog a guest sees on Log out; offers Create account and Log out anyway"
+  },
   "accountDeleteAnyway": "Delete anyway",
   "@accountDeleteAnyway": {
     "description": "Deletes the account although some changes could not be saved"

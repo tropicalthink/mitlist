@@ -5897,6 +5897,8 @@
   "accountDeleteFailedChangesBody": "Als je je account nu verwijdert, gaat verloren wat niet kon worden opgeslagen. Bekijk het om het opnieuw te proberen of te verwijderen.",
   "accountReviewFailedChanges": "Wijzigingen bekijken",
   "accountLogOutAnyway": "Toch uitloggen",
+  "accountGuestLogoutTitle": "Uitloggen bij je gastaccount?",
+  "accountGuestLogoutBody": "Bij een gastaccount kun je niet opnieuw inloggen. Maak eerst een account aan om je huishoudens en alles daarin te houden.",
   "accountDeleteAnyway": "Toch verwijderen",
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",

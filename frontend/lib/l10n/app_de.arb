@@ -2620,6 +2620,8 @@
   "accountDeleteFailedChangesBody": "Wenn du dein Konto jetzt löschst, geht verloren, was nicht gespeichert werden konnte. Prüfe es, um es erneut zu versuchen oder zu verwerfen.",
   "accountReviewFailedChanges": "Änderungen prüfen",
   "accountLogOutAnyway": "Trotzdem abmelden",
+  "accountGuestLogoutTitle": "Gastkonto abmelden?",
+  "accountGuestLogoutBody": "In ein Gastkonto kannst du dich nicht wieder anmelden. Erstelle zuerst ein Konto, damit du deine Haushalte und alles darin behältst.",
   "accountDeleteAnyway": "Trotzdem löschen",
   "pinwallCouldNotMoveNote": "Notiz konnte nicht verschoben werden.",
   "pinwallDeleteNote": "Notiz löschen",

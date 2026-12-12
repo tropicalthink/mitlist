@@ -7768,6 +7768,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get accountLogOutAnyway => 'Toch uitloggen';
 
   @override
+  String get accountGuestLogoutTitle => 'Uitloggen bij je gastaccount?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'Bij een gastaccount kun je niet opnieuw inloggen. Maak eerst een account aan om je huishoudens en alles daarin te houden.';
+
+  @override
   String get accountDeleteAnyway => 'Toch verwijderen';
 
   @override

@@ -89,6 +89,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   String _email = '';
   String? _userId;
   bool _isGuest = false;
+  final _guestUpgradeKey = GlobalKey();
 
   /// A guest's email upgrade still waiting for its code, or null.
   PendingGuestConversion? _pendingConversion;
@@ -503,8 +504,49 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     await AccountRepository.discardQueued(ref.read(appDatabaseProvider));
   }
 
+  /// Nobody can sign back into a guest account, so Log out says so first and
+  /// offers to make the account real instead. True when the guest logs out
+  /// anyway.
+  Future<bool> _guestLogsOutAnyway() async {
+    final l10n = AppLocalizations.of(context)!;
+    final logOut = await showAppDialog<bool>(
+      context: context,
+      title: l10n.accountGuestLogoutTitle,
+      body: Text(l10n.accountGuestLogoutBody),
+      actions: [
+        AppButton(
+          text: l10n.accountCreateAccount,
+          variant: AppButtonVariant.outline,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        const SizedBox(width: MitlistSpacing.sm),
+        AppButton(
+          text: l10n.accountLogOutAnyway,
+          color: AppButtonColor.error,
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (logOut == false && mounted) unawaited(_createAccountInstead());
+    return logOut == true;
+  }
+
+  /// The email upgrade where the server takes it, else the guest card with
+  /// whatever sign-in it offers.
+  Future<void> _createAccountInstead() async {
+    final password =
+        ref.read(oauthProvidersProvider).valueOrNull?.password ?? true;
+    if (password && _pendingConversion == null) {
+      return _showConvertGuestSheet();
+    }
+    final card = _guestUpgradeKey.currentContext;
+    if (card != null) await Scrollable.ensureVisible(card);
+  }
+
   Future<void> _onLogout() async {
     if (_isSaving) return;
+    if (_isGuest && !await _guestLogsOutAnyway()) return;
     _isSaving = true;
     try {
       if (!await _outboxLetsAccountGo(deleting: false)) {
@@ -1736,6 +1778,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final busy = _linkingProvider != null;
 
     return Padding(
+      key: _guestUpgradeKey,
       padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
       child: AppCard(
         variant: AppCardVariant.filled,

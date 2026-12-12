@@ -7682,6 +7682,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountLogOutAnyway => 'Log out anyway';
 
   @override
+  String get accountGuestLogoutTitle => 'Log out of a guest account?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'You can\'t sign back into a guest account. Create an account first to keep your households and everything in them.';
+
+  @override
   String get accountDeleteAnyway => 'Delete anyway';
 
   @override

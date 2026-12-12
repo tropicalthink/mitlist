@@ -7801,6 +7801,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accountLogOutAnyway => 'Trotzdem abmelden';
 
   @override
+  String get accountGuestLogoutTitle => 'Gastkonto abmelden?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'In ein Gastkonto kannst du dich nicht wieder anmelden. Erstelle zuerst ein Konto, damit du deine Haushalte und alles darin behältst.';
+
+  @override
   String get accountDeleteAnyway => 'Trotzdem löschen';
 
   @override

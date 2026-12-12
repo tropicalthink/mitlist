@@ -7795,6 +7795,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountLogOutAnyway => 'Se déconnecter quand même';
 
   @override
+  String get accountGuestLogoutTitle => 'Se déconnecter du compte invité ?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'Tu ne pourras pas te reconnecter à un compte invité. Crée d\'abord un compte pour garder tes foyers et tout ce qu\'ils contiennent.';
+
+  @override
   String get accountDeleteAnyway => 'Supprimer quand même';
 
   @override
