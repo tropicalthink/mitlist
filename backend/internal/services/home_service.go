@@ -84,7 +84,8 @@ func (s *HomeService) GetSnapshot(
 			snapshot.ActivityError = true
 			return
 		}
-		snapshot.Activities = events
+		// GET /home is read by apps that print an unknown type as it is.
+		snapshot.Activities = models.WithoutMemberLeft(events)
 	}()
 	go func() {
 		defer wg.Done()

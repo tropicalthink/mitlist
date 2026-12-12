@@ -6077,6 +6077,11 @@
   "@sheetGroupSettingsFormerMember": {
     "description": "Subtitle on a former member's tile in place of their role"
   },
+  "sheetGroupSettingsVeryBigNote": "{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.",
+  "@sheetGroupSettingsVeryBigNote": {
+    "description": "Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "sheetGroupSettingsInvite": "Invite",
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"
@@ -9566,6 +9571,20 @@
         "type": "String"
       }
     }
+  },
+  "activityMemberRejoined": "{name} rejoined · {when}",
+  "@activityMemberRejoined": {
+    "description": "Home feed: a former member joined the household again.",
+    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
+  },
+  "activityYouRejoined": "You rejoined · {when}",
+  "@activityYouRejoined": {
+    "placeholders": {"when": {"type": "String"}}
+  },
+  "activityMemberLeft": "{name} left · {when}",
+  "@activityMemberLeft": {
+    "description": "Home feed: a member left the household or was removed.",
+    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
   },
   "activityYouJoined": "You joined · {when}",
   "@activityYouJoined": {

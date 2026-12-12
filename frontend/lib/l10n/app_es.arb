@@ -4795,6 +4795,7 @@
   "@sheetGroupSettingsHouseholdDeleted": {
     "description": "Snackbar when household is deleted"
   },
+  "sheetGroupSettingsVeryBigNote": "Aquí viven {count} personas. mitlist está pensado para hogares de hasta unas 300, así que algunas pantallas pueden tardar un poco más.",
   "sheetGroupSettingsInvite": "Invitar",
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"
@@ -5507,6 +5508,9 @@
   "inviteJoinHousehold": "Unirse a {household}",
   "inviteJoinGuestNote": "Sin correo ni contraseña. Puedes añadirlos más tarde.",
   "activityMemberJoined": "{name} se unió · {when}",
+  "activityMemberRejoined": "{name} ha vuelto · {when}",
+  "activityYouRejoined": "Has vuelto · {when}",
+  "activityMemberLeft": "{name} se ha ido · {when}",
   "activityYouJoined": "Te uniste · {when}",
   "authOnboardingAreasTitle": "¿Para qué usarás mitlist?",
   "authOnboardingAreasBody": "Elige tantas como quieras. Solo verás esas; activa el resto cuando quieras en Perfil.",

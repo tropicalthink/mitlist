@@ -8072,6 +8072,12 @@ abstract class AppLocalizations {
   /// **'No longer in the household'**
   String get sheetGroupSettingsFormerMember;
 
+  /// Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.'**
+  String sheetGroupSettingsVeryBigNote(int count);
+
   /// Button to invite a member
   ///
   /// In en, this message translates to:
@@ -11973,6 +11979,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} joined · {when}'**
   String activityMemberJoined(String name, String when);
+
+  /// Home feed: a former member joined the household again.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} rejoined · {when}'**
+  String activityMemberRejoined(String name, String when);
+
+  /// No description provided for @activityYouRejoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You rejoined · {when}'**
+  String activityYouRejoined(String when);
+
+  /// Home feed: a member left the household or was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left · {when}'**
+  String activityMemberLeft(String name, String when);
 
   /// Activity feed on Home: the reader joined the household. when is a relative day such as 'today'
   ///

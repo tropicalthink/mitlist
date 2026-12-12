@@ -4795,6 +4795,7 @@
   "@sheetGroupSettingsHouseholdDeleted": {
     "description": "Snackbar when household is deleted"
   },
+  "sheetGroupSettingsVeryBigNote": "Hier wonen {count} mensen. mitlist is gemaakt voor huishoudens tot ongeveer 300, dus sommige schermen hebben iets meer tijd nodig.",
   "sheetGroupSettingsInvite": "Uitnodigen",
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"
@@ -5507,6 +5508,9 @@
   "inviteJoinHousehold": "Word lid van {household}",
   "inviteJoinGuestNote": "Geen e-mail of wachtwoord nodig. Je kunt ze later toevoegen.",
   "activityMemberJoined": "{name} is lid geworden · {when}",
+  "activityMemberRejoined": "{name} is terug · {when}",
+  "activityYouRejoined": "Je bent terug · {when}",
+  "activityMemberLeft": "{name} is vertrokken · {when}",
   "activityYouJoined": "Je bent lid geworden · {when}",
   "authOnboardingAreasTitle": "Waarvoor ga je mitlist gebruiken?",
   "authOnboardingAreasBody": "Kies er zoveel als je wilt. Je ziet dan alleen die. De rest zet je altijd aan onder Profiel.",

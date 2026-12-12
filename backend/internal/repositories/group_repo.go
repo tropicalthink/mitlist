@@ -257,12 +257,15 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 	}
 
 	// A former member rejoining reactivates their old row (so history stays
-	// attached to one membership); an active member cannot be inserted twice.
+	// attached to one membership) and keeps the day they first joined in
+	// first_joined_at; joined_at is the current stay. An active member cannot
+	// be inserted twice.
 	query := `
 		INSERT INTO group_memberships (id, group_id, user_id, role, joined_at)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (group_id, user_id) DO UPDATE
-			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL
+			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL,
+				first_joined_at = COALESCE(group_memberships.first_joined_at, group_memberships.joined_at)
 			WHERE group_memberships.left_at IS NOT NULL
 		RETURNING id
 	`

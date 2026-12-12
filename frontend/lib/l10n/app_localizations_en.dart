@@ -4796,6 +4796,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetGroupSettingsFormerMember => 'No longer in the household';
 
   @override
+  String sheetGroupSettingsVeryBigNote(int count) {
+    return '$count people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Invite';
 
   @override
@@ -7309,6 +7314,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String activityMemberJoined(String name, String when) {
     return '$name joined · $when';
+  }
+
+  @override
+  String activityMemberRejoined(String name, String when) {
+    return '$name rejoined · $when';
+  }
+
+  @override
+  String activityYouRejoined(String when) {
+    return 'You rejoined · $when';
+  }
+
+  @override
+  String activityMemberLeft(String name, String when) {
+    return '$name left · $when';
   }
 
   @override

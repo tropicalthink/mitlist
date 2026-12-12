@@ -22,6 +22,8 @@ class ActivityService {
       final r = await _dio.get('/activity', queryParameters: {
         'group_id': groupId,
         'limit': limit,
+        // Who left (D-55); an older server ignores it.
+        'include': 'member_left',
       });
       final data = r.data as Map<String, dynamic>;
       final rawEvents = data['events'] as List<dynamic>? ?? [];

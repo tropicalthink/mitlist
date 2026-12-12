@@ -4843,6 +4843,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sheetGroupSettingsFormerMember => 'Ne fait plus partie du foyer';
 
   @override
+  String sheetGroupSettingsVeryBigNote(int count) {
+    return '$count personnes vivent ici. mitlist est conçu pour des foyers d’environ 300 personnes au plus, certains écrans peuvent donc prendre un peu plus de temps.';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Inviter';
 
   @override
@@ -7390,6 +7395,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String activityMemberJoined(String name, String when) {
     return '$name a rejoint le foyer · $when';
+  }
+
+  @override
+  String activityMemberRejoined(String name, String when) {
+    return '$name est de retour · $when';
+  }
+
+  @override
+  String activityYouRejoined(String when) {
+    return 'Tu es de retour · $when';
+  }
+
+  @override
+  String activityMemberLeft(String name, String when) {
+    return '$name a quitté le foyer · $when';
   }
 
   @override
