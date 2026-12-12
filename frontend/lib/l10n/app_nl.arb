@@ -154,7 +154,7 @@
       }
     }
   },
-  "commonItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "commonItemCount": "{count, plural, =1{{count} item} other{{count} items}}",
   "@commonItemCount": {
     "description": "Item count with plural forms",
     "placeholders": {
@@ -455,7 +455,7 @@
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
   },
-  "choreHouseOverdue": "{count, plural, =1{1 klusje te laat in huis} other{{count} klusjes te laat in huis}}",
+  "choreHouseOverdue": "{count, plural, =1{{count} klusje te laat in huis} other{{count} klusjes te laat in huis}}",
   "@choreHouseOverdue": {
     "description": "House-wide verdict in the hero counting overdue chores across all members",
     "placeholders": {
@@ -567,7 +567,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} van de {total} open klusjes zijn van jou",
+  "choreCarryingShare": "{my, plural, =0{Geen van de {total} open klusjes is van jou} =1{{my} van de {total} open klusjes is van jou} other{{my} van de {total} open klusjes zijn van jou}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -923,7 +923,7 @@
   "@recipeBuildKitchenDesc": {
     "description": "Empty state description for no recipes"
   },
-  "recipeCountLabel": "{visible} van {total} recepten",
+  "recipeCountLabel": "{visible} van {total, plural, =1{{total} recept} other{{total} recepten}}",
   "@recipeCountLabel": {
     "description": "Header count label when filtered",
     "placeholders": {
@@ -965,7 +965,7 @@
       }
     }
   },
-  "recipeServesLabel": "Voor {servings} personen",
+  "recipeServesLabel": "{servings, plural, =1{Voor {servings} persoon} other{Voor {servings} personen}}",
   "@recipeServesLabel": {
     "description": "Servings display",
     "placeholders": {
@@ -985,7 +985,7 @@
   },
   "recipeAddToList": "Aan lijst toevoegen",
   "recipeAddOnlyMissing": "Alleen wat ontbreekt toevoegen",
-  "recipeAddMissingAdded": "{count, plural, =0{Er ontbreekt niets, je hebt alles al} =1{1 ontbrekend item toegevoegd} other{{count} ontbrekende items toegevoegd}}",
+  "recipeAddMissingAdded": "{count, plural, =0{Er ontbreekt niets, je hebt alles al} =1{{count} ontbrekend item toegevoegd} other{{count} ontbrekende items toegevoegd}}",
   "productsTitle": "Producten",
   "productsSearchHint": "Producten zoeken",
   "productsNoResults": "Geen producten gevonden",
@@ -1018,7 +1018,7 @@
   "cookbooksCouldNotDelete": "Kon kookboek niet verwijderen",
   "cookbooksDeleteTitle": "Kookboek verwijderen?",
   "cookbooksDeleteBody": "Dit verwijdert het kookboek. Je recepten blijven in je keuken.",
-  "cookbooksRecipeCount": "{count, plural, =0{Geen recepten} =1{1 recept} other{{count} recepten}}",
+  "cookbooksRecipeCount": "{count, plural, =0{Geen recepten} =1{{count} recept} other{{count} recepten}}",
   "cookbooksNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om kookboeken samen te stellen.",
   "cookbookDetailEmptyTitle": "Hier nog geen recepten",
   "cookbookDetailEmptyDesc": "Voeg recepten toe aan dit kookboek om ze hier te zien.",
@@ -1026,7 +1026,7 @@
   "cookbookAddRecipesSheetTitle": "Recepten toevoegen",
   "cookbookRemoveRecipe": "Uit kookboek verwijderen",
   "cookbookRecipeRemoved": "Uit kookboek verwijderd",
-  "cookbookRecipesAdded": "{count, plural, =1{1 recept toegevoegd} other{{count} recepten toegevoegd}}",
+  "cookbookRecipesAdded": "{count, plural, =1{{count} recept toegevoegd} other{{count} recepten toegevoegd}}",
   "@recipeAddToList": {
     "description": "Icon button tooltip: add ingredients to list"
   },
@@ -1072,14 +1072,14 @@
   "recipePhotoTitle": "Fotografeer het recept",
   "recipePhotoReading": "Recept wordt gelezen…",
   "recipePhotoNothingFound": "Geen recept gevonden op de foto. Probeer het van dichterbij en recht van boven.",
-  "recipePhotoRead": "{ingredients, plural, =1{1 ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =1{1 stap} other{{steps} stappen}} gelezen. Controleer ze voor het opslaan.",
+  "recipePhotoRead": "{ingredients, plural, =1{{ingredients} ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =1{{steps} stap} other{{steps} stappen}} gelezen. Controleer ze voor het opslaan.",
   "receiptScanTitle": "Fotografeer de bon",
   "receiptScanReading": "Bon wordt gelezen…",
   "receiptScanNoTotal": "Geen totaal gevonden op de bon. Vul het bedrag zelf in.",
   "receiptScanCheckTotal": "De regels van de bon tellen niet op tot het totaal. Controleer bedrag en notities.",
   "receiptRememberPurchases": "Aankopen onthouden",
-  "receiptRememberPurchasesDesc": "{count, plural, =1{1 item dat je vaak koopt} other{{count} items die je vaak koopt}} als gekocht tellen, voor aanvullen en suggesties",
-  "receiptTickListItems": "{count, plural, =1{1 item} other{{count} items}} op je lijsten afvinken",
+  "receiptRememberPurchasesDesc": "{count, plural, =1{{count} item dat je vaak koopt} other{{count} items die je vaak koopt}} als gekocht tellen, voor aanvullen en suggesties",
+  "receiptTickListItems": "{count, plural, =1{{count} item} other{{count} items}} op je lijsten afvinken",
   "@recipeCreationTypeItInDesc": {
     "description": "Card subtitle: type manually"
   },
@@ -1136,7 +1136,7 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
-  "recipeCreationImportedCounts": "Geïmporteerd: {ingredients, plural, =0{geen ingrediënten} =1{1 ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =0{geen stappen} =1{1 stap} other{{steps} stappen}}",
+  "recipeCreationImportedCounts": "Geïmporteerd: {ingredients, plural, =0{geen ingrediënten} =1{{ingredients} ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =0{geen stappen} =1{{steps} stap} other{{steps} stappen}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
@@ -1161,7 +1161,7 @@
       }
     }
   },
-  "recipeImportQueueImported": "{count, plural, =1{1 recept geïmporteerd uit een opgeslagen link.} other{{count} recepten geïmporteerd uit opgeslagen links.}}",
+  "recipeImportQueueImported": "{count, plural, =1{{count} recept geïmporteerd uit een opgeslagen link.} other{{count} recepten geïmporteerd uit opgeslagen links.}}",
   "@recipeImportQueueImported": {
     "description": "Toast after saved recipe links were imported in the background",
     "placeholders": {
@@ -1170,7 +1170,7 @@
       }
     }
   },
-  "recipeImportQueueSavedAsLinks": "{count, plural, =1{1 pagina kon niet worden gelezen en is als link opgeslagen.} other{{count} pagina’s konden niet worden gelezen en zijn als links opgeslagen.}}",
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{{count} pagina kon niet worden gelezen en is als link opgeslagen.} other{{count} pagina’s konden niet worden gelezen en zijn als links opgeslagen.}}",
   "@recipeImportQueueSavedAsLinks": {
     "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
     "placeholders": {
@@ -1187,7 +1187,7 @@
   "recipeImportTextUnsupported": "Deze server kan geplakte recepten nog niet lezen. Plak een link of typ het recept in.",
   "recipeImportTextReadOnDevice": "Deze server kan geplakte recepten nog niet lezen, dus de app heeft het zelf gelezen. Controleer wat er gevonden is.",
   "recipeImportTextReadOffline": "Je bent offline, dus de app heeft het zelf gelezen. Controleer wat er gevonden is.",
-  "recipeImportQueueVideos": "{count, plural, =1{1 video heeft geen uitgeschreven recept en is met de link opgeslagen.} other{{count} video’s hebben geen uitgeschreven recept en zijn met hun links opgeslagen.}}",
+  "recipeImportQueueVideos": "{count, plural, =1{{count} video heeft geen uitgeschreven recept en is met de link opgeslagen.} other{{count} video’s hebben geen uitgeschreven recept en zijn met hun links opgeslagen.}}",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
   },
@@ -2049,7 +2049,7 @@
   "@listDetailCouldNotReorder": {
     "description": "Snackbar when reorder fails"
   },
-  "listDetailItemsAdded": "{count, plural, =1{1 item toegevoegd aan lijst} other{{count} items toegevoegd aan lijst}}",
+  "listDetailItemsAdded": "{count, plural, =1{{count} item toegevoegd aan lijst} other{{count} items toegevoegd aan lijst}}",
   "@listDetailItemsAdded": {
     "description": "Snackbar when items are scanned",
     "placeholders": {
@@ -2268,7 +2268,7 @@
     "description": "Today label"
   },
   "calendarDayLabel": "Dag {day}",
-  "calendarDayEvents": "{count, plural, =1{1 afspraak} other{{count} afspraken}}",
+  "calendarDayEvents": "{count, plural, =1{{count} afspraak} other{{count} afspraken}}",
   "calendarDayMenuHint": "Opent dagopties",
   "@calendarDayLabel": {
     "description": "Semantics: specific day",
@@ -2323,7 +2323,7 @@
   "@calendarEventReminder": {
     "description": "Default event label: reminder"
   },
-  "calendarServingsPpl": "{servings, plural, =1{1 portie} other{{servings} porties}}",
+  "calendarServingsPpl": "{servings, plural, =1{{servings} portie} other{{servings} porties}}",
   "@calendarServingsPpl": {
     "description": "Meal servings in calendar",
     "placeholders": {
@@ -2400,7 +2400,7 @@
   "@mealPlanRecipeFallback": {
     "description": "Fallback title when recipe name missing"
   },
-  "mealPlanServings": "{servings, plural, =1{1 portie} other{{servings} porties}}",
+  "mealPlanServings": "{servings, plural, =1{{servings} portie} other{{servings} porties}}",
   "@mealPlanServings": {
     "description": "Compact servings display",
     "placeholders": {
@@ -2409,7 +2409,7 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "{count, plural, =1{Boodschappenlijst gemaakt met 1 item} other{Boodschappenlijst gemaakt met {count} items}}",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Boodschappenlijst gemaakt met {count} item} other{Boodschappenlijst gemaakt met {count} items}}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {
@@ -3119,7 +3119,7 @@
   "@shareTargetAddPhotos": {
     "description": "Button to add photos"
   },
-  "shareTargetPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
+  "shareTargetPhotosAdded": "{count, plural, =1{{count} foto toegevoegd} other{{count} foto's toegevoegd}}",
   "@shareTargetPhotosAdded": {
     "description": "Button text showing photo count",
     "placeholders": {
@@ -3427,7 +3427,7 @@
   "offlineBannerRetryHint": "Wijzigingen worden automatisch opnieuw geprobeerd zodra de verbinding is hersteld.",
   "offlineBannerOfflineHint": "Je kunt offline gewoon wijzigingen blijven maken. Alles wordt gesynchroniseerd zodra je weer verbinding hebt.",
   "offlineBannerBarOffline": "Offline, wijzigingen worden gesynchroniseerd zodra je weer online bent",
-  "offlineBannerSyncingCount": "{count} wijzigingen synchroniseren…",
+  "offlineBannerSyncingCount": "{count, plural, =1{{count} wijziging synchroniseren…} other{{count} wijzigingen synchroniseren…}}",
   "initialSyncRefreshing": "Vernieuwen…",
   "@initialSyncRefreshing": {
     "description": "Banner text while the cold-start refresh pulls fresh data"
@@ -3439,9 +3439,9 @@
   "syncLastUpdated": "Laatst bijgewerkt: {when}",
   "initialSyncSavedCopy": "Opgeslagen kopie · laatst bijgewerkt: {when}",
   "offlineBannerSyncing": "Wijzigingen synchroniseren…",
-  "offlineBannerFailedCount": "Kon {count} wijzigingen niet synchroniseren",
+  "offlineBannerFailedCount": "{count, plural, =1{Kon {count} wijziging niet synchroniseren} other{Kon {count} wijzigingen niet synchroniseren}}",
   "offlineBannerFailedOne": "Kon een wijziging niet synchroniseren",
-  "offlineBannerConflictCount": "{count} wijzigingen vragen je aandacht",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} wijziging vraagt je aandacht} other{{count} wijzigingen vragen je aandacht}}",
   "offlineBannerConflictOne": "Een wijziging vraagt je aandacht",
   "offlineBannerRetry": "Opnieuw",
   "composerScanList": "Lijst scannen",
@@ -3452,7 +3452,7 @@
   "listItemQuantityAmount": "Aantal",
   "listItemNoteLabel": "Notitie",
   "listDetailProgress": "{done} van {total} klaar",
-  "listOpenCount": "{count, plural, =0{Alles klaar} =1{1 te gaan} other{{count} te gaan}}",
+  "listOpenCount": "{count, plural, =0{Alles klaar} =1{{count} te gaan} other{{count} te gaan}}",
   "listSortListView": "Lijstweergave",
   "listItemAddedBy": "Toegevoegd door {name}",
   "listItemMarkUnchecked": "{name} als niet-afgevinkt markeren",
@@ -3668,7 +3668,7 @@
     "description": "Sign in CTA with invite context"
   },
   "authJoinInvitedTo": "Je bent uitgenodigd voor",
-  "authJoinMemberCount": "{count, plural, =1{1 lid} other{{count} leden}}",
+  "authJoinMemberCount": "{count, plural, =1{{count} lid} other{{count} leden}}",
   "authJoinAccept": "Uitnodiging accepteren",
   "authJoinDecline": "Weigeren",
   "authJoinCheckingInvite": "Uitnodiging controleren…",
@@ -3986,10 +3986,10 @@
   "notificationExpensesDigestBody": "{actorName} voegde {count} uitgaven toe in {groupName}.",
   "notificationExpensesDigestNamesBody": "{actorName} voegde {count} uitgaven toe in {groupName}: {expenseNames}",
   "notificationWeeklyDigestTitle": "Weekoverzicht",
-  "notificationWeeklyDigestBody": "{count, plural, =0{Deze week gebeurde er niets in je huishouden} =1{Je huishouden had deze week 1 activiteit} other{Je huishouden had deze week {count} activiteiten}}",
+  "notificationWeeklyDigestBody": "{count, plural, =0{Deze week gebeurde er niets in je huishouden} =1{Je huishouden had deze week {count} activiteit} other{Je huishouden had deze week {count} activiteiten}}",
   "notificationPinwallReminderTitle": "Herinnering",
   "notificationListReminderTitle": "Lijstherinnering",
-  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 item open} other{{listName} · {count} items open}}",
+  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · {count} item open} other{{listName} · {count} items open}}",
   "listReminderMenuSet": "Herinnering instellen",
   "listReminderMenuChange": "Herinnering wijzigen",
   "listReminderMenuClear": "Herinnering verwijderen",
@@ -4284,7 +4284,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} aandelen · {perShare} per aandeel",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} aandeel · {perShare} per aandeel} other{{count} aandelen · {perShare} per aandeel}}",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -4479,7 +4479,7 @@
       }
     }
   },
-  "joinMembersAlreadyInside": "{count, plural, =1{1 lid is er al} other{{count} leden zijn er al}}",
+  "joinMembersAlreadyInside": "{count, plural, =1{{count} lid is er al} other{{count} leden zijn er al}}",
   "@joinMembersAlreadyInside": {
     "description": "Member count after joining household",
     "placeholders": {
@@ -4548,7 +4548,7 @@
   "@recipeAddToListTargetList": {
     "description": "Dropdown label for target list"
   },
-  "recipeDetailStepCount": "{count, plural, =1{1 stap} other{{count} stappen}}",
+  "recipeDetailStepCount": "{count, plural, =1{{count} stap} other{{count} stappen}}",
   "@recipeDetailStepCount": {
     "description": "Semantics label for recipe step count",
     "placeholders": {
@@ -4901,7 +4901,7 @@
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 item toegevoegd} other{{count} items toegevoegd}}",
+  "sheetRecipeAddToListAdded": "{count, plural, =1{{count} item toegevoegd} other{{count} items toegevoegd}}",
   "@sheetRecipeAddToListAdded": {
     "description": "Snackbar when ingredients are added",
     "placeholders": {
@@ -4999,7 +4999,7 @@
   "accountOcrTrainingTitle": "Offline handschrift-OCR verbeteren",
   "accountOcrTrainingDescription": "Handmatig gecontroleerde regeluitsneden blijven op dit apparaat totdat je ze exporteert of verwijdert. Er wordt niets geüpload.",
   "accountOcrTrainingExport": "OCR-trainingsgegevens exporteren",
-  "accountOcrTrainingSamples": "{count, plural, =0{Geen gecorrigeerde regels} =1{1 gecorrigeerde regel} other{{count} gecorrigeerde regels}}",
+  "accountOcrTrainingSamples": "{count, plural, =0{Geen gecorrigeerde regels} =1{{count} gecorrigeerde regel} other{{count} gecorrigeerde regels}}",
   "accountOcrTrainingClear": "OCR-trainingsgegevens verwijderen",
   "accountOcrTrainingExportEmpty": "Er zijn nog geen gecorrigeerde OCR-regels om te exporteren.",
   "accountOcrTrainingClearTitle": "OCR-trainingsgegevens verwijderen?",
@@ -5046,7 +5046,7 @@
   "premiumChoresEyebrow": "Klusjes",
   "premiumChoresHeadline": "Jouw beurt komt minder vaak",
   "premiumChoresBody": "Een rooster verdeelt zich over zoveel mensen als jullie zijn. Vink een klusje af om het door te geven: met {count} mensen ben je pas over {count} beurten weer aan de beurt.",
-  "premiumChoresTurnEvery": "Terug bij jou over {count} beurten",
+  "premiumChoresTurnEvery": "{count, plural, =1{Terug bij jou over {count} beurt} other{Terug bij jou over {count} beurten}}",
   "premiumPlanEyebrow": "Premium",
   "premiumPlanHeadline": "Maak plek voor meer mensen",
   "premiumSeeThePlan": "Bekijk het abonnement",
@@ -5081,7 +5081,7 @@
   "featureBoardShipped": "Uitgebracht",
   "featureBoardUpvote": "Stem op functie",
   "featureBoardRemoveUpvote": "Stem intrekken",
-  "featureBoardVotes": "{count, plural, =1{1 stem} other{{count} stemmen}}",
+  "featureBoardVotes": "{count, plural, =1{{count} stem} other{{count} stemmen}}",
   "featureBoardUnderReview": "In beoordeling",
   "featureBoardFilterAll": "Alles",
   "featureBoardFilterFeatures": "Functies",
@@ -5102,7 +5102,7 @@
   "featureBoardBugDescriptionHint": "Wat deed je, en wat gebeurde er in plaats daarvan?",
   "featureBoardBugEmpty": "Voeg een korte samenvatting van de bug toe.",
   "featureBoardBugCreated": "Bedankt, je melding staat op het bord.",
-  "featureBoardComments": "{count, plural, =0{Geen reacties} =1{1 reactie} other{{count} reacties}}",
+  "featureBoardComments": "{count, plural, =0{Geen reacties} =1{{count} reactie} other{{count} reacties}}",
   "featureBoardCommentsHeading": "Gesprek",
   "featureBoardTeamBadge": "mitlist-team",
   "featureBoardYou": "Jij",
@@ -5113,8 +5113,8 @@
   "featureBoardNoComments": "Nog geen reacties. Heb je een vraag of een voorbeeld van hoe je het zou gebruiken? Begin het gesprek.",
   "featureBoardDetailLoadFailed": "Dit verzoek kon niet worden geladen",
   "featureBoardTimeJustNow": "Zojuist",
-  "featureBoardTimeMinutesAgo": "{count, plural, =1{1 min geleden} other{{count} min geleden}}",
-  "featureBoardTimeHoursAgo": "{count, plural, =1{1 uur geleden} other{{count} uur geleden}}",
+  "featureBoardTimeMinutesAgo": "{count, plural, =1{{count} min geleden} other{{count} min geleden}}",
+  "featureBoardTimeHoursAgo": "{count, plural, =1{{count} uur geleden} other{{count} uur geleden}}",
   "featureBoardTimeDaysAgo": "{count, plural, =1{Gisteren} other{{count} dagen geleden}}",
   "featureBoardStatusInProgressHint": "We werken hier nu aan.",
   "featureBoardStatusUnderReviewHint": "We hebben het gezien en bekijken het. Stemmen en reacties helpen.",
@@ -5129,7 +5129,7 @@
   "weeklySummaryPersonalUp": "{count} meer dan vorige week. Goed bezig.",
   "weeklySummaryPersonalDown": "{count} minder dan vorige week.",
   "weeklySummaryPersonalSame": "Precies evenveel als vorige week.",
-  "weeklySummaryActiveMembers": "{active} van de {total} huisgenoten deden mee.",
+  "weeklySummaryActiveMembers": "{active, plural, =1{{active} van de {total} huisgenoten deed mee.} other{{active} van de {total} huisgenoten deden mee.}}",
   "weeklySummaryBreakdownTitle": "Waar het gebeurde",
   "weeklySummaryCategoryLists": "Lijstitems toegevoegd",
   "weeklySummaryCategoryExpenses": "Uitgaven vastgelegd",
@@ -5137,7 +5137,7 @@
   "weeklySummaryCategoryMeals": "Maaltijden gepland",
   "weeklySummaryCategoryRecipes": "Recepten toegevoegd",
   "weeklySummaryNudgeRollTitle": "Jullie zijn lekker bezig",
-  "weeklySummaryNudgeRollBody": "Er zijn deze week {total} dingen geregeld, meer dan vorige week. Houd het vol.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{Er is deze week {total} ding geregeld, meer dan vorige week. Houd het vol.} other{Er zijn deze week {total} dingen geregeld, meer dan vorige week. Houd het vol.}}",
   "weeklySummaryNudgeSlipTitle": "Een rustigere week",
   "weeklySummaryNudgeSlipBody": "Het ging wat langzamer. Eén lijstitem of één klusje is genoeg om het om te draaien.",
   "weeklySummaryNudgeJoinTitle": "Doe deze week mee",
@@ -5162,9 +5162,9 @@
   "sharedRecipeGetAppTitle": "Kook dit met mitlist",
   "sharedRecipeGetAppBody": "Download de app om recepten te bewaren, maaltijden te plannen en samen met je huishouden een boodschappenlijst te maken.",
   "recipeQuickCookbooks": "Kookboeken",
-  "recipeQuickCookbooksDesc": "{count, plural, =0{Groepeer je recepten} =1{1 kookboek} other{{count} kookboeken}}",
+  "recipeQuickCookbooksDesc": "{count, plural, =0{Groepeer je recepten} =1{{count} kookboek} other{{count} kookboeken}}",
   "recipeQuickMealPlan": "Maaltijdplanning",
-  "recipeQuickMealPlanDesc": "{count, plural, =0{Plan de week} =1{1 maaltijd deze week} other{{count} maaltijden deze week}}",
+  "recipeQuickMealPlanDesc": "{count, plural, =0{Plan de week} =1{{count} maaltijd deze week} other{{count} maaltijden deze week}}",
   "recipeSortChip": "Sortering: {label}",
   "recipeFiltersClear": "Filters wissen",
   "cookbooksShareWithHousehold": "Delen met huishouden",
@@ -5174,7 +5174,7 @@
   "cookbooksEdit": "Bewerken",
   "cookbooksOpen": "Kookboek {name} openen",
   "cookbookAddRecipesSearchHint": "Recepten zoeken",
-  "cookbookAddRecipesSubmit": "{count, plural, =0{Kies recepten} =1{1 recept toevoegen} other{{count} recepten toevoegen}}",
+  "cookbookAddRecipesSubmit": "{count, plural, =0{Kies recepten} =1{{count} recept toevoegen} other{{count} recepten toevoegen}}",
   "cookbookAddRecipesNoMatch": "Geen recepten gevonden",
   "cookbookAddRecipesAlreadyIn": "Al in dit kookboek",
   "cookbookDetailPersonal": "Persoonlijk kookboek",
@@ -5207,7 +5207,7 @@
   "choreLedgerSomeone": "Iemand",
   "choreLedgerYesterday": "gisteren",
   "choreLedgerYou": "Jij",
-  "choreLoadSummary": "{count, plural, =1{1 klusje gedaan} other{{count} klusjes gedaan}} in de afgelopen {days} dagen",
+  "choreLoadSummary": "{count, plural, =1{{count} klusje gedaan} other{{count} klusjes gedaan}} in de afgelopen {days} dagen",
   "choreUpForGrabs": "Voor het oprapen",
   "choreWhoAlways": "Altijd {name}",
   "choreWhoAmongSelected": "Wisselt tussen de {count} mensen die je koos.",
@@ -5396,7 +5396,7 @@
   "hubBalanceNoExpenses": "Nog geen uitgaven",
   "hubBalanceYouOweLabel": "Je moet nog betalen",
   "hubBalanceOwedToYouLabel": "Je krijgt nog",
-  "hubStatsItemsLeft": "{count, plural, =1{Nog 1 item} other{Nog {count} items}}",
+  "hubStatsItemsLeft": "{count, plural, =1{Nog {count} item} other{Nog {count} items}}",
   "hubStatsItemsLeftLabel": "{count, plural, =1{item open} other{items open}}",
   "hubStatsListsEmpty": "Lijsten zijn leeg",
   "settlementAlreadySettled": "{name} heeft al verrekend",
@@ -5420,7 +5420,7 @@
   "needsYouKindList": "Lijst",
   "needsYouKindReminder": "Herinnering",
   "needsYouDueToday": "Vandaag",
-  "needsYouOverdueDays": "{days, plural, =1{1 dag te laat} other{{days} dagen te laat}}",
+  "needsYouOverdueDays": "{days, plural, =1{{days} dag te laat} other{{days} dagen te laat}}",
   "needsYouReminderAt": "Vandaag om {time}",
   "needsYouSettle": "Verrekenen",
   "needsYouOpen": "Openen",
@@ -5461,7 +5461,7 @@
   "needsYouNothingYetDesc": "Dit is waar het huis mee bezig is.",
   "joinLandingOpen": "{name} openen",
   "welcomeInviteFrom": "{name} heeft je uitgenodigd",
-  "welcomeInviteTo": "{count, plural, =1{bij {household} · 1 persoon} other{bij {household} · {count} mensen}}",
+  "welcomeInviteTo": "{count, plural, =1{bij {household} · {count} persoon} other{bij {household} · {count} mensen}}",
   "welcomeInviteJoin": "Word lid van {household} om lijsten, klusjes en kosten te delen.",
   "welcomeInviteExpiredTitle": "Deze uitnodiging is verlopen",
   "welcomeInviteExpiredBody": "Vraag degene die hem stuurde om een nieuwe link.",
@@ -5657,7 +5657,7 @@
   "listUndoRedoTooltip": "Opnieuw uitvoeren",
   "listUndoChangedElsewhere": "Iemand anders heeft dit gewijzigd, dus het is niet ongedaan gemaakt",
   "listUndoRedoChangedElsewhere": "Iemand anders heeft dit gewijzigd, dus het is niet opnieuw uitgevoerd",
-  "listUndoRestoredItems": "{count, plural, =1{1 item hersteld} other{{count} items hersteld}}",
+  "listUndoRestoredItems": "{count, plural, =1{{count} item hersteld} other{{count} items hersteld}}",
   "listUndoCouldNotUndo": "Dat kon niet ongedaan worden gemaakt. Probeer het opnieuw.",
   "listUndoCouldNotRedo": "Dat kon niet opnieuw worden uitgevoerd. Probeer het opnieuw.",
   "listUndoOutboxRestoreItem": "Item herstellen",
@@ -5803,14 +5803,14 @@
   "needsYouPaidYou": "{name} heeft je {amount} betaald",
   "needsYouPaidYouDetail": "Bevestig zodra het binnen is",
   "needsYouPaidYouConfirmed": "Bevestigd: {name} heeft je {amount} betaald",
-  "shoppingTripItemsDone": "{count, plural, =1{Boodschappen klaar, 1 item} other{Boodschappen klaar, {count} items}}",
-  "scanReviewAddItems": "{count, plural, =1{1 item toevoegen} other{{count} items toevoegen}}",
-  "scanReviewAddItemsToList": "{count, plural, =1{1 item aan een lijst toevoegen} other{{count} items aan een lijst toevoegen}}",
+  "shoppingTripItemsDone": "{count, plural, =1{Boodschappen klaar, {count} item} other{Boodschappen klaar, {count} items}}",
+  "scanReviewAddItems": "{count, plural, =1{{count} item toevoegen} other{{count} items toevoegen}}",
+  "scanReviewAddItemsToList": "{count, plural, =1{{count} item aan een lijst toevoegen} other{{count} items aan een lijst toevoegen}}",
   "accountDeleteNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en verwijder dan je account.",
   "accountLogoutNeedsSync": "Sommige wijzigingen zijn nog niet gesynchroniseerd. Ga online, laat ze synchroniseren en log dan uit.",
   "pinwallCouldNotMoveNote": "Kon de notitie niet verplaatsen.",
   "pinwallDeleteNote": "Notitie verwijderen",
-  "pinwallPhotosAdded": "{count, plural, =1{1 foto toegevoegd} other{{count} foto's toegevoegd}}",
+  "pinwallPhotosAdded": "{count, plural, =1{{count} foto toegevoegd} other{{count} foto's toegevoegd}}",
   "welcomePillarLists": "Iedereen vult aan, wie in de winkel staat, koopt.",
   "welcomePillarMoney": "Verdeel de kosten en zie wie wat schuldig is.",
   "welcomePillarChores": "Klusjes rouleren, zo weet iedereen wie aan de beurt is.",
@@ -5823,9 +5823,9 @@
   "authLoginHeading": "Welkom terug",
   "authSignupHeading": "Maak je account aan",
   "mealPlanChangeRecipe": "Recept wijzigen",
-  "scanReviewAddItemsTo": "{count, plural, =1{1 item toevoegen aan {list}} other{{count} items toevoegen aan {list}}}",
+  "scanReviewAddItemsTo": "{count, plural, =1{{count} item toevoegen aan {list}} other{{count} items toevoegen aan {list}}}",
   "scanReviewReadAs": "Gelezen als \"{text}\"",
-  "recipeDetailIngredientCount": "{count, plural, =1{1 ingrediënt} other{{count} ingrediënten}}",
+  "recipeDetailIngredientCount": "{count, plural, =1{{count} ingrediënt} other{{count} ingrediënten}}",
   "expenseRowYouPaid": "Jij hebt betaald",
   "expenseRowYouOwe": "Je bent {amount} schuldig",
   "expenseRowYouLent": "Je hebt {amount} voorgeschoten",
@@ -5843,7 +5843,7 @@
   "hubChecklistOtherWays": "Op een andere manier beginnen",
   "listItemCheckedToast": "{name} afgevinkt",
   "listItemRemovedToast": "{name} verwijderd",
-  "runningLowCount": "{count, plural, =1{1 ding raakt op} other{{count} dingen raken op}}",
+  "runningLowCount": "{count, plural, =1{{count} ding raakt op} other{{count} dingen raken op}}",
   "listDetailProgressShort": "{done} van {total}",
   "pinwallLinkExpenses": "Uitgaven",
   "pinwallDeleteNoteBody": "Daarna ziet niemand in het huishouden hem nog.",

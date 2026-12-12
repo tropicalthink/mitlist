@@ -157,7 +157,7 @@
       }
     }
   },
-  "commonItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "commonItemCount": "{count, plural, =1{{count} item} other{{count} items}}",
   "@commonItemCount": {
     "description": "Item count with plural forms",
     "placeholders": {
@@ -595,7 +595,7 @@
   "@choreDetailRhythm": {
     "description": "Detail row: how often the chore repeats"
   },
-  "choreLoadSummary": "{count, plural, =1{1 chore} other{{count} chores}} done in the last {days} days",
+  "choreLoadSummary": "{count, plural, =1{{count} chore} other{{count} chores}} done in the last {days} days",
   "@choreLoadSummary": {
     "description": "Load sheet summary line",
     "placeholders": {
@@ -732,7 +732,7 @@
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
   },
-  "choreHouseOverdue": "{count, plural, =1{1 chore overdue in the house} other{{count} chores overdue in the house}}",
+  "choreHouseOverdue": "{count, plural, =1{{count} chore overdue in the house} other{{count} chores overdue in the house}}",
   "@choreHouseOverdue": {
     "description": "House-wide verdict in the hero counting overdue chores across all members",
     "placeholders": {
@@ -889,7 +889,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my} of {total} open chores are yours",
+  "choreCarryingShare": "{my, plural, =0{None of the {total} open chores are yours} =1{{my} of {total} open chores is yours} other{{my} of {total} open chores are yours}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -1271,7 +1271,7 @@
   "@recipeShowAllRecipes": {
     "description": "Button that clears the active search and filter to show every recipe"
   },
-  "recipeCountLabel": "{visible} of {total} recipes",
+  "recipeCountLabel": "{visible} of {total, plural, =1{{total} recipe} other{{total} recipes}}",
   "@recipeCountLabel": {
     "description": "Header count label when filtered",
     "placeholders": {
@@ -1339,7 +1339,7 @@
   "@recipeAddOnlyMissing": {
     "description": "Secondary button: add only the recipe ingredients not already on the list"
   },
-  "recipeAddMissingAdded": "{count, plural, =0{Nothing missing — you're all set} =1{1 missing item added} other{{count} missing items added}}",
+  "recipeAddMissingAdded": "{count, plural, =0{Nothing missing — you're all set} =1{{count} missing item added} other{{count} missing items added}}",
   "@recipeAddMissingAdded": {
     "description": "Snackbar after adding only missing ingredients",
     "placeholders": {
@@ -1476,7 +1476,7 @@
   "@cookbooksDeleteBody": {
     "description": "Delete cookbook confirm body"
   },
-  "cookbooksRecipeCount": "{count, plural, =0{No recipes} =1{1 recipe} other{{count} recipes}}",
+  "cookbooksRecipeCount": "{count, plural, =0{No recipes} =1{{count} recipe} other{{count} recipes}}",
   "@cookbooksRecipeCount": {
     "description": "Recipe count on a cookbook row",
     "placeholders": {
@@ -1513,7 +1513,7 @@
   "@cookbookRecipeRemoved": {
     "description": "Snackbar after removing a recipe from a cookbook"
   },
-  "cookbookRecipesAdded": "{count, plural, =1{1 recipe added} other{{count} recipes added}}",
+  "cookbookRecipesAdded": "{count, plural, =1{{count} recipe added} other{{count} recipes added}}",
   "@cookbookRecipesAdded": {
     "description": "Snackbar after adding recipes to a cookbook",
     "placeholders": {
@@ -1582,7 +1582,7 @@
   "@recipePhotoNothingFound": {
     "description": "Error toast: no recipe text found in the photo"
   },
-  "recipePhotoRead": "Read {ingredients, plural, =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =1{1 step} other{{steps} steps}}. Check them before saving.",
+  "recipePhotoRead": "Read {ingredients, plural, =1{{ingredients} ingredient} other{{ingredients} ingredients}} and {steps, plural, =1{{steps} step} other{{steps} steps}}. Check them before saving.",
   "@recipePhotoRead": {
     "description": "Toast after a recipe photo filled the form",
     "placeholders": {
@@ -1614,7 +1614,7 @@
   "@receiptRememberPurchases": {
     "description": "Expense sheet switch after a receipt scan: record its household items as purchases"
   },
-  "receiptRememberPurchasesDesc": "Count {count, plural, =1{1 item} other{{count} items}} you usually buy as bought, for restock and suggestions",
+  "receiptRememberPurchasesDesc": "Count {count, plural, =1{{count} item} other{{count} items}} you usually buy as bought, for restock and suggestions",
   "@receiptRememberPurchasesDesc": {
     "description": "Subtitle of the remember-purchases switch",
     "placeholders": {
@@ -1623,7 +1623,7 @@
       }
     }
   },
-  "receiptTickListItems": "Tick off {count, plural, =1{1 item} other{{count} items}} on your lists",
+  "receiptTickListItems": "Tick off {count, plural, =1{{count} item} other{{count} items}} on your lists",
   "@receiptTickListItems": {
     "description": "Expense sheet switch after a receipt scan: tick off the open shopping-list items the receipt shows were bought",
     "placeholders": {
@@ -1685,7 +1685,7 @@
   "@recipeCreationDiscard": {
     "description": "Button to discard recipe"
   },
-  "recipeCreationImportedCounts": "Imported {ingredients, plural, =0{no ingredients} =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{1 step} other{{steps} steps}}",
+  "recipeCreationImportedCounts": "Imported {ingredients, plural, =0{no ingredients} =1{{ingredients} ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{{steps} step} other{{steps} steps}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
@@ -1710,7 +1710,7 @@
       }
     }
   },
-  "recipeImportQueueImported": "{count, plural, =1{Imported 1 recipe from a saved link.} other{Imported {count} recipes from saved links.}}",
+  "recipeImportQueueImported": "{count, plural, =1{Imported {count} recipe from a saved link.} other{Imported {count} recipes from saved links.}}",
   "@recipeImportQueueImported": {
     "description": "Toast after saved recipe links were imported in the background",
     "placeholders": {
@@ -1719,7 +1719,7 @@
       }
     }
   },
-  "recipeImportQueueSavedAsLinks": "{count, plural, =1{1 page couldn't be read, so it's saved as a link.} other{{count} pages couldn't be read, so they're saved as links.}}",
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{{count} page couldn't be read, so it's saved as a link.} other{{count} pages couldn't be read, so they're saved as links.}}",
   "@recipeImportQueueSavedAsLinks": {
     "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
     "placeholders": {
@@ -1760,7 +1760,7 @@
   "@recipeImportTextReadOffline": {
     "description": "Toast when pasted recipe text was read on the device because the server is out of reach"
   },
-  "recipeImportQueueVideos": "{count, plural, =1{1 video has no written recipe, so it's saved with its link.} other{{count} videos have no written recipe, so they're saved with their links.}}",
+  "recipeImportQueueVideos": "{count, plural, =1{{count} video has no written recipe, so it's saved with its link.} other{{count} videos have no written recipe, so they're saved with their links.}}",
   "@recipeImportQueueVideos": {
     "description": "Toast when saved recipe links were videos with no recipe text; each is kept with its title, picture and link",
     "placeholders": {
@@ -2680,7 +2680,7 @@
   "@listDetailCouldNotReorder": {
     "description": "Snackbar when reorder fails"
   },
-  "listDetailItemsAdded": "{count, plural, =1{1 item added to list} other{{count} items added to list}}",
+  "listDetailItemsAdded": "{count, plural, =1{{count} item added to list} other{{count} items added to list}}",
   "@listDetailItemsAdded": {
     "description": "Snackbar when items are scanned",
     "placeholders": {
@@ -2907,7 +2907,7 @@
       }
     }
   },
-  "calendarDayEvents": "{count, plural, =1{1 event} other{{count} events}}",
+  "calendarDayEvents": "{count, plural, =1{{count} event} other{{count} events}}",
   "@calendarDayEvents": {
     "description": "Semantics: event count for a day",
     "placeholders": {
@@ -2968,7 +2968,7 @@
   "@calendarEventReminder": {
     "description": "Default event label: reminder"
   },
-  "calendarServingsPpl": "{servings, plural, =1{1 serving} other{{servings} servings}}",
+  "calendarServingsPpl": "{servings, plural, =1{{servings} serving} other{{servings} servings}}",
   "@calendarServingsPpl": {
     "description": "Meal servings in calendar",
     "placeholders": {
@@ -3045,7 +3045,7 @@
   "@mealPlanRecipeFallback": {
     "description": "Fallback title when recipe name missing"
   },
-  "mealPlanServings": "{servings, plural, =1{1 serving} other{{servings} servings}}",
+  "mealPlanServings": "{servings, plural, =1{{servings} serving} other{{servings} servings}}",
   "@mealPlanServings": {
     "description": "Compact servings display",
     "placeholders": {
@@ -3054,7 +3054,7 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "{count, plural, =1{Shopping list created with 1 item} other{Shopping list created with {count} items}}",
+  "mealPlanShoppingListCreated": "{count, plural, =1{Shopping list created with {count} item} other{Shopping list created with {count} items}}",
   "@mealPlanShoppingListCreated": {
     "description": "Snackbar when shopping list is created",
     "placeholders": {
@@ -3912,7 +3912,7 @@
   "@shareTargetAddPhotos": {
     "description": "Button to add photos"
   },
-  "shareTargetPhotosAdded": "{count, plural, =1{1 photo added} other{{count} photos added}}",
+  "shareTargetPhotosAdded": "{count, plural, =1{{count} photo added} other{{count} photos added}}",
   "@shareTargetPhotosAdded": {
     "description": "Button text showing photo count",
     "placeholders": {
@@ -4525,7 +4525,7 @@
   "@offlineBannerBarOffline": {
     "description": "Banner text when offline"
   },
-  "offlineBannerSyncingCount": "Syncing {count} changes…",
+  "offlineBannerSyncingCount": "{count, plural, =1{Syncing {count} change…} other{Syncing {count} changes…}}",
   "@offlineBannerSyncingCount": {
     "description": "Banner text when syncing with count",
     "placeholders": {
@@ -4564,7 +4564,7 @@
   "@offlineBannerSyncing": {
     "description": "Banner text when syncing (no count)"
   },
-  "offlineBannerFailedCount": "Couldn't sync {count} changes",
+  "offlineBannerFailedCount": "{count, plural, =1{Couldn't sync {count} change} other{Couldn't sync {count} changes}}",
   "@offlineBannerFailedCount": {
     "description": "Banner text when sync failed with count",
     "placeholders": {
@@ -4577,7 +4577,7 @@
   "@offlineBannerFailedOne": {
     "description": "Banner text when sync failed (single)"
   },
-  "offlineBannerConflictCount": "{count} changes need your review",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} change needs your review} other{{count} changes need your review}}",
   "@offlineBannerConflictCount": {
     "description": "Sync banner: multiple conflicts to resolve",
     "placeholders": {
@@ -4634,7 +4634,7 @@
       }
     }
   },
-  "listOpenCount": "{count, plural, =0{All done} =1{1 left} other{{count} left}}",
+  "listOpenCount": "{count, plural, =0{All done} =1{{count} left} other{{count} left}}",
   "@listOpenCount": {
     "description": "Open (unchecked) item count on a hub list card",
     "placeholders": {
@@ -5199,7 +5199,7 @@
   "@authJoinInvitedTo": {
     "description": "Eyebrow above the household name on the invite accept page"
   },
-  "authJoinMemberCount": "{count, plural, =1{1 member} other{{count} members}}",
+  "authJoinMemberCount": "{count, plural, =1{{count} member} other{{count} members}}",
   "@authJoinMemberCount": {
     "description": "Household size shown under its name on the invite accept page",
     "placeholders": {
@@ -5543,7 +5543,7 @@
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 item added} other{{count} items added}}",
+  "sheetRecipeAddToListAdded": "{count, plural, =1{{count} item added} other{{count} items added}}",
   "@sheetRecipeAddToListAdded": {
     "description": "Snackbar when ingredients are added",
     "placeholders": {
@@ -6257,13 +6257,13 @@
   "notificationExpensesDigestBody": "{actorName} added {count} expenses in {groupName}.",
   "notificationExpensesDigestNamesBody": "{actorName} added {count} expenses in {groupName}: {expenseNames}",
   "notificationWeeklyDigestTitle": "Weekly summary",
-  "notificationWeeklyDigestBody": "{count, plural, =0{No household activity this week} =1{Your household had 1 activity this week} other{Your household had {count} activities this week}}",
+  "notificationWeeklyDigestBody": "{count, plural, =0{No household activity this week} =1{Your household had {count} activity this week} other{Your household had {count} activities this week}}",
   "notificationPinwallReminderTitle": "Reminder",
   "notificationListReminderTitle": "List reminder",
   "@notificationListReminderTitle": {
     "description": "Title for a scheduled list reminder notification"
   },
-  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · 1 item left} other{{listName} · {count} items left}}",
+  "notificationListReminderBody": "{count, plural, =0{{listName}} =1{{listName} · {count} item left} other{{listName} · {count} items left}}",
   "@notificationListReminderBody": {
     "description": "Body for a list reminder: list name plus unchecked item count",
     "placeholders": {
@@ -6717,7 +6717,7 @@
   "@sheetJoinCodeExample": {
     "description": "Example invite code placeholder"
   },
-  "joinMembersAlreadyInside": "{count, plural, =1{1 member already inside} other{{count} members already inside}}",
+  "joinMembersAlreadyInside": "{count, plural, =1{{count} member already inside} other{{count} members already inside}}",
   "@joinMembersAlreadyInside": {
     "description": "Member count after joining household",
     "placeholders": {
@@ -6795,7 +6795,7 @@
       }
     }
   },
-  "expenseCreationSplitSharesPerShare": "{count} shares · {perShare} per share",
+  "expenseCreationSplitSharesPerShare": "{count, plural, =1{{count} share · {perShare} per share} other{{count} shares · {perShare} per share}}",
   "@expenseCreationSplitSharesPerShare": {
     "description": "Split summary: shares mode",
     "placeholders": {
@@ -6915,7 +6915,7 @@
       }
     }
   },
-  "recipeDetailStepCount": "{count, plural, =1{1 step} other{{count} steps}}",
+  "recipeDetailStepCount": "{count, plural, =1{{count} step} other{{count} steps}}",
   "@recipeDetailStepCount": {
     "description": "Semantics label for recipe step count",
     "placeholders": {
@@ -7095,7 +7095,7 @@
   "@accountOcrTrainingExport": {
     "description": "Exports local corrected OCR line crops"
   },
-  "accountOcrTrainingSamples": "{count, plural, =0{No corrected lines} =1{1 corrected line} other{{count} corrected lines}}",
+  "accountOcrTrainingSamples": "{count, plural, =0{No corrected lines} =1{{count} corrected line} other{{count} corrected lines}}",
   "@accountOcrTrainingSamples": {
     "description": "Number of locally collected OCR training lines",
     "placeholders": {
@@ -7351,7 +7351,7 @@
       }
     }
   },
-  "premiumChoresTurnEvery": "Back to you in {count} turns",
+  "premiumChoresTurnEvery": "{count, plural, =1{Back to you in {count} turn} other{Back to you in {count} turns}}",
   "@premiumChoresTurnEvery": {
     "description": "Caption after a sample chore is ticked off, naming how long until it returns",
     "placeholders": {
@@ -7502,7 +7502,7 @@
   "@featureBoardRemoveUpvote": {
     "description": "Vote button semantics once the user has upvoted; tapping takes the vote back"
   },
-  "featureBoardVotes": "{count, plural, =1{1 vote} other{{count} votes}}",
+  "featureBoardVotes": "{count, plural, =1{{count} vote} other{{count} votes}}",
   "@featureBoardVotes": {
     "description": "Feature vote count",
     "placeholders": {
@@ -7591,7 +7591,7 @@
   "@featureBoardBugCreated": {
     "description": "Toast after a bug report was posted"
   },
-  "featureBoardComments": "{count, plural, =0{No comments} =1{1 comment} other{{count} comments}}",
+  "featureBoardComments": "{count, plural, =0{No comments} =1{{count} comment} other{{count} comments}}",
   "@featureBoardComments": {
     "description": "Comment count on a board item",
     "placeholders": {
@@ -7640,7 +7640,7 @@
   "@featureBoardTimeJustNow": {
     "description": "Relative time: under a minute ago"
   },
-  "featureBoardTimeMinutesAgo": "{count, plural, =1{1 min ago} other{{count} min ago}}",
+  "featureBoardTimeMinutesAgo": "{count, plural, =1{{count} min ago} other{{count} min ago}}",
   "@featureBoardTimeMinutesAgo": {
     "description": "Relative time in minutes",
     "placeholders": {
@@ -7649,7 +7649,7 @@
       }
     }
   },
-  "featureBoardTimeHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "featureBoardTimeHoursAgo": "{count, plural, =1{{count} hour ago} other{{count} hours ago}}",
   "@featureBoardTimeHoursAgo": {
     "description": "Relative time in hours",
     "placeholders": {
@@ -7787,7 +7787,7 @@
   "@weeklySummaryNudgeRollTitle": {
     "description": "Motivation title when the household improved"
   },
-  "weeklySummaryNudgeRollBody": "{total} things got handled this week, more than last week. Keep the streak going.",
+  "weeklySummaryNudgeRollBody": "{total, plural, =1{{total} thing got handled this week, more than last week. Keep the streak going.} other{{total} things got handled this week, more than last week. Keep the streak going.}}",
   "@weeklySummaryNudgeRollBody": {
     "description": "Motivation body when the household improved",
     "placeholders": {
@@ -7915,7 +7915,7 @@
   "@recipeQuickCookbooks": {
     "description": "Kitchen quick-action tile title"
   },
-  "recipeQuickCookbooksDesc": "{count, plural, =0{Group your recipes} =1{1 cookbook} other{{count} cookbooks}}",
+  "recipeQuickCookbooksDesc": "{count, plural, =0{Group your recipes} =1{{count} cookbook} other{{count} cookbooks}}",
   "@recipeQuickCookbooksDesc": {
     "description": "Kitchen quick-action tile subtitle",
     "placeholders": {
@@ -7928,7 +7928,7 @@
   "@recipeQuickMealPlan": {
     "description": "Kitchen quick-action tile title"
   },
-  "recipeQuickMealPlanDesc": "{count, plural, =0{Plan the week} =1{1 meal this week} other{{count} meals this week}}",
+  "recipeQuickMealPlanDesc": "{count, plural, =0{Plan the week} =1{{count} meal this week} other{{count} meals this week}}",
   "@recipeQuickMealPlanDesc": {
     "description": "Kitchen quick-action tile subtitle",
     "placeholders": {
@@ -7988,7 +7988,7 @@
   "@cookbookAddRecipesSearchHint": {
     "description": "Search field hint in the add-recipes picker"
   },
-  "cookbookAddRecipesSubmit": "{count, plural, =0{Select recipes} =1{Add 1 recipe} other{Add {count} recipes}}",
+  "cookbookAddRecipesSubmit": "{count, plural, =0{Select recipes} =1{Add {count} recipe} other{Add {count} recipes}}",
   "@cookbookAddRecipesSubmit": {
     "description": "Submit button in the add-recipes picker",
     "placeholders": {
@@ -8712,7 +8712,7 @@
   "@hubBalanceOwedToYouLabel": {
     "description": "Pinwall board index card: caption under the amount owed to the caller"
   },
-  "hubStatsItemsLeft": "{count, plural, =1{1 item left} other{{count} items left}}",
+  "hubStatsItemsLeft": "{count, plural, =1{{count} item left} other{{count} items left}}",
   "@hubStatsItemsLeft": {
     "description": "Home at-a-glance lists row: unchecked items across the household's lists",
     "placeholders": {
@@ -8823,7 +8823,7 @@
   "@needsYouDueToday": {
     "description": "Needs you card: a chore of the caller's that is due today"
   },
-  "needsYouOverdueDays": "{days, plural, =1{1 day overdue} other{{days} days overdue}}",
+  "needsYouOverdueDays": "{days, plural, =1{{days} day overdue} other{{days} days overdue}}",
   "@needsYouOverdueDays": {
     "description": "Needs you card: how many days a chore of the caller's is overdue",
     "placeholders": {
@@ -9030,7 +9030,7 @@
       }
     }
   },
-  "welcomeInviteTo": "{count, plural, =1{to {household} · 1 person} other{to {household} · {count} people}}",
+  "welcomeInviteTo": "{count, plural, =1{to {household} · {count} person} other{to {household} · {count} people}}",
   "@welcomeInviteTo": {
     "description": "Welcome screen from an invite link: the household and how many live in it",
     "placeholders": {
@@ -9307,7 +9307,7 @@
   "@listUndoRedoChangedElsewhere": {
     "description": "Toast when a redo was skipped because a household member changed or removed the item meanwhile"
   },
-  "listUndoRestoredItems": "{count, plural, =1{Restored 1 item} other{Restored {count} items}}",
+  "listUndoRestoredItems": "{count, plural, =1{Restored {count} item} other{Restored {count} items}}",
   "@listUndoRestoredItems": {
     "description": "Toast after an undo put several removed list items back",
     "placeholders": {
@@ -9642,7 +9642,7 @@
       }
     }
   },
-  "shoppingTripItemsDone": "{count, plural, =1{Trip done, 1 item} other{Trip done, {count} items}}",
+  "shoppingTripItemsDone": "{count, plural, =1{Trip done, {count} item} other{Trip done, {count} items}}",
   "@shoppingTripItemsDone": {
     "description": "Toast after finishing a shopping trip whose items had no prices",
     "placeholders": {
@@ -9651,7 +9651,7 @@
       }
     }
   },
-  "scanReviewAddItems": "{count, plural, =1{Add 1 item} other{Add {count} items}}",
+  "scanReviewAddItems": "{count, plural, =1{Add {count} item} other{Add {count} items}}",
   "@scanReviewAddItems": {
     "description": "Scan review button that adds the reviewed items to the list it was opened from",
     "placeholders": {
@@ -9660,7 +9660,7 @@
       }
     }
   },
-  "scanReviewAddItemsToList": "{count, plural, =1{Add 1 item to a list} other{Add {count} items to a list}}",
+  "scanReviewAddItemsToList": "{count, plural, =1{Add {count} item to a list} other{Add {count} items to a list}}",
   "@scanReviewAddItemsToList": {
     "description": "Scan review button when no list was chosen yet; asks which list next",
     "placeholders": {
@@ -9685,7 +9685,7 @@
   "@pinwallDeleteNote": {
     "description": "Button in the note editor that deletes the note (asks first)"
   },
-  "pinwallPhotosAdded": "{count, plural, =1{1 photo added} other{{count} photos added}}",
+  "pinwallPhotosAdded": "{count, plural, =1{{count} photo added} other{{count} photos added}}",
   "@pinwallPhotosAdded": {
     "description": "Tooltip of the composer's photo button once photos are picked",
     "placeholders": {
@@ -9720,7 +9720,7 @@
   "@mealPlanChangeRecipe": {
     "description": "Meal plan row menu: swap the planned recipe"
   },
-  "scanReviewAddItemsTo": "{count, plural, =1{Add 1 item to {list}} other{Add {count} items to {list}}}",
+  "scanReviewAddItemsTo": "{count, plural, =1{Add {count} item to {list}} other{Add {count} items to {list}}}",
   "@scanReviewAddItemsTo": {
     "description": "Scan review button when the scan goes to a known list",
     "placeholders": {
@@ -9811,7 +9811,7 @@
       }
     }
   },
-  "recipeDetailIngredientCount": "{count, plural, =1{1 ingredient} other{{count} ingredients}}",
+  "recipeDetailIngredientCount": "{count, plural, =1{{count} ingredient} other{{count} ingredients}}",
   "@recipeDetailIngredientCount": {
     "description": "Screen reader label for the ingredient list on a recipe",
     "placeholders": {
@@ -9862,7 +9862,7 @@
       }
     }
   },
-  "runningLowCount": "{count, plural, =1{1 thing running low} other{{count} things running low}}",
+  "runningLowCount": "{count, plural, =1{{count} thing running low} other{{count} things running low}}",
   "@runningLowCount": {
     "description": "Folded row at the end of a shopping list; opening it shows what the household will probably need soon",
     "placeholders": {
