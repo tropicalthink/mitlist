@@ -329,7 +329,7 @@ func TestRecurringExpenseJob_MonthlyDayFollowsHouseholdCalendar(t *testing.T) {
 	assert.Equal(t, []int{31, 31}, anchors)
 }
 
-// The job pausing a rule (someone it names left) tells the household, so the
+// The job pausing a rule (the person who pays it left) tells the household, so the
 // bill does not stop without anyone knowing.
 func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
 	repo := new(mockRecurringExpenseRepo)
@@ -346,7 +346,7 @@ func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
 	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
 
 	assert.Equal(t, models.NotificationTypeRecurringExpensePaused, dispatcher.nType)
-	assert.Contains(t, dispatcher.body, "Internet")
+	assert.Equal(t, "Internet was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.", dispatcher.body)
 	require.NotNil(t, dispatcher.payload.Copy)
 	assert.Equal(t, "member_left", dispatcher.payload.Copy.Params["reason"])
 }

@@ -4657,7 +4657,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
-    return '$expense was paused: someone it names has left the household. An admin can fix it and resume it.';
+    return '$expense was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.';
   }
 
   @override

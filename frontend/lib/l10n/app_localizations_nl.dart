@@ -4708,7 +4708,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
-    return '$expense is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten.';
+    return '$expense is gepauzeerd: de persoon die het betaalt heeft het huishouden verlaten. Een beheerder kan kiezen wie het nu betaalt en het hervatten.';
   }
 
   @override

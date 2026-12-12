@@ -4736,7 +4736,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
-    return '$expense wurde pausiert: Jemand, der darin vorkommt, hat den Haushalt verlassen. Ein Admin kann die Ausgabe anpassen und fortsetzen.';
+    return '$expense wurde pausiert: Die Person, die sie bezahlt, hat den Haushalt verlassen. Ein Admin kann festlegen, wer jetzt bezahlt, und die Ausgabe fortsetzen.';
   }
 
   @override

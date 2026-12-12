@@ -7682,10 +7682,10 @@ abstract class AppLocalizations {
   /// **'Recurring expense paused'**
   String get notificationRecurringExpensePausedTitle;
 
-  /// Notification body when the recurring expense job paused a rule naming a former member
+  /// Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)
   ///
   /// In en, this message translates to:
-  /// **'{expense} was paused: someone it names has left the household. An admin can fix it and resume it.'**
+  /// **'{expense} was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.'**
   String notificationRecurringExpensePausedMemberLeft(String expense);
 
   /// Notification body when the recurring expense job paused a rule not in the household's currency

@@ -351,23 +351,23 @@
       "expected": {
         "de": {
           "title": "Wiederkehrende Ausgabe pausiert",
-          "body": "Internet wurde pausiert: Jemand, der darin vorkommt, hat den Haushalt verlassen. Ein Admin kann die Ausgabe anpassen und fortsetzen."
+          "body": "Internet wurde pausiert: Die Person, die sie bezahlt, hat den Haushalt verlassen. Ein Admin kann festlegen, wer jetzt bezahlt, und die Ausgabe fortsetzen."
         },
         "en": {
           "title": "Recurring expense paused",
-          "body": "Internet was paused: someone it names has left the household. An admin can fix it and resume it."
+          "body": "Internet was paused: the person who pays it has left the household. An admin can choose who pays now and resume it."
         },
         "es": {
           "title": "Gasto recurrente en pausa",
-          "body": "Internet se ha pausado: alguien incluido en él ha dejado el hogar. Quien administra el hogar puede corregirlo y reanudarlo."
+          "body": "Internet se ha pausado: la persona que lo paga ha dejado el hogar. Quien administra el hogar puede elegir quién lo paga ahora y reanudarlo."
         },
         "fr": {
           "title": "Dépense récurrente en pause",
-          "body": "Dépense mise en pause : Internet. Une personne concernée a quitté le foyer. Un admin peut la corriger et la reprendre."
+          "body": "Dépense mise en pause : Internet. La personne qui la paie a quitté le foyer. Un admin peut choisir qui la paie désormais et la reprendre."
         },
         "nl": {
           "title": "Terugkerende uitgave gepauzeerd",
-          "body": "Internet is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten."
+          "body": "Internet is gepauzeerd: de persoon die het betaalt heeft het huishouden verlaten. Een beheerder kan kiezen wie het nu betaalt en het hervatten."
         }
       }
     },

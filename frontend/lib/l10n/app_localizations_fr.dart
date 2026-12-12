@@ -4704,7 +4704,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
-    return 'Dépense mise en pause : $expense. Une personne concernée a quitté le foyer. Un admin peut la corriger et la reprendre.';
+    return 'Dépense mise en pause : $expense. La personne qui la paie a quitté le foyer. Un admin peut choisir qui la paie désormais et la reprendre.';
   }
 
   @override

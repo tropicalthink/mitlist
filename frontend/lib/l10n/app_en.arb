@@ -5814,9 +5814,9 @@
     }
   },
   "notificationRecurringExpensePausedTitle": "Recurring expense paused",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: someone it names has left the household. An admin can fix it and resume it.",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.",
   "@notificationRecurringExpensePausedMemberLeft": {
-    "description": "Notification body when the recurring expense job paused a rule naming a former member",
+    "description": "Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)",
     "placeholders": {
       "expense": {
         "type": "String"

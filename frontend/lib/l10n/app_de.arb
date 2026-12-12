@@ -1216,7 +1216,7 @@
   "sheetGroupSettingsTimeZoneDesc": "Nach den Tagen dieser Zeitzone werden Aufgaben fällig und wiederkehrende Ausgaben gebucht.",
   "sheetGroupSettingsUseDeviceTimeZone": "Zeitzone dieses Handys verwenden ({zone})",
   "notificationRecurringExpensePausedTitle": "Wiederkehrende Ausgabe pausiert",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} wurde pausiert: Jemand, der darin vorkommt, hat den Haushalt verlassen. Ein Admin kann die Ausgabe anpassen und fortsetzen.",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} wurde pausiert: Die Person, die sie bezahlt, hat den Haushalt verlassen. Ein Admin kann festlegen, wer jetzt bezahlt, und die Ausgabe fortsetzen.",
   "notificationRecurringExpensePausedCurrency": "{expense} wurde pausiert, weil der Betrag nicht in der Währung des Haushalts ist. Ein Admin kann die Ausgabe anpassen und fortsetzen.",
   "sheetGroupSettingsLeave": "Haushalt verlassen",
   "sheetGroupSettingsLeaveConfirm": "Möchtest du diesen Haushalt wirklich verlassen? Alles, was du beigetragen hast, bleibt im Haushalt.",

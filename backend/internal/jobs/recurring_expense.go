@@ -236,10 +236,12 @@ func (j *RecurringExpenseJob) notifyPaused(ctx context.Context, re models.Recurr
 	if j.dispatcher == nil {
 		return
 	}
-	why := "someone it names has left the household"
+	// A rule drops people who leave from its split (splitAt), so only the
+	// payer leaving pauses it.
+	why := "the person who pays it has left the household. An admin can choose who pays now and resume it."
 	reasonKey := "member_left"
 	if errors.Is(reason, errRecurringForeignCurrency) {
-		why = "it is not in the household's currency"
+		why = "it is not in the household's currency. An admin can fix it and resume it."
 		reasonKey = "currency"
 	}
 	payload := models.NotificationPayload{
@@ -254,7 +256,7 @@ func (j *RecurringExpenseJob) notifyPaused(ctx context.Context, re models.Recurr
 		}),
 	}
 	if err := j.dispatcher.DispatchToGroup(ctx, re.GroupID, uuid.Nil, models.NotificationTypeRecurringExpensePaused,
-		"Recurring expense paused", re.Description+" was paused: "+why+". An admin can fix it and resume it.", payload); err != nil {
+		"Recurring expense paused", re.Description+" was paused: "+why, payload); err != nil {
 		j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to dispatch recurring expense paused notification")
 	}
 }

@@ -4918,7 +4918,7 @@
   "sheetGroupSettingsTimeZoneDesc": "Los días de las tareas y de los gastos recurrentes se cuentan en esta zona horaria.",
   "sheetGroupSettingsUseDeviceTimeZone": "Usar la zona horaria de este teléfono ({zone})",
   "notificationRecurringExpensePausedTitle": "Gasto recurrente en pausa",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} se ha pausado: alguien incluido en él ha dejado el hogar. Quien administra el hogar puede corregirlo y reanudarlo.",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} se ha pausado: la persona que lo paga ha dejado el hogar. Quien administra el hogar puede elegir quién lo paga ahora y reanudarlo.",
   "notificationRecurringExpensePausedCurrency": "{expense} se ha pausado: no está en la moneda del hogar. Quien administra el hogar puede corregirlo y reanudarlo.",
   "sheetGroupSettingsTitle": "Ajustes del hogar",
   "@sheetGroupSettingsTitle": {
