@@ -29,7 +29,13 @@ void main() {
         ('unanswered', 'createList', '{}', 'createList:b', 0, 5, 0,
          'timeout', NULL, NULL),
         ('retried', 'createList', '{}', 'createList:c', 0, NULL, 0, NULL,
-         NULL, NULL);
+         NULL, NULL),
+        ('session', 'createList', '{}', 'createList:d', 0, 5, 0,
+         'http:401', NULL, NULL),
+        ('slow', 'createList', '{}', 'createList:e', 0, 5, 0,
+         'http:408', NULL, NULL),
+        ('limited', 'createList', '{}', 'createList:f', 0, 5, 0,
+         'http:429', NULL, NULL);
       PRAGMA user_version = 20;
     ''');
     raw.dispose();
@@ -46,5 +52,15 @@ void main() {
     expect(ops['unanswered']!.sent, isTrue);
     expect(ops['unanswered']!.idempotencyKey, 'createList:b');
     expect(ops['retried']!.sent, isFalse);
+    // No verdict on the op (the session, a slow read, rate limiting): the
+    // app counts these as sent, not refused, and so does the upgrade.
+    for (final (id, key) in [
+      ('session', 'createList:d'),
+      ('slow', 'createList:e'),
+      ('limited', 'createList:f'),
+    ]) {
+      expect(ops[id]!.sent, isTrue, reason: id);
+      expect(ops[id]!.idempotencyKey, key, reason: id);
+    }
   });
 }
