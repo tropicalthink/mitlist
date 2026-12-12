@@ -138,7 +138,11 @@ void main() {
     // offering perch and children's punch).
     var shownUnderneath = 0;
     final unrelated = <String>[];
-    var namedRight = 0;
+    // Lines named in another language than the row's: an item with a name
+    // in the reader's language shown under another one, or a line under the
+    // first with no name in it at all (French "lait d'avoine" offering Hay
+    // Milk and Condensed Milk). Better a shorter list than English in it.
+    var namedLines = 0;
     final namedElsewhere = <String>[];
 
     for (final entry in _loadGold(path)) {
@@ -153,6 +157,17 @@ void main() {
         limit: 3,
       );
       final topId = top.isEmpty ? null : top.first.canonicalItemId;
+      if (entry.lang case final lang? when lang != 'en') {
+        for (final (i, s) in top.indexed) {
+          final words = _wordsByLang[s.canonicalItemId]?[lang] ?? const {};
+          // The first line may be the item itself, named as best it can be.
+          if (words.isEmpty && i == 0) continue;
+          namedLines++;
+          if (!words.contains(s.name.toLowerCase())) {
+            namedElsewhere.add('${entry.text} → ${s.name}');
+          }
+        }
+      }
       if (entry.isGrocery && top.length > 1) {
         final wanted = await db.getCanonicalItemsByIds(entry.accept);
         final kinds = {for (final item in wanted) item.category};
@@ -178,15 +193,6 @@ void main() {
         }
         if (topId != null && entry.accept.contains(topId)) {
           topSuggestionRight++;
-          // The right item, named in the words of the row's language: a
-          // Dutch reader typing "havermelk" gets Havermelk, not Hafermilch.
-          if (entry.lang case final lang? when lang != 'en') {
-            namedRight++;
-            final words = _wordsByLang[topId]?[lang] ?? const {};
-            if (!words.contains(top.first.name.toLowerCase())) {
-              namedElsewhere.add('${entry.text} → ${top.first.name}');
-            }
-          }
         }
       } else if (linkedId != null) {
         linkedNonGrocery.add('${entry.text} → $linkedId');
@@ -213,7 +219,7 @@ void main() {
         'unrelated under it ${unrelated.length}/$shownUnderneath, '
         'confident-wrong ${confidentWrong.length}, '
         'non-grocery linked ${linkedNonGrocery.length}, '
-        'named in another language ${namedElsewhere.length}/$namedRight');
+        'named in another language ${namedElsewhere.length}/$namedLines lines');
     if (report) {
       // ignore: avoid_print
       print('named in another language: ${namedElsewhere.join(', ')}');
@@ -228,7 +234,7 @@ void main() {
     expect(unrelatedRate, lessThanOrEqualTo(maxUnrelatedRate),
         reason: 'suggestions with nothing to do with the words: $unrelated');
     expect(namedElsewhere.length, lessThanOrEqualTo(maxNamedElsewhere),
-        reason: 'the right item named in another language: $namedElsewhere');
+        reason: 'lines named in another language: $namedElsewhere');
   }
 
   test('shipped catalog resolves everyday shopping words', () async {
@@ -261,18 +267,20 @@ const double kIntlMinTopSuggestionRate = 0.96; // measured 97% of 219
 
 /// Ceilings on the share of the second and third suggestions that have
 /// nothing to do with the words typed (see expectGold). They only go down.
-const double kGoldMaxUnrelatedRate = 0.20; // measured 71/365 (was 108/405)
-const double kIntlMaxUnrelatedRate = 0.14; // measured 44/324 (was 120/387)
+const double kGoldMaxUnrelatedRate = 0.17; // measured 61/365 (was 108/405)
+const double kIntlMaxUnrelatedRate = 0.10; // measured 28/297 (was 120/387)
 
-/// Ceiling on right top suggestions named in another language than the
-/// row's (a Dutch "havermelk" shown as Hafermilch). Only goes down.
-const int kIntlMaxNamedElsewhere = 1; // measured 1/212 (was 57/212)
+/// Ceiling on lines named in another language than the row's (a Dutch
+/// "havermelk" shown as Hafermilch, French "lait d'avoine" offering Hay
+/// Milk). Only goes down.
+const int kIntlMaxNamedElsewhere = 1; // measured 1/518 lines (was 37/545)
 
 /// Whether two texts share a word stem: a word of one starts with the first
 /// four letters of a word of the other, accents folded ("lait d'avoine" and
-/// "Lait de soja", "hafermilch" and "Hafermilch für Kaffee").
+/// "Lait de soja", "hafermilch" and "Hafermilch für Kaffee"), or one ends a
+/// word of the other, as German joins words ("spinat" and Tiefkühlspinat).
 bool _sharesStem(String a, String b) {
-  Iterable<String> stems(String s) => s
+  List<String> words(String s) => s
       .toLowerCase()
       .replaceAll(RegExp(r'[àáâä]'), 'a')
       .replaceAll(RegExp(r'[èéêë]'), 'e')
@@ -281,7 +289,9 @@ bool _sharesStem(String a, String b) {
       .replaceAll(RegExp(r'[ùúûü]'), 'u')
       .split(RegExp(r'[^a-zß]+'))
       .where((w) => w.length >= 4)
-      .map((w) => w.substring(0, 4));
-  final left = stems(a).toSet();
-  return stems(b).any(left.contains);
+      .toList();
+  final left = words(a), right = words(b);
+  final stems = {for (final w in left) w.substring(0, 4)};
+  return right.any((w) => stems.contains(w.substring(0, 4))) ||
+      left.any((w) => right.any((v) => v.endsWith(w) || w.endsWith(v)));
 }

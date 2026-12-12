@@ -281,12 +281,7 @@ class GrocerySuggestionService {
         prior: priorFeatures,
       ));
       final ranked = _ScoredSuggestion(
-        suggestion: GrocerySuggestion(
-          canonicalItemId: item.id,
-          name: _displayName(item, query, dutch: evidence.dutchNames),
-          category: item.category,
-          unit: item.defaultUnit,
-        ),
+        item: item,
         evidence: evidence,
         score: score,
         priorScore: _prior.priorOnlyScore(priorFeatures),
@@ -301,10 +296,7 @@ class GrocerySuggestionService {
 
     int stableTie(_ScoredSuggestion a, _ScoredSuggestion b) {
       final indexOrder = a.evidence.firstSeen.compareTo(b.evidence.firstSeen);
-      return indexOrder != 0
-          ? indexOrder
-          : a.suggestion.canonicalItemId
-              .compareTo(b.suggestion.canonicalItemId);
+      return indexOrder != 0 ? indexOrder : a.item.id.compareTo(b.item.id);
     }
 
     // Seed aliases collide heavily ("sugar" is also an alias of sugar apple,
@@ -324,10 +316,38 @@ class GrocerySuggestionService {
       final scoreOrder = b.score.compareTo(a.score);
       return scoreOrder != 0 ? scoreOrder : stableTie(a, b);
     });
-    return [...exact, ...blended]
-        .take(limit)
-        .map((entry) => entry.suggestion)
-        .toList(growable: false);
+    final ordered = [...exact, ...blended];
+    if (ordered.isEmpty) return const [];
+    // Every line is named in the language of the words typed, read off the
+    // first line ("havermelk" is Dutch, "milch" German on an English phone),
+    // else the reader's. Under the first, an item with no name in either
+    // would show in another language (French "lait d'avoine" offering Hay
+    // Milk and Condensed Milk): a shorter list reads better, unless the
+    // household buys it.
+    final typed = _typedLanguage(ordered.first, query);
+    final shown = <GrocerySuggestion>[];
+    for (final entry in ordered) {
+      if (shown.length == limit) break;
+      final dutch = entry.evidence.dutchNames;
+      var own = _namesIn(typed, entry.item, dutch);
+      if (own.isEmpty) own = _namesIn(groceryDisplayLang, entry.item, dutch);
+      if (shown.isNotEmpty &&
+          own.isEmpty &&
+          entry.priorScore <= unknownToHousehold) {
+        continue;
+      }
+      shown.add(GrocerySuggestion(
+        canonicalItemId: entry.item.id,
+        name: _cap(_closest(
+              query,
+              own.isNotEmpty ? own : _namesIn(null, entry.item, dutch),
+            ) ??
+            entry.item.id),
+        category: entry.item.category,
+        unit: entry.item.defaultUnit,
+      ));
+    }
+    return List.unmodifiable(shown);
   }
 
   static Iterable<String> _canonicalNames(CanonicalItemsTableData item) sync* {
@@ -336,54 +356,68 @@ class GrocerySuggestionService {
     }
   }
 
-  /// The item's name closest to what was typed, in the typed language: the
-  /// catalog's four names, and for Dutch the curated words that matched
-  /// ([dutch]); a tie goes to the reader's language, then English.
-  static String _displayName(
+  /// The item's names in [lang]: the catalog's, and for Dutch, which the
+  /// catalog does not name, the curated words that matched. Every language's
+  /// when [lang] is null, English first.
+  static List<String> _namesIn(
+    String? lang,
     CanonicalItemsTableData item,
-    String query, {
-    Iterable<String> dutch = const [],
-  }) {
-    final candidates = <(String, String)>[
-      ('en', item.nameEn),
-      ('de', item.nameDe),
-      ('fr', item.nameFr),
-      ('es', item.nameEs),
-      for (final name in dutch) ('nl', name),
-    ]..removeWhere((c) => c.$2.isEmpty);
-    if (candidates.isEmpty) return _cap(item.id);
-
-    (String, String)? best;
-    var bestScore = 1 << 30;
-    for (final candidate in candidates) {
-      final name = normaliseText(candidate.$2);
-      final score = name.startsWith(query) || query.startsWith(name)
-          ? 0
-          : editDistance(query, name);
-      final better = score < bestScore ||
-          (score == bestScore &&
-              (best == null ||
-                  _localeRank(candidate.$1) < _localeRank(best.$1)));
-      if (better) {
-        bestScore = score;
-        best = candidate;
-      }
-    }
-    // Nothing named starts like the words typed ("klopapier" next to
-    // Toilettenpapier and Toilet Paper): the reader's own name for it, not
-    // whichever spelling happens to be a few letters closer.
-    if (bestScore > 0) {
-      for (final candidate in candidates) {
-        if (candidate.$1 == groceryDisplayLang) return _cap(candidate.$2);
-      }
-    }
-    return _cap(best!.$2);
+    Iterable<String> dutch,
+  ) {
+    final names = switch (lang) {
+      'en' => [item.nameEn],
+      'de' => [item.nameDe],
+      'fr' => [item.nameFr],
+      'es' => [item.nameEs],
+      'nl' => [...dutch],
+      null => [item.nameEn, item.nameDe, item.nameFr, item.nameEs, ...dutch],
+      _ => const <String>[],
+    };
+    return [
+      for (final name in names)
+        if (name.isNotEmpty) name
+    ];
   }
 
-  static int _localeRank(String lang) {
-    if (lang == groceryDisplayLang) return 0;
-    if (lang == 'en') return 1;
-    return 2;
+  static int _distance(String query, String name) {
+    final text = normaliseText(name);
+    return text.startsWith(query) || query.startsWith(text)
+        ? 0
+        : editDistance(query, text);
+  }
+
+  /// The name closest to the words typed; the first on a tie.
+  static String? _closest(String query, List<String> names) {
+    String? best;
+    var bestScore = 1 << 30;
+    for (final name in names) {
+      final score = _distance(query, name);
+      if (score < bestScore) {
+        bestScore = score;
+        best = name;
+      }
+    }
+    return best;
+  }
+
+  /// The language the words were typed in, read off the item they name: one
+  /// of its names said exactly, else one they start, the reader's language
+  /// first on a tie; the reader's when none fits (a typo).
+  static String _typedLanguage(_ScoredSuggestion first, String query) {
+    const langs = ['en', 'de', 'fr', 'es', 'nl'];
+    final order = [
+      groceryDisplayLang,
+      ...langs.where((l) => l != groceryDisplayLang)
+    ];
+    final dutch = first.evidence.dutchNames;
+    String? started;
+    for (final lang in order) {
+      for (final name in _namesIn(lang, first.item, dutch)) {
+        if (normaliseText(name) == query) return lang;
+        if (started == null && _distance(query, name) == 0) started = lang;
+      }
+    }
+    return started ?? groceryDisplayLang;
   }
 
   static String _cap(String value) =>
@@ -426,13 +460,13 @@ class _CandidateEvidence {
 
 class _ScoredSuggestion {
   const _ScoredSuggestion({
-    required this.suggestion,
+    required this.item,
     required this.evidence,
     required this.score,
     required this.priorScore,
   });
 
-  final GrocerySuggestion suggestion;
+  final CanonicalItemsTableData item;
   final _CandidateEvidence evidence;
   final double score;
   final double priorScore;
