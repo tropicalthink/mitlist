@@ -322,8 +322,9 @@ showAppDialog<bool>(
 | 000104 | Fills `splits.group_id` (000097 adds only the column and its trigger) 5,000 rows a transaction, so no long lock on splits |
 | 000105 | `idx_splits_group_user`, built concurrently |
 | 000106 | `recipe_ingredients.note`, `recipe_ingredients.section` and `recipes.total_time`: what a recipe link import reads survives saving (plans/062) |
+| 000111 | `list_notification_follows` (who follows a list: opened or added to it, or their own "Notify me") and `lists.digest_sent_at`: past eight members a list's digest goes once an hour to its followers only (plans/067, D-59) |
 
-Latest migration: `000106_recipe_import_structure`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
+Latest migration: `000111_list_notification_follows`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
 
 ## Key API Endpoints Added
 
@@ -342,6 +343,7 @@ Latest migration: `000106_recipe_import_structure`. A file runs as one transacti
 | `POST` | `/lists/ops` | List sync: up to 100 queued item writes (create, add amount, update, delete, clear, reorder) in one request, each answered on its own and stopping at one to retry; each op passes the idempotency middleware; events carry the `X-Mitlist-Client-Id` of the writer |
 | `PATCH` | `/recipes/{id}` | Recipe edit (plans/063): optional `ingredients` and `steps` (the create request's shapes) replace the recipe's own in one transaction; left out they stay. The app's Edit (detail menu → `recipeEdit`, the one-page form with `RecipeCreationScreen(editing:)`) sends only changed fields, offline through `RecipeRepository.updateRecipeOfflineFirst`. An older server refuses the fields (400), so deploy the server first |
 | `POST`/`PATCH` | `/recipes`, `/recipes/{id}` | An ingredient sent without a `name` is read from its `raw_text` by the server with the importer's parser (`ParseIngredient`): the recipe form sends typed and edited lines as written, so there is one ingredient-line parser. `note` and `section` are kept on create and on an edit that replaces the ingredients. An older server stores such a line with an empty name (the app shows the raw line), so deploy the server first |
+| `POST`/`PUT` | `/lists/{id}/notifications/opened`, `/lists/{id}/notifications/follow` | Big households (plans/067, D-59): the app reports a list open (answers `notify`, `big_household`) and sets "Notify me"; past eight members (`models.BigHouseholdMembers`) a list's digest merges per list, once an hour, to followers only. An older server answers 404 and the app shows no switch |
 | `POST` | `/lists/{id}/items/clear` | Answers `deleted` and `deleted_ids`, the rows it removed, so a device drops checked items it never heard of |
 | various | `/calendar/external/*` | Shared calendars (session auth only): `connections` (GET/POST/PATCH/DELETE, `/{id}/sync`, `/{id}/device-sync`), `calendars/{id}/shares` (PUT), `events/mine` (GET), `overrides` (GET/PUT); `GET /calendar?include=external` adds housemates' events |
 | `POST` | `/chores/{id}/complete` | Takes an optional `assignment_id` (the widget snapshot's chores carry the turn they show): a completion naming a turn that is no longer pending answers 409 and completes nothing |
