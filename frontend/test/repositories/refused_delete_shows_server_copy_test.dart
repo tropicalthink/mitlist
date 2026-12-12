@@ -61,9 +61,16 @@ class _Notes extends PinwallServer {
 }
 
 class _Chores extends FakeChoreService {
+  bool refuseDeletes = true;
+
   @override
-  Future<void> deleteChore(String id, {String? idempotencyKey}) async =>
-      throw _forbidden('/chores/$id');
+  Future<void> deleteChore(String id, {String? idempotencyKey}) async {
+    if (refuseDeletes) throw _forbidden('/chores/$id');
+    currentChores = [
+      for (final c in currentChores!)
+        if (c.chore.id != id) c,
+    ];
+  }
 }
 
 class _Money extends FakeFinanceService {
@@ -78,9 +85,20 @@ class _Money extends FakeFinanceService {
   Future<api.FinanceSummary> getFinanceSummary(String groupId) async =>
       const api.FinanceSummary(balances: [], reimbursements: []);
 
+  bool refuseDeletes = true;
+
   @override
-  Future<void> deleteExpense(String id, {String? idempotencyKey}) async =>
-      throw _forbidden('/expenses/$id');
+  Future<void> deleteExpense(String id, {String? idempotencyKey}) async {
+    if (refuseDeletes) throw _forbidden('/expenses/$id');
+    expenses.removeWhere((e) => e.id == id);
+  }
+}
+
+/// Retry on the one failed op, as the sync sheet's Retry does, then the
+/// drain that sends it.
+Future<void> _retry(AppDatabase db, Future<void> Function() drain) async {
+  await db.resetFailedOutboxOps();
+  await drain();
 }
 
 class _Meals implements MealPlanService {
@@ -236,6 +254,11 @@ void main() {
     ], [
       'server-chore-1'
     ]);
+
+    remote.refuseDeletes = false;
+    await _retry(db, chores.drainOutboxOnce);
+    expect(await db.outboxCount(), 0);
+    expect(await chores.getCurrentChoresOnce(_groupId), isEmpty);
   });
 
   test('an expense whose delete the server refused shows again after a refresh',
@@ -264,6 +287,11 @@ void main() {
 
     expect([for (final e in await db.getExpensesByGroupOnce(_groupId)) e.id],
         ['server-expense-1']);
+
+    remote.refuseDeletes = false;
+    await _retry(db, money.drainOutboxOnce);
+    expect(await db.outboxCount(), 0);
+    expect(await db.getExpensesByGroupOnce(_groupId), isEmpty);
   });
 
   test('a meal whose removal the server refused shows again after a refresh',
