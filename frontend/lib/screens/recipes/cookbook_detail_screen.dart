@@ -265,11 +265,11 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     }
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         0,
         0,
         0,
-        MitlistSpacing.fabClearance,
+        MitlistSpacing.fabClearanceOf(context),
       ),
       itemCount: _recipes.length + 1,
       separatorBuilder: (_, index) =>

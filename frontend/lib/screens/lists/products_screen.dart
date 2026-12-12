@@ -239,11 +239,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 )
               : ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(
+                  padding: EdgeInsets.fromLTRB(
                     MitlistSpacing.md,
                     0,
                     MitlistSpacing.md,
-                    MitlistSpacing.fabClearance,
+                    MitlistSpacing.fabClearanceOf(context),
                   ),
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {

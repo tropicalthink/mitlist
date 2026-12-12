@@ -295,11 +295,11 @@ class _RecurringExpensesScreenState
     final divider = Theme.of(context).colorScheme.outlineVariant;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearance,
+        MitlistSpacing.fabClearanceOf(context),
       ),
       children: [
         AppCard(
