@@ -83,11 +83,25 @@ T5, list pushes a person receives in a week, 40-person house (four floors of ten
 
 How: past eight members (`models.BigHouseholdMembers`) a list's due batches merge into one digest ("Sam and 2 others added 9 items to Groceries"), at most one an hour per list (`lists.digest_sent_at`), sent only to members who follow the list: they opened it or added to it (`list_notification_follows.opened_at`) unless they turned "Notify me" off, or turned it on themselves. Someone who added in that hour hears only of the others' additions. The app reports an open (`POST /lists/{id}/notifications/opened`, which answers the reader's setting) and shows "Notify me" in the list menu only in a big house; `PUT /lists/{id}/notifications/follow` changes it. Migration 000111.
 
-The weekly push now reads, for example, "Last week: 6 chores done, 14 things bought, 1 meal on the plan. This week: Rent due Friday, Internet due today, 5 chores due, 4 meals planned." A week with nothing done and nothing ahead sends nothing. The email (for people who turned email on) carries the same title and body, as every notification email does (`deliverEmailAsync`), so it is in the server's English; the push and the inbox are in the reader's language.
+The weekly push now reads, for example, "Last week: 6 chores done, 14 things bought, 1 meal on the plan. This week: Rent due Friday, Internet due today, 5 chores due, 4 meals planned." A week with nothing done and nothing ahead sends nothing. The email (for people who turned email on) carries the same title and body, as every notification email does (`deliverEmailAsync`); since the merge of wave B's notification contract the server writes the push and the email in the reader's language too (`notifcopy` template `weekly_week`, "Your week in <household>").
 
 Screenshots (not in the repo): `/tmp/claude-1000/s/338431829971/scratchpad/ux-067-daily/after2/`: `home_5_whos_home`, `home_6_whos_home_de_360`, `home_7_whos_home_dark_40`, `weekly_1_en`, `weekly_2_de_360`, `weekly_3_dark`.
 
 Deploy: server first (migration 000111; `other_actors` is a new copy param that older apps ignore, reading "Sam added 9 items"). An app without the opened call never follows by opening, only by adding, so in a big house its person hears less until they update.
+
+## Round 3: tests that pass at any hour, and the wave-B merge
+
+new-main-fr 383a7848f merged in (29f0dc3c2), keeping wave B's `RunAt` fix for the recurring and reminder job tests over this branch's. Merge fallout fixed: the weekly summary's import and test fake, the count-words test (eef285f37), the plural check for the several-people digest (a8cf13a55). The server's own words for the Monday push and big-house list digests (wave B's `notifcopy`): template `weekly_week` and the `other_actors` digest render in the reader's language on the locked phone, in the email and in the web push, under "Your week in <household>" (3bda67d35 l10n, f1d8c45b9), with contract vectors Go and the app both check.
+
+Sweep for hour- and day-dependent backend tests, proven by running the suite on three clocks (scripts in the session scratchpad only, never committed):
+
+| Clock | How | Result |
+|---|---|---|
+| real, 01:48-02:00 UTC (inside the 01:00-09:00 window that broke the six recurring tests) | plain `go test -p 1 ./...` | 36 of 36 packages ok |
+| 2026-12-12 02:00 UTC | Go clock moved with an `-overlay` on `time.Now` (libfaketime cannot move Go), Postgres moved the same amount with libfaketime | the 35 packages without the DB-heavy handlers ok on the Go-only shift; handlers, jobs, repositories, cmd/api ok on the shared shift |
+| 2026-12-11 23:30 UTC | same | same: all ok |
+
+A Go-only shift fails about 10-27 handler tests whenever the Go and database clocks disagree (codes "expire", reminders not yet due): those are the two clocks disagreeing, not the hour, and all pass once Postgres runs on the same clock. No other test depends on the hour or day it runs; nothing new needed a clock.
 
 ## Calls for the user
 
