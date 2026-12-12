@@ -80,7 +80,7 @@ func (r *FinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID
 		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at
 		FROM expenses
 		WHERE group_id = $1
-		ORDER BY date DESC, created_at DESC
+		ORDER BY date DESC, created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -216,12 +216,9 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 		if s.CreatedAt.IsZero() {
 			s.CreatedAt = e.UpdatedAt
 		}
-		if _, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt); err != nil {
-			return err
-		}
+	}
+	if err := InsertSplits(ctx, tx, splits); err != nil {
+		return err
 	}
 	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
 		return err
@@ -282,6 +279,33 @@ func (r *FinanceRepo) CreateSplit(ctx context.Context, s *models.Split) error {
 		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
 		VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
 	`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
+	return err
+}
+
+// InsertSplits writes splits, each with its expense's household, in one
+// statement: an expense shared by a whole hall is one insert, not one per
+// person.
+func InsertSplits(ctx context.Context, db DBTX, splits []models.Split) error {
+	if len(splits) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, len(splits))
+	expenseIDs := make([]uuid.UUID, len(splits))
+	userIDs := make([]uuid.UUID, len(splits))
+	amounts := make([]int64, len(splits))
+	settled := make([]bool, len(splits))
+	created := make([]time.Time, len(splits))
+	for i, s := range splits {
+		ids[i], expenseIDs[i], userIDs[i] = s.ID, s.ExpenseID, s.UserID
+		amounts[i], settled[i], created[i] = s.Amount, s.IsSettled, s.CreatedAt
+	}
+	_, err := db.Exec(ctx, `
+		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
+		SELECT s.id, s.expense_id, s.user_id, s.amount, s.is_settled, s.created_at,
+		       (SELECT group_id FROM expenses WHERE id = s.expense_id)
+		FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $4::bigint[], $5::boolean[], $6::timestamptz[])
+		     AS s(id, expense_id, user_id, amount, is_settled, created_at)
+	`, ids, expenseIDs, userIDs, amounts, settled, created)
 	return err
 }
 
@@ -395,7 +419,7 @@ func (r *FinanceRepo) ListSettlementsByGroup(ctx context.Context, groupID uuid.U
 		SELECT id, group_id, from_user_id, to_user_id, amount, status, created_by, responded_at, created_at
 		FROM settlements
 		WHERE group_id = $1
-		ORDER BY created_at DESC
+		ORDER BY created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -512,7 +536,7 @@ func (r *FinanceRepo) ListRecurringExpenses(ctx context.Context, groupID uuid.UU
 		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, split_everyone
 		FROM recurring_expenses
 		WHERE group_id = $1
-		ORDER BY next_due ASC, created_at ASC
+		ORDER BY next_due ASC, created_at ASC, id ASC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -829,13 +853,9 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		}
 		s.ExpenseID = e.ID
 		s.CreatedAt = now
-		_, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
-		if err != nil {
-			return err
-		}
+	}
+	if err := InsertSplits(ctx, tx, splits); err != nil {
+		return err
 	}
 
 	return tx.Commit(ctx)

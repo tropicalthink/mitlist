@@ -255,7 +255,7 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 	repo := NewGroupRepository(mock)
 	id := fixedUUID()
 
-	groupID := uuid.New()
+	groupID, userID := uuid.New(), uuid.New()
 
 	// Soft removal: the row is stamped, never deleted, so the person's
 	// history in the group keeps its name. The same statement drops their
@@ -264,13 +264,17 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("(?s)WITH ended AS \\(\\s*UPDATE group_memberships SET left_at = now\\(\\) WHERE left_at IS NULL AND id = .*DELETE FROM external_calendar_shares").
 		WithArgs(id).
-		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, uuid.New()))
+		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, userID))
 	mock.ExpectExec("UPDATE group_memberships gm SET role = 'admin'").
 		WithArgs([]uuid.UUID{groupID}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	// Their chore turns pass on: rotations pruned, turns handed on, the rest dropped.
 	for _, query := range []string{"WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
 		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	}
+	// Their claims on items and the dinners they were to cook are let go.
+	for _, query := range []string{"UPDATE list_items li", "UPDATE meal_plans mp"} {
+		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}, []uuid.UUID{userID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	}
 
 	err := repo.EndMembership(context.Background(), id)

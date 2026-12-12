@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -47,11 +48,36 @@ class _ListsFake extends FakeListService {
   bool offline = false;
   int _listCounter = 0;
 
+  /// When set, the next create reaches the server and its answer is lost.
+  bool replyLost = false;
+  final Map<String, ItemList> _createdByKey = {};
+
   @override
   Future<ItemList> createList(CreateListRequest req,
       {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists');
     createListCalls.add(req);
+    // A retry of the same key gets the first answer, as from the API.
+    final replay = _createdByKey[idempotencyKey];
+    if (replay != null) return replay;
+    if (replyLost) {
+      replyLost = false;
+      _listCounter++;
+      final list = ItemList(
+        id: 'server-list-$_listCounter',
+        groupId: req.groupId,
+        name: req.name,
+        type: req.type,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+      _createdByKey[idempotencyKey ?? ''] = list;
+      serverLists.add(list);
+      throw DioException(
+        requestOptions: RequestOptions(path: '/lists'),
+        type: DioExceptionType.receiveTimeout,
+      );
+    }
     _listCounter++;
     final list = ItemList(
       id: 'server-list-$_listCounter',
@@ -305,6 +331,32 @@ void main() {
     expect(remote.createListCalls.single.type, 'todo');
     expect(remote.updateListCalls, isEmpty);
     expect((await repo.getListOnce('server-list-1'))?.name, 'New');
+  });
+
+  test('a rename after the create went out unanswered follows it as an update',
+      () async {
+    final local = await repo.createListOfflineFirst(
+      const CreateListRequest(groupId: _groupId, name: 'Old'),
+    );
+    remote.replyLost = true;
+    await repo.drainOutboxOnce();
+
+    await repo.updateListOfflineFirst(
+        local.id, const UpdateListRequest(name: 'New'));
+    expect((await repo.getListOnce(local.id))?.name, 'New');
+
+    await withClock(
+        Clock.fixed(DateTime.now().add(const Duration(minutes: 10))),
+        () => repo.drainOutboxOnce());
+
+    // The retry sends what the first try sent, so the server answers it
+    // instead of refusing the key; the rename goes after it.
+    expect(remote.createListCalls.map((c) => c.name), ['Old', 'Old']);
+    expect(remote.updateListCalls.single.id, 'server-list-1');
+    expect(remote.updateListCalls.single.req.name, 'New');
+    expect((await repo.getListOnce('server-list-1'))?.name, 'New');
+    expect([for (final op in await db.select(db.outboxOps).get()) op.type],
+        isEmpty);
   });
 
   test('deleting a list before it synced never contacts the server', () async {

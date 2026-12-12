@@ -24,6 +24,7 @@ import '../widgets/app_dialog.dart';
 import '../widgets/app_input.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/chip.dart';
+import '../widgets/member_search.dart';
 import '../widgets/grocery_suggestion_field.dart';
 import '../widgets/app_icon.dart';
 import '../l10n/app_localizations.dart';
@@ -786,18 +787,19 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                   _markDirty();
                 },
               ),
-              for (final member in _members)
-                AppChip(
-                  label: member.name,
-                  selected: !_noOne && _who.contains(member.id),
-                  onSelected: (_) {
-                    setState(() {
-                      _noOne = false;
-                      if (!_who.add(member.id)) _who.remove(member.id);
-                    });
-                    _markDirty();
-                  },
-                ),
+              if (!isBigHousehold(_members.length))
+                for (final member in _members)
+                  AppChip(
+                    label: member.name,
+                    selected: !_noOne && _who.contains(member.id),
+                    onSelected: (_) {
+                      setState(() {
+                        _noOne = false;
+                        if (!_who.add(member.id)) _who.remove(member.id);
+                      });
+                      _markDirty();
+                    },
+                  ),
               AppChip(
                 label: l10n.choreWhoNoOne,
                 selected: _noOne,
@@ -809,6 +811,28 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
                   _markDirty();
                 },
               ),
+              // A big household: the people under the two choices, with a
+              // search, the picked ones first.
+              if (isBigHousehold(_members.length))
+                HouseholdPeopleList(
+                  wrap: true,
+                  people: _members,
+                  first: _who,
+                  itemBuilder: (context, id) {
+                    final member = _members.firstWhere((m) => m.id == id);
+                    return AppChip(
+                      label: member.name,
+                      selected: !_noOne && _who.contains(member.id),
+                      onSelected: (_) {
+                        setState(() {
+                          _noOne = false;
+                          if (!_who.add(member.id)) _who.remove(member.id);
+                        });
+                        _markDirty();
+                      },
+                    );
+                  },
+                ),
             ],
           ),
           const SizedBox(height: MitlistSpacing.xs),

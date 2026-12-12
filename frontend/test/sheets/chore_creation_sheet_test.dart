@@ -14,6 +14,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/sheets/chore_creation_sheet.dart';
+import 'package:mitlist/widgets/member_search.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -46,6 +47,75 @@ void main() {
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
   );
+
+  testWidgets('a big household picks who does it with a search',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final groceryDb = memoryDb();
+    addTearDown(groceryDb.close);
+    final chores = _FakeChoreService();
+    const names = ['Ines', 'Jonas', 'Kaito', 'Lea', 'Mira', 'Nils'];
+    String idOf(int i) =>
+        '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}';
+    final hall = [
+      for (var i = 0; i < 30; i++)
+        GroupMemberProfile(
+          userId: idOf(i),
+          displayName: '${names[i % names.length]} ${i ~/ names.length + 1}',
+          role: 'member',
+        ),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [group]),
+          groupServiceProviderAsync
+              .overrideWith((ref) async => _FakeGroupService(hall)),
+          choreServiceProviderAsync.overrideWith((ref) async => chores),
+          choreRepositoryProvider
+              .overrideWith((ref) async => _FakeChoreRepository(chores)),
+          grocerySeedProvider.overrideWith((ref) async {}),
+          grocerySuggestionServiceProvider.overrideWithValue(
+            _CapturingSuggestions(groceryDb),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(child: ChoreCreationSheet()),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.byType(MemberSearchField), findsOneWidget);
+    expect(find.text('Show all 30'), findsOneWidget);
+    expect(find.text('Lea 4'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).first, 'Bins');
+    await tester.enterText(find.byType(MemberSearchField), 'lea');
+    await tester.pump();
+    await tester.tap(find.text('Lea 4'));
+    await tester.pump();
+    // Cleared, the picked person stays in view.
+    await tester.enterText(find.byType(MemberSearchField), '');
+    await tester.pump();
+    expect(find.text('Lea 4'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Add chore'));
+    await tester.pump();
+    await tester.tap(find.text('Add chore'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // Lea 4 is the 22nd person (index 21).
+    expect(chores.lastCreate?.assignmentConfig, [idOf(21)]);
+  });
 
   testWidgets('adds grocery-aware supplies to the create request',
       (tester) async {

@@ -29,6 +29,7 @@ func TestFinanceService_CreateExpense(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, payerID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "admin"}, {UserID: payerID, Role: "member"}}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 		financeRepo.On("CreateExpenseWithSplits", ctx, mock.AnythingOfType("*models.Expense"), mock.AnythingOfType("[]models.Split")).Return(nil)
 
@@ -97,6 +98,7 @@ func TestCreateExpense_ForeignCurrencyConvertsToBase(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		var captured *models.Expense
@@ -127,6 +129,7 @@ func TestCreateExpense_ForeignCurrencyConvertsToBase(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		expense := &models.Expense{GroupID: groupID, PayerID: userID, Amount: 5000, Currency: "EUR", FxRate: 0}
@@ -141,6 +144,7 @@ func TestCreateExpense_ForeignCurrencyConvertsToBase(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
 		var captured *models.Expense
@@ -1217,8 +1221,7 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, member1).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, member2).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}, {UserID: member1, Role: "member"}, {UserID: member2, Role: "member"}}, nil)
 		financeRepo.On("CreateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
 
@@ -1242,8 +1245,7 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, member1).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, member2).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}, {UserID: member1, Role: "member"}, {UserID: member2, Role: "member"}}, nil)
 
 		re := &models.RecurringExpense{
 			GroupID:   groupID,
@@ -1268,7 +1270,7 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, outsider).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}}, nil)
 
 		re := &models.RecurringExpense{
 			GroupID:   groupID,

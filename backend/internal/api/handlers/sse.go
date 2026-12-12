@@ -119,7 +119,10 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// Reserve the stream before writing any bytes. The hub tracks both the
 	// authenticated user and the client address, so reconnect storms and a
 	// single browser opening many tabs cannot consume unbounded goroutines.
-	ch, accepted := h.hub.TrySubscribe(groupID, user.ID.String(), middleware.ExtractIP(r))
+	// presence=delta: the app applies who came or went to the whole set it
+	// got on connecting, so it is not sent everyone online on every change.
+	subscribeOpts := sse.SubscribeOptions{PresenceDelta: r.URL.Query().Get("presence") == "delta"}
+	ch, accepted := h.hub.TrySubscribeWith(groupID, user.ID.String(), middleware.ExtractIP(r), subscribeOpts)
 	if !accepted {
 		w.Header().Set("Retry-After", "30")
 		api.RespondJSON(w, http.StatusTooManyRequests, map[string]string{
@@ -219,6 +222,21 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// A stream that takes deltas starts from the whole set.
+	writePresence := func() bool {
+		ev, err := h.hub.PresenceEvent(groupID)
+		if err != nil {
+			return true
+		}
+		data, err := json.Marshal(ev)
+		if err != nil {
+			return true
+		}
+		return write(fmt.Sprintf("data: %s\n\n", data))
+	}
+	if subscribeOpts.PresenceDelta && !writePresence() {
+		return
+	}
 	// Announce presence now that this client is subscribed; the broadcast also
 	// delivers the current roster to the just-connected viewer.
 	h.hub.BroadcastPresence(groupID)
@@ -236,6 +254,9 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	ticker := time.NewTicker(h.keepAlive)
 	defer ticker.Stop()
 	var sinceAccessCheck time.Duration
+	// A delta stream gets the whole set again every presenceResyncTicks
+	// keep-alives, which mends a delta lost to a full channel.
+	ticks := 0
 
 	for {
 		select {
@@ -260,12 +281,13 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 			if !write(": keep-alive\n\n") {
 				return
 			}
-			if ev, err := h.hub.PresenceEvent(groupID); err == nil {
-				if data, err := json.Marshal(ev); err == nil {
-					if !write(fmt.Sprintf("data: %s\n\n", data)) {
-						return
-					}
+			ticks++
+			if subscribeOpts.PresenceDelta {
+				if ticks%presenceResyncTicks == 0 && !writePresence() {
+					return
 				}
+			} else if !writePresence() {
+				return
 			}
 		case event, open := <-ch:
 			if !open {
@@ -300,6 +322,10 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+// presenceResyncTicks is how many keep-alives (25 s each) pass between the
+// whole presence set a delta stream gets again: about five minutes.
+const presenceResyncTicks = 12
 
 // sessionCheck returns a check that the session or credential that opened
 // the stream still stands: not signed out or revoked, and its account not

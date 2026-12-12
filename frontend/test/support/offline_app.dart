@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, DatabaseConnection, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -330,9 +331,12 @@ class _NoBundled extends BundledGrocerySuggestionService {
 /// all), on a database that outlives a single pump, so a test can use the
 /// app once on a good network and then open it again on a bad one.
 class OfflineApp {
-  OfflineApp({HouseholdServer? server})
+  OfflineApp({HouseholdServer? server, QueryInterceptor? queries})
       : server = server ?? HouseholdServer(),
-        db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
+        db = AppDatabase(DatabaseConnection(
+            queries == null
+                ? NativeDatabase.memory()
+                : NativeDatabase.memory().interceptWith(queries),
             closeStreamsSynchronously: true)) {
     net = FakeNetwork(routes: this.server.routes());
   }

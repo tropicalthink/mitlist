@@ -573,13 +573,18 @@ func (r *NotificationRepository) QueueActivityNotification(ctx context.Context, 
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO activity_notification_batches (
 			group_id, actor_id, n_type, scope_key, actor_name, last_item_name, item_names,
-			title, body, payload, deliver_after
+			title, body, payload, deliver_after, recipient_ids
 		) VALUES (
 			$1, $2, $3, $4, $5, $6,
 			CASE WHEN $6 = '' THEN '{}'::TEXT[] ELSE ARRAY[$6::TEXT] END,
-			$7, $8, $9, NOW() + INTERVAL '10 minutes'
+			$7, $8, $9, NOW() + INTERVAL '10 minutes', $11
 		)
 		ON CONFLICT (group_id, actor_id, n_type, scope_key) DO UPDATE SET
+			recipient_ids = CASE
+				WHEN activity_notification_batches.claimed_at IS NOT NULL THEN EXCLUDED.recipient_ids
+				WHEN activity_notification_batches.recipient_ids IS NULL OR EXCLUDED.recipient_ids IS NULL THEN NULL
+				ELSE ARRAY(SELECT DISTINCT unnest(activity_notification_batches.recipient_ids || EXCLUDED.recipient_ids))
+			END,
 			actor_name = EXCLUDED.actor_name,
 			last_item_name = EXCLUDED.last_item_name,
 			title = EXCLUDED.title,
@@ -609,7 +614,7 @@ func (r *NotificationRepository) QueueActivityNotification(ctx context.Context, 
 			END,
 			claimed_at = NULL
 	`, batch.GroupID, batch.ActorID, batch.Type, batch.ScopeKey, batch.ActorName, batch.ItemName,
-		batch.Title, batch.Body, payload, activityNotificationBatchMaxNames)
+		batch.Title, batch.Body, payload, activityNotificationBatchMaxNames, batch.RecipientIDs)
 	if err != nil {
 		return fmt.Errorf("queue activity notification: %w", err)
 	}

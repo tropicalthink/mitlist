@@ -5025,6 +5025,57 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sheetGroupSettingsFormerMember => 'Nicht mehr im Haushalt';
 
   @override
+  String sheetGroupSettingsVeryBigNote(int count) {
+    return 'Hier wohnen $count Personen. mitlist ist für Haushalte bis etwa 300 Personen gemacht, manche Ansichten brauchen deshalb einen Moment länger.';
+  }
+
+  @override
+  String get listSectionMenu => 'Bereich';
+
+  @override
+  String get listSectionPickTitle => 'Wessen Liste ist das?';
+
+  @override
+  String get listSectionWholeHousehold => 'Der ganze Haushalt';
+
+  @override
+  String get sectionsTitle => 'Bereiche';
+
+  @override
+  String get sectionsHint =>
+      'Stockwerke oder Küchen eines großen Haushalts. Listen und Aufteilungen können für einen Bereich sein.';
+
+  @override
+  String get sectionsAdd => 'Bereich hinzufügen';
+
+  @override
+  String get sectionsJoin => 'Beitreten';
+
+  @override
+  String get sectionsLeave => 'Verlassen';
+
+  @override
+  String get sectionsChange => 'Bereich ändern';
+
+  @override
+  String get sectionsDelete => 'Bereich löschen';
+
+  @override
+  String get sectionsNameHint => 'Küche 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen',
+      one: '1 Person',
+      zero: 'Noch niemand',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Einladen';
 
   @override
@@ -7487,6 +7538,21 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String activityMemberRejoined(String name, String when) {
+    return '$name ist wieder da · $when';
+  }
+
+  @override
+  String activityYouRejoined(String when) {
+    return 'Du bist wieder da · $when';
+  }
+
+  @override
+  String activityMemberLeft(String name, String when) {
+    return '$name ist ausgezogen · $when';
+  }
+
+  @override
   String activityYouJoined(String when) {
     return 'Du bist beigetreten · $when';
   }
@@ -8924,6 +8990,42 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Fleisch und Fisch';
+
+  @override
+  String get memberSearchHint => 'Person suchen';
+
+  @override
+  String get memberSearchNoMatch => 'Niemand mit diesem Namen';
+
+  @override
+  String memberListShowAll(int count) {
+    return 'Alle $count zeigen';
+  }
+
+  @override
+  String get memberListShowFewer => 'Weniger zeigen';
+
+  @override
+  String sheetGroupSettingsFormerMembersCount(int count) {
+    return 'Frühere Mitglieder ($count)';
+  }
+
+  @override
+  String get expenseCreationSplitEveryone => 'Alle';
+
+  @override
+  String get expenseCreationSplitNoOne => 'Niemand';
+
+  @override
+  String calendarWhosAroundOthersNotSharing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere teilen keinen Kalender',
+      one: '1 weitere Person teilt keinen Kalender',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get weekStoryTitle => 'Deine Woche zu Hause';

@@ -257,13 +257,16 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 	}
 
 	// A former member rejoining reactivates their old row (so history stays
-	// attached to one membership); an active member cannot be inserted twice.
+	// attached to one membership) and keeps the day they first joined in
+	// first_joined_at; joined_at is the current stay. An active member cannot
+	// be inserted twice.
 	query := `
 		INSERT INTO group_memberships (id, group_id, user_id, role, joined_at)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (group_id, user_id) DO UPDATE
 			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL,
-			    leaves_on = NULL, leave_reminded_on = NULL
+			    leaves_on = NULL, leave_reminded_on = NULL,
+			    first_joined_at = COALESCE(group_memberships.first_joined_at, group_memberships.joined_at)
 			WHERE group_memberships.left_at IS NOT NULL
 		RETURNING id
 	`
@@ -477,7 +480,39 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 	if err := passOnFormerMembersChoreTurns(ctx, db, groupIDs); err != nil {
 		return nil, err
 	}
+	if err := releaseFormerMembersHolds(ctx, db, ended); err != nil {
+		return nil, err
+	}
 	return ended, nil
+}
+
+// releaseFormerMembersHolds lets go of what the people who just left were
+// holding for the household: their claims on items still to buy, and the
+// dinners they were down to cook from the household's today on (a dinner
+// they already cooked keeps their name).
+func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMembership) error {
+	groupIDs := make([]uuid.UUID, len(ended))
+	userIDs := make([]uuid.UUID, len(ended))
+	for i, e := range ended {
+		groupIDs[i], userIDs[i] = e.GroupID, e.UserID
+	}
+	if _, err := db.Exec(ctx, `
+		UPDATE list_items li
+		SET claimed_by = NULL, claimed_at = NULL, updated_at = now()
+		FROM lists l, unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
+		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id
+		  AND NOT li.checked AND li.deleted_at IS NULL`, groupIDs, userIDs); err != nil {
+		return fmt.Errorf("release former members' claims: %w", err)
+	}
+	if _, err := db.Exec(ctx, `
+		UPDATE meal_plans mp
+		SET cook_user_id = NULL, updated_at = now()
+		FROM unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
+		WHERE mp.group_id = e.group_id AND mp.cook_user_id = e.user_id
+		  AND mp.date >= (now() AT TIME ZONE household_time_zone(mp.group_id))::date`, groupIDs, userIDs); err != nil {
+		return fmt.Errorf("release former members' dinners: %w", err)
+	}
+	return nil
 }
 
 // passOnFormerMembersChoreTurns takes people who are no longer members out of

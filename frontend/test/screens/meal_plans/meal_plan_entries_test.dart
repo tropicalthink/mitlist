@@ -141,6 +141,7 @@ Future<_Planner> _open(
             pinwallReminderEdit: true,
             memberStay: false,
             mealPlanEntries: serverTakesEntries,
+            sections: false,
           )),
     ],
     child: MaterialApp(

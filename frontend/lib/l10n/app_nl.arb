@@ -1,4 +1,16 @@
 {
+  "listSectionMenu": "Afdeling",
+  "listSectionPickTitle": "Van wie is deze lijst?",
+  "listSectionWholeHousehold": "Het hele huishouden",
+  "sectionsTitle": "Afdelingen",
+  "sectionsHint": "Verdiepingen of keukens van een groot huishouden. Lijsten en verdelingen kunnen voor één afdeling zijn.",
+  "sectionsAdd": "Afdeling toevoegen",
+  "sectionsJoin": "Meedoen",
+  "sectionsLeave": "Verlaten",
+  "sectionsChange": "Afdeling wijzigen",
+  "sectionsDelete": "Afdeling verwijderen",
+  "sectionsNameHint": "Keuken 2",
+  "sectionsPeople": "{count, plural, =0{Nog niemand} =1{1 persoon} other{{count} personen}}",
   "@@locale": "nl",
   "commonCancel": "Annuleren",
   "@commonCancel": {
@@ -4821,6 +4833,7 @@
   "@sheetGroupSettingsHouseholdDeleted": {
     "description": "Snackbar when household is deleted"
   },
+  "sheetGroupSettingsVeryBigNote": "Hier wonen {count} mensen. mitlist is gemaakt voor huishoudens tot ongeveer 300, dus sommige schermen hebben iets meer tijd nodig.",
   "sheetGroupSettingsInvite": "Uitnodigen",
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"
@@ -5522,6 +5535,9 @@
   "inviteJoinHousehold": "Word lid van {household}",
   "inviteJoinGuestNote": "Geen e-mail of wachtwoord nodig. Je kunt ze later toevoegen.",
   "activityMemberJoined": "{name} is lid geworden · {when}",
+  "activityMemberRejoined": "{name} is terug · {when}",
+  "activityYouRejoined": "Je bent terug · {when}",
+  "activityMemberLeft": "{name} is vertrokken · {when}",
   "activityYouJoined": "Je bent lid geworden · {when}",
   "authOnboardingAreasTitle": "Waarvoor ga je mitlist gebruiken?",
   "authOnboardingAreasBody": "Kies er zoveel als je wilt. Je ziet dan alleen die. De rest zet je altijd aan onder Profiel.",
@@ -6016,6 +6032,14 @@
   "aisleFruit": "Fruit",
   "aisleHerbs": "Kruiden",
   "aisleMeatAndFish": "Vlees en vis",
+  "memberSearchHint": "Zoek een persoon",
+  "memberSearchNoMatch": "Niemand met die naam",
+  "memberListShowAll": "Alle {count} tonen",
+  "memberListShowFewer": "Minder tonen",
+  "sheetGroupSettingsFormerMembersCount": "Voormalige leden ({count})",
+  "expenseCreationSplitEveryone": "Iedereen",
+  "expenseCreationSplitNoOne": "Niemand",
+  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{1 ander deelt geen agenda} other{{count} anderen delen geen agenda}}",
   "weekStoryTitle": "Je week thuis",
   "weekStoryLastWeek": "Vorige week: {parts}.",
   "weekStoryThisWeek": "Deze week: {parts}.",

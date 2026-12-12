@@ -28,8 +28,8 @@ func CorsMiddleware(allowedOrigin, environment string, publicRoutes ...PublicRou
 			}
 
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
-			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-ID, X-Mitlist-Client, X-Mitlist-Client-Id, X-Mitlist-Install-ID, X-Firebase-AppCheck, X-Mitlist-Turnstile, Idempotency-Key")
-			w.Header().Set("Access-Control-Expose-Headers", "Idempotency-Replayed")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-ID, X-Mitlist-Client, X-Mitlist-Client-Id, X-Mitlist-Install-ID, X-Firebase-AppCheck, X-Mitlist-Turnstile, Idempotency-Key, If-None-Match")
+			w.Header().Set("Access-Control-Expose-Headers", "Idempotency-Replayed, ETag")
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)
 				return

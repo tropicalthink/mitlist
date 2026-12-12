@@ -42,6 +42,11 @@ Map<String, dynamic> _arb(String lang) =>
 /// Messages whose words do not change with the count, by key: an empty set
 /// for every language, else the languages where that holds.
 const _invariant = <String, Set<String>>{
+  // Big households (plans/064): the number stands alone ("Show all 30",
+  // "Former members (40)"), and the size note is only shown past 300.
+  'memberListShowAll': {},
+  'sheetGroupSettingsFormerMembersCount': {},
+  'sheetGroupSettingsVeryBigNote': {},
   // An abbreviation: "3 h", "3 Std.", "3 u".
   'choreLedgerHoursAgo': {},
   // The number stands alone in brackets or as an ordinal.

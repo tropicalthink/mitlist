@@ -15,6 +15,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/section_models.dart';
+import 'package:mitlist/providers/section_provider.dart';
+import 'package:dio/dio.dart' show Dio;
+import 'package:mitlist/services/section_service.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
@@ -212,6 +217,16 @@ class _Bundled extends BundledGrocerySuggestionService {
   }
 }
 
+class _Sections extends SectionService {
+  _Sections() : super(Dio());
+
+  final placed = <String?>[];
+
+  @override
+  Future<void> placeList(String listId, String? sectionId) async =>
+      placed.add(sectionId);
+}
+
 Future<_Repo> _open(
   WidgetTester tester,
   List<ListItem> items, {
@@ -222,6 +237,8 @@ Future<_Repo> _open(
   _Service? service,
   _Bundled? bundled,
   DateTime? remindAt,
+  List<Override> extra = const [],
+  List<Group> groups = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   if (largeTextGerman) {
@@ -244,10 +261,11 @@ Future<_Repo> _open(
       listServiceProviderAsync
           .overrideWith((ref) async => service ?? _Service()),
       listRepositoryProvider.overrideWith((ref) async => repo),
-      cachedGroupsProvider.overrideWith((ref) async => const []),
+      cachedGroupsProvider.overrideWith((ref) async => groups),
       runningLowProvider.overrideWith((ref, id) async => runningLow),
       bundledGrocerySuggestionServiceProvider
           .overrideWithValue(bundled ?? _Bundled()),
+      ...extra,
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
@@ -345,6 +363,43 @@ void main() {
 
     expect(find.text('Notify me'), findsNothing);
     expect(find.text('Check all'), findsOneWidget);
+  });
+
+  testWidgets('a list of a big household goes into a kitchen from the menu',
+      (tester) async {
+    final sections = _Sections();
+    await _open(tester, const [], groups: [
+      Group(
+        id: _gid,
+        name: 'Hall',
+        description: '',
+        memberCount: 40,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+    ], extra: [
+      householdSectionsProvider.overrideWith((ref, _) async => const [
+            HouseholdSection(
+                id: 's2', name: 'Kitchen 2', memberIds: [], listIds: []),
+          ]),
+      sectionServiceProvider.overrideWith((ref) async => sections),
+    ]);
+    await tester.tap(find.byTooltip('List options'));
+    await _settle(tester);
+    await tester.tap(find.text('Section'));
+    await _settle(tester);
+    expect(find.text('The whole household'), findsOneWidget);
+    await tester.tap(find.text('Kitchen 2'));
+    await _settle(tester);
+    expect(sections.placed, ['s2']);
+  });
+
+  testWidgets('a household without sections has no section in the menu',
+      (tester) async {
+    await _open(tester, const []);
+    await tester.tap(find.byTooltip('List options'));
+    await _settle(tester);
+    expect(find.text('Section'), findsNothing);
   });
 
   testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',

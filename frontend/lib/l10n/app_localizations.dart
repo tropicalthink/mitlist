@@ -8204,6 +8204,84 @@ abstract class AppLocalizations {
   /// **'No longer in the household'**
   String get sheetGroupSettingsFormerMember;
 
+  /// Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.'**
+  String sheetGroupSettingsVeryBigNote(int count);
+
+  /// List menu: put this list in a section of a big household (plans/064).
+  ///
+  /// In en, this message translates to:
+  /// **'Section'**
+  String get listSectionMenu;
+
+  /// Dialog title: choose the section a list belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose list is this?'**
+  String get listSectionPickTitle;
+
+  /// Section choice: the list belongs to everyone in the household.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole household'**
+  String get listSectionWholeHousehold;
+
+  /// Household settings: title of the sections card (floors or kitchens of a big household, plans/064).
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get sectionsTitle;
+
+  /// Household settings: what sections are for.
+  ///
+  /// In en, this message translates to:
+  /// **'Floors or kitchens of a big household. Lists and splits can be for one section.'**
+  String get sectionsHint;
+
+  /// Household settings: button and dialog title to add a section (admin).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a section'**
+  String get sectionsAdd;
+
+  /// Household settings: join this section.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get sectionsJoin;
+
+  /// Household settings: leave this section.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get sectionsLeave;
+
+  /// Tooltip: rename or delete a section (admin).
+  ///
+  /// In en, this message translates to:
+  /// **'Change section'**
+  String get sectionsChange;
+
+  /// Dialog button: delete a section; its lists become the whole household's.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete section'**
+  String get sectionsDelete;
+
+  /// Example name of a section in the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitchen 2'**
+  String get sectionsNameHint;
+
+  /// How many people are in a section.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No one yet} =1{1 person} other{{count} people}}'**
+  String sectionsPeople(int count);
+
   /// Button to invite a member
   ///
   /// In en, this message translates to:
@@ -11986,6 +12064,24 @@ abstract class AppLocalizations {
   /// **'{name} joined · {when}'**
   String activityMemberJoined(String name, String when);
 
+  /// Home feed: a former member joined the household again.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} rejoined · {when}'**
+  String activityMemberRejoined(String name, String when);
+
+  /// No description provided for @activityYouRejoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You rejoined · {when}'**
+  String activityYouRejoined(String when);
+
+  /// Home feed: a member left the household or was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left · {when}'**
+  String activityMemberLeft(String name, String when);
+
   /// Activity feed on Home: the reader joined the household. when is a relative day such as 'today'
   ///
   /// In en, this message translates to:
@@ -14121,6 +14217,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Meat and fish'**
   String get aisleMeatAndFish;
+
+  /// Hint of the search field over a big household's list of people
+  ///
+  /// In en, this message translates to:
+  /// **'Find a person'**
+  String get memberSearchHint;
+
+  /// Shown when a search of a big household's people matched nobody
+  ///
+  /// In en, this message translates to:
+  /// **'No one by that name'**
+  String get memberSearchNoMatch;
+
+  /// Button under a big household's shortened list of people; count is everyone
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String memberListShowAll(int count);
+
+  /// Button that shortens a big household's list of people again
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer'**
+  String get memberListShowFewer;
+
+  /// Folded heading of a big household's former members, with how many
+  ///
+  /// In en, this message translates to:
+  /// **'Former members ({count})'**
+  String sheetGroupSettingsFormerMembersCount(int count);
+
+  /// Chip in a big household's expense split that includes every member
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get expenseCreationSplitEveryone;
+
+  /// Chip in a big household's expense split that clears it, to pick a few people
+  ///
+  /// In en, this message translates to:
+  /// **'No one'**
+  String get expenseCreationSplitNoOne;
+
+  /// Line under a big household's who's around card, in place of a row for each person who shares no calendar
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more doesn\'t share a calendar} other{{count} more don\'t share a calendar}}'**
+  String calendarWhosAroundOthersNotSharing(int count);
 
   /// Weekly summary in words (plans/067)
   ///

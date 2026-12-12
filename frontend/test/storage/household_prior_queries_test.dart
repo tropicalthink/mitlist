@@ -26,8 +26,9 @@ void main() {
             ),
           );
 
-  test('history unions recent rows with a bounded older cadence tail',
-      () async {
+  test(
+      'purchase times: each item\'s newest few and all recent ones, with its '
+      'lifetime count', () async {
     final since = anchor.subtract(const Duration(days: 240));
     for (var i = 0; i < 4; i++) {
       await purchase(
@@ -48,27 +49,25 @@ void main() {
     await purchase('other-group', 'g2', 'milk', anchor);
     await purchase('null-canonical', 'g1', null, anchor);
 
-    final rows = await db.getGroupPurchaseHistoryForPrior(
+    final items = await db.getGroupPurchaseTimesForPrior(
       groupId: 'g1',
       since: since,
-      recentLimit: 3,
-      cadencePerItemLimit: 2,
+      perItem: 2,
     );
+    final byId = {for (final item in items) item.canonicalItemId: item};
 
-    expect(rows.map((row) => row.id).toSet(), {
-      'recent-0',
-      'recent-1',
-      'recent-2',
-      // recent-0/recent-1 occur in both branches but are deduplicated.
-      'old-0',
-      'old-1',
+    expect(byId.keys.toSet(), {'milk', 'quarterly'});
+    // Every recent milk purchase, though more than two.
+    expect(byId['milk']!.count, 4);
+    expect(byId['milk']!.times.map((t) => t.toUtc()).toSet(), {
+      for (var i = 0; i < 4; i++) anchor.subtract(Duration(days: i)),
     });
-    expect(rows.map((row) => row.id), isNot(contains('other-group')));
-    expect(rows.map((row) => row.id), isNot(contains('null-canonical')));
-    expect(
-        rows.map((row) => row.purchasedAt).toList(),
-        orderedEquals([...rows.map((row) => row.purchasedAt)]
-          ..sort((a, b) => b.compareTo(a))));
+    // Only the two newest of the old ones.
+    expect(byId['quarterly']!.count, 4);
+    expect(byId['quarterly']!.times.map((t) => t.toUtc()).toSet(), {
+      since.subtract(const Duration(days: 30)),
+      since.subtract(const Duration(days: 60)),
+    });
   });
 
   test('lifetime counts are grouped and household isolated', () async {

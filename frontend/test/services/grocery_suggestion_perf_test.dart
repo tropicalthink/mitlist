@@ -70,19 +70,15 @@ class _CountingDb extends AppDatabase {
   }
 
   @override
-  Future<List<PurchaseHistoryTableData>> getGroupPurchaseHistoryForPrior({
+  Future<List<({String canonicalItemId, int count, List<DateTime> times})>>
+      getGroupPurchaseTimesForPrior({
     required String groupId,
     required DateTime since,
-    int recentLimit = 5000,
-    int cadencePerItemLimit = 10,
+    int perItem = 10,
   }) {
     priorHistoryCalls++;
-    return super.getGroupPurchaseHistoryForPrior(
-      groupId: groupId,
-      since: since,
-      recentLimit: recentLimit,
-      cadencePerItemLimit: cadencePerItemLimit,
-    );
+    return super.getGroupPurchaseTimesForPrior(
+        groupId: groupId, since: since, perItem: perItem);
   }
 }
 

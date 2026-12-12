@@ -302,7 +302,10 @@ class SseService {
     if (!_isCurrent(gen)) return const _Streamed();
 
     final uri = Uri.parse(
-      '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}/events?group_id=$groupId',
+      // presence=delta: a server that knows it sends who came or went
+      // instead of everyone online on every change; an older one ignores it.
+      '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}/events?group_id=$groupId'
+      '&presence=delta',
     );
     final cursor = _cursors[groupId];
     final client = HttpClient()..connectionTimeout = _connectTimeout;
@@ -412,9 +415,32 @@ class SseService {
   }
 
   void _emit(SseEvent event) {
+    if (event.type == presenceDeltaType) {
+      event = _applyPresenceDelta(event);
+    }
     _lastEventByKey['${event.type}|${event.groupId}'] = event;
     _lastEventAtByKey['${event.type}|${event.groupId}'] = DateTime.now();
     if (!_controller.isClosed) _controller.add(event);
+  }
+
+  /// Who came or went since the last presence: applied to the last full set,
+  /// so everything downstream keeps reading `presence:state`.
+  static const presenceDeltaType = 'presence:delta';
+
+  SseEvent _applyPresenceDelta(SseEvent delta) {
+    final last = _lastEventByKey['presence:state|${delta.groupId}'];
+    final online = <String>{
+      ...((last?.payload['user_ids'] as List?) ?? const []).whereType<String>(),
+    };
+    final joined = delta.payload['joined'];
+    final left = delta.payload['left'];
+    if (left is List) online.removeAll(left.whereType<String>());
+    if (joined is List) online.addAll(joined.whereType<String>());
+    return SseEvent(
+      type: 'presence:state',
+      groupId: delta.groupId,
+      payload: {'user_ids': online.toList()},
+    );
   }
 
   /// Call on app resume. After [suspend] this opens the stream again, and

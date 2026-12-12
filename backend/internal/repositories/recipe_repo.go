@@ -386,7 +386,7 @@ func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter R
 		SELECT %s
 		FROM recipes
 		WHERE %s
-		ORDER BY created_at DESC
+		ORDER BY created_at DESC, id DESC
 		LIMIT $%d OFFSET $%d
 	`, recipeColumns(""), strings.Join(where, " AND "), limitIdx, limitIdx+1), args...)
 	if err != nil {
@@ -441,7 +441,7 @@ func (r *RecipeRepo) ListRecipesByCollection(ctx context.Context, collectionID u
 		FROM recipes rec
 		JOIN collection_recipes cr ON cr.recipe_id = rec.id
 		WHERE cr.collection_id = $1
-		ORDER BY cr.added_at DESC
+		ORDER BY cr.added_at DESC, rec.id DESC
 		LIMIT $2 OFFSET $3
 	`, collectionID, limit, offset)
 	if err != nil {
@@ -792,7 +792,7 @@ func (r *RecipeRepo) ListCollections(ctx context.Context, userID uuid.UUID, grou
 		SELECT %s
 		FROM collections c
 		WHERE %s
-		ORDER BY c.created_at DESC
+		ORDER BY c.created_at DESC, c.id DESC
 		LIMIT $%d OFFSET $%d
 	`, collectionColumns, scope, len(args)-1, len(args)), args...)
 	if err != nil {

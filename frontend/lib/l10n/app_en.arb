@@ -6215,6 +6215,60 @@
   "@sheetGroupSettingsFormerMember": {
     "description": "Subtitle on a former member's tile in place of their role"
   },
+  "sheetGroupSettingsVeryBigNote": "{count} people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.",
+  "@sheetGroupSettingsVeryBigNote": {
+    "description": "Household settings, members: a quiet note for a household past about 300 people (D-62, not a cap).",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "listSectionMenu": "Section",
+  "@listSectionMenu": {
+    "description": "List menu: put this list in a section of a big household (plans/064)."
+  },
+  "listSectionPickTitle": "Whose list is this?",
+  "@listSectionPickTitle": {
+    "description": "Dialog title: choose the section a list belongs to."
+  },
+  "listSectionWholeHousehold": "The whole household",
+  "@listSectionWholeHousehold": {
+    "description": "Section choice: the list belongs to everyone in the household."
+  },
+  "sectionsTitle": "Sections",
+  "@sectionsTitle": {
+    "description": "Household settings: title of the sections card (floors or kitchens of a big household, plans/064)."
+  },
+  "sectionsHint": "Floors or kitchens of a big household. Lists and splits can be for one section.",
+  "@sectionsHint": {
+    "description": "Household settings: what sections are for."
+  },
+  "sectionsAdd": "Add a section",
+  "@sectionsAdd": {
+    "description": "Household settings: button and dialog title to add a section (admin)."
+  },
+  "sectionsJoin": "Join",
+  "@sectionsJoin": {
+    "description": "Household settings: join this section."
+  },
+  "sectionsLeave": "Leave",
+  "@sectionsLeave": {
+    "description": "Household settings: leave this section."
+  },
+  "sectionsChange": "Change section",
+  "@sectionsChange": {
+    "description": "Tooltip: rename or delete a section (admin)."
+  },
+  "sectionsDelete": "Delete section",
+  "@sectionsDelete": {
+    "description": "Dialog button: delete a section; its lists become the whole household's."
+  },
+  "sectionsNameHint": "Kitchen 2",
+  "@sectionsNameHint": {
+    "description": "Example name of a section in the name field."
+  },
+  "sectionsPeople": "{count, plural, =0{No one yet} =1{1 person} other{{count} people}}",
+  "@sectionsPeople": {
+    "description": "How many people are in a section.",
+    "placeholders": {"count": {"type": "int"}}
+  },
   "sheetGroupSettingsInvite": "Invite",
   "@sheetGroupSettingsInvite": {
     "description": "Button to invite a member"
@@ -9584,6 +9638,20 @@
       }
     }
   },
+  "activityMemberRejoined": "{name} rejoined · {when}",
+  "@activityMemberRejoined": {
+    "description": "Home feed: a former member joined the household again.",
+    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
+  },
+  "activityYouRejoined": "You rejoined · {when}",
+  "@activityYouRejoined": {
+    "placeholders": {"when": {"type": "String"}}
+  },
+  "activityMemberLeft": "{name} left · {when}",
+  "@activityMemberLeft": {
+    "description": "Home feed: a member left the household or was removed.",
+    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
+  },
   "activityYouJoined": "You joined · {when}",
   "@activityYouJoined": {
     "description": "Activity feed on Home: the reader joined the household. when is a relative day such as 'today'",
@@ -10959,6 +11027,53 @@
   "aisleMeatAndFish": "Meat and fish",
   "@aisleMeatAndFish": {
     "description": "A store aisle with the meat and fish counters (shopping trip heading)"
+  },
+  "memberSearchHint": "Find a person",
+  "@memberSearchHint": {
+    "description": "Hint of the search field over a big household's list of people"
+  },
+  "memberSearchNoMatch": "No one by that name",
+  "@memberSearchNoMatch": {
+    "description": "Shown when a search of a big household's people matched nobody"
+  },
+  "memberListShowAll": "Show all {count}",
+  "@memberListShowAll": {
+    "description": "Button under a big household's shortened list of people; count is everyone",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberListShowFewer": "Show fewer",
+  "@memberListShowFewer": {
+    "description": "Button that shortens a big household's list of people again"
+  },
+  "sheetGroupSettingsFormerMembersCount": "Former members ({count})",
+  "@sheetGroupSettingsFormerMembersCount": {
+    "description": "Folded heading of a big household's former members, with how many",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expenseCreationSplitEveryone": "Everyone",
+  "@expenseCreationSplitEveryone": {
+    "description": "Chip in a big household's expense split that includes every member"
+  },
+  "expenseCreationSplitNoOne": "No one",
+  "@expenseCreationSplitNoOne": {
+    "description": "Chip in a big household's expense split that clears it, to pick a few people"
+  },
+  "calendarWhosAroundOthersNotSharing": "{count, plural, =1{1 more doesn't share a calendar} other{{count} more don't share a calendar}}",
+  "@calendarWhosAroundOthersNotSharing": {
+    "description": "Line under a big household's who's around card, in place of a row for each person who shares no calendar",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "weekStoryTitle": "Your week at home",
   "@weekStoryTitle": {

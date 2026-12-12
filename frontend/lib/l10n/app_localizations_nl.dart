@@ -4996,6 +4996,57 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetGroupSettingsFormerMember => 'Niet meer in het huishouden';
 
   @override
+  String sheetGroupSettingsVeryBigNote(int count) {
+    return 'Hier wonen $count mensen. mitlist is gemaakt voor huishoudens tot ongeveer 300, dus sommige schermen hebben iets meer tijd nodig.';
+  }
+
+  @override
+  String get listSectionMenu => 'Afdeling';
+
+  @override
+  String get listSectionPickTitle => 'Van wie is deze lijst?';
+
+  @override
+  String get listSectionWholeHousehold => 'Het hele huishouden';
+
+  @override
+  String get sectionsTitle => 'Afdelingen';
+
+  @override
+  String get sectionsHint =>
+      'Verdiepingen of keukens van een groot huishouden. Lijsten en verdelingen kunnen voor één afdeling zijn.';
+
+  @override
+  String get sectionsAdd => 'Afdeling toevoegen';
+
+  @override
+  String get sectionsJoin => 'Meedoen';
+
+  @override
+  String get sectionsLeave => 'Verlaten';
+
+  @override
+  String get sectionsChange => 'Afdeling wijzigen';
+
+  @override
+  String get sectionsDelete => 'Afdeling verwijderen';
+
+  @override
+  String get sectionsNameHint => 'Keuken 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personen',
+      one: '1 persoon',
+      zero: 'Nog niemand',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Uitnodigen';
 
   @override
@@ -7450,6 +7501,21 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String activityMemberRejoined(String name, String when) {
+    return '$name is terug · $when';
+  }
+
+  @override
+  String activityYouRejoined(String when) {
+    return 'Je bent terug · $when';
+  }
+
+  @override
+  String activityMemberLeft(String name, String when) {
+    return '$name is vertrokken · $when';
+  }
+
+  @override
   String activityYouJoined(String when) {
     return 'Je bent lid geworden · $when';
   }
@@ -8898,6 +8964,42 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Vlees en vis';
+
+  @override
+  String get memberSearchHint => 'Zoek een persoon';
+
+  @override
+  String get memberSearchNoMatch => 'Niemand met die naam';
+
+  @override
+  String memberListShowAll(int count) {
+    return 'Alle $count tonen';
+  }
+
+  @override
+  String get memberListShowFewer => 'Minder tonen';
+
+  @override
+  String sheetGroupSettingsFormerMembersCount(int count) {
+    return 'Voormalige leden ($count)';
+  }
+
+  @override
+  String get expenseCreationSplitEveryone => 'Iedereen';
+
+  @override
+  String get expenseCreationSplitNoOne => 'Niemand';
+
+  @override
+  String calendarWhosAroundOthersNotSharing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count anderen delen geen agenda',
+      one: '1 ander deelt geen agenda',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get weekStoryTitle => 'Je week thuis';

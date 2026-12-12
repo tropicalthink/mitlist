@@ -23,7 +23,28 @@ const (
 	// expense's description now, UserID the editor, EntityType "expense", and
 	// Change says what changed.
 	ActivityTypeExpenseEdited ActivityType = "expense_edited"
+	// ActivityTypeMemberLeft is someone leaving or being removed (D-55), at
+	// the time they went. Shaped like member_joined. Sent only to a reader
+	// that asks for it (GET /activity?include=member_left): older apps print
+	// an unknown type as it is.
+	ActivityTypeMemberLeft ActivityType = "member_left"
 )
+
+// ActivityContextRejoined is a member_joined's Context for someone who had
+// lived in the household before.
+const ActivityContextRejoined = "rejoined"
+
+// WithoutMemberLeft drops the member_left events, for a reader that did not
+// ask for them.
+func WithoutMemberLeft(events []ActivityEvent) []ActivityEvent {
+	kept := events[:0:0]
+	for _, e := range events {
+		if e.Type != ActivityTypeMemberLeft {
+			kept = append(kept, e)
+		}
+	}
+	return kept
+}
 
 // ExpenseChange is what one expense edit changed. Changed names the fields
 // ("amount", "description", "payer", "date", "category", "notes"); the amounts

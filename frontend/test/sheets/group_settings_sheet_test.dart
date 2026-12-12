@@ -10,6 +10,10 @@ import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/providers/section_provider.dart';
+import 'package:mitlist/models/section_models.dart';
+import 'package:mitlist/services/section_service.dart';
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/services/api_error_mapper.dart';
@@ -18,6 +22,7 @@ import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
+import 'package:mitlist/widgets/member_search.dart';
 import 'package:mitlist/widgets/app_input.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -120,7 +125,9 @@ GoRouter _router(GoRoute home) => GoRouter(routes: [home, _householdRoute()]);
 /// from a plain screen.
 Future<ProviderContainer> _openSheetAsAdmin(
     WidgetTester tester, _FakeGroupService groups,
-    {String me = _adminId, Locale? locale}) async {
+    {String me = _adminId,
+    Locale? locale,
+    List<Override> extra = const []}) async {
   await tester.binding.setSurfaceSize(const Size(800, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
@@ -136,6 +143,7 @@ Future<ProviderContainer> _openSheetAsAdmin(
             .overrideWith((ref) async => _FakeAttachmentService()),
         currentUserIdProvider.overrideWith((ref) async => me),
         authStateProvider.overrideWith((ref) => true),
+        ...extra,
       ],
       child: MaterialApp.router(
         locale: locale,
@@ -181,6 +189,140 @@ Exception _currencyRefusal() {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+      'a big household gets a member search, a short list and folded former members',
+      (tester) async {
+    final groups = _FakeGroupService();
+    const names = ['Ines', 'Jonas', 'Kaito', 'Lea', 'Mira', 'Nils'];
+    for (var i = 0; i < 28; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+        displayName: '${names[i % names.length]} ${i ~/ names.length + 1}',
+        role: 'member',
+      ));
+    }
+    for (var i = 0; i < 40; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-9000-${i.toString().padLeft(12, '0')}',
+        displayName: 'Former ${i + 1}',
+        role: 'member',
+        leftAt: DateTime.utc(2026, 3, 1),
+      ));
+    }
+    await _openSheetAsAdmin(tester, groups);
+
+    // Six people, you first, then "Show all 30"; former members folded.
+    expect(find.text('Ada Admin'), findsOneWidget);
+    expect(find.text('Lea 4'), findsNothing);
+    expect(find.text('Show all 30'), findsOneWidget);
+    expect(find.text('Former members (40)'), findsOneWidget);
+    expect(find.text('Former 1'), findsNothing);
+    expect(find.textContaining('about 300'), findsNothing);
+
+    await tester.enterText(find.byType(MemberSearchField), 'lea');
+    await tester.pumpAndSettle();
+    expect(find.text('Lea 4'), findsOneWidget);
+    expect(find.text('Ada Admin'), findsNothing);
+
+    await tester.enterText(find.byType(MemberSearchField), 'former 12');
+    await tester.pumpAndSettle();
+    expect(find.text('Former 12'), findsOneWidget,
+        reason: 'a search also finds a former member');
+
+    await tester.enterText(find.byType(MemberSearchField), 'zz');
+    await tester.pumpAndSettle();
+    expect(find.text('No one by that name'), findsOneWidget);
+
+    await tester.enterText(find.byType(MemberSearchField), '');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Show all 30'));
+    await tester.tap(find.text('Show all 30'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lea 4'), findsOneWidget);
+  });
+
+  testWidgets('a household past about 300 people gets a quiet note, no cap',
+      (tester) async {
+    final groups = _FakeGroupService();
+    for (var i = 0; i < 300; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+        displayName: 'Resident ${i + 1}',
+        role: 'member',
+      ));
+    }
+    await _openSheetAsAdmin(tester, groups);
+
+    expect(find.textContaining('built for households up to about 300'),
+        findsOneWidget);
+    expect(find.text('Invite'), findsWidgets,
+        reason: 'inviting still works: the note is not a cap');
+  });
+
+  testWidgets('a big household has sections: anyone joins, an admin adds',
+      (tester) async {
+    final groups = _FakeGroupService();
+    for (var i = 0; i < 20; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+        displayName: 'Resident ${i + 1}',
+        role: 'member',
+      ));
+    }
+    final sections = _FakeSectionService();
+    await _openSheetAsAdmin(tester, groups, extra: [
+      serverFeaturesProvider.overrideWith((ref) async =>
+          (
+            email: true,
+            pinwallReminderEdit: true,
+            memberStay: false,
+            mealPlanEntries: true,
+            sections: true,
+          )),
+      sectionServiceProvider.overrideWith((ref) async => sections),
+    ]);
+
+    expect(find.text('Sections'), findsOneWidget);
+    expect(find.text('Kitchen 2'), findsOneWidget);
+    expect(find.text('3 people'), findsOneWidget);
+    await tester.ensureVisible(find.text('Join'));
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(sections.calls, ['join s1']);
+
+    await tester.ensureVisible(find.text('Add a section'));
+    await tester.tap(find.text('Add a section'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(AppInput).last, 'Kitchen 3');
+    await tester.tap(find.text('Add').last);
+    await tester.pumpAndSettle();
+    expect(sections.calls.last, 'create Kitchen 3');
+  });
+
+  testWidgets('a small household sees no sections', (tester) async {
+    await _openSheetAsAdmin(tester, _FakeGroupService(), extra: [
+      serverFeaturesProvider.overrideWith((ref) async =>
+          (
+            email: true,
+            pinwallReminderEdit: true,
+            memberStay: false,
+            mealPlanEntries: true,
+            sections: true,
+          )),
+      sectionServiceProvider
+          .overrideWith((ref) async => _FakeSectionService(none: true)),
+    ]);
+    expect(find.text('Sections'), findsNothing);
+  });
+
+  testWidgets('a small household lists everyone with no search',
+      (tester) async {
+    await _openSheetAsAdmin(tester, _FakeGroupService());
+    expect(find.byType(MemberSearchField), findsNothing);
+    expect(find.text('Ada Admin'), findsOneWidget);
+    expect(find.text('Bob Member'), findsOneWidget);
+  });
 
   testWidgets(
       'a refused currency change says the currency is fixed once money is recorded',
@@ -463,4 +605,30 @@ void main() {
         await GroupRepository(db: db, groups: groups).getGroupsOnce();
     expect(cached.single.memberCount, 1);
   });
+}
+
+class _FakeSectionService extends SectionService {
+  _FakeSectionService({this.none = false}) : super(Dio());
+
+  final bool none;
+  final calls = <String>[];
+
+  @override
+  Future<List<HouseholdSection>> list(String groupId) async => none
+      ? const []
+      : const [
+          HouseholdSection(
+              id: 's1',
+              name: 'Kitchen 2',
+              memberIds: ['a', 'b', 'c'],
+              listIds: [])
+        ];
+
+  @override
+  Future<void> join(String groupId, String sectionId) async =>
+      calls.add('join $sectionId');
+
+  @override
+  Future<void> create(String groupId, String name) async =>
+      calls.add('create $name');
 }

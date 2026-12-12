@@ -113,6 +113,11 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// POST/PATCH /meal-plans, and include=entries returns them on
 		// GET /meal-plans, /calendar and /groups/{id}/home.
 		"meal_plan_entries": true,
+		// How many bought-together links one purchase upload may carry
+		// (POST /groups/{id}/grocery/purchases). A missing key means 250.
+		"purchase_peer_links": maxPurchasePeerLinks,
+		// The household's sections (GET /groups/{id}/sections, plans/064).
+		"sections": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -442,70 +443,75 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	existing, err := h.service.GetItem(r.Context(), user, itemID)
+	// The edit applies to the item as it is now, read once.
+	var conflict *models.ListItem
+	item, err := h.service.PatchItem(r.Context(), user, itemID, func(existing *models.ListItem) error {
+		// Optimistic-concurrency check. Compared at second granularity: the client
+		// stores updated_at in Drift, whose default DateTime storage is unix
+		// SECONDS, so the round-tripped base loses sub-second precision. Truncating
+		// both sides to the second avoids a false conflict on every edit while still
+		// catching genuine concurrent edits (which differ by seconds).
+		if req.ExpectedUpdatedAt != nil &&
+			existing.UpdatedAt.Truncate(time.Second).
+				After(req.ExpectedUpdatedAt.Truncate(time.Second)) {
+			current := *existing
+			conflict = &current
+			return errItemChanged
+		}
+		if req.Name != nil {
+			// Other words name another thing: the old grocery link would tick
+			// this row off a receipt and count its purchases as the old item.
+			if !sameItemWords(existing.Name, *req.Name) {
+				existing.CanonicalItemID = nil
+			}
+			existing.Name = *req.Name
+		}
+		if req.CanonicalItemID != nil {
+			existing.CanonicalItemID = req.CanonicalItemID
+		}
+		if req.Quantity != nil {
+			existing.Quantity = *req.Quantity
+		}
+		if req.Unit != nil {
+			existing.Unit = *req.Unit
+		}
+		if req.Note != nil {
+			existing.Note = *req.Note
+		}
+		if req.PriceCents != nil {
+			existing.PriceCents = req.PriceCents
+		}
+		if req.ProductID != nil {
+			existing.ProductID = req.ProductID
+		}
+		if req.StoreID != nil {
+			existing.StoreID = req.StoreID
+		}
+		if req.Checked != nil {
+			existing.Checked = *req.Checked
+		}
+		if req.Position != nil {
+			existing.Position = *req.Position
+		}
+		return nil
+	})
+	if conflict != nil {
+		api.RespondJSON(w, http.StatusConflict, map[string]any{
+			"error":   "conflict",
+			"message": "This item was changed by someone else.",
+			"current": conflict,
+		})
+		return
+	}
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-
-	// Optimistic-concurrency check. Compared at second granularity: the client
-	// stores updated_at in Drift, whose default DateTime storage is unix
-	// SECONDS, so the round-tripped base loses sub-second precision. Truncating
-	// both sides to the second avoids a false conflict on every edit while still
-	// catching genuine concurrent edits (which differ by seconds).
-	if req.ExpectedUpdatedAt != nil &&
-		existing.UpdatedAt.Truncate(time.Second).
-			After(req.ExpectedUpdatedAt.Truncate(time.Second)) {
-		api.RespondJSON(w, http.StatusConflict, map[string]any{
-			"error":   "conflict",
-			"message": "This item was changed by someone else.",
-			"current": existing,
-		})
-		return
-	}
-
-	if req.Name != nil {
-		// Other words name another thing: the old grocery link would tick
-		// this row off a receipt and count its purchases as the old item.
-		if !sameItemWords(existing.Name, *req.Name) {
-			existing.CanonicalItemID = nil
-		}
-		existing.Name = *req.Name
-	}
-	if req.CanonicalItemID != nil {
-		existing.CanonicalItemID = req.CanonicalItemID
-	}
-	if req.Quantity != nil {
-		existing.Quantity = *req.Quantity
-	}
-	if req.Unit != nil {
-		existing.Unit = *req.Unit
-	}
-	if req.Note != nil {
-		existing.Note = *req.Note
-	}
-	if req.PriceCents != nil {
-		existing.PriceCents = req.PriceCents
-	}
-	if req.ProductID != nil {
-		existing.ProductID = req.ProductID
-	}
-	if req.StoreID != nil {
-		existing.StoreID = req.StoreID
-	}
-	if req.Checked != nil {
-		existing.Checked = *req.Checked
-	}
-	if req.Position != nil {
-		existing.Position = *req.Position
-	}
-
-	if err := h.service.UpdateItem(r.Context(), user, existing); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	api.RespondJSON(w, http.StatusOK, existing)
+	api.RespondJSON(w, http.StatusOK, item)
 }
+
+// errItemChanged stops an item edit based on an older copy of the item.
+var errItemChanged = errors.New("list item changed since the edit began")
 
 // sameItemWords reports whether two item names are the same words, ignoring
 // case and spacing, as the app compares them.

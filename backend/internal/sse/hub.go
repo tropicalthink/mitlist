@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"sort"
 	"sync"
 	"time"
 )
@@ -90,6 +91,9 @@ type Hub struct {
 	observers     []func(Event)
 	// shopping is who is on a shopping trip in each household (shopping.go).
 	shopping *shoppingBoard
+	// shown is each household's online users as its streams last saw them,
+	// what the next presence delta is counted from. Guarded by mu.
+	shown map[string]map[string]struct{}
 }
 
 // OnPublish registers fn to be called with every event this process
@@ -114,7 +118,24 @@ const (
 type client struct {
 	userID string
 	ip     string
+	// presenceDelta: the stream takes who came or went (PresenceDeltaType)
+	// instead of everyone online on every change.
+	presenceDelta bool
 }
+
+// SubscribeOptions are what a stream asked for when it opened.
+type SubscribeOptions struct {
+	// PresenceDelta: send PresenceDeltaType events instead of the whole
+	// "presence:state" on every change. An app that asks for it gets the
+	// whole state once when it connects (the handler sends it).
+	PresenceDelta bool
+}
+
+// PresenceDeltaType carries who came online and who went since the last
+// presence the household's streams were shown: {"joined":[...],"left":[...]}.
+// With hundreds online the whole list on every open and close cost every
+// stream the square of the people online.
+const PresenceDeltaType = "presence:delta"
 
 // SetStore enables durable IDs and replay for events published by this hub.
 // It is safe to call before serving requests; changing stores while publishing
@@ -232,6 +253,7 @@ func New() *Hub {
 		maxIP:         DefaultMaxConnectionsPerIP,
 		seen:          make(map[string]struct{}),
 		shopping:      newShoppingBoard(),
+		shown:         make(map[string]map[string]struct{}),
 	}
 }
 
@@ -249,7 +271,13 @@ func NewWithLimits(maxUser, maxIP int) *Hub {
 // userID may be empty for anonymous connections; it only affects presence.
 // The caller must call Unsubscribe when done to avoid leaks.
 func (h *Hub) Subscribe(groupID, userID string) chan []byte {
-	ch, _ := h.subscribe(groupID, userID, "", false)
+	ch, _ := h.subscribe(groupID, userID, "", false, SubscribeOptions{})
+	return ch
+}
+
+// SubscribeWith is Subscribe for a stream that asked for opts.
+func (h *Hub) SubscribeWith(groupID, userID string, opts SubscribeOptions) chan []byte {
+	ch, _ := h.subscribe(groupID, userID, "", false, opts)
 	return ch
 }
 
@@ -257,10 +285,15 @@ func (h *Hub) Subscribe(groupID, userID string) chan []byte {
 // per-user and per-IP limits. The returned boolean is false when either limit
 // is exhausted. The caller must Unsubscribe an accepted channel exactly once.
 func (h *Hub) TrySubscribe(groupID, userID, ip string) (chan []byte, bool) {
-	return h.subscribe(groupID, userID, ip, true)
+	return h.subscribe(groupID, userID, ip, true, SubscribeOptions{})
 }
 
-func (h *Hub) subscribe(groupID, userID, ip string, enforceLimits bool) (chan []byte, bool) {
+// TrySubscribeWith is TrySubscribe for a stream that asked for opts.
+func (h *Hub) TrySubscribeWith(groupID, userID, ip string, opts SubscribeOptions) (chan []byte, bool) {
+	return h.subscribe(groupID, userID, ip, true, opts)
+}
+
+func (h *Hub) subscribe(groupID, userID, ip string, enforceLimits bool, opts SubscribeOptions) (chan []byte, bool) {
 	ch := make(chan []byte, 64)
 	h.mu.Lock()
 	if h.closed {
@@ -282,7 +315,7 @@ func (h *Hub) subscribe(groupID, userID, ip string, enforceLimits bool) (chan []
 	if h.clients[groupID] == nil {
 		h.clients[groupID] = make(map[chan []byte]client)
 	}
-	h.clients[groupID][ch] = client{userID: userID, ip: ip}
+	h.clients[groupID][ch] = client{userID: userID, ip: ip, presenceDelta: opts.PresenceDelta}
 	if userID != "" {
 		h.users[userID]++
 		h.presenceChangedLocked(groupID)
@@ -318,6 +351,7 @@ func (h *Hub) Unsubscribe(groupID string, ch chan []byte) {
 		}
 		if len(group) == 0 {
 			delete(h.clients, groupID)
+			delete(h.shown, groupID)
 		}
 	}
 	h.mu.Unlock()
@@ -339,24 +373,67 @@ func (h *Hub) Publish(groupID string, event Event) {
 	if event.GroupID == "" {
 		event.GroupID = groupID
 	}
-	if event.Version == 0 {
-		event.Version = EventSchemaVersion
+	h.PublishMany([]Event{event})
+}
+
+// BatchAppender is implemented by stores that can persist several events in
+// one write (PostgresStore: one INSERT, so one commit).
+type BatchAppender interface {
+	AppendMany(ctx context.Context, events []Event) ([]Event, error)
+}
+
+// PublishMany publishes events in order, as Publish publishes each, storing
+// them in one write when the store can. Each event needs its GroupID.
+func (h *Hub) PublishMany(events []Event) {
+	for i := range events {
+		if events[i].Version == 0 {
+			events[i].Version = EventSchemaVersion
+		}
 	}
-	if h.store != nil && !event.Transient {
+	if h.store != nil {
 		// Existing service hooks do not return an error from Publish. Persist
 		// before fan-out so every event delivered with a cursor is replayable;
 		// a database outage does not prevent legacy in-process subscribers from
 		// receiving the update.
-		if stored, err := h.store.Append(context.Background(), event); err == nil {
-			event = stored
+		h.persist(events)
+	}
+	for _, event := range events {
+		h.deliver(event)
+		h.observersMu.RLock()
+		observers := h.observers
+		h.observersMu.RUnlock()
+		for _, fn := range observers {
+			fn(event)
 		}
 	}
-	h.deliver(event)
-	h.observersMu.RLock()
-	observers := h.observers
-	h.observersMu.RUnlock()
-	for _, fn := range observers {
-		fn(event)
+}
+
+// persist stores the events that are not transient, replacing each with its
+// stored copy (id, version, origin, time). One that fails to store goes out
+// as it is.
+func (h *Hub) persist(events []Event) {
+	var durable []int
+	for i := range events {
+		if !events[i].Transient {
+			durable = append(durable, i)
+		}
+	}
+	if batch, ok := h.store.(BatchAppender); ok && len(durable) > 1 {
+		pending := make([]Event, len(durable))
+		for j, i := range durable {
+			pending[j] = events[i]
+		}
+		if stored, err := batch.AppendMany(context.Background(), pending); err == nil {
+			for j, i := range durable {
+				events[i] = stored[j]
+			}
+		}
+		return
+	}
+	for _, i := range durable {
+		if stored, err := h.store.Append(context.Background(), events[i]); err == nil {
+			events[i] = stored
+		}
 	}
 }
 
@@ -536,9 +613,75 @@ func (h *Hub) forgetSilentNodes() {
 }
 
 func (h *Hub) deliverPresence(groupID string) {
-	if ev, err := h.PresenceEvent(groupID); err == nil {
-		h.deliver(ev)
+	h.showPresence(groupID)
+}
+
+// showPresence shows groupID's streams who is online: the whole set to the
+// streams that take it, and who came or went since they were last shown to
+// the ones that take deltas (nothing when no one did). It returns the
+// whole-set event.
+func (h *Hub) showPresence(groupID string) (Event, error) {
+	h.mu.Lock()
+	online := h.onlineLocked(groupID)
+	shown := h.shown[groupID]
+	var joined, left []string
+	for id := range online {
+		if _, ok := shown[id]; !ok {
+			joined = append(joined, id)
+		}
 	}
+	for id := range shown {
+		if _, ok := online[id]; !ok {
+			left = append(left, id)
+		}
+	}
+	if len(h.clients[groupID]) > 0 {
+		h.shown[groupID] = online
+	}
+	h.mu.Unlock()
+
+	ids := keys(online)
+	sort.Strings(ids)
+	statePayload, err := json.Marshal(map[string][]string{"user_ids": ids})
+	if err != nil {
+		return Event{}, err
+	}
+	state := Event{Version: EventSchemaVersion, Type: "presence:state", GroupID: groupID, Payload: statePayload, Transient: true}
+	stateFrame, err := json.Marshal(state)
+	if err != nil {
+		return Event{}, err
+	}
+	var deltaFrame []byte
+	if len(joined) > 0 || len(left) > 0 {
+		sort.Strings(joined)
+		sort.Strings(left)
+		deltaPayload, _ := json.Marshal(map[string][]string{"joined": nonNil(joined), "left": nonNil(left)})
+		deltaFrame, _ = json.Marshal(Event{Version: EventSchemaVersion, Type: PresenceDeltaType, GroupID: groupID, Payload: deltaPayload, Transient: true})
+	}
+
+	h.mu.RLock()
+	for ch, c := range h.clients[groupID] {
+		frame := stateFrame
+		if c.presenceDelta {
+			if deltaFrame == nil {
+				continue
+			}
+			frame = deltaFrame
+		}
+		select {
+		case ch <- frame:
+		default:
+		}
+	}
+	h.mu.RUnlock()
+	return state, nil
+}
+
+func nonNil(ids []string) []string {
+	if ids == nil {
+		return []string{}
+	}
+	return ids
 }
 
 // PresenceEvent builds the current "presence:state" event for groupID. It is
@@ -556,9 +699,14 @@ func (h *Hub) PresenceEvent(groupID string) (Event, error) {
 // subscriber of groupID as a `presence:state` event. Call it after a client
 // subscribes or unsubscribes so every viewer sees who is currently on the board.
 func (h *Hub) BroadcastPresence(groupID string) {
-	ev, err := h.PresenceEvent(groupID)
+	ev, err := h.showPresence(groupID)
 	if err != nil {
 		return
 	}
-	h.Publish(groupID, ev)
+	h.observersMu.RLock()
+	observers := h.observers
+	h.observersMu.RUnlock()
+	for _, fn := range observers {
+		fn(ev)
+	}
 }

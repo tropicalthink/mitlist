@@ -633,7 +633,7 @@ func (r *ChoreRepository) ListAssignments(ctx context.Context, choreID uuid.UUID
 			 ORDER BY cc.completed_at DESC LIMIT 1)
 		FROM chore_assignments
 		WHERE chore_id = $1
-		ORDER BY assigned_at DESC
+		ORDER BY assigned_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`
 	limit = clampLimit(limit)

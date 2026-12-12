@@ -4945,6 +4945,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetGroupSettingsFormerMember => 'No longer in the household';
 
   @override
+  String sheetGroupSettingsVeryBigNote(int count) {
+    return '$count people live here. mitlist is built for households up to about 300, so some screens may take a moment longer.';
+  }
+
+  @override
+  String get listSectionMenu => 'Section';
+
+  @override
+  String get listSectionPickTitle => 'Whose list is this?';
+
+  @override
+  String get listSectionWholeHousehold => 'The whole household';
+
+  @override
+  String get sectionsTitle => 'Sections';
+
+  @override
+  String get sectionsHint =>
+      'Floors or kitchens of a big household. Lists and splits can be for one section.';
+
+  @override
+  String get sectionsAdd => 'Add a section';
+
+  @override
+  String get sectionsJoin => 'Join';
+
+  @override
+  String get sectionsLeave => 'Leave';
+
+  @override
+  String get sectionsChange => 'Change section';
+
+  @override
+  String get sectionsDelete => 'Delete section';
+
+  @override
+  String get sectionsNameHint => 'Kitchen 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+      zero: 'No one yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Invite';
 
   @override
@@ -7371,6 +7422,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String activityMemberRejoined(String name, String when) {
+    return '$name rejoined · $when';
+  }
+
+  @override
+  String activityYouRejoined(String when) {
+    return 'You rejoined · $when';
+  }
+
+  @override
+  String activityMemberLeft(String name, String when) {
+    return '$name left · $when';
+  }
+
+  @override
   String activityYouJoined(String when) {
     return 'You joined · $when';
   }
@@ -8803,6 +8869,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Meat and fish';
+
+  @override
+  String get memberSearchHint => 'Find a person';
+
+  @override
+  String get memberSearchNoMatch => 'No one by that name';
+
+  @override
+  String memberListShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get memberListShowFewer => 'Show fewer';
+
+  @override
+  String sheetGroupSettingsFormerMembersCount(int count) {
+    return 'Former members ($count)';
+  }
+
+  @override
+  String get expenseCreationSplitEveryone => 'Everyone';
+
+  @override
+  String get expenseCreationSplitNoOne => 'No one';
+
+  @override
+  String calendarWhosAroundOthersNotSharing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more don\'t share a calendar',
+      one: '1 more doesn\'t share a calendar',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get weekStoryTitle => 'Your week at home';

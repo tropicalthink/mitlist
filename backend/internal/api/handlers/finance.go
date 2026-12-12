@@ -165,7 +165,8 @@ func (h *FinanceHandler) ListExpenses(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	api.RespondJSON(w, http.StatusOK, expenses)
+	// Money reads this on every visit; most visits find nothing changed.
+	respondJSONUnlessUnchanged(w, r, expenses)
 }
 
 // GetFinanceSummary GET /api/v1/finance/summary
@@ -187,7 +188,7 @@ func (h *FinanceHandler) GetFinanceSummary(w http.ResponseWriter, r *http.Reques
 		api.RespondError(w, err)
 		return
 	}
-	api.RespondJSON(w, http.StatusOK, summary)
+	respondJSONUnlessUnchanged(w, r, summary)
 }
 
 // GetExpense GET /api/v1/expenses/{id}
