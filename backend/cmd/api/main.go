@@ -310,6 +310,11 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			activityHandler := handlers.NewActivityHandler(cnt.ActivityService())
 			activityHandler.RegisterRoutes(r)
 
+			// Sections of a big household: floors, kitchens (plans/064)
+			handlers.NewSectionHandler(services.NewSectionService(
+				repositories.NewSectionRepository(cnt.DB()), cnt.GroupRepo(), cnt.SSEHub(),
+			)).RegisterRoutes(r)
+
 			// Initial Home payload (group, activity, pinwall, and today's meals)
 			homeHandler := handlers.NewHomeHandler(cnt.HomeService())
 			homeHandler.RegisterRoutes(r)

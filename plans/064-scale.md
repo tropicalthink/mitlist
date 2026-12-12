@@ -206,6 +206,54 @@ the chores agent's uncommitted work. golang-migrate never runs a version below t
 database is at, so 000107 and 000108 must reach production before or together with
 000109 and 000110, or be renumbered above them.
 
+## Sections: floors and kitchens (D-62 item 5)
+
+A hall of 120 shares a building, not a fridge. People live by floor or kitchen: they shop for
+their kitchen, clean their floor, split their kitchen's milk. Search and folding (D-55) make a
+big household's lists of people bearable; sections make the household itself the right size.
+
+What a section is: a named part of the household ("Kitchen 2", "Floor 3"). A member is in none,
+one or several. Nothing is private: everyone can still open everything. A section only decides
+what comes first and what a new thing defaults to.
+
+What it scopes, and how:
+
+| Area | With sections | Without (and for anyone in none) |
+|---|---|---|
+| Lists | A list may belong to a section. The Lists tab shows your sections' lists first, then the whole household's, then other sections' folded under "Other sections (N)". A new list defaults to your section when you are in exactly one. | As today. |
+| Chore rotations | A chore may belong to a section: its turns go round that section's members only (away, effort and temporary stays still apply). | As today: everyone. |
+| Splits | The expense sheet's people get a "My section" chip next to Everyone and No one; a new expense in a big household starts split with your section when you are in exactly one. The server needs nothing: a split names its people. | As today. |
+| Notifications | Follow what the thing already does: list pushes go to the people who use the list (D-62), chore pushes to the turn's holder, expense pushes to the people in it. A section list's first users are its section. No section-wide broadcast is added. | As today. |
+| Home | "Needs you" is already personal (D-41). The feed stays the household's; a later step may show your section's first. | As today. |
+
+Invisible for small houses: the Sections card in household settings appears only for a big
+household (12 or more people, `kBigHouseholdMembers`) or one that already has sections. A
+household with no sections sends and shows nothing new: no chip, no grouping, no default. An
+older app ignores the new fields (lists and chores simply look household-wide).
+
+Who may change them: an admin creates, renames and deletes sections and places people; any member
+may join or leave a section themselves (calm: nobody waits for an admin to say "I live on floor
+3"). Leaving the household does not delete the rows: a section's members are read through active
+memberships, so a former member drops out on their own and someone who comes back is back in
+their kitchen.
+
+Server (backward-compatible, plain SQL, D-38):
+- Migration: `household_sections (id, group_id, name, created_at)`, unique name per household;
+  `household_section_members (section_id, user_id, group_id)`; nullable `lists.section_id` and
+  `chores.section_id` referencing a section, `ON DELETE SET NULL`, so deleting a section makes
+  its lists and chores household-wide again.
+- `GET /groups/{id}/sections` lists them with their active members; `POST`, `PATCH`, `DELETE
+  /groups/{id}/sections[/{sid}]` (admin); `PUT /groups/{id}/sections/{sid}/members` (admin,
+  replaces) and `POST`/`DELETE /groups/{id}/sections/{sid}/members/me` (anyone, themselves).
+- Lists take and return `section_id` (a section of the list's household, else 400). Chores take
+  and return it; the rotation reads the section's members when it is set.
+- `/oauth/providers` says `sections: true`, so the app offers them only on a server that has
+  them.
+
+Order: server first (tables, routes, lists), then the app (settings card, list grouping and
+default, the split chip), then chore rotations with the chores agent, whose rotation code
+(away, effort, stays) is on feat/064-chores.
+
 ## Calls for the user
 
 - Raise the server's per-upload cap on bought-together links (250) so a week offline uploads in

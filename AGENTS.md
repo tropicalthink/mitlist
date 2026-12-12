@@ -330,8 +330,10 @@ showAppDialog<bool>(
 | 000108 | `chores.effort` (1 to 3, empty counts as 2): the split and "whoever has done least" count effort points (plans/064) |
 | 000109 | Releases former members' claims on list items and their dinners to cook from today on (leaving does this itself now, `releaseFormerMembersHolds`) |
 | 000110 | `activity_notification_batches.recipient_ids`: an expense digest goes to the people in the expense; NULL means the whole household |
+| 000116 | `group_memberships.first_joined_at`: a rejoin keeps the first join day; `joined_at` stays the current stay. The feed's `member_joined` says `context: "rejoined"` (D-55) |
+| 000117 | Sections of a big household (plans/064): `household_sections`, `household_section_members`, nullable `lists.section_id` and `chores.section_id` (ON DELETE SET NULL) |
 
-Latest migration: `000110_activity_digest_recipients`. A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
+Latest migration: `000117_household_sections` (000111-000115 are on other branches). A file runs as one transaction: fill a big table in a separate file as one `DO` statement that commits per batch, and build its index `CONCURRENTLY` in a file of its own (plans/056 rehearsal).
 
 ## Key API Endpoints Added
 
@@ -347,6 +349,10 @@ Latest migration: `000110_activity_digest_recipients`. A file runs as one transa
 | `PUT` | `/widget/push-token` | Home screen widgets — an iOS widget extension registers its WidgetKit push token (widget credential only) |
 | `GET` | `/invites/{code}/preview` | Signed-out invite preview (plans/048 stage 7): `household_name`, `inviter_name` (first name, omitted if unknown or gone), `member_count`, `status`; no ids or emails; public, 20/min per IP |
 | `POST` | `/lists/{id}/items/{item_id}/restore` | List undo: puts a deleted item back with its id, position, checked state and photos; idempotent; publishes `list:item_created` only when a row came back |
+| various | `/groups/{id}/sections` | Sections of a big household (plans/064): GET lists them with active `member_ids` and `list_ids`; POST/PATCH/DELETE and `PUT .../{sid}/members` are admin only; `POST`/`DELETE .../{sid}/members/me` let anyone join or leave; `PUT /lists/{id}/section` `{"section_id": id or null}` places a list. SSE `group:sections_changed`. `/oauth/providers` says `sections: true` |
+| `GET` | `/activity?include=member_left` | Adds `member_left` events (D-55); without the ask, and on `GET /home`, they are left out |
+| `GET` | `/expenses`, `/finance/summary` | Send an `ETag` of the answer and answer 304 to a matching `If-None-Match` (plans/064); the app sends one only after a server gave one |
+| `GET` | `/events?presence=delta` | The stream sends the whole presence set on connect, then `presence:delta` `{joined, left}`, the whole set again every 12 keep-alives; without the ask, `presence:state` as before |
 | `POST` | `/lists/ops` | List sync: up to 100 queued item writes (create, add amount, update, delete, clear, reorder) in one request, each answered on its own and stopping at one to retry; each op passes the idempotency middleware; events carry the `X-Mitlist-Client-Id` of the writer |
 | `PATCH` | `/recipes/{id}` | Recipe edit (plans/063): optional `ingredients` and `steps` (the create request's shapes) replace the recipe's own in one transaction; left out they stay. The app's Edit (detail menu → `recipeEdit`, the one-page form with `RecipeCreationScreen(editing:)`) sends only changed fields, offline through `RecipeRepository.updateRecipeOfflineFirst`. An older server refuses the fields (400), so deploy the server first |
 | `POST`/`PATCH` | `/recipes`, `/recipes/{id}` | An ingredient sent without a `name` is read from its `raw_text` by the server with the importer's parser (`ParseIngredient`): the recipe form sends typed and edited lines as written, so there is one ingredient-line parser. `note` and `section` are kept on create and on an edit that replaces the ingredients. An older server stores such a line with an empty name (the app shows the raw line), so deploy the server first |
