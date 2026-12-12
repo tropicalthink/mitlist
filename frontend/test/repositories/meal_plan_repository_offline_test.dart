@@ -470,7 +470,10 @@ void main() {
         final calendarRemote = _FakeCalendarService()
           ..events = [due('moved'), due('done'), due('skipped'), due('undone')];
         calendar = CalendarRepository(db: db, remote: calendarRemote);
-        chores = ChoreRepository(db: db, remote: FakeChoreService());
+        // Offline: the changes stay queued. (Drained, the fake's answer
+        // reads as a refusal, and a refused change shows the server copy.)
+        chores = ChoreRepository(
+            db: db, remote: FakeChoreService(), onLocalWrite: () {});
       });
 
       test('a done or skipped chore leaves its day; an undone one stays',
