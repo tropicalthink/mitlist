@@ -94,6 +94,21 @@ class _Money extends FakeFinanceService {
   }
 }
 
+class _Settlements extends FakeFinanceService {
+  bool refuseCancels = true;
+
+  @override
+  Future<void> cancelSettlement(String settlementId,
+      {String? idempotencyKey}) async {
+    if (refuseCancels) throw _forbidden('/finance/settlements/$settlementId');
+    settlements!.removeWhere((s) => s.id == settlementId);
+  }
+
+  @override
+  Future<api.FinanceSummary> getFinanceSummary(String groupId) async =>
+      const api.FinanceSummary(balances: [], reimbursements: []);
+}
+
 /// Retry on the one failed op, as the sync sheet's Retry does, then the
 /// drain that sends it.
 Future<void> _retry(AppDatabase db, Future<void> Function() drain) async {
@@ -306,5 +321,39 @@ void main() {
     expect(await db.outboxFailedCount(), 1);
 
     expect([for (final p in await week()) p.id], ['server-meal-1']);
+  });
+
+  test(
+      'a settlement whose cancel the server refused shows again after a '
+      'refresh, and goes once a Retry gets the cancel through', () async {
+    final remote = _Settlements()
+      ..settlements = [
+        api.Settlement(
+          id: 'server-settlement-1',
+          groupId: _groupId,
+          fromUserId: 'u1',
+          toUserId: 'u2',
+          amount: 1500,
+          status: api.SettlementStatus.pending,
+          createdBy: 'u1',
+          createdAt: DateTime.utc(2026, 12, 1),
+        ),
+      ];
+    final money = FinanceRepository(db: db, remote: remote, autoSync: false);
+    Future<List<String>> shown() async =>
+        [for (final s in await money.getSettlementsOnce(_groupId)) s.id];
+    await money.loadSettlements(_groupId);
+
+    await money.cancelSettlementOfflineFirst(_groupId, 'server-settlement-1');
+    expect(await shown(), isEmpty, reason: 'gone while on its way');
+    await money.drainOutboxOnce();
+    expect(await db.outboxFailedCount(), 1);
+    await money.loadSettlements(_groupId);
+    expect(await shown(), ['server-settlement-1']);
+
+    remote.refuseCancels = false;
+    await _retry(db, money.drainOutboxOnce);
+    expect(await db.outboxCount(), 0);
+    expect(await shown(), isEmpty);
   });
 }
