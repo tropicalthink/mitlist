@@ -116,6 +116,19 @@ void main() {
     expect(server.groceryPurchaseCalls.length, lessThan(10));
   });
 
+  test('a server that takes more links gets a trip in one upload', () async {
+    // A server that says purchase_peer_links: 2000 (plans/064, D-62).
+    repo.purchasePeerLinks = 2000;
+    for (var i = 0; i < 40; i++) {
+      await queuePurchase('g1', peers: 39);
+    }
+
+    await repo.drainOutboxOnce();
+
+    expect(sent(), hasLength(40));
+    expect(server.groceryPurchaseCalls, hasLength(1));
+  });
+
   test('one refused purchase does not hold back the others', () async {
     final ids = [for (var i = 0; i < 5; i++) await queuePurchase('g1')];
     server.refusedId = ids[2];

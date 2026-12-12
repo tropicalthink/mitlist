@@ -3143,10 +3143,16 @@ class ListRepository {
     }
   }
 
-  /// The most purchase events, and bought-together links among them, one
-  /// upload may carry (the server's caps).
+  /// The most purchase events one upload may carry (the server's cap).
   static const _maxPurchaseEvents = 200;
-  static const _maxPurchasePeerLinks = 250;
+
+  /// The most bought-together links one upload may carry: 250 on every
+  /// server, more where `/oauth/providers` says `purchase_peer_links`
+  /// (set by [listRepositoryProvider]). A trip's ticks name each other, so
+  /// this cap, not the event cap, decides how many uploads a week offline
+  /// takes.
+  int purchasePeerLinks = kDefaultPurchasePeerLinks;
+  static const kDefaultPurchasePeerLinks = 250;
 
   static int _peerLinks(List<Map<String, dynamic>> events) => events.fold(
       0, (sum, event) => sum + ((event['peers'] as List?)?.length ?? 0));
@@ -3169,7 +3175,7 @@ class ListRepository {
       if (gathered.first.groupId != groupId) return null;
       final all = [for (final queued in gathered) ...queued.events, ...events];
       if (all.length > _maxPurchaseEvents ||
-          _peerLinks(all) > _maxPurchasePeerLinks) {
+          _peerLinks(all) > purchasePeerLinks) {
         return null;
       }
     }

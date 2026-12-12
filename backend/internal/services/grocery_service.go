@@ -119,46 +119,98 @@ func (s *GroceryService) RecordPurchases(ctx context.Context, userID, groupID uu
 		if err != nil {
 			return err
 		}
-		for _, event := range req.Events {
-			stub := event.CanonicalItem
-			if err := txRepo.UpsertCanonicalItem(ctx, stub.ID, groupID, stub.NameDe, stub.NameEn, stub.Category, stub.DefaultUnit, version); err != nil {
-				return err
-			}
-			purchase := &models.PurchaseHistory{
-				ID: event.ID, GroupID: groupID, CanonicalItemID: &stub.ID,
+		// Four statements whatever the upload's size: the items it names, the
+		// purchases, then the pairs of the purchases not recorded before. A
+		// week offline is a few uploads of a trip's ticks, each naming the
+		// others (plans/064).
+		if err := txRepo.UpsertCanonicalItems(ctx, groupID, namedItems(req.Events), version); err != nil {
+			return err
+		}
+		purchases := make([]repositories.PurchaseRow, len(req.Events))
+		for i, event := range req.Events {
+			purchases[i] = repositories.PurchaseRow{
+				ID: event.ID, CanonicalItemID: event.CanonicalItem.ID,
 				Quantity: event.Quantity, Unit: event.Unit, PurchasedAt: event.PurchasedAt,
 			}
-			inserted, err := txRepo.InsertPurchase(ctx, purchase, version)
-			if err != nil {
-				return err
-			}
-			if !inserted {
-				continue
-			}
-			seenPeers := map[uuid.UUID]struct{}{}
-			for _, peer := range event.Peers {
-				if peer.ID == uuid.Nil || peer.ID == stub.ID {
-					continue
-				}
-				if _, exists := seenPeers[peer.ID]; exists {
-					continue
-				}
-				seenPeers[peer.ID] = struct{}{}
-				if err := txRepo.UpsertCanonicalItem(ctx, peer.ID, groupID, peer.NameDe, peer.NameEn, peer.Category, peer.DefaultUnit, version); err != nil {
-					return err
-				}
-				if err := txRepo.IncrementCooccurrence(ctx, groupID, stub.ID, peer.ID, version); err != nil {
-					return err
-				}
-			}
 		}
-		return nil
+		inserted, err := txRepo.InsertPurchases(ctx, groupID, purchases, version)
+		if err != nil {
+			return err
+		}
+		return txRepo.IncrementCooccurrences(ctx, groupID, boughtTogether(req.Events, inserted), version)
 	})
 	if err != nil {
 		return 0, err
 	}
 	s.publishGraphUpdated(groupID, version)
 	return version, nil
+}
+
+// namedItems is every item an upload names, its purchases' and their peers',
+// once each; a stub with a name wins over a blank one.
+func namedItems(events []PurchaseEventRequest) []repositories.CanonicalItemRow {
+	at := map[uuid.UUID]int{}
+	var items []repositories.CanonicalItemRow
+	add := func(s CanonicalItemStub) {
+		if s.ID == uuid.Nil {
+			return
+		}
+		row := repositories.CanonicalItemRow{ID: s.ID, NameDe: s.NameDe, NameEn: s.NameEn, Category: s.Category, DefaultUnit: s.DefaultUnit}
+		if i, ok := at[s.ID]; ok {
+			if items[i].NameDe == "" && items[i].NameEn == "" {
+				items[i] = row
+			}
+			return
+		}
+		at[s.ID] = len(items)
+		items = append(items, row)
+	}
+	for _, event := range events {
+		add(event.CanonicalItem)
+		for _, peer := range event.Peers {
+			add(peer)
+		}
+	}
+	return items
+}
+
+// boughtTogether counts the pairs the newly recorded purchases name: each
+// purchase pairs its item once with each other item among its peers.
+func boughtTogether(events []PurchaseEventRequest, inserted map[uuid.UUID]struct{}) []repositories.CooccurrencePair {
+	counts := map[[2]uuid.UUID]int{}
+	var order [][2]uuid.UUID
+	for _, event := range events {
+		if _, ok := inserted[event.ID]; !ok {
+			continue
+		}
+		// The same id twice in one upload is recorded once.
+		delete(inserted, event.ID)
+		item := event.CanonicalItem.ID
+		seen := map[uuid.UUID]struct{}{}
+		for _, peer := range event.Peers {
+			if peer.ID == uuid.Nil || peer.ID == item {
+				continue
+			}
+			if _, dup := seen[peer.ID]; dup {
+				continue
+			}
+			seen[peer.ID] = struct{}{}
+			a, b := item, peer.ID
+			if b.String() < a.String() {
+				a, b = b, a
+			}
+			key := [2]uuid.UUID{a, b}
+			if counts[key] == 0 {
+				order = append(order, key)
+			}
+			counts[key]++
+		}
+	}
+	pairs := make([]repositories.CooccurrencePair, len(order))
+	for i, key := range order {
+		pairs[i] = repositories.CooccurrencePair{A: key[0], B: key[1], Count: counts[key]}
+	}
+	return pairs
 }
 
 // RecordCorrection records a confirmed correction and materialises the alias.

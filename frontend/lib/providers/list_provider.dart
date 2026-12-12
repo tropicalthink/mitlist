@@ -8,6 +8,7 @@ import '../services/sse_service.dart';
 import '../services/sync_scheduler.dart';
 import '../storage/app_database.dart';
 import 'grocery_provider.dart';
+import 'oauth_provider.dart';
 
 /// Singleton SSE service. Disposed when the Riverpod container tears down.
 /// Makes no connect attempts while the device is known offline; app.dart
@@ -62,6 +63,16 @@ final listItemCountsProvider =
   return db.watchItemCountsByGroup(groupId);
 });
 
+/// How many bought-together links one purchase upload may carry. An older
+/// server does not say and takes 250; the app never sends more than 2,000,
+/// whatever a server says, so an upload stays far below the 1 MB body cap.
+final purchasePeerLinksProvider = FutureProvider<int>((ref) async {
+  final data = await ref.watch(serverProvidersAnswerProvider.future);
+  final said = data?['purchase_peer_links'];
+  if (said is! num) return ListRepository.kDefaultPurchasePeerLinks;
+  return said.toInt().clamp(ListRepository.kDefaultPurchasePeerLinks, 2000);
+});
+
 final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
   final db = ref.watch(appDatabaseProvider);
   final service = await ref.read(listServiceProviderAsync.future);
@@ -88,6 +99,11 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
       },
     ),
   );
+  // A server that takes more bought-together links per upload says so.
+  ref.listen(purchasePeerLinksProvider, (_, next) {
+    final links = next.valueOrNull;
+    if (links != null) repo.purchasePeerLinks = links;
+  }, fireImmediately: true);
   ref.onDispose(repo.dispose);
   return repo;
 });
