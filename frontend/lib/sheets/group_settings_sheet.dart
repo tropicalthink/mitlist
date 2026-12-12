@@ -760,6 +760,13 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
               ),
             ],
           ),
+          if (active.length > kHouseholdSizeNote) ...[
+            const SizedBox(height: MitlistSpacing.xs),
+            Text(
+              l10n.sheetGroupSettingsVeryBigNote(active.length),
+              style: textTheme.bodySmall,
+            ),
+          ],
           if (active.isNotEmpty) ...[
             const SizedBox(height: MitlistSpacing.sm),
             if (big)

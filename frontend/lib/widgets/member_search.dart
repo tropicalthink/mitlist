@@ -16,6 +16,10 @@ const int kBigHouseholdShown = 6;
 
 bool isBigHousehold(int activeMembers) => activeMembers >= kBigHouseholdMembers;
 
+/// Past this many active members household settings says, once and quietly,
+/// what size mitlist is built for. Not a cap (D-62): nothing is refused.
+const int kHouseholdSizeNote = 300;
+
 /// Lower case with the common accents folded, so "zoe" finds "Zoë".
 String foldForSearch(String text) {
   const from = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿ';

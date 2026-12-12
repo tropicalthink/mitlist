@@ -211,6 +211,7 @@ void main() {
     expect(find.text('Show all 30'), findsOneWidget);
     expect(find.text('Former members (40)'), findsOneWidget);
     expect(find.text('Former 1'), findsNothing);
+    expect(find.textContaining('about 300'), findsNothing);
 
     await tester.enterText(find.byType(MemberSearchField), 'lea');
     await tester.pumpAndSettle();
@@ -232,6 +233,24 @@ void main() {
     await tester.tap(find.text('Show all 30'));
     await tester.pumpAndSettle();
     expect(find.text('Lea 4'), findsOneWidget);
+  });
+
+  testWidgets('a household past about 300 people gets a quiet note, no cap',
+      (tester) async {
+    final groups = _FakeGroupService();
+    for (var i = 0; i < 300; i++) {
+      groups.members.add(GroupMemberProfile(
+        userId: '00000000-0000-4000-8000-${i.toString().padLeft(12, '0')}',
+        displayName: 'Resident ${i + 1}',
+        role: 'member',
+      ));
+    }
+    await _openSheetAsAdmin(tester, groups);
+
+    expect(find.textContaining('built for households up to about 300'),
+        findsOneWidget);
+    expect(find.text('Invite'), findsWidgets,
+        reason: 'inviting still works: the note is not a cap');
   });
 
   testWidgets('a small household lists everyone with no search',
