@@ -19,6 +19,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/container"
 	"github.com/mitlist-app/mitlist/internal/jobs"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -288,9 +289,12 @@ func reportHouseFanOut(t *testing.T, router http.Handler, cnt *container.Contain
 	gid := h.id()
 	hub := cnt.SSEHub()
 	everyone := houseMembers(t, h)
+	// MITLIST_SCALE_PRESENCE=delta opens every stream as the app does since
+	// it asks for presence deltas; unset, as older apps do.
+	opts := sse.SubscribeOptions{PresenceDelta: os.Getenv("MITLIST_SCALE_PRESENCE") == "delta"}
 	chans := make([]chan []byte, len(everyone))
 	for i, id := range everyone {
-		chans[i] = hub.Subscribe(gid.String(), id.String())
+		chans[i] = hub.SubscribeWith(gid.String(), id.String(), opts)
 	}
 	defer func() {
 		for _, ch := range chans {
@@ -312,7 +316,7 @@ func reportHouseFanOut(t *testing.T, router http.Handler, cnt *container.Contain
 		}
 		return frames, bytes
 	}
-	digests := []interface{ Run() }{
+	digests := []interface{ RunAt(time.Time) }{
 		jobs.NewActivityNotificationDigest(testDB, cnt.NotificationService(), logger.New("test")),
 		jobs.NewListNotificationDigest(testDB, cnt.NotificationService(), logger.New("test")),
 	}
@@ -322,7 +326,7 @@ func reportHouseFanOut(t *testing.T, router http.Handler, cnt *container.Contain
 			require.NoError(t, err)
 		}
 		for _, d := range digests {
-			d.Run()
+			d.RunAt(noonTomorrow()) // not in the household's quiet night hours
 		}
 		var n int
 		require.NoError(t, testDB.QueryRow(ctx, "SELECT count(*) FROM notifications WHERE group_id = $1 AND created_at >= $2", gid, since).Scan(&n))
@@ -363,11 +367,20 @@ func reportHouseFanOut(t *testing.T, router http.Handler, cnt *container.Contain
 		{"settlement", func() {
 			send("POST", "/finance/settlements", map[string]any{"group_id": gid, "from_user_id": h.person(1), "to_user_id": others[0], "amount": 500})
 		}},
-		{"presence (one app opens)", func() { hub.BroadcastPresence(gid.String()) }},
+		{"presence (one app closes)", func() {
+			hub.Unsubscribe(gid.String(), chans[0])
+			chans[0] = make(chan []byte)
+			hub.BroadcastPresence(gid.String())
+		}},
+		{"presence (one app opens)", func() {
+			chans[0] = hub.SubscribeWith(gid.String(), everyone[0].String(), opts)
+			hub.BroadcastPresence(gid.String())
+		}},
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "\n%s, %d streams open: what one write reaches\n%-28s %8s %10s %9s\n", h.key, len(chans), "action", "frames", "sse-bytes", "notified")
 	notified(time.Now()) // send what the measured requests left queued, so each action is counted alone
+	hub.BroadcastPresence(gid.String()) // what the handler does on every connect
 	drain()
 	for _, a := range actions {
 		since := time.Now()
