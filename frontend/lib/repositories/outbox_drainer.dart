@@ -71,7 +71,7 @@ Future<void> holdOutboxOp(AppDatabase db, OutboxOp op) async {
 /// Whether [code] is the server refusing an op: nothing it wrote landed.
 bool _isRefusal(String code) {
   final status = OutboxErrorCode.statusOf(code);
-  return status != null && status < 500 && status != 409;
+  return status != null && isOutboxRefusalStatus(status);
 }
 
 /// Clears [create] out of the way of a delete of what it makes. Returns true

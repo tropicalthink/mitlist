@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/list_models.dart';
+import '../repositories/outbox_error_classifier.dart';
 import 'grocery_reference_database.dart';
 
 part 'app_database.g.dart';
@@ -884,17 +885,21 @@ FROM recipes_table;
             ).get();
             if (hasOutbox.isNotEmpty) {
               await m.addColumn(outboxOps, outboxOps.sent);
+              // Refused as the app reads an answer (isOutboxRefusalStatus).
+              final refusals = [
+                for (var status = 400; status < 500; status++)
+                  if (isOutboxRefusalStatus(status)) "'http:$status'",
+              ].join(', ');
               await customStatement('''
               UPDATE outbox_ops SET idempotency_key =
                 idempotency_key || ':' || lower(hex(randomblob(8)))
               WHERE idempotency_key IS NOT NULL
-                AND last_error LIKE 'http:4%' AND last_error <> 'http:409'
+                AND last_error IN ($refusals)
             ''');
               await customStatement('''
               UPDATE outbox_ops SET sent = 1
               WHERE last_attempt_at IS NOT NULL
-                AND (last_error IS NULL OR last_error NOT LIKE 'http:4%'
-                  OR last_error = 'http:409')
+                AND (last_error IS NULL OR last_error NOT IN ($refusals))
             ''');
             }
           }
