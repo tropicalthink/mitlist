@@ -959,6 +959,13 @@ class ChoreRepository {
     for (final op in ops) {
       final payload = _decodePayload(op.payloadJson);
       if (payload == null || payload['choreId'] != choreId) continue;
+      // Refused, a change waits in the sync sheet; the subtask shows as the
+      // server holds it. One added here has no server copy and always shows.
+      final subtaskId = payload['subtaskId'] ?? payload['localId'];
+      if (!outboxChangeShows(op,
+          madeHere: subtaskId is String && _isLocalId(subtaskId))) {
+        continue;
+      }
       _applySubtaskOp(entries, op.type, payload);
     }
     await _writeSubtasks(choreId, entries);
@@ -1057,6 +1064,29 @@ class ChoreRepository {
       );
     });
     _afterLocalWrite();
+  }
+
+  /// Writes a subtask change the server took into the stored subtasks: a
+  /// change a refusal had taken off screen shows again once a Retry lands.
+  Future<void> _showLandedSubtaskChange(
+      OutboxOp op, Map<String, dynamic> payload, String subtaskId) async {
+    final choreId = payload['choreId'];
+    if (choreId is! String) return;
+    await _patchSubtasks(
+        resolveId(choreId),
+        (entries) => _applySubtaskOp(
+            entries, op.type, {...payload, 'subtaskId': subtaskId}));
+  }
+
+  /// Whether a change of the subtask, named [queuedId] in the outbox and
+  /// [subtaskId] on the server, is still queued.
+  Future<bool> _subtaskChangeQueued(Object? queuedId, String subtaskId) async {
+    for (final op in await _pendingOps(
+        const ['updateChoreSubtask', 'deleteChoreSubtask'])) {
+      final id = _decodePayload(op.payloadJson)?['subtaskId'];
+      if (id == subtaskId || id == queuedId) return true;
+    }
+    return false;
   }
 
   Future<void> _patchSubtasks(
@@ -1483,6 +1513,9 @@ class ChoreRepository {
               () => _remote.updateSubtask(id,
                   completed: payload['completed'] == true,
                   idempotencyKey: op.idempotencyKey));
+          // A tick queued since goes on showing until it lands itself.
+          if (await _subtaskChangeQueued(payload['subtaskId'], id)) return;
+          await _showLandedSubtaskChange(op, payload, id);
         },
         'deleteChoreSubtask': (op, payload) async {
           final id = await _targetId(
@@ -1492,6 +1525,7 @@ class ChoreRepository {
               op,
               () =>
                   _remote.deleteSubtask(id, idempotencyKey: op.idempotencyKey));
+          await _showLandedSubtaskChange(op, payload, id);
         },
       },
     );
