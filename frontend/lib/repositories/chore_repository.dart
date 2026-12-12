@@ -1186,8 +1186,7 @@ class ChoreRepository {
     if (mapped != null) return mapped;
     final creates = await _db.getOutboxOpsByType(createType);
     if (creates.any((c) => c.entityId == id)) {
-      // Held back, not sent.
-      if (!op.sent) await _db.setOutboxSent([op.id], sent: false);
+      await holdOutboxOp(_db, op);
       return null;
     }
     await _db.deleteOutboxOp(op.id);

@@ -2187,7 +2187,7 @@ class ListRepository {
   Future<bool> _heldForItemAdd(
       OutboxOp op, Map<String, dynamic> payload) async {
     if (!_waitsForItemAdd(op, payload)) return false;
-    if (!op.sent) await _db.setOutboxSent([op.id], sent: false);
+    await holdOutboxOp(_db, op);
     final itemId = payload['itemId'];
     for (final add in await _db.getFailedOutboxOps()) {
       final added = add.type == _widgetRequestOp
@@ -2259,6 +2259,8 @@ class ListRepository {
       }
       if (await _queuedCreateList(listId) == null) {
         await _db.deleteOutboxOp(op.id);
+      } else {
+        await holdOutboxOp(_db, op);
       }
     };
   }

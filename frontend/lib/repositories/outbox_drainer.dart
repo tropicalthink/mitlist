@@ -62,6 +62,12 @@ bool outboxOpMayHaveLanded(OutboxOp op) => op.sent;
 bool outboxOpTakesFold(OutboxOp op) =>
     !op.sent && op.attemptCount < kOutboxMaxAttempts;
 
+/// Keeps [op] queued without sending it, as unsent as it was before the
+/// drainer handed it over. Every handler that holds an op back calls it.
+Future<void> holdOutboxOp(AppDatabase db, OutboxOp op) async {
+  if (!op.sent) await db.setOutboxSent([op.id], sent: false);
+}
+
 /// Whether [code] is the server refusing an op: nothing it wrote landed.
 bool _isRefusal(String code) {
   final status = OutboxErrorCode.statusOf(code);
@@ -98,7 +104,7 @@ Future<bool> waitsForQueuedCreate(
       .where((c) => c.entityId == entityId)
       .toList();
   if (creates.isEmpty) return false;
-  if (!op.sent) await db.setOutboxSent([op.id], sent: false);
+  await holdOutboxOp(db, op);
   if (creates.every((c) => c.attemptCount >= kOutboxMaxAttempts)) {
     await db.markOutboxPermanentFailure(
       op.id,
@@ -221,7 +227,7 @@ class OutboxDrainer {
         }
       }
       // Sent from here on: the request may land even if no answer comes. A
-      // handler that holds the op back says so (see [waitsForQueuedCreate]).
+      // handler that holds the op back says so ([holdOutboxOp]).
       if (!read.op.sent) await _db.setOutboxSent([read.op.id], sent: true);
       try {
         await handler(read.op, read.payload);
