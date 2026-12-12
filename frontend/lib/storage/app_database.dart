@@ -1494,11 +1494,30 @@ FROM recipes_table;
         .write(ConflictsCompanion(resolvedAt: Value(DateTime.now())));
   }
 
+  /// Points queued ops naming [oldId], a temp id, at the server id [newId]
+  /// in their payload. Every create handler calls it once its create has
+  /// landed.
+  ///
+  /// An op that waited for that create while it had failed for good
+  /// (`waitsForQueuedCreate`) failed for good with it: a change to the thing
+  /// itself (named in `entity_id`), or another thing naming it in its
+  /// payload (a meal planned with a recipe made offline, a note linked to a
+  /// list made offline). Each is re-armed here, so it goes out after a Retry
+  /// of the create alone instead of staying failed behind a create the
+  /// server has.
   Future<void> rewriteOutboxPayloadIds({
     required String oldId,
     required String newId,
   }) async {
-    // Best-effort rewrite for queued ops referencing temp ids.
+    await (update(outboxOps)
+          ..where((t) =>
+              t.attemptCount.isBiggerOrEqualValue(kOutboxMaxAttempts) &
+              (t.entityId.equals(oldId) | t.payloadJson.like('%$oldId%'))))
+        .write(const OutboxOpsCompanion(
+      attemptCount: Value(0),
+      lastAttemptAt: Value(null),
+      lastError: Value(null),
+    ));
     await customUpdate(
       'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?) WHERE payload_json LIKE ?',
       variables: [
@@ -1511,27 +1530,14 @@ FROM recipes_table;
   }
 
   /// Re-points the `entity_id` column of queued ops from a temp id to the
-  /// server id, the column-side twin of [rewriteOutboxPayloadIds]. Without it,
-  /// per-entity lookups ([pendingOpCountForEntity], "is a create still
-  /// queued?") miss follow-up ops queued against the temp id before it synced.
-  ///
-  /// Every create handler calls it once its create has landed. Changes parked
-  /// with that create while it had failed for good (`waitsForQueuedCreate`)
-  /// are re-armed too: they go out now, after a Retry of the create alone,
-  /// instead of staying failed behind a create the server has.
+  /// server id, the column-side twin of [rewriteOutboxPayloadIds], which
+  /// runs first. Without it, per-entity lookups ([pendingOpCountForEntity],
+  /// "is a create still queued?") miss follow-up ops queued against the temp
+  /// id before it synced.
   Future<void> rewriteOutboxEntityIds({
     required String oldId,
     required String newId,
   }) async {
-    await (update(outboxOps)
-          ..where((t) =>
-              t.entityId.equals(oldId) &
-              t.attemptCount.isBiggerOrEqualValue(kOutboxMaxAttempts)))
-        .write(const OutboxOpsCompanion(
-      attemptCount: Value(0),
-      lastAttemptAt: Value(null),
-      lastError: Value(null),
-    ));
     await (update(outboxOps)..where((t) => t.entityId.equals(oldId)))
         .write(OutboxOpsCompanion(entityId: Value(newId)));
   }

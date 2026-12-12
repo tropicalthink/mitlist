@@ -2187,7 +2187,7 @@ class ListRepository {
   /// for good it is parked with it (failed, with the add's error), so Retry
   /// sends both in order and nothing keeps the app draining meanwhile. A
   /// Retry of the add alone releases it once the add lands
-  /// ([AppDatabase.rewriteOutboxEntityIds]); discarding the add drops it.
+  /// ([AppDatabase.rewriteOutboxPayloadIds]); discarding the add drops it.
   Future<bool> _heldForItemAdd(
       OutboxOp op, Map<String, dynamic> payload) async {
     if (!_waitsForItemAdd(op, payload)) return false;

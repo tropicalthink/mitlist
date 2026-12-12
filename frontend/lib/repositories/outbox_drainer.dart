@@ -126,7 +126,8 @@ Future<bool> dropCreateIfUnsent(AppDatabase db, OutboxOp create) async {
 /// Whether [op] must wait for a queued [createType] op of [entityId]: true
 /// while one is queued. [op] stays queued without spending an attempt, and
 /// as unsent as it was; when that create has failed for good, [op] is parked
-/// with it, so "Retry" sends both in order.
+/// with it, so "Retry" sends both in order. A Retry of the create alone
+/// re-arms [op] once the create lands ([AppDatabase.rewriteOutboxPayloadIds]).
 Future<bool> waitsForQueuedCreate(
   AppDatabase db,
   OutboxOp op, {
