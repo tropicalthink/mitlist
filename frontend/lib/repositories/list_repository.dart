@@ -1988,6 +1988,7 @@ class ListRepository {
     _activeDrain = done.future;
     try {
       _sendPendingAliasUploads();
+      _askPurchasePeerLinks();
       // A list held open for a while can queue more than one batch; the
       // flush on leaving it sends them all, not one batch per retry tick.
       // Bounded, since a batch of parked ops (a list still waiting for its
@@ -3153,6 +3154,19 @@ class ListRepository {
   /// takes.
   int purchasePeerLinks = kDefaultPurchasePeerLinks;
   static const kDefaultPurchasePeerLinks = 250;
+
+  /// Asks what the server takes, once a drain runs (not when the repository
+  /// is made, so starting the app signed out asks nothing). The answer
+  /// applies from the next upload; until then, 250.
+  Future<int> Function()? purchasePeerLinksLookup;
+
+  void _askPurchasePeerLinks() {
+    final lookup = purchasePeerLinksLookup;
+    if (lookup == null) return;
+    purchasePeerLinksLookup = null;
+    unawaited(lookup().then((links) => purchasePeerLinks = links,
+        onError: (Object _) => purchasePeerLinksLookup = lookup));
+  }
 
   static int _peerLinks(List<Map<String, dynamic>> events) => events.fold(
       0, (sum, event) => sum + ((event['peers'] as List?)?.length ?? 0));

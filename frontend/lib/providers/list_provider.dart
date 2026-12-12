@@ -99,11 +99,10 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
       },
     ),
   );
-  // A server that takes more bought-together links per upload says so.
-  ref.listen(purchasePeerLinksProvider, (_, next) {
-    final links = next.valueOrNull;
-    if (links != null) repo.purchasePeerLinks = links;
-  }, fireImmediately: true);
+  // A server that takes more bought-together links per upload says so;
+  // asked on the first drain.
+  repo.purchasePeerLinksLookup =
+      () => ref.read(purchasePeerLinksProvider.future);
   ref.onDispose(repo.dispose);
   return repo;
 });
