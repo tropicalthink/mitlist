@@ -131,6 +131,9 @@ class GrocerySuggestionService {
       final text = normaliseText(alias.aliasText);
       if (text.isEmpty) return;
       evidence.matchedAliases.add(text);
+      // Dutch has no catalog names, only curated words: a matched one can
+      // name the item for someone who typed Dutch ("havermelk").
+      if (alias.lang == 'nl') evidence.dutchNames.add(text);
       if (text == q) evidence.isExact = true;
       if (text.startsWith(q)) evidence.lexPrefix = 1;
       final similarity = stringSimilarity(q, text);
@@ -280,7 +283,7 @@ class GrocerySuggestionService {
       final ranked = _ScoredSuggestion(
         suggestion: GrocerySuggestion(
           canonicalItemId: item.id,
-          name: _displayName(item, query),
+          name: _displayName(item, query, dutch: evidence.dutchNames),
           category: item.category,
           unit: item.defaultUnit,
         ),
@@ -333,32 +336,48 @@ class GrocerySuggestionService {
     }
   }
 
-  static String _displayName(CanonicalItemsTableData item, String query) {
-    final candidates = <String, String>{
-      'en': item.nameEn,
-      'de': item.nameDe,
-      'fr': item.nameFr,
-      'es': item.nameEs,
-    }..removeWhere((_, name) => name.isEmpty);
+  /// The item's name closest to what was typed, in the typed language: the
+  /// catalog's four names, and for Dutch the curated words that matched
+  /// ([dutch]); a tie goes to the reader's language, then English.
+  static String _displayName(
+    CanonicalItemsTableData item,
+    String query, {
+    Iterable<String> dutch = const [],
+  }) {
+    final candidates = <(String, String)>[
+      ('en', item.nameEn),
+      ('de', item.nameDe),
+      ('fr', item.nameFr),
+      ('es', item.nameEs),
+      for (final name in dutch) ('nl', name),
+    ]..removeWhere((c) => c.$2.isEmpty);
     if (candidates.isEmpty) return _cap(item.id);
 
-    String? bestLang;
+    (String, String)? best;
     var bestScore = 1 << 30;
-    for (final entry in candidates.entries) {
-      final name = normaliseText(entry.value);
+    for (final candidate in candidates) {
+      final name = normaliseText(candidate.$2);
       final score = name.startsWith(query) || query.startsWith(name)
           ? 0
           : editDistance(query, name);
       final better = score < bestScore ||
           (score == bestScore &&
-              (bestLang == null ||
-                  _localeRank(entry.key) < _localeRank(bestLang)));
+              (best == null ||
+                  _localeRank(candidate.$1) < _localeRank(best.$1)));
       if (better) {
         bestScore = score;
-        bestLang = entry.key;
+        best = candidate;
       }
     }
-    return _cap(candidates[bestLang]!);
+    // Nothing named starts like the words typed ("klopapier" next to
+    // Toilettenpapier and Toilet Paper): the reader's own name for it, not
+    // whichever spelling happens to be a few letters closer.
+    if (bestScore > 0) {
+      for (final candidate in candidates) {
+        if (candidate.$1 == groceryDisplayLang) return _cap(candidate.$2);
+      }
+    }
+    return _cap(best!.$2);
   }
 
   static int _localeRank(String lang) {
@@ -392,6 +411,7 @@ class _CandidateEvidence {
   final String canonicalItemId;
   final int firstSeen;
   final Set<String> matchedAliases = {};
+  final Set<String> dutchNames = {};
   double lexPrefix = 0;
   double lexSim = 0;
   double lexSemantic = 0;

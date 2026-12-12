@@ -16,6 +16,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
@@ -27,9 +28,10 @@ import 'package:mitlist/storage/grocery_reference_database.dart';
 import '../support/grocery_seed_test_helper.dart';
 
 class _GoldEntry {
-  _GoldEntry(this.text, this.accept);
+  _GoldEntry(this.text, this.accept, this.lang);
   final String text;
   final Set<String> accept;
+  final String? lang;
   bool get isGrocery => accept.isNotEmpty;
 }
 
@@ -41,8 +43,27 @@ List<_GoldEntry> _loadGold(String path) => File(path)
       return _GoldEntry(
         json['text'] as String,
         (json['accept'] as List).cast<String>().toSet(),
+        json['lang'] as String?,
       );
     }).toList();
+
+/// Each catalog item's words per language (its name and aliases, lower case)
+/// from the shipped seed; Dutch has aliases only.
+final Map<String, Map<String, Set<String>>> _wordsByLang = () {
+  final items = (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
+      as Map)['items'] as List;
+  return {
+    for (final raw in items)
+      (raw as Map)['id'] as String: {
+        for (final lang in const ['de', 'fr', 'es', 'nl'])
+          lang: {
+            if (raw['name_$lang'] case final String name) name.toLowerCase(),
+            for (final alias in (raw['aliases_$lang'] as List? ?? const []))
+              (alias as String).toLowerCase(),
+          },
+      },
+  };
+}();
 
 String _installReferenceDb() {
   final dir = Directory.systemTemp.createTempSync('gold-ref');
@@ -103,6 +124,7 @@ void main() {
     required double minLinkRate,
     required double minTopSuggestionRate,
     required double maxUnrelatedRate,
+    int maxNamedElsewhere = 1 << 30,
   }) async {
     final report = Platform.environment['GOLD_REPORT'] != null;
     var groceries = 0;
@@ -116,10 +138,14 @@ void main() {
     // offering perch and children's punch).
     var shownUnderneath = 0;
     final unrelated = <String>[];
+    var namedRight = 0;
+    final namedElsewhere = <String>[];
 
     for (final entry in _loadGold(path)) {
       final result = await resolver.resolve(entry.text, 'gold-household');
       final linkedId = CanonicalLinkService.acceptedCanonicalId(result);
+      // The reader speaks the language the row is in.
+      setGroceryDisplayLang(entry.lang ?? 'en');
       final top = await suggestions.suggest(
         entry.text,
         'gold-household',
@@ -152,6 +178,15 @@ void main() {
         }
         if (topId != null && entry.accept.contains(topId)) {
           topSuggestionRight++;
+          // The right item, named in the words of the row's language: a
+          // Dutch reader typing "havermelk" gets Havermelk, not Hafermilch.
+          if (entry.lang case final lang? when lang != 'en') {
+            namedRight++;
+            final words = _wordsByLang[topId]?[lang] ?? const {};
+            if (!words.contains(top.first.name.toLowerCase())) {
+              namedElsewhere.add('${entry.text} → ${top.first.name}');
+            }
+          }
         }
       } else if (linkedId != null) {
         linkedNonGrocery.add('${entry.text} → $linkedId');
@@ -177,7 +212,12 @@ void main() {
         'top suggestion right ${(topRate * 100).round()}%, '
         'unrelated under it ${unrelated.length}/$shownUnderneath, '
         'confident-wrong ${confidentWrong.length}, '
-        'non-grocery linked ${linkedNonGrocery.length}');
+        'non-grocery linked ${linkedNonGrocery.length}, '
+        'named in another language ${namedElsewhere.length}/$namedRight');
+    if (report) {
+      // ignore: avoid_print
+      print('named in another language: ${namedElsewhere.join(', ')}');
+    }
 
     expect(confidentWrong, isEmpty,
         reason: 'an item silently linked to the wrong product');
@@ -187,6 +227,8 @@ void main() {
     expect(topRate, greaterThanOrEqualTo(minTopSuggestionRate));
     expect(unrelatedRate, lessThanOrEqualTo(maxUnrelatedRate),
         reason: 'suggestions with nothing to do with the words: $unrelated');
+    expect(namedElsewhere.length, lessThanOrEqualTo(maxNamedElsewhere),
+        reason: 'the right item named in another language: $namedElsewhere');
   }
 
   test('shipped catalog resolves everyday shopping words', () async {
@@ -205,6 +247,7 @@ void main() {
       minLinkRate: kIntlMinLinkRate,
       minTopSuggestionRate: kIntlMinTopSuggestionRate,
       maxUnrelatedRate: kIntlMaxUnrelatedRate,
+      maxNamedElsewhere: kIntlMaxNamedElsewhere,
     );
   }, timeout: const Timeout(Duration(minutes: 5)));
 }
@@ -219,7 +262,11 @@ const double kIntlMinTopSuggestionRate = 0.96; // measured 97% of 219
 /// Ceilings on the share of the second and third suggestions that have
 /// nothing to do with the words typed (see expectGold). They only go down.
 const double kGoldMaxUnrelatedRate = 0.20; // measured 71/365 (was 108/405)
-const double kIntlMaxUnrelatedRate = 0.21; // measured 67/324 (was 120/387)
+const double kIntlMaxUnrelatedRate = 0.14; // measured 44/324 (was 120/387)
+
+/// Ceiling on right top suggestions named in another language than the
+/// row's (a Dutch "havermelk" shown as Hafermilch). Only goes down.
+const int kIntlMaxNamedElsewhere = 1; // measured 1/212 (was 57/212)
 
 /// Whether two texts share a word stem: a word of one starts with the first
 /// four letters of a word of the other, accents folded ("lait d'avoine" and
