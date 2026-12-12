@@ -1817,6 +1817,9 @@ class FinanceRepository {
     }
     await _ignoringNotFound(
         () => _remote.deleteExpense(expenseId, idempotencyKey: idempotencyKey));
+    // Back on screen if a refusal had put it there before a Retry.
+    await (_db.delete(_db.expensesTable)..where((t) => t.id.equals(expenseId)))
+        .go();
     final groupId = payload['groupId'];
     if (groupId is String) _summaryDirty.add(groupId);
     await _db.deleteOutboxOp(opId);

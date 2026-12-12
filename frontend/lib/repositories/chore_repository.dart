@@ -1358,6 +1358,10 @@ class ChoreRepository {
           if (id == null) return;
           await _sendUnlessGone(op,
               () => _remote.deleteChore(id, idempotencyKey: op.idempotencyKey));
+          // Back on screen if a refusal had put it there before a Retry.
+          if (payload['groupId'] case final String groupId) {
+            await _patchCache(groupId, (e) => _removeChore(e, id));
+          }
         },
         'completeChore': (op, payload) async {
           final id =
