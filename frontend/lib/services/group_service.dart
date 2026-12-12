@@ -180,6 +180,31 @@ class GroupService {
     }
   }
 
+  /// Sets a temporary member's last day in the household, or clears it
+  /// (null) so they stay. Answers the day the server saved. Only a server
+  /// that reports `member_stay` has the route (serverFeaturesProvider).
+  Future<DateTime?> setMemberStay(
+    String groupId,
+    String userId,
+    DateTime? leavesOn,
+  ) async {
+    final path = '/groups/$groupId/members/$userId/stay';
+    try {
+      final response = leavesOn == null
+          ? await _dio.delete(path)
+          : await _dio.put(path, data: {
+              'leaves_on': leavesOn.toIso8601String().substring(0, 10),
+            });
+      final data = response.data;
+      return data is Map
+          ? GroupMemberProfile.parseDay(data['leaves_on'])
+          : null;
+    } on DioException catch (e) {
+      _logger.e('Set member stay failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
   Future<void> removeMember(String groupId, String userId) async {
     try {
       await _dio.delete('/groups/$groupId/members/$userId');

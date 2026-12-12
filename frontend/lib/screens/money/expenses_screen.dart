@@ -11,6 +11,7 @@ import '../../utils/shell_tab_load.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
+import '../../utils/member_stays.dart';
 import '../../providers/app_link_provider.dart';
 import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart'
@@ -601,6 +602,19 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 onRecordSettlement: _recordSettlement,
                                 onRespondSettlement: _respondToSettlement,
                                 onCancelSettlement: _cancelSettlement,
+                                stayLine: stayLine(
+                                  l10n: AppLocalizations.of(context)!,
+                                  members: _controller.members,
+                                  myUserId: _controller.currentUserId,
+                                  settleUp: true,
+                                  only: {
+                                    for (final s
+                                        in _controller.suggestions) ...[
+                                      s.from,
+                                      s.to,
+                                    ],
+                                  },
+                                ),
                               ),
           ),
         ],

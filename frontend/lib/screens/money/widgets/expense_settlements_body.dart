@@ -44,6 +44,10 @@ class ExpenseSettlementsBody extends StatelessWidget {
       onRespondSettlement;
   final ValueChanged<SettlementDisplay> onCancelSettlement;
 
+  /// Who leaves the household soon and should settle first (D-62), as one
+  /// quiet line above the suggested payments; null for none.
+  final String? stayLine;
+
   const ExpenseSettlementsBody({
     super.key,
     required this.suggestions,
@@ -63,6 +67,7 @@ class ExpenseSettlementsBody extends StatelessWidget {
     required this.onRecordSettlement,
     required this.onRespondSettlement,
     required this.onCancelSettlement,
+    this.stayLine,
   });
 
   @override
@@ -103,6 +108,7 @@ class ExpenseSettlementsBody extends StatelessWidget {
                 ),
               const SizedBox(height: MitlistSpacing.md),
             ],
+            if (stayLine case final line?) _StayLine(text: line),
             _SectionTitle(
               l10n.expenseSuggestedPaymentsTitle,
               detail: suggestions.isEmpty
@@ -690,6 +696,42 @@ class _BalancesExpandableBodyState extends State<_BalancesExpandableBody> {
           sizeCurve: MitlistAnimations.easeMove,
         ),
       ],
+    );
+  }
+}
+
+class _StayLine extends StatelessWidget {
+  const _StayLine({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppIcon(
+            name: 'calendarDays',
+            size: 18,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: MitlistSpacing.sm),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

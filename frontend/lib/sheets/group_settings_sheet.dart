@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
@@ -11,6 +12,7 @@ import '../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../providers/group_provider.dart';
 import '../providers/household_departure_provider.dart';
+import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
@@ -346,6 +348,106 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       unawaited(refreshCachedGroups(ref));
       AppToast.success(
           context, l10n.sheetGroupSettingsMemberRemoved(member.displayName));
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
+  /// Whether the reader may give [member] a last day (D-62): their own, or
+  /// anyone's as an admin, on a server that takes it, in a household with
+  /// someone else to stay on.
+  bool _maySetStay(GroupMemberProfile member) =>
+      (ref.watch(serverFeaturesProvider).valueOrNull?.memberStay ?? false) &&
+      member.isActive &&
+      (member.userId == _meId || _iAmAdmin) &&
+      _members.where((m) => m.isActive).length > 1;
+
+  String _day(DateTime day) =>
+      DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag())
+          .format(day);
+
+  /// "Staying until": what a last day does, then the day (or, when one is
+  /// set, keeping them on). The server passes on their turns after it and
+  /// ends the membership once it is over.
+  Future<void> _editStay(GroupMemberProfile member) async {
+    final l10n = AppLocalizations.of(context)!;
+    final mine = member.userId == _meId;
+    final current = member.leavesOn;
+    final choice = await showAppDialog<String>(
+      context: context,
+      title: l10n.memberStayTitle,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (current != null) ...[
+            Text(
+              mine
+                  ? l10n.memberStaySetYou(_day(current))
+                  : l10n.memberStaySet(member.displayName, _day(current)),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: MitlistSpacing.sm),
+          ],
+          Text(l10n.memberStayExplain),
+        ],
+      ),
+      actions: [
+        if (current != null) ...[
+          AppButton(
+            text: l10n.memberStayKeep,
+            variant: AppButtonVariant.outline,
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop('clear'),
+          ),
+          const SizedBox(width: MitlistSpacing.sm),
+        ],
+        AppButton(
+          text: current == null ? l10n.memberStayPick : l10n.memberStayChange,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop('pick'),
+        ),
+      ],
+    );
+    if (!mounted || choice == null) return;
+    DateTime? day;
+    if (choice == 'pick') {
+      final today = DateUtils.dateOnly(DateTime.now());
+      day = await showDatePicker(
+        context: context,
+        firstDate: today,
+        lastDate: today.add(const Duration(days: 365)),
+        initialDate: current != null && !current.isBefore(today)
+            ? current
+            : today.add(const Duration(days: 7)),
+        helpText: l10n.memberStayTitle,
+      );
+      if (day == null || !mounted) return;
+    }
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      final saved = await svc.setMemberStay(widget.groupId, member.userId, day);
+      if (!mounted) return;
+      setState(() {
+        _members = [
+          for (final m in _members)
+            m.userId == member.userId
+                ? m.copyWith(leavesOn: saved, clearLeavesOn: saved == null)
+                : m,
+        ];
+      });
+      AppToast.success(
+        context,
+        switch ((saved, mine)) {
+          (final DateTime d, true) => l10n.memberStaySetYou(_day(d)),
+          (final DateTime d, false) =>
+            l10n.memberStaySet(member.displayName, _day(d)),
+          (null, true) => l10n.memberStayClearedYou,
+          (null, false) => l10n.memberStayCleared(member.displayName),
+        },
+      );
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -760,8 +862,14 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
-    return ListTile(
+    final mine = member.userId == _meId;
+    // Someone else's last day is set by tapping their row (an admin's
+    // choice), so a big household is not a column of icons; the reader's
+    // own row has the button.
+    final stayByTap = _maySetStay(member) && !mine;
+    final tile = ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: stayByTap ? () => _editStay(member) : null,
       leading: Container(
         width: MitlistSpacing.space10,
         height: MitlistSpacing.space10,
@@ -794,20 +902,39 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         ],
       ),
       subtitle: Text(
-        member.isActive
-            ? _roleLabel(member.role, l10n)
-            : l10n.sheetGroupSettingsFormerMember,
-        maxLines: 1,
+        switch ((member.isActive, member.leavesOn)) {
+          (false, _) => l10n.sheetGroupSettingsFormerMember,
+          (true, final DateTime day) =>
+            '${_roleLabel(member.role, l10n)} · ${l10n.memberLeavesOn(_day(day))}',
+          (true, null) => _roleLabel(member.role, l10n),
+        },
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: _iAmAdmin && member.isActive && member.userId != _meId
-          ? IconButton(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_maySetStay(member) && mine)
+            IconButton(
+              tooltip: l10n.memberStayTitle,
+              icon: AppIcon(name: 'calendarDays', size: 20),
+              onPressed: () => _editStay(member),
+            ),
+          if (_iAmAdmin && member.isActive && member.userId != _meId)
+            IconButton(
               tooltip: l10n
                   .sheetGroupSettingsRemoveMemberTooltip(member.displayName),
               icon: AppIcon(name: 'minusCircleOutline', size: 20),
               onPressed: () => _confirmRemoveMember(member),
-            )
-          : null,
+            ),
+        ],
+      ),
+    );
+    if (!stayByTap) return tile;
+    return Semantics(
+      onTapHint: l10n.memberStayTooltip(member.displayName),
+      // The card's fill would hide the row's ink.
+      child: Material(type: MaterialType.transparency, child: tile),
     );
   }
 
