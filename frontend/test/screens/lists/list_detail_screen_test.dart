@@ -1,10 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -269,7 +273,24 @@ Future<void> _tapOutside(WidgetTester tester) async {
 
 Finder _key(String key) => find.byKey(ValueKey(key));
 
+/// The bundled fonts, so a title is as wide as a phone draws it (the test
+/// font gives every glyph a square box, which no German word fits beside a
+/// count).
+Future<void> _loadFonts() async {
+  for (final (family, path) in [
+    ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
+    ('Inter', 'assets/fonts/InterVariable.ttf'),
+  ]) {
+    final loader = FontLoader(family)
+      ..addFont(File(path)
+          .readAsBytes()
+          .then((bytes) => ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
+}
+
 void main() {
+  setUpAll(_loadFonts);
   testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
       (tester) async {
     await _open(
@@ -1127,6 +1148,73 @@ void main() {
       final undoBox = tester.getRect(find.byKey(const ValueKey('list-undo')));
       expect(undoBox.right, lessThanOrEqualTo(320));
     });
+
+    // The website's German and Dutch screens at 360 cut both the name and
+    // the count once the undo arrow showed ("Boodschap…", "2 vo…").
+    bool cut(WidgetTester tester, Finder text) => tester
+        .renderObject<RenderParagraph>(find
+            .descendant(
+                of: text, matching: find.byType(RichText), matchRoot: true)
+            .first)
+        .didExceedMaxLines;
+    for (final (locale, name, count) in [
+      (const Locale('de'), 'Wocheneinkauf', '3 von 11'),
+      (const Locale('nl'), 'Boodschappen', '3 van 11'),
+    ]) {
+      testWidgets(
+          'at 360 in ${locale.languageCode}, the name and the count stay whole '
+          'beside the undo arrow', (tester) async {
+        await _openReal(
+          tester,
+          [
+            for (var i = 0; i < 11; i++)
+              _row('i$i', 'Item $i', i, checked: i < 2),
+          ],
+          width: 360,
+          listName: name,
+          locale: locale,
+        );
+        await tester.tap(find.byType(AnimatedCheckToggle).first);
+        await _settle(tester);
+
+        expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
+        final title =
+            find.descendant(of: find.byType(AppBar), matching: find.text(name));
+        expect(cut(tester, title), isFalse, reason: name);
+        final progress = find.byKey(const ValueKey('list-progress'));
+        expect(tester.widget<Text>(progress).data, count);
+        expect(cut(tester, progress), isFalse);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+          'at 360 in ${locale.languageCode} with 200 % text, the name has '
+          'the title line before the count', (tester) async {
+        await _openReal(
+          tester,
+          [
+            for (var i = 0; i < 11; i++)
+              _row('i$i', 'Item $i', i, checked: i < 2),
+          ],
+          width: 360,
+          listName: name,
+          locale: locale,
+          textScale: 2,
+        );
+        await tester.tap(find.byType(AnimatedCheckToggle).first);
+        await _settle(tester);
+
+        expect(tester.takeException(), isNull);
+        final progress = find.byKey(const ValueKey('list-progress'));
+        // Never a cut count, and never a count that cuts the name.
+        if (progress.evaluate().isNotEmpty) {
+          expect(cut(tester, progress), isFalse);
+          final title = find.descendant(
+              of: find.byType(AppBar), matching: find.text(name));
+          expect(cut(tester, title), isFalse);
+        }
+      });
+    }
   });
 
   group('outbox hold', () {
@@ -1564,6 +1652,8 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
   String listName = 'Groceries',
   String type = 'todo',
   SyncScheduler? scheduler,
+  Locale? locale,
+  double textScale = 1,
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = Size(width * 3, 844 * 3);
@@ -1601,6 +1691,12 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
+      locale: locale,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
