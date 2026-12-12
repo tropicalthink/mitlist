@@ -2961,9 +2961,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get notifPrefGroupName => 'Benachrichtigungen';
 
   @override
-  String get notifPrefChoreDueReminders => 'Erinnerungen an fällige Aufgaben';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Aufgaben am Fälligkeitstag';
 
   @override

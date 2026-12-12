@@ -4778,12 +4778,6 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notifPrefGroupName;
 
-  /// Toggle label for chore due reminders
-  ///
-  /// In en, this message translates to:
-  /// **'Chore due reminders'**
-  String get notifPrefChoreDueReminders;
-
   /// Toggle label for day-of chore reminders
   ///
   /// In en, this message translates to:

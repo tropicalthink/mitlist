@@ -2931,9 +2931,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notifPrefGroupName => 'Notificaciones';
 
   @override
-  String get notifPrefChoreDueReminders => 'Recordatorios de tareas pendientes';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Tareas que tocan hoy';
 
   @override

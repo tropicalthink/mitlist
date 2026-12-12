@@ -228,7 +228,8 @@ class _NotificationPreferencesScreenState
         id: pref.id,
         userId: pref.userId,
         groupId: pref.groupId,
-        choreDue: field == 'chore_due' ? value : pref.choreDue,
+        // No switch: the server no longer sends Chore due soon (D-59).
+        choreDue: pref.choreDue,
         choreDueDayOf: field == 'chore_due_day_of' ? value : pref.choreDueDayOf,
         listItemAdded: field == 'list_item_added' ? value : pref.listItemAdded,
         expenseCreated:
@@ -311,14 +312,6 @@ class _NotificationPreferencesScreenState
               Divider(color: Theme.of(context).colorScheme.outlineVariant),
               const SizedBox(height: MitlistSpacing.sm),
               _PrefGroupLabel(l10n.notifPrefSectionWhat),
-              _ToggleRow(
-                label: l10n.notifPrefChoreDueReminders,
-                value: pref.choreDue,
-                saving: _savingKeys['${pref.groupId}:chore_due'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'chore_due', v),
-              ),
               _ToggleRow(
                 label: l10n.notifPrefChoreDueDayOf,
                 value: pref.choreDueDayOf,

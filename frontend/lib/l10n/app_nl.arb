@@ -2784,10 +2784,6 @@
   "@notifPrefGroupName": {
     "description": "Fallback group name for preferences"
   },
-  "notifPrefChoreDueReminders": "Herinneringen voor klusjes",
-  "@notifPrefChoreDueReminders": {
-    "description": "Toggle label for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Klusjes op de dag zelf",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"

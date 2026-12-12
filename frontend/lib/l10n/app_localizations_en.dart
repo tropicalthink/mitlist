@@ -2908,9 +2908,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefGroupName => 'Notifications';
 
   @override
-  String get notifPrefChoreDueReminders => 'Chore due reminders';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Chore due day-of';
 
   @override

@@ -2784,10 +2784,6 @@
   "@notifPrefGroupName": {
     "description": "Fallback group name for preferences"
   },
-  "notifPrefChoreDueReminders": "Rappels d'échéance des tâches",
-  "@notifPrefChoreDueReminders": {
-    "description": "Toggle label for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Tâches à faire le jour même",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"

@@ -2944,9 +2944,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notifPrefGroupName => 'Meldingen';
 
   @override
-  String get notifPrefChoreDueReminders => 'Herinneringen voor klusjes';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Klusjes op de dag zelf';
 
   @override

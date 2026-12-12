@@ -2784,10 +2784,6 @@
   "@notifPrefGroupName": {
     "description": "Fallback group name for preferences"
   },
-  "notifPrefChoreDueReminders": "Recordatorios de tareas pendientes",
-  "@notifPrefChoreDueReminders": {
-    "description": "Toggle label for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Tareas que tocan hoy",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"

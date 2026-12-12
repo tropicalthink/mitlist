@@ -751,7 +751,6 @@
   "notifPrefNoPreferences": "Noch keine Einstellungen",
   "notifPrefNoPreferencesDesc": "Einstellungen werden erstellt, wenn du einem Haushalt beitrittst. Falls du gerade beigetreten bist, sollten sie bald erscheinen.",
   "notifPrefGroupName": "Benachrichtigungen",
-  "notifPrefChoreDueReminders": "Erinnerungen an fällige Aufgaben",
   "notifPrefChoreDueDayOf": "Aufgaben am Fälligkeitstag",
   "notifPrefListItemAdded": "Listeneintrag hinzugefügt",
   "notifPrefExpenseCreated": "Geld",

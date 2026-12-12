@@ -2936,9 +2936,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notifPrefGroupName => 'Notifications';
 
   @override
-  String get notifPrefChoreDueReminders => 'Rappels d\'échéance des tâches';
-
-  @override
   String get notifPrefChoreDueDayOf => 'Tâches à faire le jour même';
 
   @override
