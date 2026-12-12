@@ -169,6 +169,11 @@ func TestMemberStay_EndsOnceTheLastDayIsOver(t *testing.T) {
 
 	job.RunAt(time.Date(2027, time.January, 11, 0, 5, 0, 0, time.UTC))
 	assert.False(t, w.stillMember(t, leaver), "still a member after their last day")
+	// The first turn falls to anyone, Alice too: read the household as
+	// someone who still lives there.
+	if leaver.ID == w.alice.ID {
+		w.tok = generateTestToken(w.bob.ID)
+	}
 	assert.Equal(t, owed, w.balance(t, leaver), "leaving changed their balance")
 	next := w.details(t, chore.ID).PendingAssignment
 	require.NotNil(t, next)
