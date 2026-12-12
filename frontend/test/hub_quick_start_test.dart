@@ -127,18 +127,26 @@ void main() {
       await pump(tester);
 
       expect(find.text('Get the house going'), findsOneWidget);
-      // No score to keep: no "1 of 5 done", and "Household created" is not
+      // No score to keep: no "1 of 6 done", and "Household created" is not
       // shown as a row.
-      expect(find.textContaining(' of 5'), findsNothing);
+      expect(find.textContaining(' of 6'), findsNothing);
       expect(find.text('Household created'), findsNothing);
       expect(next('Invite someone'), findsOneWidget);
       expect(find.text('Invite someone'), findsOneWidget);
-      for (final step in ['Create a list', 'Add a chore', 'Track an expense']) {
+      for (final step in [
+        'Start a shopping list',
+        'Add a chore',
+        'Track an expense'
+      ]) {
         expect(later(step), findsNothing);
       }
 
       await openOtherWays(tester);
-      for (final step in ['Create a list', 'Add a chore', 'Track an expense']) {
+      for (final step in [
+        'Start a shopping list',
+        'Add a chore',
+        'Track an expense'
+      ]) {
         expect(later(step), findsOneWidget);
       }
       // Its own invite step asks, so no second invite card alongside it.
@@ -152,12 +160,12 @@ void main() {
       await tester.tap(find.text('Other ways to start'));
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(later('Create a list'), findsOneWidget);
+      expect(later('Start a shopping list'), findsOneWidget);
 
       await tester.tap(find.text('Other ways to start'));
       await tester.pump();
       expect(tester.takeException(), isNull);
-      expect(later('Create a list'), findsNothing);
+      expect(later('Start a shopping list'), findsNothing);
     });
 
     testWidgets('steps tick as real things appear', (tester) async {
@@ -167,7 +175,7 @@ void main() {
       expect(next('Add a chore'), findsOneWidget);
       await openOtherWays(tester);
       expect(later('Track an expense'), findsOneWidget);
-      expect(later('Create a list'), findsNothing);
+      expect(later('Start a shopping list'), findsNothing);
       expect(later('Invite someone'), findsNothing);
     });
 
@@ -226,7 +234,7 @@ void main() {
         prefs: {'hub_quick_start_invited:$groupId': true},
       );
 
-      expect(next('Create a list'), findsOneWidget);
+      expect(next('Start a shopping list'), findsOneWidget);
       await openOtherWays(tester);
       expect(later('Invite someone'), findsNothing);
     });
@@ -250,7 +258,7 @@ void main() {
       // Household + invite + list: chores and money are left out.
       expect(next('Invite someone'), findsOneWidget);
       await openOtherWays(tester);
-      expect(later('Create a list'), findsOneWidget);
+      expect(later('Start a shopping list'), findsOneWidget);
       expect(later('Add a chore'), findsNothing);
       expect(later('Track an expense'), findsNothing);
     });
@@ -262,12 +270,13 @@ void main() {
       await tester.tap(find.byTooltip('Fold quick start'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Quick start · 1 of 5'), findsOneWidget);
+      // Five setup steps, and "Choose what you use" until that is answered.
+      expect(find.text('Quick start · 1 of 6'), findsOneWidget);
       expect(next('Invite someone'), findsNothing);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool('hub_quick_start_collapsed:$groupId'), isTrue);
 
-      await tester.tap(find.text('Quick start · 1 of 5'));
+      await tester.tap(find.text('Quick start · 1 of 6'));
       await tester.pumpAndSettle();
 
       expect(next('Invite someone'), findsOneWidget);
@@ -282,6 +291,32 @@ void main() {
       );
 
       expect(next('Invite someone'), findsOneWidget);
+    });
+
+    // D-53: "What will you use mitlist for?" left the first run for a quiet
+    // step here; it never comes back once answered or once the card retires.
+    testWidgets('choosing what you use is a quiet step that opens the sheet',
+        (tester) async {
+      await pump(tester, prefs: {'user_data': '{"id":"me-1"}'});
+      expect(next('Choose what you use'), findsNothing);
+      await openOtherWays(tester);
+      expect(later('Choose what you use'), findsOneWidget);
+
+      await tester.ensureVisible(later('Choose what you use'));
+      await tester.tap(later('Choose what you use'));
+      await tester.pumpAndSettle();
+      expect(find.text('What you use'), findsOneWidget);
+      expect(find.byKey(const ValueKey('app-area-money')), findsOneWidget);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('hub_quick_start_did_areas:$groupId'), isTrue);
+    });
+
+    testWidgets('someone who already chose what they use is not asked',
+        (tester) async {
+      await pump(tester, prefs: usesOnly(['lists', 'money']));
+      await openOtherWays(tester);
+      expect(later('Choose what you use'), findsNothing);
     });
 
     testWidgets('retires once every step is done', (tester) async {
@@ -356,7 +391,7 @@ void main() {
       // None of the creator's setup steps.
       expect(next('Invite someone'), findsNothing);
       expect(later('Invite someone'), findsNothing);
-      expect(later('Create a list'), findsNothing);
+      expect(later('Start a shopping list'), findsNothing);
     });
 
     testWidgets('the markers set elsewhere tick the steps', (tester) async {
@@ -398,7 +433,7 @@ void main() {
       );
 
       expect(next('Tick something off a list'), findsNothing);
-      expect(next('Create a list'), findsOneWidget);
+      expect(next('Start a shopping list'), findsOneWidget);
       // Two members already, so the invite step is done.
       await openOtherWays(tester);
       expect(later('Invite someone'), findsNothing);

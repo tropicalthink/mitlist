@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -29,6 +30,9 @@ type ListReminder struct {
 type dueListReminder struct {
 	List      models.List
 	OpenItems int
+	// ClaimedAt is this run's claim on the reminder; only this run's claim
+	// marks it sent.
+	ClaimedAt time.Time
 }
 
 type listReminderRepo interface {
@@ -38,8 +42,10 @@ type listReminderRepo interface {
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
 	// MarkReminderSent records the reminder for remindAt as delivered. It
 	// marks nothing when the list's reminder has since moved or been
-	// cleared: the new time is still to be sent.
-	MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt time.Time) (bool, error)
+	// cleared (the new time is still to be sent), or when the claim this run
+	// took at claimedAt has gone to another run.
+	MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt, claimedAt time.Time) (bool, error)
+	RenewClaim(ctx context.Context, listID uuid.UUID, claimedAt, now time.Time) (bool, error)
 }
 
 func NewListReminder(db repositories.DBTX, push Pusher, log *logger.Logger) *ListReminder {
@@ -53,7 +59,8 @@ func NewListReminderWithDispatcher(db repositories.DBTX, dispatcher Notification
 
 func (r *ListReminder) Run() {
 	ctx := context.Background()
-	now := time.Now().UTC()
+	// Microseconds, as Postgres keeps it: this run's claim is this time.
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	r.log.Info().Time("now", now).Msg("list reminder job started")
 
 	due, err := r.repo.ListDueReminders(ctx, now, 200)
@@ -82,6 +89,12 @@ func (r *ListReminder) Run() {
 			cache = &groupReminderCache{members: members, prefs: prefs}
 			groupCache[d.List.GroupID] = cache
 		}
+		// A slow batch can outlast its lease and another server claim the
+		// rest: send only what is still this run's.
+		d.ClaimedAt = time.Now().UTC().Truncate(time.Microsecond)
+		if mine, err := r.repo.RenewClaim(ctx, d.List.ID, now, d.ClaimedAt); err != nil || !mine {
+			continue
+		}
 		if err := r.sendForList(ctx, d, cache); err != nil {
 			r.log.Warn().Err(err).Str("list_id", d.List.ID.String()).Msg("failed to process list reminder")
 		}
@@ -99,6 +112,15 @@ func reminderBody(list models.List, openItems int) string {
 	default:
 		return fmt.Sprintf("%s · %d items left", list.Name, openItems)
 	}
+}
+
+// reminderRetryWindow is how long a reminder whose push reached nobody is
+// tried again (every few minutes); after that its inbox entry is all it gets,
+// so a phone that never takes a push does not keep it going off.
+const reminderRetryWindow = 30 * time.Minute
+
+func reminderOverdueForRetry(remindAt, now time.Time) bool {
+	return now.Sub(remindAt) > reminderRetryWindow
 }
 
 func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache *groupReminderCache) error {
@@ -134,10 +156,14 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 			dispatchErr = r.dispatcher.DispatchToGroup(ctx, list.GroupID, uuid.Nil, models.NotificationTypeListReminder,
 				title, body, notifPayload)
 		}
-		if dispatchErr != nil {
+		if dispatchErr != nil && (!errors.Is(dispatchErr, models.ErrPushUndelivered) || !reminderOverdueForRetry(*list.RemindAt, sentAt)) {
 			return fmt.Errorf("dispatch list reminder: %w", dispatchErr)
 		}
-		ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt)
+		if dispatchErr != nil {
+			r.log.Warn().Err(dispatchErr).Str("list_id", list.ID.String()).
+				Msg("list reminder push undeliverable; left to the inbox")
+		}
+		ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt, d.ClaimedAt)
 		if err != nil {
 			return fmt.Errorf("mark reminder sent: %w", err)
 		}
@@ -207,7 +233,7 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 		return nil
 	}
 
-	ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt)
+	ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt, d.ClaimedAt)
 	if err != nil {
 		return fmt.Errorf("mark reminder sent: %w", err)
 	}
@@ -257,7 +283,7 @@ func (r *listReminderRepoImpl) ListDueReminders(ctx context.Context, before time
 			LIMIT $2
 		), claimed AS (
 			UPDATE lists AS l
-			SET reminder_claimed_at = NOW()
+			SET reminder_claimed_at = $1
 			FROM due
 			WHERE l.id = due.id
 			RETURNING l.id, l.group_id, l.name, l.type, l.remind_at, l.reminder_sent_at
@@ -282,6 +308,19 @@ func (r *listReminderRepoImpl) ListDueReminders(ctx context.Context, before time
 		out = append(out, d)
 	}
 	return out, rows.Err()
+}
+
+// RenewClaim keeps a claimed reminder for the run that claimed it at
+// claimedAt, and reports false when another run has claimed it since.
+func (r *listReminderRepoImpl) RenewClaim(ctx context.Context, listID uuid.UUID, claimedAt, now time.Time) (bool, error) {
+	ct, err := r.db.Exec(ctx, `
+		UPDATE lists SET reminder_claimed_at = $3
+		WHERE id = $1 AND reminder_claimed_at = $2 AND reminder_sent_at IS NULL
+	`, listID, claimedAt, now)
+	if err != nil {
+		return false, err
+	}
+	return ct.RowsAffected() == 1, nil
 }
 
 func (r *listReminderRepoImpl) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
@@ -314,12 +353,16 @@ func (r *listReminderRepoImpl) CreateNotificationsBatchIdempotent(ctx context.Co
 	return repositories.NewNotificationRepository(r.db).CreateNotificationsBatchIdempotent(ctx, notifications)
 }
 
-func (r *listReminderRepoImpl) MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt time.Time) (bool, error) {
+func (r *listReminderRepoImpl) MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt, claimedAt time.Time) (bool, error) {
 	ct, err := r.db.Exec(ctx, `
 		UPDATE lists
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
 		WHERE id = $1 AND reminder_sent_at IS NULL AND remind_at = $3
-	`, listID, sentAt, remindAt)
+		  -- Still this run's claim: a reminder set again while this one went
+		  -- out lost it (and may be the next run's), and goes off at its new
+		  -- time.
+		  AND reminder_claimed_at = $4
+	`, listID, sentAt, remindAt, claimedAt)
 	if err != nil {
 		return false, err
 	}

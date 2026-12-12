@@ -5,13 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/auth_models.dart' show User;
 import '../../models/group_models.dart';
-import '../../providers/app_areas_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/onboarding_provider.dart';
@@ -32,24 +31,22 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 
-/// First run in four calm beats on a plain page (plans/051, D-20: the cork
+/// First run in two calm beats on a plain page (plans/051, D-20: the cork
 /// stays on the pinwall board itself).
 ///
-/// 1. Choose — a torn paper slip with the invite-code field (join right
-///    here, paste-aware) and a fresh sticky note ("create") drop onto the
-///    board and settle with a spring wobble. Joining goes straight home.
-/// 2. Name — the household name is written directly on the sticky note and
-///    pinned to the board. The currency is guessed from the device and only
-///    asked for behind "Change".
-/// 3. Invite — a slip with the invite code (and its QR) is torn off for the
+/// 1. Setup — "Name your household", filled in with "{name}'s home" and
+///    selected, the currency of the device's region (behind "Change"), and
+///    Create. "Have an invite code?" opens the code field in place for
+///    someone joining instead (paste-aware); joining goes straight home.
+/// 2. Invite — a slip with the invite code (and its QR) is torn off for the
 ///    rest of the house. "Later" skips it; Home's checklist asks again.
-/// 4. Areas — "What will you use mitlist for?": lists, chores, money,
-///    kitchen, as many as apply. The bottom bar, Home and Quick add only show
-///    those (see `providers/app_areas_provider.dart`); the first one tapped
-///    goes first on Home's checklist. "Show me everything" keeps all of it.
+///
+/// Then Home. "What will you use mitlist for?" is no longer asked here
+/// (D-53): it is a quiet step on Home's checklist, and until it is answered
+/// every area shows.
 ///
 /// Under reduced motion every beat is simply already in place.
-enum _Stage { choose, name, invite, intent }
+enum _Stage { setup, invite }
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -84,10 +81,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   bool _showResolveHint = false;
   Timer? _resolveHintTimer;
 
-  _Stage _stage = _Stage.choose;
+  _Stage _stage = _Stage.setup;
 
-  // Choose beat: joining with a code.
+  // Setup beat, the quiet alternative: joining with a code.
   final _codeController = TextEditingController();
+  bool _showCode = false;
   bool _isJoining = false;
   String? _joinError;
 
@@ -195,7 +193,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       final groups = await pending;
       if (!mounted) return;
       final hasHousehold = groups.any((g) => g.isPersonal != true);
-      if (hasHousehold && _stage == _Stage.choose) {
+      if (hasHousehold && _stage == _Stage.setup) {
         context.goNamed('home');
       }
     } catch (_) {
@@ -205,6 +203,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
 
   void _revealChoose() {
     _resolveHintTimer?.cancel();
+    _prefillSetup();
     setState(() {
       _membershipResolved = true;
       _showResolveHint = false;
@@ -243,10 +242,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     setState(() => _stage = stage);
   }
 
-  void _onCreateHousehold() {
-    unawaited(Haptics.light());
-    _currency ??= _defaultCurrency(context);
-    _toStage(_Stage.name);
+  /// The setup beat starts filled in: the household named after the person
+  /// ("Ada's home"; not a guest's made-up name), selected so typing replaces
+  /// it, and the currency of the device's country (plans/066).
+  void _prefillSetup() {
+    _currency ??= deviceCurrency(Localizations.localeOf(context).languageCode);
+    final auth = ref.read(authServiceProviderAsync);
+    if (auth.hasValue) {
+      _suggestName(auth.requireValue.cachedMe);
+      return;
+    }
+    ref.read(authServiceProviderAsync.future).then((service) {
+      if (mounted) setState(() => _suggestName(service.cachedMe));
+    }, onError: (Object _) {});
+  }
+
+  void _suggestName(User? me) {
+    if (_nameController.text.isNotEmpty || _stage != _Stage.setup) return;
+    final first = me?.firstName.trim() ?? '';
+    if (me == null || me.isGuest || first.isEmpty) return;
+    final name =
+        AppLocalizations.of(context)!.authOnboardingNameSuggestion(first);
+    _nameController.value = TextEditingValue(
+      text: name,
+      selection: TextSelection(baseOffset: 0, extentOffset: name.length),
+    );
   }
 
   bool get _canJoin => _codeController.text.trim().length >= 4 && !_isJoining;
@@ -335,31 +355,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         _joinError = friendlyErrorMessage(e, l10n);
       });
     }
-  }
-
-  /// Best-guess currency from the device locale, clamped to the supported set.
-  String _defaultCurrency(BuildContext context) {
-    const supported = {
-      'USD',
-      'EUR',
-      'GBP',
-      'JPY',
-      'CAD',
-      'AUD',
-      'CHF',
-      'SEK',
-      'NOK',
-      'DKK',
-      'PLN',
-      'CZK',
-      'HUF',
-    };
-    try {
-      final locale = Localizations.localeOf(context).toString();
-      final code = NumberFormat.simpleCurrency(locale: locale).currencyName;
-      if (code != null && supported.contains(code)) return code;
-    } catch (_) {}
-    return 'USD';
   }
 
   bool get _canPin => _nameController.text.trim().isNotEmpty && !_isCreating;
@@ -476,60 +471,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     unawaited(markHubQuickStartInvited(group.id));
   }
 
-  void _showIntent() {
-    unawaited(Haptics.light());
-    _toStage(_Stage.intent);
-  }
-
-  /// What this person picked on the last beat, in the order they tapped.
-  final Set<AppArea> _pickedAreas = {};
-
-  void _toggleArea(AppArea area) {
-    unawaited(Haptics.light());
-    setState(() {
-      if (!_pickedAreas.remove(area)) _pickedAreas.add(area);
-    });
-  }
-
-  /// Saves which areas this person uses ([areas] null: all of them) and
-  /// opens Home. The first area they tapped that has a checklist step goes
-  /// first on it.
-  Future<void> _answerAreas(Set<AppArea>? areas) async {
-    final notifier = ref.read(appAreasProvider.notifier);
-    await notifier.reload();
-    await notifier.choose(areas == null ? null : {...areas});
-    final group = _createdGroup;
-    if (group != null) {
-      final intent = areas
-          ?.map((a) => switch (a) {
-                AppArea.lists => HubQuickStartIntent.lists,
-                AppArea.money => HubQuickStartIntent.money,
-                AppArea.chores => HubQuickStartIntent.chores,
-                AppArea.kitchen => null,
-              })
-          .nonNulls
-          .firstOrNull;
-      if (intent != null) {
-        await setHubQuickStartIntent(group.id, intent);
-        ref.invalidate(hubQuickStartPrefsProvider(group.id));
-      }
-      ProductEvents.instance.track(
-        ProductEventName.intentAnswered,
-        groupId: group.id,
-        props: {
-          'intent': areas == null ? 'everything' : intent?.name ?? 'kitchen',
-          'areas': areas == null
-              ? 'all'
-              : [
-                  for (final a in AppArea.values)
-                    if (areas.contains(a)) a.name
-                ].join(','),
-        },
-      );
-    }
-    await _goToBoard();
-  }
-
   // ── Build ──────────────────────────────────────────────────────────────────
 
   @override
@@ -602,10 +543,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                         child: KeyedSubtree(
                           key: ValueKey(_stage),
                           child: switch (_stage) {
-                            _Stage.choose => _chooseStage(l10n),
-                            _Stage.name => _nameStage(l10n),
+                            _Stage.setup =>
+                              _Enter(t: _createT, child: _setupStage(l10n)),
                             _Stage.invite => _inviteStage(l10n),
-                            _Stage.intent => _intentStage(l10n),
                           },
                         ),
                       ),
@@ -624,21 +564,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
   /// stays; the words on it are rewritten as the beats advance.
   Widget _header(AppLocalizations l10n) {
     final (title, body) = switch (_stage) {
-      _Stage.choose => (
-          l10n.authOnboardingSetupHome,
-          l10n.authOnboardingCreateOrJoin,
-        ),
-      _Stage.name => (
+      _Stage.setup => (
           l10n.authOnboardingNameTitle,
           l10n.authOnboardingNameBody,
         ),
       _Stage.invite => (
           l10n.authOnboardingInviteTitle,
           l10n.authOnboardingInviteBody,
-        ),
-      _Stage.intent => (
-          l10n.authOnboardingAreasTitle,
-          l10n.authOnboardingAreasBody,
         ),
     };
 
@@ -681,72 +613,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     );
   }
 
-  // ── Beat 1: choose ─────────────────────────────────────────────────────────
+  // ── Beat 1: name it, or join with a code ─────────────────────────────────
 
-  Widget _chooseStage(AppLocalizations l10n) {
-    // Join first (an invite code is the one thing that cannot be typed
-    // later), create second: the Life360 / Notion shape.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Enter(
-          t: _createT,
-          child: _JoinSlip(
-            title: l10n.authOnboardingHaveCode,
-            field: AppInput(
-              hint: l10n.authOnboardingCodeHint,
-              controller: _codeController,
-              textInputAction: TextInputAction.go,
-              enabled: !_isJoining,
-              onChanged: _onCodeChanged,
-              onSubmitted: (_) => _joinHousehold(),
-            ),
-            error: _joinError,
-            actions: [
-              if (_canScan)
-                AppButton(
-                  variant: AppButtonVariant.ghost,
-                  color: AppButtonColor.neutral,
-                  size: AppButtonSize.sm,
-                  text: l10n.joinScanButton,
-                  icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                  onPressed: _isJoining ? null : _scanCode,
-                ),
-              AppButton(
-                variant: AppButtonVariant.ghost,
-                color: AppButtonColor.neutral,
-                size: AppButtonSize.sm,
-                text: l10n.joinPasteButton,
-                icon: const Icon(Icons.content_paste_rounded, size: 16),
-                onPressed: _isJoining ? null : _pasteCode,
-              ),
-            ],
-            join: AppButton(
-              variant: AppButtonVariant.solid,
-              color: AppButtonColor.primary,
-              text: _isJoining ? l10n.authJoinJoining : l10n.sheetJoinJoin,
-              isLoading: _isJoining,
-              onPressed: _canJoin ? _joinHousehold : null,
-            ),
-          ),
-        ),
-        const SizedBox(height: MitlistSpacing.lg),
-        _Enter(
-          t: _joinT,
-          child: _ChoiceNote(
-            title: l10n.authOnboardingCreateHousehold,
-            body: l10n.authOnboardingCreateDesc,
-            onTap: _isJoining ? null : _onCreateHousehold,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ── Beat 2: name ───────────────────────────────────────────────────────────
-
-  Widget _nameStage(AppLocalizations l10n) {
+  Widget _setupStage(AppLocalizations l10n) {
     final ink = Theme.of(context).colorScheme.onSurface;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -817,14 +686,70 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
             ),
           ],
         ),
-        const SizedBox(height: MitlistSpacing.space4),
+        const SizedBox(height: MitlistSpacing.lg),
+        Divider(
+          height: 1,
+          thickness: 1,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
+        const SizedBox(height: MitlistSpacing.sm),
+        // Someone with a code from the household takes this instead; it
+        // stays one quiet line until asked for.
+        if (_showCode)
+          _Enter(t: _joinT, child: _codeSlip(l10n))
+        else
+          AppButton(
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
+            text: l10n.authOnboardingHaveCode,
+            onPressed:
+                _isCreating ? null : () => setState(() => _showCode = true),
+          ),
+      ],
+    );
+  }
+
+  /// The code alternative, opened from "Have an invite code?": paste-aware,
+  /// with Paste and (on phones) Scan. Joining goes straight home.
+  Widget _codeSlip(AppLocalizations l10n) {
+    return _JoinSlip(
+      title: l10n.authOnboardingHaveCode,
+      field: AppInput(
+        hint: l10n.authOnboardingCodeHint,
+        controller: _codeController,
+        textInputAction: TextInputAction.go,
+        enabled: !_isJoining,
+        onChanged: _onCodeChanged,
+        onSubmitted: (_) => _joinHousehold(),
+      ),
+      error: _joinError,
+      actions: [
+        if (_canScan)
+          AppButton(
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
+            size: AppButtonSize.sm,
+            text: l10n.joinScanButton,
+            icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+            onPressed: _isJoining ? null : _scanCode,
+          ),
         AppButton(
           variant: AppButtonVariant.ghost,
           color: AppButtonColor.neutral,
-          text: l10n.commonBack,
-          onPressed: _isCreating ? null : () => _toStage(_Stage.choose),
+          size: AppButtonSize.sm,
+          text: l10n.joinPasteButton,
+          icon: const Icon(Icons.content_paste_rounded, size: 16),
+          onPressed: _isJoining ? null : _pasteCode,
         ),
       ],
+      join: AppButton(
+        // Create is the screen's one solid button.
+        variant: AppButtonVariant.outline,
+        color: AppButtonColor.neutral,
+        text: _isJoining ? l10n.authJoinJoining : l10n.sheetJoinJoin,
+        isLoading: _isJoining,
+        onPressed: _canJoin ? _joinHousehold : null,
+      ),
     );
   }
 
@@ -972,56 +897,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
           text: _shared
               ? l10n.authOnboardingGoToBoard
               : l10n.authOnboardingInviteLater,
-          onPressed: _showIntent,
-        ),
-      ],
-    );
-  }
-
-  // ── Final beat: what you'll use ───────────────────────────────────────────
-
-  Widget _intentStage(AppLocalizations l10n) {
-    final options = [
-      (AppArea.lists, l10n.authOnboardingIntentLists),
-      (AppArea.chores, l10n.authOnboardingIntentChores),
-      (AppArea.money, l10n.authOnboardingIntentMoney),
-      (AppArea.kitchen, l10n.authOnboardingAreasKitchen),
-    ];
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, (area, label)) in options.indexed)
-              Padding(
-                padding: EdgeInsets.only(
-                  top: i == 0 ? 0 : MitlistSpacing.space3,
-                ),
-                child: _AreaOption(
-                  key: ValueKey('onboarding-area-${area.name}'),
-                  label: label,
-                  picked: _pickedAreas.contains(area),
-                  onTap: () => _toggleArea(area),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: MitlistSpacing.space4),
-        AppButton(
-          key: const ValueKey('onboarding-areas-continue'),
-          size: AppButtonSize.lg,
-          text: l10n.authOnboardingGoToBoard,
-          onPressed:
-              _pickedAreas.isEmpty ? null : () => _answerAreas(_pickedAreas),
-        ),
-        const SizedBox(height: MitlistSpacing.sm),
-        AppButton(
-          variant: AppButtonVariant.ghost,
-          color: AppButtonColor.neutral,
-          text: l10n.authOnboardingAreasAll,
-          onPressed: () => _answerAreas(null),
+          onPressed: _goToBoard,
         ),
       ],
     );
@@ -1053,68 +929,6 @@ class _Enter extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// "Create a household": one quiet, full-width choice under the code field.
-class _ChoiceNote extends StatelessWidget {
-  const _ChoiceNote({
-    required this.title,
-    required this.body,
-    required this.onTap,
-  });
-
-  final String title;
-  final String body;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    return Semantics(
-      button: true,
-      label: title,
-      excludeSemantics: true,
-      child: Material(
-        color: scheme.surfaceContainerHighest,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(MitlistSpacing.md),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: scheme.onSurface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: MitlistSpacing.xs),
-                      Text(
-                        body,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                AppIcon(name: 'arrowRight', color: scheme.onSurface),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1160,87 +974,6 @@ class _JoinSlip extends StatelessWidget {
         const SizedBox(height: MitlistSpacing.space2),
         join,
       ],
-    );
-  }
-}
-
-/// One area on the "what will you use" beat: a full-width row with a box
-/// that ticks, so picking reads as choosing, not as pressing a button.
-class _AreaOption extends StatelessWidget {
-  const _AreaOption({
-    super.key,
-    required this.label,
-    required this.picked,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool picked;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final reduce = MediaQuery.of(context).disableAnimations;
-    return Semantics(
-      checked: picked,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: picked ? scheme.primaryContainer : scheme.surface,
-        child: InkWell(
-          onTap: () {
-            unawaited(Haptics.light());
-            onTap();
-          },
-          child: AnimatedContainer(
-            duration: reduce ? Duration.zero : MitlistAnimations.micro,
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space14),
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
-            ),
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: picked ? scheme.primary : scheme.outline,
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurface,
-                      fontWeight: picked ? FontWeight.w600 : FontWeight.w400,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                AnimatedContainer(
-                  duration: reduce ? Duration.zero : MitlistAnimations.micro,
-                  width: MitlistSpacing.space6,
-                  height: MitlistSpacing.space6,
-                  decoration: BoxDecoration(
-                    color: picked ? scheme.primary : Colors.transparent,
-                    border: Border.all(
-                      color: picked ? scheme.primary : scheme.outline,
-                      width: 2,
-                    ),
-                  ),
-                  child: picked
-                      ? AppIcon(
-                          name: 'check', size: 16, color: scheme.onPrimary)
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

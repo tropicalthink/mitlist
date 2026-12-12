@@ -120,21 +120,23 @@ public struct PendingOp {
       extra: ["list_id": listID, "name": name])
   }
 
-  /// `POST /chores/{chore}/complete` with the turn the widget showed, so a
-  /// tap replayed after the turn moved on completes nothing; `{}` without
-  /// one (the handler rejects an empty body).
+  /// `POST /chores/{chore}/complete` with `{}` (the handler rejects an empty
+  /// body). It says when it was done, so one sent later counts from the tap,
+  /// and names the turn the widget showed, so a tap replayed after the turn
+  /// moved on completes nothing. Both are query parameters, which a server
+  /// that predates them ignores (it refuses unknown body fields).
   public static func completeChore(
     householdID: String, choreID: String, assignmentID: String? = nil, source: String, now: Date = Date()
   ) -> PendingOp {
-    var body = "{}"
+    var path = "/chores/\(choreID)/complete?completed_at=\(WidgetDate.format(now))"
     if let assignmentID,
-      let data = try? JSONSerialization.data(withJSONObject: ["assignment_id": assignmentID])
+      let encoded = assignmentID.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-")))
     {
-      body = String(decoding: data, as: UTF8.self)
+      path += "&assignment_id=\(encoded)"
     }
     return make(
       type: .choreComplete, source: source, householdID: householdID, now: now,
-      method: "POST", path: "/chores/\(choreID)/complete", body: body,
+      method: "POST", path: path, body: "{}",
       extra: ["chore_id": choreID])
   }
 

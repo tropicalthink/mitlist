@@ -274,4 +274,41 @@ void main() {
         target: GlobalKey(), message: 'Tip', step: 1, total: 1);
     expect(result, CoachMarkResult.missing);
   });
+
+  // AGENTS.md: the heavy 2px ink border is for solid buttons and one
+  // highlight card; a panel floating over the screen has a 1px hairline.
+  testWidgets('the tip panel has a hairline, not the heavy ink border',
+      (tester) async {
+    final target = GlobalKey();
+    late BuildContext host;
+    await tester.pumpWidget(MaterialApp(
+      theme: MitlistTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(builder: (context) {
+        host = context;
+        return Scaffold(
+          body: Center(child: SizedBox(key: target, width: 60, height: 44)),
+        );
+      }),
+    ));
+    unawaited(
+        showCoachMark(host, target: target, message: 'Tip', step: 1, total: 1));
+    await settle(tester);
+
+    final borders = tester
+        .widgetList<Container>(find.ancestor(
+            of: find.text('Tip'), matching: find.byType(Container)))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .map((d) => d.border)
+        .whereType<Border>()
+        .toList();
+    expect(borders, isNotEmpty);
+    final outlineVariant = Theme.of(host).colorScheme.outlineVariant;
+    for (final border in borders) {
+      expect(border.top.width, 1);
+      expect(border.top.color, outlineVariant);
+    }
+  });
 }

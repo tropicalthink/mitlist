@@ -129,3 +129,36 @@ func TestChore_EditingWhoDoesAChoreChangesTheRotation(t *testing.T) {
 		assert.NotEqual(t, w.carol.ID, pending.UserID, "turn %d went to Carol, who was taken off the chore", turn+1)
 	}
 }
+
+// A chore made for anyone and then given to the household in turns starts
+// its turns: Done on it is recorded instead of answering "no turn".
+func TestChore_GivingAnUnassignedChoreTurnsStartsThem(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	chore := w.createChore(t, map[string]any{"name": "Descale the kettle", "frequency": "none", "assignment_type": "no-assignment"})
+	path := "/api/v1/chores/" + chore.ID.String()
+
+	router, _ := newChoreRouter(t)
+	requireStatus(t, execRequest(t, router, http.MethodPatch, path, map[string]any{"assignment_type": "round-robin"}, w.tok), http.StatusOK)
+	require.NotNil(t, w.details(t, chore.ID).PendingAssignment, "nobody's turn after giving the chore turns")
+
+	w.post(t, path+"/complete")
+	assert.Equal(t, 1, w.details(t, chore.ID).Stats.TrackedCount)
+}
+
+// Taken off turns, a chore is nobody's turn: the turn handed out before
+// does not stay with its holder.
+func TestChore_TakingAChoreOffTurnsLeavesItUnassigned(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	chore := w.createChore(t, map[string]any{"name": "Dishes", "frequency": "daily", "assignment_type": "round-robin"})
+	path := "/api/v1/chores/" + chore.ID.String()
+	require.NotNil(t, w.details(t, chore.ID).PendingAssignment)
+
+	router, _ := newChoreRouter(t)
+	requireStatus(t, execRequest(t, router, http.MethodPatch, path, map[string]any{"assignment_type": "no-assignment"}, w.tok), http.StatusOK)
+	assert.Nil(t, w.details(t, chore.ID).PendingAssignment, "the chore is still someone's turn")
+
+	w.post(t, path+"/complete")
+	details := w.details(t, chore.ID)
+	assert.Equal(t, 1, details.Stats.TrackedCount)
+	assert.Nil(t, details.PendingAssignment)
+}

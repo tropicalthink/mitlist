@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/api"
@@ -80,17 +81,17 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	t.Run("empty content is rejected", func(t *testing.T) {
+	// A note can be just a photo: its photos attach after it exists.
+	t.Run("a note with no text is kept", func(t *testing.T) {
 		pinwallRepo := new(mocks.MockPinwallRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("CreatePost", ctx, mock.MatchedBy(func(p *models.PinwallPost) bool { return p.Content == "" })).Return(nil)
 
 		_, err := svc.CreatePost(ctx, user, groupID, "   ", nil, nil)
-		require.Error(t, err)
-		var ve *api.ValidationError
-		assert.ErrorAs(t, err, &ve)
+		require.NoError(t, err)
 	})
 }
 
@@ -317,18 +318,19 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		assert.Nil(t, post.Color)
 	})
 
-	t.Run("blank content rejected", func(t *testing.T) {
+	// A photo note's words can be removed, leaving the photo.
+	t.Run("blank content clears the text", func(t *testing.T) {
 		pinwallRepo := new(mocks.MockPinwallRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
+		pinwallRepo.On("UpdatePost", ctx, postID, "", (*string)(nil), (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
-		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("   "), nil, nil, nil)
-		require.Error(t, err)
-		var ve *api.ValidationError
-		assert.ErrorAs(t, err, &ve)
+		post, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("   "), nil, nil, nil)
+		require.NoError(t, err)
+		assert.Equal(t, "", post.Content)
 	})
 
 	t.Run("unknown color rejected", func(t *testing.T) {

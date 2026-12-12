@@ -2,10 +2,15 @@ package models
 
 import (
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+// ErrPushUndelivered means the inbox entry was saved but its push reached nobody
+// (the push service down, or every recipient's phone refusing it).
+var ErrPushUndelivered = errors.New("push reached nobody")
 
 const (
 	NotificationTypeChoreDue                = "chore_due"

@@ -13,6 +13,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -250,7 +251,7 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 	} else {
 		s.deliverPushAsync(pushTargets, title, body, payload, groupID, nType)
 	}
-	s.deliverEmailAsync(emailTargets, groupID, title, body, nType)
+	s.deliverEmailAsync(emailTargets, groupID, title, body, payload.Copy, nType)
 	return nil
 }
 
@@ -354,7 +355,7 @@ func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uui
 	} else {
 		s.deliverPushAsync(pushTargets, title, body, payload, groupID, nType)
 	}
-	s.deliverEmailAsync(emailTargets, groupID, title, body, nType)
+	s.deliverEmailAsync(emailTargets, groupID, title, body, payload.Copy, nType)
 	return nil
 }
 
@@ -371,6 +372,20 @@ func (s *NotificationService) persistNotificationRows(ctx context.Context, rows 
 		return s.notificationRepo.CreateNotificationsBatch(ctx, rows)
 	}
 	return idempotent.CreateNotificationsBatchIdempotent(ctx, rows)
+}
+
+// sendToUser pushes to one person and says how many devices took it. A push
+// service that cannot tell counts a send without error as one.
+func (s *NotificationService) sendToUser(userID uuid.UUID, payload string) (int, error) {
+	if reach, ok := s.pushService.(interface {
+		SendToUserReach(uuid.UUID, string) (int, error)
+	}); ok {
+		return reach.SendToUserReach(userID, payload)
+	}
+	if err := s.pushService.SendToUser(userID, payload); err != nil {
+		return 0, err
+	}
+	return 1, nil
 }
 
 func canonicalizePushTargetIDs(targets []notificationPushTarget, rows []models.Notification) {
@@ -410,6 +425,7 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 		return nil
 	}
 	var deliveryErrors []error
+	reached := 0
 	for _, target := range targets {
 		pushData := map[string]string{
 			"screen":          payload.Screen,
@@ -428,7 +444,9 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 			"body":  body,
 			"data":  pushData,
 		})
-		if err := s.pushService.SendToUser(target.userID, string(pushPayload)); err != nil {
+		devices, err := s.sendToUser(target.userID, string(pushPayload))
+		reached += devices
+		if err != nil {
 			deliveryErrors = append(deliveryErrors, fmt.Errorf("user %s: %w", target.userID, err))
 			if s.log != nil {
 				s.log.Error().Err(err).
@@ -440,17 +458,24 @@ func (s *NotificationService) deliverPush(targets []notificationPushTarget, titl
 			}
 		}
 	}
-	return errors.Join(deliveryErrors...)
+	// Reached someone: delivered. One person's phone that never takes a push
+	// must not have it sent again to everyone; only a send that reached
+	// nobody (the push service down) is worth trying again. Someone with no
+	// device was neither reached nor failed.
+	if reached > 0 || len(deliveryErrors) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%w: %w", models.ErrPushUndelivered, errors.Join(deliveryErrors...))
 }
 
-func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uuid.UUID, subject, body, nType string) {
+func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uuid.UUID, title, body string, sentCopy *models.NotificationCopy, nType string) {
 	if s.mailService == nil || len(userIDs) == 0 {
 		return
 	}
 	go func(ids []uuid.UUID) {
 		emailCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		memberEmails, err := s.groupRepo.ListMemberEmailsByGroup(emailCtx, groupID)
+		recipients, err := s.groupRepo.ListMemberEmailsByGroup(emailCtx, groupID)
 		if err != nil {
 			if s.log != nil {
 				s.log.Error().Err(err).
@@ -461,11 +486,12 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 			return
 		}
 		for _, id := range ids {
-			email := memberEmails[id]
-			if email == "" {
+			recipient := recipients[id]
+			if recipient.Email == "" {
 				continue
 			}
-			if err := s.mailService.Send(email, subject, body, false); err != nil && s.log != nil {
+			subject, text := emailText(recipient.Language, title, body, sentCopy)
+			if err := s.mailService.Send(recipient.Email, subject, text, false); err != nil && s.log != nil {
 				s.log.Error().Err(err).
 					Str("user_id", id.String()).
 					Str("group_id", groupID.String()).
@@ -474,6 +500,19 @@ func (s *NotificationService) deliverEmailAsync(userIDs []uuid.UUID, groupID uui
 			}
 		}
 	}(append([]uuid.UUID(nil), userIDs...))
+}
+
+// emailText writes a notification email in the recipient's app language, as
+// their phone and inbox show it. No language on record keeps the text the
+// server wrote.
+func emailText(language, title, body string, sentCopy *models.NotificationCopy) (string, string) {
+	if sentCopy == nil {
+		return title, body
+	}
+	if localTitle, localBody, ok := notifcopy.Render(language, *sentCopy); ok {
+		return localTitle, localBody
+	}
+	return title, body
 }
 
 // preferenceForType maps a notification type to the corresponding preference flag.

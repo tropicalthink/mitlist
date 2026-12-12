@@ -487,10 +487,10 @@ func TestGroupRepository_ListMemberEmailsByGroup_ConfirmedOnly(t *testing.T) {
 
 	mock.ExpectQuery(`(?s)FROM group_memberships gm.*AND u\.is_verified`).
 		WithArgs(groupID).
-		WillReturnRows(pgxmock.NewRows([]string{"user_id", "email"}).AddRow(memberID, "member@example.com"))
+		WillReturnRows(pgxmock.NewRows([]string{"user_id", "email", "language"}).AddRow(memberID, "member@example.com", "de"))
 
 	emails, err := repo.ListMemberEmailsByGroup(context.Background(), groupID)
 	require.NoError(t, err)
-	assert.Equal(t, map[uuid.UUID]string{memberID: "member@example.com"}, emails)
+	assert.Equal(t, map[uuid.UUID]models.MemberEmail{memberID: {Email: "member@example.com", Language: "de"}}, emails)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }

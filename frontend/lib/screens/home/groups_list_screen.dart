@@ -17,6 +17,7 @@ import '../../router.dart' show currentGroupIdProvider;
 import '../../l10n/app_localizations.dart';
 import '../../sheets/create_household_sheet.dart';
 import '../../sheets/join_household_sheet.dart';
+import '../../theme/theme.dart';
 
 class GroupsListScreen extends ConsumerStatefulWidget {
   const GroupsListScreen({super.key});
@@ -327,7 +328,7 @@ class _GroupCard extends StatelessWidget {
           name: isPersonal ? 'userCircle' : 'home',
           size: MitlistSpacing.space6,
           color: isPersonal
-              ? Theme.of(context).colorScheme.primary
+              ? MitlistTones.of(context).primaryText
               : Theme.of(context).colorScheme.onSurface,
         ),
         const SizedBox(width: MitlistSpacing.md),
@@ -411,7 +412,10 @@ class _HouseholdActions extends StatelessWidget {
               child: Row(
                 children: [
                   const SizedBox(width: MitlistSpacing.md),
-                  AppIcon(name: icon, size: 22, color: scheme.primary),
+                  AppIcon(
+                      name: icon,
+                      size: 22,
+                      color: MitlistTones.of(context).primaryText),
                   const SizedBox(width: MitlistSpacing.md),
                   Expanded(
                     child: Text(

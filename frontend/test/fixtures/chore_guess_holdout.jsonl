@@ -1,0 +1,42 @@
+{"name":"trash day","lang":"en","room":"kitchen","freq":"weekly:1"}
+{"name":"Kitchen deep clean","lang":"en","room":"kitchen","freq":"weekly:1"}
+{"name":"hoovering upstairs","lang":"en","room":"living","freq":"weekly:1"}
+{"name":"wipe down the hob","lang":"en","room":"kitchen","freq":"monthly:1"}
+{"name":"clean mirrors in bathroom","lang":"en","room":"bathroom","freq":"weekly:1"}
+{"name":"wash bedding","lang":"en","room":"bedroom","freq":"weekly:2"}
+{"name":"put a wash on","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"take dog out","lang":"en","room":"pets","freq":"daily:1"}
+{"name":"water garden","lang":"en","room":"outside","freq":"monthly:1"}
+{"name":"clean fridge + freezer","lang":"en","room":"kitchen","freq":"monthly:1"}
+{"name":"Mülleimer leeren","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Treppe wischen","lang":"de","room":"entrance","freq":"weekly:1"}
+{"name":"Fenster","lang":"de","room":"living","freq":"monthly:1"}
+{"name":"Wäsche aufhängen","lang":"de","room":"laundry","freq":"weekly:1"}
+{"name":"Küche aufräumen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Biomüll","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Dusche entkalken","lang":"de","room":"bathroom","freq":"weekly:1"}
+{"name":"Klopapier kaufen","lang":"de","room":null,"freq":null}
+{"name":"Mit dem Hund raus","lang":"de","room":"pets","freq":"daily:1"}
+{"name":"Balkon fegen","lang":"de","room":"outside","freq":"weekly:1"}
+{"name":"Badkamer poetsen","lang":"nl","room":"bathroom","freq":"weekly:1"}
+{"name":"Kliko aan de weg","lang":"nl","room":"kitchen","freq":"weekly:1"}
+{"name":"Boodschappen doen","lang":"nl","room":null,"freq":"weekly:1"}
+{"name":"Ramen wassen","lang":"nl","room":"living","freq":"monthly:1"}
+{"name":"Keuken opruimen","lang":"nl","room":"kitchen","freq":"weekly:1"}
+{"name":"Stofzuigen boven","lang":"nl","room":"living","freq":"weekly:1"}
+{"name":"nettoyer frigo","lang":"fr","room":"kitchen","freq":"monthly:1"}
+{"name":"poubelles jaunes","lang":"fr","room":"kitchen","freq":"weekly:1"}
+{"name":"vaisselle du soir","lang":"fr","room":"kitchen","freq":"daily:1"}
+{"name":"ménage salle de bain","lang":"fr","room":"bathroom","freq":"weekly:1"}
+{"name":"étendre le linge","lang":"fr","room":"laundry","freq":"weekly:1"}
+{"name":"promener le chien","lang":"fr","room":"pets","freq":"daily:1"}
+{"name":"lavar ropa","lang":"es","room":"laundry","freq":"weekly:1"}
+{"name":"limpiar cocina","lang":"es","room":"kitchen","freq":"weekly:1"}
+{"name":"barrer la terraza","lang":"es","room":"outside","freq":"weekly:1"}
+{"name":"tender la ropa","lang":"es","room":"laundry","freq":"weekly:1"}
+{"name":"limpiar ducha","lang":"es","room":"bathroom","freq":"weekly:1"}
+{"name":"Pay internet bill","lang":"en","room":null,"freq":null}
+{"name":"Termin beim Zahnarzt","lang":"de","room":null,"freq":null}
+{"name":"Verjaardag oma","lang":"nl","room":null,"freq":null}
+{"name":"Réserver le resto","lang":"fr","room":null,"freq":null}
+{"name":"Llamar al casero","lang":"es","room":null,"freq":null}

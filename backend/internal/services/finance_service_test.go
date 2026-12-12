@@ -1124,6 +1124,40 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 	})
 }
 
+// The job pauses a rule whose payer has left the household and would pause
+// it again (and notify everyone again) at its next due date, so resuming it
+// is refused until the rule names a current member.
+func TestUpdateRecurringExpense_ResumeWithFormerPayerRefused(t *testing.T) {
+	ctx := context.Background()
+	adminID := uuid.New()
+	formerPayer := uuid.New()
+	reID := uuid.New()
+	groupID := uuid.New()
+
+	financeRepo := new(mocks.MockFinanceRepo)
+	groupRepo := new(mocks.MockGroupRepo)
+	svc := NewFinanceService(financeRepo, groupRepo)
+
+	paused := &models.RecurringExpense{
+		ID: reID, GroupID: groupID, PayerID: formerPayer, Amount: 4000,
+		Currency: "EUR", SplitMode: "payer_only", IsActive: false,
+	}
+	financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(paused, nil)
+	groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{Role: "admin"}, nil)
+	// A former member's membership is not found.
+	groupRepo.On("GetMembership", ctx, groupID, formerPayer).Return(nil, pgx.ErrNoRows)
+	groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "EUR"}, nil)
+	financeRepo.On("UpdateRecurringExpense", ctx, mock.AnythingOfType("*models.RecurringExpense")).Return(nil)
+
+	resume := *paused
+	resume.IsActive = true
+	err := svc.UpdateRecurringExpense(ctx, adminID, &resume)
+
+	var valErr *api.ValidationError
+	require.ErrorAs(t, err, &valErr)
+	financeRepo.AssertNotCalled(t, "UpdateRecurringExpense", ctx, mock.Anything)
+}
+
 func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()

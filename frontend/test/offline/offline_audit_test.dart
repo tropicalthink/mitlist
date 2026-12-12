@@ -96,6 +96,8 @@ void main() {
         final error = OfflineApp.showsError(tester);
         final bannerAtContent = OfflineApp.bannerText(tester);
         await tester.pump(const Duration(seconds: 35));
+        // The frame after: what the last one scheduled (a scroll) has run.
+        await tester.pump();
         final bannerLater = OfflineApp.bannerText(tester);
         final contentLater = found.evaluate().isNotEmpty;
         final errorLater = OfflineApp.showsError(tester);

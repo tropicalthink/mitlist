@@ -11,11 +11,14 @@ import '../../providers/store_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/scan/canonical_resolver_service.dart';
+import '../../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../../services/scan/ocr_training_data_service.dart';
 import '../../services/scan/scan_models.dart';
 import '../../services/scan/suggestion_service.dart';
-import '../../theme/colors.dart';
+import '../../theme/theme.dart';
+import '../../utils/aisle_label.dart';
 import '../../utils/friendly_error.dart';
+import '../../utils/list_line_match.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -323,6 +326,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     setState(() => _isAdding = true);
 
     final targetListId = listId;
+    var added = 0;
+    // Lines the scan read that are already open on the list, as it spells
+    // them.
+    final alreadyOnList = <String>[];
 
     try {
       final correctionSvc = ref.read(correctionMemoryProvider);
@@ -349,19 +356,60 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         }
       }
 
-      // One at a time: each create places its row after the ones already
-      // stored, so creates run side by side would all take the same place.
+      // Each word as the add line takes it typed: one already open is left
+      // alone, a ticked one comes back, an amount tops up the line of its
+      // unit, and a word read twice in the photo is added once. One at a
+      // time: each write places its row after the ones already stored, so
+      // writes run side by side would all take the same place.
+      final lines = [...await repo.getItemsByListOnce(targetListId)];
+      final seen = <String>{};
       for (final p in _items) {
-        await repo.createItemOfflineFirst(
-          targetListId,
-          CreateListItemRequest(
-            name: p.listName,
-            quantity: p.quantity,
+        if (!seen.add(normaliseText(p.listName))) continue;
+        final bare = p.quantity == 1 && p.unit.isEmpty;
+        final match =
+            matchingLine(lines, p.listName, unit: bare ? null : p.unit);
+        final ListItem written;
+        if (bare && match != null) {
+          if (!match.checked) {
+            alreadyOnList.add(match.name);
+            continue;
+          }
+          final last = lines.fold<int>(
+              -1, (max, line) => line.position > max ? line.position : max);
+          written = await repo.updateItemOfflineFirst(
+            targetListId,
+            match.id,
+            UpdateListItemRequest(
+              checked: false,
+              // Parked at the bottom, where a new line would land.
+              position: match.position == last ? null : last + 1,
+            ),
+          );
+        } else if (bare) {
+          written = await repo.createItemOfflineFirst(
+            targetListId,
+            CreateListItemRequest(
+              name: p.listName,
+              quantity: p.quantity,
+              unit: p.unit,
+              canonicalItemId: p.listCanonicalItemId,
+            ),
+            addedBy: widget.userId,
+          );
+        } else {
+          written = await repo.addItemAmountOfflineFirst(
+            targetListId,
+            name: match?.name ?? p.listName,
+            amount: p.quantity,
             unit: p.unit,
             canonicalItemId: p.listCanonicalItemId,
-          ),
-          addedBy: widget.userId,
-        );
+            addedBy: widget.userId,
+          );
+        }
+        lines
+          ..removeWhere((line) => line.id == written.id)
+          ..add(written);
+        added++;
       }
 
       // This is deliberately best-effort and local-only. A collector failure
@@ -387,7 +435,18 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
     if (mounted) {
       setState(() => _isAdding = false);
-      Navigator.of(context).pop(_items.length);
+      final l10n = AppLocalizations.of(context)!;
+      // Shown here, where every scan ends, and kept by the messenger on the
+      // screen underneath. Nothing new is no silence: it says why.
+      if (added > 0) {
+        AppToast.success(context, l10n.listDetailItemsAdded(added));
+      } else if (alreadyOnList.length == 1) {
+        AppToast.info(
+            context, l10n.listDetailItemAlreadyOnList(alreadyOnList.single));
+      } else if (alreadyOnList.isNotEmpty) {
+        AppToast.info(context, l10n.scanAllAlreadyOnList(alreadyOnList.length));
+      }
+      Navigator.of(context).pop();
     }
   }
 
@@ -708,7 +767,9 @@ class _AisleHeader extends StatelessWidget {
         top: MitlistSpacing.md,
         bottom: MitlistSpacing.xs,
       ),
-      child: _HeadingText(label),
+      // The aisle is kept by its key (a store's own name or a category code);
+      // the heading shows it in the reader's words.
+      child: _HeadingText(aisleLabel(AppLocalizations.of(context)!, label)),
     );
   }
 }
@@ -814,9 +875,9 @@ class _PredictionTile extends StatelessWidget {
 
   Color _stateColor(BuildContext context) {
     return switch (prediction.confidenceLevel) {
-      ConfidenceLevel.autoAccept => MitlistColors.success600,
-      ConfidenceLevel.review => MitlistColors.warning600,
-      ConfidenceLevel.ask => MitlistColors.error600,
+      ConfidenceLevel.autoAccept => Theme.of(context).colorScheme.tertiary,
+      ConfidenceLevel.review => MitlistTones.of(context).warningText,
+      ConfidenceLevel.ask => Theme.of(context).colorScheme.error,
     };
   }
 

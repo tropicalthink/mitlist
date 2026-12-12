@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -27,11 +28,15 @@ type activityNotificationBatch struct {
 	GroupName    string
 	UpdatedAt    time.Time
 	RecipientIDs []uuid.UUID
+	// TimeZone is the household's zone.
+	TimeZone string
 }
 
 type activityNotificationBatchRepo interface {
 	ClaimDueActivityNotificationBatches(ctx context.Context, now time.Time, limit int) ([]activityNotificationBatch, error)
 	DeleteClaimedActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt time.Time) error
+	// DeferActivityNotificationBatch releases a claimed batch to be delivered at until.
+	DeferActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error
 }
 
 type postgresActivityNotificationBatchRepo struct{ db repositories.DBTX }
@@ -55,7 +60,8 @@ func (r *postgresActivityNotificationBatchRepo) ClaimDueActivityNotificationBatc
 				b.last_item_name, b.item_names, b.item_count, b.title, b.body, b.payload, b.updated_at, b.recipient_ids
 		)
 		SELECT c.id, c.group_id, c.actor_id, c.n_type, c.actor_name,
-			c.last_item_name, c.item_names, c.item_count, c.title, c.body, c.payload, c.updated_at, g.name, c.recipient_ids
+			c.last_item_name, c.item_names, c.item_count, c.title, c.body, c.payload, c.updated_at, g.name,
+			household_time_zone(c.group_id), c.recipient_ids
 		FROM claimed c
 		JOIN groups g ON g.id = c.group_id
 		ORDER BY c.updated_at, c.id
@@ -71,7 +77,7 @@ func (r *postgresActivityNotificationBatchRepo) ClaimDueActivityNotificationBatc
 		if err := rows.Scan(
 			&batch.ID, &batch.GroupID, &batch.ActorID, &batch.Type, &batch.ActorName,
 			&batch.LastItemName, &batch.ItemNames, &batch.ItemCount, &batch.Title, &batch.Body,
-			&batch.Payload, &batch.UpdatedAt, &batch.GroupName, &batch.RecipientIDs,
+			&batch.Payload, &batch.UpdatedAt, &batch.GroupName, &batch.TimeZone, &batch.RecipientIDs,
 		); err != nil {
 			return nil, err
 		}
@@ -85,6 +91,15 @@ func (r *postgresActivityNotificationBatchRepo) DeleteClaimedActivityNotificatio
 		DELETE FROM activity_notification_batches
 		WHERE id = $1 AND updated_at = $2 AND claimed_at IS NOT NULL
 	`, id, updatedAt)
+	return err
+}
+
+func (r *postgresActivityNotificationBatchRepo) DeferActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE activity_notification_batches
+		SET deliver_after = GREATEST(deliver_after, $3), claimed_at = NULL
+		WHERE id = $1 AND updated_at = $2
+	`, id, updatedAt, until)
 	return err
 }
 
@@ -106,14 +121,24 @@ func NewActivityNotificationDigest(db repositories.DBTX, dispatcher ImmediateNot
 	}
 }
 
-func (j *ActivityNotificationDigest) Run() {
+func (j *ActivityNotificationDigest) Run() { j.RunAt(time.Now()) }
+
+// RunAt runs the job as if the time were now.
+func (j *ActivityNotificationDigest) RunAt(now time.Time) {
 	ctx := context.Background()
-	batches, err := j.repo.ClaimDueActivityNotificationBatches(ctx, time.Now().UTC(), 200)
+	batches, err := j.repo.ClaimDueActivityNotificationBatches(ctx, now.UTC(), 200)
 	if err != nil {
 		j.log.Error().Err(err).Msg("failed to claim activity notification batches")
 		return
 	}
 	for _, batch := range batches {
+		// Expenses and meal plans entered late at night reach the household in the morning.
+		if local := now.In(householdtime.Location(batch.TimeZone)); householdtime.Quiet(local) {
+			if err := j.repo.DeferActivityNotificationBatch(ctx, batch.ID, batch.UpdatedAt, householdtime.QuietEnd(local)); err != nil {
+				j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to defer activity notification digest")
+			}
+			continue
+		}
 		nType, title, body, payload := renderActivityDigest(batch)
 		if err := j.dispatcher.DispatchToGroupNow(ctx, batch.GroupID, batch.ActorID, nType, title, body, payload); err != nil {
 			j.log.Error().Err(err).

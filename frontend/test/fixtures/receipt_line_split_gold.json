@@ -1,0 +1,796 @@
+{
+ "note": "Receipts split by item in three made-up households. Receipts are read in order and each one's true split is remembered afterwards, as the app remembers a split by item on save. listAdds emulate who put each item on the household's lists (key = the canonical item the receipt line links to); a line without a key did not link.",
+ "households": [
+  {
+   "name": "Two flatmates, Mo keeps the list",
+   "members": [
+    "mo",
+    "ana"
+   ],
+   "listAdds": {
+    "c:milk": {
+     "mo": 5
+    },
+    "c:bread": {
+     "mo": 4,
+     "ana": 1
+    },
+    "c:eggs": {
+     "mo": 3
+    },
+    "c:pasta": {
+     "mo": 3
+    },
+    "c:tomatoes": {
+     "mo": 2,
+     "ana": 1
+    },
+    "c:coffee": {
+     "mo": 4
+    },
+    "c:toilet-paper": {
+     "mo": 2
+    },
+    "c:beer": {
+     "mo": 3
+    },
+    "c:oat-milk": {
+     "ana": 4
+    },
+    "c:soy-yogurt": {
+     "ana": 3
+    },
+    "c:tampons": {
+     "ana": 2
+    },
+    "c:apples": {
+     "mo": 1,
+     "ana": 2
+    },
+    "c:cheese": {
+     "mo": 3
+    },
+    "c:olive-oil": {
+     "mo": 1
+    }
+   },
+   "receipts": [
+    [
+     {
+      "name": "MILCH 1L",
+      "key": "c:milk",
+      "cents": 109,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "TOAST",
+      "key": "c:bread",
+      "cents": 149,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "EIER 10ER",
+      "key": "c:eggs",
+      "cents": 299,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "SPAGHETTI",
+      "key": "c:pasta",
+      "cents": 99,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "TOMATEN",
+      "key": "c:tomatoes",
+      "cents": 199,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "KAFFEE",
+      "key": "c:coffee",
+      "cents": 599,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "OATLY HAFER",
+      "key": "c:oat-milk",
+      "cents": 219,
+      "people": [
+       "ana"
+      ]
+     },
+     {
+      "name": "SOJA JOGHURT",
+      "key": "c:soy-yogurt",
+      "cents": 169,
+      "people": [
+       "ana"
+      ]
+     },
+     {
+      "name": "BIER 6ER",
+      "key": "c:beer",
+      "cents": 549,
+      "people": [
+       "mo"
+      ]
+     },
+     {
+      "name": "AEPFEL",
+      "key": "c:apples",
+      "cents": 249,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "TAMPONS",
+      "key": "c:tampons",
+      "cents": 229,
+      "people": [
+       "ana"
+      ]
+     },
+     {
+      "name": "PFAND",
+      "key": null,
+      "cents": -75,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     }
+    ],
+    [
+     {
+      "name": "MILCH 1L",
+      "key": "c:milk",
+      "cents": 109,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "TOAST",
+      "key": "c:bread",
+      "cents": 149,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "OATLY HAFER",
+      "key": "c:oat-milk",
+      "cents": 219,
+      "people": [
+       "ana"
+      ]
+     },
+     {
+      "name": "BIER 6ER",
+      "key": "c:beer",
+      "cents": 549,
+      "people": [
+       "mo"
+      ]
+     },
+     {
+      "name": "KAESE",
+      "key": "c:cheese",
+      "cents": 289,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "CHIPS PAPRIKA",
+      "key": null,
+      "cents": 179,
+      "people": [
+       "mo"
+      ]
+     },
+     {
+      "name": "TOILETTENPAPIER",
+      "key": "c:toilet-paper",
+      "cents": 349,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "SOJA JOGHURT",
+      "key": "c:soy-yogurt",
+      "cents": 169,
+      "people": [
+       "ana"
+      ]
+     },
+     {
+      "name": "EIER 10ER",
+      "key": "c:eggs",
+      "cents": 299,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "NUDELN",
+      "key": "c:pasta",
+      "cents": 99,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     }
+    ],
+    [
+     {
+      "name": "CHIPS PAPRIKA",
+      "key": null,
+      "cents": 179,
+      "people": [
+       "mo"
+      ]
+     },
+     {
+      "name": "MILCH 1L",
+      "key": "c:milk",
+      "cents": 109,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "OATLY HAFER",
+      "key": "c:oat-milk",
+      "cents": 219,
+      "people": [
+       "ana"
+      ]
+     },
+     {
+      "name": "BIER 6ER",
+      "key": "c:beer",
+      "cents": 549,
+      "people": [
+       "mo"
+      ]
+     },
+     {
+      "name": "BANANEN",
+      "key": null,
+      "cents": 139,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "TOMATEN",
+      "key": "c:tomatoes",
+      "cents": 199,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "KAFFEE",
+      "key": "c:coffee",
+      "cents": 599,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     },
+     {
+      "name": "ZAHNPASTA",
+      "key": null,
+      "cents": 149,
+      "people": [
+       "mo",
+       "ana"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "name": "Three housemates, everyone adds",
+   "members": [
+    "mo",
+    "sam",
+    "kim"
+   ],
+   "listAdds": {
+    "c:milk": {
+     "mo": 2,
+     "sam": 2,
+     "kim": 2
+    },
+    "c:bread": {
+     "sam": 2,
+     "kim": 1,
+     "mo": 1
+    },
+    "c:rice": {
+     "kim": 3,
+     "mo": 1
+    },
+    "c:eggs": {
+     "mo": 2,
+     "sam": 1
+    },
+    "c:protein-bar": {
+     "sam": 4
+    },
+    "c:gf-bread": {
+     "kim": 3
+    },
+    "c:energy-drink": {
+     "mo": 3
+    },
+    "c:onions": {
+     "kim": 2,
+     "sam": 1
+    },
+    "c:chicken": {
+     "sam": 2,
+     "mo": 2
+    },
+    "c:washing-up": {
+     "mo": 1,
+     "kim": 1
+    }
+   },
+   "receipts": [
+    [
+     {
+      "name": "MILK 4PT",
+      "key": "c:milk",
+      "cents": 165,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "WHITE BLOOMER",
+      "key": "c:bread",
+      "cents": 135,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "BASMATI 1KG",
+      "key": "c:rice",
+      "cents": 250,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "EGGS 12",
+      "key": "c:eggs",
+      "cents": 289,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "PROTEIN BAR",
+      "key": "c:protein-bar",
+      "cents": 200,
+      "people": [
+       "sam"
+      ]
+     },
+     {
+      "name": "GF LOAF",
+      "key": "c:gf-bread",
+      "cents": 300,
+      "people": [
+       "kim"
+      ]
+     },
+     {
+      "name": "MONSTER",
+      "key": "c:energy-drink",
+      "cents": 165,
+      "people": [
+       "mo"
+      ]
+     },
+     {
+      "name": "ONIONS",
+      "key": "c:onions",
+      "cents": 95,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "CHICKEN THIGHS",
+      "key": "c:chicken",
+      "cents": 425,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "FAIRY LIQUID",
+      "key": "c:washing-up",
+      "cents": 150,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "HUMMUS",
+      "key": null,
+      "cents": 110,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "PROTEIN BAR",
+      "key": "c:protein-bar",
+      "cents": 200,
+      "people": [
+       "sam"
+      ]
+     }
+    ],
+    [
+     {
+      "name": "MILK 4PT",
+      "key": "c:milk",
+      "cents": 165,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "PROTEIN BAR",
+      "key": "c:protein-bar",
+      "cents": 200,
+      "people": [
+       "sam"
+      ]
+     },
+     {
+      "name": "MONSTER",
+      "key": "c:energy-drink",
+      "cents": 165,
+      "people": [
+       "mo"
+      ]
+     },
+     {
+      "name": "GF LOAF",
+      "key": "c:gf-bread",
+      "cents": 300,
+      "people": [
+       "kim"
+      ]
+     },
+     {
+      "name": "BEER 4PK",
+      "key": null,
+      "cents": 550,
+      "people": [
+       "mo",
+       "sam"
+      ]
+     },
+     {
+      "name": "EGGS 12",
+      "key": "c:eggs",
+      "cents": 289,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "CHICKEN THIGHS",
+      "key": "c:chicken",
+      "cents": 425,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "HUMMUS",
+      "key": null,
+      "cents": 110,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "BASMATI 1KG",
+      "key": "c:rice",
+      "cents": 250,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     }
+    ],
+    [
+     {
+      "name": "BEER 4PK",
+      "key": null,
+      "cents": 550,
+      "people": [
+       "mo",
+       "sam"
+      ]
+     },
+     {
+      "name": "MILK 4PT",
+      "key": "c:milk",
+      "cents": 165,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "PROTEIN BAR",
+      "key": "c:protein-bar",
+      "cents": 200,
+      "people": [
+       "sam"
+      ]
+     },
+     {
+      "name": "GF LOAF",
+      "key": "c:gf-bread",
+      "cents": 300,
+      "people": [
+       "kim"
+      ]
+     },
+     {
+      "name": "CRISPS",
+      "key": null,
+      "cents": 125,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     },
+     {
+      "name": "TOMATOES",
+      "key": null,
+      "cents": 99,
+      "people": [
+       "mo",
+       "sam",
+       "kim"
+      ]
+     }
+    ]
+   ]
+  },
+  {
+   "name": "A couple who both add",
+   "members": [
+    "ana",
+    "leo"
+   ],
+   "listAdds": {
+    "c:milk": {
+     "ana": 3,
+     "leo": 3
+    },
+    "c:bread": {
+     "ana": 2,
+     "leo": 2
+    },
+    "c:coffee": {
+     "leo": 4
+    },
+    "c:razor": {
+     "leo": 1
+    },
+    "c:pasta": {
+     "ana": 2,
+     "leo": 1
+    },
+    "c:wine": {
+     "ana": 2,
+     "leo": 2
+    },
+    "c:salad": {
+     "ana": 3
+    }
+   },
+   "receipts": [
+    [
+     {
+      "name": "MILK",
+      "key": "c:milk",
+      "cents": 119,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "BREAD",
+      "key": "c:bread",
+      "cents": 219,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "COFFEE BEANS",
+      "key": "c:coffee",
+      "cents": 799,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "RAZOR BLADES",
+      "key": "c:razor",
+      "cents": 999,
+      "people": [
+       "leo"
+      ]
+     },
+     {
+      "name": "PENNE",
+      "key": "c:pasta",
+      "cents": 129,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "RED WINE",
+      "key": "c:wine",
+      "cents": 699,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "SALAD",
+      "key": "c:salad",
+      "cents": 149,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "CHOCOLATE",
+      "key": null,
+      "cents": 189,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     }
+    ],
+    [
+     {
+      "name": "COFFEE BEANS",
+      "key": "c:coffee",
+      "cents": 799,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "RAZOR BLADES",
+      "key": "c:razor",
+      "cents": 999,
+      "people": [
+       "leo"
+      ]
+     },
+     {
+      "name": "SALAD",
+      "key": "c:salad",
+      "cents": 149,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "MILK",
+      "key": "c:milk",
+      "cents": 119,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "BREAD",
+      "key": "c:bread",
+      "cents": 219,
+      "people": [
+       "ana",
+       "leo"
+      ]
+     },
+     {
+      "name": "NAIL POLISH",
+      "key": null,
+      "cents": 499,
+      "people": [
+       "ana"
+      ]
+     }
+    ]
+   ]
+  }
+ ]
+}

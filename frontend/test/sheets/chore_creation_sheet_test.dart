@@ -15,6 +15,7 @@ import 'package:mitlist/services/household_prior_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/sheets/chore_creation_sheet.dart';
 import 'package:mitlist/widgets/member_search.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
 
@@ -159,9 +160,10 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Clean kitchen');
     await tester.tap(find.text('More options'));
     await tester.pump(const Duration(milliseconds: 250));
+    // Name, how many weeks (the name suggests weekly), supply, notes.
     final fields = find.byType(TextField);
-    expect(fields, findsNWidgets(3));
-    await tester.enterText(fields.at(1), 'Dish soap');
+    expect(fields, findsNWidgets(4));
+    await tester.enterText(fields.at(2), 'Dish soap');
     await tester.ensureVisible(find.text('Add'));
     await tester.pump(const Duration(milliseconds: 250));
     await tester.tap(find.text('Add'));
@@ -180,6 +182,256 @@ void main() {
     expect(choreRepo.lastSyncWindow, Duration.zero,
         reason: 'the sheet closes on the local write, without waiting for '
             'the server');
+  });
+
+  // 064: the sheet fills in what a chore's name tells.
+  {
+    final zoned = Group(
+      id: groupId,
+      name: 'Test Household',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+      choreZones: const ['Kitchen', 'Bathroom'],
+    );
+
+    Future<_FakeChoreService> pumpSheet(
+      WidgetTester tester, {
+      List<GroupMemberProfile> members = const [],
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(800, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final groceryDb = memoryDb();
+      addTearDown(groceryDb.close);
+      final chores = _FakeChoreService();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cachedGroupsProvider.overrideWith((ref) async => [zoned]),
+            groupServiceProviderAsync.overrideWith(
+              (ref) async => _FakeGroupService(members),
+            ),
+            choreServiceProviderAsync.overrideWith((ref) async => chores),
+            choreRepositoryProvider
+                .overrideWith((ref) async => _FakeChoreRepository(chores)),
+            grocerySeedProvider.overrideWith((ref) async {}),
+            grocerySuggestionServiceProvider
+                .overrideWithValue(_CapturingSuggestions(groceryDb)),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: SingleChildScrollView(child: ChoreCreationSheet()),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      return chores;
+    }
+
+    // The folds open with a size animation; let it finish before tapping.
+    Future<void> settleSheet(WidgetTester tester) async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+    }
+
+    Future<void> save(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Add chore'));
+      await tester.pump();
+      await tester.tap(find.text('Add chore'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('a known chore is saved with its rhythm and zone, no taps',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await tester.pump();
+
+      expect(find.textContaining('From the name: '), findsOneWidget);
+      expect(find.textContaining('Kitchen'), findsWidgets);
+
+      await save(tester);
+      expect(chores.lastCreate?.frequency, 'monthly');
+      expect(chores.lastCreate?.periodInterval, 1);
+      expect(chores.lastCreate?.category, 'Kitchen');
+      expect(chores.lastCreate?.supplies, isEmpty,
+          reason: 'supplies are offered, never added unasked');
+    });
+
+    testWidgets('a name it does not know is left as a one-off with no zone',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).first, 'Call the landlord');
+      await tester.pump();
+
+      expect(find.textContaining('From the name: '), findsNothing);
+      await save(tester);
+      expect(chores.lastCreate?.frequency, 'none');
+      expect(chores.lastCreate?.category, isNull);
+    });
+
+    testWidgets('a rhythm the person picked is kept when the name changes',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await settleSheet(tester);
+      await tester.ensureVisible(find.text('Weekly'));
+      await tester.pump();
+      await tester.tap(find.text('Weekly'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+          find.byType(TextField).first, 'Clean the oven and hob');
+      await tester.pump();
+
+      await save(tester);
+      expect(chores.lastCreate?.frequency, 'weekly');
+      expect(chores.lastCreate?.category, 'Kitchen');
+    });
+
+    testWidgets('the chore\'s usual supplies are one tap to add',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await tester.pump();
+      await tester.tap(find.text('More options'));
+      await settleSheet(tester);
+
+      await tester.ensureVisible(find.text('Oven cleaner'));
+      await tester.tap(find.text('Oven cleaner'));
+      await tester.pump();
+
+      await save(tester);
+      expect(chores.lastCreate?.supplies, ['Oven cleaner']);
+    });
+
+    // 064 part 2: effort counts in the split, so it is guessed too.
+    const housemates = [
+      GroupMemberProfile(
+          userId: 'u-aylin', displayName: 'Aylin', role: 'member'),
+      GroupMemberProfile(userId: 'u-theo', displayName: 'Theo', role: 'member'),
+    ];
+
+    testWidgets('a big job is saved as one, and the person can say otherwise',
+        (tester) async {
+      final chores = await pumpSheet(tester, members: housemates);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await settleSheet(tester);
+      expect(find.textContaining('Big'), findsWidgets);
+
+      await save(tester);
+      expect(chores.lastCreate?.effort, 3);
+    });
+
+    testWidgets('the effort the person picks wins over the guess',
+        (tester) async {
+      final chores = await pumpSheet(tester, members: housemates);
+      await tester.enterText(find.byType(TextField).first, 'Clean the oven');
+      await settleSheet(tester);
+      await tester.ensureVisible(find.text('Quick'));
+      await tester.pump();
+      await tester.tap(find.text('Quick'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+          find.byType(TextField).first, 'Clean the oven and hob');
+      await tester.pump();
+
+      await save(tester);
+      expect(chores.lastCreate?.effort, 1);
+    });
+
+    testWidgets('alone, effort is not asked, and an unknown chore is medium',
+        (tester) async {
+      final chores = await pumpSheet(tester);
+      await tester.enterText(find.byType(TextField).first, 'Call the landlord');
+      await tester.pump();
+      expect(find.text('Effort'), findsNothing);
+
+      await save(tester);
+      expect(chores.lastCreate?.effort, 2);
+    });
+  }
+
+  // Emptying the note is sent as cleared: a missing field means "keep" to
+  // the server, so the old note came back on the next sync.
+  testWidgets('emptying the note tells the server to clear it', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final groceryDb = memoryDb();
+    addTearDown(groceryDb.close);
+    final chores = _FakeChoreService();
+    final existing = Chore(
+      id: '33333333-3333-3333-3333-333333333333',
+      groupId: groupId,
+      name: 'Water plants',
+      description: 'Balcony too',
+      rotationType: 'none',
+      frequency: 'weekly',
+      periodInterval: 2,
+      periodConfig: const ['tuesday'],
+      trackDateOnly: true,
+      rollover: true,
+      assignmentType: 'round-robin',
+      isActive: true,
+      supplies: const ['Watering can'],
+      category: 'Plants',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [group]),
+          groupServiceProviderAsync.overrideWith(
+            (ref) async => _FakeGroupService(),
+          ),
+          choreServiceProviderAsync.overrideWith((ref) async => chores),
+          choreRepositoryProvider
+              .overrideWith((ref) async => _FakeChoreRepository(chores)),
+          grocerySeedProvider.overrideWith((ref) async {}),
+          grocerySuggestionServiceProvider.overrideWithValue(
+            _CapturingSuggestions(groceryDb),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ChoreCreationSheet(existingChore: existing),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    // Prefilled from the existing chore, and the CTA reads as a save.
+    expect(find.text('Water plants'), findsOneWidget);
+    expect(find.text('Balcony too'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Balcony too'), '');
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(chores.lastUpdate?.description, '');
   });
 
   testWidgets('editing sends the full chore back through updateChore',
@@ -267,6 +519,87 @@ void main() {
     expect(req?.assignmentConfig, isEmpty);
     expect(req?.supplies, ['Watering can']);
     expect(req?.category, 'Plants');
+  });
+
+  // "Every day" reads as one phrase in each language: the word for "every"
+  // agrees with the unit ("Jeden Tag", "Jedes Jahr", "Toutes les semaines").
+  Future<void> pumpRepeating(
+    WidgetTester tester, {
+    required String locale,
+    required String frequency,
+    required int interval,
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final groceryDb = memoryDb();
+    addTearDown(groceryDb.close);
+    final chores = _FakeChoreService();
+    final existing = Chore(
+      id: '44444444-4444-4444-4444-444444444444',
+      groupId: groupId,
+      name: 'Water plants',
+      rotationType: 'none',
+      frequency: frequency,
+      periodInterval: interval,
+      assignmentType: 'round-robin',
+      isActive: true,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [group]),
+          groupServiceProviderAsync.overrideWith(
+            (ref) async => _FakeGroupService(),
+          ),
+          choreServiceProviderAsync.overrideWith((ref) async => chores),
+          choreRepositoryProvider
+              .overrideWith((ref) async => _FakeChoreRepository(chores)),
+          grocerySeedProvider.overrideWith((ref) async {}),
+          grocerySuggestionServiceProvider.overrideWithValue(
+            _CapturingSuggestions(groceryDb),
+          ),
+        ],
+        child: MaterialApp(
+          locale: Locale(locale),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ChoreCreationSheet(existingChore: existing),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('a daily chore repeats "Jeden Tag" in German', (tester) async {
+    await pumpRepeating(tester, locale: 'de', frequency: 'daily', interval: 1);
+    expect(find.text('Jeden Tag'), findsOneWidget);
+    expect(find.text('Jede Tag'), findsNothing);
+  });
+
+  testWidgets('a yearly chore repeats "Jedes Jahr" in German', (tester) async {
+    await pumpRepeating(tester, locale: 'de', frequency: 'yearly', interval: 1);
+    expect(find.text('Jedes Jahr'), findsOneWidget);
+  });
+
+  testWidgets('a fortnightly chore repeats "Toutes les 2 semaines" in French',
+      (tester) async {
+    await pumpRepeating(tester, locale: 'fr', frequency: 'weekly', interval: 2);
+    expect(find.text('Toutes les 2 semaines'), findsOneWidget);
+    expect(find.text('Tous les 2 semaines'), findsNothing);
+  });
+
+  testWidgets('a daily chore repeats "Tous les jours" in French',
+      (tester) async {
+    await pumpRepeating(tester, locale: 'fr', frequency: 'daily', interval: 1);
+    expect(find.text('Tous les jours'), findsOneWidget);
   });
 }
 

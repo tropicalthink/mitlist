@@ -338,6 +338,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => JoinLandingScreen(
           code: state.pathParameters['code']!,
+          autoAccept: state.uri.queryParameters['accept'] == '1',
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -410,7 +411,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'meal-plan',
                     name: 'mealPlan',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const MealPlanScreen(),
+                    // ?date=yyyy-MM-dd opens that day's week; &add=1 opens
+                    // its recipes to plan a meal (the calendar's links).
+                    builder: (context, state) => MealPlanScreen(
+                      initialDate: DateTime.tryParse(
+                          state.uri.queryParameters['date'] ?? ''),
+                      addOnOpen: state.uri.queryParameters['add'] == '1',
+                    ),
                   ),
                   GoRoute(
                     path: 'cookbooks',
@@ -497,7 +504,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/money',
                 name: 'money',
-                builder: (context, state) => const ExpensesScreen(),
+                builder: (context, state) => ExpensesScreen(
+                  tab: state.uri.queryParameters['tab'],
+                  tabItem: state.uri.queryParameters['item'],
+                ),
                 routes: [
                   GoRoute(
                     path: 'recurring',

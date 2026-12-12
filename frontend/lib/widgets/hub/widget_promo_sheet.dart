@@ -117,7 +117,7 @@ class _WidgetPromoBody extends ConsumerWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: scheme.primaryContainer,
-            border: Border.all(color: scheme.outline, width: 2),
+            border: Border.all(color: scheme.outlineVariant),
           ),
           child: HomeWidgetPreview(
             kind: HomeWidgetKind.shoppingList,

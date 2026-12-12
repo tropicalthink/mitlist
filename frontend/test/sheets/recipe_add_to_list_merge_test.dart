@@ -117,6 +117,8 @@ void main() {
     List<RecipeIngredient> ingredients, {
     String button = 'Add to list',
     int servings = 2,
+    Locale locale = const Locale('en'),
+    Future<void> Function()? before,
   }) async {
     final nav = GlobalKey<NavigatorState>();
     tester.view
@@ -143,6 +145,7 @@ void main() {
       ],
       child: MaterialApp(
         navigatorKey: nav,
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: Text('home')),
@@ -154,7 +157,7 @@ void main() {
           child: RecipeAddToListSheet(
             recipeId: 'r1',
             recipeTitle: 'Pasta',
-            defaultServings: 2,
+            recipeServings: 2,
             ingredients: ingredients,
           ),
         ),
@@ -167,6 +170,11 @@ void main() {
       await tester.tap(find.byTooltip('Increase servings'));
       await tester.pump();
     }
+    for (var s = 2; s > servings; s--) {
+      await tester.tap(find.byTooltip('Decrease servings'));
+      await tester.pump();
+    }
+    await before?.call();
     await tester.tap(find.text(button));
     await pumpUntil(
         tester, () => find.byType(RecipeAddToListSheet).evaluate().isEmpty);
@@ -197,15 +205,128 @@ void main() {
           ('Zwiebel', 3.0, '', 'red ones'),
           // 500 g onto 1 kg.
           ('Mehl', 1.5, 'kg', ''),
-          // A spoon is not summed into grams.
+          // A spoon does not add to grams: the butter is already there.
           ('Butter', 250.0, 'g', ''),
-          ('Butter', 1.0, 'EL', 'From recipe: Pasta'),
-          ('Salz', 1.0, '', 'From recipe: Pasta'),
+          // Salt with no amount is probably in the cupboard: left unticked.
         ]));
-    final butter =
-        (await tester.runAsync(() => lists.getItemsByListOnce(_listId)))!
-            .firstWhere((i) => i.unit == 'EL');
-    expect(butter.canonicalItemId, 'butter');
+  });
+
+  testWidgets('a line with no amount goes on bare, whatever the servings',
+      (tester) async {
+    final list = await addRecipe(tester, [_ing('Basilikum', 0)], servings: 4);
+
+    expect(list, [('Basilikum', 1.0, '', 'From recipe: Pasta')]);
+  });
+
+  testWidgets('half a recipe rounds eggs up to whole ones', (tester) async {
+    final list = await addRecipe(tester, [_ing('Eggs', 3)], servings: 1);
+
+    expect(list, [('Eggs', 2.0, '', 'From recipe: Pasta')]);
+  });
+
+  testWidgets('the note names the recipe in the app\'s language',
+      (tester) async {
+    final list = await addRecipe(tester, [_ing('Basilikum', 1)],
+        locale: const Locale('de'), button: 'Zur Liste hinzufügen');
+
+    expect(list, [('Basilikum', 1.0, '', 'Aus dem Rezept: Pasta')]);
+  });
+
+  testWidgets(
+      'salt with no amount starts unticked with its reason, and one tap '
+      'adds it anyway', (tester) async {
+    final list = await addRecipe(
+      tester,
+      [_ing('Salz', 0), _ing('Wasser', 500, 'ml'), _ing('Basilikum', 1)],
+      before: () async {
+        expect(find.text('Usually in the cupboard'), findsOneWidget);
+        // Water is never something to buy.
+        expect(find.text('Wasser'), findsNothing);
+        await tester.tap(find.bySemanticsLabel('Add Salz to selection'));
+        await tester.pump();
+      },
+    );
+
+    expect(
+        list,
+        unorderedEquals([
+          ('Salz', 1.0, '', 'From recipe: Pasta'),
+          ('Basilikum', 1.0, '', 'From recipe: Pasta'),
+        ]));
+  });
+
+  testWidgets(
+      'salt added anyway once starts ticked next time; unticking it '
+      'leaves it unticked after that', (tester) async {
+    Future<void> shopped() => tester.runAsync(() => db
+        .update(db.listItemsTable)
+        .write(const ListItemsTableCompanion(checked: drift.Value(true))));
+    Future<List<String>> openNames() async => [
+          for (final i in (await tester
+              .runAsync(() => lists.getItemsByListOnce(_listId)))!)
+            if (!i.checked) i.name,
+        ];
+    final recipe = [_ing('Salz', 0), _ing('Basilikum', 1)];
+
+    await addRecipe(tester, recipe, before: () async {
+      await tester.tap(find.bySemanticsLabel('Add Salz to selection'));
+      await tester.pump();
+    });
+    await shopped();
+
+    await addRecipe(tester, recipe, before: () async {
+      expect(
+          find.bySemanticsLabel('Remove Salz from selection'), findsOneWidget);
+      expect(find.text('Usually in the cupboard'), findsOneWidget);
+    });
+    expect(await openNames(), unorderedEquals(['Salz', 'Basilikum']));
+    await shopped();
+
+    await addRecipe(tester, recipe, before: () async {
+      await tester.tap(find.bySemanticsLabel('Remove Salz from selection'));
+      await tester.pump();
+    });
+    expect(await openNames(), ['Basilikum']);
+    await shopped();
+
+    await addRecipe(tester, recipe, before: () async {
+      expect(find.bySemanticsLabel('Add Salz to selection'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a staple the household buys goes on with "only what\'s missing"',
+      (tester) async {
+    await addRecipe(tester, [_ing('Pfeffer', 0)], before: () async {
+      await tester.tap(find.bySemanticsLabel('Add Pfeffer to selection'));
+      await tester.pump();
+    });
+    await tester.runAsync(() => db.delete(db.listItemsTable).go());
+
+    final list = await addRecipe(tester, [_ing('Pfeffer', 0)],
+        button: "Add only what's missing");
+
+    expect(list, [('Pfeffer', 1.0, '', 'From recipe: Pasta')]);
+  });
+
+  testWidgets('something bought yesterday starts unticked, with when',
+      (tester) async {
+    await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
+      id: 'p1',
+      groupId: 'g1',
+      canonicalItemId: const drift.Value('butter'),
+      purchasedAt: DateTime.now().subtract(const Duration(days: 1)),
+    ));
+
+    final list = await addRecipe(
+      tester,
+      [_ing('Butter', 100, 'g'), _ing('Eier', 2)],
+      before: () async {
+        await pumpUntil(
+            tester, () => find.text('Bought yesterday').evaluate().isNotEmpty);
+      },
+    );
+
+    expect(list, [('Eier', 2.0, '', 'From recipe: Pasta')]);
   });
 
   testWidgets('servings scale what is added', (tester) async {
@@ -261,7 +382,12 @@ void main() {
 
     final list = await addRecipe(
       tester,
-      [_ing('Zwiebeln', 2), _ing('Salz', 1), _ing('Pfeffer', 0)],
+      [
+        _ing('Zwiebeln', 2),
+        _ing('Salz', 1),
+        _ing('Basilikum', 0),
+        _ing('Pfeffer', 0),
+      ],
       button: "Add only what's missing",
     );
 
@@ -270,7 +396,10 @@ void main() {
         unorderedEquals([
           ('Zwiebel', 1.0, '', ''),
           ('salz', 1.0, '', ''),
-          ('Pfeffer', 1.0, '', 'From recipe: Pasta'),
+          // Ticked off on the last shop: needed again, on a line of its own.
+          ('Salz', 1.0, '', 'From recipe: Pasta'),
+          // Bare, and pepper is not missing: it is probably at home.
+          ('Basilikum', 1.0, '', 'From recipe: Pasta'),
         ]));
   });
 }

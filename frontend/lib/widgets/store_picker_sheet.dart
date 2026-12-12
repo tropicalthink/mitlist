@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/store_provider.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import 'app_bottom_sheet.dart';
 import 'app_icon.dart';
 
@@ -83,12 +84,12 @@ class _StoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return ListTile(
       title: Text(label),
       subtitle: Text(subtitle),
-      trailing:
-          selected ? AppIcon(name: 'check', color: colorScheme.primary) : null,
+      trailing: selected
+          ? AppIcon(name: 'check', color: MitlistTones.of(context).primaryText)
+          : null,
       onTap: onTap,
     );
   }

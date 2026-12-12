@@ -14,9 +14,11 @@ const String kHubQuickStartPrefsPrefix = 'hub_quick_start_';
 /// first open position.
 enum HubQuickStartIntent { lists, money, chores }
 
-/// What a member who joined an established household does first (plans/048
-/// stage 7). Each is recorded where it happens, per household.
-enum HubQuickStartStep { tick, chore, balance }
+/// Quick-start steps recorded where they happen, per household: what a member
+/// who joined an established household does first (plans/048 stage 7), and
+/// [areas], the creator's "Choose what you use" (D-53), done once its sheet
+/// has been opened.
+enum HubQuickStartStep { tick, chore, balance, areas }
 
 /// The quick-start checklist's state for one household, kept per household
 /// and not per device: a second household starts with its own checklist.

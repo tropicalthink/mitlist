@@ -93,6 +93,36 @@ void main() {
       expect(store.refreshToken, 'old-refresh');
     });
 
+    for (final status in [400, 401, 403]) {
+      test('an HTML $status page (a proxy, a firewall) keeps the session',
+          () async {
+        // A filtering proxy or an edge challenge answers the refresh with its
+        // own page; our server never refused the token.
+        final store = _MemoryTokenStore(refreshToken: 'old-refresh');
+        final dio = _dioWithRefresh((options, handler) async {
+          handler.reject(DioException(
+            requestOptions: options,
+            response: Response(
+              requestOptions: options,
+              statusCode: status,
+              data: '<html><body>Access denied</body></html>',
+              headers: Headers.fromMap({
+                Headers.contentTypeHeader: ['text/html; charset=UTF-8'],
+              }),
+            ),
+            type: DioExceptionType.badResponse,
+          ));
+        });
+
+        final outcome =
+            await TokenRefreshCoordinator(store, dio).refreshDetailed();
+
+        expect(outcome.type, TokenRefreshOutcomeType.transportError);
+        expect(store.clearCount, 0);
+        expect(store.refreshToken, 'old-refresh');
+      });
+    }
+
     test('connectionError returns transportError and does not save tokens',
         () async {
       final store = _MemoryTokenStore(refreshToken: 'old-refresh');

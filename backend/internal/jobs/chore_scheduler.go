@@ -86,33 +86,41 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore scheduledChore
 		state.CurrentIndex = 0
 	}
 
-	var done map[uuid.UUID]int
-	if chore.AssignmentType == choreschedule.AssignLeastDone {
-		if done, err = s.repo.CompletedTurns(ctx, chore.ID); err != nil {
-			return fmt.Errorf("count completed turns: %w", err)
-		}
-	}
-	assigneeID, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, done)
 	// Due dates, weekdays and date-only midnights are the household's.
 	now := time.Now().In(householdtime.Location(chore.TimeZone))
+	dueDate := choreschedule.NextDueForRule(now, choreschedule.Rule{
+		Frequency:     chore.Frequency,
+		Interval:      chore.PeriodInterval,
+		PeriodConfig:  chore.PeriodConfig,
+		StartDate:     chore.StartDate,
+		TrackDateOnly: chore.TrackDateOnly,
+		Rollover:      chore.Rollover,
+	})
+	due := now
+	if dueDate != nil {
+		due = dueDate.In(now.Location())
+	}
+	// Who is away that day, and for "whoever has done least" each member's
+	// effort per day home.
+	ledger, err := s.repo.RotationContext(ctx, chore.GroupID, now)
+	if err != nil {
+		return fmt.Errorf("read the household's turns: %w", err)
+	}
+	assigneeID, nextIndex := choreschedule.PickAssignee(chore.AssignmentType, state.MemberOrder, state.CurrentIndex, ledger.SharesFor(chore.ID), ledger.AwayOn(due))
 
 	assignment := models.ChoreAssignment{
-		ID:      uuid.New(),
-		ChoreID: chore.ID,
-		UserID:  assigneeID,
-		Status:  "pending",
-		DueDate: choreschedule.NextDueForRule(now, choreschedule.Rule{
-			Frequency:     chore.Frequency,
-			Interval:      chore.PeriodInterval,
-			PeriodConfig:  chore.PeriodConfig,
-			StartDate:     chore.StartDate,
-			TrackDateOnly: chore.TrackDateOnly,
-			Rollover:      chore.Rollover,
-		}),
+		ID:         uuid.New(),
+		ChoreID:    chore.ID,
+		UserID:     assigneeID,
+		Status:     "pending",
+		DueDate:    dueDate,
 		AssignedAt: now,
 	}
 
 	if err := s.repo.ScheduleChore(ctx, &assignment, state.ID, nextIndex); err != nil {
+		if errors.Is(err, errChoreAlreadyScheduled) {
+			return nil
+		}
 		return fmt.Errorf("schedule chore: %w", err)
 	}
 
@@ -123,6 +131,10 @@ func (s *ChoreScheduler) scheduleChore(ctx context.Context, chore scheduledChore
 		Msg("chore scheduled")
 	return nil
 }
+
+// errChoreAlreadyScheduled: another run (the other server) gave the chore
+// its turn first; nothing is left to do.
+var errChoreAlreadyScheduled = errors.New("chore already has a pending turn")
 
 type choreSchedulerRepoImpl struct {
 	db repositories.DBTX
@@ -170,27 +182,9 @@ func (r *choreSchedulerRepoImpl) ListActiveScheduledChores(ctx context.Context) 
 	return chores, nil
 }
 
-// CompletedTurns counts the turns of a chore each member has completed.
-func (r *choreSchedulerRepoImpl) CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT user_id, count(*)::int FROM chore_assignments
-		WHERE chore_id = $1 AND status = 'completed'
-		GROUP BY user_id
-	`, choreID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	done := map[uuid.UUID]int{}
-	for rows.Next() {
-		var userID uuid.UUID
-		var n int
-		if err := rows.Scan(&userID, &n); err != nil {
-			return nil, err
-		}
-		done[userID] = n
-	}
-	return done, rows.Err()
+// RotationContext reads the household's recent work and time away.
+func (r *choreSchedulerRepoImpl) RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
+	return repositories.LoadRotationContext(ctx, r.db, groupID, today)
 }
 
 func (r *choreSchedulerRepoImpl) GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error) {
@@ -213,12 +207,18 @@ func (r *choreSchedulerRepoImpl) ScheduleChore(ctx context.Context, assignment *
 	}
 	defer tx.Rollback(ctx)
 
-	_, err = tx.Exec(ctx, `
+	// One pending turn per chore (a unique index): when the other server
+	// made it first, the rotation is not moved on twice.
+	res, err := tx.Exec(ctx, `
 		INSERT INTO chore_assignments (id, chore_id, user_id, status, due_date, assigned_at, completed_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		ON CONFLICT DO NOTHING
 	`, assignment.ID, assignment.ChoreID, assignment.UserID, assignment.Status, assignment.DueDate, assignment.AssignedAt, assignment.CompletedAt)
 	if err != nil {
 		return fmt.Errorf("create assignment: %w", err)
+	}
+	if res.RowsAffected() == 0 {
+		return errChoreAlreadyScheduled
 	}
 
 	_, err = tx.Exec(ctx, `

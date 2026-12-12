@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -98,7 +99,7 @@ func TestFinanceRepo_UpdateExpense(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE expenses SET").
-		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id).
+		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id, time.Time{}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 	mock.ExpectExec("INSERT INTO expense_edits").
 		WithArgs(id, fixedUUID(), fixedUUID(), pgxmock.AnyArg(), []string{"amount"}, int64(1500), int64(2000), "USD", "USD").
@@ -121,8 +122,9 @@ func TestFinanceRepo_UpdateExpense_NotFound(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("UPDATE expenses SET").
-		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id).
+		WithArgs(fixedUUID(), int64(2000), int64(2000), 1.0, "Lunch", "food", "USD", "", fixedTime(), pgxmock.AnyArg(), id, time.Time{}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	mock.ExpectQuery("SELECT EXISTS").WithArgs(id).WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(false))
 	mock.ExpectRollback()
 
 	e := &models.Expense{ID: id, PayerID: fixedUUID(), Amount: 2000, BaseAmount: 2000, FxRate: 1, Description: "Lunch", Category: "food", Currency: "USD", Date: fixedTime()}

@@ -131,3 +131,22 @@ func TestLoggingMiddleware_WritesEachFieldOnce(t *testing.T) {
 		}
 	}
 }
+
+// Auth runs inside the access log and signs the request in on a derived
+// context; the access line still names who made the request.
+func TestLoggingMiddleware_NamesTheUserAuthSignedIn(t *testing.T) {
+	var buf bytes.Buffer
+	l := &logger.Logger{Logger: zerolog.New(&buf)}
+	signIn := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r.WithContext(WithUserID(r.Context(), "4b3f0c9e-user")))
+		})
+	}
+	h := RequestID(logger.Middleware(l)(LoggingMiddleware()(signIn(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+	})))))
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPatch, "/api/v1/groups/x", nil))
+	if line := buf.String(); !strings.Contains(line, `"user_id":"4b3f0c9e-user"`) {
+		t.Fatalf("log line does not name the signed-in user: %s", line)
+	}
+}

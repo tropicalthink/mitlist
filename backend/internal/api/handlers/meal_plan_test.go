@@ -135,9 +135,11 @@ func TestMealPlanHandler_DeleteMealPlan_NotFound(t *testing.T) {
 
 	// Route through the router so chi populates the {id} URL param.
 	id := uuid.New()
-	rec := execRequest(t, router, "DELETE", "/api/v1/meal-plans/"+id.String(), nil, token)
+	rec := execRequest(t, router, "DELETE", "/meal-plans/"+id.String(), nil, token)
 
 	assert.Equal(t, http.StatusNotFound, rec.Code)
+	// The handler's answer, not the router's for a path it does not know.
+	assert.Equal(t, "not_found", parseErrorResponse(t, rec)["error"])
 }
 
 func setTestUserContext(ctx context.Context, user *models.User) context.Context {

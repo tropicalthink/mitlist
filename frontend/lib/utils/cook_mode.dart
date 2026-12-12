@@ -1,5 +1,6 @@
 import '../l10n/app_localizations.dart';
 import '../models/recipe_models.dart';
+import 'amount_text.dart';
 
 /// A match between a substring of a step's text and a recipe ingredient.
 class IngredientMatch {
@@ -25,44 +26,6 @@ class IngredientMatch {
 double cookScale(int baseServings, int selectedServings) {
   if (baseServings < 1) return 1.0;
   return selectedServings / baseServings;
-}
-
-/// Formats a scaled quantity for display.
-///
-/// Rules:
-///  - Multiply [quantity] by [scale].
-///  - Round to 2 decimal places, strip trailing zeros.
-///  - Exact fractional parts of .5 → ½, .25 → ¼, .75 → ¾.
-String formatScaledQuantity(double quantity, double scale) {
-  final scaled = quantity * scale;
-
-  final intPart = scaled.truncate();
-  final frac = scaled - intPart;
-
-  // Check for exact vulgar fractions.
-  const epsilon = 1e-9;
-  String? fracSymbol;
-  if ((frac - 0.5).abs() < epsilon) {
-    fracSymbol = '½';
-  } else if ((frac - 0.25).abs() < epsilon) {
-    fracSymbol = '¼';
-  } else if ((frac - 0.75).abs() < epsilon) {
-    fracSymbol = '¾';
-  }
-
-  if (fracSymbol != null) {
-    if (intPart == 0) return fracSymbol;
-    return '$intPart$fracSymbol';
-  }
-
-  // Round to 2dp, strip trailing zeros.
-  String s = scaled.toStringAsFixed(2);
-  // Strip trailing zeros after decimal point.
-  if (s.contains('.')) {
-    s = s.replaceAll(RegExp(r'0+$'), '');
-    s = s.replaceAll(RegExp(r'\.$'), '');
-  }
-  return s;
 }
 
 /// A wait a step asks for: one length, or a range ("10–12 min") whose timer
@@ -156,6 +119,9 @@ const _halfWords = <String>[
   'en een half',
 ];
 
+// Units read only after a space: "30 s", but "the 1990s" is no wait.
+const _spacedUnits = <String, int>{'s': 1};
+
 // Dutch "een minuut of 8": the unit, "of", then how many of it.
 const _aboutUnits = <String, int>{
   'minuut': 60,
@@ -171,7 +137,8 @@ String _alternation(Iterable<String> words) {
 }
 
 final RegExp _durationRe = () {
-  final number = r'(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]|\d+/\d+|'
+  final number = r'(?:\d+\s+\d+/\d+|\d+(?:[.,]\d+)?(?:\s*[½¼¾⅓⅔])?|'
+      r'[½¼¾⅓⅔]|\d+/\d+|'
       '(?:${_alternation(_numberWords.keys)})(?![\\p{L}]))';
   final range = '(?:\\s*[-–—]\\s*|\\s+(?:${_alternation(_rangeWords)})\\s+)';
   final half = '(?:\\s+(${_alternation(_halfWords)}))?';
@@ -182,8 +149,9 @@ final RegExp _durationRe = () {
     '|(?:een\\s+)?(${_alternation(_aboutUnits.keys)})\\s+of\\s+(\\d+)(?![\\d\\p{L}])'
     '|($number)(?:$range($number))?[\\s-]*(?:'
     '(${_alternation(_hourUnits.keys)})$end$half'
-    '(?:\\s*(\\d{1,2})(?![\\d\\p{L}])(?!\\s*(?:g|kg|ml|cl|cm|mm|°|%)(?![\\p{L}])))?'
-    '|(${_alternation(_otherUnits.keys)})$end$half'
+    '(?:\\s*(\\d{1,2})(?![\\d\\p{L}/])(?!\\s*(?:g|kg|ml|cl|cm|mm|°|%)(?![\\p{L}])))?'
+    '|(${_alternation(_otherUnits.keys)}'
+    '|(?<=\\s)(?:${_alternation(_spacedUnits.keys)}))$end$half'
     '))',
     caseSensitive: false,
     unicode: true,
@@ -196,10 +164,12 @@ double _number(String text) {
   final s = text.trim().toLowerCase();
   final word = _numberWords[s];
   if (word != null) return word;
-  final slash = RegExp(r'^(\d+)/(\d+)$').firstMatch(s);
-  if (slash != null) {
-    return int.parse(slash[1]!) / int.parse(slash[2]!);
-  }
+  final amount = readAmount(s);
+  if (amount != null) return amount;
+  // A slash no cook writes as a fraction, "20/25" or "2 10/15", is a range
+  // read from its lower end, as "20-25" is.
+  final slash = _slashRange.firstMatch(s);
+  if (slash != null) return double.parse(slash[1]!);
   final m = RegExp(r'^(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?$').firstMatch(s)!;
   final whole = m[1] == null ? 0.0 : double.parse(m[1]!.replaceAll(',', '.'));
   return whole + (_fractions[m[2]] ?? 0);
@@ -222,9 +192,10 @@ _Found? _read(RegExpMatch m) {
     return (start: m.start, end: m.end, low: n * unit, high: null, unit: unit);
   }
   final hourWord = m[6];
+  final otherWord = m[9]?.toLowerCase();
   final unit = hourWord != null
       ? _hourUnits[hourWord.toLowerCase()]
-      : _otherUnits[m[9]!.toLowerCase()];
+      : _otherUnits[otherWord] ?? _spacedUnits[otherWord];
   // "a second", "une seconde": an ordinal, not a wait.
   if (unit == null || (unit == 1 && !m[4]!.contains(RegExp(r'\d')))) {
     return null;
@@ -233,9 +204,17 @@ _Found? _read(RegExpMatch m) {
   final bareMinutes = hourWord != null && m[8] != null ? int.parse(m[8]!) : 0;
   int seconds(double n) => (n * unit + extra + bareMinutes * 60).round();
   final low = seconds(_number(m[4]!));
-  final high = m[5] == null ? null : seconds(_number(m[5]!));
+  final upper = m[5] ?? _slashRangeEnd(m[4]!);
+  final high = upper == null ? null : seconds(_number(upper));
   return (start: m.start, end: m.end, low: low, high: high, unit: unit);
 }
+
+final _slashRange = RegExp(r'(\d+)/(\d+)$');
+
+/// The upper end of a slash range ("25" of "20/25"), or null when [amount]
+/// is a plain amount or a fraction ("1/2", "1 1/2").
+String? _slashRangeEnd(String amount) =>
+    readAmount(amount) != null ? null : _slashRange.firstMatch(amount)?[2];
 
 final _joinGap =
     RegExp(r'^\s*(?:,|and|et|y|und|en)?\s*$', caseSensitive: false);
@@ -245,10 +224,12 @@ final _rangeGap = RegExp(
 );
 
 /// Reads the waits a step's text asks for, in order: "10 min", "1 Stunde",
-/// "1 heure 30", "media hora", "10-12 Min.", "45 minutos o una hora".
+/// "1 heure 30", "media hora", "10-12 Min.", "45 minutos o una hora",
+/// "1h30", "20min", "45mn", "1 1/2 hours", "30 s".
 ///
-/// A length written in two units ("1 hr 30 min") is one wait, and a range
-/// keeps both ends.
+/// A length written in two units ("1 hr 30 min", "1 Std. 30 Min.") is one
+/// wait, and a range keeps both ends; a slash no cook writes as a fraction
+/// is a range too ("20/25 min").
 List<StepDuration> parseStepDurations(String text) {
   final found = _durationRe.allMatches(text).map(_read).nonNulls.toList();
   final result = <StepDuration>[];
@@ -257,9 +238,12 @@ List<StepDuration> parseStepDurations(String text) {
     if (i + 1 < found.length && a.high == null) {
       final b = found[i + 1];
       final gap = text.substring(a.end, b.start);
-      final smaller = b.high == null && b.low < a.unit && b.unit < a.unit;
+      final smaller = b.unit < a.unit && (b.high ?? b.low) < a.unit;
       if (smaller && _joinGap.hasMatch(gap)) {
-        result.add(StepDuration(Duration(seconds: a.low + b.low)));
+        result.add(StepDuration(
+          Duration(seconds: a.low + b.low),
+          b.high == null ? null : Duration(seconds: a.low + b.high!),
+        ));
         i++;
         continue;
       }

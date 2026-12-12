@@ -7,6 +7,21 @@ import 'package:mitlist/utils/calendar_days.dart';
 // 1 November): run under such a zone (TZ=Europe/Amsterdam or
 // TZ=America/New_York) to cover the gap. In UTC every day is 24 hours.
 void main() {
+  test('days between two dates count calendar days', () {
+    // 29 March (Europe) and 8 March (US) are 23 hours long.
+    for (final (a, b) in [
+      (DateTime(2026, 3, 29), DateTime(2026, 3, 30)),
+      (DateTime(2026, 3, 8), DateTime(2026, 3, 9)),
+      (DateTime(2026, 10, 25), DateTime(2026, 10, 26)),
+      (DateTime(2026, 11, 1), DateTime(2026, 11, 2)),
+    ]) {
+      expect(daysBetween(a, b), 1, reason: '$a to $b');
+      expect(daysBetween(b, a), -1, reason: '$b to $a');
+    }
+    expect(daysBetween(DateTime(2026, 3, 27, 23), DateTime(2026, 3, 30, 1)), 3);
+    expect(daysBetween(DateTime(2026, 3, 30), DateTime(2026, 3, 30, 23)), 0);
+  });
+
   test('stepping weeks lands on the same weekday at midnight', () {
     for (var day = DateTime(2026, 1, 4);
         day.year == 2026;

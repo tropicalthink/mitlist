@@ -1,0 +1,119 @@
+{"name":"Take out the bins","lang":"en","room":"kitchen","freq":"weekly:1"}
+{"name":"Bins out Thursday","lang":"en","room":"kitchen","freq":"weekly:1"}
+{"name":"Recycling","lang":"en","room":"kitchen","freq":"weekly:1"}
+{"name":"Do the dishes","lang":"en","room":"kitchen","freq":"daily:1"}
+{"name":"Empty the dishwasher","lang":"en","room":"kitchen","freq":"daily:1"}
+{"name":"Clean the oven","lang":"en","room":"kitchen","freq":"monthly:1"}
+{"name":"Clean out the fridge","lang":"en","room":"kitchen","freq":"monthly:1"}
+{"name":"Wipe kitchen counters","lang":"en","room":"kitchen","freq":"daily:1"}
+{"name":"Descale the kettle","lang":"en","room":"kitchen","freq":"monthly:1"}
+{"name":"Clean microwave","lang":"en","room":"kitchen","freq":"weekly:1"}
+{"name":"Clean the bathroom","lang":"en","room":"bathroom","freq":"weekly:1"}
+{"name":"Scrub the toilet","lang":"en","room":"bathroom","freq":"weekly:1"}
+{"name":"Clean shower","lang":"en","room":"bathroom","freq":"weekly:1"}
+{"name":"Change towels","lang":"en","room":"bathroom","freq":"weekly:1"}
+{"name":"Clean the bath tub","lang":"en","room":"bathroom","freq":"weekly:1"}
+{"name":"Vacuum","lang":"en","room":"living","freq":"weekly:1"}
+{"name":"Hoover the stairs","lang":"en","room":"entrance","freq":"weekly:1"}
+{"name":"Mop the floors","lang":"en","room":"living","freq":"weekly:1"}
+{"name":"Dust shelves","lang":"en","room":"living","freq":"weekly:1"}
+{"name":"Clean windows","lang":"en","room":"living","freq":"monthly:1"}
+{"name":"Change bed sheets","lang":"en","room":"bedroom","freq":"weekly:2"}
+{"name":"Laundry","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Fold washing","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Ironing","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Water the plants","lang":"en","room":"living","freq":"weekly:1"}
+{"name":"Mow the lawn","lang":"en","room":"outside","freq":"weekly:2"}
+{"name":"Weed the garden","lang":"en","room":"outside","freq":"monthly:1"}
+{"name":"Feed the cat","lang":"en","room":"pets","freq":"daily:1"}
+{"name":"Clean litter box","lang":"en","room":"pets","freq":"daily:1"}
+{"name":"Walk the dog","lang":"en","room":"pets","freq":"daily:1"}
+{"name":"Sweep the balcony","lang":"en","room":"outside","freq":"monthly:1"}
+{"name":"Grocery run","lang":"en","room":null,"freq":"weekly:1"}
+{"name":"Tidy up the living room","lang":"en","room":"living","freq":"weekly:1"}
+{"name":"Vacuum bedroom","lang":"en","room":"bedroom","freq":"weekly:1"}
+{"name":"Clean kitchen floor","lang":"en","room":"kitchen","freq":"weekly:1"}
+{"name":"Müll rausbringen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Altpapier rausstellen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Gelber Sack","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Abwasch","lang":"de","room":"kitchen","freq":"daily:1"}
+{"name":"Spülmaschine ausräumen","lang":"de","room":"kitchen","freq":"daily:1"}
+{"name":"Backofen putzen","lang":"de","room":"kitchen","freq":"monthly:1"}
+{"name":"Kühlschrank sauber machen","lang":"de","room":"kitchen","freq":"monthly:1"}
+{"name":"Bad putzen","lang":"de","room":"bathroom","freq":"weekly:1"}
+{"name":"Klo putzen","lang":"de","room":"bathroom","freq":"weekly:1"}
+{"name":"Dusche reinigen","lang":"de","room":"bathroom","freq":"weekly:1"}
+{"name":"Staubsaugen","lang":"de","room":"living","freq":"weekly:1"}
+{"name":"Boden wischen","lang":"de","room":"living","freq":"weekly:1"}
+{"name":"Fenster putzen","lang":"de","room":"living","freq":"monthly:1"}
+{"name":"Staub wischen","lang":"de","room":"living","freq":"weekly:1"}
+{"name":"Bettwäsche wechseln","lang":"de","room":"bedroom","freq":"weekly:2"}
+{"name":"Wäsche waschen","lang":"de","room":"laundry","freq":"weekly:1"}
+{"name":"Bügeln","lang":"de","room":"laundry","freq":"weekly:1"}
+{"name":"Pflanzen gießen","lang":"de","room":"living","freq":"weekly:1"}
+{"name":"Rasen mähen","lang":"de","room":"outside","freq":"weekly:2"}
+{"name":"Treppenhaus fegen","lang":"de","room":"entrance","freq":"weekly:1"}
+{"name":"Katzenklo sauber machen","lang":"de","room":"pets","freq":"daily:1"}
+{"name":"Küchenboden wischen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Vuilnis buiten zetten","lang":"nl","room":"kitchen","freq":"weekly:1"}
+{"name":"Afwassen","lang":"nl","room":"kitchen","freq":"daily:1"}
+{"name":"Vaatwasser uitruimen","lang":"nl","room":"kitchen","freq":"daily:1"}
+{"name":"Oven schoonmaken","lang":"nl","room":"kitchen","freq":"monthly:1"}
+{"name":"Badkamer schoonmaken","lang":"nl","room":"bathroom","freq":"weekly:1"}
+{"name":"Wc schoonmaken","lang":"nl","room":"bathroom","freq":"weekly:1"}
+{"name":"Stofzuigen","lang":"nl","room":"living","freq":"weekly:1"}
+{"name":"Dweilen","lang":"nl","room":"living","freq":"weekly:1"}
+{"name":"Ramen lappen","lang":"nl","room":"living","freq":"monthly:1"}
+{"name":"Bedden verschonen","lang":"nl","room":"bedroom","freq":"weekly:2"}
+{"name":"Was doen","lang":"nl","room":"laundry","freq":"weekly:1"}
+{"name":"Planten water geven","lang":"nl","room":"living","freq":"weekly:1"}
+{"name":"Gras maaien","lang":"nl","room":"outside","freq":"weekly:2"}
+{"name":"Kattenbak verschonen","lang":"nl","room":"pets","freq":"daily:1"}
+{"name":"Sortir les poubelles","lang":"fr","room":"kitchen","freq":"weekly:1"}
+{"name":"Faire la vaisselle","lang":"fr","room":"kitchen","freq":"daily:1"}
+{"name":"Vider le lave-vaisselle","lang":"fr","room":"kitchen","freq":"daily:1"}
+{"name":"Nettoyer le four","lang":"fr","room":"kitchen","freq":"monthly:1"}
+{"name":"Nettoyer la salle de bain","lang":"fr","room":"bathroom","freq":"weekly:1"}
+{"name":"Nettoyer les toilettes","lang":"fr","room":"bathroom","freq":"weekly:1"}
+{"name":"Passer l’aspirateur","lang":"fr","room":"living","freq":"weekly:1"}
+{"name":"Laver le sol","lang":"fr","room":"living","freq":"weekly:1"}
+{"name":"Faire les vitres","lang":"fr","room":"living","freq":"monthly:1"}
+{"name":"Changer les draps","lang":"fr","room":"bedroom","freq":"weekly:2"}
+{"name":"Faire la lessive","lang":"fr","room":"laundry","freq":"weekly:1"}
+{"name":"Repassage","lang":"fr","room":"laundry","freq":"weekly:1"}
+{"name":"Arroser les plantes","lang":"fr","room":"living","freq":"weekly:1"}
+{"name":"Tondre la pelouse","lang":"fr","room":"outside","freq":"weekly:2"}
+{"name":"Litière du chat","lang":"fr","room":"pets","freq":"daily:1"}
+{"name":"Sacar la basura","lang":"es","room":"kitchen","freq":"weekly:1"}
+{"name":"Fregar los platos","lang":"es","room":"kitchen","freq":"daily:1"}
+{"name":"Vaciar el lavavajillas","lang":"es","room":"kitchen","freq":"daily:1"}
+{"name":"Limpiar el horno","lang":"es","room":"kitchen","freq":"monthly:1"}
+{"name":"Limpiar el baño","lang":"es","room":"bathroom","freq":"weekly:1"}
+{"name":"Limpiar el váter","lang":"es","room":"bathroom","freq":"weekly:1"}
+{"name":"Pasar la aspiradora","lang":"es","room":"living","freq":"weekly:1"}
+{"name":"Fregar el suelo","lang":"es","room":"living","freq":"weekly:1"}
+{"name":"Limpiar las ventanas","lang":"es","room":"living","freq":"monthly:1"}
+{"name":"Cambiar las sábanas","lang":"es","room":"bedroom","freq":"weekly:2"}
+{"name":"Poner la lavadora","lang":"es","room":"laundry","freq":"weekly:1"}
+{"name":"Planchar","lang":"es","room":"laundry","freq":"weekly:1"}
+{"name":"Regar las plantas","lang":"es","room":"living","freq":"weekly:1"}
+{"name":"Cortar el césped","lang":"es","room":"outside","freq":"weekly:2"}
+{"name":"Sacar al perro","lang":"es","room":"pets","freq":"daily:1"}
+{"name":"Call the landlord","lang":"en","room":null,"freq":null}
+{"name":"Pay rent","lang":"en","room":null,"freq":null}
+{"name":"Book plumber","lang":"en","room":null,"freq":null}
+{"name":"Steuererklärung","lang":"de","room":null,"freq":null}
+{"name":"Geburtstagsgeschenk für Oma","lang":"de","room":null,"freq":null}
+{"name":"Huur betalen","lang":"nl","room":null,"freq":null}
+{"name":"Appeler le proprio","lang":"fr","room":null,"freq":null}
+{"name":"Renovar el DNI","lang":"es","room":null,"freq":null}
+{"name":"Badminton booking","lang":"en","room":null,"freq":null}
+{"name":"Bake banana bread","lang":"en","room":null,"freq":null}
+{"name":"Restmüll rausstellen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Mülleimer ausleeren","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Kompost wegbringen","lang":"de","room":"kitchen","freq":"weekly:1"}
+{"name":"Put on a wash","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Do a wash","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Empty the dryer","lang":"en","room":"laundry","freq":"weekly:1"}
+{"name":"Lancer une machine","lang":"fr","room":"laundry","freq":"weekly:1"}
+{"name":"GFT buiten zetten","lang":"nl","room":"kitchen","freq":"weekly:1"}

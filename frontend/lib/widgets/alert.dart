@@ -60,7 +60,7 @@ class _AppAlertState extends State<AppAlert>
         return (
           bg: colorScheme.primaryContainer,
           text: colorScheme.onPrimaryContainer,
-          iconColor: colorScheme.primary,
+          iconColor: MitlistTones.of(context).primaryText,
         );
       case AppAlertType.success:
         return (

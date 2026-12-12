@@ -157,7 +157,10 @@ DeliveryOutcome.apply(.delivered, to: &op, status: 201, responseBody: response, 
 check(op.state == .delivered && op.deliveredDate == now && op.responseItemID == "srv", "delivered keeps response")
 check(op.body == originalBody, "body never re-serialised")
 let turnOp = PendingOp.completeChore(householdID: household1, choreID: "c", assignmentID: "t1", source: "ios_widget", now: now)
-check(turnOp.body == #"{"assignment_id":"t1"}"#, "a completion names the turn it showed")
+check(turnOp.body == "{}", "the turn and the time go in the query")
+check(
+  turnOp.path == "/chores/c/complete?completed_at=" + WidgetDate.format(now) + "&assignment_id=t1",
+  "a completion names the turn it showed and says when it was done")
 var big = PendingOp.completeChore(householdID: household1, choreID: "c", source: "ios_widget", now: now)
 DeliveryOutcome.apply(.delivered, to: &big, status: 200, responseBody: Data(count: WidgetConstants.maxStoredResponseBytes + 1), error: nil, now: now)
 check(big.response == nil && big.state == .delivered, "large response not stored")

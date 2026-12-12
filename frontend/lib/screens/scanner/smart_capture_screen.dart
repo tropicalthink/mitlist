@@ -5,12 +5,13 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/scan/capture_quality_service.dart';
 import '../../services/scan/document_rectifier_service.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import 'capture_hint_text.dart';
 
 class SmartCaptureResult {
   const SmartCaptureResult({
@@ -98,7 +99,7 @@ class _SmartCaptureScreenState extends State<SmartCaptureScreen> {
               child: Container(
                 margin: const EdgeInsets.all(MitlistSpacing.md),
                 decoration: BoxDecoration(
-                  border: Border.all(color: colorScheme.outline, width: 2),
+                  border: Border.all(color: colorScheme.outlineVariant),
                   color: colorScheme.surfaceContainerHighest,
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -184,8 +185,8 @@ class _QualityPanel extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final color = switch (quality.level) {
-      CaptureQualityLevel.good => MitlistColors.success600,
-      CaptureQualityLevel.okay => MitlistColors.warning600,
+      CaptureQualityLevel.good => colorScheme.tertiary,
+      CaptureQualityLevel.okay => MitlistTones.of(context).warningText,
       CaptureQualityLevel.poor => colorScheme.error,
     };
     final label = switch (quality.level) {
@@ -197,7 +198,7 @@ class _QualityPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(MitlistSpacing.md),
       decoration: BoxDecoration(
-        border: Border.all(color: colorScheme.outline, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
         color: colorScheme.surface,
       ),
       child: Row(
@@ -217,7 +218,7 @@ class _QualityPanel extends StatelessWidget {
                       ),
                 ),
                 Text(
-                  quality.hint,
+                  captureHintText(quality.hint, l10n),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

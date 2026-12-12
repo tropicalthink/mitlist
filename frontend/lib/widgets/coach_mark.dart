@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/shadows.dart';
 import '../theme/spacing.dart';
@@ -51,8 +52,7 @@ Future<CoachMarkResult> showCoachMark(
     await Scrollable.ensureVisible(
       targetContext,
       alignment: 0.3,
-      duration:
-          reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
+      duration: reduceMotion ? Duration.zero : MitlistAnimations.medium,
     );
   }
   if (!context.mounted || target.currentContext == null) {
@@ -99,7 +99,7 @@ class _CoachMarkRoute extends PageRoute<CoachMarkResult> {
 
   @override
   Duration get transitionDuration =>
-      reduceMotion ? Duration.zero : const Duration(milliseconds: 200);
+      reduceMotion ? Duration.zero : MitlistAnimations.fast;
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation,
@@ -218,8 +218,8 @@ class _CoachMarkOverlayState extends State<CoachMarkOverlay>
       child: Container(
         decoration: BoxDecoration(
           color: cs.surface,
-          border: Border.all(color: cs.onSurface, width: 2),
-          boxShadow: dark ? null : MitlistShadows.shadowMedium,
+          border: Border.all(color: cs.outlineVariant),
+          boxShadow: dark ? null : MitlistShadows.lifted,
         ),
         padding: const EdgeInsets.all(MitlistSpacing.md),
         child: Column(

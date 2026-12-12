@@ -32,6 +32,8 @@ type NotificationCopy struct {
 const (
 	NotificationTemplateChoreDueSoon            = "chore_due_soon"
 	NotificationTemplateChoreDueToday           = "chore_due_today"
+	NotificationTemplateChoresToday             = "chores_today"
+	NotificationTemplateChoreOverdue            = "chore_overdue"
 	NotificationTemplateListItemsAdded          = "list_items_added"
 	NotificationTemplateExpenseCreated          = "expense_created"
 	NotificationTemplateRecurringExpenseCreated = "recurring_expense_created"
@@ -40,6 +42,7 @@ const (
 	NotificationTemplateSettlementYouPaid       = "settlement_requested_you_paid"
 	NotificationTemplateSettlementConfirmed     = "settlement_confirmed"
 	NotificationTemplateSettlementDeclined      = "settlement_declined"
+	NotificationTemplateSettlementMemberLeft    = "settlement_counterparty_left"
 	NotificationTemplateMealPlanChanged         = "meal_plan_changed"
 	NotificationTemplateMealPlanChangedDigest   = "meal_plan_changed_digest"
 	NotificationTemplateExpensesCreatedDigest   = "expenses_created_digest"

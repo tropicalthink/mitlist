@@ -4,7 +4,7 @@ package onboarding
 // (users.language, one of validation.SupportedLanguages). No language on
 // record yet, or one without copy, gets English. The wording follows the
 // app's own translations (frontend/lib/l10n): the same names for tabs and
-// features, and the same form of address (du, tú, vous, je).
+// features, and the same form of address (du, tú, tu, je).
 
 // languageFor resolves a stored language to one the emails are written in.
 func languageFor(language string) string {
@@ -78,13 +78,13 @@ var chromeCopies = map[string]chromeCopy{
 		Greeting:           "Bonjour %s.",
 		Tagline:            "le bureau partagé du foyer : listes, argent, tâches, recettes.",
 		Unsubscribe:        "Se désabonner",
-		UnsubscribeLink:    "désabonnez-vous",
+		UnsubscribeLink:    "désabonne-toi",
 		AccountNote:        "Les e-mails liés au compte, comme la réinitialisation du mot de passe, arrivent toujours.",
 		EmailCounter:       "E-MAIL %d / %d",
-		TryItNow:           "Essayez maintenant",
+		TryItNow:           "Essaie maintenant",
 		Open:               "Ouvrir",
-		TipsFooterLead:     "Vous recevez ces e-mails parce que vous avez créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant,",
-		TipsTextFooterLead: "Vous recevez ces e-mails parce que vous avez créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant, ouvrez ce lien :",
+		TipsFooterLead:     "Tu reçois ces e-mails parce que tu as créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant,",
+		TipsTextFooterLead: "Tu reçois ces e-mails parce que tu as créé un compte mitlist. Ils s'arrêtent au bout de quelques semaines ; pour ne plus les recevoir dès maintenant, ouvre ce lien :",
 	},
 	"nl": {
 		Greeting:           "Hoi %s.",

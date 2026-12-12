@@ -7,6 +7,7 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/attachment_provider.dart';
+import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
@@ -18,6 +19,7 @@ import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
 import 'package:mitlist/widgets/member_search.dart';
+import 'package:mitlist/widgets/app_input.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -25,6 +27,7 @@ import '../support/grocery_seed_test_helper.dart';
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _adminId = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const _memberId = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+const _otherGroupId = '22222222-2222-2222-2222-222222222222';
 
 class _FakeGroupService implements GroupService {
   final List<GroupMemberProfile> members = [
@@ -38,6 +41,7 @@ class _FakeGroupService implements GroupService {
   Exception? updateError;
   bool deleted = false;
   Exception? listGroupsError;
+  final List<Group> otherHouseholds = [];
 
   Group _group(String groupId) => Group(
         id: groupId,
@@ -55,12 +59,15 @@ class _FakeGroupService implements GroupService {
     listGroupsCalls++;
     final error = listGroupsError;
     if (error != null) throw error;
-    if (deleted) return [];
-    // Someone who left a household no longer sees it.
+    // Someone who left a household no longer sees it, nor anyone a deleted
+    // one.
     final me = members.where((m) => m.userId == _adminId);
-    if (me.isNotEmpty && !me.single.isActive) return [];
-    return [_group(_groupId)];
+    final left = me.isNotEmpty && !me.single.isActive;
+    return [if (!left && !deleted) _group(_groupId), ...otherHouseholds];
   }
+
+  @override
+  Future<void> deleteGroup(String groupId) async => deleted = true;
 
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
@@ -72,9 +79,6 @@ class _FakeGroupService implements GroupService {
     if (error != null) throw error;
     return _group(groupId);
   }
-
-  @override
-  Future<void> deleteGroup(String groupId) async => deleted = true;
 
   @override
   Future<void> removeMember(String groupId, String userId) async {
@@ -117,7 +121,7 @@ GoRouter _router(GoRoute home) => GoRouter(routes: [home, _householdRoute()]);
 /// from a plain screen.
 Future<ProviderContainer> _openSheetAsAdmin(
     WidgetTester tester, _FakeGroupService groups,
-    {String me = _adminId}) async {
+    {String me = _adminId, Locale? locale}) async {
   await tester.binding.setSurfaceSize(const Size(800, 1800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
@@ -132,8 +136,10 @@ Future<ProviderContainer> _openSheetAsAdmin(
         attachmentServiceProviderAsync
             .overrideWith((ref) async => _FakeAttachmentService()),
         currentUserIdProvider.overrideWith((ref) async => me),
+        authStateProvider.overrideWith((ref) => true),
       ],
       child: MaterialApp.router(
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         routerConfig: _router(GoRoute(
@@ -306,6 +312,53 @@ void main() {
     expect(container.read(currentGroupIdProvider), isNull);
   });
 
+  Future<ProviderContainer> deleteHousehold(
+      WidgetTester tester, _FakeGroupService groups) async {
+    final container = await _openSheetAsAdmin(tester, groups);
+    await tester.ensureVisible(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets(
+      'deleting a household moves the app to another one and closes only the sheet',
+      (tester) async {
+    final groups = _FakeGroupService()
+      ..members.removeWhere((m) => m.userId == _memberId)
+      ..otherHouseholds.add(Group(
+        id: _otherGroupId,
+        name: 'Holiday flat',
+        memberCount: 1,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ));
+    final container = await deleteHousehold(tester, groups);
+
+    expect(tester.takeException(), isNull);
+    expect(groups.deleted, isTrue);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
+    // The screen the sheet was opened from is still there.
+    expect(find.text('open'), findsOneWidget);
+    expect(container.read(currentGroupIdProvider), _otherGroupId);
+    final cached = await container.read(cachedGroupsProvider.future);
+    expect(cached.map((g) => g.id), [_otherGroupId]);
+  });
+
+  testWidgets('deleting the only household leaves the app on none',
+      (tester) async {
+    final groups = _FakeGroupService()
+      ..members.removeWhere((m) => m.userId == _memberId);
+    final container = await deleteHousehold(tester, groups);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
+    expect(container.read(currentGroupIdProvider), isNull);
+  });
+
   testWidgets('only an admin is offered to remove a member; anyone can leave',
       (tester) async {
     final groups = _FakeGroupService();
@@ -316,6 +369,66 @@ void main() {
     await tester.ensureVisible(find.text('Leave household'));
     expect(find.text('Leave household'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
+  });
+
+  // The server keeps the household's details and its deletion to admins;
+  // offering them to a member only ended in "Permission denied".
+  testWidgets(
+      'a member sees the details but is offered no admin change, only zones and leaving',
+      (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups, me: _memberId);
+
+    final name = tester.widget<TextField>(find.descendant(
+        of: find.byType(AppInput).first, matching: find.byType(TextField)));
+    expect(name.controller?.text, 'Test Household');
+    expect(name.enabled, isFalse);
+    expect(
+        tester
+            .widget<AppCurrencyDropdown>(find.byType(AppCurrencyDropdown))
+            .onChanged,
+        isNull);
+    expect(find.text('Delete household'), findsNothing);
+    expect(find.text('Manage zones'), findsOneWidget);
+    await tester.ensureVisible(find.text('Leave household'));
+    expect(find.text('Leave household'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('an admin may change the details and delete the household',
+      (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups);
+
+    final name = tester.widget<TextField>(find.descendant(
+        of: find.byType(AppInput).first, matching: find.byType(TextField)));
+    expect(name.enabled, isTrue);
+    expect(find.text('Delete household'), findsOneWidget);
+  });
+
+  testWidgets('member roles read in the app language', (tester) async {
+    final groups = _FakeGroupService();
+    await _openSheetAsAdmin(tester, groups, locale: const Locale('de'));
+
+    expect(find.text('Mitglied'), findsOneWidget);
+    expect(find.text('member'), findsNothing);
+    expect(find.text('admin'), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the members header counts only people still in the household',
+      (tester) async {
+    final groups = _FakeGroupService();
+    groups.members[1] =
+        groups.members[1].copyWith(leftAt: DateTime.utc(2026, 9, 13));
+    await _openSheetAsAdmin(tester, groups);
+
+    final header = find
+        .ancestor(of: find.text('Members'), matching: find.byType(Row))
+        .first;
+    expect(
+        find.descendant(of: header, matching: find.text('1')), findsOneWidget);
+    expect(find.text('Former members'), findsOneWidget);
   });
 
   testWidgets('a sole member is not offered to leave', (tester) async {

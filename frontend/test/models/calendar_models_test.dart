@@ -48,4 +48,16 @@ void main() {
     expect(CalendarEvent.fromJson(event('something_new')).type,
         CalendarEventType.mealPlan);
   });
+
+  // A meal is planned for a day, which the server sends as that day's UTC
+  // midnight: read as an instant it fell on the day before west of UTC.
+  test('a meal plan stays on its day in every time zone', () {
+    final e = CalendarEvent.fromJson(
+        event('meal_plan', {'date': '2026-12-11T00:00:00Z'}));
+
+    expect(e.date.isUtc, isFalse);
+    expect([e.date.year, e.date.month, e.date.day], [2026, 12, 11]);
+    final local = e.date.toLocal();
+    expect([local.year, local.month, local.day], [2026, 12, 11]);
+  });
 }

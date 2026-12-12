@@ -164,6 +164,7 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO external_calendar_shares (calendar_id, group_id, visibility) VALUES ($1, $2, 'details')`, cal, g)
 	exec(`INSERT INTO external_events (calendar_id, user_id, external_uid, starts_at, ends_at, title) VALUES ($1, $2, 'ev1', now(), now() + interval '1 hour', 'Dentist')`, cal, u)
 	exec(`INSERT INTO external_event_overrides (user_id, calendar_id, external_uid, visibility) VALUES ($1, $2, 'ev1', 'hidden')`, u, cal)
+	exec(`INSERT INTO member_away (group_id, user_id, starts_on, ends_on) VALUES ($1, $2, CURRENT_DATE, CURRENT_DATE + 7)`, g, u)
 	return f
 }
 

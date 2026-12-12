@@ -4,17 +4,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/auth_models.dart';
 import '../../models/group_models.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/open_in_app.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../router_redirect.dart';
 import '../../services/product_events.dart';
+import '../../services/prompt_budget.dart';
+import '../../utils/friendly_error.dart';
+import '../../widgets/app_input.dart';
+import '../../widgets/app_toast.dart';
 
 /// The first thing a new user sees: the name, one line on what it is, the
 /// four things a household shares here, and two doors (start, or sign in).
@@ -38,7 +46,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: MitlistAnimations.slow,
     );
     _logoT = CurvedAnimation(
       parent: _controller,
@@ -98,14 +106,58 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     final invited = invite != null && invite.isNotEmpty;
     // Sign-up is an email + password form; without passwords a new account is
     // made by Google or Apple on the login screen, so "create" goes there.
-    final passwordAuth =
-        ref.watch(oauthProvidersProvider).valueOrNull?.password ?? true;
+    final providers = ref.watch(oauthProvidersProvider).valueOrNull;
+    final passwordAuth = providers?.password ?? true;
     final createRoute = passwordAuth ? 'signup' : 'login';
+    // An invitee can join with just a name when the server makes guests
+    // (plans/066): no email, password or emailed code before they are in.
+    final normalizedInvite = invited ? invite.trim().toUpperCase() : '';
+    final invitePreview = invited
+        ? ref.watch(publicInvitePreviewProvider(normalizedInvite)).valueOrNull
+        : null;
+    final nameDoor = invited &&
+        providers != null &&
+        providers.guest &&
+        signupRefusal(providers.signup, hasInvite: true) == null &&
+        invitePreview?.status != InviteStatus.expired;
 
     Widget wide(Widget child) => SizedBox(width: double.infinity, child: child);
 
     final actions = <Widget>[
-      if (invited) ...[
+      if (nameDoor) ...[
+        // Joining by name above is the one solid action; an account stays
+        // one tap away for people who want one or already have one.
+        wide(AppButton(
+          text: l10n.authJoinSignInToJoin,
+          variant: AppButtonVariant.outline,
+          color: AppButtonColor.neutral,
+          size: AppButtonSize.lg,
+          onPressed: () => _goToAuth('login'),
+        )),
+        const SizedBox(height: MitlistSpacing.sm),
+        wide(AppButton(
+          text: l10n.authJoinCreateToJoin,
+          variant: AppButtonVariant.ghost,
+          color: AppButtonColor.neutral,
+          onPressed: () => _goToAuth(createRoute),
+        )),
+        if (isMobileBrowser) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          wide(AppButton(
+            text: l10n.openInAppButton,
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
+            onPressed: () => launchUrl(
+              openInAppUri(
+                '/join/$normalizedInvite',
+                isAndroid: isAndroidBrowser,
+                fallbackUrl: Uri.base,
+              ),
+              webOnlyWindowName: '_self',
+            ),
+          )),
+        ],
+      ] else if (invited) ...[
         // A phone browser is where the invite lands when the device has not
         // claimed the link for the app. Someone who already has the app
         // installed is signed in there, not here, so the hop comes first.
@@ -142,13 +194,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           onPressed: () => _goToAuth('login'),
         )),
       ] else ...[
-        // Two doors. "Get started" is the tour, which ends on the account
-        // choice (including guest); the sign-in door is for people who
-        // already have one.
+        // Two doors. "Get started" is the account step (Google, Apple,
+        // email, or a guest start); the sign-in door is for people who
+        // already have one. The sample pages are there for anyone curious,
+        // never in the way (plans/066).
         wide(AppButton(
           text: l10n.welcomeGetStarted,
           size: AppButtonSize.lg,
-          onPressed: () => context.goNamed('tour'),
+          onPressed: () => context.goNamed(createRoute),
         )),
         const SizedBox(height: MitlistSpacing.space3),
         wide(AppButton(
@@ -157,6 +210,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           color: AppButtonColor.neutral,
           size: AppButtonSize.lg,
           onPressed: () => _goToAuth('login'),
+        )),
+        const SizedBox(height: MitlistSpacing.sm),
+        wide(AppButton(
+          text: l10n.welcomeSeeHowItWorks,
+          variant: AppButtonVariant.ghost,
+          color: AppButtonColor.neutral,
+          onPressed: () => context.goNamed('tour'),
         )),
       ],
     ];
@@ -184,12 +244,22 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                         children: [
                           _Rise(t: _logoT, child: _Masthead(l10n: l10n)),
                           const SizedBox(height: MitlistSpacing.xl),
-                          if (invited)
+                          if (invited) ...[
                             _Rise(
                               t: _rowT.first,
                               child: _InviteCard(code: invite),
-                            )
-                          else
+                            ),
+                            if (nameDoor) ...[
+                              const SizedBox(height: MitlistSpacing.lg),
+                              _Rise(
+                                t: _rowT[1],
+                                child: _JoinByName(
+                                  code: normalizedInvite,
+                                  household: invitePreview?.householdName,
+                                ),
+                              ),
+                            ],
+                          ] else
                             _Pillars(l10n: l10n, anims: _rowT),
                         ],
                       ),
@@ -320,7 +390,10 @@ class _PillarRow extends StatelessWidget {
             height: MitlistSpacing.space10,
             alignment: Alignment.center,
             color: scheme.primaryContainer,
-            child: AppIcon(name: icon, size: 22, color: scheme.primary),
+            child: AppIcon(
+                name: icon,
+                size: 22,
+                color: MitlistTones.of(context).primaryText),
           ),
           const SizedBox(width: MitlistSpacing.md),
           Expanded(
@@ -436,6 +509,113 @@ class _InviteCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The invitee's one-field door (plans/066): their name, then Join. It makes
+/// a guest account carrying the invite (an invite-only server lets that in),
+/// sets the name housemates will see, and heads for the join page with the
+/// invite already accepted. Email and password can be added later from You.
+class _JoinByName extends ConsumerStatefulWidget {
+  const _JoinByName({required this.code, required this.household});
+
+  final String code;
+  final String? household;
+
+  @override
+  ConsumerState<_JoinByName> createState() => _JoinByNameState();
+}
+
+class _JoinByNameState extends ConsumerState<_JoinByName> {
+  final _name = TextEditingController();
+  bool _joining = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_onChanged);
+  }
+
+  void _onChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _name.removeListener(_onChanged);
+    _name.dispose();
+    super.dispose();
+  }
+
+  bool get _canJoin => _name.text.trim().isNotEmpty && !_joining;
+
+  Future<void> _join() async {
+    if (!_canJoin) return;
+    final parts = _name.text.trim().split(RegExp(r'\s+'));
+    setState(() => _joining = true);
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      await auth.createGuest(inviteCode: widget.code);
+      try {
+        await auth.updateMe(UpdateUserRequest(
+          firstName: parts.first,
+          lastName: parts.length > 1 ? parts.skip(1).join(' ') : null,
+        ));
+      } catch (_) {
+        // The household still gets them; the name can be set again in You.
+      }
+      ProductEvents.instance.track(
+        ProductEventName.signupCompleted,
+        props: {'method': 'guest', 'path': 'invite'},
+      );
+      ref.read(promptBudgetProvider).markFirstRun();
+      ref.read(pendingAuthNavigationProvider.notifier).state =
+          acceptInvitePath(widget.code);
+      ref.read(isGuestProvider.notifier).state = true;
+      ref.read(authStateProvider.notifier).state = true;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _joining = false);
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final household = widget.household;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppInput(
+          label: l10n.inviteJoinNameLabel,
+          hint: l10n.inviteJoinNameHint,
+          controller: _name,
+          enabled: !_joining,
+          textInputAction: TextInputAction.go,
+          autofillHints: const [AutofillHints.name],
+          maxLength: 80,
+          onSubmitted: (_) => _join(),
+        ),
+        const SizedBox(height: MitlistSpacing.space3),
+        AppButton(
+          text: household == null
+              ? l10n.sheetJoinJoin
+              : l10n.inviteJoinHousehold(household),
+          size: AppButtonSize.lg,
+          isLoading: _joining,
+          onPressed: _canJoin ? _join : null,
+        ),
+        const SizedBox(height: MitlistSpacing.sm),
+        Text(
+          l10n.inviteJoinGuestNote,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+      ],
     );
   }
 }

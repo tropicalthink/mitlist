@@ -1,0 +1,279 @@
+package sse
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// testDatabase opens the test database and picks a household in it, skipping
+// the test without one outside CI.
+func testDatabase(ctx context.Context, t *testing.T) (string, *pgxpool.Pool, string) {
+	t.Helper()
+	url, db := testDatabasePool(ctx, t, nil)
+	var groupID string
+	if err := db.QueryRow(ctx, `SELECT id::text FROM groups LIMIT 1`).Scan(&groupID); err != nil {
+		t.Skipf("no household in the test database: %v", err)
+	}
+	return url, db, groupID
+}
+
+// testDatabasePool opens the test database with configure applied to the
+// pool, skipping the test without one outside CI.
+func testDatabasePool(ctx context.Context, t *testing.T, configure func(*pgxpool.Config)) (string, *pgxpool.Pool) {
+	t.Helper()
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		url = "postgres://mitlist:mitlist@localhost:5432/mitlist_test?sslmode=disable"
+	}
+	cfg, err := pgxpool.ParseConfig(url)
+	require.NoError(t, err)
+	if configure != nil {
+		configure(cfg)
+	}
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err == nil {
+		err = db.Ping(ctx)
+	}
+	if err != nil {
+		if os.Getenv("CI") != "" {
+			t.Fatalf("test database unavailable in CI: %v", err)
+		}
+		t.Skipf("test database unavailable: %v", err)
+	}
+	t.Cleanup(db.Close)
+	return url, db
+}
+
+// waitRelaying returns once node relays events written by another node to
+// its stream ch.
+func waitRelaying(ctx context.Context, t *testing.T, db *pgxpool.Pool, groupID string, ch chan []byte) {
+	t.Helper()
+	other := NewPostgresStore(db, "relay-probe")
+	for i := 0; i < 50; i++ {
+		probe, err := other.Append(ctx, Event{GroupID: groupID, Type: "test:ready"})
+		require.NoError(t, err)
+		timeout := time.After(100 * time.Millisecond)
+		for {
+			select {
+			case data := <-ch:
+				var event Event
+				require.NoError(t, json.Unmarshal(data, &event))
+				if event.ID == probe.ID {
+					return
+				}
+				continue
+			case <-timeout:
+			}
+			break
+		}
+	}
+	t.Fatal("the node never started relaying")
+}
+
+// waitPresence reads ch until a presence:state lists exactly want.
+func waitPresence(t *testing.T, ch chan []byte, want ...string) {
+	t.Helper()
+	var last []string
+	deadline := time.After(5 * time.Second)
+	for {
+		select {
+		case data := <-ch:
+			var event Event
+			require.NoError(t, json.Unmarshal(data, &event))
+			if event.Type != "presence:state" {
+				continue
+			}
+			var state struct {
+				UserIDs []string `json:"user_ids"`
+			}
+			require.NoError(t, json.Unmarshal(event.Payload, &state))
+			last = state.UserIDs
+			if assert.ObjectsAreEqual(toSet(want), toSet(last)) {
+				return
+			}
+		case <-deadline:
+			t.Fatalf("the stream never showed %v here; last presence %v", want, last)
+		}
+	}
+}
+
+// Two housemates on the pinwall board whose streams landed on different API
+// nodes see each other as here, and the one leaving is gone from the other's
+// board. Before, each node built presence from its own streams only, so with
+// two nodes behind one URL housemates on the other node were never shown.
+func TestPresenceCrossesNodes(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, db, groupID := testDatabase(ctx, t)
+	nodeA, nodeB := New(), New()
+	nodeA.SetStore(NewPostgresStore(db, "presence-node-a"))
+	defer nodeA.Close()
+	nodeB.SetStore(NewPostgresStore(db, "presence-node-b"))
+	defer nodeB.Close()
+
+	onB := nodeB.Subscribe(groupID, "user-b")
+	nodeB.BroadcastPresence(groupID)
+	waitRelaying(ctx, t, db, groupID, onB)
+
+	onA := nodeA.Subscribe(groupID, "user-a")
+	nodeA.BroadcastPresence(groupID)
+	waitPresence(t, onB, "user-a", "user-b")
+	assert.ElementsMatch(t, []string{"user-a", "user-b"}, nodeB.OnlineUserIDs(groupID))
+
+	nodeA.Unsubscribe(groupID, onA)
+	nodeA.BroadcastPresence(groupID)
+	waitPresence(t, onB, "user-b")
+}
+
+// A node keeps relaying the other node's events after its listening
+// connection drops while the database refuses new connections for a moment,
+// and passes on what was written in between. Before, the relay gave up for
+// good: its streams stopped showing housemates' changes until a restart,
+// with keep-alives hiding it from the app.
+func TestWatchSurvivesADatabaseOutage(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	url, writer, groupID := testDatabase(ctx, t)
+
+	const app = "sse-watch-outage-test"
+	var down atomic.Bool
+	cfg, err := pgxpool.ParseConfig(url)
+	require.NoError(t, err)
+	cfg.ConnConfig.RuntimeParams["application_name"] = app
+	cfg.BeforeConnect = func(context.Context, *pgx.ConnConfig) error {
+		if down.Load() {
+			return errors.New("database unreachable")
+		}
+		return nil
+	}
+	listening, err := pgxpool.NewWithConfig(ctx, cfg)
+	require.NoError(t, err)
+	defer listening.Close()
+
+	watchCtx, stopWatching := context.WithCancel(ctx)
+	defer stopWatching()
+	events, err := NewPostgresStore(listening, "node-a").Watch(watchCtx)
+	require.NoError(t, err)
+	other := NewPostgresStore(writer, "node-b")
+	// Listening once an event written by the other node comes through.
+	ready := false
+	for i := 0; i < 50 && !ready; i++ {
+		probe, err := other.Append(ctx, Event{GroupID: groupID, Type: "test:ready"})
+		require.NoError(t, err)
+		timeout := time.After(100 * time.Millisecond)
+	drain:
+		for {
+			select {
+			case event := <-events:
+				if event.ID == probe.ID {
+					ready = true
+					break drain
+				}
+			case <-timeout:
+				break drain
+			}
+		}
+	}
+	require.True(t, ready, "the relay never started listening")
+
+	down.Store(true)
+	_, err = writer.Exec(ctx, `SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+		WHERE application_name = $1`, app)
+	require.NoError(t, err)
+	time.Sleep(1500 * time.Millisecond)
+	missed, err := other.Append(ctx, Event{GroupID: groupID, Type: "test:missed"})
+	require.NoError(t, err)
+	down.Store(false)
+	heard, err := other.Append(ctx, Event{GroupID: groupID, Type: "test:heard"})
+	require.NoError(t, err)
+
+	got := map[string]bool{}
+	deadline := time.After(10 * time.Second)
+	for !got[missed.ID] || !got[heard.ID] {
+		select {
+		case event, open := <-events:
+			require.True(t, open, "the relay stopped for good after the outage")
+			got[event.ID] = true
+		case <-deadline:
+			t.Fatalf("after the outage the relay passed on %v, want events %s and %s", got, missed.ID, heard.ID)
+		}
+	}
+}
+
+// A node that stops reporting, because it crashed or lost its database,
+// leaves no one shown as here on the other nodes, while a node that keeps
+// reporting stays shown however long its people stay.
+func TestPresenceOfASilentNodeExpires(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, db, groupID := testDatabase(ctx, t)
+	nodeA, nodeB := New(), New()
+	nodeA.presenceEvery = 200 * time.Millisecond
+	nodeB.presenceEvery = 200 * time.Millisecond
+	nodeA.SetStore(NewPostgresStore(db, "silent-node-a"))
+	defer nodeA.Close()
+	nodeB.SetStore(NewPostgresStore(db, "silent-node-b"))
+	defer nodeB.Close()
+
+	onB := nodeB.Subscribe(groupID, "user-b")
+	waitRelaying(ctx, t, db, groupID, onB)
+	nodeA.Subscribe(groupID, "user-a")
+	waitPresence(t, onB, "user-a", "user-b")
+
+	time.Sleep(1500 * time.Millisecond)
+	assert.ElementsMatch(t, []string{"user-a", "user-b"}, nodeB.OnlineUserIDs(groupID),
+		"a node still reporting was forgotten")
+
+	nodeA.Close()
+	waitPresence(t, onB, "user-b")
+}
+
+// When the relay's listening connection ends on a failed query while the
+// connection itself is fine, that connection does not go back to the pool
+// still listening: whoever got it next would sit on every event and presence
+// notification of the cluster, buffered without bound, and the relay's next
+// listen would add a second one. Repro: a notification whose payload is no
+// event id makes the read fail.
+func TestAListenerThatFailsLeavesNoListeningConnectionInThePool(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, writer := testDatabasePool(ctx, t, nil)
+	_, pool := testDatabasePool(ctx, t, func(cfg *pgxpool.Config) { cfg.MaxConns = 1 })
+
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		last := int64(-1)
+		NewPostgresStore(pool, "listen-error").listen(ctx, make(chan Event, 16), &last)
+	}()
+	tick := time.NewTicker(50 * time.Millisecond)
+	defer tick.Stop()
+	for waiting := true; waiting; {
+		select {
+		case <-ended:
+			waiting = false
+		case <-tick.C:
+			_, err := writer.Exec(ctx, `SELECT pg_notify($1, 'not-an-event-id')`, postgresNotifyChannel)
+			require.NoError(t, err)
+		case <-ctx.Done():
+			t.Fatal("the listener never heard the notification")
+		}
+	}
+
+	conn, err := pool.Acquire(ctx)
+	require.NoError(t, err)
+	defer conn.Release()
+	var channels []string
+	require.NoError(t, conn.QueryRow(ctx, `SELECT COALESCE(array_agg(c), '{}') FROM pg_listening_channels() c`).Scan(&channels))
+	assert.Empty(t, channels, "the pool handed out a connection still listening")
+}

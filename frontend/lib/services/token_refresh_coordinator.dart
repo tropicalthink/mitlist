@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
 import '../config/api_config.dart';
+import 'api_client.dart' show foreignAnswerKind;
 import 'token_store.dart';
 import 'dio_platform.dart';
 
@@ -185,9 +186,13 @@ class TokenRefreshCoordinator {
   /// API restarts for a deploy, a gateway error or a 429 says nothing about
   /// the token: callers keep the session and try again later, instead of
   /// signing the person out.
+  /// A page from something in between (a filtering proxy, an edge
+  /// challenge) is not our server's answer, whatever its status.
   bool _isAuthRejection(DioException e) {
-    final status = e.response?.statusCode;
-    return status == 400 || status == 401 || status == 403;
+    final response = e.response;
+    final status = response?.statusCode;
+    return (status == 400 || status == 401 || status == 403) &&
+        foreignAnswerKind(response!) == null;
   }
 
   bool _isTransportError(DioException e) {

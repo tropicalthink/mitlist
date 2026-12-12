@@ -22,7 +22,10 @@ NotificationText resolveNotificationText({
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
   final template = copy['template'];
-  final params = _stringMap(copy['params']);
+  // The server leaves params out when a copy has none (a photo-only note).
+  final params = copy['params'] == null
+      ? const <String, String>{}
+      : _stringMap(copy['params']);
   if (template is! String || params == null) {
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
@@ -56,6 +59,24 @@ NotificationText resolveNotificationText({
         return NotificationText(
           title: l10n.notificationChoreDueTodayTitle,
           body: l10n.notificationChoreDueTodayBody(chore),
+        );
+      }
+      break;
+    case 'chores_today':
+      final chores = value('chore_names');
+      if (chores != null) {
+        return NotificationText(
+          title: l10n.notificationChoresTodayTitle,
+          body: l10n.notificationChoresTodayBody(chores),
+        );
+      }
+      break;
+    case 'chore_overdue':
+      final chore = value('chore_name');
+      if (chore != null) {
+        return NotificationText(
+          title: l10n.notificationChoreOverdueTitle,
+          body: l10n.notificationChoreOverdueBody(chore),
         );
       }
       break;
@@ -123,6 +144,16 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'settlement_counterparty_left':
+      final other = value('other_name');
+      if (actor != null && other != null && amount != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationSettlementRequestTitle,
+          body: l10n.notificationSettlementMemberLeftBody(
+              actor, other, amount, group),
+        );
+      }
+      break;
     case 'settlement_requested_you_paid':
       if (actor != null && amount != null && group != null) {
         return NotificationText(
@@ -186,19 +217,19 @@ NotificationText resolveNotificationText({
       if (count != null && count >= 0) {
         return NotificationText(
           title: l10n.notificationWeeklyDigestTitle,
-          body: l10n.notificationWeeklyDigestBody(count),
+          // Copy from a server that named no household.
+          body: group == null
+              ? l10n.notificationWeeklyDigestBody(count)
+              : l10n.notificationWeeklyDigestGroupBody(group, count),
         );
       }
       break;
     case 'pinwall_reminder':
-      final content = value('content');
-      if (content != null) {
-        return NotificationText(
-          title: l10n.notificationPinwallReminderTitle,
-          body: content,
-        );
-      }
-      break;
+      // A note can be just a photo: no text, still a reminder.
+      return NotificationText(
+        title: l10n.notificationPinwallReminderTitle,
+        body: value('content') ?? l10n.pinwallPhotoNote,
+      );
     case 'list_reminder':
       final list = value('list_name');
       final count = int.tryParse(value('item_count') ?? '');

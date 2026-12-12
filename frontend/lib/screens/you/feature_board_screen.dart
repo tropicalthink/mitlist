@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/feature_board_models.dart';
 import '../../services/feedback_service.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
@@ -485,7 +486,7 @@ class _BoardIntro extends StatelessWidget {
             children: [
               AppIcon(
                 name: 'bolt',
-                color: Theme.of(context).colorScheme.primary,
+                color: MitlistTones.of(context).primaryText,
               ),
               const SizedBox(width: MitlistSpacing.sm),
               Expanded(

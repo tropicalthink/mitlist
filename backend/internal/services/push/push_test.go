@@ -59,6 +59,9 @@ func (r *stubAuthRepo) UpdatePasswordAndRevokeSessions(_ context.Context, _ uuid
 func (r *stubAuthRepo) CreateUnprovenUser(_ context.Context, _ *models.User) error {
 	panic("not impl")
 }
+func (r *stubAuthRepo) UpgradeGuestUnproven(_ context.Context, _ uuid.UUID, _, _, _, _ string) (*models.User, error) {
+	panic("not impl")
+}
 func (r *stubAuthRepo) IsEmailUnproven(_ context.Context, _ uuid.UUID) (bool, error) {
 	panic("not impl")
 }
@@ -272,6 +275,36 @@ func TestSendToUser_ReturnsProviderFailure(t *testing.T) {
 
 	if err := svc.SendToUser(sub.UserID, `{"title":"hi"}`); err == nil {
 		t.Fatal("expected provider failure to be returned")
+	}
+}
+
+// A person with no phone and no browser subscribed was not reached, and
+// nothing failed: the caller can tell that apart from a delivery.
+func TestSendToUserReach_NoDeviceReachesNobodyWithoutFailing(t *testing.T) {
+	svc := newTestService(t, &stubAuthRepo{}, &stubHTTPClient{status: http.StatusCreated})
+
+	reached, err := svc.SendToUserReach(uuid.New(), `{"title":"hi"}`)
+	if err != nil || reached != 0 {
+		t.Fatalf("got reached=%d err=%v, want 0, nil", reached, err)
+	}
+
+	sub := validSub()
+	svc = newTestService(t, &stubAuthRepo{subscriptions: []models.PushSubscription{sub}}, &stubHTTPClient{status: http.StatusCreated})
+	reached, err = svc.SendToUserReach(sub.UserID, `{"title":"hi"}`)
+	if err != nil || reached != 1 {
+		t.Fatalf("got reached=%d err=%v, want 1, nil", reached, err)
+	}
+}
+
+// A browser subscription found expired is a device the person no longer
+// has: not reached, and not a failure.
+func TestSendToUserReach_ExpiredSubscriptionIsNotReached(t *testing.T) {
+	sub := validSub()
+	svc := newTestService(t, &stubAuthRepo{subscriptions: []models.PushSubscription{sub}}, &stubHTTPClient{status: http.StatusGone})
+
+	reached, err := svc.SendToUserReach(sub.UserID, `{"title":"hi"}`)
+	if err != nil || reached != 0 {
+		t.Fatalf("got reached=%d err=%v, want 0, nil", reached, err)
 	}
 }
 

@@ -7,6 +7,7 @@ import 'dart:js_interop_unsafe';
 import 'package:web/web.dart' as web;
 
 import '../config/turnstile_config.dart';
+import 'guest_check.dart';
 import 'turnstile_provider.dart';
 
 /// `window.turnstile`, present once the Cloudflare script in web/index.html has
@@ -42,9 +43,9 @@ class TurnstileService implements TurnstileTokenProvider {
 
     final api = await _waitForScript();
     if (api == null) {
-      throw const TurnstileUnavailableException(
-        'Secure guest sign-up is unavailable because the verification script '
-        'could not load. Check for a blocker and try again.',
+      throw const GuestCheckException(
+        GuestCheckFailure.blocked,
+        'The Turnstile script did not load',
       );
     }
 
@@ -93,8 +94,9 @@ class TurnstileService implements TurnstileTokenProvider {
         onTimeout: () => null,
       );
       if (token == null || token.isEmpty) {
-        throw const TurnstileUnavailableException(
-          'Secure guest sign-up could not be verified. Please try again.',
+        throw const GuestCheckException(
+          GuestCheckFailure.failed,
+          'Turnstile gave no token',
         );
       }
       return token;

@@ -14,6 +14,7 @@ import '../../providers/billing_provider.dart';
 import '../../services/iap_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
@@ -587,7 +588,7 @@ class _PremiumActivePanel extends StatelessWidget {
           : l10n.billingUnlimitedMembers,
       child: Row(
         children: [
-          AppIcon(name: 'star', color: theme.colorScheme.primary),
+          AppIcon(name: 'star', color: MitlistTones.of(context).primaryText),
           const SizedBox(width: MitlistSpacing.sm),
           Expanded(
             child: Text(
@@ -755,7 +756,7 @@ class _IntervalTile extends StatelessWidget {
                 Text(
                   badge!,
                   style: theme.textTheme.labelSmall
-                      ?.copyWith(color: scheme.primary),
+                      ?.copyWith(color: MitlistTones.of(context).primaryText),
                 ),
               ],
             ],

@@ -14,7 +14,9 @@ import '../animated_strikethrough.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 import '../attachment_image.dart';
+import '../item_icon.dart';
 import '../spinner.dart';
+import 'list_composer_bar.dart' show RuneLimitFormatter, kMaxItemNameRunes;
 
 /// One line of a list, written like a note's checklist (Apple Notes, Google
 /// Keep): a checkbox and the words, nothing boxed around them.
@@ -50,13 +52,21 @@ class ListItemLine extends ConsumerWidget {
     this.photoSending = false,
     this.photoFailed = false,
     this.onPhotoTap,
-    this.currencySymbol = '\$',
+    this.currency = 'USD',
     this.claimed = false,
     this.reorderIndex,
     this.onMoveUp,
     this.onMoveDown,
     this.checked,
+    this.showPicture = false,
+    this.category = '',
   });
+
+  /// The item's picture after the checkbox (shopping lines).
+  final bool showPicture;
+
+  /// The catalog category of the item's linked canonical, when known.
+  final String category;
 
   final ListItem item;
   final ValueChanged<bool> onToggle;
@@ -101,7 +111,9 @@ class ListItemLine extends ConsumerWidget {
   /// retries.
   final bool photoFailed;
   final VoidCallback? onPhotoTap;
-  final String currencySymbol;
+
+  /// The household's currency code: the price's symbol and decimals.
+  final String currency;
   final bool claimed;
 
   /// Index in the open items' reorderable list; null where lines don't move.
@@ -115,7 +127,8 @@ class ListItemLine extends ConsumerWidget {
   /// ticks a line before the cache row it was read from catches up).
   final bool? checked;
 
-  static String formatQuantity(double value) => formatItemAmount(value);
+  static String formatQuantity(double value, {String? locale}) =>
+      formatItemAmount(value, locale: locale);
 
   Widget _thumbnail(BuildContext context) {
     final cacheWidth =
@@ -157,15 +170,15 @@ class ListItemLine extends ConsumerWidget {
     return offset.clamp(0, text.length);
   }
 
-  /// "2 l · €3.00": the amount and price, at the end of the name's row.
-  String? facts() {
+  /// "2 l · 3,00 €" in German: the amount and price, at the end of the
+  /// name's row.
+  String? facts({String? locale}) {
+    final quantity = formatQuantity(item.quantity, locale: locale);
     final amount = item.quantity > 1 || item.unit.isNotEmpty
-        ? (item.unit.isNotEmpty
-            ? '${formatQuantity(item.quantity)} ${item.unit}'
-            : '${formatQuantity(item.quantity)}×')
+        ? (item.unit.isNotEmpty ? '$quantity ${item.unit}' : '$quantity×')
         : null;
     final price = item.priceCents != null && item.priceCents! > 0
-        ? '$currencySymbol${(item.priceCents! / 100).toStringAsFixed(2)}'
+        ? formatItemPrice(item.priceCents!, currency, locale: locale)
         : null;
     final parts = [amount, price].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join(' · ');
@@ -200,7 +213,9 @@ class ListItemLine extends ConsumerWidget {
         : editing
             ? null
             : details(l10n);
-    final factsText = editing ? null : facts();
+    final factsText = editing
+        ? null
+        : facts(locale: Localizations.maybeLocaleOf(context)?.toString());
     final tapGroup = editTapRegionGroupId ?? EditableText;
     const bareField = InputDecoration(
       isCollapsed: true,
@@ -222,7 +237,7 @@ class ListItemLine extends ConsumerWidget {
         style: nameStyle,
         minLines: 1,
         maxLines: 4,
-        maxLength: 200,
+        inputFormatters: const [RuneLimitFormatter(kMaxItemNameRunes)],
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,
         decoration: bareField,
@@ -303,6 +318,13 @@ class ListItemLine extends ConsumerWidget {
             semanticLabelOn: l10n.listItemMarkUnchecked(item.name),
             semanticLabelOff: l10n.listItemMarkChecked(item.name),
           ),
+          if (showPicture)
+            ItemIcon(
+              canonicalItemId: item.canonicalItemId,
+              name: item.name,
+              category: category,
+              dimmed: checked ?? item.checked,
+            ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,9 +43,15 @@ class _FakePinwallService implements PinwallService {
 /// Counts coordinator drain passes (the list repo drains first in each one).
 class _SpyListRepository extends ListRepository {
   int drainCalls = 0;
+
+  /// While set, a drain pass waits for it.
+  Completer<void>? gate;
   _SpyListRepository(AppDatabase db) : super(db: db, remote: FakeListService());
   @override
-  Future<void> drainOutboxOnce() async => drainCalls++;
+  Future<void> drainOutboxOnce() async {
+    drainCalls++;
+    await gate?.future;
+  }
 }
 
 class _QuietFinanceRepository extends FinanceRepository {
@@ -167,6 +175,68 @@ void main() {
     // The disarmed timer must not fire a second drain later.
     await tester.pump(_window * 2);
     expect(listRepo.drainCalls, 1);
+    await tearDownAll(tester);
+  });
+
+  testWidgets('a flush during a running drain drains again after it',
+      (tester) async {
+    build();
+    final gate = Completer<void>();
+    listRepo.gate = gate;
+    unawaited(coordinator.drain());
+    await tester.pump();
+    expect(listRepo.drainCalls, 1);
+
+    var flushed = false;
+    unawaited(coordinator
+        .flushSession(reason: 'generate expense')
+        .then((_) => flushed = true));
+    await tester.pump();
+    listRepo.gate = null;
+    gate.complete();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+
+    expect(flushed, isTrue);
+    expect(listRepo.drainCalls, 2,
+        reason: 'what was queued during the running pass is sent too');
+    await tearDownAll(tester);
+  });
+
+  testWidgets('two flushes during a running drain both wait for a fresh one',
+      (tester) async {
+    build();
+    final gate = Completer<void>();
+    listRepo.gate = gate;
+    unawaited(coordinator.drain());
+    await tester.pump();
+
+    final second = Completer<void>();
+    var firstDone = false, secondDone = false;
+    unawaited(coordinator.flushSession(reason: 'idle').then((_) {
+      firstDone = true;
+    }));
+    unawaited(coordinator.flushSession(reason: 'share').then((_) {
+      secondDone = true;
+    }));
+    await tester.pump();
+    // The fresh pass the flushes wait for is slow too.
+    listRepo.gate = second;
+    gate.complete();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump();
+    }
+    expect(listRepo.drainCalls, 2);
+    expect(firstDone || secondDone, isFalse,
+        reason: 'neither returns while the pass that carries its ops runs');
+
+    listRepo.gate = null;
+    second.complete();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump();
+    }
+    expect(firstDone && secondDone, isTrue);
     await tearDownAll(tester);
   });
 

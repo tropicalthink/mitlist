@@ -67,7 +67,7 @@ func (r *AuthRepository) GetOAuthByProviderID(ctx context.Context, provider, pro
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("oauth account not found")
+			return nil, notFound("oauth account")
 		}
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func (r *AuthRepository) GetPasswordResetToken(ctx context.Context, token string
 	)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("token not found")
+			return nil, notFound("token")
 		}
 		return nil, err
 	}
@@ -165,7 +165,7 @@ func (r *AuthRepository) UpdatePasswordAndRevokeSessions(ctx context.Context, us
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("user not found")
+		return notFound("user")
 	}
 	if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`, userID); err != nil {
 		return err
@@ -192,6 +192,28 @@ func (r *AuthRepository) CreateUnprovenUser(ctx context.Context, user *models.Us
 		&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName,
 		&user.AvatarURL, &user.IsActive, &user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt,
 	)
+}
+
+// UpgradeGuestUnproven turns a guest into a full account in place, keeping its
+// data, on a server with no email provider: like CreateUnprovenUser, the
+// address is recorded as claimed, not proven. It fails with pgx.ErrNoRows
+// when the row is no longer an active guest.
+func (r *AuthRepository) UpgradeGuestUnproven(ctx context.Context, guestID uuid.UUID, email, passwordHash, firstName, lastName string) (*models.User, error) {
+	var user models.User
+	err := r.db.QueryRow(ctx, `
+		UPDATE users
+		SET email = $2, password_hash = $3, first_name = $4, last_name = $5,
+		    is_guest = FALSE, is_verified = TRUE, email_unproven = TRUE, updated_at = NOW()
+		WHERE id = $1 AND is_guest AND is_active AND deleted_at IS NULL
+		RETURNING id, email, password_hash, first_name, last_name, avatar_url, is_active, is_verified, is_guest, tips_emails_enabled, created_at, updated_at
+	`, guestID, email, passwordHash, firstName, lastName).Scan(
+		&user.ID, &user.Email, &user.PasswordHash, &user.FirstName, &user.LastName,
+		&user.AvatarURL, &user.IsActive, &user.IsVerified, &user.IsGuest, &user.TipsEmailsEnabled, &user.CreatedAt, &user.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
 }
 
 // IsEmailUnproven reports whether the account's address was only claimed,
@@ -553,7 +575,7 @@ func (r *AuthRepository) DeletePushSubscription(ctx context.Context, id uuid.UUI
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("push subscription not found")
+		return notFound("push subscription")
 	}
 	return nil
 }
@@ -679,7 +701,7 @@ func (r *AuthRepository) DeleteDeviceToken(ctx context.Context, userID, id uuid.
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return pgx.ErrNoRows
+		return notFound("device token")
 	}
 	return nil
 }

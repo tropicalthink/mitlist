@@ -27,10 +27,10 @@ void main() {
     test('surfaces the backend message for 4xx responses, sentence-cased', () {
       final dio = _dioError(
         statusCode: 400,
-        data: {'error': 'validation_error', 'message': 'invite expired'},
+        data: {'error': 'validation_error', 'message': 'list name too long'},
       );
       final err = apiException(dio);
-      expect(friendlyErrorMessage(err, l10n), 'Invite expired');
+      expect(friendlyErrorMessage(err, l10n), 'List name too long');
     });
 
     test('surfaces conflict detail like already-a-member', () {
@@ -42,7 +42,7 @@ void main() {
         },
       );
       final err = apiException(dio);
-      expect(friendlyErrorMessage(err, l10n), 'Already a member of this group');
+      expect(friendlyErrorMessage(err, l10n), l10n.errorAlreadyMember);
     });
 
     test('ignores 5xx backend messages in favor of localized copy', () {

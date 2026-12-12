@@ -33,6 +33,10 @@ func NewFinanceRepo(pool DBTX) *FinanceRepo {
 // currency the household no longer counts in.
 var ErrHouseholdCurrencyChanged = errors.New("household currency changed")
 
+// ErrExpenseChanged: an expense update was made from a version someone else
+// has changed since; writing it would undo their change.
+var ErrExpenseChanged = errors.New("expense changed since it was read")
+
 // CreateExpense inserts a new expense.
 func (r *FinanceRepo) CreateExpense(ctx context.Context, e *models.Expense) error {
 	if e.ID == uuid.Nil {
@@ -121,8 +125,11 @@ func (r *FinanceRepo) ListExpensesByDateRange(ctx context.Context, groupID uuid.
 }
 
 // UpdateExpense updates an existing expense and, when edit is not nil,
-// records the edit for the household feed in the same transaction.
+// records the edit for the household feed in the same transaction. e's
+// UpdatedAt names the version the edit was made from: ErrExpenseChanged when
+// someone else has written the expense since.
 func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error {
+	read := e.UpdatedAt
 	e.UpdatedAt = time.Now().UTC()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -130,21 +137,37 @@ func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit
 	}
 	defer tx.Rollback(ctx)
 
-	cmd, err := tx.Exec(ctx, `
-		UPDATE expenses
-		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
-		WHERE id = $11
-	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID)
-	if err != nil {
+	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
 		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
 	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// updateExpenseRow writes e over the version read: e.UpdatedAt as it was
+// read, before the edit. ErrExpenseChanged when someone else wrote it since.
+func updateExpenseRow(ctx context.Context, tx pgx.Tx, e *models.Expense, read time.Time) error {
+	cmd, err := tx.Exec(ctx, `
+		UPDATE expenses
+		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
+		WHERE id = $11 AND updated_at = $12
+	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID, read)
+	if err != nil {
+		return err
+	}
+	if cmd.RowsAffected() == 1 {
+		return nil
+	}
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM expenses WHERE id = $1)`, e.ID).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		return ErrExpenseChanged
+	}
+	return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 }
 
 func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit, at time.Time) error {
@@ -166,8 +189,10 @@ func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit,
 
 // UpdateExpenseWithSplits updates an expense and replaces all of its splits
 // in a single transaction, keeping base_amount and the split sum consistent,
-// and records edit (when not nil) for the household feed.
+// and records edit (when not nil) for the household feed. ErrExpenseChanged
+// as for UpdateExpense.
 func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error {
+	read := e.UpdatedAt
 	e.UpdatedAt = time.Now().UTC()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -175,16 +200,8 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 	}
 	defer tx.Rollback(ctx)
 
-	cmd, err := tx.Exec(ctx, `
-		UPDATE expenses
-		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
-		WHERE id = $11
-	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID)
-	if err != nil {
+	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
 		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
 
 	if _, err = tx.Exec(ctx, `DELETE FROM splits WHERE expense_id = $1`, e.ID); err != nil {

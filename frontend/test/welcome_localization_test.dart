@@ -45,7 +45,7 @@ void main() {
       await tester.pumpWidget(_buildApp(locale: const Locale('de')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Dein Haushalt, organisiert.'), findsOneWidget);
+      expect(find.text('Dein Haushalt, gut sortiert.'), findsOneWidget);
       expect(find.text('Loslegen'), findsOneWidget);
       expect(find.text('Ich habe ein Konto'), findsOneWidget);
     });

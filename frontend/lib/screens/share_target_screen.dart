@@ -17,6 +17,7 @@ import '../providers/recipe_provider.dart';
 import '../repositories/outbox_error_classifier.dart';
 import '../providers/group_provider.dart';
 import '../providers/pinwall_provider.dart';
+import '../theme/theme.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
@@ -239,17 +240,16 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
           }
         }
       } else {
-        // Same shape the server's share endpoint gave a recipe (the first
-        // line as title, the whole text as description), queued so it saves
-        // offline.
-        final shared = SharedText.parse(text);
+        // Same shape the server's share endpoint gives a recipe (the first
+        // line as title, the whole text as description, the link as its
+        // source), queued so it saves offline.
+        final shared = SharedText.parse(text,
+            linkTitle: l10n.shareTargetSharedLinkTitle,
+            itemsTitle: l10n.shareTargetSharedItemsTitle);
         final repo = await ref.read(recipeRepositoryProvider.future);
         await repo.createRecipeOfflineFirst(CreateRecipeRequest(
           title: _clip(shared.title, 200),
-          description: _clip(
-            shared.url != null ? '$text\n\nSource: ${shared.url}' : text,
-            2000,
-          ),
+          description: _clip(text, 2000),
           sourceUrl: shared.url ?? '',
         ));
       }
@@ -280,7 +280,10 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
   /// from the offline-first list and item writes, so sharing into the app
   /// works without a connection.
   Future<void> _saveAsList(String groupId, String text) async {
-    final shared = SharedText.parse(text);
+    final l10n = AppLocalizations.of(context)!;
+    final shared = SharedText.parse(text,
+        linkTitle: l10n.shareTargetSharedLinkTitle,
+        itemsTitle: l10n.shareTargetSharedItemsTitle);
     final repo = await ref.read(listRepositoryProvider.future);
     final list = await repo.createListOfflineFirst(CreateListRequest(
       groupId: groupId,
@@ -445,9 +448,8 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
                         isSelected ? AppCardTint.primary : AppCardTint.neutral,
                     interactive: true,
                     onTap: () => _onDestinationTapped(option.id),
-                    semanticLabel: isSelected
-                        ? '${option.label}, selected'
-                        : '${option.label}, ${option.description}',
+                    semanticLabel: '${option.label}, ${option.description}',
+                    selected: isSelected,
                     padding: AppCardPadding.md,
                     child: Row(
                       children: [
@@ -471,7 +473,7 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
                         if (isSelected)
                           AppIcon(
                             name: 'check',
-                            color: Theme.of(context).colorScheme.primary,
+                            color: MitlistTones.of(context).primaryText,
                           ),
                       ],
                     ),
@@ -522,7 +524,10 @@ class SharedText {
   /// Punctuation that ends the sentence around a link, not the link.
   static final RegExp _trailing = RegExp(r'''[.,;:!?'"]+$''');
 
-  factory SharedText.parse(String text) {
+  /// [linkTitle] and [itemsTitle] name text that has nothing to name it (a
+  /// bare link without a host, or nothing but links), in the reader's words.
+  factory SharedText.parse(String text,
+      {String linkTitle = '', String itemsTitle = ''}) {
     final match = _url.firstMatch(text)?.group(0);
     final urls = {
       for (final m in _url.allMatches(text))
@@ -544,7 +549,7 @@ class SharedText {
     return SharedText(
       title: host != null && host.isNotEmpty
           ? host
-          : (url != null ? 'Shared link' : 'Shared items'),
+          : (url != null ? linkTitle : itemsTitle),
       lines: const [],
       urls: urls,
     );

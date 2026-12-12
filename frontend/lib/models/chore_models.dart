@@ -15,6 +15,10 @@ class Chore {
   final bool isActive;
   final List<String> supplies;
   final String? category;
+
+  /// How big a job it is, 1 (quick) to 3 (big); null when nobody said (or
+  /// from an older server), counted as 2.
+  final int? effort;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -35,6 +39,7 @@ class Chore {
     required this.isActive,
     this.supplies = const [],
     this.category,
+    this.effort,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -65,6 +70,7 @@ class Chore {
             .map((v) => v as String)
             .toList(),
         category: json['category'] as String?,
+        effort: (json['effort'] as num?)?.toInt(),
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
       );
@@ -87,6 +93,7 @@ class Chore {
         'is_active': isActive,
         'supplies': supplies,
         if (category != null) 'category': category,
+        if (effort != null) 'effort': effort,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
       };
@@ -108,6 +115,10 @@ class CreateChoreRequest {
   final bool isActive;
   final List<String> supplies;
   final String? category;
+
+  /// 1 to 3; an older server refuses the field, so the service sends the
+  /// request again without it (see [ChoreService.createChore]).
+  final int? effort;
   const CreateChoreRequest({
     required this.groupId,
     required this.name,
@@ -124,6 +135,7 @@ class CreateChoreRequest {
     this.isActive = true,
     this.supplies = const [],
     this.category,
+    this.effort,
   });
   Map<String, dynamic> toJson() => {
         'group_id': groupId,
@@ -142,6 +154,7 @@ class CreateChoreRequest {
         'is_active': isActive,
         'supplies': supplies,
         if (category != null) 'category': category,
+        if (effort != null) 'effort': effort,
       };
 
   /// Inverse of [toJson], so a queued offline create can be rebuilt from its
@@ -165,6 +178,7 @@ class CreateChoreRequest {
         isActive: json['is_active'] as bool? ?? true,
         supplies: _stringList(json['supplies']),
         category: json['category'] as String?,
+        effort: (json['effort'] as num?)?.toInt(),
       );
 
   static List<String> _stringList(Object? raw) =>
@@ -186,6 +200,7 @@ class UpdateChoreRequest {
   final bool? isActive;
   final List<String>? supplies;
   final String? category;
+  final int? effort;
 
   const UpdateChoreRequest({
     this.name,
@@ -202,6 +217,7 @@ class UpdateChoreRequest {
     this.isActive,
     this.supplies,
     this.category,
+    this.effort,
   });
 
   Map<String, dynamic> toJson() {
@@ -222,6 +238,7 @@ class UpdateChoreRequest {
     if (isActive != null) m['is_active'] = isActive;
     if (supplies != null) m['supplies'] = supplies;
     if (category != null) m['category'] = category;
+    if (effort != null) m['effort'] = effort;
     return m;
   }
 }
@@ -256,6 +273,11 @@ class ChoreAssignment {
   final DateTime? completedAt;
   final String? skipReason;
 
+  /// Who did a completed turn: the assignee or a housemate who covered.
+  /// Null from an older server; empty on a turn this device just completed
+  /// (that was the reader).
+  final String? completedBy;
+
   const ChoreAssignment({
     required this.id,
     required this.choreId,
@@ -265,6 +287,7 @@ class ChoreAssignment {
     required this.assignedAt,
     required this.completedAt,
     this.skipReason,
+    this.completedBy,
   });
 
   factory ChoreAssignment.fromJson(Map<String, dynamic> json) =>
@@ -273,14 +296,17 @@ class ChoreAssignment {
         choreId: json['chore_id'] as String,
         userId: json['user_id'] as String,
         status: json['status'] as String? ?? 'pending',
+        // The server sends instants in UTC (a due day is the household's
+        // midnight); screens read the day, so keep them in local time.
         dueDate: json['due_date'] != null
-            ? DateTime.parse(json['due_date'] as String)
+            ? DateTime.parse(json['due_date'] as String).toLocal()
             : null,
-        assignedAt: DateTime.parse(json['assigned_at'] as String),
+        assignedAt: DateTime.parse(json['assigned_at'] as String).toLocal(),
         completedAt: json['completed_at'] != null
-            ? DateTime.parse(json['completed_at'] as String)
+            ? DateTime.parse(json['completed_at'] as String).toLocal()
             : null,
         skipReason: json['skip_reason'] as String?,
+        completedBy: json['completed_by'] as String?,
       );
 }
 
@@ -294,6 +320,15 @@ class CurrentChore {
   /// Who the turn passes to after the pending assignment; only set when the
   /// rotation is deterministic (sequential assignment types).
   final String? nextAssigneeUserId;
+
+  /// The current turn is still to do: not done, and not skipped (a skip
+  /// queued offline marks the cached turn before the server passes it on).
+  bool get turnOpen {
+    final status = pendingAssignment?.status.toLowerCase();
+    return pendingAssignment != null &&
+        status != 'completed' &&
+        status != 'skipped';
+  }
 
   const CurrentChore({
     required this.chore,
@@ -338,7 +373,7 @@ class ChoreStats {
   factory ChoreStats.fromJson(Map<String, dynamic> json) => ChoreStats(
         trackedCount: json['tracked_count'] as int? ?? 0,
         lastTrackedAt: json['last_tracked_at'] != null
-            ? DateTime.parse(json['last_tracked_at'] as String)
+            ? DateTime.parse(json['last_tracked_at'] as String).toLocal()
             : null,
         lastDoneByUserId: json['last_done_by_user_id'] as String?,
         averageFrequencyHours:
@@ -392,12 +427,47 @@ class ChoreLoadEntry {
   final String userId;
   final int completedCount;
 
-  const ChoreLoadEntry({required this.userId, required this.completedCount});
+  /// The effort of the chores they did; null from an older server, which
+  /// only counts chores.
+  final int? points;
+
+  const ChoreLoadEntry({
+    required this.userId,
+    required this.completedCount,
+    this.points,
+  });
 
   factory ChoreLoadEntry.fromJson(Map<String, dynamic> json) => ChoreLoadEntry(
         userId: json['user_id'] as String,
         completedCount: json['completed_count'] as int? ?? 0,
+        points: (json['points'] as num?)?.toInt(),
       );
+}
+
+/// A member away from home from [startsOn] to [endsOn], both included (the
+/// household's dates). Their chore turns pass to housemates meanwhile.
+class MemberAway {
+  final String userId;
+  final DateTime startsOn;
+  final DateTime endsOn;
+
+  const MemberAway({
+    required this.userId,
+    required this.startsOn,
+    required this.endsOn,
+  });
+
+  factory MemberAway.fromJson(Map<String, dynamic> json) => MemberAway(
+        userId: json['user_id'] as String,
+        startsOn: DateTime.parse(json['starts_on'] as String),
+        endsOn: DateTime.parse(json['ends_on'] as String),
+      );
+
+  /// Away on [day] (a local date).
+  bool covers(DateTime day) {
+    final d = DateTime(day.year, day.month, day.day);
+    return !d.isBefore(startsOn) && !d.isAfter(endsOn);
+  }
 }
 
 class SkipChoreRequest {

@@ -8,6 +8,69 @@ import 'package:mitlist/l10n/app_localizations_nl.dart';
 import 'package:mitlist/utils/notification_copy.dart';
 
 void main() {
+  test("the morning's chores push reads in the app language", () {
+    final de = AppLocalizationsDe();
+    final result = resolveNotificationText(
+      l10n: de,
+      fallbackTitle: 'Your chores today',
+      fallbackBody: 'Bins, Dishes',
+      data: {
+        'copy': {
+          'version': 1,
+          'template': 'chores_today',
+          'params': {'chore_names': 'Bins, Dishes', 'chore_count': '2'},
+        },
+      },
+    );
+    expect(result.title, 'Deine Aufgaben heute');
+    expect(result.body, 'Bins, Dishes');
+  });
+
+  // Someone in two households got two identical "Your household had ..."
+  // digests in every language but English: the copy did not name it.
+  test('the weekly digest names its household in every supported locale', () {
+    Map<String, dynamic> digest(Map<String, String> params) => {
+          'copy': {
+            'version': 1,
+            'template': 'weekly_digest',
+            'params': params,
+          },
+        };
+    for (final l10n in <AppLocalizations>[
+      AppLocalizationsEn(),
+      AppLocalizationsDe(),
+      AppLocalizationsEs(),
+      AppLocalizationsFr(),
+      AppLocalizationsNl(),
+    ]) {
+      final body = resolveNotificationText(
+        l10n: l10n,
+        fallbackTitle: 'server title',
+        fallbackBody: 'server body',
+        data: digest({'activity_count': '5', 'group_name': 'Flat 1'}),
+      ).body;
+      expect(body, contains('Flat 1'), reason: l10n.localeName);
+      expect(body, contains('5'), reason: l10n.localeName);
+    }
+    expect(
+        resolveNotificationText(
+          l10n: AppLocalizationsDe(),
+          fallbackTitle: '',
+          fallbackBody: '',
+          data: digest({'activity_count': '1', 'group_name': 'Flat 1'}),
+        ).body,
+        'Flat 1 hatte diese Woche 1 Aktivität');
+    // An older server named no household: the digest still reads.
+    expect(
+        resolveNotificationText(
+          l10n: AppLocalizationsDe(),
+          fallbackTitle: '',
+          fallbackBody: '',
+          data: digest({'activity_count': '5'}),
+        ).body,
+        'Dein Haushalt hatte diese Woche 5 Aktivitäten');
+  });
+
   test('a paused recurring expense says why, in the app language', () {
     final de = AppLocalizationsDe();
     final result = resolveNotificationText(
@@ -24,6 +87,48 @@ void main() {
     );
     expect(result.title, de.notificationRecurringExpensePausedTitle);
     expect(result.body, de.notificationRecurringExpensePausedCurrency('Miete'));
+  });
+
+  test('an overdue chore says overdue, in every supported locale', () {
+    final locales = <AppLocalizations, String>{
+      AppLocalizationsEn(): 'Chore overdue',
+      AppLocalizationsDe(): 'Aufgabe überfällig',
+      AppLocalizationsEs(): 'Tarea atrasada',
+      AppLocalizationsFr(): 'Tâche en retard',
+      AppLocalizationsNl(): 'Taak te laat',
+    };
+    for (final entry in locales.entries) {
+      final result = resolveNotificationText(
+        l10n: entry.key,
+        fallbackTitle: 'server title',
+        fallbackBody: 'server body',
+        data: {
+          'copy': {
+            'version': 1,
+            'template': 'chore_overdue',
+            'params': {'chore_name': 'Bins'},
+          },
+        },
+      );
+      expect(result.title, entry.value);
+      expect(result.body, contains('Bins'));
+    }
+    // A verb, not an adjective agreeing with "tarea": the subject is the
+    // chore's own name ("El baño").
+    expect(
+        resolveNotificationText(
+          l10n: AppLocalizationsEs(),
+          fallbackTitle: '',
+          fallbackBody: '',
+          data: {
+            'copy': {
+              'version': 1,
+              'template': 'chore_overdue',
+              'params': {'chore_name': 'El baño'},
+            },
+          },
+        ).body,
+        'El baño va con retraso');
   });
 
   test('renders structured expense copy in every supported locale', () {
@@ -277,6 +382,47 @@ void main() {
     );
     expect(legacy.title, 'Legacy title');
     expect(legacy.body, 'Legacy body');
+  });
+
+  // A note can be just a photo: its reminder still says something.
+  test('a reminder on a photo-only note has a body', () {
+    final result = resolveNotificationText(
+      l10n: AppLocalizationsEn(),
+      fallbackTitle: 'Reminder',
+      fallbackBody: '',
+      data: {
+        'copy':
+            '{"version":1,"template":"pinwall_reminder","params":{"content":""}}',
+      },
+    );
+    expect(result.body.trim(), isNotEmpty);
+  });
+
+  // A payment to someone who has left goes to the admins to confirm.
+  test('a settlement to a former member asks an admin, in the reader language',
+      () {
+    final result = resolveNotificationText(
+      l10n: AppLocalizationsEn(),
+      fallbackTitle: 'Settlement to confirm',
+      fallbackBody: 'fallback',
+      data: {
+        'copy': {
+          'version': 1,
+          'template': 'settlement_counterparty_left',
+          'params': {
+            'actor_name': 'Mina',
+            'other_name': 'Sam',
+            'amount_minor': '3000',
+            'currency': 'EUR',
+            'amount': '€30.00',
+            'group_name': 'Flat',
+          },
+        },
+      },
+    );
+    expect(result.body, isNot('fallback'));
+    expect(result.body, contains('Sam'));
+    expect(result.body, contains('Mina'));
   });
 
   test('malformed or incomplete structured copy fails safely', () {

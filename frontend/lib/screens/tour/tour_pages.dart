@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/animated_strikethrough.dart';
@@ -205,13 +206,12 @@ class TourSampleTag extends StatelessWidget {
         vertical: MitlistSpacing.space0_5,
       ),
       decoration: BoxDecoration(
-        border: Border.all(color: colorScheme.outlineVariant, width: 2),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Text(
-        text.toUpperCase(),
+        text,
         style:
-            MitlistTypography.labelXSmall(color: colorScheme.onSurfaceVariant)
-                .copyWith(letterSpacing: 1.0),
+            MitlistTypography.labelXSmall(color: colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -320,7 +320,7 @@ class TourMoneyPage extends ConsumerWidget {
             ),
             decoration: BoxDecoration(
               color: net >= 0 ? colorScheme.primary : colorScheme.error,
-              border: Border.all(color: colorScheme.outline, width: 2),
+              border: Border.all(color: colorScheme.outlineVariant),
             ),
             child: Text(
               _overallLine(l10n, net),
@@ -459,8 +459,9 @@ class _TourChoreRow extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final done = chore.done;
     final overdue = chore.overdue;
-    final turnColor =
-        isMine ? colorScheme.primary : colorScheme.onSurfaceVariant;
+    final turnColor = isMine
+        ? MitlistTones.of(context).primaryText
+        : colorScheme.onSurfaceVariant;
 
     return AppCard(
       variant: AppCardVariant.outlined,
@@ -537,10 +538,7 @@ class _TourChoreRow extends StatelessWidget {
                     color: isMine
                         ? colorScheme.primary
                         : colorScheme.primaryContainer,
-                    border: Border.all(
-                      color: colorScheme.outlineVariant,
-                      width: 2,
-                    ),
+                    border: Border.all(color: colorScheme.outlineVariant),
                   ),
                   alignment: Alignment.center,
                   child: Text(

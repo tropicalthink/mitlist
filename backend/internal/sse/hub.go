@@ -3,6 +3,7 @@ package sse
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"sync"
 	"time"
 )
@@ -43,23 +44,52 @@ type Watcher interface {
 	Watch(ctx context.Context) (<-chan Event, error)
 }
 
+// PresenceSharer is implemented by stores that tell the other API nodes who
+// is online on this one. Such a store's Watch also yields the other nodes'
+// reports, as NodePresenceType events whose Payload is their user ids.
+type PresenceSharer interface {
+	SharePresence(ctx context.Context, groupID string, userIDs []string) error
+}
+
+// NodePresenceType marks a Watch event carrying another node's online users
+// for a group. It is never stored or sent to a stream.
+const NodePresenceType = "presence:node"
+
+// DefaultPresenceEvery is how often a node repeats its online users to the
+// other nodes. They forget a node that has not reported for three of these,
+// so one that dies leaves no one shown as here for long.
+const DefaultPresenceEvery = 10 * time.Second
+
+type nodePresence struct {
+	userIDs []string
+	expires time.Time
+}
+
 // Hub manages per-group SSE client channels and derives presence from them.
 type Hub struct {
-	mu          sync.RWMutex
-	clients     map[string]map[chan []byte]client // groupID -> (client channel -> metadata)
-	users       map[string]int                    // userID -> active connections
-	ips         map[string]int                    // client IP -> active connections
-	maxUser     int
-	maxIP       int
-	store       Store
-	watchCancel context.CancelFunc
-	watchDone   chan struct{}
-	closeOnce   sync.Once
-	closed      bool // guarded by mu
-	seenMu      sync.Mutex
-	seen        map[string]struct{}
-	observersMu sync.RWMutex
-	observers   []func(Event)
+	mu      sync.RWMutex
+	clients map[string]map[chan []byte]client  // groupID -> (client channel -> metadata)
+	users   map[string]int                     // userID -> active connections
+	ips     map[string]int                     // client IP -> active connections
+	nodes   map[string]map[string]nodePresence // groupID -> other node's origin -> its online users
+	// presenceDirty holds the groups whose online users changed here since
+	// they were last shared; nil while the store shares no presence.
+	presenceDirty map[string]struct{}
+	presenceKick  chan struct{}
+	presenceEvery time.Duration
+	maxUser       int
+	maxIP         int
+	store         Store
+	watchCancel   context.CancelFunc
+	background    sync.WaitGroup
+	closeOnce     sync.Once
+	closed        bool // guarded by mu
+	seenMu        sync.Mutex
+	seen          map[string]struct{}
+	observersMu   sync.RWMutex
+	observers     []func(Event)
+	// shopping is who is on a shopping trip in each household (shopping.go).
+	shopping *shoppingBoard
 }
 
 // OnPublish registers fn to be called with every event this process
@@ -100,11 +130,17 @@ func (h *Hub) SetStore(store Store) {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
 	h.watchCancel = cancel
-	h.watchDone = done
-	go func() {
-		defer close(done)
+	if sharer, ok := store.(PresenceSharer); ok {
+		h.mu.Lock()
+		h.presenceDirty = make(map[string]struct{})
+		for groupID := range h.clients {
+			h.presenceDirty[groupID] = struct{}{}
+		}
+		h.mu.Unlock()
+		h.background.Go(func() { h.sharePresence(ctx, sharer) })
+	}
+	h.background.Go(func() {
 		ch, err := watcher.Watch(ctx)
 		if err != nil {
 			return
@@ -121,10 +157,14 @@ func (h *Hub) SetStore(store Store) {
 				if !open {
 					return
 				}
+				if event.Type == NodePresenceType {
+					h.applyNodePresence(event)
+					continue
+				}
 				h.deliver(event)
 			}
 		}
-	}()
+	})
 }
 
 // Close ends every open event stream, refuses new ones, and stops relaying
@@ -147,7 +187,7 @@ func (h *Hub) Close() {
 		h.mu.Unlock()
 		if h.watchCancel != nil {
 			h.watchCancel()
-			<-h.watchDone
+			h.background.Wait()
 		}
 	})
 }
@@ -182,12 +222,16 @@ func (h *Hub) Replay(ctx context.Context, groupID, afterID string, limit int) ([
 // New creates a ready-to-use Hub.
 func New() *Hub {
 	return &Hub{
-		clients: make(map[string]map[chan []byte]client),
-		users:   make(map[string]int),
-		ips:     make(map[string]int),
-		maxUser: DefaultMaxConnectionsPerUser,
-		maxIP:   DefaultMaxConnectionsPerIP,
-		seen:    make(map[string]struct{}),
+		clients:       make(map[string]map[chan []byte]client),
+		users:         make(map[string]int),
+		ips:           make(map[string]int),
+		nodes:         make(map[string]map[string]nodePresence),
+		presenceKick:  make(chan struct{}, 1),
+		presenceEvery: DefaultPresenceEvery,
+		maxUser:       DefaultMaxConnectionsPerUser,
+		maxIP:         DefaultMaxConnectionsPerIP,
+		seen:          make(map[string]struct{}),
+		shopping:      newShoppingBoard(),
 	}
 }
 
@@ -241,6 +285,7 @@ func (h *Hub) subscribe(groupID, userID, ip string, enforceLimits bool) (chan []
 	h.clients[groupID][ch] = client{userID: userID, ip: ip}
 	if userID != "" {
 		h.users[userID]++
+		h.presenceChangedLocked(groupID)
 	}
 	if ip != "" {
 		h.ips[ip]++
@@ -262,6 +307,7 @@ func (h *Hub) Unsubscribe(groupID string, ch chan []byte) {
 				if h.users[c.userID] <= 0 {
 					delete(h.users, c.userID)
 				}
+				h.presenceChangedLocked(groupID)
 			}
 			if c.ip != "" {
 				h.ips[c.ip]--
@@ -395,21 +441,147 @@ func (h *Hub) deliver(event Event) {
 }
 
 // OnlineUserIDs returns the distinct set of user IDs with at least one active
-// connection to groupID. Order is not guaranteed.
+// connection to groupID, on this node or another one sharing presence through
+// the store. Order is not guaranteed.
 func (h *Hub) OnlineUserIDs(groupID string) []string {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
+	return keys(h.onlineLocked(groupID))
+}
+
+func (h *Hub) localLocked(groupID string) map[string]struct{} {
 	seen := make(map[string]struct{})
 	for _, c := range h.clients[groupID] {
 		if uid := c.userID; uid != "" {
 			seen[uid] = struct{}{}
 		}
 	}
-	ids := make([]string, 0, len(seen))
-	for uid := range seen {
-		ids = append(ids, uid)
+	return seen
+}
+
+func (h *Hub) onlineLocked(groupID string) map[string]struct{} {
+	seen := h.localLocked(groupID)
+	for _, node := range h.nodes[groupID] {
+		for _, uid := range node.userIDs {
+			seen[uid] = struct{}{}
+		}
+	}
+	return seen
+}
+
+func keys(set map[string]struct{}) []string {
+	ids := make([]string, 0, len(set))
+	for id := range set {
+		ids = append(ids, id)
 	}
 	return ids
+}
+
+func (h *Hub) presenceChangedLocked(groupID string) {
+	if h.presenceDirty == nil {
+		return
+	}
+	h.presenceDirty[groupID] = struct{}{}
+	select {
+	case h.presenceKick <- struct{}{}:
+	default:
+	}
+}
+
+// sharePresence tells the other nodes who is online here: a group's users as
+// soon as they change, and every group's again each presenceEvery, when it
+// also forgets the nodes that stopped reporting.
+func (h *Hub) sharePresence(ctx context.Context, sharer PresenceSharer) {
+	ticker := time.NewTicker(h.presenceEvery)
+	defer ticker.Stop()
+	for {
+		heartbeat := false
+		select {
+		case <-ctx.Done():
+			return
+		case <-h.presenceKick:
+		case <-ticker.C:
+			heartbeat = true
+		}
+		h.mu.Lock()
+		groups := h.presenceDirty
+		h.presenceDirty = make(map[string]struct{})
+		if heartbeat {
+			for groupID := range h.clients {
+				groups[groupID] = struct{}{}
+			}
+		}
+		reports := make(map[string][]string, len(groups))
+		for groupID := range groups {
+			reports[groupID] = keys(h.localLocked(groupID))
+		}
+		h.mu.Unlock()
+		for groupID, userIDs := range reports {
+			shareCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			_ = sharer.SharePresence(shareCtx, groupID, userIDs)
+			cancel()
+		}
+		if heartbeat {
+			h.forgetSilentNodes()
+		}
+	}
+}
+
+// applyNodePresence records another node's online users for a group and
+// shows the group's streams here the new roster when that changed it.
+func (h *Hub) applyNodePresence(event Event) {
+	var userIDs []string
+	if err := json.Unmarshal(event.Payload, &userIDs); err != nil {
+		return
+	}
+	h.mu.Lock()
+	before := h.onlineLocked(event.GroupID)
+	nodes := h.nodes[event.GroupID]
+	if len(userIDs) == 0 {
+		delete(nodes, event.Origin)
+		if len(nodes) == 0 {
+			delete(h.nodes, event.GroupID)
+		}
+	} else {
+		if nodes == nil {
+			nodes = make(map[string]nodePresence)
+			h.nodes[event.GroupID] = nodes
+		}
+		nodes[event.Origin] = nodePresence{userIDs: userIDs, expires: time.Now().Add(3 * h.presenceEvery)}
+	}
+	changed := !maps.Equal(before, h.onlineLocked(event.GroupID))
+	h.mu.Unlock()
+	if changed {
+		h.deliverPresence(event.GroupID)
+	}
+}
+
+// forgetSilentNodes drops the users of nodes that stopped reporting, so a
+// node that died leaves no one shown as here.
+func (h *Hub) forgetSilentNodes() {
+	now := time.Now()
+	var changed []string
+	h.mu.Lock()
+	for groupID, nodes := range h.nodes {
+		before := h.onlineLocked(groupID)
+		maps.DeleteFunc(nodes, func(_ string, node nodePresence) bool { return now.After(node.expires) })
+		if len(nodes) == 0 {
+			delete(h.nodes, groupID)
+		}
+		if !maps.Equal(before, h.onlineLocked(groupID)) {
+			changed = append(changed, groupID)
+		}
+	}
+	h.mu.Unlock()
+	for _, groupID := range changed {
+		h.deliverPresence(groupID)
+	}
+}
+
+func (h *Hub) deliverPresence(groupID string) {
+	if ev, err := h.PresenceEvent(groupID); err == nil {
+		h.deliver(ev)
+	}
 }
 
 // PresenceEvent builds the current "presence:state" event for groupID. It is

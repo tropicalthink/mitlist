@@ -316,3 +316,29 @@ func TestNextDueForRuleAcrossDST(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// A month without the day falls on its last day (Oct 31 -> Nov 30, not
+// Dec 1, which skipped November), and the next month returns to the day
+// the chore started on.
+func TestNextDueForRuleMonthEnd(t *testing.T) {
+	oct31 := time.Date(2026, 10, 31, 9, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name string
+		from time.Time
+		rule Rule
+		want time.Time
+	}{
+		{"monthly from the 31st", oct31, Rule{Frequency: FrequencyMonthly, Interval: 1}, time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)},
+		{"into February", time.Date(2027, 1, 31, 9, 0, 0, 0, time.UTC), Rule{Frequency: FrequencyMonthly, Interval: 1}, time.Date(2027, 2, 28, 9, 0, 0, 0, time.UTC)},
+		{"every two months", time.Date(2026, 12, 31, 9, 0, 0, 0, time.UTC), Rule{Frequency: FrequencyMonthly, Interval: 2}, time.Date(2027, 2, 28, 9, 0, 0, 0, time.UTC)},
+		{"back to the start day", time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC), Rule{Frequency: FrequencyMonthly, Interval: 1, StartDate: &oct31}, time.Date(2026, 12, 31, 9, 0, 0, 0, time.UTC)},
+		{"yearly from Feb 29", time.Date(2028, 2, 29, 9, 0, 0, 0, time.UTC), Rule{Frequency: FrequencyYearly, Interval: 1}, time.Date(2029, 2, 28, 9, 0, 0, 0, time.UTC)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := NextDueForRule(tt.from, tt.rule)
+			require.NotNil(t, got)
+			assert.Equal(t, tt.want, *got)
+		})
+	}
+}

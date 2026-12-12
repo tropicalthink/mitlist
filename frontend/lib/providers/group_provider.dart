@@ -74,18 +74,25 @@ final cachedGroupsProvider = FutureProvider<List<Group>>((ref) async {
 /// call already succeeded or failed on its own terms, and failing a completed
 /// action because a cache warm-up failed would be a lie about what happened.
 Future<void> refreshCachedGroups(WidgetRef ref,
-    {Group? ensure, String? forget}) async {
-  final repo = await ref.read(groupRepositoryProvider.future);
-  if (ensure != null) await repo.cacheGroup(ensure);
-  if (forget != null) await repo.forgetGroup(forget);
-  try {
-    await repo.refreshGroups(limit: 50);
-  } catch (_) {
-    // Offline or server down. The cache still holds [ensure]; the background
-    // refresh in loadGroups reconciles later.
-  }
-  ref.invalidate(cachedGroupsProvider);
-}
+        {Group? ensure, String? forget}) =>
+    ref.read(refreshCachedGroupsProvider)(ensure: ensure, forget: forget);
+
+/// [refreshCachedGroups] for code that holds a provider's `Ref`.
+final refreshCachedGroupsProvider =
+    Provider<Future<void> Function({Group? ensure, String? forget})>((ref) {
+  return ({Group? ensure, String? forget}) async {
+    final repo = await ref.read(groupRepositoryProvider.future);
+    if (ensure != null) await repo.cacheGroup(ensure);
+    if (forget != null) await repo.forgetGroup(forget);
+    try {
+      await repo.refreshGroups(limit: 50);
+    } catch (_) {
+      // Offline or server down. The cache still holds [ensure]; the
+      // background refresh in loadGroups reconciles later.
+    }
+    ref.invalidate(cachedGroupsProvider);
+  };
+});
 
 /// Active members of [groupId], or null while unknown. The household list
 /// carries the count since plans/051; an older server leaves it out, and then

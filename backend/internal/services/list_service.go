@@ -36,7 +36,17 @@ type ListService struct {
 	dispatcher NotificationDispatcher // optional; nil disables persist+push dispatch
 	// attachments is optional; nil leaves a deleted list's item photos stored.
 	attachments attachmentDeleter
+	// expenses records the expense "Generate expense" makes (FinanceService).
+	expenses expenseCreator
 }
+
+// expenseCreator records an expense split equally between the given members.
+type expenseCreator interface {
+	CreateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitUserIDs []uuid.UUID) error
+}
+
+// SetExpenses injects the finance service that records a list's expense.
+func (s *ListService) SetExpenses(e expenseCreator) { s.expenses = e }
 
 // NewListService creates a new ListService.
 func NewListService(listRepo repositories.ListRepo, groupRepo repositories.GroupRepo) *ListService {
@@ -165,6 +175,12 @@ func (s *ListService) CreateList(ctx context.Context, user *models.User, list *m
 	if err := validation.MaxLength(list.Name, validation.MaxListNameLength, "name"); err != nil {
 		return &api.ValidationError{Field: "name", Message: err.Error()}
 	}
+	if list.Type == "" {
+		list.Type = models.DefaultListType
+	}
+	if !models.IsListType(list.Type) {
+		return &api.ValidationError{Field: "type", Message: "unknown list type"}
+	}
 	if err := s.listRepo.CreateList(ctx, list); err != nil {
 		return err
 	}
@@ -227,8 +243,9 @@ func (s *ListService) ListListsWithoutPreviews(ctx context.Context, user *models
 	return s.listRepo.ListListsByGroup(ctx, groupID, limit, offset)
 }
 
-// UpdateList updates a list's name and type.
-func (s *ListService) UpdateList(ctx context.Context, user *models.User, listID uuid.UUID, name, listType string) (*models.List, error) {
+// UpdateList renames a list and, when listType names one, changes its type.
+// A rename sends no type (or an empty one): the list keeps its own.
+func (s *ListService) UpdateList(ctx context.Context, user *models.User, listID uuid.UUID, name string, listType *string) (*models.List, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
@@ -248,8 +265,13 @@ func (s *ListService) UpdateList(ctx context.Context, user *models.User, listID 
 	if err := validation.MaxLength(name, validation.MaxListNameLength, "name"); err != nil {
 		return nil, &api.ValidationError{Field: "name", Message: err.Error()}
 	}
+	if listType != nil && *listType != "" {
+		if !models.IsListType(*listType) {
+			return nil, &api.ValidationError{Field: "type", Message: "unknown list type"}
+		}
+		list.Type = *listType
+	}
 	list.Name = name
-	list.Type = listType
 	if err := s.listRepo.UpdateList(ctx, list); err != nil {
 		return nil, fmt.Errorf("failed to update list: %w", err)
 	}
@@ -273,11 +295,12 @@ func (s *ListService) SetListReminder(ctx context.Context, user *models.User, li
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
 		return nil, err
 	}
+	// A time already past is kept: a reminder set offline, or a minute
+	// ahead, reaches the server after its time, and the reminder job then
+	// sends it at once. Refusing it failed the queued change while the app
+	// showed the reminder as set.
 	if remindAt != nil {
 		utc := remindAt.UTC()
-		if !utc.After(time.Now().UTC()) {
-			return nil, &api.ValidationError{Field: "remind_at", Message: "must be in the future"}
-		}
 		remindAt = &utc
 	}
 	if err := s.listRepo.SetListReminder(ctx, listID, remindAt); err != nil {
@@ -552,7 +575,8 @@ func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID 
 }
 
 // AddItemAmount adds an amount to an existing matching item or creates it.
-func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, listID uuid.UUID, name string, amount float64, unit, note string) (*models.ListItem, error) {
+// canonicalItemID is the grocery link of the words added, when known.
+func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, listID uuid.UUID, name string, amount float64, unit, note string, canonicalItemID *uuid.UUID) (*models.ListItem, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
@@ -582,8 +606,12 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	}
 	if err == nil {
 		item.Quantity += amount
-		if note != "" {
+		// A note someone wrote stays; an item without one takes this one.
+		if note != "" && strings.TrimSpace(item.Note) == "" {
 			item.Note = note
+		}
+		if item.CanonicalItemID == nil {
+			item.CanonicalItemID = canonicalItemID
 		}
 		if err := checkItemNumbers(item); err != nil {
 			return nil, err
@@ -597,13 +625,14 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	}
 
 	item = &models.ListItem{
-		ListID:   listID,
-		Name:     name,
-		Quantity: amount,
-		Unit:     unit,
-		Note:     note,
-		AddedBy:  &user.ID,
-		Position: -1, // append at the end (repo resolves to max+1)
+		ListID:          listID,
+		Name:            name,
+		Quantity:        amount,
+		Unit:            unit,
+		Note:            note,
+		CanonicalItemID: canonicalItemID,
+		AddedBy:         &user.ID,
+		Position:        -1, // append at the end (repo resolves to max+1)
 	}
 	if err := checkItemNumbers(item); err != nil {
 		return nil, err
@@ -685,8 +714,11 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 				item.Quantity += input.Amount
 			}
 			item.Checked = false
-			if note != "" {
+			if note != "" && strings.TrimSpace(item.Note) == "" {
 				item.Note = note
+			}
+			if item.CanonicalItemID == nil {
+				item.CanonicalItemID = input.CanonicalItemID
 			}
 			if err := checkItemNumbers(item); err != nil {
 				return nil, err
@@ -968,7 +1000,9 @@ func (s *ListService) GetCostSummary(ctx context.Context, user *models.User, lis
 	}, nil
 }
 
-// GenerateExpenseFromList creates an expense from a list's cost summary.
+// GenerateExpenseFromList records an expense for a list's priced items: paid
+// by the caller, in the household's currency, split equally between the
+// members, as the cost summary shows it.
 func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.User, listID uuid.UUID, description string) (*models.Expense, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
@@ -992,18 +1026,37 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 		return nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
 	}
 
+	if s.expenses == nil {
+		return nil, fmt.Errorf("generate expense: no finance service")
+	}
+	group, err := s.groupRepo.GetGroupByID(ctx, list.GroupID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get household: %w", err)
+	}
+	memberships, err := s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get members: %w", err)
+	}
+	splitUserIDs := make([]uuid.UUID, 0, len(memberships))
+	for _, m := range memberships {
+		splitUserIDs = append(splitUserIDs, m.UserID)
+	}
+
 	expense := &models.Expense{
 		GroupID:     list.GroupID,
 		PayerID:     user.ID,
 		Amount:      int64(totalCents),
-		Currency:    "USD",
+		Currency:    group.Currency,
 		Description: description,
 		Category:    "groceries",
+		Date:        time.Now().UTC(),
 	}
 	if expense.Description == "" {
 		expense.Description = "Shopping: " + list.Name
 	}
-
+	if err := s.expenses.CreateExpense(ctx, user.ID, expense, splitUserIDs); err != nil {
+		return nil, err
+	}
 	return expense, nil
 }
 

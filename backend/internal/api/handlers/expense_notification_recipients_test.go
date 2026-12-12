@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -24,7 +25,8 @@ func TestExpenseNotification_ReachesOnlyThePeopleInIt(t *testing.T) {
 	h.expense("ana", 2000, "ana", "cai")
 	_, err := testDB.Exec(context.Background(), "UPDATE activity_notification_batches SET deliver_after = now() - interval '1 second'")
 	require.NoError(t, err)
-	jobs.NewActivityNotificationDigest(testDB, cnt.NotificationService(), logger.New("test")).Run()
+	// Daytime: a digest due at night waits for the household's morning.
+	jobs.NewActivityNotificationDigest(testDB, cnt.NotificationService(), logger.New("test")).RunAt(noonTomorrow())
 
 	got := map[string]int{}
 	for _, name := range []string{"ana", "ben", "cai", "dev"} {
@@ -37,4 +39,10 @@ func TestExpenseNotification_ReachesOnlyThePeopleInIt(t *testing.T) {
 		}
 	}
 	require.Equal(t, map[string]int{"ben": 1, "cai": 1}, got)
+}
+
+// noonTomorrow is a time no household is quiet at: tomorrow's noon, UTC.
+func noonTomorrow() time.Time {
+	t := time.Now().UTC().AddDate(0, 0, 1)
+	return time.Date(t.Year(), t.Month(), t.Day(), 12, 0, 0, 0, time.UTC)
 }

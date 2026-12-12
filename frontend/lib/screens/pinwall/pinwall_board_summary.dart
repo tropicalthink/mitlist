@@ -100,10 +100,9 @@ class BoardStatsCard extends ConsumerWidget {
                     const SizedBox(width: MitlistSpacing.sm),
                     Flexible(
                       child: Text(
-                        l10n.choreSectionThisWeek.toUpperCase(),
+                        l10n.choreSectionThisWeek,
                         style: textTheme.labelMedium?.copyWith(
                           color: muted,
-                          letterSpacing: 1.5,
                           fontWeight: FontWeight.w700,
                         ),
                         maxLines: 1,
@@ -157,7 +156,7 @@ class BoardStatsCard extends ConsumerWidget {
                           subtitle: reminderCount == 1
                               ? l10n.hubStatsPinwallReminder
                               : l10n.hubStatsPinwallReminders,
-                          accent: scheme.primary,
+                          accent: MitlistTones.of(context).primaryText,
                           rule: Colors.transparent,
                           ink: ink,
                           muted: muted,
@@ -297,10 +296,9 @@ class BoardTonightTicket extends ConsumerWidget {
                     const SizedBox(width: MitlistSpacing.xs),
                     Flexible(
                       child: Text(
-                        eyebrow.toUpperCase(),
+                        eyebrow,
                         style: textTheme.labelMedium?.copyWith(
                           color: accent,
-                          letterSpacing: 1.4,
                           fontWeight: FontWeight.w700,
                         ),
                         maxLines: 1,

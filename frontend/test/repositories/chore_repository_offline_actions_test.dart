@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/chore_models.dart';
@@ -51,6 +52,16 @@ CurrentChore _current(String id, {String status = 'pending'}) => CurrentChore(
 class _RecordingChoreService extends FakeChoreService {
   bool offline = false;
   Exception? deleteError;
+
+  /// Chores a housemate deleted: a write naming one answers 404.
+  final Set<String> gone = {};
+
+  void _checkExists(String id) {
+    if (gone.contains(id)) {
+      throw apiException(fakeDioException(statusCode: 404));
+    }
+  }
+
   final List<String> calls = [];
   final List<String?> idempotencyKeys = [];
   final List<ChoreSubtask> serverSubtasks = [];
@@ -83,6 +94,7 @@ class _RecordingChoreService extends FakeChoreService {
   Future<Chore> updateChoreBody(String id, Map<String, dynamic> body,
       {String? idempotencyKey}) async {
     _check();
+    _checkExists(id);
     calls.add('update:$id:${body['name']}');
     return _chore(id, name: body['name'] as String);
   }
@@ -94,19 +106,54 @@ class _RecordingChoreService extends FakeChoreService {
     if (deleteError != null) throw deleteError!;
   }
 
+  /// The turn each chore is on now, when a housemate has moved it on; a
+  /// write naming an older turn answers 409 like the server.
+  final Map<String, String> turnNow = {};
+
+  void _checkTurn(String id, String? assignmentId) {
+    final now = turnNow[id];
+    if (now != null && assignmentId != null && assignmentId != now) {
+      throw apiException(fakeDioException(statusCode: 409));
+    }
+  }
+
+  final List<DateTime?> completedAts = [];
+
   @override
   Future<void> completeChore(String id,
-      {String? notes, String? idempotencyKey}) async {
+      {String? notes,
+      String? assignmentId,
+      DateTime? completedAt,
+      String? idempotencyKey}) async {
     _check();
+    _checkExists(id);
+    _checkTurn(id, assignmentId);
     calls.add('complete:$id');
     idempotencyKeys.add(idempotencyKey);
+    completedAts.add(completedAt);
   }
 
   @override
   Future<void> skipChore(String id,
-      {String? skipReason, String? idempotencyKey}) async {
+      {String? skipReason,
+      String? assignmentId,
+      DateTime? completedAt,
+      String? idempotencyKey}) async {
     _check();
+    _checkExists(id);
+    _checkTurn(id, assignmentId);
     calls.add('skip:$id:$skipReason');
+  }
+
+  final List<String?> undoTurns = [];
+
+  @override
+  Future<void> undoLastChoreExecution(String id,
+      {String? assignmentId, String? idempotencyKey}) async {
+    _check();
+    _checkExists(id);
+    calls.add('undo:$id');
+    undoTurns.add(assignmentId);
   }
 
   @override
@@ -241,6 +288,26 @@ void main() {
       expect(await db.outboxCount(), 0);
     });
 
+    test('changes to a chore a housemate deleted are dropped, not failed',
+        () async {
+      await seedServer([_current('c1'), _current('c2')]);
+      remote.offline = true;
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.updateOfflineFirst(
+          _chore('c1'), const UpdateChoreRequest(name: 'Dishes & pans'));
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+
+      remote
+        ..offline = false
+        ..gone.add('c1')
+        ..currentChores = [_current('c2')];
+      await repo.drainOutboxOnce();
+
+      expect(await db.outboxCount(), 0,
+          reason: 'nothing left to retry or to show as failed');
+      expect((await cached()).map((c) => c.chore.id), ['c2']);
+    });
+
     test('a chore already deleted on the server counts as deleted', () async {
       await seedServer([_current('c1')]);
       remote.deleteError = apiException(fakeDioException(statusCode: 404));
@@ -277,6 +344,9 @@ void main() {
       // of a recurring chore for every later one within its 7-day window.
       await seedServer([_current('c1')]);
       await repo.completeOfflineFirst('c1', groupId: _groupId);
+      // Tried already, so the undo is sent rather than withdrawing it.
+      final first = (await db.getOutboxOpsByType('completeChore')).single;
+      await db.markOutboxAttempt(first.id, error: 'offline');
       await repo.undoOfflineFirst('c1', groupId: _groupId);
       await repo.completeOfflineFirst('c1', groupId: _groupId);
 
@@ -296,6 +366,212 @@ void main() {
       // The server has not seen the completion yet.
       await repo.refreshCurrentChores(_groupId);
       expect((await cached()).single.pendingAssignment?.status, 'completed');
+    });
+
+    // A housemate finished the turn (it moved on to the next person) while
+    // this device's tap waited in the queue: sending it would complete or
+    // skip the next person's turn. The server refuses a stale turn; the op
+    // is done, not failed.
+    for (final action in ['complete', 'skip']) {
+      test('a queued $action of a turn that has moved on changes nothing',
+          () async {
+        await seedServer([_current('c1')]);
+        remote.offline = true;
+        if (action == 'complete') {
+          await repo.completeOfflineFirst('c1', groupId: _groupId);
+        } else {
+          await repo.skipOfflineFirst('c1', groupId: _groupId);
+        }
+
+        remote.turnNow['c1'] = 'a-next';
+        remote.offline = false;
+        await repo.drainOutboxOnce();
+
+        expect(remote.calls, isEmpty);
+        expect(await db.outboxCount(), 0);
+        expect(await db.getFailedOutboxOps(), isEmpty);
+      });
+    }
+
+    // Sent later, a completion says when it was done, so the server counts
+    // the next turn from the tap, not from when the phone got signal.
+    test('a completion sent later says when it was done', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      final tapped = DateTime.now();
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      remote.offline = false;
+      final sent = DateTime.now();
+      await repo.drainOutboxOnce();
+
+      final at = remote.completedAts.single;
+      expect(at, isNotNull);
+      expect(at!.isBefore(sent), isTrue,
+          reason: 'the time of the tap, not of the send');
+      expect(at.difference(tapped).abs(), lessThan(const Duration(seconds: 1)));
+    });
+
+    // Skipped here, the row shows the next person's turn; Done on it is
+    // that person's turn done, as the server will make it.
+    test('Done after a skip here is the next person\'s turn', () async {
+      await seedServer([
+        CurrentChore(
+          chore: _chore('c1'),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1',
+            choreId: 'c1',
+            userId: 'u1',
+            status: 'pending',
+            dueDate: DateTime.now(),
+            assignedAt: DateTime(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_today',
+          assignedToMe: true,
+          nextAssigneeUserId: 'u2',
+        ),
+      ]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      final turn = (await cached()).single;
+      expect(turn.pendingAssignment?.status, 'completed');
+      expect(turn.pendingAssignment?.userId, 'u2');
+      expect(turn.nextAssigneeUserId, isNull,
+          reason: 'who comes after u2 is not known here');
+    });
+
+    // Done after a skip here is the turn after the skipped one, on its own
+    // day, also where the next person is not known (one member, or turns
+    // chosen as they come): what is done next counts from that day.
+    test('Done after a skip here moves to the next turn\'s day', () async {
+      final due = DateTime.now().add(const Duration(days: 2));
+      await seedServer([
+        CurrentChore(
+          chore: _chore('c1'),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1',
+            choreId: 'c1',
+            userId: 'u1',
+            status: 'pending',
+            dueDate: due,
+            assignedAt: DateTime(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_soon',
+          assignedToMe: true,
+        ),
+      ]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+
+      final turn = (await cached()).single.pendingAssignment!;
+      expect(turn.status, 'completed');
+      expect(DateUtils.dateOnly(turn.dueDate!.toLocal()),
+          DateUtils.dateOnly(due.add(const Duration(days: 7))));
+    });
+
+    // A chore with no schedule gets no day for its next turn: skipped
+    // here, the next person's turn shows without one, as the server makes
+    // it.
+    test('a skip of a chore with no schedule leaves the next turn undated',
+        () async {
+      await seedServer([
+        CurrentChore(
+          chore: Chore(
+            id: 'c1',
+            groupId: _groupId,
+            name: 'Descale',
+            rotationType: 'manual',
+            frequency: 'none',
+            isActive: true,
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 1),
+          ),
+          pendingAssignment: ChoreAssignment(
+            id: 'a-c1',
+            choreId: 'c1',
+            userId: 'u1',
+            status: 'pending',
+            dueDate: DateTime.now().add(const Duration(days: 1)),
+            assignedAt: DateTime(2026, 1, 1),
+            completedAt: null,
+          ),
+          dueStatus: 'due_soon',
+          assignedToMe: true,
+        ),
+      ]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+
+      expect((await cached()).single.pendingAssignment?.dueDate, isNull);
+    });
+
+    // Moving a turn skipped here moves the next person's turn (the one the
+    // row shows, and the one the server moves): the row is due that day.
+    test('moving a turn skipped here moves the next one', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.skipOfflineFirst('c1', groupId: _groupId);
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      await repo.rescheduleOfflineFirst('c1', tomorrow, groupId: _groupId);
+
+      final turn = (await cached()).single.pendingAssignment!;
+      expect(DateUtils.dateOnly(turn.dueDate!.toLocal()),
+          DateUtils.dateOnly(tomorrow));
+    });
+
+    // Undo of a Done still waiting to go out takes it back: nothing is
+    // sent, so a housemate's Done meanwhile cannot be undone instead.
+    test('undo of a Done not yet sent sends nothing', () async {
+      await seedServer([_current('c1')]);
+      remote.offline = true;
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      expect((await cached()).single.pendingAssignment?.status, 'pending');
+
+      remote.offline = false;
+      await repo.drainOutboxOnce();
+      expect(remote.calls, isEmpty);
+      expect(await db.outboxCount(), 0);
+    });
+
+    // A Done refused because a housemate finished the turn first never
+    // happened: the undo queued after it is not sent either (it would take
+    // back theirs).
+    test('undo after a Done a housemate beat is not sent', () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      // Tried once while offline: it may have reached the server, so undo
+      // cannot simply withdraw it.
+      final done = (await db.getOutboxOpsByType('completeChore')).single;
+      await db.markOutboxAttempt(done.id, error: 'offline');
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+
+      remote.turnNow['c1'] = 'a-c1-next';
+      await db.customStatement('UPDATE outbox_ops SET last_attempt_at = NULL');
+      await repo.drainOutboxOnce();
+
+      expect(remote.calls, isEmpty);
+      expect(await db.outboxCount(), 0);
+    });
+
+    // Undo after the Done went out names the turn it takes back, so the
+    // server refuses it if a housemate has finished the next one since.
+    test('undo after the Done went out names its turn', () async {
+      await seedServer([_current('c1')]);
+      await repo.completeOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+
+      await repo.undoOfflineFirst('c1', groupId: _groupId);
+      await repo.drainOutboxOnce();
+
+      expect(remote.calls, ['complete:c1', 'undo:c1']);
+      expect(remote.undoTurns, ['a-c1']);
     });
 
     test('skip with a reason is queued (no direct request)', () async {
