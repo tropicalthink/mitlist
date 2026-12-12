@@ -27,9 +27,6 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 	if title == "" {
 		title = strings.TrimSpace(getString(data["headline"]))
 	}
-	if title == "" {
-		title = untitledRecipe
-	}
 
 	ings := make([]RecipeClipIngredient, 0, 16)
 	ingredientsRaw := data["recipeIngredient"]

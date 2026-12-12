@@ -207,14 +207,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           _cookTimeController.text.trim().isEmpty) {
         _cookTimeController.text = clip.cookTimeMinutes.toString();
       }
-      final servings = (clip.servings ?? '').trim();
-      if (servings.isNotEmpty) {
-        final parsed = int.tryParse(servings);
-        if (parsed != null &&
-            parsed > 0 &&
-            _servingsController.text.trim() == '1') {
-          _servingsController.text = parsed.toString();
-        }
+      final servings = clip.servingCount;
+      if (servings != null && _servingsController.text.trim() == '1') {
+        _servingsController.text = servings.toString();
       }
 
       if (_ingredientsController.text.trim().isEmpty &&

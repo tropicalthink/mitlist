@@ -468,7 +468,13 @@ class RecipeClipResponse {
   final String instructionsMd;
   final int? prepTimeMinutes;
   final int? cookTimeMinutes;
+
+  /// The page's yield as written ("4 Portionen", "Serves 4").
   final String? servings;
+
+  /// How many servings [servings] names, from a server that counts them;
+  /// null from one that does not. Read [servingCount].
+  final int? servingsCount;
   final List<RecipeClipIngredient> ingredients;
   final String? imageUrl;
   final List<String> imageOptions;
@@ -488,16 +494,29 @@ class RecipeClipResponse {
     required this.prepTimeMinutes,
     required this.cookTimeMinutes,
     required this.servings,
+    this.servingsCount,
     required this.ingredients,
     required this.imageUrl,
     required this.imageOptions,
     required this.tags,
   });
 
+  /// The servings to save: [servingsCount], else the first whole number in
+  /// [servings]; null when neither names one.
+  int? get servingCount {
+    final count = servingsCount;
+    if (count != null && count > 0) return count;
+    final match = RegExp(r'\d+').firstMatch(servings ?? '');
+    final parsed = match == null ? null : int.tryParse(match.group(0)!);
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
   factory RecipeClipResponse.fromJson(Map<String, dynamic> json) {
     final ing = json['ingredients'];
     return RecipeClipResponse(
-      title: json['title'] as String? ?? 'Untitled recipe',
+      // Empty for a page without one: the app names it in the reader's
+      // language.
+      title: json['title'] as String? ?? '',
       sourceUrl: json['source_url'] as String? ?? '',
       description: json['description'] as String? ?? '',
       author: json['author'] as String? ?? '',
@@ -512,6 +531,7 @@ class RecipeClipResponse {
       prepTimeMinutes: json['prep_time_minutes'] as int?,
       cookTimeMinutes: json['cook_time_minutes'] as int?,
       servings: json['servings'] as String?,
+      servingsCount: (json['servings_count'] as num?)?.toInt(),
       ingredients: (ing is List)
           ? ing
               .whereType<Map>()

@@ -451,9 +451,6 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 	}
 
 	title := base.Title
-	if title == "" || title == untitledRecipe {
-		title = ""
-	}
 	description := strings.TrimSpace(base.Description)
 	author := strings.TrimSpace(base.Author)
 	ratingValue := base.RatingValue
@@ -471,7 +468,7 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 	tags := append([]string(nil), base.Tags...)
 
 	for _, o := range others {
-		if title == "" && o.Title != "" && o.Title != untitledRecipe {
+		if title == "" && o.Title != "" {
 			title = o.Title
 		}
 		if description == "" && strings.TrimSpace(o.Description) != "" {
@@ -543,9 +540,6 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 		}
 	}
 
-	if title == "" {
-		title = untitledRecipe
-	}
 	if len(imageOptions) > 10 {
 		imageOptions = imageOptions[:10]
 	}
@@ -573,7 +567,7 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 
 func completenessScore(r RecipeClipResponse) int {
 	score := 0
-	if r.Title != "" && r.Title != untitledRecipe {
+	if r.Title != "" {
 		score += 2
 	}
 	if len(r.Ingredients) > 0 {
