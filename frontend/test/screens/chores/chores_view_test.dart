@@ -69,8 +69,13 @@ CurrentChore _chore(String id, String name,
 }
 
 class _Repo implements ChoreRepository {
-  _Repo(this.chores);
+  _Repo(this.chores, {this.emitAfterRefresh = false});
   final List<CurrentChore> chores;
+
+  /// Answers the watch again once a refresh lands, as the cache does when
+  /// the server's copy is written (an empty household stops loading then).
+  final bool emitAfterRefresh;
+  final Completer<void> _refreshed = Completer<void>();
   final List<String> calls = [];
 
   /// Holds reads after the first paint, like a database query or the
@@ -86,6 +91,10 @@ class _Repo implements ChoreRepository {
   Stream<List<CurrentChore>> watchCurrentChores(String groupId) async* {
     if (_watches++ > 0) await _wait();
     yield chores;
+    if (emitAfterRefresh) {
+      await _refreshed.future;
+      yield chores;
+    }
   }
 
   @override
@@ -95,8 +104,10 @@ class _Repo implements ChoreRepository {
   }
 
   @override
-  Future<void> refreshCurrentChores(String groupId) =>
-      _wait().then((_) => calls.add('refresh'));
+  Future<void> refreshCurrentChores(String groupId) => _wait().then((_) {
+        calls.add('refresh');
+        if (!_refreshed.isCompleted) _refreshed.complete();
+      });
 
   @override
   Future<void> completeOfflineFirst(String choreId, {String? groupId}) async =>
@@ -173,6 +184,7 @@ void main() {
     Future<List<GroupMemberProfile>> Function()? members,
     Map<String, Object> prefs = const {},
     Future<List<Group>> Function()? groups,
+    bool emitAfterRefresh = false,
   }) async {
     SharedPreferences.setMockInitialValues({
       'current_group_id': _groupId,
@@ -188,7 +200,8 @@ void main() {
             (ref) async => groups != null ? await groups() : [_group],
           ),
           choreRepositoryProvider.overrideWith(
-            (ref) async => repo = _Repo(chores),
+            (ref) async =>
+                repo = _Repo(chores, emitAfterRefresh: emitAfterRefresh),
           ),
           choreServiceProviderAsync.overrideWith((ref) async => _Chores()),
           groupServiceProviderAsync.overrideWith(
@@ -349,7 +362,10 @@ void main() {
       find.text(l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
       findsOneWidget,
     );
-    // The ledger row shows the turn has moved on before the server answers.
+    // The ledger row shows the turn has moved on before the server answers
+    // (the ledger starts folded).
+    await tester.tap(find.text('Done recently'));
+    await settle(tester);
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
   });
 
@@ -406,6 +422,9 @@ void main() {
       _chore('c1', 'Clean the bathroom', status: 'completed'),
     ]);
 
+    // Done recently starts folded.
+    await tester.tap(find.text('Done recently'));
+    await settle(tester);
     expect(find.text(l10n.choreSomeonesTurn('Theo Laurent')), findsOneWidget);
     // Due in two days, done now: a week after the turn's day.
     final now = DateTime.now();
@@ -533,5 +552,75 @@ void main() {
     await settle(tester);
     expect(repo.calls, contains('refresh'));
     expect(find.text('Clean the bathroom'), findsOneWidget);
+  });
+
+  testWidgets('one short summary over the queue; the split is a tap away', (
+    tester,
+  ) async {
+    await pump(tester, chores: [_chore('c1', 'Bins', mine: true)]);
+
+    // No split row and no "all clear" line competing with the chores.
+    expect(find.text(l10n.choreHowItSplits), findsNothing);
+    expect(find.textContaining('overdue'), findsNothing);
+
+    await tester.tap(find.text(l10n.choreYoureClear));
+    await settle(tester);
+    expect(find.text(l10n.choreLoadTitle), findsOneWidget);
+  });
+
+  testWidgets('How it splits is also in the options menu', (tester) async {
+    await pump(tester, chores: [_chore('c1', 'Bins', mine: true)]);
+
+    await tester.tap(find.byTooltip(l10n.commonOptions));
+    await settle(tester);
+    await tester.tap(find.text(l10n.choreHowItSplits));
+    await settle(tester);
+    expect(find.text(l10n.choreLoadTitle), findsOneWidget);
+  });
+
+  testWidgets('a household with no chores yet: common chores, or your own', (
+    tester,
+  ) async {
+    await pump(tester, chores: const [], emitAfterRefresh: true);
+
+    expect(find.text(l10n.choreStarterOpen), findsOneWidget);
+    expect(find.text(l10n.choreAddAChore), findsOneWidget);
+    // Zones and the split have nothing to work on yet.
+    expect(find.byTooltip(l10n.commonOptions), findsNothing);
+    expect(find.text(l10n.choreAddChore), findsNothing);
+  });
+
+  // A joiner's first look at Chores is the queue; the house's last two days
+  // of finished chores wait behind one line.
+  testWidgets('Done recently starts folded to its header; a tap opens it',
+      (tester) async {
+    final now = DateTime.now();
+    final bins = _chore('c1', 'Bins out');
+    await pump(tester, chores: [
+      CurrentChore(
+        chore: bins.chore,
+        pendingAssignment: bins.pendingAssignment,
+        lastAssignment: ChoreAssignment(
+          id: 'done-c1',
+          choreId: 'c1',
+          userId: _aylin,
+          status: 'completed',
+          dueDate: now.subtract(const Duration(hours: 3)),
+          assignedAt: now.subtract(const Duration(days: 7)),
+          completedAt: now.subtract(const Duration(hours: 3)),
+        ),
+        dueStatus: bins.dueStatus,
+        assignedToMe: false,
+        nextAssigneeUserId: _theo,
+      ),
+    ]);
+
+    expect(find.text('Done recently'), findsOneWidget);
+    // Only the queue's row: the ledger's is folded away.
+    expect(find.text('Bins out'), findsOneWidget);
+
+    await tester.tap(find.text('Done recently'));
+    await settle(tester);
+    expect(find.text('Bins out'), findsNWidgets(2));
   });
 }

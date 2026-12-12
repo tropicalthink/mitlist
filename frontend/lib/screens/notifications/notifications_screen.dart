@@ -22,11 +22,11 @@ import '../../utils/active_group_context.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../utils/join_names.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/notification_navigation.dart';
 import '../../utils/notification_copy.dart';
 import '../../providers/group_provider.dart';
-import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
@@ -87,6 +87,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   final LatestRequestGuard _pageGuard = LatestRequestGuard();
   StreamSubscription<SseEvent>? _sseSub;
 
+  /// Rows swiped away, kept off the server while their Undo is on screen.
+  final Map<String, ({List<NotificationModel> rows, Timer timer})>
+      _pendingDeletes = {};
+
+  /// Read once so a swipe still pending when the screen closes is sent.
+  late ProviderContainer _container;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _container = ProviderScope.containerOf(context, listen: false);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -101,6 +114,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   void dispose() {
+    // Leaving the inbox ends the Undo: what was swiped away goes now.
+    for (final pending in _pendingDeletes.values.toList()) {
+      pending.timer.cancel();
+      unawaited(_sendDeletes(pending.rows));
+    }
+    _pendingDeletes.clear();
     _loadGuard.dispose();
     _pageGuard.dispose();
     _sseSub?.cancel();
@@ -325,26 +344,56 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  /// Optimistic delete: the row is already gone from the list when the
-  /// Dismissible finishes animating; on failure it is restored in place.
-  Future<void> _delete(NotificationModel n) async {
-    final idx = _items.indexWhere((x) => x.id == n.id);
-    if (idx < 0) return;
-    unawaited(Haptics.medium());
-    setState(() => _items.removeAt(idx));
+  /// A swipe takes the row away at once and says so with Undo; the delete
+  /// goes to the server when the Undo is gone (or the inbox closes).
+  void _dismiss(List<NotificationModel> rows) {
+    final l10n = AppLocalizations.of(context)!;
+    final removed = <(int, NotificationModel)>[];
+    setState(() {
+      for (final n in rows) {
+        final i = _items.indexWhere((x) => x.id == n.id);
+        if (i >= 0) removed.add((i, _items.removeAt(i)));
+      }
+    });
+    if (removed.isEmpty) return;
+    final key = rows.first.id;
+    final timer = Timer(AppToast.undoDuration, () {
+      _pendingDeletes.remove(key);
+      unawaited(_sendDeletes(rows));
+    });
+    _pendingDeletes[key] = (rows: rows, timer: timer);
+    AppToast.undo(
+      context,
+      message: l10n.notificationsRemoved,
+      onUndo: () {
+        timer.cancel();
+        _pendingDeletes.remove(key);
+        if (!mounted) return;
+        setState(() {
+          for (final (i, n) in removed.reversed) {
+            _items.insert(i.clamp(0, _items.length), n);
+          }
+        });
+      },
+    );
+  }
+
+  /// Queues the deletes (offline-first). A failure brings the inbox back as
+  /// the server has it.
+  Future<void> _sendDeletes(List<NotificationModel> rows) async {
     try {
-      final account = await ref.read(accountRepositoryProvider.future);
-      await account.deleteNotification(n.id, wasUnread: !n.isRead);
-      if (!n.isRead) ref.invalidate(unreadNotificationCountProvider);
+      final account = await _container.read(accountRepositoryProvider.future);
+      for (final n in rows) {
+        await account.deleteNotification(n.id, wasUnread: !n.isRead);
+      }
+      if (rows.any((n) => !n.isRead)) {
+        _container.invalidate(unreadNotificationCountProvider);
+      }
     } catch (e) {
       if (!mounted) return;
-      unawaited(Haptics.failure());
-      setState(() {
-        if (!_items.any((item) => item.id == n.id)) {
-          _items.insert(idx.clamp(0, _items.length), n);
-        }
-        _error = friendlyErrorMessage(e, AppLocalizations.of(context)!);
-      });
+      setState(() =>
+          _error = friendlyErrorMessage(e, AppLocalizations.of(context)!));
+      unawaited(_load());
     }
   }
 
@@ -485,6 +534,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               onPressed: _isLoading ? null : _markAllRead,
               icon: const AppIcon(name: 'checkCircleOutline'),
             ),
+          // What to be told about lives one tap from what was told.
+          IconButton(
+            tooltip: l10n.notifPrefAppBarTitle,
+            onPressed: () => context.pushNamed('notificationPreferences'),
+            icon: const AppIcon(name: 'cog6Tooth'),
+          ),
         ],
       ),
       body: RefreshIndicator(
@@ -596,7 +651,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         (g.data as Map)['actor_name'] is String)
                       (g.data as Map)['actor_name'] as String,
                 }.toList();
-          final body = actors.isEmpty ? text.body : actors.join(', ');
+          final body = actors.isEmpty ? text.body : joinNames(actors, l10n);
           final unread = group.any((g) => !g.isRead);
           return Dismissible(
             key: ValueKey(n.id),
@@ -614,11 +669,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 ),
               ),
             ),
-            onDismissed: (_) {
-              for (final g in group) {
-                _delete(g);
-              }
-            },
+            onDismissed: (_) => _dismiss(group),
             child: _NotificationTile(
               notification: n,
               title: text.title,
@@ -644,80 +695,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 }
 
-/// Icon + tint pair for a notification type, resolved against brightness so
-/// plates stay legible in both themes.
-({String icon, Color background, Color foreground}) _typeVisual(
-  String type,
-  Brightness brightness,
-) {
-  final light = brightness == Brightness.light;
-  switch (type) {
-    case 'chore_due':
-    case 'chore_due_day_of':
-      return (
-        icon: 'cleaningServices',
-        background: light ? MitlistColors.success100 : MitlistColors.success900,
-        foreground: light ? MitlistColors.success700 : MitlistColors.success300,
-      );
-    case 'list_item_added':
-    case 'list_items_added_digest':
-      return (
-        icon: 'shoppingCartOutline',
-        background: light ? MitlistColors.primary100 : MitlistColors.primary900,
-        foreground: light ? MitlistColors.primary700 : MitlistColors.primary300,
-      );
-    case 'expense_created':
-    case 'recurring_expense_created':
-    case 'recurring_expense_paused':
-      return (
-        icon: 'banknotes',
-        background: light ? MitlistColors.warning100 : MitlistColors.warning900,
-        foreground: light ? MitlistColors.warning700 : MitlistColors.warning300,
-      );
-    case 'settlement_requested':
-    case 'settlement_confirmed':
-    case 'settlement_declined':
-      return (
-        icon: 'receiptPercent',
-        background: light ? MitlistColors.warning100 : MitlistColors.warning900,
-        foreground: light ? MitlistColors.warning700 : MitlistColors.warning300,
-      );
-    case 'meal_plan_changed':
-      return (
-        icon: 'restaurantOutline',
-        background:
-            light ? MitlistColors.noteLavender : MitlistColors.noteLavenderDark,
-        foreground:
-            light ? MitlistColors.noteLavenderDark : MitlistColors.noteLavender,
-      );
-    case 'weekly_digest':
-      return (
-        icon: 'chartBar',
-        background: light ? MitlistColors.noteSky : MitlistColors.noteSkyDark,
-        foreground: light ? MitlistColors.noteSkyDark : MitlistColors.noteSky,
-      );
-    case 'list_reminder':
-      return (
-        icon: 'bellOutline',
-        background: light ? MitlistColors.primary100 : MitlistColors.primary900,
-        foreground: light ? MitlistColors.primary700 : MitlistColors.primary300,
-      );
-    case 'pinwall_reminder':
-      return (
-        icon: 'pushPinOutline',
-        background:
-            light ? MitlistColors.noteBlush : MitlistColors.noteBlushDark,
-        foreground:
-            light ? MitlistColors.noteBlushDark : MitlistColors.noteBlush,
-      );
-    default:
-      return (
-        icon: 'bellOutline',
-        background: light ? MitlistColors.neutral200 : MitlistColors.neutral800,
-        foreground: light ? MitlistColors.neutral700 : MitlistColors.neutral300,
-      );
-  }
-}
+/// The icon for a notification type. Plates are one quiet colour: a row's
+/// title says what it is, and the unread mark is the only accent.
+String _typeIcon(String type) => switch (type) {
+      'chore_due' || 'chore_due_day_of' => 'cleaningServices',
+      'list_item_added' || 'list_items_added_digest' => 'shoppingCartOutline',
+      'expense_created' ||
+      'recurring_expense_created' ||
+      'recurring_expense_paused' =>
+        'banknotes',
+      'settlement_requested' ||
+      'settlement_confirmed' ||
+      'settlement_declined' =>
+        'receiptPercent',
+      'meal_plan_changed' => 'restaurantOutline',
+      'weekly_digest' => 'chartBar',
+      'pinwall_reminder' => 'pushPinOutline',
+      'list_reminder' => 'bellOutline',
+      _ => 'bellOutline',
+    };
 
 /// One compact inbox row: type plate, title and time on the first line, one
 /// line of detail under it, a hairline between rows.
@@ -749,8 +745,6 @@ class _NotificationTile extends StatelessWidget {
     final n = notification;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final visual = _typeVisual(n.type, theme.brightness);
-    final subtitle = body.isNotEmpty ? body : n.type;
 
     return Semantics(
       button: true,
@@ -770,12 +764,12 @@ class _NotificationTile extends StatelessWidget {
               Container(
                 width: 32,
                 height: 32,
-                color: visual.background,
+                color: colorScheme.surfaceContainerHigh,
                 alignment: Alignment.center,
                 child: AppIcon(
-                  name: visual.icon,
+                  name: _typeIcon(n.type),
                   size: 18,
-                  color: visual.foreground,
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: MitlistSpacing.sm + MitlistSpacing.xs),
@@ -823,15 +817,17 @@ class _NotificationTile extends StatelessWidget {
                         ],
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                    if (body.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        body,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

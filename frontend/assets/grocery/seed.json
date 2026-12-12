@@ -1,5 +1,5 @@
 {
-"version": 10,
+"version": 11,
 "items": [
 {
 "id": "strawberry",
@@ -15939,6 +15939,7 @@
 "almond milk",
 "laitd'amande",
 "ltdmnd",
+"boisson à l'amande",
 "lait d'amnde",
 "lait amande",
 "lait d amande",
@@ -15960,13 +15961,15 @@
 "almond milk",
 "leche de alrnendra",
 "lchdlmndr",
+"bebida de almendras",
 "leche almendra",
 "lechealmendras",
 "almondmilk",
 "lechealmendra"
 ],
 "aliases_nl": [
-"amandelmelk"
+"amandelmelk",
+"amandeldrank"
 ]
 },
 {
@@ -15993,6 +15996,7 @@
 "sojarnilch",
 "smlch",
 "soja milch",
+"sojadrink",
 "soymilk"
 ],
 "aliases_en": [
@@ -16031,6 +16035,7 @@
 "soy milk",
 "la1t de soja",
 "ltdsj",
+"boisson au soja",
 "boissonsoja",
 "soymilk"
 ],
@@ -16050,7 +16055,8 @@
 "soymilk"
 ],
 "aliases_nl": [
-"sojamelk"
+"sojamelk",
+"sojadrank"
 ]
 },
 {
@@ -16116,6 +16122,8 @@
 "laait d'avoine",
 "oat milk",
 "ltdvne",
+"boisson à l'avoine",
+"boisson d'avoine",
 "boissonavoine",
 "oatmilk"
 ],
@@ -34609,6 +34617,7 @@
 "k0k0smi1ch",
 "okkosmilch",
 "kokos milch",
+"kokosdrink",
 "kokosnussmilch",
 "kokosnuss milch",
 "coconutmilk"
@@ -34656,6 +34665,7 @@
 "lait de cocos",
 "lait d",
 "creme de coco",
+"boisson à la noix de coco",
 "lait coco",
 "laitdecoc o",
 "laitcoco"
@@ -34674,11 +34684,15 @@
 "lch d cc",
 "leche de cocos",
 "elche de coco",
+"bebida de coco",
 "leche coco",
 "coconutmilk",
 "lechecoco"
 ],
-"aliases_nl": []
+"aliases_nl": [
+"kokosmelk",
+"kokosdrank"
+]
 },
 {
 "id": "light_cream",
@@ -111283,6 +111297,7 @@
 "laitderiz",
 "lait-de-riz",
 "la1t de riz",
+"boisson au riz",
 "ricemilk"
 ],
 "aliases_es": [
@@ -111296,9 +111311,13 @@
 "rice milk",
 "lechedearroz",
 "leche-de-arroz",
+"bebida de arroz",
 "ricemilk"
 ],
-"aliases_nl": []
+"aliases_nl": [
+"rijstmelk",
+"rijstdrank"
+]
 },
 {
 "id": "spelt_milk",

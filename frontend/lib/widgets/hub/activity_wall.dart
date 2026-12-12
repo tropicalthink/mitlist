@@ -6,6 +6,7 @@ import '../../models/activity_models.dart';
 import '../../theme/spacing.dart';
 import '../../utils/hub_helpers.dart';
 import '../alert.dart';
+import '../member_badge.dart';
 
 class ActivityWall extends StatelessWidget {
   const ActivityWall({
@@ -13,11 +14,16 @@ class ActivityWall extends StatelessWidget {
     required this.activities,
     required this.activityError,
     this.currentUserId,
+    this.roster = const [],
   });
 
   final List<ActivityLogModel> activities;
   final bool activityError;
   final String? currentUserId;
+
+  /// The household's member ids, so each person wears the colour they have
+  /// on Money and the calendar ([MemberColors]).
+  final Iterable<String> roster;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +62,11 @@ class ActivityWall extends StatelessWidget {
               for (var i = 0; i < activities.take(5).length; i++) ...[
                 if (i > 0)
                   Divider(height: 1, color: colorScheme.outlineVariant),
-                _WallItem(item: activities[i], currentUserId: currentUserId),
+                _WallItem(
+                  item: activities[i],
+                  currentUserId: currentUserId,
+                  roster: roster,
+                ),
               ],
             ],
           ),
@@ -66,10 +76,15 @@ class ActivityWall extends StatelessWidget {
 }
 
 class _WallItem extends StatelessWidget {
-  const _WallItem({required this.item, this.currentUserId});
+  const _WallItem({
+    required this.item,
+    this.currentUserId,
+    required this.roster,
+  });
 
   final ActivityLogModel item;
   final String? currentUserId;
+  final Iterable<String> roster;
 
   void _onTap(BuildContext context) {
     final entityType = item.entityType;
@@ -96,7 +111,8 @@ class _WallItem extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final userLabel = formatUserLabel(item.userId ?? '', currentUserId, l10n,
         name: item.userName);
-    final message = formatActivityLine(item, l10n);
+    final message =
+        formatActivityLine(item, l10n, currentUserId: currentUserId);
     final tappable = isNavigableAction(item.entityType);
 
     return InkWell(
@@ -106,26 +122,14 @@ class _WallItem extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colorScheme.primaryContainer,
-              ),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.all(MitlistSpacing.xs),
-              // Large text sizes shrink the initials instead of cutting
-              // the second letter off.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  avatarInitials(userLabel),
-                  style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onPrimaryContainer,
-                      fontWeight: FontWeight.w600),
-                ),
-              ),
+            MemberBadge(
+              userId: item.userId ?? '',
+              // The person's own initials, also on the reader's rows ("You").
+              initials: avatarInitials(item.userName?.trim().isNotEmpty == true
+                  ? item.userName!
+                  : userLabel),
+              roster: roster,
+              size: MitlistSpacing.space9,
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(

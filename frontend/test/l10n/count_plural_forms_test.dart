@@ -50,8 +50,11 @@ const _invariant = <String, Set<String>>{
   'recipeRatingLabel': {},
   'scanReviewAcceptAll': {},
   'offlineBannerQueueAttempt': {},
+  // Servings: "Make it 4".
+  'mealPlanMakeServings': {},
   // "and 1 more", "1 more than last week": nothing to agree.
   'offlineBannerQueueMore': {},
+  'choreMorePeople': {},
   'weeklySummaryPersonalUp': {},
   'weeklySummaryPersonalDown': {},
   // The caller picks the singular or the plural key.
@@ -72,15 +75,26 @@ const _invariant = <String, Set<String>>{
   'notificationExpensesDigestBody': {},
   'notificationExpensesDigestNamesBody': {},
   'relativeDaysAgo': {},
+  // A favourite is a recipe planned three times or more.
+  'mealSuggestionFavourite': {},
   // A fixed sample household of more than one, and fixed sample counts.
   'premiumChoresBody': {},
   'premiumChoresTurnEvery': {},
   'widgetsPageSampleLeft': {},
   'widgetsPageSampleDue': {},
-  // The word after the number does not inflect in these languages.
+  // The word after the number does not inflect in these languages ("3 à
+  // régler" in French).
   'choreDoneLast30Days': {'en', 'de', 'nl'},
-  'expenseBalancesOpen': {'en', 'de', 'nl'},
+  'expenseBalancesOpen': {'en', 'de', 'nl', 'fr'},
   'hubStatsOverdueCount': {'en', 'de', 'fr', 'nl'},
-  // The noun agrees with the limit: "1 of 5 free places used".
-  'billingMemberUsage': {'en', 'de', 'es', 'nl'},
+  // "1 Posten", "2 Posten".
+  'splitByItemLine': {'de'},
+  // "1 already on it", "1 schon drauf", "1 déjà dans la liste".
+  'listPlanAlreadyOn': {'en', 'de', 'fr'},
+  // "1 added to Groceries", "1 zu Einkauf hinzugefügt", "1 toegevoegd aan".
+  'listPlanAdded': {'en', 'de', 'nl'},
+  'listPlanAddedAlready': {'en', 'de', 'nl'},
+  // The noun agrees with the limit: "1 of 5 free places used"; French
+  // names the places first: "Places gratuites utilisées : 1 sur 5".
+  'billingMemberUsage': {'en', 'de', 'es', 'nl', 'fr'},
 };

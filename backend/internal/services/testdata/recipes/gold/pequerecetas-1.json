@@ -1,0 +1,188 @@
+{
+  "id": "pequerecetas-1",
+  "is_recipe": true,
+  "title": "Cómo decorar galletas de Navidad",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "4 tazas de harina",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "harina",
+      "note": "",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "1 cucharada de levadura en polvo",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "levadura en polvo",
+      "note": "",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "1 cucharadita de jengibre molido (puedes comprar aquí)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "jengibre molido",
+      "note": "puedes comprar aquí",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "2 cucharaditas de canela molida (puedes comprar aquí)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "canela molida",
+      "note": "puedes comprar aquí",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "1/4 cucharadita de clavo molido (puedes comprar aquí)",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "clavo molido",
+      "note": "puedes comprar aquí",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "1 taza de mantequilla a temperatura ambiente",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "mantequilla",
+      "note": "a temperatura ambiente",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "1 taza de azúcar moreno",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "azúcar moreno",
+      "note": "",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "1 huevo grande",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "huevo",
+      "note": "grande",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "1/2 taza de miel de caña o melaza (puedes comprar aquí)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "miel de caña",
+      "note": "o melaza, puedes comprar aquí",
+      "section": "Para la masa de jengibre"
+    },
+    {
+      "raw": "75 g de clara de huevo pasteurizada",
+      "amount": 75,
+      "amount_max": null,
+      "unit": "g",
+      "name": "clara de huevo pasteurizada",
+      "note": "",
+      "section": "Para hacer la glasa real"
+    },
+    {
+      "raw": "450 g de azúcar glas",
+      "amount": 450,
+      "amount_max": null,
+      "unit": "g",
+      "name": "azúcar glas",
+      "note": "",
+      "section": "Para hacer la glasa real"
+    },
+    {
+      "raw": "5 gotas de zumo de limón",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "drop",
+      "name": "zumo de limón",
+      "note": "",
+      "section": "Para hacer la glasa real"
+    },
+    {
+      "raw": "60 g de polvo de merengue o Meringue Powder (puedes comprar aquí)",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "g",
+      "name": "polvo de merengue",
+      "note": "o Meringue Powder, puedes comprar aquí",
+      "section": "Para hacer la glasa real"
+    },
+    {
+      "raw": "1 kg de azúcar glass (puedes comprar aquí)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "azúcar glass",
+      "note": "puedes comprar aquí",
+      "section": "Para hacer la glasa real"
+    },
+    {
+      "raw": "130 ml de agua",
+      "amount": 130,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "agua",
+      "note": "",
+      "section": "Para hacer la glasa real"
+    },
+    {
+      "raw": "Colorantes en gel o pasta para dar color a la glasa (puedes comprar aquí)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Colorantes en gel",
+      "note": "o pasta para dar color a la glasa, puedes comprar aquí",
+      "section": "Para hacer la glasa real"
+    }
+  ],
+  "steps": [
+    "Mezclamos bien los ingredientes secos, es decir, la harina, jengibre, levadura, canela y clavo.",
+    "Batimos la mantequilla a temperatura ambiente con el azúcar hasta que éste se disuelva completamente.",
+    "Incorporamos la miel de caña o melaza y el huevo, y finalmente incorporamos la mezcla de la harina con las especias.",
+    "Tenemos que conseguir una mezcla lo más homogénea posible. Si se queda excesivamente pegajosa podemos incorporar algo más de harina hasta que quede más firme y manejable (pero no pongas demasiada harina o quedarán duras al hornearlas).",
+    "Envolvemos la masa en papel film. Reservamos en un lugar fresco (no en la nevera), durante al menos 2 horas y máximo 6 horas. También se puede refrigerar la masa durante un máximo de 3 días, y llevar a temperatura ambiente antes de usar.",
+    "La masa es pegajosa por lo que se puede extender con el rodillo entre dos hojas de papel de horno y luego congelar antes de cortar con los moldes, ya que puede resultar difícil desprender el papel.",
+    "Cortamos las galletas con los cortadores de galletas. En este caso se trata de cortadores de estrellas como éstos",
+    "Horneamos en horno precalentado a 180ºC de 6 a 8 minutos o hasta que los bordes se tiñen de color marrón. Vigila bien las primeras para saber cuánto tiempo tienes que dejarlas, ya que dependerá mucho del grosor de la galleta y de la potencia de tu horno.",
+    "Lo primero que haremos es delinear nuestra galleta.",
+    "La glasa para delinear es más espesa que la que se utiliza para rellenar las galletas.",
+    "Para saber si la glasa está en su punto justo, con una cucharita echad un poco dentro de la boquilla fina y presionadla con el dedo para que salga; haced dos líneas que se crucen, si se funden entre ellas todavía hay que agregar más azúcar. Debemos procurar batir lo menos posible, para que la glasa quede brillante y lisa.",
+    "Una vez que hayamos logrado la consistencia deseada, la teñimos con los colorantes si vamos a decorar con algún color (agregamos el color gota a gota para no pasarnos)",
+    "Para ello rellenamos una manga pastelera con boquilla fina con la glasa real más dura, la primera que hemos preparado.",
+    "Una vez que tenemos lista la manga, apoyamos la boquilla sobre la galleta teniendo la manga a 45° y presionamos hasta que salga la glasa.",
+    "En cuanto empieza a salir, levantamos un poco la manga y seguimos delineando haciendo una presión constante.",
+    "Cuando queremos cortar la línea, dejamos de presionar y apoyamos la boquilla de nuevo sobre la galleta.",
+    "Para que las líneas nos queden lo más precisas posible es conveniente hacerlas en tramos, por ejemplo primero el lado izquierdo de la galleta y después el derecho, y luego con el pincel humedecido en agua dar unos golpecitos en las uniones de las líneas para alisarlas.",
+    "La glasa real que usaremos para rellenar las galletas debe ser más fluida que la que usamos para los contornos.",
+    "Para ello vamos agregando gotas de agua y mezclando con una espátula, hasta que al hacer un pico en la glasa con la espátula, éste desaparezca en unos 5 o 6 segundos.",
+    "Luego añadimos el colorante deseado y mezclamos. El colorante se debe añadir de gota en gota. En este caso se trata de un azul pálido.",
+    "Una vez que tenemos la consistencia deseada la cubrimos con film de cocina y la dejamos reposar por media hora.",
+    "Pasado este tiempo, si hace falta, pasamos una espátula por la superficie para eliminar las bolas de aire y ya tenemos la glasa lista.",
+    "Una vez que tenemos el contorno listo, cogemos el biberón o la manga con boquilla gruesa que habremos preparado previamente con la glasa de relleno y rellenamos desde el centro hacia los bordes. Si no tenemos boquilla gruesa podemos utilizar una cucharilla y colocar un poco de glasa en el centro de la galleta con cuidado.",
+    "No importa si no cubres perfectamente todo, porque luego con un palillo haremos movimientos circulares para distribuirla bien.",
+    "Una vez que la hemos distribuido bien con el palillo, sacudimos un poco la galleta sin levantarla de la mesa para nivelar la glasa y dejamos secar.",
+    "Podríamos dejar las galletas así, pero vamos a ir un paso más allá, haciendo algunos dibujos en relieve una vez la glasa del relleno se ha secado bien.",
+    "Cogemos de nuevo el glaseado del contorno en blanco (lo podemos mantener si lo tapamos con papel film tocando la superficie)"
+  ],
+  "images": [
+    "https://www.pequerecetas.com/wp-content/uploads/2022/12/galletas-de-navidad-decoradas-para-el-arbol.jpg"
+  ]
+}

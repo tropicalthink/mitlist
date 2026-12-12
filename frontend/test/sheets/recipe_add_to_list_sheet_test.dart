@@ -6,12 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/services/scan/canonical_link_service.dart';
+import 'package:mitlist/services/scan/canonical_resolver_service.dart';
+import 'package:mitlist/services/scan/resolution/resolution_features.dart';
 import 'package:mitlist/sheets/recipe_add_to_list_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
@@ -43,6 +47,27 @@ final _ingredients = [
 class _NoRecipes implements RecipeService {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// The household knows no grocery items yet: lines match by name alone.
+class _NoLinks extends CanonicalLinkService {
+  _NoLinks(AppDatabase db) : super(CanonicalResolverService(db));
+
+  @override
+  Future<ResolutionContext?> prepareContext(
+    String groupId, {
+    List<String> listContext = const [],
+  }) async =>
+      null;
+
+  @override
+  Future<String?> resolveHighConfidence(
+    String itemName,
+    String groupId, {
+    List<String> listContext = const [],
+    ResolutionContext? context,
+  }) async =>
+      null;
 }
 
 class _Harness {
@@ -113,6 +138,9 @@ Future<void> _openSheet(
     overrides: [
       recipeRepositoryProvider.overrideWith((ref) async => recipes),
       listRepositoryProvider.overrideWith((ref) async => h.lists),
+      appDatabaseProvider.overrideWithValue(h.db),
+      grocerySeedProvider.overrideWith((ref) async {}),
+      canonicalLinkServiceProvider.overrideWithValue(_NoLinks(h.db)),
       cachedGroupsProvider.overrideWith((ref) async => [
             Group(id: 'g1', name: 'Home', createdAt: now, updatedAt: now),
           ]),
@@ -175,7 +203,7 @@ void main() {
     await h.putOnList('eggs', 1, '');
 
     await _openSheet(tester, h, servings: 6);
-    await _untick(tester, 'sugar');
+    await _untick(tester, 'Sugar');
     await _tapButton(tester, _l10n(tester).recipeAddOnlyMissing);
 
     // Eggs were already on the list; flour for 6 is three times the 200 g
@@ -195,8 +223,10 @@ void main() {
     await _openSheet(tester, h);
     await _tapButton(tester, _l10n(tester).recipeAddOnlyMissing);
 
+    // The bought line keeps its tick; the flour goes on again beside it.
     expect(await h.listRows(), [
       ('eggs', 2.0, '', false),
+      ('flour', 500.0, 'g', true),
       ('flour', 200.0, 'g', false),
       ('sugar', 50.0, 'g', false),
     ]);

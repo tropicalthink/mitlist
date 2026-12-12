@@ -65,7 +65,7 @@ void main() {
   ];
 
   Future<void> pumpSection(WidgetTester tester,
-      {List<PinwallPost>? posts}) async {
+      {List<PinwallPost>? posts, bool inUse = true}) async {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -76,7 +76,7 @@ void main() {
           pinwallPostsByGroupProvider(groupId)
               .overrideWith((ref) => Stream.value(posts ?? notes)),
           boardMembersProvider(groupId).overrideWith((ref) async => roster),
-          householdInUseProvider(groupId).overrideWithValue(true),
+          householdInUseProvider(groupId).overrideWithValue(inUse),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
@@ -111,15 +111,42 @@ void main() {
     expect(find.byType(PinwallComposer), findsNothing);
   });
 
-  testWidgets('an empty board is reached the same way as a full one',
+  testWidgets('"All notes" sits at the end of the header, across from it',
+      (tester) async {
+    await pumpSection(tester);
+
+    final header = tester.getTopLeft(find.text('Pinwall'));
+    final action = tester.getTopRight(find.text('All notes'));
+    final width = tester.getSize(find.byType(Scaffold)).width;
+    expect(header.dx, lessThan(width / 4));
+    // Within the button's own padding of the right edge, not mid-row.
+    expect(action.dx, greaterThan(width - 64));
+  });
+
+  testWidgets('a household in use with no notes yet shows no pinwall on Home',
       (tester) async {
     await pumpSection(tester, posts: const []);
 
+    // No heading, no "All notes" to an empty board, no box saying where
+    // notes go: the first note is pinned from Quick add.
+    expect(find.text('Pinwall'), findsNothing);
     expect(
       find.byWidgetPredicate((w) => w is AppButton && w.text == 'All notes'),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.textContaining('Tap All notes to pin one'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a household with nothing in it yet shows no board until the first note',
+      (tester) async {
+    await pumpSection(tester, posts: const [], inUse: false);
+    expect(find.text('Pinwall'), findsNothing);
+  });
+
+  testWidgets('a note pinned in a household not yet in use still shows',
+      (tester) async {
+    await pumpSection(tester, inUse: false);
+    expect(find.text('Bins out on Thursday'), findsOneWidget);
   });
 
   testWidgets("Home names each housemate's note by first name", (tester) async {

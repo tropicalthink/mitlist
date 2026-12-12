@@ -37,7 +37,7 @@ void main() {
     await _pump(tester, const PremiumChoresPage());
 
     expect(find.text('Müll rausbringen'), findsOneWidget);
-    expect(find.text('Großeinkauf erledigen'), findsOneWidget);
+    expect(find.text('Großeinkauf machen'), findsOneWidget);
     expect(find.text('Take out bins'), findsNothing);
   });
 

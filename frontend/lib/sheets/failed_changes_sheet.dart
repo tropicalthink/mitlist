@@ -6,6 +6,7 @@ import '../providers/outbox_provider.dart';
 import '../repositories/outbox_drainer.dart' show OutboxErrorCode;
 import '../storage/app_database.dart';
 import '../theme/spacing.dart';
+import '../utils/friendly_error.dart';
 import '../utils/outbox_op_label.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_card.dart';
@@ -39,9 +40,10 @@ String outboxErrorText(AppLocalizations l10n, String stored) {
     'That already exists.' => l10n.errorConflict,
     'Something went wrong on our end. Please try again.' =>
       l10n.errorServerHiccup,
-    // OutboxErrorCode.failed, and any other English an old op holds (the
-    // server's own message, "Sync failed.").
-    _ => l10n.errorGenericRetry,
+    OutboxErrorCode.failed => l10n.errorGenericRetry,
+    // Any other English an old op holds (the server's own message): a known
+    // refusal in the reader's words, else a plain failure outside English.
+    _ => syncErrorText(stored, l10n),
   };
 }
 

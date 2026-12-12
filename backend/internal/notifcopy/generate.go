@@ -24,6 +24,8 @@ var catalogKeys = []string{
 	"notificationChoreDueTodayBody",
 	"notificationChoreOverdueTitle",
 	"notificationChoreOverdueBody",
+	"notificationChoresTodayTitle",
+	"notificationChoresTodayBody",
 	"notificationListUpdatedTitle",
 	"notificationListUpdatedOneBody",
 	"notificationListUpdatedManyBody",

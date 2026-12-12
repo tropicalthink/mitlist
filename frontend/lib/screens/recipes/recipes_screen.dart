@@ -17,6 +17,7 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/format_number.dart';
 import '../../utils/haptics.dart';
 import '../../services/recipe_service.dart';
 import '../../widgets/alert.dart';
@@ -44,8 +45,7 @@ class _Recipe {
   final String id;
   final String title;
   final String description;
-  final int prepTime;
-  final int cookTime;
+  final int totalMinutes;
   final int servings;
   final String? imageUrl;
 
@@ -65,8 +65,7 @@ class _Recipe {
     required this.id,
     required this.title,
     required this.description,
-    required this.prepTime,
-    required this.cookTime,
+    required this.totalMinutes,
     required this.servings,
     this.imageUrl,
     required this.isSharedWithHousehold,
@@ -80,8 +79,6 @@ class _Recipe {
     this.equipmentJson = '',
     this.tags = const [],
   });
-
-  int get totalMinutes => prepTime + cookTime;
 }
 
 enum _ViewState { loading, error, empty, loaded }
@@ -113,6 +110,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
+
+  /// What the server (offline, the saved recipes) answered for
+  /// [_searchedFor]: recipes found by what is in them, an ingredient or a
+  /// tag, and ones further down the library than the loaded pages.
+  List<_Recipe> _searchResults = const [];
+  String _searchedFor = '';
+  Timer? _searchDebounce;
+  int _searchSeq = 0;
+
+  /// How long typing rests before the server is asked.
+  static const _searchSettle = Duration(milliseconds: 350);
   _FilterOption _filter = _FilterOption.all;
 
   /// Tags offered by the server, most-used first, and the subset the user has
@@ -153,6 +161,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     _scrollController.dispose();
     _searchController.dispose();
     _searchFocus.dispose();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
@@ -165,6 +174,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       _loadMoreRecipes();
     }
   }
+
+  /// From this many recipes on, the kitchen shows search, filters and tags
+  /// (and keeps them while any of them narrows the list).
+  static const int _findingToolsFrom = 7;
+
+  bool get _needsFindingTools =>
+      _recipes.length >= _findingToolsFrom || _hasActiveFilters;
 
   bool get _hasActiveFilters =>
       _filter != _FilterOption.all ||
@@ -206,14 +222,50 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     if (mounted) ref.invalidate(weekMealPlansSummaryProvider(groupId));
   }
 
-  // The filter runs over the loaded recipes in memory, so it follows each
-  // keystroke with no wait.
+  // The loaded recipes filter at each keystroke with no wait; once typing
+  // rests, the server's answer adds what they cannot show (a recipe further
+  // down the library, one found by an ingredient).
   void _onSearchChanged(String value) {
     setState(() => _searchQuery = value.trim().isEmpty ? '' : value);
+    _searchDebounce?.cancel();
+    if (_searchQuery.isEmpty) return;
+    _searchDebounce = Timer(_searchSettle, () => unawaited(_search()));
+  }
+
+  Future<void> _search() async {
+    final query = _searchQuery.trim();
+    if (query.isEmpty) return;
+    final seq = ++_searchSeq;
+    try {
+      final repo = await ref.read(recipeRepositoryProvider.future);
+      // Offline the repository answers from the saved recipes, ingredients
+      // included where their page was opened before.
+      final page = await repo.loadRecipesPage(
+        limit: _pageLimit,
+        offset: 0,
+        groupId: _groupId,
+        tags: _selectedTags.toList(),
+        search: query,
+      );
+      if (!mounted || seq != _searchSeq) return;
+      setState(() {
+        _searchResults = page.recipes.map(_fromApi).toList();
+        _searchedFor = query;
+      });
+    } catch (_) {
+      // The loaded recipes still filter; the search is only wider.
+    }
   }
 
   List<_Recipe> get _filteredRecipes {
-    var result = List<_Recipe>.from(_recipes);
+    final q = _searchQuery.trim().toLowerCase();
+    final found = q.isNotEmpty && _searchedFor.toLowerCase() == q
+        ? {for (final r in _searchResults) r.id: r}
+        : const <String, _Recipe>{};
+    var result = [
+      ..._recipes.where((r) => !found.containsKey(r.id)),
+      ...found.values,
+    ];
 
     if (_filter != _FilterOption.all) {
       final wanted = _filter == _FilterOption.household;
@@ -228,10 +280,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           result.where((r) => _selectedTags.every(r.tags.contains)).toList();
     }
 
-    final q = _searchQuery.trim().toLowerCase();
     if (q.isNotEmpty) {
       result = result
           .where((r) =>
+              found.containsKey(r.id) ||
               r.title.toLowerCase().contains(q) ||
               r.description.toLowerCase().contains(q) ||
               r.tags.any((tag) => tag.toLowerCase().contains(q)))
@@ -275,7 +327,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         tags: _selectedTags.toList(),
       );
       final prefs = await SharedPreferences.getInstance();
-      final emptyKey = '${_kitchenEmptyPrefPrefix}${groupId ?? ''}';
+      final emptyKey = '$_kitchenEmptyPrefPrefix${groupId ?? ''}';
       if (!mounted) return;
       if (cached != null && cached.recipes.isNotEmpty) {
         setState(() {
@@ -325,6 +377,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           _viewState = _ViewState.error;
         });
       }
+      if (_searchQuery.isNotEmpty) unawaited(_search());
 
       await _reloadCollections(service: service);
 
@@ -395,8 +448,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         id: api.id,
         title: api.title,
         description: api.description,
-        prepTime: api.prepTime,
-        cookTime: api.cookTime,
+        totalMinutes: api.totalMinutes,
         servings: api.servings,
         imageUrl: api.imageUrl,
         isSharedWithHousehold: api.isSharedWithHousehold,
@@ -484,6 +536,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       }
     });
     unawaited(_reloadRecipes());
+    if (_searchQuery.isNotEmpty) unawaited(_search());
   }
 
   /// Refetches page one for the current tag selection, without the full-screen
@@ -526,7 +579,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       _selectedTags.clear();
       _searchQuery = '';
       _searchController.clear();
+      _searchResults = const [];
+      _searchedFor = '';
     });
+    _searchDebounce?.cancel();
+    _searchSeq++;
     // Tags filtered server-side, so clearing them needs the wide list back.
     if (hadTags) unawaited(_reloadRecipes());
   }
@@ -559,7 +616,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     // A household switch reloads this tab now only while it is on screen;
     // a hidden tab (kept alive by the shell with tickers off) reloads when it
     // is shown again.
-    final visible = TickerMode.of(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     if (visible && _householdChangedWhileHidden) {
       _householdChangedWhileHidden = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -577,6 +634,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         centerTitle: false,
+        showHousehold: true,
         title: Text(
           l10n.recipeAppBarTitle,
           maxLines: 1,
@@ -649,20 +707,31 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 children: [
                   _QuickActions(
                     collectionCount: _collections.length,
+                    showCookbooks:
+                        _needsFindingTools || _collections.isNotEmpty,
                     groupId: _groupId,
                     onCookbooks: _openCookbooks,
                     onMealPlan: _openMealPlan,
                   ),
-                  const SizedBox(height: MitlistSpacing.md),
-                  _buildSearchField(),
-                  const SizedBox(height: MitlistSpacing.sm),
-                  _buildFilterRow(),
-                  if (_availableTags.isNotEmpty) ...[
+                  // Search, filters and tags arrive once there are enough
+                  // recipes to look for one; a short kitchen is read at a
+                  // glance.
+                  if (_needsFindingTools) ...[
+                    const SizedBox(height: MitlistSpacing.md),
+                    _buildSearchField(),
                     const SizedBox(height: MitlistSpacing.sm),
-                    _buildTagRow(),
+                    _buildFilterRow(),
+                    if (_availableTags.isNotEmpty) ...[
+                      const SizedBox(height: MitlistSpacing.sm),
+                      _buildTagRow(),
+                    ],
                   ],
-                  const SizedBox(height: MitlistSpacing.md),
-                  _buildCountLine(visible.length),
+                  // Only a narrowed list needs counting.
+                  if (visible.length != _recipes.length) ...[
+                    const SizedBox(height: MitlistSpacing.md),
+                    _buildCountLine(visible.length),
+                  ],
+                  const SizedBox(height: MitlistSpacing.sm),
                 ],
               ),
             ),
@@ -845,35 +914,11 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Widget _buildCountLine(int visibleCount) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final total = _recipes.length;
-    final shared = _recipes.where((r) => r.isSharedWithHousehold).length;
-    final countLabel = visibleCount == total
-        ? l10n.recipeCountLabelAll(total)
-        : l10n.recipeCountLabel(visibleCount, total);
-
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            countLabel,
-            style: Theme.of(context).textTheme.titleSmall,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        if (shared > 0 && shared < total) ...[
-          const SizedBox(width: MitlistSpacing.sm),
-          Text(
-            l10n.recipeSharedPrivate(shared, total - shared),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ],
+    return Text(
+      l10n.recipeCountLabel(visibleCount, _recipes.length),
+      style: Theme.of(context).textTheme.titleSmall,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
     );
   }
 
@@ -1030,12 +1075,17 @@ class _SortPicker extends StatelessWidget {
 /// they hid behind an unlabelled grid icon.
 class _QuickActions extends ConsumerWidget {
   final int collectionCount;
+
+  /// Cookbooks sort a kitchen that has grown; before that the tile only
+  /// leads to an empty page.
+  final bool showCookbooks;
   final String? groupId;
   final VoidCallback onCookbooks;
   final VoidCallback onMealPlan;
 
   const _QuickActions({
     required this.collectionCount,
+    required this.showCookbooks,
     required this.groupId,
     required this.onCookbooks,
     required this.onMealPlan,
@@ -1054,15 +1104,17 @@ class _QuickActions extends ConsumerWidget {
 
     return Row(
       children: [
-        Expanded(
-          child: _QuickActionTile(
-            icon: 'squares2x2',
-            title: l10n.recipeQuickCookbooks,
-            subtitle: l10n.recipeQuickCookbooksDesc(collectionCount),
-            onTap: onCookbooks,
+        if (showCookbooks) ...[
+          Expanded(
+            child: _QuickActionTile(
+              icon: 'squares2x2',
+              title: l10n.recipeQuickCookbooks,
+              subtitle: l10n.recipeQuickCookbooksDesc(collectionCount),
+              onTap: onCookbooks,
+            ),
           ),
-        ),
-        const SizedBox(width: MitlistSpacing.sm),
+          const SizedBox(width: MitlistSpacing.sm),
+        ],
         Expanded(
           child: _QuickActionTile(
             icon: 'calendarDays',
@@ -1215,7 +1267,8 @@ class _RecipeCard extends StatelessWidget {
       if (recipe.servings > 0) l10n.recipeServesLabel(recipe.servings),
       if (recipe.ratingValue > 0 && recipe.ratingCount > 0)
         l10n.recipeRatingLabel(
-            recipe.ratingValue.toStringAsFixed(1), recipe.ratingCount),
+            formatDecimal(recipe.ratingValue, minDecimals: 1, maxDecimals: 1),
+            recipe.ratingCount),
     ];
     return parts.join(' · ');
   }

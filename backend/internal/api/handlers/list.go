@@ -728,10 +728,16 @@ func (h *ListHandler) GenerateExpense(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The body is optional: without one the expense is named after the list.
 	var req struct {
 		Description string `json:"description"`
 	}
-	_ = decodeJSON(r, &req)
+	if r.ContentLength != 0 {
+		if err := decodeJSON(r, &req); err != nil {
+			api.RespondError(w, err)
+			return
+		}
+	}
 
 	expense, err := h.service.GenerateExpenseFromList(r.Context(), user, listID, req.Description)
 	if err != nil {

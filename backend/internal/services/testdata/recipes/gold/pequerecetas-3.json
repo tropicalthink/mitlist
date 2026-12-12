@@ -1,0 +1,141 @@
+{
+  "id": "pequerecetas-3",
+  "is_recipe": true,
+  "title": "Crema de calabaza y naranja",
+  "servings": 4,
+  "yield_text": "4 rac.",
+  "prep_minutes": 10,
+  "cook_minutes": 25,
+  "total_minutes": 35,
+  "ingredients": [
+    {
+      "raw": "800 g de calabaza Hokkaido",
+      "amount": 800,
+      "amount_max": null,
+      "unit": "g",
+      "name": "calabaza Hokkaido",
+      "note": "",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "1 cebolla grande (aproximadamente 150 g)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla",
+      "note": "grande, aproximadamente 150 g",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "1 diente de ajo pequeño",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "ajo",
+      "note": "pequeño",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "2 cucharadas de aceite de oliva virgen extra",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "aceite de oliva virgen extra",
+      "note": "",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "500 ml de caldo de verduras (bajo en sal si lo van a tomar niños pequeños)",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "caldo de verduras",
+      "note": "bajo en sal si lo van a tomar niños pequeños",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "2 naranjas ecológicas grandes (unos 200 ml de zumo y 1 cucharadita de ralladura)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "naranjas ecológicas",
+      "note": "grandes, unos 200 ml de zumo y 1 cucharadita de ralladura",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "½–1 cucharadita de jengibre fresco rallado",
+      "amount": 0.5,
+      "amount_max": 1,
+      "unit": "tsp",
+      "name": "jengibre fresco",
+      "note": "rallado",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "100 ml de nata para cocinar",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "nata para cocinar",
+      "note": "",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "Sal y pimienta al gusto",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sal y pimienta",
+      "note": "al gusto",
+      "section": "Para la crema de calabaza y naranja"
+    },
+    {
+      "raw": "½ cucharadita de ralladura de naranja (la otra mitad de la indicada arriba)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ralladura de naranja",
+      "note": "la otra mitad de la indicada arriba",
+      "section": "Para decorar"
+    },
+    {
+      "raw": "Un chorrito de aceite de oliva o un poco de nata",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "splash",
+      "name": "aceite de oliva o un poco de nata",
+      "note": "",
+      "section": "Para decorar"
+    },
+    {
+      "raw": "Pipas de calabaza tostadas (picadas finas para los más pequeños)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "pipas de calabaza tostadas",
+      "note": "picadas finas para los más pequeños",
+      "section": "Para decorar"
+    },
+    {
+      "raw": "Perejil fresco picado",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "perejil fresco",
+      "note": "picado",
+      "section": "Para decorar"
+    }
+  ],
+  "steps": [
+    "Pela y pica fina la cebolla y el ajo. Lava la calabaza Hokkaido, pártela por la mitad y retira las semillas y las hebras con una cuchara; córtala en dados de unos 2 cm con la piel incluida (la de la Hokkaido es fina y comestible, no hace falta pelarla, solo lávala bien). Lava las naranjas, ralla 1 cucharadita de piel de una de ellas —solo la parte naranja, que la blanca amarga— y exprime las dos. Ralla también el jengibre",
+    "Calienta el aceite en una olla grande y rehoga la cebolla y el ajo a fuego medio 3-4 minutos, hasta que estén transparentes. Procura que no cojan color: así la crema queda más suave.",
+    "Incorpora los dados de calabaza y rehógalos 2-3 minutos removiendo, para que se impregnen del sofrito.",
+    "Cubre con el caldo de verduras y lleva a ebullición. Tapa y cuece a fuego medio-bajo 15-20 minutos, hasta que la calabaza se aplaste con facilidad con un tenedor.",
+    "Añade el zumo de naranja, ½ cucharadita de ralladura y el jengibre, y deja que dé un hervor suave 2-3 minutos, sin que llegue a borbotear. El zumo se incorpora al final a propósito, para que conserve su aroma fresco.",
+    "Retira la olla del fuego, añade la nata y tritura todo hasta obtener una textura fina y cremosa. Si queda muy espesa, añade un poco de caldo caliente o agua. Rectifica de sal y pimienta.",
+    "Reparte la crema en cuencos y espolvorea con perejil picado. Si quieres, añade la ralladura que reservaste y un chorrito de aceite de oliva o un poco de nata. Para los más pequeños, pon las pipas de calabaza picadas finas."
+  ],
+  "images": [
+    "https://www.pequerecetas.com/wp-content/uploads/2024/11/crema-calabaza-naranja-jengibre-04214.jpg"
+  ]
+}

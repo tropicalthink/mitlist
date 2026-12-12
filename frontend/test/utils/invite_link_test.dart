@@ -48,7 +48,7 @@ void main() {
 
     test('the address comes from the server\'s answer', () async {
       final container = ProviderContainer(overrides: [
-        serverCapabilitiesProvider.overrideWith(
+        serverProvidersAnswerProvider.overrideWith(
           (ref) async => {'web_app_url': 'https://lists.example.org'},
         ),
       ]);

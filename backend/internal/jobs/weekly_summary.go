@@ -16,8 +16,8 @@ import (
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
-// WeeklySummary aggregates each household's activity for the past week and
-// sends it a summary on Monday at 09:00 its time. Run hourly.
+// WeeklySummary aggregates each household's past week and sends its members a
+// summary on Monday at the household's MorningHour. Runs hourly.
 type WeeklySummary struct {
 	repo       weeklySummaryRepo
 	push       Pusher
@@ -61,13 +61,15 @@ func newWeeklySummary(repo weeklySummaryRepo, push Pusher, log *logger.Logger) *
 }
 
 // Run executes the weekly summary job.
-func (s *WeeklySummary) Run() {
-	ctx := context.Background()
-	now := s.now()
-	// Monday 09:00 anywhere (UTC+14 to UTC-12) is a Sunday or Monday in UTC.
-	if day := now.UTC().Weekday(); day != time.Sunday && day != time.Monday {
+func (s *WeeklySummary) Run() { s.RunAt(s.now()) }
+
+// RunAt runs the job as if the time were now.
+func (s *WeeklySummary) RunAt(now time.Time) {
+	// Most hours it is Monday morning nowhere: skip the week's scan.
+	if !mondayMorningSomewhere(now) {
 		return
 	}
+	ctx := context.Background()
 	s.log.Info().Msg("weekly summary job started")
 	if claimer, ok := s.repo.(weeklySummaryClaimer); ok {
 		release, acquired, err := claimer.TryClaim(ctx)
@@ -108,7 +110,7 @@ func (s *WeeklySummary) Run() {
 		if sent[act.GroupID] {
 			continue // sent by another replica or an earlier run
 		}
-		if local := now.In(householdtime.Location(act.TimeZone)); local.Weekday() != time.Monday || local.Hour() != morningHour {
+		if !mondayMorning(now.In(householdtime.Location(act.TimeZone))) {
 			continue
 		}
 		s.log.Info().
@@ -120,6 +122,23 @@ func (s *WeeklySummary) Run() {
 			s.log.Error().Err(err).Str("group_id", act.GroupID.String()).Msg("failed to notify members")
 		}
 	}
+}
+
+// mondayMorning reports whether local (a household's time) is the hour its
+// weekly summary goes out.
+func mondayMorning(local time.Time) bool {
+	return local.Weekday() == time.Monday && local.Hour() == householdtime.MorningHour
+}
+
+// mondayMorningSomewhere reports whether some zone (UTC-12 to UTC+14, in
+// quarter hours) is in its Monday summary hour now.
+func mondayMorningSomewhere(now time.Time) bool {
+	for off := -12 * time.Hour; off <= 14*time.Hour; off += 15 * time.Minute {
+		if mondayMorning(now.UTC().Add(off)) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, name string, count int) error {
@@ -145,7 +164,32 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, na
 		Copy:    models.NewNotificationCopy(models.NotificationTemplateWeeklyDigest, params),
 	}
 
+	// Someone away gets no summary that week.
+	var away map[uuid.UUID]bool
+	if reader, ok := s.repo.(weeklySummaryAwayReader); ok {
+		if away, err = reader.MembersAwayToday(ctx, groupID); err != nil {
+			s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to read who is away")
+		}
+	}
+	home := make([]uuid.UUID, 0, len(members))
+	for _, id := range members {
+		if !away[id] {
+			home = append(home, id)
+		}
+	}
+	members = home
+
 	if s.dispatcher != nil {
+		if len(away) > 0 {
+			if len(members) == 0 {
+				return nil
+			}
+			if err := s.dispatcher.DispatchToUsers(ctx, members, groupID, models.NotificationTypeWeeklyDigest,
+				title, body, notifPayload); err != nil {
+				s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
+			}
+			return nil
+		}
 		if err := s.dispatcher.DispatchToGroup(ctx, groupID, uuid.Nil, models.NotificationTypeWeeklyDigest,
 			title, body, notifPayload); err != nil {
 			s.log.Warn().Err(err).Str("group_id", groupID.String()).Msg("failed to dispatch weekly summary")
@@ -180,6 +224,37 @@ func (s *WeeklySummary) notifyMembers(ctx context.Context, groupID uuid.UUID, na
 		}
 	}
 	return nil
+}
+
+// weeklySummaryAwayReader is the part of the repository that knows who is
+// away; a repository without it (a test double) has nobody away.
+type weeklySummaryAwayReader interface {
+	MembersAwayToday(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]bool, error)
+}
+
+// MembersAwayToday returns the household's current members away today, in
+// its own time zone.
+func (r *weeklySummaryRepoImpl) MembersAwayToday(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]bool, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT ma.user_id FROM member_away ma
+		INNER JOIN group_memberships gm
+			ON gm.group_id = ma.group_id AND gm.user_id = ma.user_id AND gm.left_at IS NULL
+		WHERE ma.group_id = $1
+		  AND (NOW() AT TIME ZONE household_time_zone(ma.group_id))::date BETWEEN ma.starts_on AND ma.ends_on
+	`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("query members away: %w", err)
+	}
+	defer rows.Close()
+	away := map[uuid.UUID]bool{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("scan member away: %w", err)
+		}
+		away[id] = true
+	}
+	return away, rows.Err()
 }
 
 type weeklySummaryRepoImpl struct {

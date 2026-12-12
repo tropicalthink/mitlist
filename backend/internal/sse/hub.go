@@ -88,6 +88,8 @@ type Hub struct {
 	seen          map[string]struct{}
 	observersMu   sync.RWMutex
 	observers     []func(Event)
+	// shopping is who is on a shopping trip in each household (shopping.go).
+	shopping *shoppingBoard
 }
 
 // OnPublish registers fn to be called with every event this process
@@ -229,6 +231,7 @@ func New() *Hub {
 		maxUser:       DefaultMaxConnectionsPerUser,
 		maxIP:         DefaultMaxConnectionsPerIP,
 		seen:          make(map[string]struct{}),
+		shopping:      newShoppingBoard(),
 	}
 }
 

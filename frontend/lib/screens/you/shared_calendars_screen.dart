@@ -20,6 +20,7 @@ import '../../theme/theme.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/external_calendar_visibility.dart';
 import '../../utils/friendly_error.dart';
+import '../../utils/join_names.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -1588,8 +1589,8 @@ class _UpcomingRow extends StatelessWidget {
         ? '$date · ${l10n.calendarExternalAllDay}'
         : '$date · ${DateFormat.jm(localeName).format(event.start)}';
     final views = event.viewsIn(groups);
-    String names(HousemateView v) =>
-        (views[v] ?? const <Group>[]).map((g) => g.name).join(', ');
+    String names(HousemateView v) => joinNames(
+        (views[v] ?? const <Group>[]).map((g) => g.name).toList(), l10n);
     final seeLines = <String>[
       if (views.containsKey(HousemateView.details))
         l10n.sharedCalendarsSeesDetails(names(HousemateView.details)),

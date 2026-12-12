@@ -5,17 +5,19 @@ import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/models/calendar_models.dart';
-import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/meal_plan_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/repositories/calendar_repository.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/meal_plan_repository.dart';
 import 'package:mitlist/services/calendar_service.dart';
 import 'package:mitlist/services/meal_plan_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/grocery_merge.dart';
 
 import '../support/fakes.dart';
 
@@ -288,28 +290,18 @@ void main() {
   });
 
   group('MealPlanRepository shopping list —', () {
-    test('builds an aggregated, scaled list through the list outbox', () async {
-      remote.offline = true;
-      // Two dinners of the same recipe, 4 and 2 servings of a 2-serving one.
-      await repo.createOfflineFirst(const CreateMealPlanRequest(
-          groupId: _groupId,
-          date: '2026-10-13',
-          recipeId: _recipeId,
-          servings: 4));
-      await repo.createOfflineFirst(const CreateMealPlanRequest(
-          groupId: _groupId,
-          date: '2026-10-14',
-          recipeId: _recipeId,
-          servings: 2));
+    // The visible week starts on Monday; today is that Monday.
+    final now = DateTime(2026, 10, 12, 18);
+    late ListRepository lists;
 
-      final createdLists = <CreateListRequest>[];
-      final createdItems = <CreateListItemRequest>[];
-      final result = await repo.generateShoppingListOfflineFirst(
-        groupId: _groupId,
-        from: from,
-        to: to,
-        listName: 'Shopping Oct 12',
-        recipeOf: (_) async => Recipe(
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      lists =
+          ListRepository(db: db, remote: FakeListService(), autoSync: false);
+      remote.offline = true;
+    });
+
+    Recipe pasta() => Recipe(
           id: _recipeId,
           title: 'Pasta',
           description: '',
@@ -318,57 +310,263 @@ void main() {
           servings: 2,
           createdAt: DateTime(2026),
           updatedAt: DateTime(2026),
-        ),
-        ingredientsOf: (_) async => const [
-          RecipeIngredient(
-              id: 'i1',
-              recipeId: _recipeId,
-              name: 'Pasta',
-              quantity: 200,
-              unit: 'g'),
-          RecipeIngredient(id: 'i2', recipeId: _recipeId, name: 'Basil'),
-        ],
-        createList: (req) async {
-          createdLists.add(req);
-          return ItemList(
-            id: 'local-list',
-            groupId: req.groupId,
-            name: req.name,
-            type: req.type,
-            itemCount: 0,
-            createdAt: DateTime(2026),
-            updatedAt: DateTime(2026),
-          );
-        },
-        createItem: (listId, req) async => createdItems.add(req),
-      );
+        );
 
-      expect(result.listId, 'local-list');
-      expect(result.itemCount, 2);
-      expect(createdLists.single.name, 'Shopping Oct 12');
-      final pasta = createdItems.firstWhere((i) => i.name == 'Pasta');
-      // 200g × (4/2) + 200g × (2/2)
-      expect(pasta.quantity, 600);
-      expect(pasta.unit, 'g');
-      // No amount: one portion per scaled serving, as on the server.
-      expect(createdItems.firstWhere((i) => i.name == 'Basil').quantity, 3);
-    });
+    Future<void> dinner(String date, int servings) =>
+        repo.createOfflineFirst(CreateMealPlanRequest(
+            groupId: _groupId,
+            date: date,
+            recipeId: _recipeId,
+            servings: servings));
 
-    test('reports missing ingredients instead of an empty list', () async {
-      remote.offline = true;
-      await repo.createOfflineFirst(const CreateMealPlanRequest(
-          groupId: _groupId, date: '2026-10-13', recipeId: _recipeId));
-
-      expect(
-        () => repo.generateShoppingListOfflineFirst(
-          listName: 'Shopping Oct 12',
+    Future<MealPlanShoppingDraft> plan(List<RecipeIngredient> ingredients,
+            {Future<String?> Function(String)? linkName}) =>
+        repo.planShoppingList(
           groupId: _groupId,
           from: from,
           to: to,
+          now: now,
+          lists: lists,
+          recipeOf: (_) async => pasta(),
+          ingredientsOf: (_) async => ingredients,
+          linkName: linkName,
+        );
+
+    Future<void> openList(String id, String name,
+        {DateTime? updatedAt, String type = 'shopping'}) async {
+      await db.into(db.listsTable).insert(ListsTableCompanion.insert(
+            id: id,
+            groupId: _groupId,
+            name: name,
+            type: type,
+            createdAt: DateTime(2026),
+            updatedAt: updatedAt ?? DateTime(2026),
+          ));
+    }
+
+    Future<List<(String, double, String, String)>> itemsOf(
+            String listId) async =>
+        [
+          for (final i in await lists.getItemsByListOnce(listId))
+            (i.name, i.quantity, i.unit, i.note)
+        ];
+
+    test('scales the week from today and leaves bare lines bare', () async {
+      // Two dinners of a recipe for two, at 4 and 2; one last Sunday.
+      await dinner('2026-10-11', 8);
+      await dinner('2026-10-13', 4);
+      await dinner('2026-10-14', 2);
+
+      final draft = await plan(const [
+        RecipeIngredient(
+            id: 'i1',
+            recipeId: _recipeId,
+            name: 'Pasta',
+            quantity: 200,
+            unit: 'g'),
+        RecipeIngredient(id: 'i2', recipeId: _recipeId, name: 'Basil'),
+      ]);
+      expect(draft.list, isNull);
+      final result = await repo.addShoppingList(draft,
+          lists: lists, newListName: 'Einkauf');
+
+      expect(result.listName, 'Einkauf');
+      expect(result.added, 2);
+      // 200 g × (4/2) + 200 g × (2/2); basil once, with no amount.
+      expect(await itemsOf(result.listId), [
+        ('Pasta', 600.0, 'g', ''),
+        ('Basil', 1.0, '', ''),
+      ]);
+    });
+
+    test('adds into the open shopping list used last instead of a new one',
+        () async {
+      await openList('old', 'Old groceries', updatedAt: DateTime(2026, 9));
+      await openList('todo', 'Chores',
+          type: 'todo', updatedAt: DateTime(2026, 10, 12));
+      await openList('groc', 'Groceries', updatedAt: DateTime(2026, 10, 10));
+      await lists.addItemAmountOfflineFirst('groc',
+          name: 'Zwiebeln', amount: 1, canonicalItemId: 'onion');
+      await lists.addItemAmountOfflineFirst('groc',
+          name: 'Mehl', amount: 1, unit: 'kg');
+      await dinner('2026-10-13', 2);
+
+      final draft = await plan(const [
+        RecipeIngredient(
+            id: 'i1', recipeId: _recipeId, name: 'Zwiebel', quantity: 2),
+        RecipeIngredient(
+            id: 'i2',
+            recipeId: _recipeId,
+            name: 'Mehl',
+            quantity: 2,
+            unit: 'EL'),
+        RecipeIngredient(
+            id: 'i3',
+            recipeId: _recipeId,
+            name: 'Reis',
+            quantity: 1,
+            unit: 'cup'),
+        RecipeIngredient(
+            id: 'i4',
+            recipeId: _recipeId,
+            name: 'reis',
+            quantity: 200,
+            unit: 'g'),
+      ], linkName: (name) async => {'Zwiebel': 'onion'}[name]);
+      final listsBefore = (await lists.getListsByGroupOnce(_groupId)).length;
+      final result = await repo.addShoppingList(draft,
+          lists: lists, newListName: 'unused');
+
+      expect(result.listId, 'groc');
+      expect(result.alreadyThere, 1);
+      expect((await lists.getListsByGroupOnce(_groupId)).length, listsBefore);
+      expect(await itemsOf('groc'), [
+        // Topped up across spellings by grocery item.
+        ('Zwiebeln', 3.0, '', ''),
+        // Spoons do not add to kilos: the line stays as it was.
+        ('Mehl', 1.0, 'kg', ''),
+        // Cups and grams: one line, the grams in its note.
+        ('Reis', 1.0, 'cup', '+ 200 g'),
+      ]);
+    });
+
+    group('a staple added anyway', () {
+      const salt =
+          RecipeIngredient(id: 'i2', recipeId: _recipeId, name: 'Salt');
+      const week = [
+        RecipeIngredient(
+            id: 'i1',
+            recipeId: _recipeId,
+            name: 'Pasta',
+            quantity: 200,
+            unit: 'g'),
+        salt,
+      ];
+
+      /// The week's list for [groupId], added with the "Probably have"
+      /// lines named [addAnyway] (null: as the review starts), then
+      /// shopped: what went on it, by name.
+      Future<List<String>> shopWeek({
+        String groupId = _groupId,
+        List<String>? addAnyway,
+        List<RecipeIngredient> ingredients = week,
+        Future<String?> Function(String)? linkName,
+        DateTime? at,
+      }) async {
+        final draft = await repo.planShoppingList(
+          groupId: groupId,
+          from: from,
+          to: to,
+          now: at ?? now,
+          lists: lists,
+          recipeOf: (_) async => pasta(),
+          ingredientsOf: (_) async => ingredients,
+          linkName: linkName,
+        );
+        final result = await repo.addShoppingList(draft,
+            lists: lists,
+            newListName: 'Einkauf',
+            addAnyway: addAnyway == null
+                ? null
+                : {
+                    for (final (i, p) in draft.plan.probablyHave.indexed)
+                      if (addAnyway.contains(p.line.name)) i,
+                  });
+        final added = [
+          for (final i in await lists.getItemsByListOnce(result.listId))
+            if (!i.checked) i.name,
+        ];
+        await db
+            .update(db.listItemsTable)
+            .write(const ListItemsTableCompanion(checked: drift.Value(true)));
+        return added;
+      }
+
+      test('goes on next week\'s list without asking again', () async {
+        await dinner('2026-10-13', 2);
+
+        expect(await shopWeek(), ['Pasta']);
+        expect(await shopWeek(addAnyway: ['Salt']), ['Pasta', 'Salt']);
+        expect(await shopWeek(), ['Pasta', 'Salt']);
+      });
+
+      test('the review still says why it would be left out', () async {
+        await dinner('2026-10-13', 2);
+        await shopWeek(addAnyway: ['Salt']);
+
+        final draft = await plan(week);
+        expect([
+          for (final p in draft.plan.probablyHave)
+            (p.line.name, p.reason is PantryStaple)
+        ], [
+          ('Salt', true)
+        ]);
+      });
+
+      test('is learned by grocery item, whatever the spelling', () async {
+        await dinner('2026-10-13', 2);
+        Future<String?> link(String name) async =>
+            {'Salt': 'salt', 'Meersalz': 'salt'}[name];
+
+        await shopWeek(addAnyway: ['Salt'], linkName: link);
+        expect(
+          await shopWeek(linkName: link, ingredients: const [
+            RecipeIngredient(id: 'i3', recipeId: _recipeId, name: 'Meersalz'),
+          ]),
+          ['Meersalz'],
+        );
+      });
+
+      test('another household is not taught', () async {
+        await dinner('2026-10-13', 2);
+        await repo.createOfflineFirst(const CreateMealPlanRequest(
+            groupId: 'g2', date: '2026-10-13', recipeId: _recipeId));
+
+        await shopWeek(addAnyway: ['Salt']);
+        expect(await shopWeek(groupId: 'g2'), ['Pasta']);
+        expect(await shopWeek(), ['Pasta', 'Salt']);
+      });
+
+      test('leaving it off in the review unlearns it', () async {
+        await dinner('2026-10-13', 2);
+        await shopWeek(addAnyway: ['Salt']);
+
+        expect(await shopWeek(addAnyway: []), ['Pasta']);
+        expect(await shopWeek(), ['Pasta']);
+      });
+
+      test('a staple bought recently and added anyway is not learned',
+          () async {
+        await dinner('2026-10-16', 2);
+        await db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
+          id: 'p1',
+          groupId: _groupId,
+          canonicalItemId: const drift.Value('salt'),
+          purchasedAt: now.subtract(const Duration(days: 1)),
+        ));
+        Future<String?> link(String name) async => {'Salt': 'salt'}[name];
+
+        expect(await shopWeek(addAnyway: ['Salt'], linkName: link),
+            ['Pasta', 'Salt']);
+        // Four days on, the purchase is old news: salt is a staple again.
+        expect(
+            await shopWeek(
+                linkName: link, at: now.add(const Duration(days: 3))),
+            ['Pasta']);
+      });
+    });
+
+    test('reports missing ingredients instead of an empty list', () async {
+      await dinner('2026-10-13', 2);
+      expect(
+        () => repo.planShoppingList(
+          groupId: _groupId,
+          from: from,
+          to: to,
+          now: now,
+          lists: lists,
           recipeOf: (_) async => null,
           ingredientsOf: (_) async => throw _offline(),
-          createList: (_) async => throw StateError('no list expected'),
-          createItem: (_, __) async {},
         ),
         throwsA(isA<MealPlanShoppingListException>().having((e) => e.reason,
             'reason', MealPlanShoppingListFailure.ingredientsUnavailable)),

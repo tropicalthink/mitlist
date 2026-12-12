@@ -456,7 +456,7 @@ func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
 
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("GetItemByListNameUnit", ctx, listID, "Milk", "L").Return(&models.ListItem{
+	listRepo.On("GetOpenItemByListNameUnit", ctx, listID, "Milk", "L").Return(&models.ListItem{
 		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2, Unit: "L",
 	}, nil)
 	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
@@ -480,7 +480,7 @@ func TestListService_AddItemAmount_CreatesWhenMissing(t *testing.T) {
 
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("GetItemByListNameUnit", ctx, listID, "Milk", "").Return(nil, pgx.ErrNoRows)
+	listRepo.On("GetOpenItemByListNameUnit", ctx, listID, "Milk", "").Return(nil, pgx.ErrNoRows)
 	listRepo.On("CreateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
 		return item.ListID == listID && item.Name == "Milk" && item.Quantity == 2
 	})).Return(nil)
@@ -505,7 +505,7 @@ func TestListService_RemoveItemAmount_DecrementsOrDeletes(t *testing.T) {
 
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("GetItemByListNameUnit", ctx, listID, "Milk", "").Return(&models.ListItem{
+	listRepo.On("GetOpenItemByListNameUnit", ctx, listID, "Milk", "").Return(&models.ListItem{
 		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2,
 	}, nil)
 	listRepo.On("SoftDeleteItem", ctx, itemID).Return(nil)
@@ -653,7 +653,7 @@ func TestListService_AddItemsBatch_SingleListFetch(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, items, 2)
 	listRepo.AssertNumberOfCalls(t, "GetListByID", 1)
-	listRepo.AssertNotCalled(t, "GetItemByListNameUnit", ctx, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+	listRepo.AssertNotCalled(t, "GetOpenItemByListNameUnit", ctx, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 }
 
 // A recipe's "onion " tops up the list's open "Onion" row, and a row checked

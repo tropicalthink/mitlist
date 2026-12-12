@@ -36,6 +36,13 @@ String formatCurrency(int cents, String currencyCode, {String? locale}) {
   return '$prefix$spaced';
 }
 
+/// True when [locale] writes [currencyCode]'s symbol after the number
+/// ("3,00 €" in German), so a price field puts it after what is typed.
+bool currencySymbolTrails(String currencyCode, {String? locale}) {
+  return RegExp(r'^\d')
+      .hasMatch(formatCurrency(100, currencyCode, locale: locale));
+}
+
 /// How many decimals [currencyCode] is written with: none for yen, won and the
 /// other currencies without a minor unit, else two. Amounts are stored in
 /// hundredths either way.

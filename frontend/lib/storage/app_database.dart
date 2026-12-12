@@ -151,6 +151,10 @@ class RecipesTable extends Table {
   TextColumn get description => text()();
   IntColumn get prepTime => integer().named('prep_time')();
   IntColumn get cookTime => integer().named('cook_time')();
+
+  /// The source's total time in minutes, 0 when unknown (schema 21).
+  IntColumn get totalTime =>
+      integer().named('total_time').withDefault(const Constant(0))();
   IntColumn get servings => integer()();
   TextColumn get imageUrl => text().named('image_url').nullable()();
 
@@ -475,7 +479,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -793,7 +797,7 @@ FROM list_items_table;
             // all, and a cache migration should not be the thing that bricks
             // the app.
             final hasRecipes = await customSelect(
-              "SELECT 1 FROM sqlite_master "
+              'SELECT 1 FROM sqlite_master '
               "WHERE type = 'table' AND name = 'recipes_table';",
             ).get();
             if (hasRecipes.isEmpty) {
@@ -873,6 +877,22 @@ FROM recipes_table;
             }
           }
           if (from < 21) {
+            // A recipe's total time as its source gave it. Rows cached before
+            // read 0 until the next refresh. Guarded like v19, and skipped
+            // when an earlier step here created the table whole.
+            final hasRecipes = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'recipes_table';",
+            ).get();
+            final hasTotal = await customSelect(
+              "SELECT 1 FROM pragma_table_info('recipes_table') "
+              "WHERE name = 'total_time';",
+            ).get();
+            if (hasRecipes.isNotEmpty && hasTotal.isEmpty) {
+              await m.addColumn(recipesTable, recipesTable.totalTime);
+            }
+          }
+          if (from < 22) {
             // Whether an op's key has gone out, kept apart from the retry
             // bookkeeping a Retry clears. An op attempted before counts as
             // sent unless the server refused it; a refused op gets a fresh
@@ -2739,6 +2759,28 @@ INSERT INTO item_aliases_table
   /// The grocery items this household already keeps track of: bought
   /// before, linked from one of its lists, or named by its own aliases. A
   /// receipt only confirms purchases of these; it never introduces new ones.
+  /// Who put what on the household's lists: each cached list item with the
+  /// person who added it (its canonical id when it has one, and its name).
+  Future<List<({String? canonicalId, String name, String addedBy})>>
+      getListItemAdders(String groupId) async {
+    final rows = await customSelect(
+      '''SELECT li.canonical_item_id AS cid, li.name AS name, li.added_by AS by
+           FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND li.added_by IS NOT NULL''',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    return [
+      for (final row in rows)
+        (
+          canonicalId: row.readNullable<String>('cid'),
+          name: row.read<String>('name'),
+          addedBy: row.read<String>('by'),
+        ),
+    ];
+  }
+
   Future<Set<String>> getHouseholdCanonicalIds(String groupId) async {
     final rows = await customSelect(
       '''SELECT canonical_item_id AS id FROM purchase_history_table

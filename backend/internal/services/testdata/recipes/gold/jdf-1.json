@@ -1,0 +1,166 @@
+{
+  "id": "jdf-1",
+  "is_recipe": true,
+  "title": "Chapon farci aux marrons au four",
+  "servings": 8,
+  "yield_text": "8 Personne",
+  "prep_minutes": 30,
+  "cook_minutes": 150,
+  "total_minutes": 180,
+  "ingredients": [
+    {
+      "raw": "Chapon de 3 kg environ 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Chapon",
+      "note": "de 3 kg environ",
+      "section": "Pour le chapon"
+    },
+    {
+      "raw": "Poitrine fumée 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Poitrine fumée",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Veau haché 200 g",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Veau haché",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Persil haché 2 c à s",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Persil",
+      "note": "haché",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Oignon 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Oignon",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Clou de girofle 2",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "Clou de girofle",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Echalote 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Echalote",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Ail 1 gousse",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "Ail",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Marron au naturel (simplement pelé) 200 g",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Marron au naturel",
+      "note": "simplement pelé",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Pain de mie rassis 75 g",
+      "amount": 75,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pain de mie",
+      "note": "rassis",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Lait 10 cl",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Lait",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Oeuf 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Oeuf",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Sel et poivre 1 pincée",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Sel et poivre",
+      "note": "",
+      "section": "Pour la farce"
+    },
+    {
+      "raw": "Marron au naturel 300 g",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Marron au naturel",
+      "note": "",
+      "section": "Pour la garniture"
+    },
+    {
+      "raw": "Beurre 30 g",
+      "amount": 30,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Beurre",
+      "note": "",
+      "section": "Pour la garniture"
+    },
+    {
+      "raw": "Sel et poivre 1 pincée",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Sel et poivre",
+      "note": "",
+      "section": "Pour la garniture"
+    }
+  ],
+  "steps": [
+    "Emincer l'oignon, l'échalote et l'ail. Faire bouillir le lait et y tremper le pain de mie. Hacher les marrons. Faire fondre le lard dans une poêle. Mettre le lard dans un saladier et le mélanger avec le veau haché, l'oignon, l'échalote, l'ail et les clous de girofle. Y ajouter les marrons hachés, la mie de pain essorée, le persil et l'œuf. Saler et poivrer.",
+    "Farcir le chapon avec cette préparation puis ficeler solidement l'ouverture.",
+    "Mettre le chapon dans un plat à four et y verser 10 cuillères à soupe d'eau. Placer le plat dans le four froid. Faire démarrer la cuisson du four à 210 °C (thermostat 7) pendant 2 h 30. Arroser très souvent le chapon avec son jus pendant la cuisson.",
+    "30 minutes avant la fin de la cuisson, ajouter les marrons dans le plat, y ajouter quelques noisettes de beurre, saler et poivrer."
+  ],
+  "images": [
+    "https://img-3.journaldesfemmes.fr/2Ex2quEBS0g373McTWVyX0RBDcw=/800x600/7561f8246b394210b512a59b58762669/ccmcms-jdf/40102864.png",
+    "https://img-3.journaldesfemmes.fr/rrVA6xlTi5D4X7n3yhDJ0w-zKo0=/750x500/7561f8246b394210b512a59b58762669/ccmcms-jdf/40102864.png"
+  ]
+}

@@ -144,7 +144,7 @@ const premiumChoreBinsId = 'bins';
 const premiumChoreBathroomId = 'bathroom';
 const premiumChoreShopId = 'shop';
 
-/// The sample household in the reader's language, like the feature tour's.
+/// The sample household, in the language the app shows ([l10n]).
 PremiumSampleState seedPremiumSampleState(AppLocalizations l10n) =>
     PremiumSampleState(
       householdName: 'Flat 3B',
@@ -171,12 +171,12 @@ PremiumSampleState seedPremiumSampleState(AppLocalizations l10n) =>
             id: 'i3', name: l10n.tourSampleItemCoffeeBeans, checked: false),
         PremiumListItem(
             id: 'i4',
-            name: l10n.tourSampleItemBinBags,
+            name: l10n.premiumSampleItemBinBags,
             checked: false,
             addedById: premiumTheoId),
         PremiumListItem(
             id: 'i5',
-            name: l10n.tourSampleItemWashingPowder,
+            name: l10n.premiumSampleItemWashingPowder,
             checked: false,
             addedById: premiumMaraId),
       ],
@@ -201,7 +201,7 @@ PremiumSampleState seedPremiumSampleState(AppLocalizations l10n) =>
         ),
         PremiumChore(
           id: premiumChoreShopId,
-          title: l10n.tourSampleChoreBigShop,
+          title: l10n.premiumSampleChoreShop,
           assigneeId: premiumMaraId,
         ),
       ],

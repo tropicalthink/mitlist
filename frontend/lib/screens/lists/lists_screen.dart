@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
+import '../../providers/shopping_presence_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/create_list_sheet.dart';
@@ -34,6 +35,7 @@ import '../../widgets/hub/hub_create_actions.dart';
 import '../../widgets/list/list_composer_bar.dart'
     show RuneLimitFormatter, kMaxListNameRunes;
 import '../../widgets/skeleton.dart';
+import '../../widgets/list/shopping_now_line.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/masonry_flow.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -387,6 +389,16 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     if (mounted) await _loadLists();
   }
 
+  /// No list yet: the household's first shopping list in one tap.
+  Future<void> _startShoppingList() async {
+    unawaited(Haptics.light());
+    final groupId = await _resolveGroupId();
+    if (!mounted) return;
+    if (groupId == null) return _showCreateSheet();
+    await startShoppingList(context, ref, groupId: groupId);
+    if (mounted) await _loadLists();
+  }
+
   Future<void> _showCreateSheet() async {
     unawaited(Haptics.light());
     final created = await CreateListSheet.show(
@@ -427,6 +439,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         centerTitle: false,
+        showHousehold: !_showSearch,
         leading: _showSearch
             ? IconButton(
                 icon: const AppIcon(name: 'arrowLeft'),
@@ -459,121 +472,124 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                 tooltip: l10n.commonSearch,
                 onPressed: () => setState(() => _showSearch = true),
               ),
-            PopupMenuButton<_ListMenuAction>(
-              icon: const AppIcon(name: 'ellipsisVertical'),
-              tooltip: l10n.commonOptions,
-              onSelected: (action) {
-                setState(() {
-                  switch (action) {
-                    case _ListMenuAction.shoppingTrip:
-                    case _ListMenuAction.scanReceipt:
-                      break;
-                    case _ListMenuAction.toggleView:
-                      unawaited(Haptics.light());
-                      _isGrid = !_isGrid;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setBool('lists_is_grid', _isGrid));
-                      break;
-                    case _ListMenuAction.sortNewest:
-                      _sort = _SortOption.newest;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
-                    case _ListMenuAction.sortOldest:
-                      _sort = _SortOption.oldest;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
-                    case _ListMenuAction.sortAz:
-                      _sort = _SortOption.az;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
-                    case _ListMenuAction.sortMostItems:
-                      _sort = _SortOption.mostItems;
-                      SharedPreferences.getInstance()
-                          .then((p) => p.setInt('lists_sort', _sort.index));
-                      break;
+            // Trip, scan, view and sort all act on lists: none before the
+            // first one, where the empty state is the one thing to do.
+            if (_hasAnyList)
+              PopupMenuButton<_ListMenuAction>(
+                icon: const AppIcon(name: 'ellipsisVertical'),
+                tooltip: l10n.commonOptions,
+                onSelected: (action) {
+                  setState(() {
+                    switch (action) {
+                      case _ListMenuAction.shoppingTrip:
+                      case _ListMenuAction.scanReceipt:
+                        break;
+                      case _ListMenuAction.toggleView:
+                        unawaited(Haptics.light());
+                        _isGrid = !_isGrid;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setBool('lists_is_grid', _isGrid));
+                        break;
+                      case _ListMenuAction.sortNewest:
+                        _sort = _SortOption.newest;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                      case _ListMenuAction.sortOldest:
+                        _sort = _SortOption.oldest;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                      case _ListMenuAction.sortAz:
+                        _sort = _SortOption.az;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                      case _ListMenuAction.sortMostItems:
+                        _sort = _SortOption.mostItems;
+                        SharedPreferences.getInstance()
+                            .then((p) => p.setInt('lists_sort', _sort.index));
+                        break;
+                    }
+                  });
+                  if (action == _ListMenuAction.scanReceipt) {
+                    context.pushNamed('scanner');
+                  } else if (action == _ListMenuAction.shoppingTrip) {
+                    context.pushNamed('shoppingTrip');
                   }
-                });
-                if (action == _ListMenuAction.scanReceipt) {
-                  context.pushNamed('scanner');
-                } else if (action == _ListMenuAction.shoppingTrip) {
-                  context.pushNamed('shoppingTrip');
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: _ListMenuAction.shoppingTrip,
-                  child: Row(
-                    children: [
-                      AppIcon(
-                          name: 'shoppingCart',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(l10n.listShoppingTripTooltip),
-                    ],
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: _ListMenuAction.shoppingTrip,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'shoppingCart',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(l10n.listShoppingTripTooltip),
+                      ],
+                    ),
                   ),
-                ),
-                PopupMenuItem(
-                  value: _ListMenuAction.toggleView,
-                  child: Row(
-                    children: [
-                      AppIcon(
-                          name: _isGrid ? 'listBullet' : 'squares2x2',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(_isGrid
-                          ? l10n.listSortListView
-                          : l10n.listSortGridView),
-                    ],
+                  PopupMenuItem(
+                    value: _ListMenuAction.toggleView,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: _isGrid ? 'listBullet' : 'squares2x2',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(_isGrid
+                            ? l10n.listSortListView
+                            : l10n.listSortGridView),
+                      ],
+                    ),
                   ),
-                ),
-                PopupMenuItem(
-                  value: _ListMenuAction.scanReceipt,
-                  child: Row(
-                    children: [
-                      AppIcon(
-                          name: 'camera',
-                          size: 18,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Text(l10n.listScanTooltip),
-                    ],
+                  PopupMenuItem(
+                    value: _ListMenuAction.scanReceipt,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'camera',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Text(l10n.listScanTooltip),
+                      ],
+                    ),
                   ),
-                ),
-                const PopupMenuDivider(),
-                PopupMenuItem(
-                  enabled: false,
-                  child: Text(
-                    l10n.listSortLabel,
-                    style: Theme.of(context).textTheme.labelMedium,
+                  const PopupMenuDivider(),
+                  PopupMenuItem(
+                    enabled: false,
+                    child: Text(
+                      l10n.listSortLabel,
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
                   ),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortNewest,
-                  checked: _sort == _SortOption.newest,
-                  child: Text(l10n.listSortNewest),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortOldest,
-                  checked: _sort == _SortOption.oldest,
-                  child: Text(l10n.listSortOldest),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortAz,
-                  checked: _sort == _SortOption.az,
-                  child: Text(l10n.listSortAZ),
-                ),
-                CheckedPopupMenuItem(
-                  value: _ListMenuAction.sortMostItems,
-                  checked: _sort == _SortOption.mostItems,
-                  child: Text(l10n.listSortMostItems),
-                ),
-              ],
-            ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortNewest,
+                    checked: _sort == _SortOption.newest,
+                    child: Text(l10n.listSortNewest),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortOldest,
+                    checked: _sort == _SortOption.oldest,
+                    child: Text(l10n.listSortOldest),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortAz,
+                    checked: _sort == _SortOption.az,
+                    child: Text(l10n.listSortAZ),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: _ListMenuAction.sortMostItems,
+                    checked: _sort == _SortOption.mostItems,
+                    child: Text(l10n.listSortMostItems),
+                  ),
+                ],
+              ),
           ],
         ],
       ),
@@ -779,6 +795,13 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final groups = ref.watch(cachedGroupsProvider).valueOrNull ?? const [];
         final showsGroupLine = groups.length > 1;
+        final shopped = {
+          for (final l in lists)
+            if (ref
+                .watch(listShoppersProvider((groupId: l.groupId, listId: l.id)))
+                .isNotEmpty)
+              l.id,
+        };
 
         return SingleChildScrollView(
           controller: _scrollController,
@@ -796,6 +819,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                   columnWidth: columnWidth,
                   textScale: textScale,
                   showsGroupLine: showsGroupLine,
+                  showsShopperLine: shopped.contains(lists[i].id),
                 ),
                 itemBuilder: (context, index) => ListEntrance(
                   index: index,
@@ -894,6 +918,10 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       _FilterOption.custom => l10n.listCreateCustom,
       _FilterOption.all => l10n.listCreateFirst,
     };
+    // The household has no list at all: its first is a shopping list, made in
+    // one tap; the other kinds are the suggestions under it.
+    final firstShopping = _lists.isEmpty &&
+        (_filter == _FilterOption.all || _filter == _FilterOption.shopping);
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -908,22 +936,29 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                     : AppEmptyState(
                         title: emptyTitle,
                         description: emptyDesc,
-                        action: AppButton(
-                          text: actionLabel,
-                          icon: const AppIcon(name: 'plus'),
-                          onPressed: _showCreateSheet,
-                        ),
+                        action: firstShopping
+                            ? AppButton(
+                                text: l10n.listStartShopping,
+                                icon: const AppIcon(name: 'plus'),
+                                onPressed: _startShoppingList,
+                              )
+                            : AppButton(
+                                text: actionLabel,
+                                icon: const AppIcon(name: 'plus'),
+                                onPressed: _showCreateSheet,
+                              ),
                         footer: _lists.isEmpty
                             ? SizedBox(
                                 width: double.infinity,
                                 child: EmptyStateSuggestions(
                                   suggestions: [
-                                    (
-                                      label: l10n.listSuggestionGroceries,
-                                      onTap: () => _createSuggestedList(
-                                          l10n.listSuggestionGroceries,
-                                          'shopping'),
-                                    ),
+                                    if (!firstShopping)
+                                      (
+                                        label: l10n.listSuggestionGroceries,
+                                        onTap: () => _createSuggestedList(
+                                            l10n.listSuggestionGroceries,
+                                            'shopping'),
+                                      ),
                                     (
                                       label: l10n.listSuggestionSupplies,
                                       onTap: () => _createSuggestedList(
@@ -935,6 +970,11 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                                       onTap: () => _createSuggestedList(
                                           l10n.listSuggestionTodo, 'todo'),
                                     ),
+                                    if (firstShopping)
+                                      (
+                                        label: l10n.listNewList,
+                                        onTap: _showCreateSheet,
+                                      ),
                                   ],
                                 ),
                               )
@@ -1015,6 +1055,7 @@ double _estimateCardExtent(
   required double columnWidth,
   required double textScale,
   required bool showsGroupLine,
+  bool showsShopperLine = false,
 }) {
   const cardPadding = MitlistSpacing.md * 2;
   const titleLineHeight = 19.2; // titleMedium 16 × 1.2
@@ -1042,6 +1083,8 @@ double _estimateCardExtent(
   }
   height += MitlistSpacing.sm;
   if (showsGroupLine) height += 14 + MitlistSpacing.xs;
+  // "Sam is shopping now": a 16px badge beside one label line.
+  if (showsShopperLine) height += MitlistSpacing.space4 + MitlistSpacing.sm;
   height += actionRowHeight;
 
   return math.max(
@@ -1307,6 +1350,12 @@ class _ListCard extends ConsumerWidget {
               ],
             ),
           ],
+          ShoppingNowLine(
+            groupId: list.groupId,
+            listId: list.id,
+            compact: true,
+            color: snippetColor,
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           Row(
             children: [

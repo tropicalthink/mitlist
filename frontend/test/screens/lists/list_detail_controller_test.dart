@@ -39,8 +39,8 @@ import '../../support/frame_clock.dart';
 import '../../support/grocery_seed_test_helper.dart';
 
 class _CapturingGrocerySuggestions extends GrocerySuggestionService {
-  _CapturingGrocerySuggestions(AppDatabase db)
-      : super(db, prior: HouseholdPriorService(db));
+  _CapturingGrocerySuggestions(super.db)
+      : super(prior: HouseholdPriorService(db));
 
   GrocerySuggestionContext? lastContext;
   List<String>? lastContextIds;
@@ -60,8 +60,7 @@ class _CapturingGrocerySuggestions extends GrocerySuggestionService {
 }
 
 class _CapturingRestock extends RestockService {
-  _CapturingRestock(AppDatabase db)
-      : super(db, prior: HouseholdPriorService(db));
+  _CapturingRestock(super.db) : super(prior: HouseholdPriorService(db));
 
   var calls = 0;
   List<String>? lastContextIds;
@@ -209,9 +208,13 @@ class _ControlledListRepository implements ListRepository {
     String? addedBy,
   }) async {
     amountAdds.add(name);
-    // Like the real repository: a line of the same words and unit is topped
-    // up in place.
-    final line = matchingLine(cachedItems, name, unit: unit);
+    // Like the real repository: an open line of the same words and unit is
+    // topped up in place; a ticked one takes no amount.
+    final line = matchingLine(
+      cachedItems.where((item) => !item.checked),
+      name,
+      unit: unit,
+    );
     return ListItem(
       id: line?.id ?? 'amount-${amountAdds.length}',
       listId: listId,
@@ -885,7 +888,7 @@ void main() {
     addTearDown(() => controller?.dispose());
     await controller!.load();
 
-    await expectLater(controller!.reorderOpen(0, 2), throwsStateError);
+    await expectLater(controller!.reorderOpen(0, 1), throwsStateError);
 
     expect(controller!.openItemsSorted.map((value) => value.id), ['a', 'b']);
     expect(controller!.dirty, isFalse);
@@ -1292,23 +1295,36 @@ void main() {
     });
 
     testWidgets('a merged add takes the quantity back', (tester) async {
-      final c = await open(tester, [row('a', name: 'Milk', checked: true)]);
+      final c = await open(tester, [row('a', name: 'Milk')]);
 
-      // Milk was bought (ticked off): "2 Milk" is a fresh need of 2, not 2
-      // more on top of what was bought.
       await c.addItem('2 Milk');
       var milk = (await rows())['a']!;
-      expect(milk.quantity, 2);
+      expect(milk.quantity, 3);
       expect(milk.checked, isFalse);
 
       await c.undo();
       milk = (await rows())['a']!;
       expect(milk.quantity, 1);
-      expect(milk.checked, isTrue);
+      expect(milk.checked, isFalse);
       await c.redo();
       milk = (await rows())['a']!;
-      expect(milk.quantity, 2);
+      expect(milk.quantity, 3);
       expect(milk.checked, isFalse);
+    });
+
+    testWidgets('an amount typed for a bought item is a new open line',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Milk', checked: true)]);
+
+      await c.addItem('2 Milk');
+
+      final all = await rows();
+      expect(all['a']!.checked, isTrue);
+      expect(all['a']!.quantity, 1);
+      final added = all.values.singleWhere((r) => r.id != 'a');
+      expect(added.name, 'Milk');
+      expect(added.quantity, 2);
+      expect(added.checked, isFalse);
     });
 
     // "2 KG rice" topped up "Rice 1 kg" in the repository, which matches
@@ -1432,7 +1448,7 @@ void main() {
       ]);
       await tester.pump();
 
-      await c.reorderOpen(0, 3); // a to the end
+      await c.reorderOpen(0, 2); // a to the end
       List<String> order(Map<String, ListItem> byId) => (byId.values.toList()
             ..sort((x, y) => x.position.compareTo(y.position)))
           .map((i) => i.id)
@@ -1626,32 +1642,6 @@ void main() {
       expect(await count('purchase_history_table'), 1);
       expect((await queued()).where((type) => type == 'recordPurchase'),
           hasLength(1));
-    });
-
-    testWidgets('uncheck all takes back the purchases ticked on this visit',
-        (tester) async {
-      final c = await open(tester, [
-        row('a', name: 'Milk', canonicalItemId: 'milk'),
-        row('b', name: 'Bread', canonicalItemId: 'bread', position: 1),
-        row('c', name: 'Eggs', position: 2, checked: true),
-      ]);
-      await canonical('milk', 'Milk');
-      await canonical('bread', 'Bread');
-
-      await c.toggleItem((await rows())['a']!, true, disableAnimations: true);
-      await c.toggleItem((await rows())['b']!, true, disableAnimations: true);
-      expect(await count('purchase_history_table'), 2);
-
-      await c.uncheckAll();
-      expect((await rows()).values.where((i) => i.checked), isEmpty);
-      expect(await count('purchase_history_table'), 0);
-      expect(await queued(), isNot(contains('recordPurchase')));
-
-      // Undo ticks all three again: the two from this visit were bought
-      // after all, the one ticked before it is not bought twice.
-      await c.undo();
-      expect((await rows()).values.every((i) => i.checked), isTrue);
-      expect(await count('purchase_history_table'), 2);
     });
 
     testWidgets('an add that is undone never reaches the server',

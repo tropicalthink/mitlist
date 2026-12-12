@@ -46,7 +46,7 @@ func (m *MockPinwallRepo) UpdatePostPosition(ctx context.Context, id uuid.UUID, 
 	return args.Error(0)
 }
 
-func (m *MockPinwallRepo) UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string) error {
-	args := m.Called(ctx, id, content, color, size)
+func (m *MockPinwallRepo) UpdatePost(ctx context.Context, id uuid.UUID, content string, color, size *string, reminder *models.PinwallReminderEdit) error {
+	args := m.Called(ctx, id, content, color, size, reminder)
 	return args.Error(0)
 }

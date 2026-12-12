@@ -60,7 +60,7 @@ func (m *mockPinwallReminderRepo) RenewClaim(context.Context, uuid.UUID, time.Ti
 	return true, nil
 }
 
-func (m *mockPinwallReminderRepo) MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error) {
+func (m *mockPinwallReminderRepo) MarkReminderSent(ctx context.Context, postID uuid.UUID, _, sentAt time.Time) (bool, error) {
 	args := m.Called(ctx, postID, sentAt)
 	return args.Bool(0), args.Error(1)
 }

@@ -13,6 +13,7 @@ import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/sheets/pinwall_note_editor_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/pinwall/pinwall_note_card.dart';
 import 'package:mitlist/widgets/pinwall_link_chip.dart';
@@ -167,15 +168,18 @@ void main() {
       expect(find.byIcon(Icons.alarm_on_outlined), findsOneWidget);
     });
 
-    testWidgets('shows the post-options menu (add photo / delete)',
-        (tester) async {
+    testWidgets('a Home note has no menu of its own', (tester) async {
       await _pumpCard(
         tester,
         variant: PinwallNoteCardVariant.hub,
         post: _post(),
+        onEdit: () {},
       );
 
-      expect(find.byIcon(Icons.more_horiz), findsOneWidget);
+      // Its actions (edit, add photo, delete) are in the editor a tap
+      // opens, as on the board.
+      expect(find.byIcon(Icons.more_horiz), findsNothing);
+      expect(find.byTooltip('Post options'), findsNothing);
     });
 
     testWidgets('a linked note carries the same link chip as on the board',
@@ -261,13 +265,20 @@ void main() {
             home: Navigator(
               onGenerateRoute: (_) => MaterialPageRoute<void>(
                 builder: (_) => Scaffold(
-                  body: PinwallNoteCard(
-                    variant: PinwallNoteCardVariant.hub,
-                    index: 0,
-                    groupId: _groupId,
-                    me: _me,
-                    post: post,
-                    onOpenLinkedEntity: (_) {},
+                  body: Builder(
+                    builder: (context) => PinwallNoteCard(
+                      variant: PinwallNoteCardVariant.hub,
+                      index: 0,
+                      groupId: _groupId,
+                      me: _me,
+                      post: post,
+                      onOpenLinkedEntity: (_) {},
+                      onEdit: () => showPinwallNoteEditorSheet(
+                        context,
+                        groupId: _groupId,
+                        post: post,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -278,9 +289,11 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.more_horiz));
+      // The note opens its editor, where it is deleted.
+      await tester.tap(find.text('Remember the milk'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete').last);
+      await tester.ensureVisible(find.text('Delete note').last);
+      await tester.tap(find.text('Delete note').last);
       await tester.pumpAndSettle();
 
       // Confirm.
@@ -288,7 +301,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // The dialog closed and the hub page is still on its branch.
-      expect(find.text('Delete pin'), findsNothing);
+      expect(find.text('Everyone in the household stops seeing it.'),
+          findsNothing);
       expect(find.byType(PinwallNoteCard), findsOneWidget);
       // ...and the note is gone from the cache, with the delete queued.
       expect(await repo.getPostsOnce(_groupId), isEmpty);
@@ -325,13 +339,20 @@ void main() {
             home: Navigator(
               onGenerateRoute: (_) => MaterialPageRoute<void>(
                 builder: (_) => Scaffold(
-                  body: PinwallNoteCard(
-                    variant: PinwallNoteCardVariant.hub,
-                    index: 0,
-                    groupId: _groupId,
-                    me: _me,
-                    post: post,
-                    onOpenLinkedEntity: (_) {},
+                  body: Builder(
+                    builder: (context) => PinwallNoteCard(
+                      variant: PinwallNoteCardVariant.hub,
+                      index: 0,
+                      groupId: _groupId,
+                      me: _me,
+                      post: post,
+                      onOpenLinkedEntity: (_) {},
+                      onEdit: () => showPinwallNoteEditorSheet(
+                        context,
+                        groupId: _groupId,
+                        post: post,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -342,15 +363,18 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.more_horiz));
+      // The note opens its editor, where it is deleted.
+      await tester.tap(find.text('Remember the milk'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete').last);
+      await tester.ensureVisible(find.text('Delete note').last);
+      await tester.tap(find.text('Delete note').last);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Delete pin'), findsNothing);
+      expect(find.text('Everyone in the household stops seeing it.'),
+          findsNothing);
       expect(find.byType(PinwallNoteCard), findsOneWidget);
       expect(await repo.getPostsOnce(_groupId), hasLength(1));
       expect(await db.outboxCount(), 0);
@@ -449,6 +473,33 @@ void main() {
       );
 
       expect(find.byIcon(Icons.alarm_on_outlined), findsNothing);
+    });
+
+    testWidgets('a reminder that already went out reads as sent, as on Home',
+        (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.board,
+        post: _post(
+          remindAt: _now.subtract(const Duration(hours: 2)),
+          reminderSentAt: _now.subtract(const Duration(hours: 2)),
+        ),
+      );
+
+      expect(find.textContaining('Reminded'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      expect(find.byIcon(Icons.alarm_on_outlined), findsNothing);
+    });
+
+    testWidgets('a reminder still to come says so', (tester) async {
+      await _pumpCard(
+        tester,
+        variant: PinwallNoteCardVariant.board,
+        post: _post(remindAt: _now.add(const Duration(days: 1))),
+      );
+
+      expect(find.textContaining('Reminder'), findsOneWidget);
+      expect(find.byIcon(Icons.alarm_on_outlined), findsOneWidget);
     });
   });
 }

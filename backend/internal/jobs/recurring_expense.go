@@ -74,9 +74,12 @@ type dueRecurringExpense struct {
 }
 
 // Run executes the recurring expense processing job.
-func (j *RecurringExpenseJob) Run() {
+func (j *RecurringExpenseJob) Run() { j.RunAt(time.Now()) }
+
+// RunAt runs the job as if the time were now.
+func (j *RecurringExpenseJob) RunAt(now time.Time) {
 	ctx := context.Background()
-	now := time.Now().UTC()
+	now = now.UTC()
 	j.log.Info().Msg("recurring expense job started")
 
 	expenses, err := j.repo.ListDueRecurringExpenses(ctx, now)
@@ -290,10 +293,12 @@ func (j *RecurringExpenseJob) buildSplitsForRecurring(re models.RecurringExpense
 
 // duePeriods lists the due dates of a rule from first up to now, oldest
 // first, keeping the maxRecurringCatchUp most recent, and the due date after
-// them.
+// them. A period falls due on the household's morning of its day
+// (householdtime.MorningOf; first is in the household's zone), so a bill
+// dated midnight is not written and pushed in the night.
 func duePeriods(frequency string, first time.Time, anchorDay int, now time.Time) (due []time.Time, next time.Time, skipped int, err error) {
 	next = first
-	for !next.After(now) {
+	for !householdtime.MorningOf(next).After(now) {
 		if len(due) == maxRecurringCatchUp {
 			due = due[1:]
 			skipped++

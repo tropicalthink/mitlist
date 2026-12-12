@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,7 +43,10 @@ type pinwallReminderRepo interface {
 	GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
-	MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error)
+	// MarkReminderSent records the reminder for remindAt as delivered. It
+	// marks nothing when the note's reminder has since moved or been
+	// cleared: the new time is still to be sent.
+	MarkReminderSent(ctx context.Context, postID uuid.UUID, remindAt, sentAt time.Time) (bool, error)
 	RenewClaim(ctx context.Context, postID uuid.UUID, claimedAt, now time.Time) (bool, error)
 }
 
@@ -108,7 +112,9 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 		EntityType: models.EntityTypePinwallPost,
 		ID:         post.ID.String(),
 		GroupID:    post.GroupID.String(),
-		DedupeKey:  "pinwall-reminder:" + post.ID.String(),
+		// Per reminder time: a note moved to a new time reminds again, as a
+		// new inbox item, instead of folding into the first one.
+		DedupeKey: "pinwall-reminder:" + post.ID.String() + ":" + strconv.FormatInt(post.RemindAt.UTC().Unix(), 10),
 		Copy: models.NewNotificationCopy(models.NotificationTemplatePinwallReminder, map[string]string{
 			// Raw: the app says "Photo note" in the reader's language.
 			"content": post.Content,
@@ -134,7 +140,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 			r.log.Warn().Err(dispatchErr).Str("post_id", post.ID.String()).
 				Msg("pinwall reminder push undeliverable; left to the inbox")
 		}
-		ok, err := r.repo.MarkReminderSent(ctx, post.ID, sentAt)
+		ok, err := r.repo.MarkReminderSent(ctx, post.ID, *post.RemindAt, sentAt)
 		if err != nil {
 			return fmt.Errorf("mark reminder sent: %w", err)
 		}
@@ -208,7 +214,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 		return nil
 	}
 
-	ok, err := r.repo.MarkReminderSent(ctx, post.ID, sentAt)
+	ok, err := r.repo.MarkReminderSent(ctx, post.ID, *post.RemindAt, sentAt)
 	if err != nil {
 		return fmt.Errorf("mark reminder sent: %w", err)
 	}
@@ -350,12 +356,12 @@ func (r *pinwallReminderRepoImpl) RenewClaim(ctx context.Context, postID uuid.UU
 	return ct.RowsAffected() == 1, nil
 }
 
-func (r *pinwallReminderRepoImpl) MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error) {
+func (r *pinwallReminderRepoImpl) MarkReminderSent(ctx context.Context, postID uuid.UUID, remindAt, sentAt time.Time) (bool, error) {
 	ct, err := r.db.Exec(ctx, `
 		UPDATE pinwall_posts
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
-		WHERE id = $1 AND reminder_sent_at IS NULL
-	`, postID, sentAt)
+		WHERE id = $1 AND reminder_sent_at IS NULL AND remind_at = $3
+	`, postID, sentAt, remindAt)
 	if err != nil {
 		return false, err
 	}

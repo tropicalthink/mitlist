@@ -29,7 +29,7 @@ void main() {
       final message = friendlyErrorMessage(
           _refusal(400, 'validation_error', 'invalid invite code'), de);
       expect(message,
-          'Dieser Einladungscode funktioniert nicht. Prüfe ihn und versuche es erneut.');
+          'Dieser Einladungscode funktioniert nicht. Prüf ihn oder frag nach einem neuen.');
     });
 
     test('an expired invite says so in German', () {
@@ -98,7 +98,8 @@ void main() {
       final message = friendlyErrorMessage(
           _refusal(400, 'validation_error', 'role must be admin or member'),
           de);
-      expect(message, de.errorGenericRetry);
+      // A 400 reads as the status's own wording: check what was entered.
+      expect(message, de.errorCheckInput);
     });
   });
 

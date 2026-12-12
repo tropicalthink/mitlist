@@ -762,14 +762,16 @@ class ListRepository {
   /// local write happens immediately (so the row appears instantly) and the
   /// additive server merge is replayed from the outbox.
   ///
-  /// Merge semantics mirror the backend: a matching local item (same name
+  /// Merge semantics mirror the backend: a matching open item (same name
   /// and unit, ignoring case and spacing) has its quantity incremented and
   /// keeps its spelling, unit and any note it has; otherwise a new optimistic
-  /// row is created. The queued add carries the matched row's name and unit,
-  /// and no note when the row has one, so a server that matches exactly and
-  /// replaces notes tops up the same line and keeps the note. Replaying
-  /// through the `/items/add` endpoint keeps multi-device increments additive
-  /// server-side rather than last-write-wins.
+  /// row is created. A checked item was bought last time and never takes the
+  /// amount, where it would stay out of sight. The queued add carries the
+  /// matched row's name and unit, and no note when the row has one, so a
+  /// server that matches exactly and replaces notes tops up the same line
+  /// and keeps the note. Replaying through the `/items/add` endpoint keeps
+  /// multi-device increments additive server-side rather than
+  /// last-write-wins.
   Future<ListItem> addItemAmountOfflineFirst(
     String listId, {
     required String name,
@@ -789,11 +791,15 @@ class ListRepository {
     String? tempId;
     await _db.transaction(() async {
       final existingRows = await _db.getItemsByListOnce(listId);
-      // An open line before one ticked off (two rows of a name exist when
-      // housemates added it offline), as the server picks. The list screen
-      // reads its undo step and toast by the same rule.
-      final existing =
-          matchingLine(existingRows.map(_toListItem), name, unit: unit);
+      // The first open line of the name, as the server picks
+      // (GetOpenItemByListNameUnit): a ticked one was bought, so an amount
+      // added for it is a new line. The list screen reads its undo step and
+      // toast by the same rule.
+      final existing = matchingLine(
+        existingRows.where((r) => !r.checked).map(_toListItem),
+        name,
+        unit: unit,
+      );
 
       final String entityId;
       var sent = (name: name, unit: unit, note: note);
@@ -802,9 +808,7 @@ class ListRepository {
           id: existing.id,
           listId: existing.listId,
           name: existing.name,
-          // Bought last time (ticked off): a fresh need, as the server
-          // counts it, not more of the old one.
-          quantity: existing.checked ? amount : existing.quantity + amount,
+          quantity: existing.quantity + amount,
           unit: existing.unit,
           note: existing.note.isNotEmpty ? existing.note : note,
           checked: false,

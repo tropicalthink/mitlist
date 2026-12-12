@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/home_widgets_provider.dart';
 import '../../providers/widget_discovery_provider.dart';
 import '../../screens/you/widgets_screen.dart' show activeHouseholdName;
+import '../../services/prompt_budget.dart';
 import '../../services/widgets/home_widget_kind.dart';
 import '../../services/widgets/widget_promo.dart';
 import '../../theme/spacing.dart';
@@ -32,6 +33,7 @@ Future<bool> maybeOfferHomeWidgets(
 }) async {
   final bridge = ref.read(widgetBridgeProvider);
   if (!bridge.isSupported || !ref.read(authStateProvider)) return false;
+  if (!ref.read(promptBudgetProvider).hasRoom) return false;
   final lastShownAt = await WidgetPromoStore.lastShownAt();
   List<String>? installed;
   try {
@@ -52,6 +54,9 @@ Future<bool> maybeOfferHomeWidgets(
   // and not a shell tab left in the background.
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
   if (!TickerMode.valuesOf(context).enabled) return false;
+  if (!ref.read(promptBudgetProvider).tryClaim(AppPrompt.widgetPromo)) {
+    return false;
+  }
   // Recorded before it opens: an app killed with the sheet up has shown it.
   await WidgetPromoStore.markShown(now);
   if (!context.mounted) return true;

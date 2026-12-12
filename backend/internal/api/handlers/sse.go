@@ -223,6 +223,16 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// delivers the current roster to the just-connected viewer.
 	h.hub.BroadcastPresence(groupID)
 
+	// Who is out shopping right now, for a viewer who connects mid-trip. Sent
+	// only while someone is, so most streams never carry it.
+	if len(h.hub.Shoppers(groupID)) > 0 && integrationMayReceiveEvent(r, sse.ShoppingEventType) {
+		if ev, err := h.hub.ShoppingEvent(groupID); err == nil {
+			if data, err := json.Marshal(ev); err == nil && !write(sseFrame("", data)) {
+				return
+			}
+		}
+	}
+
 	ticker := time.NewTicker(h.keepAlive)
 	defer ticker.Stop()
 	var sinceAccessCheck time.Duration

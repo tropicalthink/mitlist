@@ -48,7 +48,7 @@ String? _webOrigin(String? url) {
 /// [inviteLinkBase] for the server this app talks to.
 final inviteLinkBaseProvider = FutureProvider<String>((ref) async {
   final url =
-      (await ref.watch(serverCapabilitiesProvider.future))?['web_app_url'];
+      (await ref.watch(serverProvidersAnswerProvider.future))?['web_app_url'];
   return inviteLinkBase(serverWebAppUrl: url is String ? url : null);
 });
 

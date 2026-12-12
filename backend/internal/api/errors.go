@@ -197,7 +197,7 @@ func CodeForError(err error) string {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "not_found"
 	}
-	if isUniqueViolation(err) {
+	if uniqueViolation(err) {
 		return "conflict"
 	}
 	return "internal_error"
@@ -237,21 +237,27 @@ func HTTPStatusForError(err error) int {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return http.StatusNotFound
 	}
-	if isUniqueViolation(err) {
+	if uniqueViolation(err) {
 		return http.StatusConflict
 	}
 	return http.StatusInternalServerError
 }
 
-// isUniqueViolation reports a write the database refused because the row it
-// would add already exists: a client sending the same thing twice.
-func isUniqueViolation(err error) bool {
+// uniqueViolation reports a write the database refused because what it would
+// create already exists: two people adding the same product, planning a meal
+// in a slot a housemate filled a moment before, or a client sending the same
+// thing twice. That is the request's conflict with the household's data, not
+// a server failure.
+func uniqueViolation(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == pgerrcode.UniqueViolation
 }
 
 // WriteError writes a JSON error response with the appropriate HTTP status.
 func WriteError(w http.ResponseWriter, err error) {
+	if uniqueViolation(err) {
+		err = &ConflictError{Message: "it already exists"}
+	}
 	status := HTTPStatusForError(err)
 	// Internal errors are otherwise swallowed here (message replaced with a
 	// generic string, never logged), so report them to Sentry/GlitchTip. This
@@ -268,9 +274,6 @@ func WriteError(w http.ResponseWriter, err error) {
 	if errors.As(err, &ve) {
 		resp.Message = ve.Error()
 		resp.Field = ve.Field
-	} else if isUniqueViolation(err) {
-		// The database's own wording names tables and values.
-		resp.Message = "already exists"
 	} else if err != nil {
 		if status == http.StatusInternalServerError {
 			resp.Message = "internal server error"

@@ -97,6 +97,13 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
     // pinned from Quick add or the board, so Home carries no composer.
     final posts = ref.watch(pinwallPostsByGroupProvider(widget.groupId));
 
+    // Home shows the pinwall once there is a note on it. Before that an
+    // empty box would only say where notes go; the first one is pinned from
+    // Quick add, and the section arrives with it.
+    if (!posts.hasError && (posts.valueOrNull?.isEmpty ?? true)) {
+      return const SizedBox.shrink();
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -108,24 +115,29 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                 child:
                     Text(l10n.pinwallBoardLabel, style: textTheme.titleMedium),
               ),
+              // Flexible shares the row with the title, so the button is
+              // pushed to the end rather than left mid-row.
               Flexible(
-                child: AppButton(
-                  text: l10n.pinwallAllNotes,
-                  semanticLabel: l10n.pinwallOpenBoard,
-                  variant: AppButtonVariant.ghost,
-                  size: AppButtonSize.sm,
-                  onPressed: () {
-                    Haptics.light();
-                    PinwallBoardScreen.show(
-                      context,
-                      groupId: widget.groupId,
-                      me: widget.me,
-                      // Still loading (or failed): open on an empty board; it
-                      // follows the same provider and fills in when the posts
-                      // arrive.
-                      posts: posts.valueOrNull ?? const [],
-                    );
-                  },
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: AppButton(
+                    text: l10n.pinwallAllNotes,
+                    semanticLabel: l10n.pinwallOpenBoard,
+                    variant: AppButtonVariant.ghost,
+                    size: AppButtonSize.sm,
+                    onPressed: () {
+                      Haptics.light();
+                      PinwallBoardScreen.show(
+                        context,
+                        groupId: widget.groupId,
+                        me: widget.me,
+                        // Still loading (or failed): open on an empty board; it
+                        // follows the same provider and fills in when the posts
+                        // arrive.
+                        posts: posts.valueOrNull ?? const [],
+                      );
+                    },
+                  ),
                 ),
               ),
             ],
@@ -217,21 +229,6 @@ class _PinwallPostsList extends ConsumerWidget {
         ),
       ),
       data: (rows) {
-        if (rows.isEmpty) {
-          final scheme = Theme.of(context).colorScheme;
-          return Container(
-            padding: const EdgeInsets.all(MitlistSpacing.md),
-            decoration: BoxDecoration(
-              border: Border.all(color: scheme.outlineVariant),
-            ),
-            child: Text(
-              l10n.pinwallHubEmptyIntro,
-              style: textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          );
-        }
         // Home is a preview, not the whole board: the newest two notes, so
         // a busy household doesn't push the rest of Home off the bottom. The
         // full set lives on the board ("All notes").

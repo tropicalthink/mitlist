@@ -375,6 +375,14 @@ func balancesFromAggregates(aggregates []models.BalanceAggregate) []models.Balan
 
 // UpdateExpense updates an existing expense.
 func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense) error {
+	return s.UpdateExpenseWithSplitMode(ctx, userID, expense, "", nil)
+}
+
+// UpdateExpenseWithSplitMode updates an expense and, when newSplits is not
+// nil, replaces its splits with ones built from splitMode and newSplits on
+// the new amount, under the rules of a new expense. With nil the splits stay,
+// rescaled to a new amount.
+func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, newSplits []ExpenseSplitInput) error {
 	existing, err := s.financeRepo.GetExpenseByID(ctx, expense.ID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -404,14 +412,39 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 		return err
 	}
 
-	edit := expenseEdit(existing, expense, userID)
-
 	// The expense answers with its splits, so the app's "you owe" line is
 	// right as soon as the edit lands.
 	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
 	if err != nil {
 		return err
 	}
+
+	if newSplits != nil {
+		replaced, err := buildSplits(expense.BaseAmount, expense.PayerID, splitMode, newSplits)
+		if err != nil {
+			return err
+		}
+		if len(replaced) == 0 {
+			return &api.ValidationError{Field: "splits", Message: "at least one split participant is required"}
+		}
+		for _, split := range replaced {
+			if err := s.requireMember(ctx, existing.GroupID, split.UserID); err != nil {
+				return &api.ValidationError{Message: "split user must be a member of this group"}
+			}
+		}
+		edit := expenseEdit(existing, expense, userID)
+		if !sameSplits(splits, replaced) {
+			edit = withChange(edit, existing, expense, userID, "split")
+		}
+		if err := s.financeRepo.UpdateExpenseWithSplits(ctx, expense, replaced, edit); err != nil {
+			return err
+		}
+		expense.Splits = replaced
+		s.publishFinanceEvent("expense:updated", existing.GroupID, expense.ID, "expense_id")
+		return nil
+	}
+
+	edit := expenseEdit(existing, expense, userID)
 
 	// Same amount and payer → splits already consistent, plain update is enough.
 	if expense.BaseAmount == existing.BaseAmount && expense.PayerID == existing.PayerID {
@@ -484,6 +517,35 @@ func expenseEdit(before, after *models.Expense, editor uuid.UUID) *models.Expens
 		change.CurrencyBefore = before.Currency
 	}
 	return &models.ExpenseEdit{ExpenseID: after.ID, GroupID: before.GroupID, EditedBy: editor, ExpenseChange: change}
+}
+
+// sameSplits reports whether a and b charge the same people the same amounts.
+func sameSplits(a, b []models.Split) bool {
+	owed := map[uuid.UUID]int64{}
+	for _, sp := range a {
+		owed[sp.UserID] += sp.Amount
+	}
+	for _, sp := range b {
+		owed[sp.UserID] -= sp.Amount
+	}
+	for _, v := range owed {
+		if v != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// withChange adds what to the fields edit records as changed, making the
+// edit when nothing else changed.
+func withChange(edit *models.ExpenseEdit, before, after *models.Expense, editor uuid.UUID, what string) *models.ExpenseEdit {
+	if edit == nil {
+		return &models.ExpenseEdit{ExpenseID: after.ID, GroupID: before.GroupID, EditedBy: editor, ExpenseChange: models.ExpenseChange{
+			Changed: []string{what}, AmountBefore: before.Amount, AmountAfter: after.Amount, Currency: after.Currency,
+		}}
+	}
+	edit.Changed = append(edit.Changed, what)
+	return edit
 }
 
 // rescaleSplits divides newTotal between the people the splits name, each in

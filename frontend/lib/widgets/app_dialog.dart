@@ -156,9 +156,11 @@ Future<T?> showAppDialog<T>({
         Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
     transitionDuration: MitlistAnimations.medium,
     transitionBuilder: (context, animation, secondaryAnimation, child) {
+      if (!MitlistAnimations.enabled(context)) return child;
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOut,
+        curve: MitlistAnimations.easeEnter,
+        reverseCurve: MitlistAnimations.easeExit,
       );
 
       return FadeTransition(

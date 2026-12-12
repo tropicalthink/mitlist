@@ -75,7 +75,10 @@ Future<AppLocalizations> _import(
       path: '/',
       builder: (_, __) => const Text('HOME'),
       routes: [
-        GoRoute(path: 'new', builder: (_, __) => const RecipeCreationScreen()),
+        GoRoute(
+          path: 'new',
+          builder: (_, __) => const RecipeCreationScreen(startWithLink: true),
+        ),
       ],
     ),
   ]);
@@ -109,6 +112,16 @@ Future<AppLocalizations> _import(
   return l10n;
 }
 
+/// Opens the form's "More details" fold, where servings sit.
+Future<void> _moreDetails(WidgetTester tester, AppLocalizations l10n) async {
+  final fold = find.text(l10n.recipeCreationMoreDetails);
+  await tester.ensureVisible(fold);
+  await tester.tap(fold);
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 String _field(WidgetTester tester, String label) => tester
     .widget<EditableText>(find.descendant(
       of: find.byWidgetPredicate((w) => w is AppInput && w.label == label),
@@ -128,6 +141,8 @@ void main() {
       final l10n =
           await _import(tester, _page(title: 'Pfannkuchen', servings: words));
 
+      await _moreDetails(tester, l10n);
+
       expect(_field(tester, l10n.recipeCreationServingsLabel), want);
     });
   }
@@ -138,6 +153,8 @@ void main() {
       ..._page(title: 'Pfannkuchen', servings: 'Makes 2 trays (12 pieces)'),
       'servings_count': 12,
     });
+
+    await _moreDetails(tester, l10n);
 
     expect(_field(tester, l10n.recipeCreationServingsLabel), '12');
   });
@@ -153,11 +170,6 @@ void main() {
       final l10n = await _import(tester, page,
           locale: const Locale('de'), recipes: recipes);
 
-      await tester
-          .tap(find.widgetWithText(AppButton, l10n.recipeCreationNextContent));
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
       await tester
           .tap(find.widgetWithText(AppButton, l10n.recipeCreationCreateRecipe));
       for (var i = 0; i < 10; i++) {

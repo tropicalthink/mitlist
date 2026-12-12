@@ -538,7 +538,8 @@ func (r *NotificationRepository) FlushListNotificationBatches(ctx context.Contex
 		UPDATE list_notification_batches
 		SET deliver_after = NOW()
 		WHERE actor_id = $1 AND list_id = $2 AND claimed_at IS NULL
-	`, actorID, listID)
+		  AND ($3::uuid[] IS NULL OR EXISTS (SELECT 1 FROM lists l WHERE l.id = list_id AND l.group_id = ANY($3)))
+	`, actorID, listID, groupScopeArg(ctx))
 	if err != nil {
 		return fmt.Errorf("flush list notification batches: %w", err)
 	}
@@ -619,7 +620,8 @@ func (r *NotificationRepository) FlushActivityNotificationBatches(ctx context.Co
 		UPDATE activity_notification_batches
 		SET deliver_after = NOW()
 		WHERE actor_id = $1 AND group_id = $2 AND n_type = $3 AND claimed_at IS NULL
-	`, actorID, groupID, nType)
+		  AND ($4::uuid[] IS NULL OR group_id = ANY($4))
+	`, actorID, groupID, nType, groupScopeArg(ctx))
 	if err != nil {
 		return fmt.Errorf("flush activity notification batches: %w", err)
 	}
@@ -635,14 +637,16 @@ func (r *NotificationRepository) FlushAllNotificationBatches(ctx context.Context
 		UPDATE list_notification_batches
 		SET deliver_after = NOW()
 		WHERE actor_id = $1 AND claimed_at IS NULL
-	`, actorID); err != nil {
+		  AND ($2::uuid[] IS NULL OR EXISTS (SELECT 1 FROM lists l WHERE l.id = list_id AND l.group_id = ANY($2)))
+	`, actorID, groupScopeArg(ctx)); err != nil {
 		return fmt.Errorf("flush all list notification batches: %w", err)
 	}
 	if _, err := r.db.Exec(ctx, `
 		UPDATE activity_notification_batches
 		SET deliver_after = NOW()
 		WHERE actor_id = $1 AND claimed_at IS NULL
-	`, actorID); err != nil {
+		  AND ($2::uuid[] IS NULL OR group_id = ANY($2))
+	`, actorID, groupScopeArg(ctx)); err != nil {
 		return fmt.Errorf("flush all activity notification batches: %w", err)
 	}
 	return nil

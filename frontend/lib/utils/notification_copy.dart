@@ -22,7 +22,10 @@ NotificationText resolveNotificationText({
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
   final template = copy['template'];
-  final params = _stringMap(copy['params']);
+  // The server leaves params out when a copy has none (a photo-only note).
+  final params = copy['params'] == null
+      ? const <String, String>{}
+      : _stringMap(copy['params']);
   if (template is! String || params == null) {
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
@@ -56,6 +59,15 @@ NotificationText resolveNotificationText({
         return NotificationText(
           title: l10n.notificationChoreDueTodayTitle,
           body: l10n.notificationChoreDueTodayBody(chore),
+        );
+      }
+      break;
+    case 'chores_today':
+      final chores = value('chore_names');
+      if (chores != null) {
+        return NotificationText(
+          title: l10n.notificationChoresTodayTitle,
+          body: l10n.notificationChoresTodayBody(chores),
         );
       }
       break;

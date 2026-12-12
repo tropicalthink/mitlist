@@ -107,7 +107,14 @@ class _TourAccountChoiceState extends ConsumerState<TourAccountChoice>
           variant: AppButtonVariant.ghost,
           color: AppButtonColor.primary,
           size: AppButtonSize.lg,
-          onPressed: oauthBusy ? null : () => context.goNamed(createRoute),
+          onPressed: oauthBusy
+              ? null
+              // Email is chosen here, so the sign-up screen opens its form
+              // rather than offering the providers again.
+              : () => context.goNamed(createRoute,
+                  queryParameters: createRoute == 'signup'
+                      ? const {'email': '1'}
+                      : const {}),
         ),
         if (guestAuth) ...[
           const SizedBox(height: MitlistSpacing.space3),

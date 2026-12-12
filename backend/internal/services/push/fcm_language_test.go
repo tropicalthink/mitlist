@@ -85,7 +85,7 @@ func TestPhonePushAlertIsInTheOwnersLanguage(t *testing.T) {
 			language: "de",
 			copy: models.NewNotificationCopy(models.NotificationTemplateListReminder,
 				map[string]string{"list_name": "Wocheneinkauf", "item_count": "3"}),
-			title: "Listen-Erinnerung",
+			title: "Listenerinnerung",
 			body:  "Wocheneinkauf · 3 Einträge offen",
 		},
 		{
@@ -93,7 +93,7 @@ func TestPhonePushAlertIsInTheOwnersLanguage(t *testing.T) {
 			language: "de",
 			copy: models.NewNotificationCopy(models.NotificationTemplateListReminder,
 				map[string]string{"list_name": "Wocheneinkauf", "item_count": "1"}),
-			title: "Listen-Erinnerung",
+			title: "Listenerinnerung",
 			body:  "Wocheneinkauf · 1 Eintrag offen",
 		},
 		{
@@ -117,7 +117,7 @@ func TestPhonePushAlertIsInTheOwnersLanguage(t *testing.T) {
 				"actor_name": "Anna", "amount": "20.00 EUR", "amount_minor": "2000", "currency": "EUR", "group_name": "WG",
 			}),
 			title: "Betaling bevestigen",
-			body:  "Anna zegt je €\u00a020,00 te hebben betaald in WG. Bevestig om de saldi bij te werken.",
+			body:  "Anna zegt dat die je €\u00a020,00 heeft betaald in WG. Bevestig om de saldi bij te werken.",
 		},
 		{
 			name:     "quiet week in Spanish",
@@ -156,7 +156,7 @@ func TestPhonePushAlertReadsCopyStoredAsAnObject(t *testing.T) {
 
 	msg := sendToPhone(t, "de", payload)
 
-	require.Equal(t, "Listen-Erinnerung", msg.Message.Notification.Title)
+	require.Equal(t, "Listenerinnerung", msg.Message.Notification.Title)
 	require.Equal(t, "Wocheneinkauf · 3 Einträge offen", msg.Message.Notification.Body)
 }
 

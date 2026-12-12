@@ -1,0 +1,121 @@
+{
+  "id": "kingarthur-3",
+  "is_recipe": true,
+  "title": "Pecan Tassies",
+  "servings": 24,
+  "yield_text": "24 tassies",
+  "prep_minutes": 30,
+  "cook_minutes": 35,
+  "total_minutes": 80,
+  "ingredients": [
+    {
+      "raw": "8 tablespoons (113g) unsalted butter, at room temperature",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "113g, at room temperature",
+      "section": "Crust"
+    },
+    {
+      "raw": "3 ounces (85g) cream cheese, at room temperature",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "cream cheese",
+      "note": "85g, at room temperature",
+      "section": "Crust"
+    },
+    {
+      "raw": "1 cup (120g) King Arthur Unbleached All-Purpose Flour",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "King Arthur Unbleached All-Purpose Flour",
+      "note": "120g",
+      "section": "Crust"
+    },
+    {
+      "raw": "1/8 teaspoon table salt",
+      "amount": 0.125,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "table salt",
+      "note": "",
+      "section": "Crust"
+    },
+    {
+      "raw": "3/4 cup (160g) light brown sugar or dark brown sugar, packed",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "light brown sugar or dark brown sugar",
+      "note": "160g, packed",
+      "section": "Filling"
+    },
+    {
+      "raw": "2 tablespoons (28g) unsalted butter, melted",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "28g, melted",
+      "section": "Filling"
+    },
+    {
+      "raw": "1/8 teaspoon table salt",
+      "amount": 0.125,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "table salt",
+      "note": "",
+      "section": "Filling"
+    },
+    {
+      "raw": "1 large egg",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg",
+      "note": "large",
+      "section": "Filling"
+    },
+    {
+      "raw": "1 teaspoon King Arthur Pure Vanilla Extract",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "King Arthur Pure Vanilla Extract",
+      "note": "",
+      "section": "Filling"
+    },
+    {
+      "raw": "1 cup (113g) diced pecans, toasted; divided",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "diced pecans",
+      "note": "113g, toasted; divided",
+      "section": "Filling"
+    }
+  ],
+  "steps": [
+    "To make the crust: Working in a large bowl with an electric hand mixer or in the bowl of a stand mixer fitted with the flat beater attachment, beat together the butter and cream cheese until well combined, about 1 minute on medium speed. Scrape the bowl.",
+    "Add the flour and salt, and mix until fully combined, 1 to 2 minutes on low speed, stopping to scrape the bowl halfway through. The dough will be very sticky.",
+    "Transfer the dough to a sheet of plastic wrap, parchment, or your favorite reuseable wrap. Shape into a rough 6\" square (about 1/2\" thick). Wrap tightly and refrigerate for at least 15 minutes or up to 24 hours.",
+    "While the dough chills, preheat the oven to 350°F with a rack in the center and prepare the filling (next step).",
+    "To make the filling: In a medium bowl, combine the brown sugar, melted butter, and salt with a flexible spatula.",
+    "Add the egg and vanilla, and stir to combine. Finally, stir in 2/3 cup (76g) of the pecans. Set the filling mixture aside at room temperature, uncovered.",
+    "To assemble and bake the Pecan Tassies: Remove the dough from the refrigerator and roll it into a roughly 12\" x 14\" rectangle, a scant 1/8\" thick, on a lightly floured surface. (See “tips,” below if you don’t have a rolling pin.)",
+    "Use a 3\" round cutter to cut rounds from the dough, cutting as close together as possible to minimize scraps.",
+    "Gather all the scraps and gently fold the dough over on itself several times to help bring it together, then re-roll until it’s about 1/8\" thick. Cut additional rounds until you have a total of 24. (You’ll have some remaining scrap dough that can be discarded or baked off as a baker’s treat!)",
+    "Place one dough round into each well of an ungreased mini muffin pan, then use your fingertips to press the dough into the bottom and up the sides until they’re flush with the top edge of the pan. (The edges will fold a bit and create a rustic look; that’s OK.)",
+    "Gently stir the filling mixture to reincorporate any custard and pecans that may have separated while shaping the dough. Portion 1 teaspoon (12g) of filling into each crust-lined well (a Teaspoon Scoop works well here). Each well should be about three-quarters full. If you have some filling leftover after portioning, distribute the remaining filling equally among them, topping off any that look scantily filled.",
+    "Sprinkle the remaining 1/3 cup (37g) pecans evenly over the tassies.",
+    "Bake the Pecan Tassies for 30 to 35 minutes, until the exposed edges are golden brown and the centers have puffed.",
+    "Remove the Pecan Tassies from the oven and place the pan on a wire rack to cool for 10 minutes (the puffed centers will settle somewhat). Use a small offset spatula to loosen the edges and pop each tassie out of the pan and onto the wire rack to cool completely, about 45 minutes at room temperature."
+  ],
+  "images": [
+    "https://www.kingarthurbaking.com/sites/default/files/2026-09/Pecan-Tassies_2026_Lifestyle_H_3186.jpg"
+  ]
+}

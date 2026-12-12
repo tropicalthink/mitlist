@@ -11,6 +11,12 @@ import '../services/recipe_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
+import '../utils/recipe_inference.dart'
+    show
+        foldRecipeText,
+        mostlySameIngredients,
+        recipeLinkSearch,
+        sameRecipeLink;
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart' show kOutboxMaxAttempts;
 
@@ -166,6 +172,7 @@ class RecipeRepository {
     int offset = 0,
     String? groupId,
     List<String> tags = const [],
+    String search = '',
   }) async {
     try {
       // Live only, since the answer is persisted; offline the Drift copy
@@ -176,6 +183,7 @@ class RecipeRepository {
           offset: offset,
           groupId: groupId,
           tags: tags,
+          search: search,
         ),
       );
       final pending = await _pending();
@@ -187,7 +195,9 @@ class RecipeRepository {
         for (final tempId in pending.creates.keys.toList().reversed) {
           if (remote.any((r) => r.id == tempId)) continue;
           final local = await loadRecipeLocal(tempId);
-          if (local != null && _visible(local, groupId, tags)) {
+          if (local != null &&
+              _visible(local, groupId, tags) &&
+              await _matchesSearch(local, search)) {
             merged.add(local);
           }
         }
@@ -209,7 +219,11 @@ class RecipeRepository {
     } catch (_) {
       if (offset > 0) rethrow;
       // Never fetched and nothing made here: an error, not an empty kitchen.
-      final cached = await cachedRecipesPage(groupId: groupId, tags: tags);
+      final cached = await cachedRecipesPage(
+        groupId: groupId,
+        tags: tags,
+        search: search,
+      );
       if (cached == null) rethrow;
       return cached;
     }
@@ -222,6 +236,7 @@ class RecipeRepository {
   Future<RecipePage?> cachedRecipesPage({
     String? groupId,
     List<String> tags = const [],
+    String search = '',
   }) async {
     final all = await getRecipesOnce();
     if (all.isEmpty) return null;
@@ -231,9 +246,10 @@ class RecipeRepository {
       if (pending.deleted.contains(r.id) || !_visible(r, groupId, tags)) {
         continue;
       }
-      cached.add(pending.creates.containsKey(r.id)
+      final recipe = pending.creates.containsKey(r.id)
           ? (await loadRecipeLocal(r.id) ?? r)
-          : r);
+          : r;
+      if (await _matchesSearch(recipe, search)) cached.add(recipe);
     }
     return RecipePage(recipes: cached, hasMore: false, fromCache: true);
   }
@@ -316,7 +332,8 @@ class RecipeRepository {
   /// cache answers offline when it was seen before.
   Future<List<api.RecipeIngredient>> loadIngredients(String recipeId) async {
     recipeId = resolveRecipeId(recipeId);
-    final request = await _pendingCreateRequest(recipeId);
+    final request = await _pendingCreateRequest(recipeId) ??
+        await _pendingEditWith(recipeId, 'ingredients');
     if (request != null) {
       final raw = request['ingredients'];
       if (raw is! List) return const [];
@@ -331,6 +348,8 @@ class RecipeRepository {
           'quantity': ing['quantity'],
           'unit': ing['unit'] ?? '',
           'raw_text': ing['raw_text'] ?? '',
+          'note': ing['note'] ?? '',
+          'section': ing['section'] ?? '',
           'position': i,
         }));
       }
@@ -358,7 +377,8 @@ class RecipeRepository {
   /// Steps for [recipeId]; same sourcing as [loadIngredients].
   Future<List<api.RecipeStep>> loadSteps(String recipeId) async {
     recipeId = resolveRecipeId(recipeId);
-    final request = await _pendingCreateRequest(recipeId);
+    final request = await _pendingCreateRequest(recipeId) ??
+        await _pendingEditWith(recipeId, 'steps');
     if (request != null) {
       final raw = request['steps'];
       if (raw is! List) return const [];
@@ -405,6 +425,7 @@ class RecipeRepository {
       sourceUrl: req.sourceUrl,
       prepTime: req.prepTime,
       cookTime: req.cookTime,
+      totalTime: req.totalTime,
       servings: req.servings,
       imageUrl: req.imageUrl,
       imageOptions: req.imageOptions,
@@ -433,12 +454,70 @@ class RecipeRepository {
     return local;
   }
 
+  /// Saves an edit of [current] on this device and queues it, like
+  /// [createRecipeOfflineFirst]: it shows at once and syncs when it can.
+  /// Only what [edit] carries changes; its ingredients and steps, when set,
+  /// replace the recipe's own. A recipe made offline that has not synced
+  /// takes the edit into its queued create, so it goes out once, edited.
+  /// Returns the recipe as it now reads.
+  Future<api.Recipe> updateRecipeOfflineFirst(
+    api.Recipe current,
+    api.UpdateRecipeRequest edit,
+  ) async {
+    final recipeId = resolveRecipeId(current.id);
+    final patch = edit.toJson();
+    if (patch.isEmpty) return current;
+    final fields = {
+      ...patch,
+      // Private clears the household, as the server does.
+      if (patch['visibility'] == api.RecipeVisibility.private) 'group_id': null,
+    };
+    final updated = api.Recipe.fromJson({
+      ...current.toJson(),
+      ...fields,
+      'id': recipeId,
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+
+    final createOp = await _pendingCreateOp(recipeId);
+    await _db.transaction(() async {
+      await _db.upsertRecipesRows([_toRow(updated)]);
+      if (createOp != null) {
+        final payload = _decode(createOp.payloadJson)!;
+        final request = (payload['request'] as Map).cast<String, dynamic>();
+        await (_db.update(_db.outboxOps)
+              ..where((t) => t.id.equals(createOp.id)))
+            .write(OutboxOpsCompanion(
+          payloadJson: Value(jsonEncode({
+            ...payload,
+            'request': {...request, ...fields},
+          })),
+        ));
+        return;
+      }
+      final opId = _uuid.v4();
+      await _db.enqueueOutbox(
+        id: opId,
+        type: 'updateRecipe',
+        // Replayed verbatim by the drain: exactly the fields the person
+        // changed, ingredients and steps included.
+        payload: {'recipeId': recipeId, 'patch': patch},
+        idempotencyKey: 'updateRecipe:$opId',
+        entityType: 'recipe',
+        entityId: recipeId,
+      );
+    });
+
+    _afterLocalWrite();
+    return updated;
+  }
+
   Future<void> deleteRecipeOfflineFirst(String recipeId) async {
     recipeId = resolveRecipeId(recipeId);
     await _db.transaction(() async {
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(recipeId)))
           .go();
-      final create = await _queuedCreate(recipeId);
+      final create = await _pendingCreateOp(recipeId);
       if (create != null && await dropCreateIfUnsent(_db, create)) {
         // The server cannot have it (its create never went out, or was
         // refused), so the delete is dropping its create and everything
@@ -911,24 +990,18 @@ class RecipeRepository {
       return;
     }
 
-    final req = api.UpdateRecipeRequest(
-      title: patch['title'] as String?,
-      description: patch['description'] as String?,
-      prepTime: patch['prep_time'] as int?,
-      cookTime: patch['cook_time'] as int?,
-      servings: patch['servings'] as int?,
-      imageUrl: patch['image_url'] as String?,
-      tags: (patch['tags'] is List)
-          ? (patch['tags'] as List).whereType<String>().toList()
-          : null,
-      visibility: patch['visibility'] as String?,
-      groupId: patch['group_id'] as String?,
+    // Replay the stored body verbatim, like a create: rebuilding it from a
+    // subset of its fields dropped the ingredients, steps and notes.
+    final updated = await _remote.updateRecipeRaw(
+      recipeId,
+      patch.cast<String, dynamic>(),
+      idempotencyKey: idempotencyKey,
     );
-
-    final updated = await _remote.updateRecipe(recipeId, req,
-        idempotencyKey: idempotencyKey);
-    await _db.upsertRecipesRows([_toRow(updated)]);
     await _db.deleteOutboxOp(opId);
+    // A later edit still queued holds the newer row; keep it.
+    if (!(await _pending()).touched.contains(recipeId)) {
+      await _db.upsertRecipesRows([_toRow(updated)]);
+    }
   }
 
   Future<void> _syncDelete(
@@ -1018,18 +1091,38 @@ class RecipeRepository {
   }
 
   Future<Map<String, dynamic>?> _pendingCreateRequest(String recipeId) async {
-    final create = await _queuedCreate(recipeId);
-    final request = create == null ? null : _decode(create.payloadJson);
-    final body = request?['request'];
-    return body is Map ? body.cast<String, dynamic>() : null;
+    final op = await _pendingCreateOp(recipeId);
+    final request = op == null ? null : _decode(op.payloadJson)?['request'];
+    return request is Map ? request.cast<String, dynamic>() : null;
   }
 
-  /// The queued create of [recipeId], made offline and not synced yet.
-  Future<OutboxOp?> _queuedCreate(String recipeId) async {
+  Future<OutboxOp?> _pendingCreateOp(String recipeId) async {
     for (final op in await _db.getOutboxOpsByType('createRecipe')) {
-      if (_decode(op.payloadJson)?['tempId'] == recipeId) return op;
+      final payload = _decode(op.payloadJson);
+      if (payload?['tempId'] == recipeId && payload!['request'] is Map) {
+        return op;
+      }
     }
     return null;
+  }
+
+  /// The newest queued edit of [recipeId] that sets [key] (`ingredients` or
+  /// `steps`): until it syncs, it is what the recipe holds. One the server
+  /// refused holds nothing ([_refused]).
+  Future<Map<String, dynamic>?> _pendingEditWith(
+      String recipeId, String key) async {
+    Map<String, dynamic>? newest;
+    for (final op in await _db.getOutboxOpsByType('updateRecipe')) {
+      if (_refused(op)) continue;
+      final payload = _decode(op.payloadJson);
+      final patch = payload?['patch'];
+      if (payload?['recipeId'] == recipeId &&
+          patch is Map &&
+          patch[key] is List) {
+        newest = patch.cast<String, dynamic>();
+      }
+    }
+    return newest;
   }
 
   /// Whether the server refused [op] for good ("Failed to save"). Until it is
@@ -1054,6 +1147,74 @@ class RecipeRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  /// A recipe already in the library that a new one most likely repeats:
+  /// one saved from the same link, or with the same name and mostly the same
+  /// ingredients. Asks the server by link and by name, and answers from the
+  /// saved recipes when it cannot be reached; null when nothing matches.
+  Future<api.Recipe?> findLikelyDuplicate({
+    required String title,
+    String sourceUrl = '',
+    Iterable<String> ingredients = const [],
+    String? groupId,
+  }) async {
+    final candidates = <String, api.Recipe>{};
+    // The link without its scheme, "www." and parameters, which a saved copy
+    // may write differently; the name with its spaces collapsed.
+    final queries = {
+      recipeLinkSearch(sourceUrl),
+      title.trim().split(RegExp(r'\s+')).join(' '),
+    };
+    for (final query in queries) {
+      if (query.isEmpty) continue;
+      try {
+        final page =
+            await loadRecipesPage(limit: 20, groupId: groupId, search: query);
+        for (final recipe in page.recipes) {
+          candidates[recipe.id] = recipe;
+        }
+      } catch (_) {
+        // Nothing saved and no server: nothing to compare with.
+      }
+    }
+    for (final recipe in candidates.values) {
+      if (sameRecipeLink(recipe.sourceUrl, sourceUrl)) return recipe;
+    }
+    final name = foldRecipeText(title);
+    if (name.isEmpty) return null;
+    for (final recipe in candidates.values) {
+      if (foldRecipeText(recipe.title) != name) continue;
+      final theirs = await loadIngredients(recipe.id)
+          .catchError((Object _) => <api.RecipeIngredient>[]);
+      if (mostlySameIngredients(
+        ingredients,
+        theirs.map((ingredient) => ingredient.name),
+      )) {
+        return recipe;
+      }
+    }
+    return null;
+  }
+
+  /// Whether [recipe] answers [search] the way the server's `q` does: by its
+  /// title, description, tags or link, or an ingredient this device has
+  /// saved (a recipe made here, or one whose page was opened before).
+  /// Accents and case do not matter.
+  Future<bool> _matchesSearch(api.Recipe recipe, String search) async {
+    final wanted = foldRecipeText(search);
+    if (wanted.isEmpty) return true;
+    bool has(String text) => foldRecipeText(text).contains(wanted);
+    if (has(recipe.title) ||
+        has(recipe.description) ||
+        has(recipe.sourceUrl) ||
+        recipe.tags.any(has)) {
+      return true;
+    }
+    final ingredients = await ResponseCacheInterceptor.savedOnly(
+            () => loadIngredients(recipe.id))
+        .catchError((Object _) => <api.RecipeIngredient>[]);
+    return ingredients.any((ingredient) => has(ingredient.name));
   }
 
   /// Whether the server would list [r] for this household and tag filter.
@@ -1102,6 +1263,7 @@ class RecipeRepository {
       description: Value(r.description),
       prepTime: Value(r.prepTime),
       cookTime: Value(r.cookTime),
+      totalTime: Value(r.totalTime),
       servings: Value(r.servings),
       imageUrl: Value(r.imageUrl),
       visibility: Value(r.visibility),
@@ -1132,6 +1294,7 @@ class RecipeRepository {
       description: row.description,
       prepTime: row.prepTime,
       cookTime: row.cookTime,
+      totalTime: row.totalTime,
       servings: row.servings,
       imageUrl: row.imageUrl,
       visibility: row.visibility,

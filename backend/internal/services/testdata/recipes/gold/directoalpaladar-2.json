@@ -1,0 +1,67 @@
+{
+  "id": "directoalpaladar-2",
+  "is_recipe": true,
+  "title": "Decenas de bocados crujientes en una sola bandeja de horno: el aperitivo de hojaldre, queso y dátiles que se prepara en 15 minutos esta Navidad",
+  "servings": 8,
+  "yield_text": "Para 8 unidades",
+  "prep_minutes": 15,
+  "cook_minutes": 12,
+  "total_minutes": 27,
+  "ingredients": [
+    {
+      "raw": "1 ud. Hojaldre rectangular",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Hojaldre rectangular",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "8 uds. Dátiles",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Dátiles",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "20 g Queso Brie",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Queso Brie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 uds. Nueces",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Nueces",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 ud. Huevo",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Huevo",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Cortamos los dátiles por la mitad, a lo largo, y sacamos los huesos. Introducimos un trocito de queso brie dentro de cada dátil y también media nuez. Cortamos la lámina de hojaldre -que habrá de estar bien fría- en ocho porciones rectangulares de igual tamaño (o lo más parecido posible).",
+    "Colocamos un dátil en el centro de cada rectángulo de hojaldre y lo envolvemos, pincelando con huevo batido previamente el lado que irá en la parte de arriba para que se adhiera al lado opuesto. Presionamos los sobrantes de hojaldre por su parte más cercana al relleno, dando forma de caramelo.",
+    "Colocamos los hojaldres en una bandeja de horno con papel vegetal o un tapete de silicona y los pincelamos con huevo batido. Cocemos los hojaldres en la parte baja del horno, precalentado a 210 ºC con calor arriba y abajo, durante 12-14 minutos o hasta que estén dorados. Servimos inmediatamente."
+  ],
+  "images": [
+    "https://i.blogs.es/cf91af/caramelos_hojaldre/840_560.jpeg",
+    "https://i.blogs.es/cf91af/caramelos_hojaldre/1366_521.jpeg",
+    "https://i.blogs.es/ab2391/caramelos_hojaldre/650_1200.jpeg"
+  ]
+}

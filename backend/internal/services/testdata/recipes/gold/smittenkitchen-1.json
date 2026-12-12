@@ -1,0 +1,87 @@
+{
+  "id": "smittenkitchen-1",
+  "is_recipe": true,
+  "title": "potato latkes, even better",
+  "servings": 12,
+  "yield_text": "Makes 12 small pancakes",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 30,
+  "ingredients": [
+    {
+      "raw": "1 pound (about 1 large) Russet or Idaho (baking) potato, peeled",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "Russet or Idaho potato",
+      "note": "about 1 large, baking, peeled",
+      "section": ""
+    },
+    {
+      "raw": "1 small (about 4 ounces) yellow onion, peeled",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "yellow onion",
+      "note": "small, about 4 ounces, peeled",
+      "section": ""
+    },
+    {
+      "raw": "1/4 cup potato starch or all-purpose flour",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "potato starch",
+      "note": "or all-purpose flour",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon kosher salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "A few grinds black pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "black pepper",
+      "note": "A few grinds",
+      "section": ""
+    },
+    {
+      "raw": "1 large egg",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg",
+      "note": "large",
+      "section": ""
+    },
+    {
+      "raw": "Peanut or vegetable oil, for frying",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Peanut or vegetable oil",
+      "note": "for frying",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Prepare latke batter: In a food processor or on the large holes of a box grater, coarsely shred the potato and onion. For longer strands, lay the potato sideways in the chute of your food processor. Transfer to a lint-free towel and wring out as much liquid as possible. Let stand for 2 minutes, then wring it out again.",
+    "Transfer wrung-out potato and onion shreds to a large bowl, and add potato starch, salt, and pepper and toss to coat strands. Add egg and mix until evenly coated.",
+    "Fry your latkes: Place your empty skillet over medium heat and heat for 2 minutes. (Yes, really!) Increase the heat to medium-high and pour 1/4-inch of oil into the pan. Let it heat a full minute before adding your first latke.",
+    "You can form your latkes in one of two ways: In packed tablespoons or, as I prefer, to use a fork to twirl some strands around it, as if it were spaghetti. Transfer to the heated oil and carefully lower in the pan. Repeat with more pancakes, spacing them out. Flatten them slightly if you prefer a thinner latke. Cook the latkes until the undersides are browned, about 1 1/2 minutes; then carefully flip and cook until equally colored on the second side, about 1 minute.",
+    "Transfer latkes to paper towels to blot excess oil. Repeat with the remaining potato mixture.",
+    "To keep latkes warm: Heat oven to 175°F and keep a large baking sheet inside. Cover it with foil for easier cleanup. As you fry the latkes, drain them briefly on towels and transfer to this tray in the oven."
+  ],
+  "images": [
+    "https://i0.wp.com/smittenkitchen.com/wp-content/uploads/2008/12/latkes-potato-pancakes-13-scaled.jpg?fit=1200%2C800&quality=89&ssl=1",
+    "https://i0.wp.com/smittenkitchen.com/wp-content/uploads/2008/12/latkes-potato-pancakes-13-scaled.jpg?fit=1200%2C800&quality=89&ssl=1&w=1200"
+  ]
+}

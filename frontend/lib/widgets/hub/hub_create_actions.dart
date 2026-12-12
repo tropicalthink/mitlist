@@ -9,11 +9,14 @@ import '../../models/list_models.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
+import '../../utils/friendly_error.dart';
 import '../../sheets/create_list_sheet.dart';
+import '../../screens/money/receipt_scan.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../theme/spacing.dart';
 import '../app_bottom_sheet.dart';
 import '../app_icon.dart';
+import '../app_toast.dart';
 
 // Create actions shared by the hub's quick-start checklist, Quick add and the
 // empty states, so every entry point opens the same sheet and lands in the
@@ -39,6 +42,32 @@ Future<void> createListAndOpen(
   );
   if (created == null || !context.mounted) return;
   await openListComposer(context, created);
+}
+
+/// The household's first shopping list in one tap (plans/066): made on the
+/// phone at once and opened with the composer focused. Its type and name are
+/// the words of the button the person tapped ("Start a shopping list" makes a
+/// shopping list called "Shopping list"), never a guess (D-51). Renaming it, or making another kind of list, is
+/// there afterwards; a first list is about the first item, not a form.
+Future<void> startShoppingList(
+  BuildContext context,
+  WidgetRef ref, {
+  required String groupId,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  try {
+    final repo = await ref.read(listRepositoryProvider.future);
+    final created = await repo.createListOfflineFirst(CreateListRequest(
+      groupId: groupId,
+      name: l10n.listNewShoppingName,
+      type: 'shopping',
+    ));
+    if (!context.mounted) return;
+    await openListComposer(context, created);
+  } catch (e) {
+    if (!context.mounted) return;
+    AppToast.error(context, friendlyErrorMessage(e, l10n));
+  }
 }
 
 /// Opens [list] with the item composer focused.
@@ -122,7 +151,10 @@ Future<void> addExpenseAndNotify(
   WidgetRef ref, {
   required String groupId,
 }) async {
-  final created = await ExpenseCreationSheet.show(context);
+  final created = await ExpenseCreationSheet.show(
+    context,
+    onScanReceipt: () => scanReceiptToExpense(context, ref),
+  );
   if (created != true) return;
   unawaited(() async {
     try {

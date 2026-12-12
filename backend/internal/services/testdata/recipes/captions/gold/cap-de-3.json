@@ -1,0 +1,78 @@
+{
+  "id": "cap-de-3",
+  "is_recipe": true,
+  "title": "Msemen",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "400 g Mehl",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 g Grieß",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Grieß",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 TL Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500 ml lauwarmes Wasser",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Wasser",
+      "note": "lauwarmes",
+      "section": ""
+    },
+    {
+      "raw": "70 g geschmolzene Butter",
+      "amount": 70,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "geschmolzene",
+      "section": "Öl-Buttermischung"
+    },
+    {
+      "raw": "120 ml Öl",
+      "amount": 120,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Öl",
+      "note": "",
+      "section": "Öl-Buttermischung"
+    },
+    {
+      "raw": "Grieß zum Bestreuen",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Grieß",
+      "note": "zum Bestreuen",
+      "section": "Öl-Buttermischung"
+    }
+  ],
+  "steps": [
+    "Für den Teig alle trockenen Zutaten in einer Schüssel vermengen und mach und nach Wasser hinzufügen. Mindestens 10 Minuten zu einer geschmeidigen Masse verkneten. Den Teig in Mandarinen-große Kugeln teilen und diese auf ein gefettetes Blech legen. Mit Frischhaltefolie abdecken, darüber ein Geschirrtuch geben und 15 Minuten ruhen lassen. Die Arbeitsfläche mit der Öl-Buttermischung einfetten und darauf die Teigkugel mit der Hand hauchdünn ausbreiten. Mit der Butter-Ölmischung beträufeln und etwas Grieß darüber streuen. Danach zu einem quadratischen Fladen zusammenfalten, wie im Video. Nochmal abgedeckt 15 Minuten ruhen lassen. Die Fladen mit den Fingerspitzen vorsichtig etwas flach drücken. In einer beschichtete Pfanne etwas von der Butter-Ölmischung verteilen und von beiden Seiten goldbraun ausbacken. Am besten warm mit Honig, Marmelade oder Olivenöl genießen und natürlich einen marokkanischen Minztee dazu servieren."
+  ]
+}

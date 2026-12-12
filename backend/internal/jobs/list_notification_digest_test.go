@@ -16,6 +16,16 @@ import (
 type fakeListDigestRepo struct {
 	batches []listNotificationBatch
 	deleted []uuid.UUID
+	// deferred is when each released batch is next due.
+	deferred map[uuid.UUID]time.Time
+}
+
+func (r *fakeListDigestRepo) DeferListNotificationBatch(_ context.Context, id uuid.UUID, _, until time.Time) error {
+	if r.deferred == nil {
+		r.deferred = map[uuid.UUID]time.Time{}
+	}
+	r.deferred[id] = until
+	return nil
 }
 
 func (r *fakeListDigestRepo) ClaimDueListNotificationBatches(context.Context, time.Time, int) ([]listNotificationBatch, error) {
@@ -55,7 +65,7 @@ func TestListNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedDispatch{}
 		job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		assert.Equal(t, "Groceries updated", dispatcher.title)
 		assert.Equal(t, "Mina added 4 items to Groceries in Flatmates.", dispatcher.body)
@@ -77,7 +87,7 @@ func TestListNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedDispatch{}
 		job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		assert.Equal(t, "Mina added 4 items to Groceries in Flatmates: Milk, Eggs, Bread, …", dispatcher.body)
 		require.NotNil(t, dispatcher.payload.Copy)
@@ -93,9 +103,30 @@ func TestListNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedDispatch{err: errors.New("delivery failed")}
 		job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		require.Empty(t, repo.deleted)
 		assert.Equal(t, "Mina added Milk to Groceries in Flatmates.", dispatcher.body)
 	})
+}
+
+var middayUTC = time.Date(2027, time.March, 3, 12, 0, 0, 0, time.UTC)
+
+// Sam's late-evening shop reaches the household at 07:00, as one digest.
+func TestListNotificationDigest_WaitsOutTheNight(t *testing.T) {
+	batchID := uuid.New()
+	repo := &fakeListDigestRepo{batches: []listNotificationBatch{{
+		ID: batchID, GroupID: uuid.New(), ActorID: uuid.New(), ListID: uuid.New(),
+		ActorName: "Sam", ListName: "Groceries", LastItemName: "Milk",
+		GroupName: "Flat", ItemCount: 3, UpdatedAt: time.Now(), TimeZone: "Europe/Berlin",
+	}}}
+	dispatcher := &capturedDispatch{}
+	job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+
+	job.RunAt(time.Date(2027, time.March, 3, 23, 15, 0, 0, berlin))
+
+	assert.Empty(t, dispatcher.nType, "nothing pushed at 23:15")
+	assert.Empty(t, repo.deleted)
+	assert.True(t, repo.deferred[batchID].Equal(time.Date(2027, time.March, 4, 7, 0, 0, 0, berlin)))
 }

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/external_calendar_provider.dart';
+import '../services/prompt_budget.dart';
 import '../services/calendar_tour.dart';
 import 'coach_mark.dart';
 import '../services/external_calendar_service.dart';
@@ -40,6 +41,7 @@ Future<bool> maybeStartCalendarTour(
 }) async {
   final signedIn = ref.read(authStateProvider);
   if (!signedIn || otherPromoThisVisit) return false;
+  if (!ref.read(promptBudgetProvider).hasRoom) return false;
   final String? userId;
   try {
     userId = await ref.read(currentUserIdProvider.future);
@@ -75,6 +77,9 @@ Future<bool> maybeStartCalendarTour(
     householdSince: householdSince,
   );
   if (!show) return false;
+  if (!ref.read(promptBudgetProvider).tryClaim(AppPrompt.calendarTour)) {
+    return false;
+  }
   // Recorded before it opens: an app killed mid-tour has shown it.
   await CalendarTourStore.markShown(userId, now);
   final prefs = await SharedPreferences.getInstance();

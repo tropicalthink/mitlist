@@ -7,13 +7,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/grocery_provider.dart';
 import '../../services/restock_service.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../app_icon.dart';
+import '../item_icon.dart';
+import '../motion_size.dart';
 import 'list_suggestion_line.dart';
 
-/// What the household will probably need soon, as up to [maxLines] faint
-/// lines at the end of a shopping list under a quiet "You might also need".
-/// Each says why ("Due again · 6d ago"); tapping one adds it, swiping one
-/// away hides it until it would be due again.
+/// What the household will probably need soon, folded at the end of a
+/// shopping list into one quiet row ("3 things running low"). Opening it
+/// shows up to [maxLines] faint lines, each saying why ("Due again · 6d
+/// ago"); tapping one adds it, swiping one away hides it until it would be
+/// due again. Folded, because these are guesses: the list the household
+/// wrote comes first. A new household has no purchase history, so it sees
+/// nothing here at all.
 ///
 /// Renders nothing while loading, on error, or when nothing is left after
 /// dropping what the list already has and what was swiped away: no spinners
@@ -51,6 +58,7 @@ String _dismissedKey(String groupId) => 'restock_dismissed:$groupId';
 
 class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
   Map<String, DateTime> _dismissed = const {};
+  bool _open = false;
 
   @override
   void initState() {
@@ -113,40 +121,65 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
 
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final motion = MediaQuery.of(context).disableAnimations
+        ? Duration.zero
+        : MitlistAnimations.fast;
     return Padding(
       padding: const EdgeInsets.only(top: MitlistSpacing.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              MitlistSpacing.md,
-              0,
-              MitlistSpacing.md,
-              MitlistSpacing.xs,
-            ),
-            child: Text(
-              l10n.scanReviewYouMightNeed,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+      child: MotionSize(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              key: const ValueKey('running-low-toggle'),
+              onTap: () => setState(() => _open = !_open),
+              child: Container(
+                constraints:
+                    const BoxConstraints(minHeight: MitlistSpacing.space11),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.runningLowCount(shown.length),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            theme.textTheme.labelMedium?.copyWith(color: muted),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: motion,
+                      curve: MitlistAnimations.easeMove,
+                      child:
+                          AppIcon(name: 'chevronDown', size: 16, color: muted),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          for (final s in shown)
-            Dismissible(
-              key: ValueKey('restock-${s.canonicalItemId}'),
-              onDismissed: (_) => unawaited(_dismiss(s)),
-              child: ListSuggestionLine(
-                name: s.name,
-                detail: _detail(l10n, s),
-                semanticLabel: '${s.name}. ${_detail(l10n, s)}',
-                onTap: () => widget.onAdd(s),
-              ),
-            ),
-        ],
+            if (_open)
+              for (final s in shown)
+                Dismissible(
+                  key: ValueKey('restock-${s.canonicalItemId}'),
+                  onDismissed: (_) => unawaited(_dismiss(s)),
+                  child: ListSuggestionLine(
+                    name: s.name,
+                    picture: ItemIcon(
+                      canonicalItemId: s.canonicalItemId,
+                      name: s.name,
+                    ),
+                    detail: _detail(l10n, s),
+                    semanticLabel: '${s.name}. ${_detail(l10n, s)}',
+                    onTap: () => widget.onAdd(s),
+                  ),
+                ),
+          ],
+        ),
       ),
     );
   }

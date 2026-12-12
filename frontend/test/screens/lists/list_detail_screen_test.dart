@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,8 @@ import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/list/list_line_motion.dart';
+import 'package:mitlist/widgets/list/list_suggestion_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/a11y.dart';
@@ -34,8 +37,17 @@ const _gid = '11111111-1111-1111-1111-111111111111';
 const _lid = '22222222-2222-2222-2222-222222222222';
 
 class _Service implements ListService {
+  _Service({this.products = const []});
+
+  /// The household's own products, the add line's quickest source.
+  final List<Product> products;
+
   @override
   Future<void> flushListNotifications(String listId) async {}
+
+  @override
+  Future<List<Product>> listProducts(String groupId, {String? search}) async =>
+      products;
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -161,9 +173,19 @@ ListItem _item(
     );
 
 class _Bundled extends BundledGrocerySuggestionService {
+  _Bundled({this.gate, this.delay = Duration.zero});
+
+  /// Typed answers wait for this, like a catalog query still running.
+  final Future<void>? gate;
+
+  /// How long a typed answer takes, as on a phone.
+  final Duration delay;
+
   @override
   Future<List<GrocerySuggestion>> suggest(String query, {int limit = 8}) async {
     if (query.trim().isEmpty) return const [];
+    if (gate != null) await gate;
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
     return const [
       GrocerySuggestion(
           canonicalItemId: 'milk', name: 'Milk', category: 'Dairy', unit: 'l'),
@@ -179,6 +201,9 @@ Future<_Repo> _open(
   List<RestockSuggestion> runningLow = const [],
   Size size = const Size(390, 844),
   bool largeTextGerman = false,
+  _Repo? repository,
+  _Service? service,
+  _Bundled? bundled,
   DateTime? remindAt,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -194,16 +219,18 @@ Future<_Repo> _open(
         closeStreamsSynchronously: true),
   );
   addTearDown(db.close);
-  final repo = _Repo(items, remindAt: remindAt);
+  final repo = repository ?? _Repo(items, remindAt: remindAt);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
       grocerySeedProvider.overrideWith((ref) async {}),
-      listServiceProviderAsync.overrideWith((ref) async => _Service()),
+      listServiceProviderAsync
+          .overrideWith((ref) async => service ?? _Service()),
       listRepositoryProvider.overrideWith((ref) async => repo),
       cachedGroupsProvider.overrideWith((ref) async => const []),
       runningLowProvider.overrideWith((ref, id) async => runningLow),
-      bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
+      bundledGrocerySuggestionServiceProvider
+          .overrideWithValue(bundled ?? _Bundled()),
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
@@ -260,15 +287,16 @@ void main() {
     await expectAccessibleTapTargets(tester);
   });
 
-  testWidgets('a list with a reminder: its banner\'s clear button is 44 dp',
-      (tester) async {
+  // The reminder is a bell on the title line (it was a banner with its own
+  // clear button); the bell reschedules and the menu clears it.
+  testWidgets('a list with a reminder: its bell is 44 dp', (tester) async {
     await _open(
       tester,
       [_item('a', 'Vollkornbrot vom Bäcker', 0)],
       largeTextGerman: true,
       remindAt: DateTime.now().add(const Duration(days: 1)),
     );
-    expect(find.byTooltip('Erinnerung entfernen'), findsOneWidget);
+    expect(_key('list-reminder'), findsOneWidget);
     await expectAccessibleTapTargets(tester);
   });
 
@@ -609,8 +637,12 @@ void main() {
     );
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
-    // At rest: the household's usual buys sit at the end of the list.
-    expect(find.text(l10n.scanReviewYouMightNeed), findsOneWidget);
+    // At rest: the household's usual buys wait folded at the end of the
+    // list, one quiet row; opening it shows them.
+    expect(find.text(l10n.runningLowCount(1)), findsOneWidget);
+    expect(find.text('Coffee'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('running-low-toggle')));
+    await _settle(tester);
     expect(find.text('Coffee'), findsOneWidget);
 
     final addLine = find.byKey(const ValueKey('list-add-line'));
@@ -639,10 +671,10 @@ void main() {
     expect(find.text('Milk'), findsNothing);
   });
 
-  group('line editing with undo / redo', () {
+  group('line editing with undo', () {
     testWidgets(
         'amount, unit, price and note set in one edit are one undo step: '
-        'undo restores all four, redo reapplies them', (tester) async {
+        'undo restores all four', (tester) async {
       final (:repo, :db) = await _openReal(tester, [
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
@@ -674,7 +706,7 @@ void main() {
       expect((b.quantity, b.unit, b.priceCents), (3, 'kg', 350));
       expect((await _lastPatch(db, 'b'))['note'], 'ripe ones');
       expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
+      expect(_key('list-redo'), findsNothing);
 
       await tester.tap(_key('list-undo'));
       await _settle(tester);
@@ -683,15 +715,6 @@ void main() {
       expect((await _lastPatch(db, 'b'))['note'], '');
       // One step: nothing older is left to undo.
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
-
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      b = (await _stored(repo, 'b'))!;
-      expect((b.quantity, b.unit, b.priceCents), (3, 'kg', 350));
-      expect((await _lastPatch(db, 'b'))['note'], 'ripe ones');
-      expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
     });
 
     testWidgets(
@@ -726,19 +749,10 @@ void main() {
       expect(_addLineFocused(tester), isFalse);
       expect(tester.testTextInput.hasAnyClients, isFalse);
       expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
 
       await tester.tap(_key('list-undo'));
       await _settle(tester);
       expect((await _stored(repo, 'a'))!.checked, isFalse);
-
-      // Redo walks forward in order: the tick, then the edit.
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      expect((await _stored(repo, 'a'))!.checked, isTrue);
-      expect((await _stored(repo, 'b'))!.quantity, 2);
       expect(tester.takeException(), isNull);
     });
 
@@ -788,12 +802,11 @@ void main() {
       expect((b.name, b.quantity, b.unit), ('Bananas', 2, 'kg'));
       expect(find.text('Bananas'), findsOneWidget);
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
     });
 
     testWidgets(
-        'the arrows stay reachable and right while the keyboard and the '
-        'edit controls are up; an untouched edit is no step', (tester) async {
+        'the undo arrow stays reachable while the keyboard and the edit '
+        'controls are up; an untouched edit is no step', (tester) async {
       final (:repo, :db) = await _openReal(tester, [
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
@@ -808,22 +821,15 @@ void main() {
       await _startEditing(tester, 'Bananas');
       expect(_key('list-edit-accessory'), findsOneWidget);
       final undo = tester.getRect(_key('list-undo'));
-      final redo = tester.getRect(_key('list-redo'));
       final accessory = tester.getRect(_key('list-edit-accessory'));
       expect(undo.top, greaterThanOrEqualTo(0));
-      expect(redo.right, lessThanOrEqualTo(390));
-      expect(redo.bottom, lessThan(accessory.top));
+      expect(undo.right, lessThanOrEqualTo(390));
+      expect(undo.bottom, lessThan(accessory.top));
+      // Nothing was changed in the edit: committing it records no step.
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
-
-      // Nothing was changed in the edit: committing it records nothing, so
-      // the redo it would otherwise wipe is still there.
-      await tester.tap(_key('list-redo'));
-      await _settle(tester);
-      expect((await _stored(repo, 'a'))!.checked, isTrue);
+      await _tapOutside(tester);
       expect(_key('item-line-edit-b'), findsNothing);
-      expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
+      expect(_arrow(tester, 'list-undo').onPressed, isNull);
       expect(tester.takeException(), isNull);
     });
   });
@@ -861,7 +867,212 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  group('undo / redo arrows', () {
+  group('header and menu', () {
+    testWidgets(
+        'progress sits on the title line; no search, rename, uncheck all, '
+        'or cost summary without prices', (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+      ]);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await _settle(tester);
+
+      final progress = find.byKey(const ValueKey('list-progress'));
+      expect(tester.widget<Text>(progress).data, '1 of 2');
+      expect(
+        (tester.getCenter(progress).dy -
+                tester.getCenter(find.text('Groceries')).dy)
+            .abs(),
+        lessThan(4),
+        reason: 'on the title line, not a bar of its own',
+      );
+      expect(find.byTooltip('Search items'), findsNothing);
+      expect(find.byKey(const ValueKey('list-reminder')), findsNothing);
+
+      await tester.tap(find.byTooltip('List options'));
+      await _settle(tester);
+      for (final gone in ['Rename', 'Uncheck all', 'Cost summary']) {
+        expect(find.text(gone), findsNothing, reason: gone);
+      }
+      expect(find.text('Check all'), findsOneWidget);
+      expect(find.text('Archive'), findsOneWidget);
+    });
+  });
+
+  group('motion', () {
+    List<ListItemsTableCompanion> longList(String last) => [
+          for (var i = 0; i < 29; i++) _row('r$i', 'Line $i', i),
+          _row('s', last, 29),
+        ];
+
+    ListLineMotion motionOf(WidgetTester tester, String itemId) =>
+        tester.widget<ListLineMotion>(find.byWidgetPredicate(
+            (w) => w is ListLineMotion && w.itemId == itemId));
+
+    bool onScreen(WidgetTester tester, String text) {
+      final rect = tester.getRect(find.text(text));
+      final addLine =
+          tester.getRect(find.byKey(const ValueKey('list-add-line')));
+      return rect.top >= addLine.bottom && rect.bottom <= 844;
+    }
+
+    testWidgets(
+        'tapping an "on the list" match scrolls to that line and washes it '
+        'for a moment, instead of a toast', (tester) async {
+      await _openReal(tester, longList('Saffron'), type: 'shopping');
+      expect(find.text('Saffron'), findsNothing, reason: 'below the fold');
+
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'saff');
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('suggestion-Saffron')));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text('Saffron'), findsOneWidget);
+      expect(onScreen(tester, 'Saffron'), isTrue);
+      expect(motionOf(tester, 's').flashes, isTrue);
+      expect(find.byType(SnackBar), findsNothing);
+
+      await _settle(tester);
+      expect(motionOf(tester, 's').flashes, isFalse, reason: 'only a moment');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'a new line grows open where it lands, and the list brings it into '
+        'view when that is below the fold', (tester) async {
+      await _openReal(tester, longList('Saffron'));
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Lemons');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      final growing = find.ancestor(
+          of: find.text('Lemons'), matching: find.byType(SizeTransition));
+      expect(growing, findsOneWidget);
+      expect(
+          tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+
+      await _settle(tester);
+      expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+      expect(onScreen(tester, 'Lemons'), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a ticked line folds away and grows open in Checked off',
+        (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+        _row('c', 'Coffee', 2, checked: true),
+      ]);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+
+      var sawGrowing = false;
+      for (var i = 0; i < 90 && !sawGrowing; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final growing = find.ancestor(
+            of: find.text('Milk'), matching: find.byType(SizeTransition));
+        if (growing.evaluate().isNotEmpty) {
+          final t = tester.widget<SizeTransition>(growing).sizeFactor.value;
+          sawGrowing = t > 0 && t < 1;
+        }
+      }
+      expect(sawGrowing, isTrue);
+      await _settle(tester);
+      expect(
+        tester.getTopLeft(find.text('Milk')).dy,
+        greaterThan(tester.getTopLeft(find.text('Bananas')).dy),
+      );
+    });
+
+    testWidgets(
+        'with reduced motion a ticked line moves at once, without growing',
+        (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+      ]);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text('Milk')).dy,
+        greaterThan(tester.getTopLeft(find.text('Bananas')).dy),
+      );
+      expect(
+          find.ancestor(
+              of: find.text('Milk'), matching: find.byType(SizeTransition)),
+          findsNothing);
+    });
+
+    testWidgets('the last tick ends on a quiet "All done" line',
+        (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('c', 'Coffee', 1, checked: true),
+      ]);
+      expect(find.text('All done'), findsNothing);
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await _settle(tester);
+      expect(find.text('All done'), findsOneWidget);
+      expect(find.widgetWithText(AppButton, 'Clear checked'), findsOneWidget);
+    });
+  });
+
+  group('undo toasts', () {
+    testWidgets('a swiped-away line says so, and its Undo puts it back',
+        (tester) async {
+      final (:repo, :db) = await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+      ]);
+
+      await tester.drag(find.text('Milk'), const Offset(-600, 0));
+      await _settle(tester);
+      expect(await _stored(repo, 'a'), isNull);
+      expect(find.text('Milk removed'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await _settle(tester);
+      expect((await _stored(repo, 'a'))!.position, 0);
+      expect(find.text('Milk'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a tick into a folded Checked off section offers Undo; a newer '
+        'change makes that Undo do nothing', (tester) async {
+      final (:repo, :db) = await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+        _row('c', 'Coffee', 2, checked: true),
+      ]);
+      // Fold the Checked off section.
+      await tester.tap(find.textContaining('Checked off'));
+      await _settle(tester);
+
+      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await _settle(tester);
+      expect((await _stored(repo, 'a'))!.checked, isTrue);
+      expect(find.text('Milk checked off'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await _settle(tester);
+      expect((await _stored(repo, 'a'))!.checked, isFalse);
+    });
+  });
+
+  group('undo arrow', () {
     testWidgets('appear with the first change and step through it',
         (tester) async {
       final (:repo, :db) = await _openReal(tester, [
@@ -873,7 +1084,8 @@ void main() {
 
       await _menu(tester, 'Check all');
       expect(_arrow(tester, 'list-undo').onPressed, isNotNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNull);
+      // No redo arrow taking the title's room.
+      expect(find.byKey(const ValueKey('list-redo')), findsNothing);
       expect(_arrow(tester, 'list-undo').tooltip, 'Undo');
       expect(tester.getSize(find.byKey(const ValueKey('list-undo'))).width,
           greaterThanOrEqualTo(44));
@@ -883,12 +1095,7 @@ void main() {
       await _settle(tester);
       expect(await _checked(repo), {'a': false, 'b': false});
       expect(_arrow(tester, 'list-undo').onPressed, isNull);
-      expect(_arrow(tester, 'list-redo').onPressed, isNotNull);
-
-      await tester.tap(find.byKey(const ValueKey('list-redo')));
-      await _settle(tester);
-      expect(await _checked(repo), {'a': true, 'b': true});
-      expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
+      expect(find.byKey(const ValueKey('list-redo')), findsNothing);
     });
 
     testWidgets('undoing a clear confirms how many rows came back',
@@ -937,7 +1144,6 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
-      expect(find.byKey(const ValueKey('list-redo')), findsOneWidget);
       final undoBox = tester.getRect(find.byKey(const ValueKey('list-undo')));
       expect(undoBox.right, lessThanOrEqualTo(320));
     });
@@ -1019,6 +1225,317 @@ void main() {
       expect((await _lastPatch(db, serverId))['name'], 'Eggs large');
     });
   });
+
+  group('several items at once', () {
+    testWidgets('a pasted list adds one item per line', (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, '- Milk\n- Eggs\n- 2 kg flour');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      expect(repo.created, ['Milk', 'Eggs', 'flour']);
+      expect(find.text('3 items added to list'), findsOneWidget);
+      expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
+    });
+
+    testWidgets('a dictated list is split at its commas and "and"',
+        (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Milk, eggs and butter');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      expect(repo.created, ['Milk', 'eggs', 'butter']);
+    });
+
+    testWidgets('one name with "and" stays one item', (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Mac and cheese');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      expect(repo.created, ['Mac and cheese']);
+    });
+  });
+
+  group('start shopping', () {
+    testWidgets('a shopping list with things to buy offers the trip',
+        (tester) async {
+      await _open(tester, [_item('a', 'Bread', 0)]);
+
+      expect(find.text('Start shopping'), findsOneWidget);
+    });
+
+    testWidgets('it steps aside while the person writes', (tester) async {
+      await _open(tester, [_item('a', 'Bread', 0)]);
+      await tester.tap(find.byKey(const ValueKey('list-add-line')));
+      await _settle(tester);
+
+      expect(find.text('Start shopping'), findsNothing);
+    });
+
+    testWidgets('a to-do list has no trip', (tester) async {
+      await _openReal(tester, [_row('a', 'Call the landlord', 0)],
+          type: 'todo');
+
+      expect(find.text('Start shopping'), findsNothing);
+    });
+  });
+
+  testWidgets('a line a housemate adds while the list is open grows in',
+      (tester) async {
+    final (:repo, :db) =
+        await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+    await db.into(db.listItemsTable).insert(
+        _row('h', 'Lemons', 1).copyWith(addedBy: const Value('housemate')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+
+    final growing = find.ancestor(
+        of: find.text('Lemons'), matching: find.byType(SizeTransition));
+    expect(growing, findsOneWidget);
+    expect(
+        tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+    await _settle(tester);
+    expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+  });
+
+  group('item pictures', () {
+    testWidgets('each shopping line shows what the item is', (tester) async {
+      await _open(tester, [_item('a', 'Milk', 0), _item('b', 'Bread', 1)]);
+
+      expect(find.text('🥛'), findsOneWidget);
+      expect(find.text('🍞'), findsOneWidget);
+    });
+
+    testWidgets('a typed suggestion shows its picture before it is added',
+        (tester) async {
+      await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListSuggestionLine, 'Milk'),
+          matching: find.text('🥛'),
+        ),
+        findsOneWidget,
+      );
+      // The catalog's category key ("Dairy") is not a label for people.
+      expect(find.text('Dairy'), findsNothing);
+    });
+
+    testWidgets('a to-do list stays words only', (tester) async {
+      await _openReal(tester, [_row('a', 'Milk', 0)], type: 'todo');
+
+      expect(find.text('Milk'), findsOneWidget);
+      expect(find.text('🥛'), findsNothing);
+    });
+  });
+
+  group('picking a typed suggestion', () {
+    testWidgets('a suggestion not on the list adds it', (tester) async {
+      final repo = await _open(tester, [_item('a', 'Bread', 0)]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+      expect(_key('suggestion-mint'), findsOneWidget);
+
+      await tester.tap(_key('suggestion-mint'));
+      await _settle(tester);
+
+      expect(repo.created, ['Mint']);
+      expect(find.text('Mint'), findsOneWidget, reason: 'the new line');
+      expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
+    });
+
+    testWidgets('a checked-off suggestion comes back unchecked',
+        (tester) async {
+      final milk = _item('m', 'Milk', 1);
+      final repo = await _open(tester, [
+        _item('a', 'Bread', 0),
+        ListItem(
+          id: milk.id,
+          listId: milk.listId,
+          name: milk.name,
+          quantity: 1,
+          unit: '',
+          checked: true,
+          position: 1,
+          createdAt: milk.createdAt,
+          updatedAt: milk.updatedAt,
+        ),
+      ]);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mil');
+      await _settle(tester);
+
+      await tester.tap(_key('suggestion-milk'));
+      await _settle(tester);
+
+      expect(repo.updates.map((u) => u.checked), contains(false));
+    });
+
+    testWidgets('through the real repository, the pick is stored',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+      expect(_key('suggestion-mint'), findsOneWidget);
+
+      await tester.tap(_key('suggestion-mint'));
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
+      expect(find.text('Mint'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a click (web, desktop) on a suggestion adds it',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine, kind: PointerDeviceKind.mouse);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      await tester.tap(_key('suggestion-mint'), kind: PointerDeviceKind.mouse);
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
+    });
+
+    testWidgets(
+        'a pick still adds when the field loses focus as the finger lands '
+        '(web build, Chrome on Android)', (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      final finger =
+          await tester.startGesture(tester.getCenter(_key('suggestion-mint')));
+      // What the web engine does on touch: the text field is blurred on
+      // pointer down, before the tap completes.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await finger.up();
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
+      expect(find.byKey(const ValueKey('suggestion-mint')), findsNothing,
+          reason: 'the line was taken, the field cleared');
+    });
+
+    testWidgets('with the keyboard up, the pick is stored', (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      _keyboardUp(tester);
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+
+      await tester.tap(_key('suggestion-mint'));
+      await _settle(tester);
+
+      final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
+      expect(names, contains('Mint'));
+    });
+
+    // On a phone the catalog answers a few frames after the household's own
+    // products, and the list's load can finish while the add line is open.
+    // Either can land between the finger going down and coming up.
+    testWidgets('a catalog answer arriving under the finger keeps the pick',
+        (tester) async {
+      final catalog = Completer<void>();
+      final repo = await _open(
+        tester,
+        [_item('a', 'Bread', 0)],
+        service: _Service(products: [
+          Product(
+            id: 'p1',
+            groupId: _gid,
+            name: 'Mint',
+            createdAt: DateTime.utc(2026, 1, 1),
+            updatedAt: DateTime.utc(2026, 1, 1),
+          ),
+        ]),
+        bundled: _Bundled(gate: catalog.future),
+      );
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+      final mint = find.widgetWithText(ListSuggestionLine, 'Mint');
+      expect(mint, findsOneWidget);
+
+      final finger = await tester.startGesture(tester.getCenter(mint));
+      catalog.complete();
+      await tester.pump();
+      await tester.pump();
+      await finger.up();
+      await _settle(tester);
+
+      expect(repo.created, ['Mint']);
+    });
+
+    testWidgets('the list finishing its load under the finger keeps the pick',
+        (tester) async {
+      final loaded = Completer<void>();
+      final repo = _SlowRefreshRepo([_item('a', 'Bread', 0)], loaded.future);
+      await _open(
+        tester,
+        repo.items,
+        repository: repo,
+        bundled: _Bundled(delay: const Duration(milliseconds: 40)),
+      );
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'mi');
+      await _settle(tester);
+      final mint = find.widgetWithText(ListSuggestionLine, 'Mint');
+      expect(mint, findsOneWidget);
+
+      final finger = await tester.startGesture(tester.getCenter(mint));
+      loaded.complete();
+      await tester.pump();
+      await tester.pump();
+      await finger.up();
+      await _settle(tester);
+
+      expect(repo.created, ['Mint']);
+    });
+  });
+}
+
+/// A list whose server refresh answers only when the test says so.
+class _SlowRefreshRepo extends _Repo {
+  _SlowRefreshRepo(super.items, this.refreshed);
+
+  final Future<void> refreshed;
+
+  @override
+  Future<void> refreshListDetail(String listId) => refreshed;
 }
 
 class _NoLinks implements CanonicalLinkService {
@@ -1065,6 +1582,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
   List<ListItemsTableCompanion> rows, {
   double width = 390,
   String listName = 'Groceries',
+  String type = 'todo',
   SyncScheduler? scheduler,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -1081,7 +1599,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
       id: const Value(_lid),
       groupId: const Value(_gid),
       name: Value(listName),
-      type: const Value('todo'),
+      type: Value(type),
       createdAt: Value(DateTime.utc(2026, 1, 1)),
       updatedAt: Value(DateTime.utc(2026, 1, 1)),
     ),

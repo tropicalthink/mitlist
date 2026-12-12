@@ -1,7 +1,8 @@
-// "Generate shopping list" on the planner (plans/057 item 1): the list is
-// built on this device from the week and the recipes it already has, so it
-// opens at once with the server one second away. The server answers through
-// the app's real Dio stack and response cache; times are fake time.
+// "Shop for this week" on the planner (plans/057 item 1, plans/064): the
+// list is worked out on this device from the week and the recipes it
+// already has, so the review and the list are there at once with the
+// server one second away. The server answers through the app's real Dio
+// stack and response cache; times are fake time.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -74,6 +75,9 @@ class _MemoryStore implements ResponseCacheStore {
 /// recipe for two.
 class _Server implements HttpClientAdapter {
   Duration latency = Duration.zero;
+
+  /// The day of the one planned dinner, from today.
+  int mealDay = 0;
   final requests = <String>[];
 
   Object? _answer(String method, String route) {
@@ -93,7 +97,8 @@ class _Server implements HttpClientAdapter {
           {
             'id': 'plan-1',
             'group_id': _groupId,
-            'date': DateFormat('yyyy-MM-dd').format(DateTime.now()),
+            'date': DateFormat('yyyy-MM-dd')
+                .format(DateTime.now().add(Duration(days: mealDay))),
             'slot': 'dinner',
             'recipe_id': _recipeId,
             'servings': 4,
@@ -146,12 +151,12 @@ class _Server implements HttpClientAdapter {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets(
-      'generating a shopping list opens it at once from what the device has, '
-      'with the server a second away', (tester) async {
+  /// The planner on a tall screen over [server]; resolves the list
+  /// repository the screen uses.
+  Future<ListRepository Function()> pumpPlanner(
+      WidgetTester tester, _Server server) async {
     await tester.binding.setSurfaceSize(const Size(1200, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final server = _Server();
     final store = _MemoryStore();
     final dio = Dio(BaseOptions(baseUrl: _base))
       ..httpClientAdapter = server
@@ -173,10 +178,6 @@ void main() {
           body: Text('opened ${state.pathParameters['listId']}'),
         ),
       ),
-      GoRoute(
-          path: '/money',
-          name: 'money',
-          builder: (_, __) => const Text('money')),
     ]);
     addTearDown(router.dispose);
 
@@ -211,6 +212,36 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
       ),
     ));
+    return () => lists;
+  }
+
+  testWidgets(
+      'a first-time person finds "Shop for this week" by its label under a '
+      'week with dinner tonight', (tester) async {
+    await pumpPlanner(tester, _Server());
+    await pumpUntil(
+        tester, () => find.text('Rice and beans').evaluate().isNotEmpty);
+
+    expect(find.text('Shop for this week'), findsOneWidget);
+    // One way in: no icon-only cart in the app bar.
+    expect(find.byTooltip('Generate shopping list'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a week with nothing from today on offers no shopping',
+      (tester) async {
+    await pumpPlanner(tester, _Server()..mealDay = -1);
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.text('Shop for this week'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets(
+      'two taps put the week on the list from what the device has, with the '
+      'server a second away', (tester) async {
+    final server = _Server();
+    final lists = await pumpPlanner(tester, server);
     // Last visit: the planner showed the week, and the recipe was opened,
     // so its ingredients are saved.
     await pumpUntil(
@@ -223,33 +254,42 @@ void main() {
     server
       ..latency = _latency
       ..requests.clear();
-    await tester.tap(find.byTooltip('Generate shopping list'));
-    final ms = await pumpUntil(
-        tester, () => find.textContaining('opened ').evaluate().isNotEmpty);
+    var taps = 0;
+    await tester.tap(find.text('Shop for this week'));
+    taps++;
+    final reviewMs = await pumpUntil(
+        tester, () => find.text('Add 2 items').evaluate().isNotEmpty);
+    expect(find.text('2 items into Groceries'), findsOneWidget);
+    // The sheet has finished sliding up.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Add 2 items'));
+    taps++;
+    final toastMs = await pumpUntil(
+        tester, () => find.text('2 added to Groceries').evaluate().isNotEmpty);
     // ignore: avoid_print
-    print('057 generate shopping list: list open in $ms ms, '
-        'requests ${server.requests}');
+    print('064 shop for this week: review in $reviewMs ms, list in '
+        '$toastMs ms, $taps taps, requests ${server.requests}');
 
-    // Two frames: the tap, then the list's page.
-    expect(ms, lessThanOrEqualTo(32));
     expect(server.requests, isEmpty);
-    expect(find.text('Shopping list created with 2 items'), findsOneWidget);
-
-    final listId = find
-        .textContaining('opened ')
-        .evaluate()
-        .map((e) => (e.widget as Text).data!.substring('opened '.length))
-        .single;
-    final items = await tester.runAsync(() => lists.getItemsByListOnce(listId));
+    expect(taps, 2);
+    final groceries =
+        (await tester.runAsync(() => lists().getListsByGroupOnce(_groupId)))!
+            .single;
+    final items =
+        await tester.runAsync(() => lists().getItemsByListOnce(groceries.id));
     expect(
       {for (final i in items!) i.name: (i.quantity, i.unit)},
       {'Rice': (4.0, 'cup'), 'Black beans': (2.0, 'can')},
     );
-    // Named in the person's language with a readable date, not
+    // Named in the person's language ("Groceries", "Einkauf"), not
     // "Shopping 2026-10-12".
-    final list = await tester.runAsync(() => lists.getListOnce(listId));
-    expect(list!.name, startsWith('Shopping '));
-    expect(list.name, isNot(contains(RegExp(r'\d{4}-\d{2}-\d{2}'))));
+    expect(groceries.name, 'Groceries');
+
+    // The toast has finished coming in.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Open'));
+    await pumpUntil(tester,
+        () => find.text('opened ${groceries.id}').evaluate().isNotEmpty);
     await tester.pump(const Duration(seconds: 3));
   });
 }

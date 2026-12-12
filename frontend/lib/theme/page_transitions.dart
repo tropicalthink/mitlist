@@ -7,7 +7,8 @@ import 'animations.dart';
 /// [MitlistAnimations.page]. Flutter's defaults take 450 ms on Android and
 /// 500 ms on iOS, a wait felt on every tap. Each builder keeps its platform's
 /// motion and back gesture (predictive back on Android, the edge swipe on
-/// iOS); only the duration changes.
+/// iOS); only the duration changes. With reduced motion the new page is
+/// simply there: no slide, zoom or fade.
 const mitlistPageTransitions = PageTransitionsTheme(
   builders: {
     TargetPlatform.android: _PredictiveBack(),
@@ -24,6 +25,19 @@ class _PredictiveBack extends PredictiveBackPageTransitionsBuilder {
 
   @override
   Duration get transitionDuration => MitlistAnimations.page;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) =>
+      MitlistAnimations.enabled(context)
+          ? super.buildTransitions(
+              route, context, animation, secondaryAnimation, child)
+          : child;
 }
 
 class _Cupertino extends CupertinoPageTransitionsBuilder {
@@ -31,6 +45,19 @@ class _Cupertino extends CupertinoPageTransitionsBuilder {
 
   @override
   Duration get transitionDuration => MitlistAnimations.page;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) =>
+      MitlistAnimations.enabled(context)
+          ? super.buildTransitions(
+              route, context, animation, secondaryAnimation, child)
+          : child;
 }
 
 class _Zoom extends ZoomPageTransitionsBuilder {
@@ -38,4 +65,17 @@ class _Zoom extends ZoomPageTransitionsBuilder {
 
   @override
   Duration get transitionDuration => MitlistAnimations.page;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) =>
+      MitlistAnimations.enabled(context)
+          ? super.buildTransitions(
+              route, context, animation, secondaryAnimation, child)
+          : child;
 }

@@ -218,7 +218,7 @@ class _QualityPanel extends StatelessWidget {
                       ),
                 ),
                 Text(
-                  captureHintText(l10n, quality.hint),
+                  captureHintText(quality.hint, l10n),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),

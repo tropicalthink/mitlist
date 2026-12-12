@@ -415,15 +415,15 @@ func (r *ListRepository) GetItemByID(ctx context.Context, id uuid.UUID) (*models
 	return &i, nil
 }
 
-// GetItemByListNameUnit retrieves an existing item by its list, name, and
-// unit, ignoring case and spacing as AddItemsBatch does ("eggs" is the
-// "Eggs" on the list), an open one before one ticked off (two rows of a name
-// can exist when housemates added it offline).
-func (r *ListRepository) GetItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
+// GetOpenItemByListNameUnit retrieves the first unchecked item with this name
+// and unit, ignoring case and spacing as AddItemsBatch does ("eggs" is the
+// "Eggs" on the list). A checked item was bought last time: an amount added
+// to it or taken from it would land out of sight.
+func (r *ListRepository) GetOpenItemByListNameUnit(ctx context.Context, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
 	query := `SELECT ` + listItemColumns + ` FROM list_items WHERE list_id = $1
 		AND lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($2), '\s+', ' ', 'g'))
 		AND lower(regexp_replace(btrim(coalesce(unit, '')), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($3), '\s+', ' ', 'g'))
-		AND deleted_at IS NULL ORDER BY checked ASC, position ASC LIMIT 1`
+		AND checked = false AND deleted_at IS NULL ORDER BY position ASC LIMIT 1`
 	row := r.pool.QueryRow(ctx, query, listID, name, unit)
 
 	var i models.ListItem

@@ -92,7 +92,7 @@ void main() {
     tearDown(() => db.close());
 
     bool landed(WidgetTester tester) =>
-        find.text('Create a household').evaluate().isNotEmpty &&
+        find.text('Create household').evaluate().isNotEmpty &&
         !tester.binding.hasScheduledFrame;
 
     testWidgets('land within 300 ms when the cached membership answers',

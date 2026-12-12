@@ -30,6 +30,10 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 		if chore := value("chore_name"); chore != "" {
 			return m.notificationChoreOverdueTitle, m.notificationChoreOverdueBody, map[string]string{"choreName": chore}, true
 		}
+	case models.NotificationTemplateChoresToday:
+		if chores := value("chore_names"); chores != "" {
+			return m.notificationChoresTodayTitle, m.notificationChoresTodayBody, map[string]string{"chores": chores}, true
+		}
 	case models.NotificationTemplateListItemsAdded:
 		list, item, itemNames := value("list_name"), value("last_item_name"), value("item_names")
 		n, isCount := count("item_count")

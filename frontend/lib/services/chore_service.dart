@@ -18,15 +18,82 @@ class ChoreService {
 
   Future<Chore> createChore(CreateChoreRequest req,
       {String? idempotencyKey}) async {
+    final body = req.toJson();
     try {
-      final r = await _dio.post('/chores',
-          data: req.toJson(), options: outboxOptions(idempotencyKey));
-      return Chore.fromJson(r.data);
+      try {
+        final r = await _dio.post('/chores',
+            data: body, options: outboxOptions(idempotencyKey));
+        return Chore.fromJson(r.data);
+      } on DioException catch (e) {
+        if (!_refusedEffort(e, body)) rethrow;
+        // A server from before effort refuses the unknown field: the chore
+        // is saved without it. A fresh key, as the refusal is kept under
+        // the first one.
+        final r = await _dio.post('/chores',
+            data: Map.of(body)..remove('effort'),
+            options: outboxOptions(_withoutEffortKey(idempotencyKey)));
+        return Chore.fromJson(r.data);
+      }
     } on DioException catch (e) {
       _logger.e('Create chore failed: ${e.response?.data}');
       throw apiException(e);
     }
   }
+
+  static bool _refusedEffort(DioException e, Map<String, dynamic> body) =>
+      e.response?.statusCode == 400 && body.containsKey('effort');
+
+  static String? _withoutEffortKey(String? key) =>
+      key == null ? null : '$key:no-effort';
+
+  /// The household's time away that is not over yet; null when the server
+  /// has no away mode (an older one), so the app hides it.
+  Future<List<MemberAway>?> listAway(String groupId) async {
+    ensureValidGroupId(groupId);
+    try {
+      final r = await _dio
+          .get('/chores/away', queryParameters: {'group_id': groupId});
+      final data = r.data;
+      if (data is! List) return const [];
+      return data
+          .map((j) => MemberAway.fromJson((j as Map).cast<String, dynamic>()))
+          .toList();
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405) return null;
+      throw apiException(e);
+    }
+  }
+
+  /// Says the signed-in member is away from [start] to [end] (dates, both
+  /// included); their turns due then pass to housemates.
+  Future<void> setAway(String groupId, DateTime start, DateTime end) async {
+    ensureValidGroupId(groupId);
+    try {
+      await _dio.put('/chores/away', data: {
+        'group_id': groupId,
+        'starts_on': _date(start),
+        'ends_on': _date(end),
+      });
+    } on DioException catch (e) {
+      _logger.e('Set away failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Ends the signed-in member's time away: home from today.
+  Future<void> clearAway(String groupId) async {
+    ensureValidGroupId(groupId);
+    try {
+      await _dio.delete('/chores/away', queryParameters: {'group_id': groupId});
+    } on DioException catch (e) {
+      _logger.e('Clear away failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  static String _date(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<List<Chore>> listChores(String groupId,
       {int limit = 50, int offset = 0}) async {
@@ -127,9 +194,17 @@ class ChoreService {
     String? idempotencyKey,
   }) async {
     try {
-      final r = await _dio.patch('/chores/$id',
-          data: body, options: outboxOptions(idempotencyKey));
-      return Chore.fromJson(r.data);
+      try {
+        final r = await _dio.patch('/chores/$id',
+            data: body, options: outboxOptions(idempotencyKey));
+        return Chore.fromJson(r.data);
+      } on DioException catch (e) {
+        if (!_refusedEffort(e, body)) rethrow;
+        final r = await _dio.patch('/chores/$id',
+            data: Map.of(body)..remove('effort'),
+            options: outboxOptions(_withoutEffortKey(idempotencyKey)));
+        return Chore.fromJson(r.data);
+      }
     } on DioException catch (e) {
       _logger.e('Update chore failed: ${e.response?.data}');
       throw apiException(e);

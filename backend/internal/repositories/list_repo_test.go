@@ -312,7 +312,7 @@ func TestListRepository_HardDeleteItem(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestListRepository_GetItemByListNameUnit(t *testing.T) {
+func TestListRepository_GetOpenItemByListNameUnit(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewListRepository(mock)
 	listID := fixedUUID()
@@ -325,7 +325,7 @@ func TestListRepository_GetItemByListNameUnit(t *testing.T) {
 		WithArgs(listID, "milk", "liters").
 		WillReturnRows(rows)
 
-	item, err := repo.GetItemByListNameUnit(context.Background(), listID, "milk", "liters")
+	item, err := repo.GetOpenItemByListNameUnit(context.Background(), listID, "milk", "liters")
 	require.NoError(t, err)
 	assert.Equal(t, id, item.ID)
 	assert.NoError(t, mock.ExpectationsWereMet())

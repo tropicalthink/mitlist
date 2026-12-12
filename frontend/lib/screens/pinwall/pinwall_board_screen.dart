@@ -112,6 +112,21 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   late String? _pendingFocus = widget.focusPostId;
   final GlobalKey _focusKey = GlobalKey(debugLabel: 'pinwall-focus-note');
 
+  /// The note a reminder opened the board on wears a soft accent wash for a
+  /// moment once it is in view, so the eye lands on it (as a list line a
+  /// search jumped to does).
+  String? _washId;
+  Timer? _washTimer;
+  static const Duration _washHold = Duration(milliseconds: 1200);
+
+  void _washFocused(String id) {
+    _washTimer?.cancel();
+    setState(() => _washId = id);
+    _washTimer = Timer(_washHold, () {
+      if (mounted) setState(() => _washId = null);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -192,6 +207,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
 
   @override
   void dispose() {
+    _washTimer?.cancel();
     for (final c in _ownedCurves) {
       c.dispose();
     }
@@ -359,6 +375,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
         if (ctx == null) return;
         _pendingFocus = null;
         unawaited(Scrollable.ensureVisible(ctx, alignment: 0.2));
+        _washFocused(id);
         return;
       }
       final pos = _board.positions[id];
@@ -413,11 +430,14 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                         : ValueKey(newestFirst[i].id),
                     padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
                     child: Center(
-                      child: _noteCard(
-                        context,
-                        newestFirst[i],
-                        i,
-                        width: width,
+                      child: PinwallFocusWash(
+                        on: _washId == newestFirst[i].id,
+                        child: _noteCard(
+                          context,
+                          newestFirst[i],
+                          i,
+                          width: width,
+                        ),
                       ),
                     ),
                   ),
@@ -641,19 +661,24 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
               child: Padding(
                 padding: const EdgeInsets.all(MitlistSpacing.md),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
+                    // Takes the room, so add and close stay together at the
+                    // right however wide the presence bar is.
+                    Expanded(
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          BoardChip(
-                            label: l10n.pinwallBoardLabel,
-                            icon: Icons.push_pin_outlined,
-                            dark: dark,
-                          ),
-                          const SizedBox(width: MitlistSpacing.sm),
+                          // A phone board fills the screen it was opened
+                          // from, so a "Pinwall" label only repeats it.
+                          if (!phone) ...[
+                            BoardChip(
+                              label: l10n.pinwallBoardLabel,
+                              icon: Icons.push_pin_outlined,
+                              dark: dark,
+                            ),
+                            const SizedBox(width: MitlistSpacing.sm),
+                          ],
                           Flexible(
                             child: BoardPresenceBar(
                               groupId: widget.groupId,
@@ -767,3 +792,32 @@ void _openLinkedEntity(BuildContext context, PinwallPost post) {
 }
 
 // ─── Board summary artifacts ─────────────────────────────────────────────────
+
+/// A soft accent wash over a note while [on], fading in quickly and out
+/// slowly. With reduced motion it comes and goes without fading.
+class PinwallFocusWash extends StatelessWidget {
+  const PinwallFocusWash({super.key, required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final wash = Theme.of(context).colorScheme.primary;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: on ? 1 : 0),
+      duration: MitlistAnimations.resolve(
+        context,
+        on ? MitlistAnimations.fast : MitlistAnimations.slow,
+      ),
+      curve: MitlistAnimations.easeMove,
+      builder: (context, t, child) => DecoratedBox(
+        key: const ValueKey('pinwall-focus-wash'),
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(color: wash.withValues(alpha: 0.16 * t)),
+        child: child,
+      ),
+      child: child,
+    );
+  }
+}

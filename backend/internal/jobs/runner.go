@@ -63,10 +63,6 @@ func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispat
 	}
 }
 
-// morningHour is the household hour (09:00 to 09:59) the chore reminder and,
-// on Mondays, the weekly summary go out in. Both jobs run hourly.
-const morningHour = 9
-
 // RegisterAll registers all background jobs with their schedules.
 func (r *Runner) RegisterAll() {
 	// T82: Chore scheduler — daily at 00:01
@@ -83,7 +79,7 @@ func (r *Runner) RegisterAll() {
 	re.SetHub(r.hub)
 	r.register("recurring-expense", "0 * * * *", re.Run, true)
 
-	// T86: Chore reminder — hourly; each household's at its 09:00
+	// Chore reminder: hourly; each household hears at its own morning
 	var cr *ChoreReminder
 	if r.dispatcher != nil {
 		cr = NewChoreReminderWithDispatcher(r.db, r.dispatcher, r.log)
@@ -92,7 +88,7 @@ func (r *Runner) RegisterAll() {
 	}
 	r.register("chore-reminder", "0 * * * *", cr.Run, true)
 
-	// T87: Weekly summary — hourly; each household's on Monday at its 09:00
+	// Weekly summary: hourly; each household's arrives Monday at its own morning
 	var ws *WeeklySummary
 	if r.dispatcher != nil {
 		ws = NewWeeklySummaryWithDispatcher(r.db, r.dispatcher, r.log)

@@ -67,20 +67,23 @@ final cachedGroupsProvider = FutureProvider<List<Group>>((ref) async {
 /// written to the cache directly, so the new household is present even if the
 /// refetch below fails — which is precisely when it matters, since a flaky
 /// network would otherwise leave the user staring at an error for a household
-/// the server has already accepted.
+/// the server has already accepted. [forget] is the other way round: a
+/// household the person just left or deleted, dropped from the cache first.
 ///
 /// The network refresh is best-effort and never throws: the caller's own API
 /// call already succeeded or failed on its own terms, and failing a completed
 /// action because a cache warm-up failed would be a lie about what happened.
-Future<void> refreshCachedGroups(WidgetRef ref, {Group? ensure}) =>
-    ref.read(refreshCachedGroupsProvider)(ensure: ensure);
+Future<void> refreshCachedGroups(WidgetRef ref,
+        {Group? ensure, String? forget}) =>
+    ref.read(refreshCachedGroupsProvider)(ensure: ensure, forget: forget);
 
 /// [refreshCachedGroups] for code that holds a provider's `Ref`.
 final refreshCachedGroupsProvider =
-    Provider<Future<void> Function({Group? ensure})>((ref) {
-  return ({Group? ensure}) async {
+    Provider<Future<void> Function({Group? ensure, String? forget})>((ref) {
+  return ({Group? ensure, String? forget}) async {
     final repo = await ref.read(groupRepositoryProvider.future);
     if (ensure != null) await repo.cacheGroup(ensure);
+    if (forget != null) await repo.forgetGroup(forget);
     try {
       await repo.refreshGroups(limit: 50);
     } catch (_) {

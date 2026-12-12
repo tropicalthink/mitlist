@@ -73,7 +73,9 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
   int? _focusedIndex;
 
   void _handleTap(int index) {
-    Haptics.light();
+    // A tab is a choice among options: the selection tick, as the platform
+    // tab bars give, not an impact.
+    Haptics.selection();
     widget.onTap(index);
   }
 

@@ -265,7 +265,6 @@ func TestGroupLifecycle_RemovedMembersChoreTurnPassesOn(t *testing.T) {
 	gid := createGroupViaAPI(t, router, adminTok, "Chore House")
 	requireStatus(t, joinViaAPI(t, router, exTok, mintInviteViaAPI(t, router, adminTok, gid)), http.StatusOK)
 	choreID, due := choreTurnHeldBy(t, choreRouter, adminTok, gid, ex.ID)
-	householdAtNine(t, gid)
 
 	requireStatus(t, execRequest(t, router, "DELETE", "/api/v1/groups/"+gid.String()+"/members/"+ex.ID.String(), nil, adminTok), http.StatusNoContent)
 
@@ -277,7 +276,10 @@ func TestGroupLifecycle_RemovedMembersChoreTurnPassesOn(t *testing.T) {
 	require.True(t, due.Equal(*turn.DueDate), "the turn keeps its due date: want %s, got %s", due, turn.DueDate)
 
 	notif := services.NewNotificationService(newTestNotificationRepo(), newTestActivityRepo(), newTestGroupRepo(), newTestPushService())
-	jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).Run()
+	// The reminder goes out on the morning of the turn's day (the household's
+	// zone is UTC here).
+	morning := time.Date(due.Year(), due.Month(), due.Day(), 9, 30, 0, 0, time.UTC)
+	jobs.NewChoreReminderWithDispatcher(testDB, notif, logger.New("test")).RunAt(morning)
 	require.Zero(t, householdNotifications(t, ex.ID, gid), "nothing about the household reaches someone who left it")
 	require.Equal(t, 1, householdNotifications(t, admin.ID, gid), "the reminder reaches whoever holds the turn now")
 }

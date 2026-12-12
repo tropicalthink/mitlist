@@ -29,7 +29,7 @@ func TestRecipeRepo_CreateRecipe(t *testing.T) {
 	}
 
 	mock.ExpectExec("INSERT INTO recipes").
-		WithArgs(pgxmock.AnyArg(), rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, "{}", rec.VideoURL, "{}", rec.SourceURL, rec.ImageURL, "[]", "[]", rec.PrepTime, rec.CookTime, rec.Servings, pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WithArgs(pgxmock.AnyArg(), rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, "{}", rec.VideoURL, "{}", rec.SourceURL, rec.ImageURL, "[]", "[]", rec.PrepTime, rec.CookTime, rec.Servings, pgxmock.AnyArg(), pgxmock.AnyArg(), rec.TotalTime).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
 	err := repo.CreateRecipe(context.Background(), rec)
@@ -43,8 +43,8 @@ func TestRecipeRepo_GetRecipeByID(t *testing.T) {
 	repo := NewRecipeRepo(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "user_id", "group_id", "visibility", "title", "description", "description_short", "author", "rating_value", "rating_count", "nutrition_json", "video_url", "equipment_json", "source_url", "image_url", "image_options", "tags", "prep_time", "cook_time", "servings", "share_token", "share_token_created_at", "created_at", "updated_at"}).
-		AddRow(id, fixedUUID(), nil, "private", "Pasta", "Italian", "", "", 0, 0, "", "", "", "", "url", nil, nil, 10, 20, 4, nil, nil, fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"id", "user_id", "group_id", "visibility", "title", "description", "description_short", "author", "rating_value", "rating_count", "nutrition_json", "video_url", "equipment_json", "source_url", "image_url", "image_options", "tags", "prep_time", "cook_time", "total_time", "servings", "share_token", "share_token_created_at", "created_at", "updated_at"}).
+		AddRow(id, fixedUUID(), nil, "private", "Pasta", "Italian", "", "", 0, 0, "", "", "", "", "url", nil, nil, 10, 20, 0, 4, nil, nil, fixedTime(), fixedTime())
 
 	mock.ExpectQuery("SELECT .* FROM recipes WHERE id = .*").
 		WithArgs(id).
@@ -115,8 +115,8 @@ func TestRecipeRepo_ListIngredientsByRecipeIDs(t *testing.T) {
 	repo := NewRecipeRepo(mock)
 	recipeID := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "recipe_id", "name", "quantity", "unit", "raw_text", "position"}).
-		AddRow(fixedUUID(), recipeID, "Carrots", "2", "pcs", "", 0)
+	rows := pgxmock.NewRows([]string{"id", "recipe_id", "name", "quantity", "unit", "raw_text", "note", "section", "position"}).
+		AddRow(fixedUUID(), recipeID, "Carrots", "2", "pcs", "", "", "", 0)
 
 	mock.ExpectQuery("SELECT .* FROM recipe_ingredients WHERE recipe_id = ANY").
 		WithArgs([]uuid.UUID{recipeID}).
@@ -130,11 +130,11 @@ func TestRecipeRepo_ListIngredientsByRecipeIDs(t *testing.T) {
 }
 
 func recipeCols() []string {
-	return []string{"id", "user_id", "group_id", "visibility", "title", "description", "description_short", "author", "rating_value", "rating_count", "nutrition_json", "video_url", "equipment_json", "source_url", "image_url", "image_options", "tags", "prep_time", "cook_time", "servings", "share_token", "share_token_created_at", "created_at", "updated_at"}
+	return []string{"id", "user_id", "group_id", "visibility", "title", "description", "description_short", "author", "rating_value", "rating_count", "nutrition_json", "video_url", "equipment_json", "source_url", "image_url", "image_options", "tags", "prep_time", "cook_time", "total_time", "servings", "share_token", "share_token_created_at", "created_at", "updated_at"}
 }
 
 func recipeRow(id, userID uuid.UUID) []any {
-	return []any{id, userID, nil, "private", "Pasta", "Italian", "", "", 0, 0, "", "", "", "", "url", nil, nil, 10, 20, 4, nil, nil, fixedTime(), fixedTime()}
+	return []any{id, userID, nil, "private", "Pasta", "Italian", "", "", 0, 0, "", "", "", "", "url", nil, nil, 10, 20, 0, 4, nil, nil, fixedTime(), fixedTime()}
 }
 
 func TestRecipeRepo_ListRecipes(t *testing.T) {
@@ -186,7 +186,7 @@ func TestRecipeRepo_UpdateRecipe(t *testing.T) {
 	rec := &models.Recipe{ID: id, Title: "New Title", Description: "New Desc", PrepTime: 5, CookTime: 15, Servings: 2, ImageURL: "newurl", Visibility: models.RecipeVisibilityPrivate}
 
 	mock.ExpectExec("UPDATE recipes SET").
-		WithArgs("New Title", "New Desc", "", "", 0.0, 0, "{}", "", "{}", "", "newurl", "[]", "[]", 5, 15, 2, rec.GroupID, rec.Visibility, pgxmock.AnyArg(), id).
+		WithArgs("New Title", "New Desc", "", "", 0.0, 0, "{}", "", "{}", "", "newurl", "[]", "[]", 5, 15, 2, rec.GroupID, rec.Visibility, pgxmock.AnyArg(), id, 0).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 	err := repo.UpdateRecipe(context.Background(), rec)
 	require.NoError(t, err)
@@ -201,7 +201,7 @@ func TestRecipeRepo_UpdateRecipe_NotFound(t *testing.T) {
 	rec := &models.Recipe{ID: id, Title: "New Title", Description: "New Desc", PrepTime: 5, CookTime: 15, Servings: 2, ImageURL: "newurl", Visibility: models.RecipeVisibilityPrivate}
 
 	mock.ExpectExec("UPDATE recipes SET").
-		WithArgs("New Title", "New Desc", "", "", 0.0, 0, "{}", "", "{}", "", "newurl", "[]", "[]", 5, 15, 2, rec.GroupID, rec.Visibility, pgxmock.AnyArg(), id).
+		WithArgs("New Title", "New Desc", "", "", 0.0, 0, "{}", "", "{}", "", "newurl", "[]", "[]", 5, 15, 2, rec.GroupID, rec.Visibility, pgxmock.AnyArg(), id, 0).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	err := repo.UpdateRecipe(context.Background(), rec)
 	require.Error(t, err)
@@ -277,7 +277,7 @@ func TestRecipeRepo_CreateIngredient(t *testing.T) {
 	}
 
 	mock.ExpectExec("INSERT INTO recipe_ingredients").
-		WithArgs(pgxmock.AnyArg(), ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position).
+		WithArgs(pgxmock.AnyArg(), ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.Note, ing.Section).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
 	err := repo.CreateIngredient(context.Background(), ing)
@@ -291,8 +291,8 @@ func TestRecipeRepo_ListIngredients(t *testing.T) {
 	repo := NewRecipeRepo(mock)
 	rid := fixedUUID()
 
-	cols := []string{"id", "recipe_id", "name", "quantity", "unit", "raw_text", "position"}
-	rows := pgxmock.NewRows(cols).AddRow(fixedUUID(), rid, "Flour", "200", "g", "200 g flour", 1)
+	cols := []string{"id", "recipe_id", "name", "quantity", "unit", "raw_text", "note", "section", "position"}
+	rows := pgxmock.NewRows(cols).AddRow(fixedUUID(), rid, "Flour", "200", "g", "200 g flour", "", "", 1)
 
 	mock.ExpectQuery("SELECT .* FROM recipe_ingredients WHERE recipe_id = .*").
 		WithArgs(rid).
@@ -310,7 +310,7 @@ func TestRecipeRepo_UpdateIngredient(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectExec("UPDATE recipe_ingredients SET").
-		WithArgs("Sugar", "100", "g", "", 2, id).
+		WithArgs("Sugar", "100", "g", "", 2, id, "", "").
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 
 	ing := &models.RecipeIngredient{ID: id, Name: "Sugar", Quantity: "100", Unit: "g", Position: 2}
@@ -325,7 +325,7 @@ func TestRecipeRepo_UpdateIngredient_NotFound(t *testing.T) {
 	id := fixedUUID()
 
 	mock.ExpectExec("UPDATE recipe_ingredients SET").
-		WithArgs("Sugar", "100", "g", "", 2, id).
+		WithArgs("Sugar", "100", "g", "", 2, id, "", "").
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 
 	ing := &models.RecipeIngredient{ID: id, Name: "Sugar", Quantity: "100", Unit: "g", Position: 2}

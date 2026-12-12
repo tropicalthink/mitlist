@@ -1,0 +1,65 @@
+{
+  "id": "lekkerensimpel-4",
+  "is_recipe": true,
+  "title": "Perzik hapjes met ontbijtspek",
+  "servings": 8,
+  "yield_text": "8 hapjes",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 15,
+  "ingredients": [
+    {
+      "raw": "1 perzik",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "perzik",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "8 plakjes ontbijtspek",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "slice",
+      "name": "ontbijtspek",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Verse peper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Verse peper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "8 blaadjes basilicum",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "leaf",
+      "name": "basilicum",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Eventueel nog wat balsamico",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "balsamico",
+      "note": "Eventueel nog wat",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Begin met het schoonmaken van de perzik, verwijder de schil en snijd de perzik in 4 plakken en deze plakken weer doormidden zodat je 8 stukjes overhoudt. Leg een stukje ontbijtspek voor je neer en leg op de punt van het ontbijtspekje een stukje perzik neer. Een beetje verse peper eroverheen en een blaadje basilicum.",
+    "Rol nu de perzik met het stukje ontbijtspek op en maak het hapje eventueel nog vast met een cocktailprikkertje. Ga zo door totdat je alle perzik hebt gebruikt. Giet daarna een klein scheutje olijfolie in de pan en wacht totdat deze heet is. Leg nu de perzikhapjes erin en draai na ongeveer 3-4 minuten de hapjes om wanneer deze aan de onderkant bruin en knapperig zijn.",
+    "Bak de hapjes aan de andere kant nog ongeveer 3-4 minuten totdat deze ook knapperig en bruin is."
+  ],
+  "images": [
+    "https://www.lekkerensimpel.com/wp-content/uploads/2012/06/DSC_2557-scaled.jpg"
+  ]
+}

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,11 +12,25 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/onboarding"
 )
 
 type fakeTipsStore struct {
-	calls []uuid.UUID
+	calls     []uuid.UUID
+	languages map[uuid.UUID]string
+}
+
+func (f *fakeTipsStore) GetByID(_ context.Context, id uuid.UUID) (*models.User, error) {
+	language, ok := f.languages[id]
+	if !ok {
+		return nil, errors.New("no such user")
+	}
+	user := &models.User{ID: id}
+	if language != "" {
+		user.Language = &language
+	}
+	return user, nil
 }
 
 func (f *fakeTipsStore) SetTipsEmailsEnabled(_ context.Context, id uuid.UUID, enabled bool) error {
@@ -101,5 +116,42 @@ func TestEmailUnsubscribe_HeroRejectsUnknownAssets(t *testing.T) {
 
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", w.Code)
+	}
+}
+
+// The page answers in the account's language, else the browser's.
+func TestEmailUnsubscribe_PageIsInTheReadersLanguage(t *testing.T) {
+	dutch, noLanguage := uuid.New(), uuid.New()
+	store := &fakeTipsStore{languages: map[uuid.UUID]string{dutch: "nl", noLanguage: ""}}
+	r, cfg := newUnsubscribeRouter(store)
+
+	cases := []struct {
+		name, token, acceptLanguage string
+		status                      int
+		lang, title, button         string
+	}{
+		{"stored language wins", onboarding.UnsubscribeToken([]byte(cfg.SecretKey), dutch), "de-DE,de;q=0.9", http.StatusOK, "nl", "Je bent afgemeld", "mitlist openen"},
+		{"no stored language follows the browser", onboarding.UnsubscribeToken([]byte(cfg.SecretKey), noLanguage), "es-ES,es;q=0.9", http.StatusOK, "es", "Te has dado de baja", "Abrir mitlist"},
+		{"a deleted account follows the browser", onboarding.UnsubscribeToken([]byte(cfg.SecretKey), uuid.New()), "de", http.StatusOK, "de", "Du bist abgemeldet", "mitlist öffnen"},
+		{"a broken link follows the browser", "garbage", "fr-FR,fr;q=0.9", http.StatusBadRequest, "fr", "Ce lien n&#39;a pas marché", "Ouvrir mitlist"},
+	}
+	for _, c := range cases {
+		req := httptest.NewRequest(http.MethodGet, "/email/unsubscribe?token="+c.token, nil)
+		req.RemoteAddr = "203.0.113.9:1234"
+		req.Header.Set("Accept-Language", c.acceptLanguage)
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		body := rec.Body.String()
+		if rec.Code != c.status {
+			t.Errorf("%s: status = %d, want %d", c.name, rec.Code, c.status)
+		}
+		for _, want := range []string{`<html lang="` + c.lang + `">`, c.title, c.button} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s: page lacks %q:\n%s", c.name, want, body)
+			}
+		}
+		if strings.Contains(body, "Open mitlist") {
+			t.Errorf("%s: English button on a %s page", c.name, c.lang)
+		}
 	}
 }

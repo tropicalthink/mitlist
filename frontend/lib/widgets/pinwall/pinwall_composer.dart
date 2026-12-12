@@ -7,7 +7,6 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
-import '../../providers/attachment_provider.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/list_provider.dart';
@@ -22,8 +21,8 @@ import '../../utils/reminder_picker.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
 import '../app_toast.dart';
-import '../hub/pinned_memo_card.dart';
 import 'pinwall_note_card.dart' show pinwallReminderLabel;
+import 'pinwall_photo_upload.dart';
 
 /// The full pinwall note composer: text, reminder, linked entity
 /// (chore/list/expense), and photo attachments. Shared between the hub's
@@ -99,39 +98,10 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
   }
 
   Future<void> _pickReminderTime() async {
-    final l10n = AppLocalizations.of(context)!;
     unawaited(Haptics.light());
-
-    final now = DateTime.now();
-    final seed = reminderPickerSeed(_remindAt, now);
-    final pickedDate = await showDatePicker(
-      context: context,
-      initialDate: seed,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-      helpText: l10n.pinwallChooseReminderDate,
-    );
-    if (!mounted || pickedDate == null) return;
-
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(seed),
-      helpText: l10n.pinwallChooseReminderTime,
-    );
-    if (!mounted || pickedTime == null) return;
-
-    final combined = DateTime(
-      pickedDate.year,
-      pickedDate.month,
-      pickedDate.day,
-      pickedTime.hour,
-      pickedTime.minute,
-    );
-    if (combined.isBefore(DateTime.now().add(const Duration(minutes: 1)))) {
-      AppToast.info(context, l10n.pinwallPickFutureTime);
-      return;
-    }
-    setState(() => _remindAt = combined);
+    final picked = await pickReminderDateTime(context, initial: _remindAt);
+    if (!mounted || picked == null) return;
+    setState(() => _remindAt = picked);
   }
 
   void _clearReminder() {
@@ -139,40 +109,83 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
     setState(() => _remindAt = null);
   }
 
-  Future<void> _pickLinkedEntity() async {
+  /// What a note can be linked to: the household's lists, chores and
+  /// expenses as this device has them (so linking works offline, things
+  /// made offline included), each kind only when there is one.
+  List<_LinkSection> _linkSections() {
+    final groupId = widget.groupId;
+    final lists =
+        ref.watch(cachedListsByGroupProvider(groupId)).valueOrNull ?? const [];
+    final chores =
+        ref.watch(cachedCurrentChoresByGroupProvider(groupId)).valueOrNull ??
+            const [];
+    final expenses =
+        ref.watch(cachedExpensesByGroupProvider(groupId)).valueOrNull ??
+            const [];
+    return [
+      _LinkSection('list', [
+        for (final l in lists.where((l) => !l.isArchived).take(20))
+          _EntityOption(id: l.id, label: l.name),
+      ]),
+      _LinkSection('chore', [
+        for (final c in chores.take(20))
+          _EntityOption(id: c.chore.id, label: c.chore.name),
+      ]),
+      _LinkSection('expense', [
+        for (final e in expenses.take(10))
+          _EntityOption(id: e.id, label: e.description),
+      ]),
+    ].where((s) => s.options.isNotEmpty).toList();
+  }
+
+  /// One sheet with the things themselves under their kind, rather than a
+  /// sheet asking for the kind first.
+  Future<void> _pickLinkedEntity(List<_LinkSection> sections) async {
     final l10n = AppLocalizations.of(context)!;
     unawaited(Haptics.light());
+    String heading(String type) => switch (type) {
+          'list' => l10n.navLists,
+          'chore' => l10n.navChores,
+          _ => l10n.pinwallLinkExpenses,
+        };
 
-    final typeAction = await showAppBottomSheet<String>(
+    final picked = await showAppBottomSheet<_LinkChoice>(
       context: context,
       title: l10n.pinwallLinkTo,
       body: Builder(builder: (ctx) {
+        final textTheme = Theme.of(ctx).textTheme;
+        final scheme = Theme.of(ctx).colorScheme;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppButton(
-              text: l10n.pinwallLinkChore,
-              onPressed: () => Navigator.of(ctx).pop('chore'),
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            AppButton(
-              text: l10n.pinwallLinkList,
-              variant: AppButtonVariant.outline,
-              onPressed: () => Navigator.of(ctx).pop('list'),
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            AppButton(
-              text: l10n.pinwallLinkExpense,
-              variant: AppButtonVariant.outline,
-              onPressed: () => Navigator.of(ctx).pop('expense'),
-            ),
+            for (final section in sections) ...[
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: MitlistSpacing.sm,
+                  bottom: MitlistSpacing.xs,
+                ),
+                child: Text(
+                  heading(section.type),
+                  style: textTheme.labelMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+              for (final option in section.options)
+                _LinkRow(
+                  label: option.label,
+                  selected: _linkedEntityId == option.id,
+                  onTap: () => Navigator.of(ctx)
+                      .pop(_LinkChoice(type: section.type, option: option)),
+                ),
+            ],
             if (_linkedEntityType != null) ...[
-              const SizedBox(height: MitlistSpacing.sm),
+              const SizedBox(height: MitlistSpacing.md),
               AppButton(
                 text: l10n.pinwallRemoveLink,
                 variant: AppButtonVariant.ghost,
                 color: AppButtonColor.error,
-                onPressed: () => Navigator.of(ctx).pop('remove'),
+                onPressed: () =>
+                    Navigator.of(ctx).pop(const _LinkChoice.remove()),
               ),
             ],
           ],
@@ -180,109 +193,12 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
       }),
     );
 
-    if (!mounted || typeAction == null) return;
-    if (typeAction == 'remove') {
-      setState(() {
-        _linkedEntityType = null;
-        _linkedEntityId = null;
-        _linkedEntityLabel = null;
-      });
-      return;
-    }
-
-    // Offer the household's chores/lists/expenses from the local caches, so
-    // linking works offline and includes things created offline (their temp
-    // ids are retargeted when they sync, before the note's own create does).
-    // Only a cache that has never been filled asks the server.
-    try {
-      final groupId = widget.groupId;
-
-      List<_EntityOption> options;
-      switch (typeAction) {
-        case 'chore':
-          var chores = await ref
-              .read(cachedCurrentChoresByGroupProvider(groupId).future);
-          if (chores.isEmpty) {
-            final svc = await ref.read(choreServiceProviderAsync.future);
-            chores = await svc.listCurrentChores(groupId);
-          }
-          options = chores
-              .take(50)
-              .map((c) => _EntityOption(
-                    id: c.chore.id,
-                    label: c.chore.name,
-                  ))
-              .toList();
-        case 'list':
-          var lists =
-              await ref.read(cachedListsByGroupProvider(groupId).future);
-          if (lists.isEmpty) {
-            final svc = await ref.read(listServiceProviderAsync.future);
-            lists = await svc.listLists(groupId, limit: 50);
-          }
-          options = lists
-              .where((l) => !l.isArchived)
-              .take(50)
-              .map((l) => _EntityOption(
-                    id: l.id,
-                    label: l.name,
-                  ))
-              .toList();
-        case 'expense':
-          var expenses =
-              await ref.read(cachedExpensesByGroupProvider(groupId).future);
-          if (expenses.isEmpty) {
-            final svc = await ref.read(financeServiceProviderAsync.future);
-            expenses = await svc.listExpenses(groupId, limit: 50);
-          }
-          options = expenses
-              .take(50)
-              .map((e) => _EntityOption(
-                    id: e.id,
-                    label: e.description,
-                  ))
-              .toList();
-        default:
-          return;
-      }
-
-      if (!mounted) return;
-      if (options.isEmpty) {
-        AppToast.info(context, l10n.pinwallNothingToLink(typeAction));
-        return;
-      }
-
-      final picked = await showAppBottomSheet<_EntityOption>(
-        context: context,
-        title: l10n.pinwallSelectEntity(typeAction),
-        body: Builder(builder: (ctx) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final opt in options)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                  child: AppButton(
-                    text: opt.label,
-                    variant: AppButtonVariant.outline,
-                    onPressed: () => Navigator.of(ctx).pop(opt),
-                  ),
-                ),
-            ],
-          );
-        }),
-      );
-
-      if (!mounted || picked == null) return;
-      setState(() {
-        _linkedEntityType = typeAction;
-        _linkedEntityId = picked.id;
-        _linkedEntityLabel = picked.label;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      AppToast.error(context, l10n.pinwallCouldNotLoadEntities);
-    }
+    if (!mounted || picked == null) return;
+    setState(() {
+      _linkedEntityType = picked.type;
+      _linkedEntityId = picked.option?.id;
+      _linkedEntityLabel = picked.option?.label;
+    });
   }
 
   Future<void> _pickMedia() async {
@@ -341,37 +257,14 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
         linkedEntityType: hasLink ? restoreLink.type : null,
         linkedEntityId: hasLink ? restoreLink.id : null,
       );
-      for (final photo in photos) {
-        uploads.add(
-          ownerId: postId,
-          bytes: photo.bytes,
-          resolveOwnerId: repo.resolveId,
-          upload: () async {
-            final attachments =
-                await container.read(attachmentRepositoryProvider.future);
-            final a = await attachments.uploadAttachment(
-              groupId: groupId,
-              purpose: 'pinwall_media',
-              filename: photo.file.name,
-              contentType: photo.file.mimeType ?? '',
-              bytes: photo.bytes,
-            );
-            return a.id;
-          },
-          attach: (attachmentId) async {
-            final serverId = await repo.syncPostNow(postId);
-            if (serverId == null) throw StateError('note not synced yet');
-            final svc =
-                await container.read(pinwallServiceProviderAsync.future);
-            await svc.attachPostAttachment(
-              groupId: groupId,
-              postId: serverId,
-              attachmentId: attachmentId,
-            );
-            await repo.refreshPosts(groupId).catchError((_) {});
-          },
-        );
-      }
+      uploadPinwallPhotos(
+        container: container,
+        uploads: uploads,
+        repo: repo,
+        groupId: groupId,
+        postId: postId,
+        photos: photos,
+      );
       // Queued for the sync session; offline leaves the queued + synthetic
       // post in place until connectivity returns.
       repo.noteLocalWrite();
@@ -412,6 +305,8 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
 
   @override
   Widget build(BuildContext context) {
+    final linkSections = _linkSections();
+    final canLink = linkSections.isNotEmpty || _linkedEntityType != null;
     return _PinwallComposerNote(
       controller: _controller,
       autofocus: widget.autofocus,
@@ -424,7 +319,9 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
       onClearReminder: _clearReminder,
       onPickMedia: _pickMedia,
       onPost: _post,
-      onPickLinkedEntity: _pickLinkedEntity,
+      // Nothing to link yet (a new household): no link button at all.
+      onPickLinkedEntity:
+          canLink ? () => _pickLinkedEntity(linkSections) : null,
     );
   }
 }
@@ -442,7 +339,7 @@ class _PinwallComposerNote extends StatelessWidget {
     required this.onClearReminder,
     required this.onPickMedia,
     required this.onPost,
-    required this.onPickLinkedEntity,
+    this.onPickLinkedEntity,
   });
 
   final TextEditingController controller;
@@ -456,7 +353,7 @@ class _PinwallComposerNote extends StatelessWidget {
   final VoidCallback onClearReminder;
   final Future<void> Function() onPickMedia;
   final Future<void> Function() onPost;
-  final Future<void> Function() onPickLinkedEntity;
+  final Future<void> Function()? onPickLinkedEntity;
 
   @override
   Widget build(BuildContext context) {
@@ -480,192 +377,172 @@ class _PinwallComposerNote extends StatelessWidget {
     final reminderLabel =
         remindAt == null ? null : pinwallReminderLabel(remindAt!, l10n);
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(MitlistTheme.radiusMd),
-            border: Border.all(color: border, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: MitlistColors.neutral950
-                    .withValues(alpha: dark ? 0.42 : 0.16),
-                blurRadius: 0,
-                offset: const Offset(4, 5),
+    // A plain note-coloured field: the pin and the shadow belong to the
+    // board (D-20), and the composer also opens from Home's Quick add.
+    return Container(
+      decoration: BoxDecoration(
+        color: bg,
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MitlistSpacing.md,
+              MitlistSpacing.md,
+              MitlistSpacing.md,
+              MitlistSpacing.sm,
+            ),
+            child: TextField(
+              controller: controller,
+              autofocus: autofocus,
+              minLines: 3,
+              maxLines: 6,
+              // As the note editor and the server count a note.
+              maxLength: 2000,
+              textInputAction: TextInputAction.newline,
+              style: textTheme.bodyMedium?.copyWith(
+                color: textColor,
+                height: 1.5,
               ),
-            ],
+              decoration: InputDecoration(
+                hintText: l10n.pinwallPostHint,
+                hintStyle: textTheme.bodyMedium?.copyWith(
+                  color: hintColor,
+                  height: 1.5,
+                ),
+                filled: true,
+                fillColor: bg,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                counterText: '',
+              ),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md,
-                  MitlistSpacing.lg + 6,
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                ),
-                child: TextField(
-                  controller: controller,
-                  autofocus: autofocus,
-                  minLines: 3,
-                  maxLines: 6,
-                  // As the note editor and the server count a note.
-                  maxLength: 2000,
-                  textInputAction: TextInputAction.newline,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: textColor,
-                    height: 1.5,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: l10n.pinwallPostHint,
-                    hintStyle: textTheme.bodyMedium?.copyWith(
-                      color: hintColor,
-                      height: 1.5,
-                    ),
-                    filled: true,
-                    fillColor: bg,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                    counterText: '',
+          if (pendingPhotos.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                MitlistSpacing.md,
+                0,
+                MitlistSpacing.md,
+                MitlistSpacing.sm,
+              ),
+              child: SizedBox(
+                height: _kPickedPhotoSize,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: pendingPhotos.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(width: MitlistSpacing.sm),
+                  itemBuilder: (context, i) => _PickedPhoto(
+                    bytes: pendingPhotos[i],
+                    removeLabel: l10n.listItemRemovePhoto,
+                    onRemove: () => onRemovePhoto(i),
                   ),
                 ),
               ),
-              if (pendingPhotos.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    MitlistSpacing.md,
-                    0,
-                    MitlistSpacing.md,
-                    MitlistSpacing.sm,
+            ),
+          Divider(height: 1, thickness: 1, color: dividerColor),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.sm,
+              vertical: MitlistSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: remindAt == null
+                      ? l10n.pinwallAddReminder
+                      : l10n.pinwallReminderSet(reminderLabel!),
+                  icon: Icon(
+                    remindAt == null
+                        ? Icons.alarm_add_outlined
+                        : Icons.alarm_on_outlined,
+                    size: 20,
+                    color: remindAt == null
+                        ? textColor.withValues(alpha: 0.55)
+                        : pinColor,
                   ),
-                  child: SizedBox(
-                    height: _kPickedPhotoSize,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: pendingPhotos.length,
-                      separatorBuilder: (_, __) =>
-                          const SizedBox(width: MitlistSpacing.sm),
-                      itemBuilder: (context, i) => _PickedPhoto(
-                        bytes: pendingPhotos[i],
-                        removeLabel: l10n.listItemRemovePhoto,
-                        onRemove: () => onRemovePhoto(i),
-                      ),
+                  onPressed: onPickReminder,
+                ),
+                if (remindAt != null)
+                  IconButton(
+                    tooltip: l10n.pinwallClearReminder,
+                    icon: Icon(
+                      Icons.close,
+                      size: 18,
+                      color: textColor.withValues(alpha: 0.55),
                     ),
+                    onPressed: onClearReminder,
                   ),
-                ),
-              Divider(height: 1, thickness: 1, color: dividerColor),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: MitlistSpacing.sm,
-                  vertical: MitlistSpacing.xs,
-                ),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: remindAt == null
-                          ? l10n.pinwallAddReminder
-                          : l10n.pinwallReminderSet(reminderLabel!),
-                      icon: Icon(
-                        remindAt == null
-                            ? Icons.alarm_add_outlined
-                            : Icons.alarm_on_outlined,
-                        size: 20,
-                        color: remindAt == null
-                            ? textColor.withValues(alpha: 0.55)
-                            : pinColor,
-                      ),
-                      onPressed: onPickReminder,
-                    ),
-                    if (remindAt != null)
-                      IconButton(
-                        tooltip: l10n.pinwallClearReminder,
-                        icon: Icon(
-                          Icons.close,
-                          size: 18,
-                          color: textColor.withValues(alpha: 0.55),
+                if (reminderLabel != null)
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: MitlistSpacing.xs),
+                      child: Text(
+                        reminderLabel,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: pinColor,
                         ),
-                        onPressed: onClearReminder,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    if (reminderLabel != null)
-                      Flexible(
-                        child: Padding(
-                          padding:
-                              const EdgeInsets.only(right: MitlistSpacing.xs),
-                          child: Text(
-                            reminderLabel,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: pinColor,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                    IconButton(
-                      tooltip: linkedEntityLabel != null
-                          ? l10n.pinwallLinkedTo(linkedEntityLabel!)
-                          : l10n.pinwallLinkToChore,
-                      icon: Icon(
-                        linkedEntityType != null
-                            ? Icons.link
-                            : Icons.link_outlined,
-                        size: 20,
-                        color: linkedEntityType != null
-                            ? pinColor
-                            : textColor.withValues(alpha: 0.55),
-                      ),
-                      onPressed: onPickLinkedEntity,
                     ),
-                    IconButton(
-                      tooltip: pendingCount == 0
-                          ? l10n.pinwallAttachPhoto
-                          : l10n.pinwallPhotosAdded(pendingCount),
-                      icon: Icon(
-                        pendingCount > 0
-                            ? Icons.photo_library_outlined
-                            : Icons.photo_outlined,
-                        size: 20,
-                        color: pendingCount > 0
-                            ? pinColor
-                            : textColor.withValues(alpha: 0.55),
-                      ),
-                      onPressed: onPickMedia,
+                  ),
+                if (onPickLinkedEntity != null)
+                  IconButton(
+                    tooltip: linkedEntityLabel != null
+                        ? l10n.pinwallLinkedTo(linkedEntityLabel!)
+                        : l10n.pinwallLinkToChore,
+                    icon: Icon(
+                      linkedEntityType != null
+                          ? Icons.link
+                          : Icons.link_outlined,
+                      size: 20,
+                      color: linkedEntityType != null
+                          ? pinColor
+                          : textColor.withValues(alpha: 0.55),
                     ),
-                    if (pendingCount > 0)
-                      Text(
-                        '$pendingCount',
-                        style: textTheme.labelSmall?.copyWith(color: pinColor),
-                      ),
-                    Spacer(),
-                    AppButton(
-                      text: l10n.pinwallPinIt,
-                      icon: Icon(Icons.push_pin_outlined),
-                      onPressed: onPost,
-                      variant: AppButtonVariant.ghost,
-                      color: AppButtonColor.primary,
-                      size: AppButtonSize.sm,
-                    ),
-                  ],
+                    onPressed: onPickLinkedEntity,
+                  ),
+                IconButton(
+                  tooltip: pendingCount == 0
+                      ? l10n.pinwallAttachPhoto
+                      : l10n.pinwallPhotosAdded(pendingCount),
+                  icon: Icon(
+                    pendingCount > 0
+                        ? Icons.photo_library_outlined
+                        : Icons.photo_outlined,
+                    size: 20,
+                    color: pendingCount > 0
+                        ? pinColor
+                        : textColor.withValues(alpha: 0.55),
+                  ),
+                  onPressed: onPickMedia,
                 ),
-              ),
-            ],
+                if (pendingCount > 0)
+                  Text(
+                    '$pendingCount',
+                    style: textTheme.labelSmall?.copyWith(color: pinColor),
+                  ),
+                Spacer(),
+                AppButton(
+                  text: l10n.pinwallPinIt,
+                  icon: Icon(Icons.push_pin_outlined),
+                  onPressed: onPost,
+                  variant: AppButtonVariant.ghost,
+                  color: AppButtonColor.primary,
+                  size: AppButtonSize.sm,
+                ),
+              ],
+            ),
           ),
-        ),
-        Positioned(
-          top: -14,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: PinwallPushpin(headColor: pinColor),
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -734,4 +611,73 @@ class _EntityOption {
   final String id;
   final String label;
   const _EntityOption({required this.id, required this.label});
+}
+
+/// One kind of thing a note can link to ('list', 'chore', 'expense'), with
+/// the household's own.
+class _LinkSection {
+  const _LinkSection(this.type, this.options);
+  final String type;
+  final List<_EntityOption> options;
+}
+
+/// What the link sheet answered: a thing to link, or remove the link.
+class _LinkChoice {
+  const _LinkChoice(
+      {required String this.type, required _EntityOption this.option});
+  const _LinkChoice.remove()
+      : type = null,
+        option = null;
+  final String? type;
+  final _EntityOption? option;
+}
+
+/// A thing the note can link to, as a plain row; the current link is ticked.
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+              if (selected)
+                Icon(
+                  Icons.check,
+                  size: 20,
+                  color: MitlistTones.of(context).primaryText,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

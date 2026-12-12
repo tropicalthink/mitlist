@@ -10,12 +10,15 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/onboarding"
 )
 
-// tipsOptOutStore is the one write the unsubscribe link performs.
+// tipsOptOutStore is the one write the unsubscribe link performs, and the
+// read that finds the account's language for the page.
 type tipsOptOutStore interface {
 	SetTipsEmailsEnabled(ctx context.Context, userID uuid.UUID, enabled bool) error
+	GetByID(ctx context.Context, id uuid.UUID) (*models.User, error)
 }
 
 // EmailUnsubscribeHandler serves the link in the onboarding emails' footer
@@ -60,32 +63,33 @@ func (h *EmailUnsubscribeHandler) Hero(w http.ResponseWriter, r *http.Request) {
 // is nothing to enumerate either way, since a token cannot be guessed.
 func (h *EmailUnsubscribeHandler) Unsubscribe(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	// The link names the email's language; an older link has none, so the
+	// account's stored language decides, else the browser's.
+	linkLanguage := r.URL.Query().Get("lang")
+	if !onboarding.WritesIn(linkLanguage) {
+		linkLanguage = ""
+	}
+	text := onboarding.UnsubscribePageCopy(pageLanguage(linkLanguage, nil, r))
 	if !middleware.CheckLimit("email-unsubscribe:"+middleware.ExtractIP(r), 20, 20.0/600) {
 		w.Header().Set("Retry-After", "60")
-		http.Error(w, "Please wait a moment and try again.", http.StatusTooManyRequests)
+		http.Error(w, text.Busy, http.StatusTooManyRequests)
 		return
 	}
-	// The link names the email's language; an older link has none, so the
-	// browser's languages decide.
-	lang := r.URL.Query().Get("lang")
-	if !onboarding.WritesIn(lang) {
-		lang = requestLanguage(r)
-	}
-	text := onboarding.UnsubscribePageCopy(lang)
-	page := unsubscribePage{Lang: text.Lang, OpenApp: text.OpenApp}
 	userID, ok := onboarding.ParseUnsubscribeToken([]byte(h.cfg.SecretKey), r.URL.Query().Get("token"))
 	if !ok {
-		page.Title, page.Body = text.BadLinkTitle, text.BadLinkBody
-		h.render(w, http.StatusBadRequest, page)
+		h.render(w, http.StatusBadRequest, text, text.BadLinkTitle, text.BadLinkBody)
 		return
+	}
+	if linkLanguage == "" {
+		if user, err := h.store.GetByID(r.Context(), userID); err == nil {
+			text = onboarding.UnsubscribePageCopy(pageLanguage("", user.Language, r))
+		}
 	}
 	if err := h.store.SetTipsEmailsEnabled(r.Context(), userID, false); err != nil {
-		page.Title, page.Body = text.FailedTitle, text.FailedBody
-		h.render(w, http.StatusInternalServerError, page)
+		h.render(w, http.StatusInternalServerError, text, text.FailedTitle, text.FailedBody)
 		return
 	}
-	page.Title, page.Body = text.DoneTitle, text.DoneBody
-	h.render(w, http.StatusOK, page)
+	h.render(w, http.StatusOK, text, text.DoneTitle, text.DoneBody)
 }
 
 type unsubscribePage struct {
@@ -96,8 +100,21 @@ type unsubscribePage struct {
 	App     string
 }
 
-func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, page unsubscribePage) {
-	page.App = h.cfg.FrontendURL
+// pageLanguage is the email's language when the link names one, else the
+// account's stored language when the page is written in it, else the one the
+// browser asks for (UnsubscribePageCopy falls back on English).
+func pageLanguage(link string, stored *string, r *http.Request) string {
+	if link != "" {
+		return link
+	}
+	if stored != nil && onboarding.WritesIn(*stored) {
+		return *stored
+	}
+	return requestLanguage(r)
+}
+
+func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, text onboarding.UnsubscribePage, title, body string) {
+	page := unsubscribePage{Lang: text.Lang, Title: title, Body: body, OpenApp: text.OpenApp, App: h.cfg.FrontendURL}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = unsubscribeTemplate.Execute(w, page)

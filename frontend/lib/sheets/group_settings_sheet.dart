@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
@@ -13,7 +14,6 @@ import '../providers/household_departure_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
-import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_card.dart';
@@ -23,6 +23,7 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
+import '../utils/format_number.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_error_mapper.dart' show ApiException;
@@ -38,14 +39,12 @@ class GroupSettingsSheet extends ConsumerStatefulWidget {
 
   final String groupId;
 
-  static Future<void> show(BuildContext context, {required String groupId}) {
-    final l10n = AppLocalizations.of(context)!;
-    return showAppBottomSheet<void>(
-      context: context,
-      title: l10n.sheetGroupSettingsTitle,
-      body: GroupSettingsSheet(groupId: groupId),
-    );
-  }
+  /// Opens household settings, a page of its own (/you/household).
+  static Future<void> show(BuildContext context, {required String groupId}) =>
+      context.pushNamed<void>(
+        'householdSettings',
+        queryParameters: {'id': groupId},
+      );
 
   @override
   ConsumerState<GroupSettingsSheet> createState() => _GroupSettingsSheetState();
@@ -392,7 +391,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.removeMember(widget.groupId, meId);
-      await ref.read(moveOffHouseholdProvider)();
+      await ref.read(moveOffHouseholdProvider)(forget: widget.groupId);
       endingHere.remove(widget.groupId);
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -435,9 +434,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.deleteGroup(widget.groupId);
-      await ref.read(moveOffHouseholdProvider)();
+      await ref.read(moveOffHouseholdProvider)(forget: widget.groupId);
       endingHere.remove(widget.groupId);
       if (!mounted) return;
+      // Only the sheet closes: it was opened from a tab (Home, You), and a
+      // second pop took the tab's own page with it.
       Navigator.of(context).pop();
       AppToast.success(context, l10n.sheetGroupSettingsHouseholdDeleted);
     } catch (e) {
@@ -498,7 +499,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Widget _buildStorageSection() {
     final usage = _storageUsage!;
     final l10n = AppLocalizations.of(context)!;
-    final used = _formatBytes(usage.usedBytes);
+    final used = formatBytes(usage.usedBytes);
     final total = usage.usedBytes + usage.reservedBytes;
     final progress = usage.unlimited || usage.limitBytes <= 0
         ? 0.0
@@ -516,7 +517,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             usage.unlimited
                 ? l10n.householdStorageUsedUnlimited(used)
                 : l10n.householdStorageUsedOf(
-                    used, _formatBytes(usage.limitBytes)),
+                    used, formatBytes(usage.limitBytes)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodyMedium,
@@ -532,7 +533,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           if (usage.reservedBytes > 0) ...[
             const SizedBox(height: MitlistSpacing.sm),
             Text(
-              l10n.householdStoragePending(_formatBytes(usage.reservedBytes)),
+              l10n.householdStoragePending(formatBytes(usage.reservedBytes)),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -543,19 +544,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         ],
       ),
     );
-  }
-
-  String _formatBytes(int bytes) {
-    if (bytes >= 1_000_000_000) {
-      return '${(bytes / 1_000_000_000).toStringAsFixed(bytes % 1_000_000_000 == 0 ? 0 : 1)} GB';
-    }
-    if (bytes >= 1_000_000) {
-      return '${(bytes / 1_000_000).toStringAsFixed(bytes % 1_000_000 == 0 ? 0 : 1)} MB';
-    }
-    if (bytes >= 1_000) {
-      return '${(bytes / 1_000).toStringAsFixed(0)} KB';
-    }
-    return '$bytes B';
   }
 
   // Notification preferences are personal, not household settings: each

@@ -20,6 +20,7 @@ void main() {
 
     expect(quality.isUsable, isTrue);
     expect(quality.score, greaterThan(0.36));
+    expect(quality.hint, isA<CaptureHint>());
   });
 
   test('quality service rejects invalid image bytes', () {

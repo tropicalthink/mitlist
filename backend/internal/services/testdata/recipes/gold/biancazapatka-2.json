@@ -1,0 +1,104 @@
+{
+  "id": "biancazapatka-2",
+  "is_recipe": true,
+  "title": "Der Beste Waffelteig Grundrezept - Vegane Waffeln wie bei Oma!",
+  "servings": 12,
+  "yield_text": "12 Stück",
+  "prep_minutes": 5,
+  "cook_minutes": 15,
+  "total_minutes": 20,
+  "ingredients": [
+    {
+      "raw": "240 g Mehl Weizen-, Dinkel- oder glutenfreies Mehl",
+      "amount": 240,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "Weizen-, Dinkel- oder glutenfreies Mehl",
+      "section": ""
+    },
+    {
+      "raw": "2 TL Backpulver",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Backpulver",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Prise Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 g Zucker Sorte nach Belieben",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "Sorte nach Belieben",
+      "section": ""
+    },
+    {
+      "raw": "240 ml Sojamilch oder andere pflanzliche Milch",
+      "amount": 240,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Sojamilch",
+      "note": "oder andere pflanzliche Milch",
+      "section": ""
+    },
+    {
+      "raw": "2,5 EL Öl oder flüssige vegane Butter oder Kokosöl",
+      "amount": 2.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Öl",
+      "note": "oder flüssige vegane Butter oder Kokosöl",
+      "section": ""
+    },
+    {
+      "raw": "60 ml Mineralwasser oder etwas mehr Milch + 2 TL Zitronensaft oder Essig",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Mineralwasser",
+      "note": "oder etwas mehr Milch + 2 TL Zitronensaft oder Essig",
+      "section": ""
+    },
+    {
+      "raw": "1 TL Vanilleextrakt oder Zimt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Vanilleextrakt",
+      "note": "oder Zimt",
+      "section": ""
+    },
+    {
+      "raw": "1-2 TL Kokosöl für das Waffeleisen",
+      "amount": 1,
+      "amount_max": 2,
+      "unit": "tsp",
+      "name": "Kokosöl",
+      "note": "für das Waffeleisen",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Mehl, Backpulver, Salz und Zucker in einer Schüssel vermischen. Sojamilch, Öl, Mineralwasser und Vanilleextrakt hinzugeben und kurz zu einem homogenen Teig verrühren. Anschließend mindestens 5 Minuten ruhen lassen, damit der Teig dicker und luftiger wird.",
+    "Währenddessen ein Antihaft-Waffeleisen vorheizen und mit Kokosöl bepinseln (ich besitze dieses Waffeleisen und dieses Waffeleisen - kann ich beide empfehlen!).",
+    "Sobald das Waffeleisen heiß ist, etwa 1-2 große Löffel Teig hineingeben und Waffeln backen.",
+    "Die Waffeln nach Belieben mit Rhabarberkompott, Joghurt und Erdbeeren servieren und mit anderen Toppings genießen.",
+    "Guten Appetit!"
+  ],
+  "images": [
+    "https://biancazapatka.com/wp-content/uploads/2026/11/waffel-vegan-rezept.jpg",
+    "https://biancazapatka.com/wp-content/uploads/2026/11/waffel-vegan-rezept-500x500.jpg"
+  ]
+}

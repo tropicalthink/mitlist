@@ -109,6 +109,7 @@ class _Notes extends PinwallServer {
     String? content,
     String? color,
     String? size,
+    PinwallReminderEdit? reminder,
     String? idempotencyKey,
   }) async {
     if (refuse) throw _forbidden('/pinwall/$postId');

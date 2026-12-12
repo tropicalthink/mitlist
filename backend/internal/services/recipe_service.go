@@ -3,6 +3,9 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
+	"math"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -45,15 +48,17 @@ func (s *RecipeService) requireMembership(ctx context.Context, userID, groupID u
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
 }
 
-func (s *RecipeService) requireOwner(recipe *models.Recipe, userID uuid.UUID) error {
-	if recipe.UserID != userID {
+// requireOwner allows the recipe's owner, unless the request is narrowed to
+// other households (an integration credential for one of them).
+func (s *RecipeService) requireOwner(ctx context.Context, recipe *models.Recipe, userID uuid.UUID) error {
+	if recipe.UserID != userID || repositories.OutsideGroupScope(ctx, recipe.GroupID) {
 		return &api.PermissionDeniedError{Action: "modify recipe"}
 	}
 	return nil
 }
 
-func (s *RecipeService) requireCollectionOwner(collection *models.Collection, userID uuid.UUID) error {
-	if collection.UserID != userID {
+func (s *RecipeService) requireCollectionOwner(ctx context.Context, collection *models.Collection, userID uuid.UUID) error {
+	if collection.UserID != userID || repositories.OutsideGroupScope(ctx, collection.GroupID) {
 		return &api.PermissionDeniedError{Action: "modify collection"}
 	}
 	return nil
@@ -63,7 +68,7 @@ func (s *RecipeService) requireCollectionOwner(collection *models.Collection, us
 // cookbook is shared with. Renaming, deleting and re-sharing stay owner-only
 // via requireCollectionOwner.
 func (s *RecipeService) requireCollectionReader(ctx context.Context, collection *models.Collection, userID uuid.UUID) error {
-	if collection.UserID == userID {
+	if collection.UserID == userID && !repositories.OutsideGroupScope(ctx, collection.GroupID) {
 		return nil
 	}
 	if collection.GroupID != nil {
@@ -114,7 +119,31 @@ func (s *RecipeService) CreateRecipeWithContent(ctx context.Context, userID uuid
 	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
 		return err
 	}
+	for i := range ingredients {
+		readTypedIngredient(&ingredients[i])
+	}
 	return s.recipeRepo.CreateRecipeWithContent(ctx, recipe, ingredients, steps)
+}
+
+// readTypedIngredient reads an ingredient sent as its words alone ("2 red
+// onions", typed into the recipe form) with ParseIngredient, the reader
+// imports use, so a typed line and an imported one come out alike. An
+// ingredient sent with a name is kept as sent.
+func readTypedIngredient(ing *models.RecipeIngredient) {
+	if strings.TrimSpace(ing.Name) != "" || strings.TrimSpace(ing.RawText) == "" {
+		return
+	}
+	read := ParseIngredient(ing.RawText)
+	ing.Name = read.Name
+	if ing.Quantity == "" && read.Quantity > 0 {
+		ing.Quantity = strconv.FormatFloat(math.Round(read.Quantity*100)/100, 'f', -1, 64)
+	}
+	if ing.Unit == "" {
+		ing.Unit = read.Unit
+	}
+	if ing.Note == "" {
+		ing.Note = read.Note
+	}
 }
 
 func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
@@ -122,8 +151,38 @@ func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, 
 	if recipe.Title == "" {
 		return api.ErrValidation
 	}
+	if err := fitRecipeNumbers(recipe); err != nil {
+		return err
+	}
 	recipe.Tags = normalizeTags(recipe.Tags)
 	return s.applyVisibility(ctx, userID, recipe)
+}
+
+// maxRecipeNumber bounds servings and minutes: far past any real recipe, well
+// inside the INTEGER columns that hold them.
+const maxRecipeNumber = 100_000
+
+// fitRecipeNumbers refuses servings and times a recipe cannot have, and drops
+// a rating that is not on a five-point scale. The rating is the clipped
+// site's, carried by the app into the recipe it saves: a site rating out of
+// 100 sent "87", which NUMERIC(3,2) cannot hold, and the whole recipe failed
+// to save over it.
+func fitRecipeNumbers(recipe *models.Recipe) error {
+	for _, n := range []struct {
+		field string
+		value int
+	}{{"servings", recipe.Servings}, {"prep_time", recipe.PrepTime}, {"cook_time", recipe.CookTime}} {
+		if n.value < 0 || n.value > maxRecipeNumber {
+			return &api.ValidationError{Field: n.field, Message: fmt.Sprintf("%s must be between 0 and %d", n.field, maxRecipeNumber)}
+		}
+	}
+	if recipe.RatingValue < 0 || recipe.RatingValue > 5 {
+		recipe.RatingValue = 0
+	}
+	if recipe.RatingCount < 0 || recipe.RatingCount > math.MaxInt32 {
+		recipe.RatingCount = 0
+	}
+	return nil
 }
 
 // normalizeTags folds tags to trimmed lowercase and drops empties and
@@ -173,7 +232,9 @@ type recipeShareLookup interface {
 // Anyone else gets a *api.PermissionDeniedError; other repository errors are
 // returned as they are.
 func canReadRecipe(ctx context.Context, groups GroupMembershipChecker, shares recipeShareLookup, userID uuid.UUID, recipe *models.Recipe) error {
-	if recipe.UserID == userID {
+	// The owner reads their own recipe, unless the request is narrowed to
+	// other households than the one it is shared with.
+	if recipe.UserID == userID && !repositories.OutsideGroupScope(ctx, recipe.GroupID) {
 		return nil
 	}
 
@@ -233,6 +294,7 @@ func (s *RecipeService) ListTags(ctx context.Context, userID uuid.UUID, groupID 
 
 // CreateIngredient adds an ingredient to an existing recipe.
 func (s *RecipeService) CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error {
+	readTypedIngredient(ing)
 	return s.recipeRepo.CreateIngredient(ctx, ing)
 }
 
@@ -257,6 +319,13 @@ func (s *RecipeService) ListStepsForRecipe(ctx context.Context, userID, recipeID
 
 // UpdateRecipe updates a recipe (owner only).
 func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
+	return s.UpdateRecipeWithContent(ctx, userID, recipe, nil, nil)
+}
+
+// UpdateRecipeWithContent updates a recipe (owner only) and, for each of
+// ingredients and steps that is not nil, replaces the recipe's own with it,
+// in one transaction.
+func (s *RecipeService) UpdateRecipeWithContent(ctx context.Context, userID uuid.UUID, recipe *models.Recipe, ingredients *[]models.RecipeIngredient, steps *[]models.RecipeStep) error {
 	existing, err := s.recipeRepo.GetRecipeByID(ctx, recipe.ID)
 	if err != nil {
 		if err.Error() == "recipe not found" {
@@ -264,7 +333,10 @@ func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, reci
 		}
 		return err
 	}
-	if err := s.requireOwner(existing, userID); err != nil {
+	if err := s.requireOwner(ctx, existing, userID); err != nil {
+		return err
+	}
+	if err := fitRecipeNumbers(recipe); err != nil {
 		return err
 	}
 	recipe.Tags = normalizeTags(recipe.Tags)
@@ -272,7 +344,15 @@ func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, reci
 		return err
 	}
 	recipe.UserID = existing.UserID
-	return s.recipeRepo.UpdateRecipe(ctx, recipe)
+	if ingredients != nil {
+		for i := range *ingredients {
+			readTypedIngredient(&(*ingredients)[i])
+		}
+	}
+	if ingredients == nil && steps == nil {
+		return s.recipeRepo.UpdateRecipe(ctx, recipe)
+	}
+	return s.recipeRepo.UpdateRecipeWithContent(ctx, recipe, ingredients, steps)
 }
 
 // DeleteRecipe removes a recipe (owner only).
@@ -284,7 +364,7 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 		}
 		return err
 	}
-	if err := s.requireOwner(existing, userID); err != nil {
+	if err := s.requireOwner(ctx, existing, userID); err != nil {
 		return err
 	}
 	plans, err := s.recipeRepo.DeleteRecipe(ctx, recipeID)
@@ -307,7 +387,7 @@ func (s *RecipeService) ShareRecipe(ctx context.Context, userID, recipeID, share
 		}
 		return err
 	}
-	if err := s.requireOwner(recipe, userID); err != nil {
+	if err := s.requireOwner(ctx, recipe, userID); err != nil {
 		return err
 	}
 	// Confirm the recipient exists. Without this the endpoint happily stored a
@@ -415,7 +495,7 @@ func (s *RecipeService) UpdateCollection(ctx context.Context, userID uuid.UUID, 
 		}
 		return err
 	}
-	if err := s.requireCollectionOwner(existing, userID); err != nil {
+	if err := s.requireCollectionOwner(ctx, existing, userID); err != nil {
 		return err
 	}
 	if collection.GroupID != nil {
@@ -436,7 +516,7 @@ func (s *RecipeService) DeleteCollection(ctx context.Context, userID, collection
 		}
 		return err
 	}
-	if err := s.requireCollectionOwner(existing, userID); err != nil {
+	if err := s.requireCollectionOwner(ctx, existing, userID); err != nil {
 		return err
 	}
 	return s.recipeRepo.DeleteCollection(ctx, collectionID)
@@ -481,7 +561,11 @@ func (s *RecipeService) RemoveFromCollection(ctx context.Context, userID, collec
 	if err := s.requireCollectionReader(ctx, collection, userID); err != nil {
 		return err
 	}
-	return s.recipeRepo.DeleteCollectionRecipe(ctx, collectionID, recipeID)
+	err = s.recipeRepo.DeleteCollectionRecipe(ctx, collectionID, recipeID)
+	if err != nil && err.Error() == "collection recipe not found" {
+		return &api.NotFoundError{Resource: "collection recipe", ID: recipeID.String()}
+	}
+	return err
 }
 
 // compile-time interface check helpers

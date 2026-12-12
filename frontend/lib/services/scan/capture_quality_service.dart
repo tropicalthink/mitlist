@@ -5,20 +5,20 @@ import 'package:image/image.dart' as img;
 
 enum CaptureQualityLevel { poor, okay, good }
 
-/// What the camera advises about a photo, put into words by the screen
-/// (`captureHintText`).
+/// What the capture screens tell the person to do next. The screen words it
+/// in the reader's language (`captureHintText`).
 enum CaptureHint {
-  clearerPhoto,
-  holdSteady,
-  moreLight,
-  reduceGlare,
-  moveCloser,
-  ready,
-  usable,
   frameList,
   findEdges,
+  moveCloser,
   edgesFound,
   leaveRoom,
+  holdSteady,
+  clearerPhoto,
+  moreLight,
+  reduceGlare,
+  ready,
+  usable,
 }
 
 class CaptureQualityResult {

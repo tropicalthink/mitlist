@@ -1,0 +1,58 @@
+{
+  "id": "cap-es-3",
+  "is_recipe": true,
+  "title": "Helado de Crema de cacahuete",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "200grs de leche de coco a temperatura ambiente",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "leche de coco",
+      "note": "a temperatura ambiente",
+      "section": ""
+    },
+    {
+      "raw": "80 grs de dátiles remojados en agua hirviendo por 10 minutos",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "dátiles",
+      "note": "remojados en agua hirviendo por 10 minutos",
+      "section": ""
+    },
+    {
+      "raw": "120grs de crema de cacahuete",
+      "amount": 120,
+      "amount_max": null,
+      "unit": "g",
+      "name": "crema de cacahuete",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Crema de cacao y avellanas (opcional)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Crema de cacao y avellanas",
+      "note": "opcional",
+      "section": ""
+    },
+    {
+      "raw": "Cacahuetes partidos a la mitad (opcional)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Cacahuetes",
+      "note": "partidos a la mitad, opcional",
+      "section": ""
+    }
+  ],
+  "steps": []
+}

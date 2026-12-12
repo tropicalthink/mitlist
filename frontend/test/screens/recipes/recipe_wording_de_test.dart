@@ -49,7 +49,7 @@ class _Clipper implements RecipeService {
 
 void main() {
   testWidgets(
-      'cook mode says an amount it cannot scale is not scaled, in German',
+      'cook mode writes an amount it cannot scale as the recipe does, in German',
       (tester) async {
     final now = DateTime.utc(2026, 1, 1);
     await tester.pumpWidget(_german(CookModeScreen(
@@ -80,8 +80,8 @@ void main() {
     )));
     await tester.pump();
 
-    expect(find.textContaining('eine Prise Salz (nicht umgerechnet)'),
-        findsWidgets);
+    // No amount to scale: the line as written, with no English beside it.
+    expect(find.textContaining('Eine Prise Salz'), findsWidgets);
     expect(find.textContaining('unscaled'), findsNothing);
   });
 
@@ -90,7 +90,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(500, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(_german(
-      const RecipeCreationScreen(),
+      const RecipeCreationScreen(startWithLink: true),
       overrides: [
         recipeServiceProviderAsync.overrideWith((ref) async => _Clipper()),
         cachedGroupsProvider.overrideWith((ref) async => const []),
@@ -109,17 +109,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    expect(find.text('3 Zutaten, 2 Schritte'), findsOneWidget);
+    expect(find.text('3 Zutaten und 2 Schritte importiert'), findsOneWidget);
     expect(find.textContaining('ingredient'), findsNothing);
   });
 
-  testWidgets('the ingredient and step editors count, name and empty in German',
+  testWidgets('the ingredient and step editors count and name in German',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(500, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(_german(
-      const RecipeCreationScreen(),
+      const RecipeCreationScreen(startWithLink: true),
       overrides: [
         recipeServiceProviderAsync.overrideWith((ref) async => _Clipper()),
         cachedGroupsProvider.overrideWith((ref) async => const []),
@@ -138,30 +137,21 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
-    await tester
-        .tap(find.widgetWithText(AppButton, l10n.recipeCreationNextContent));
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
 
     expect(find.text(l10n.recipeCreationSteps), findsOneWidget);
     expect(find.text('3 Zutaten'), findsOneWidget);
     expect(find.text('2 Schritte'), findsOneWidget);
     expect(find.byTooltip('Zutat 2 entfernen'), findsOneWidget);
     expect(find.byTooltip('Schritt 2 entfernen'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'Schritt 1 von 3, .*erledigt')),
-        findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp(r'Schritt 3 von 3, .*aktuell')),
-        findsOneWidget);
 
     await tester.tap(find.byTooltip('Schritt 2 entfernen'));
     await tester.pump();
     await tester.tap(find.byTooltip('Schritt 1 entfernen'));
     await tester.pump();
 
-    expect(find.text('Noch keine Schritte.'), findsOneWidget);
-    expect(find.text('0 Schritte'), findsOneWidget);
+    // Nothing left to count: the count goes, with no English in its place.
+    expect(find.text('1 Schritt'), findsNothing);
+    expect(find.text('0 Schritte'), findsNothing);
     expect(find.textContaining('step'), findsNothing);
-    semantics.dispose();
   });
 }

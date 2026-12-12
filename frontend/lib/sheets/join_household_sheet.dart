@@ -73,30 +73,30 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
         duration: Duration.zero); // duration overridden by Lottie.onLoaded
     _reveal = AnimationController(
       vsync: this,
-      duration: MitlistAnimations.entrance,
+      duration: MitlistAnimations.medium,
     );
     _nameFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.15, 0.65, curve: Curves.easeOut),
+      curve: const Interval(0.15, 0.65, curve: MitlistAnimations.easeEnter),
     );
     _nameSlide = Tween<Offset>(
       begin: const Offset(0, 0.35),
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.10, 0.60, curve: Curves.easeOutCubic),
+      curve: const Interval(0.10, 0.60, curve: MitlistAnimations.easeEnter),
     ));
     _subtitleFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.30, 0.80, curve: Curves.easeOut),
+      curve: const Interval(0.30, 0.80, curve: MitlistAnimations.easeEnter),
     );
     _membersFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.42, 0.88, curve: Curves.easeOut),
+      curve: const Interval(0.42, 0.88, curve: MitlistAnimations.easeEnter),
     );
     _buttonFade = CurvedAnimation(
       parent: _reveal,
-      curve: const Interval(0.56, 1.0, curve: Curves.easeOut),
+      curve: const Interval(0.56, 1.0, curve: MitlistAnimations.easeEnter),
     );
   }
 
@@ -174,9 +174,7 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: MediaQuery.of(context).disableAnimations
-          ? Duration.zero
-          : MitlistAnimations.medium,
+      duration: MitlistAnimations.resolve(context, MitlistAnimations.medium),
       switchInCurve: MitlistAnimations.easeEnter,
       switchOutCurve: MitlistAnimations.easeExit,
       transitionBuilder: (child, anim) =>

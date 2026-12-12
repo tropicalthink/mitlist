@@ -61,7 +61,9 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	}
 	base := from
 	if rule.StartDate != nil && from.Before(*rule.StartDate) {
-		base = *rule.StartDate
+		// The start is stored as an instant; its day and weekday are the
+		// household's, whose zone from carries.
+		base = rule.StartDate.In(from.Location())
 	}
 
 	var due time.Time
@@ -89,6 +91,20 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 	}
 	if rule.Rollover {
 		now := time.Now().UTC()
+		if months := monthsPerPeriod(rule.Frequency); months > 0 {
+			// Counted from where the schedule started, so a chore due on the
+			// 31st stays on each month's last day instead of sliding to the
+			// 28th after February.
+			anchor := base
+			if rule.TrackDateOnly {
+				anchor = time.Date(base.Year(), base.Month(), base.Day(), 0, 0, 0, 0, base.Location())
+			}
+			day := anchorDay(base, rule.StartDate)
+			for k := 2; due.Before(now); k++ {
+				due = addMonths(anchor, k*months*interval, day)
+			}
+			return &due
+		}
 		for due.Before(now) {
 			next := NextDueForRule(due, Rule{
 				Frequency:      rule.Frequency,
@@ -104,6 +120,16 @@ func NextDueForRule(from time.Time, rule Rule) *time.Time {
 		}
 	}
 	return &due
+}
+
+func monthsPerPeriod(frequency string) int {
+	switch NormalizeFrequency(frequency) {
+	case FrequencyMonthly:
+		return 1
+	case FrequencyYearly:
+		return 12
+	}
+	return 0
 }
 
 // nextWeeklyDue returns the next chosen weekday after from: a later one in

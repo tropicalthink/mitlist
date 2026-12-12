@@ -282,6 +282,7 @@ class PinwallRepository {
             e['content'] = payload['content'];
             _setOrClear(e, 'color', payload['color'] as String?);
             _setOrClear(e, 'size', payload['size'] as String?);
+            _applyReminder(e, _reminderOf(payload));
           });
         case _positionOp:
           patch(postId, (e) {
@@ -480,10 +481,12 @@ class PinwallRepository {
     required String content,
     required String color,
     required String size,
+    PinwallReminderEdit? reminder,
   }) async {
     postId = resolveId(postId);
     await _db.transaction(() async {
       await _patchCachedPost(groupId, postId, (e) {
+        _applyReminder(e, reminder);
         e['content'] = content;
         if (color.isEmpty) {
           e.remove('color');
@@ -511,12 +514,41 @@ class PinwallRepository {
           'content': content,
           'color': color,
           'size': size,
+          if (reminder != null)
+            'reminder': {'at': reminder.at?.toUtc().toIso8601String()},
         },
         idempotencyKey: 'updatePinwallPost:$postId:$opId',
         entityType: 'pinwallPost',
         entityId: postId,
       );
     });
+  }
+
+  /// A queued edit's reminder: none when the edit left it alone (an editor
+  /// on a server that does not take it, or an op queued before the field).
+  static PinwallReminderEdit? _reminderOf(Map<String, dynamic> payload) {
+    final reminder = payload['reminder'];
+    if (reminder is! Map) return null;
+    final at = reminder['at'];
+    return (at: at is String ? DateTime.tryParse(at) : null);
+  }
+
+  /// Lays an edit's reminder on a cached note the way the server does: a new
+  /// time, or a clear, forgets the earlier delivery, so a reminder that went
+  /// out shows as to come again; the same time keeps it as it was.
+  static void _applyReminder(
+    Map<dynamic, dynamic> entry,
+    PinwallReminderEdit? reminder,
+  ) {
+    if (reminder == null) return;
+    final at = reminder.at;
+    final current = DateTime.tryParse(entry['remind_at'] as String? ?? '');
+    final same = at == null || current == null
+        ? at == current
+        : at.isAtSameMomentAs(current);
+    if (same) return;
+    entry['remind_at'] = at?.toUtc().toIso8601String();
+    entry.remove('reminder_sent_at');
   }
 
   /// Applies [patch] to the cached JSON entry for [postId], best-effort.
@@ -703,6 +735,7 @@ class PinwallRepository {
               content: payload['content'] as String,
               color: payload['color'] as String? ?? '',
               size: payload['size'] as String? ?? '',
+              reminder: _reminderOf(payload),
               idempotencyKey: op.idempotencyKey,
             );
             // Back on screen if a refusal had taken it off before a Retry.

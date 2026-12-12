@@ -41,6 +41,7 @@ import '../../widgets/load_error_state.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../sheets/expense_creation_sheet.dart';
+import '../money/receipt_scan.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/chore_detail_sheet.dart';
 import '../../sheets/create_household_sheet.dart';
@@ -89,14 +90,22 @@ enum _CalendarView { week, month, agenda }
   };
 }
 
-/// What a meal is called besides its recipe: its meal in the reader's
-/// language ("Abendessen"), or the word for a meal; never the slot's code.
-String _mealLabel(CalendarEvent event, AppLocalizations l10n) =>
-    switch (event.mealPlan?.slot) {
-      'breakfast' => l10n.mealPlanBreakfast,
-      'lunch' => l10n.mealPlanLunch,
-      'dinner' => l10n.mealPlanDinner,
-      _ => l10n.calendarEventMeal,
+/// What an event is, in the reader's language: a meal says which meal.
+/// Shown when it has no title, and under the title in the agenda.
+String _eventLabel(CalendarEvent event, AppLocalizations l10n) =>
+    switch (event.type) {
+      CalendarEventType.mealPlan => switch (event.mealPlan?.slot) {
+          'breakfast' => l10n.mealPlanBreakfast,
+          'lunch' => l10n.mealPlanLunch,
+          'dinner' => l10n.mealPlanDinner,
+          _ => l10n.calendarEventMeal,
+        },
+      CalendarEventType.chore => l10n.calendarEventChore,
+      CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
+      CalendarEventType.expense => l10n.calendarEventExpense,
+      CalendarEventType.pinwallReminder => l10n.calendarEventReminder,
+      CalendarEventType.listReminder => l10n.calendarEventListReminder,
+      CalendarEventType.externalEvent => l10n.calendarExternalBusy,
     };
 
 /// The words a housemate's shared event shows: its title when the household
@@ -597,6 +606,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.calendarAppBarTitle,
+        showHousehold: true,
         showStandardActions: false,
         actions: [
           IconButton(
@@ -662,7 +672,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         _lastEvents!.any((e) => e.type == CalendarEventType.externalEvent);
     // The tour points at the same thing: never both.
     final tourRunning = ref.read(calendarTourProvider.notifier).active;
+    // Sharing a calendar is for housemates: alone in the household (or before
+    // the roster is known) there is no one to share with, so no hint.
     final showShareHint = !_shareHintDismissed &&
+        members.length > 1 &&
         !tourRunning &&
         iShare == false &&
         !anyoneShares;
@@ -868,6 +881,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         title: l10n.calendarNothingAhead,
                         description: l10n.calendarNothingAheadDesc,
                         onAddChore: _addChore,
+                        onPlanMeal: () => _planMeal(_firstPlannableDay(ws)),
                       ),
                     ],
                   ),
@@ -957,6 +971,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       personName: (id) => _personName(id, l10n),
                       roster: _roster,
                       onEventTap: (e) => _showEventDetail(context, e),
+                      onPlanMeal:
+                          _canPlanMeal(day) ? () => _planMeal(day) : null,
                     ),
                 ],
               ),
@@ -1158,9 +1174,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             final label = e.type == CalendarEventType.externalEvent
                 ? '${_personName(e.external!.userId, l10n)}: '
                     '${_externalEventText(e, l10n)}'
-                : (e.title.isNotEmpty
-                    ? e.title
-                    : _eventMeta(context, e, l10n).$3);
+                : (e.title.isNotEmpty ? e.title : _eventLabel(e, l10n));
             return PopupMenuItem<String>(
               value: 'event_${e.id}',
               onTap: () => _showEventDetail(context, e),
@@ -1168,6 +1182,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             );
           }),
         const PopupMenuDivider(),
+        if (!day.isBefore(_todayDay()))
+          PopupMenuItem<String>(
+            value: 'plan_meal',
+            child: Text(l10n.calendarPlanMeal),
+          ),
         PopupMenuItem<String>(
           value: 'add_chore',
           child: Text(l10n.calendarAddChore),
@@ -1186,6 +1205,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       switch (value) {
         case 'view_week':
           _openWeekForDay(day);
+        case 'plan_meal':
+          _planMeal(day);
         case 'add_chore':
           // Don't stuff the date into the chore's title. (Pre-filling the due
           // date is a follow-up once the sheet exposes it.)
@@ -1193,6 +1214,34 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         case 'add_expense':
           unawaited(_addExpense());
       }
+    });
+  }
+
+  static DateTime _todayDay() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  /// A day from today on with no meal planned yet.
+  bool _canPlanMeal(DateTime day) =>
+      !day.isBefore(_todayDay()) &&
+      !(_eventsByDay[day] ?? const [])
+          .any((e) => e.type == CalendarEventType.mealPlan);
+
+  /// The week's first day from today on (today when the week is current).
+  DateTime _firstPlannableDay(DateTime weekStart) {
+    final today = _todayDay();
+    return weekStart.isBefore(today) ? today : weekStart;
+  }
+
+  /// Opens the meal plan on [day]'s week with its recipes up. The meal plan
+  /// is inside the shell, so this goes there rather than pushing a second
+  /// shell (test/structure/no_push_tab_roots); the calendar's window reads
+  /// again on its own when a meal is planned (calendarEventsProvider).
+  void _planMeal(DateTime day) {
+    context.goNamed('mealPlan', queryParameters: {
+      'date': DateFormat('yyyy-MM-dd').format(day),
+      'add': '1',
     });
   }
 
@@ -1205,7 +1254,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// One expense added from the calendar is a complete entry session: release
   /// its notification right away instead of waiting for the fallback window.
   Future<void> _addExpense() async {
-    final created = await ExpenseCreationSheet.show(context);
+    final created = await ExpenseCreationSheet.show(
+      context,
+      onScanReceipt: () => scanReceiptToExpense(context, ref),
+    );
     if (created != true || !mounted) return;
     final groupId = resolveActiveGroupId(
         ref.read(cachedGroupsProvider).valueOrNull ?? const [],
@@ -1376,16 +1428,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   (IconData, Color, String) _eventMeta(
       BuildContext context, CalendarEvent event, AppLocalizations l10n) {
     final visual = _eventVisual(context, event.type);
-    final label = switch (event.type) {
-      CalendarEventType.mealPlan => _mealLabel(event, l10n),
-      CalendarEventType.chore => l10n.calendarEventChore,
-      CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
-      CalendarEventType.expense => l10n.calendarEventExpense,
-      CalendarEventType.pinwallReminder => l10n.calendarEventReminder,
-      CalendarEventType.listReminder => l10n.calendarEventListReminder,
-      CalendarEventType.externalEvent => l10n.calendarExternalBusy,
-    };
-    return (visual.icon, visual.color, label);
+    return (visual.icon, visual.color, _eventLabel(event, l10n));
   }
 
   bool _isToday(DateTime d) {
@@ -1412,7 +1455,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // Routes inside the shell: the calendar sits over it, and a push from
       // here would build a second shell (test/structure/no_push_tab_roots).
       case CalendarEventType.mealPlan:
-        context.goNamed('mealPlan');
+        // The plan opens on the week holding the meal, not on today's.
+        context.goNamed('mealPlan', queryParameters: {
+          'date': DateFormat('yyyy-MM-dd').format(event.date),
+        });
       case CalendarEventType.recurringExpense:
         context.goNamed('recurringExpenses');
       case CalendarEventType.expense:
@@ -1509,11 +1555,13 @@ class _EmptyRange extends StatelessWidget {
   final String title;
   final String description;
   final VoidCallback onAddChore;
+  final VoidCallback? onPlanMeal;
 
   const _EmptyRange({
     required this.title,
     required this.description,
     required this.onAddChore,
+    this.onPlanMeal,
   });
 
   @override
@@ -1528,6 +1576,13 @@ class _EmptyRange extends StatelessWidget {
           icon: const AppIcon(name: 'plus'),
           onPressed: onAddChore,
         ),
+        secondaryAction: onPlanMeal == null
+            ? null
+            : AppButton(
+                text: l10n.calendarPlanMeal,
+                variant: AppButtonVariant.outline,
+                onPressed: onPlanMeal,
+              ),
       ),
     );
   }
@@ -1545,6 +1600,9 @@ class _DayCard extends StatelessWidget {
   final List<String> roster;
   final void Function(CalendarEvent)? onEventTap;
 
+  /// Opens the meal plan on this day; null when it has a meal or is past.
+  final VoidCallback? onPlanMeal;
+
   const _DayCard({
     super.key,
     required this.day,
@@ -1555,6 +1613,7 @@ class _DayCard extends StatelessWidget {
     this.isSelected = false,
     this.onSelect,
     this.onEventTap,
+    this.onPlanMeal,
   });
 
   @override
@@ -1658,6 +1717,7 @@ class _DayCard extends StatelessWidget {
                 }
                 return _EventRow(event: e, onTap: tap);
               }),
+            if (onPlanMeal != null) _PlanMealRow(onTap: onPlanMeal!),
           ],
         ),
       ),
@@ -2188,6 +2248,44 @@ class _ShareCalendarHint extends StatelessWidget {
   }
 }
 
+/// A quiet row, not a button: the day has no meal yet.
+class _PlanMealRow extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PlanMealRow({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Row(
+            children: [
+              AppIcon(name: 'plus', size: 16, color: muted),
+              const SizedBox(width: MitlistSpacing.sm),
+              Flexible(
+                child: Text(
+                  AppLocalizations.of(context)!.calendarPlanMeal,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge
+                      ?.copyWith(color: muted),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EventRow extends StatelessWidget {
   final CalendarEvent event;
   final VoidCallback? onTap;
@@ -2200,15 +2298,7 @@ class _EventRow extends StatelessWidget {
     final visual = _eventVisual(context, event.type);
     final icon = visual.icon;
     final color = visual.color;
-    final label = switch (event.type) {
-      CalendarEventType.mealPlan => _mealLabel(event, l10n),
-      CalendarEventType.chore => l10n.calendarEventChore,
-      CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
-      CalendarEventType.expense => l10n.calendarEventExpense,
-      CalendarEventType.pinwallReminder => l10n.calendarEventReminder,
-      CalendarEventType.listReminder => l10n.calendarEventListReminder,
-      CalendarEventType.externalEvent => l10n.calendarExternalBusy,
-    };
+    final label = _eventLabel(event, l10n);
 
     return Padding(
       padding: const EdgeInsets.only(top: MitlistSpacing.sm),

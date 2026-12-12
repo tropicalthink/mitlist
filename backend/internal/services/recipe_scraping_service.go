@@ -26,31 +26,45 @@ const (
 )
 
 type RecipeClipIngredient struct {
-	RawText         string  `json:"raw_text"`
-	Name            string  `json:"name"`
-	Quantity        float64 `json:"quantity"`
-	Unit            string  `json:"unit"`
+	RawText string `json:"raw_text"`
+	Name    string `json:"name"`
+	// Quantity is the amount, or the low end of a range ("1-2 cloves");
+	// QuantityMax is the range's high end, 0 when the line gives one amount.
+	Quantity    float64 `json:"quantity"`
+	QuantityMax float64 `json:"quantity_max,omitempty"`
+	// Unit is the unit as the page writes it ("EL", "cups"); UnitCode is
+	// the same unit in one vocabulary for every language ("tbsp", "cup"),
+	// empty when the line has no unit or an unknown one.
+	Unit     string `json:"unit"`
+	UnitCode string `json:"unit_code,omitempty"`
+	// Note holds preparation and remarks ("finely chopped", "to taste").
+	Note string `json:"note,omitempty"`
+	// Section is the group heading the line sits under ("For the sauce").
+	Section         string  `json:"section,omitempty"`
 	CanonicalItemID *string `json:"canonical_item_id,omitempty"`
 }
 
 type RecipeClipResponse struct {
-	Title           string                 `json:"title"`
-	SourceURL       string                 `json:"source_url"`
-	Description     string                 `json:"description,omitempty"`
-	Author          string                 `json:"author,omitempty"`
-	RatingValue     float64                `json:"rating_value,omitempty"`
-	RatingCount     int                    `json:"rating_count,omitempty"`
-	Nutrition       map[string]string      `json:"nutrition,omitempty"`
-	VideoURL        string                 `json:"video_url,omitempty"`
-	Equipment       []string               `json:"equipment,omitempty"`
-	InstructionsMD  string                 `json:"instructions_md"`
-	PrepTimeMinutes *int                   `json:"prep_time_minutes,omitempty"`
-	CookTimeMinutes *int                   `json:"cook_time_minutes,omitempty"`
-	Servings        *string                `json:"servings,omitempty"`
-	Ingredients     []RecipeClipIngredient `json:"ingredients,omitempty"`
-	ImageURL        *string                `json:"image_url,omitempty"`
-	ImageOptions    []string               `json:"image_options,omitempty"`
-	Tags            []string               `json:"tags,omitempty"`
+	Title           string            `json:"title"`
+	SourceURL       string            `json:"source_url"`
+	Description     string            `json:"description,omitempty"`
+	Author          string            `json:"author,omitempty"`
+	RatingValue     float64           `json:"rating_value,omitempty"`
+	RatingCount     int               `json:"rating_count,omitempty"`
+	Nutrition       map[string]string `json:"nutrition,omitempty"`
+	VideoURL        string            `json:"video_url,omitempty"`
+	Equipment       []string          `json:"equipment,omitempty"`
+	InstructionsMD  string            `json:"instructions_md"`
+	PrepTimeMinutes *int              `json:"prep_time_minutes,omitempty"`
+	CookTimeMinutes *int              `json:"cook_time_minutes,omitempty"`
+	TotalMinutes    *int              `json:"total_time_minutes,omitempty"`
+	Servings        *string           `json:"servings,omitempty"`
+	// ServingsCount is how many servings Servings names ("Serves 4" is 4).
+	ServingsCount *int                   `json:"servings_count,omitempty"`
+	Ingredients   []RecipeClipIngredient `json:"ingredients,omitempty"`
+	ImageURL      *string                `json:"image_url,omitempty"`
+	ImageOptions  []string               `json:"image_options,omitempty"`
+	Tags          []string               `json:"tags,omitempty"`
 }
 
 // RecipeScrapingService scrapes a URL into a "clip" payload suitable for prefill.
@@ -90,6 +104,12 @@ func NewRecipeScrapingService() *RecipeScrapingService {
 }
 
 func (s *RecipeScrapingService) ScrapeRecipe(ctx context.Context, rawURL string) (*RecipeClipResponse, error) {
+	// TikTok and YouTube posts are read through their public endpoints, not
+	// fetched as pages.
+	if clip, ok, err := s.importVideoPost(ctx, rawURL); ok {
+		return clip, err
+	}
+
 	validated, err := security.ValidateAndResolveURL(ctx, rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("url not allowed: %w", err)
@@ -159,10 +179,15 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 	}
 
 	results := make([]tierResult, 0, 6)
+	// A Recipe in the structured data with no ingredients and no method
+	// still knows the yield, times and picture the page shows.
+	var details []RecipeClipResponse
 
 	for _, r := range (jsonLDParser{}).parse(doc, finalURL) {
 		if isUsable(r) {
 			results = append(results, tierResult{Name: "json-ld", R: r})
+		} else {
+			details = append(details, r)
 		}
 	}
 	for _, r := range (microdataParser{}).parse(doc, finalURL) {
@@ -188,11 +213,23 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 		}
 	}
 
-	if len(results) == 0 {
+	if len(results) == 0 || !anyStructured(results) && !looksLikeIngredientList(results[0].R.Ingredients) {
 		return nil, fmt.Errorf("could not extract recipe data from this url")
 	}
 
 	merged := mergeTierResults(results)
+	for _, d := range details {
+		fillRecipeDetails(&merged, d)
+	}
+	merged.Title = cleanRecipeTitle(doc, merged.Title)
+	merged.InstructionsMD = withoutStepAsides(merged.InstructionsMD)
+	if merged.Servings != nil {
+		merged.ServingsCount = servingsCount(*merged.Servings)
+	}
+	merged.Ingredients = liftHeaderLines(merged.Ingredients)
+	if !hasSections(merged.Ingredients) {
+		merged.Ingredients = withPageSections(merged.Ingredients, ingredientGroupsAround(doc, merged.Title, rawLines(merged.Ingredients)))
+	}
 	return &merged, nil
 }
 
@@ -201,12 +238,12 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 // ------------------------------------------------------------------
 
 // scraperUserAgents is the retry ladder used when a host blocks the default
-// browser identity. Many recipe sites whitelist search-engine crawlers, so
-// Googlebot is the last resort.
+// browser identity: a desktop browser, then a phone's. The fetcher never
+// claims to be a search engine's crawler (D-44); a page that opens only for
+// crawlers does not import.
 var scraperUserAgents = []string{
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 	"Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1",
-	"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
 }
 
 func retryableStatus(code int) bool {
@@ -440,14 +477,23 @@ type tierResult struct {
 }
 
 func mergeTierResults(results []tierResult) RecipeClipResponse {
+	// The page's own structured data leads; the heuristic tier, which reads
+	// the page around the recipe as well, only fills what it lacks.
 	sort.SliceStable(results, func(i, j int) bool {
+		hi, hj := results[i].Name == "heuristic", results[j].Name == "heuristic"
+		if hi != hj {
+			return hj
+		}
 		return completenessScore(results[i].R) > completenessScore(results[j].R)
 	})
 
 	base := results[0].R
+	baseStructured := results[0].Name != "heuristic"
 	others := make([]RecipeClipResponse, 0, len(results)-1)
+	othersHeuristic := make([]bool, 0, len(results)-1)
 	for i := 1; i < len(results); i++ {
 		others = append(others, results[i].R)
+		othersHeuristic = append(othersHeuristic, results[i].Name == "heuristic")
 	}
 
 	title := base.Title
@@ -462,12 +508,13 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 	ingredients := append([]RecipeClipIngredient(nil), base.Ingredients...)
 	prep := base.PrepTimeMinutes
 	cook := base.CookTimeMinutes
+	total := base.TotalMinutes
 	servings := base.Servings
 	imageURL := base.ImageURL
 	imageOptions := append([]string(nil), base.ImageOptions...)
 	tags := append([]string(nil), base.Tags...)
 
-	for _, o := range others {
+	for oi, o := range others {
 		if title == "" && o.Title != "" {
 			title = o.Title
 		}
@@ -496,16 +543,18 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 			equipment = append([]string(nil), o.Equipment...)
 		}
 
-		otherInstr := strings.TrimSpace(o.InstructionsMD)
-		if instructions == "" && otherInstr != "" {
-			instructions = otherInstr
-		} else if otherInstr != "" && len(otherInstr) > len(instructions)*2 {
-			instructions = otherInstr
+		// The most complete tier's method stands: the heuristic tier's
+		// longer text is the page's prose around the recipe, not more steps.
+		if instructions == "" {
+			instructions = strings.TrimSpace(o.InstructionsMD)
 		}
 
 		if len(ingredients) == 0 && len(o.Ingredients) > 0 {
 			ingredients = append([]RecipeClipIngredient(nil), o.Ingredients...)
-		} else if len(o.Ingredients) >= len(ingredients)+3 {
+		} else if len(o.Ingredients) >= len(ingredients)+3 && !(baseStructured && othersHeuristic[oi]) {
+			// A longer list from another structured tier wins; the heuristic
+			// tier's longer list is the page's menus and links, not more
+			// ingredients.
 			ingredients = append([]RecipeClipIngredient(nil), o.Ingredients...)
 		}
 
@@ -514,6 +563,9 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 		}
 		if cook == nil && o.CookTimeMinutes != nil {
 			cook = o.CookTimeMinutes
+		}
+		if total == nil && o.TotalMinutes != nil {
+			total = o.TotalMinutes
 		}
 		if servings == nil && o.Servings != nil {
 			servings = o.Servings
@@ -557,6 +609,7 @@ func mergeTierResults(results []tierResult) RecipeClipResponse {
 		InstructionsMD:  instructions,
 		PrepTimeMinutes: prep,
 		CookTimeMinutes: cook,
+		TotalMinutes:    total,
 		Servings:        servings,
 		Ingredients:     ingredients,
 		ImageURL:        imageURL,
@@ -592,6 +645,31 @@ func completenessScore(r RecipeClipResponse) int {
 		score++
 	}
 	return score
+}
+
+// fillRecipeDetails takes from d what r is missing: yield, times, picture,
+// description and author.
+func fillRecipeDetails(r *RecipeClipResponse, d RecipeClipResponse) {
+	if r.Servings == nil {
+		r.Servings = d.Servings
+	}
+	if r.PrepTimeMinutes == nil && r.CookTimeMinutes == nil && r.TotalMinutes == nil {
+		r.PrepTimeMinutes, r.CookTimeMinutes, r.TotalMinutes = d.PrepTimeMinutes, d.CookTimeMinutes, d.TotalMinutes
+	}
+	if r.ImageURL == nil {
+		r.ImageURL = d.ImageURL
+	}
+	for _, img := range d.ImageOptions {
+		if !containsString(r.ImageOptions, img) {
+			r.ImageOptions = append(r.ImageOptions, img)
+		}
+	}
+	if r.Description == "" {
+		r.Description = d.Description
+	}
+	if r.Author == "" {
+		r.Author = d.Author
+	}
 }
 
 func isUsable(r RecipeClipResponse) bool {
@@ -636,4 +714,67 @@ func dedupeStrings(in []string) []string {
 		out = append(out, t)
 	}
 	return out
+}
+
+var titleDashes = strings.NewReplacer("–", "-", "—", "-", "|", "-")
+
+func titleKey(s string) string {
+	return strings.ToLower(strings.Join(strings.Fields(titleDashes.Replace(s)), " "))
+}
+
+// cleanRecipeTitle drops what sites add around a recipe's name: the site's
+// name ("Gnocchi - Culy"), the author ("Laugen-Stiefel von felix") or a
+// word like "Recette". The page's own heading wins when the title is that
+// heading plus decoration, since a person reads the heading as the name.
+func cleanRecipeTitle(doc *goquery.Document, title string) string {
+	if site, ok := doc.Find(`meta[property="og:site_name"]`).Attr("content"); ok {
+		site = strings.TrimSpace(site)
+		key, siteKey := titleKey(title), titleKey(site)
+		for _, sep := range []string{" - ", " : ", " · "} {
+			if siteKey != "" && strings.HasSuffix(key, sep+siteKey) {
+				title = strings.TrimSpace(title[:len(title)-len(strings.TrimSpace(sep))-len(site)-1])
+				title = strings.TrimRight(title, " -|–—:·")
+				break
+			}
+		}
+	}
+	key := titleKey(title)
+	best := ""
+	doc.Find("h1").EachWithBreak(func(_ int, sel *goquery.Selection) bool {
+		h := strings.Join(strings.Fields(sel.Text()), " ")
+		if len(h) >= 3 && len(h) < len(title) && strings.Contains(key, titleKey(h)) {
+			best = h
+			return false
+		}
+		return true
+	})
+	if best != "" {
+		return best
+	}
+	return title
+}
+
+func anyStructured(results []tierResult) bool {
+	for _, r := range results {
+		if r.Name != "heuristic" {
+			return true
+		}
+	}
+	return false
+}
+
+// looksLikeIngredientList tells a recipe's ingredients from the other lists
+// a page without structured data has (a roundup's recipe titles, an A to Z
+// index, a blog post's links): most ingredient lines carry an amount.
+func looksLikeIngredientList(ings []RecipeClipIngredient) bool {
+	if len(ings) < 2 {
+		return false
+	}
+	measured := 0
+	for _, ing := range ings {
+		if ing.Quantity > 0 {
+			measured++
+		}
+	}
+	return measured*2 >= len(ings)
 }

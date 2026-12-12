@@ -23,9 +23,17 @@ func (m *mockChoreSchedulerRepo) ListActiveScheduledChores(ctx context.Context) 
 	return args.Get(0).([]scheduledChore), args.Error(1)
 }
 
-func (m *mockChoreSchedulerRepo) CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error) {
-	args := m.Called(ctx, choreID)
-	return args.Get(0).(map[uuid.UUID]int), args.Error(1)
+// RotationContext answers from an expectation when a test set one; without
+// one nobody is away and nothing has been done.
+func (m *mockChoreSchedulerRepo) RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error) {
+	for _, call := range m.ExpectedCalls {
+		if call.Method == "RotationContext" {
+			args := m.Called(ctx, groupID, today)
+			ledger, _ := args.Get(0).(*choreschedule.Ledger)
+			return ledger, args.Error(1)
+		}
+	}
+	return choreschedule.NewLedger(today), nil
 }
 
 func (m *mockChoreSchedulerRepo) GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error) {
@@ -155,9 +163,9 @@ func TestChoreScheduler_Run_DeterministicRotation(t *testing.T) {
 	repo.AssertExpectations(t)
 }
 
-// A least-done chore goes to whoever completed the fewest turns, not to the
+// A least-done chore goes to whoever did the least work per day home, not to the
 // member next in the rotation.
-func TestChoreScheduler_Run_LeastDoneGoesToFewestTurns(t *testing.T) {
+func TestChoreScheduler_Run_LeastDoneGoesToLeastWork(t *testing.T) {
 	repo := new(mockChoreSchedulerRepo)
 	choreID, stateID := uuid.New(), uuid.New()
 	userA, userB := uuid.New(), uuid.New()
@@ -166,7 +174,40 @@ func TestChoreScheduler_Run_LeastDoneGoesToFewestTurns(t *testing.T) {
 	repo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
 		ID: stateID, ChoreID: choreID, MemberOrder: []uuid.UUID{userA, userB}, CurrentIndex: 0,
 	}, nil)
-	repo.On("CompletedTurns", mock.Anything, choreID).Return(map[uuid.UUID]int{userA: 4, userB: 1}, nil)
+	ledger := choreschedule.NewLedger(time.Now())
+	ledger.Members[userA] = choreschedule.Presence{Joined: time.Now().AddDate(0, -2, 0)}
+	ledger.Members[userB] = choreschedule.Presence{Joined: time.Now().AddDate(0, -2, 0)}
+	ledger.Add(userA, time.Now(), 8)
+	ledger.Add(userB, time.Now(), 2)
+	repo.On("RotationContext", mock.Anything, mock.Anything, mock.Anything).Return(ledger, nil)
+	var captured *models.ChoreAssignment
+	repo.On("ScheduleChore", mock.Anything, mock.MatchedBy(func(a *models.ChoreAssignment) bool {
+		captured = a
+		return true
+	}), stateID, 0).Return(nil)
+
+	newChoreScheduler(repo, logger.New("test")).Run()
+
+	repo.AssertExpectations(t)
+	assert.Equal(t, userB, captured.UserID)
+}
+
+// The scheduler passes over someone away on the new turn's day.
+func TestChoreScheduler_Run_PassesOverSomeoneAway(t *testing.T) {
+	repo := new(mockChoreSchedulerRepo)
+	choreID, stateID := uuid.New(), uuid.New()
+	userA, userB := uuid.New(), uuid.New()
+	chores := []scheduledChore{{Chore: models.Chore{ID: choreID, AssignmentType: "round-robin", Frequency: "weekly"}}}
+	repo.On("ListActiveScheduledChores", mock.Anything).Return(chores, nil)
+	repo.On("GetRotationState", mock.Anything, choreID).Return(&models.ChoreRotationState{
+		ID: stateID, ChoreID: choreID, MemberOrder: []uuid.UUID{userA, userB}, CurrentIndex: 0,
+	}, nil)
+	ledger := choreschedule.NewLedger(time.Now())
+	ledger.Members[userA] = choreschedule.Presence{
+		Joined: time.Now().AddDate(0, -2, 0),
+		Away:   []choreschedule.DateRange{{Start: time.Now().AddDate(0, 0, -1), End: time.Now().AddDate(0, 0, 30)}},
+	}
+	repo.On("RotationContext", mock.Anything, mock.Anything, mock.Anything).Return(ledger, nil)
 	var captured *models.ChoreAssignment
 	repo.On("ScheduleChore", mock.Anything, mock.MatchedBy(func(a *models.ChoreAssignment) bool {
 		captured = a

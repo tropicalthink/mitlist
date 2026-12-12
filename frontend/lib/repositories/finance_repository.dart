@@ -344,6 +344,21 @@ class FinanceRepository {
       createdAt: old.createdAt,
       updatedAt: old.updatedAt,
     );
+    if (patch['splits'] is List) {
+      return _withSplits(
+          patched,
+          _knownSplits(localExpenseSplits(
+            expenseId: old.id,
+            request: {
+              'amount': patched.amount,
+              'base_amount': patched.baseAmount,
+              'payer_id': patched.payerId,
+              'split_mode': patch['split_mode'],
+              'splits': patch['splits'],
+            },
+            createdAt: old.createdAt,
+          )));
+    }
     return _withSplits(patched, splitsAfterEdit(old, patched));
   }
 
@@ -358,7 +373,15 @@ class FinanceRepository {
   Future<List<api.Split>> loadExpenseSplits(String expenseId) async {
     final id = resolveId(expenseId);
     final create = await _pendingCreateOp('createExpense', id);
-    if (create == null) return _remote.listExpenseSplits(id);
+    if (create == null) {
+      // An edit still queued: the server has the old splits, the row has
+      // the edit's.
+      if (await _db.pendingOpCountForEntity('updateExpense', id) > 0) {
+        final queued = (await cachedExpense(id))?.splits;
+        if (queued != null) return queued;
+      }
+      return _remote.listExpenseSplits(id);
+    }
     final request = _decode(create.payloadJson)?['request'];
     if (request is! Map) return const [];
     return localExpenseSplits(
@@ -366,6 +389,15 @@ class FinanceRepository {
       request: request.cast<String, dynamic>(),
       createdAt: create.createdAt,
     );
+  }
+
+  /// The expense as this device holds it, queued edits included, or null
+  /// when it is not cached. The edit sheet starts from it.
+  Future<api.Expense?> cachedExpense(String expenseId) async {
+    final row = await (_db.select(_db.expensesTable)
+          ..where((t) => t.id.equals(resolveId(expenseId))))
+        .getSingleOrNull();
+    return row == null ? null : _toExpense(row);
   }
 
   /// Receipts for the detail sheet. An unsynced expense cannot carry one yet.
@@ -880,25 +912,10 @@ class FinanceRepository {
     final expectedUpdatedAt = hasPendingEdit ? null : base;
 
     if (existingRows.isNotEmpty) {
-      final e = _toExpense(existingRows.first);
-      final edited = api.Expense(
-        id: e.id,
-        groupId: e.groupId,
-        payerId: req.payerId ?? e.payerId,
-        amount: req.amount ?? e.amount,
-        baseAmount: _editedBaseAmount(e,
-            amount: req.amount, baseAmount: req.baseAmount, fxRate: req.fxRate),
-        fxRate: req.fxRate ?? e.fxRate,
-        description: req.description ?? e.description,
-        category: req.category ?? e.category,
-        currency: req.currency ?? e.currency,
-        notes: req.notes ?? e.notes,
-        date: req.date ?? e.date,
-        createdAt: e.createdAt,
-      );
-      // The server rescales the splits as it applies the edit; the row
-      // shows its answer now.
-      final patched = _withSplits(edited, splitsAfterEdit(e, edited));
+      // The server rescales (or replaces) the splits as it applies the edit;
+      // the row shows its answer now.
+      final patched =
+          _applyExpensePatch(_toExpense(existingRows.first), req.toJson());
       await _db.transaction(() async {
         await _db.upsertExpensesRows([_toExpensesRow(patched)]);
         await _db.enqueueOutbox(
@@ -906,7 +923,7 @@ class FinanceRepository {
           type: 'updateExpense',
           payload: {
             'expenseId': expenseId,
-            'groupId': e.groupId,
+            'groupId': patched.groupId,
             'patch': req.toJson(),
             if (expectedUpdatedAt != null)
               'expectedUpdatedAt': expectedUpdatedAt.toUtc().toIso8601String(),
@@ -1574,18 +1591,20 @@ class FinanceRepository {
       return;
     }
 
+    final fromPatch =
+        api.UpdateExpenseRequest.fromJson(patch.cast<String, dynamic>());
     final req = api.UpdateExpenseRequest(
-      payerId: patch['payer_id'] as String?,
-      amount: patch['amount'] as int?,
-      baseAmount: patch['base_amount'] as int?,
-      fxRate: (patch['fx_rate'] as num?)?.toDouble(),
-      description: patch['description'] as String?,
-      category: patch['category'] as String?,
-      currency: patch['currency'] as String?,
-      notes: patch['notes'] as String?,
-      date: patch['date'] == null
-          ? null
-          : DateTime.parse(patch['date'] as String),
+      payerId: fromPatch.payerId,
+      amount: fromPatch.amount,
+      baseAmount: fromPatch.baseAmount,
+      fxRate: fromPatch.fxRate,
+      description: fromPatch.description,
+      category: fromPatch.category,
+      currency: fromPatch.currency,
+      notes: fromPatch.notes,
+      date: fromPatch.date,
+      splitMode: fromPatch.splitMode,
+      splits: fromPatch.splits,
       // Carried on the op, not in the patch: the base belongs to the queued
       // edit, and "keep mine" rewrites it to the server's current value.
       expectedUpdatedAt: payload['expectedUpdatedAt'] == null

@@ -106,7 +106,7 @@ func TestRecipeScraping_OpenGraph_Fallback(t *testing.T) {
   <meta property="og:image" content="https://example.com/pancakes.jpg">
 </head>
 <body>
-<h1>Pancakes</h1>
+<h1>Breakfast ideas</h1>
 <ul>
   <li>1 cup flour</li>
   <li>1 egg</li>
@@ -456,7 +456,7 @@ func TestRecipeScraping_TwitterCard_Fallback(t *testing.T) {
 </head>
 <body>
 <h1>Twitter Tart</h1>
-<ul><li>1 crust</li></ul>
+<ul><li>1 crust</li><li>500 g apples</li></ul>
 <ol><li>Bake.</li></ol>
 </body>
 </html>`
@@ -479,7 +479,7 @@ func TestRecipeScraping_Heuristic_Times(t *testing.T) {
 <h1>Text Timing</h1>
 <p>Prep time: 10 minutes</p>
 <p>Cooking time: 25 mins</p>
-<ul><li>1 egg</li></ul>
+<ul><li>1 egg</li><li>1 tbsp butter</li></ul>
 <ol><li>Fry.</li></ol>
 </body>
 </html>`
@@ -501,7 +501,7 @@ func TestRecipeScraping_Heuristic_Rating(t *testing.T) {
 <body>
 <h1>Rated Dish</h1>
 <p>Rating: 4.5 (123 votes)</p>
-<ul><li>1 fish</li></ul>
+<ul><li>1 fish</li><li>1 lemon</li></ul>
 <ol><li>Grill.</li></ol>
 </body>
 </html>`
@@ -647,82 +647,26 @@ func TestRecipeScraping_CompletenessScore_PrefersMoreComplete(t *testing.T) {
 func intPtr(v int) *int       { return &v }
 func strPtr(v string) *string { return &v }
 
-// TestIngredientParser_Multilingual verifies ParseIngredient across EN/DE/FR/ES.
-func TestIngredientParser_Multilingual(t *testing.T) {
-	cases := []struct {
-		raw  string
-		qty  float64
-		unit string
-		name string
-	}{
-		// English
-		{"2 cups flour", 2, "cups", "flour"},
-		{"1 cup all-purpose flour, sifted", 1, "cup", "all-purpose flour"},
-		{"1 1/2 tsp salt", 1.5, "tsp", "salt"},
-		{"3 cloves garlic, minced", 3, "cloves", "garlic"},
-		{"200 g butter, softened", 200, "g", "butter"},
-		// German
-		{"200 g Mehl", 200, "g", "Mehl"},
-		{"2 EL Olivenöl", 2, "el", "Olivenöl"},
-		{"1 TL Salz", 1, "tl", "Salz"},
-		{"3 Stück Kartoffeln, gehackt", 3, "stück", "Kartoffeln"},
-		// French
-		{"2 cuillères à soupe d'huile", 2, "cuillères", "à soupe d'huile"},
-		{"1 gousse d'ail", 1, "gousse", "d'ail"},
-		// Spanish
-		{"2 cucharadas de aceite", 2, "cucharadas", "aceite"},
-		{"1 taza de harina", 1, "taza", "harina"},
-		{"3 dientes de ajo", 3, "dientes", "ajo"},
-		// Bare name (no qty/unit)
-		{"Salz", 0, "", "Salz"},
-		// Empty
-		{"", 0, "", ""},
+// A site that rates out of 100 (bestRating) is read on our five-point scale:
+// "87" used to come through as 87, which the recipe could not be saved with.
+func TestRecipeScraping_RatingOnAnotherScale(t *testing.T) {
+	svc := NewRecipeScrapingService()
+	page := func(rating string) string {
+		return `<html><head><script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "Recipe", "name": "Soup",
+ "recipeIngredient": ["2 carrots", "1 l water"], "recipeInstructions": "Boil the carrots.",
+ "aggregateRating": ` + rating + `}
+</script></head><body></body></html>`
 	}
-	for _, tc := range cases {
-		tc := tc
-		t.Run(tc.raw, func(t *testing.T) {
-			got := ParseIngredient(tc.raw)
-			assert.Equal(t, tc.raw, got.RawText, "RawText preserved")
-			assert.InDelta(t, tc.qty, got.Quantity, 0.001, "Quantity")
-			assert.Equal(t, tc.unit, got.Unit, "Unit")
-			assert.Equal(t, tc.name, got.Name, "Name")
-		})
-	}
-}
+	r, err := svc.scrapeHTML(page(`{"ratingValue": "87", "bestRating": "100", "ratingCount": "40"}`), "https://example.com/soup")
+	require.NoError(t, err)
+	assert.InDelta(t, 4.35, r.RatingValue, 0.001)
 
-// TestIngredientParser_PrepPhraseStripping verifies trailing prep notes are removed.
-func TestIngredientParser_PrepPhraseStripping(t *testing.T) {
-	cases := []struct {
-		raw  string
-		name string
-	}{
-		{"1 cup flour, sifted", "flour"},
-		{"2 cloves garlic, minced", "garlic"},
-		{"100 g butter, softened", "butter"},
-		{"200 g Mehl, gesiebt", "Mehl"},
-		{"3 Stück Kartoffeln, gehackt", "Kartoffeln"},
-		{"1 taza harina tamizada", "harina"},
-		{"1 cup sugar (optional)", "sugar"},
-	}
-	for _, tc := range cases {
-		tc := tc
-		t.Run(tc.raw, func(t *testing.T) {
-			got := ParseIngredient(tc.raw)
-			assert.Equal(t, tc.name, got.Name, "Name after prep strip")
-		})
-	}
-}
+	r, err = svc.scrapeHTML(page(`{"ratingValue": 9, "bestRating": 10}`), "https://example.com/soup")
+	require.NoError(t, err)
+	assert.InDelta(t, 4.5, r.RatingValue, 0.001)
 
-// TestIngredientParser_NeverPanics confirms ParseIngredient is total (no panics).
-func TestIngredientParser_NeverPanics(t *testing.T) {
-	inputs := []string{
-		"", " ", "   ", "½", "¼ tsp", "a", "some flour",
-		"1-2 cloves garlic", "3 to 4 cups milk",
-	}
-	for _, raw := range inputs {
-		raw := raw
-		t.Run(raw, func(t *testing.T) {
-			assert.NotPanics(t, func() { ParseIngredient(raw) })
-		})
-	}
+	r, err = svc.scrapeHTML(page(`{"ratingValue": "4.2"}`), "https://example.com/soup")
+	require.NoError(t, err)
+	assert.InDelta(t, 4.2, r.RatingValue, 0.001)
 }

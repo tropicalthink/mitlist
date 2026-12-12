@@ -1,0 +1,123 @@
+{
+  "id": "recetasgratis-5",
+  "is_recipe": true,
+  "title": "Receta de Ternera a la jardinera de la abuela: el guiso tierno y jugoso que siempre apetece cuando hace frío",
+  "servings": 5,
+  "yield_text": "5 comensales",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 90,
+  "ingredients": [
+    {
+      "raw": "1 kilogramo de ternera para guisar (aguja, aguja de paleta, morcillo o falda)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "kg",
+      "name": "ternera para guisar",
+      "note": "aguja, aguja de paleta, morcillo o falda",
+      "section": ""
+    },
+    {
+      "raw": "1 cebolla grande",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla",
+      "note": "grande",
+      "section": ""
+    },
+    {
+      "raw": "2 zanahorias medianas",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "zanahorias",
+      "note": "medianas",
+      "section": ""
+    },
+    {
+      "raw": "250 mililitros de vino tinto",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "vino tinto",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 mililitros de tomate triturado o salsa de tomate",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "tomate triturado o salsa de tomate",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Caldo de carne o agua c/n",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Caldo de carne o agua",
+      "note": "c/n",
+      "section": ""
+    },
+    {
+      "raw": "100 gramos de guisantes",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "guisantes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharada sopera de ajo picado",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "ajo",
+      "note": "picado",
+      "section": ""
+    },
+    {
+      "raw": "Aceite de oliva c/n",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Aceite de oliva",
+      "note": "c/n",
+      "section": ""
+    },
+    {
+      "raw": "Sal al gusto",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sal",
+      "note": "al gusto",
+      "section": ""
+    },
+    {
+      "raw": "Pimienta negra molida c/n",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pimienta negra molida",
+      "note": "c/n",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Comienza salpimentando los dados grandes de ternera por todos lados. Calienta un buen chorro de aceite de oliva en una olla amplia y dora estas piezas en tandas para que cojan color en la superficie. Para ello es importante hacerlo a fuego alto, ya que así se conseguirá un buen dorado sin que suelten sus jugos. Una vez dorados, retíralos y resérvalos.",
+    "En la misma olla añade la cebolla finamente picada y cocínala a fuego medio durante unos minutos hasta que comience a ablandarse. Incorpora después los dientes de ajo picados y remueve un minuto más cuidando de que no cojan color o se queme el fondo.",
+    "Añade la zanahoria cortada en rodajas y cocina unos minutos más. Luego vierte el vino tinto y deja hervir hasta que se evaporen aproximadamente dos tercios del líquido.",
+    "Reincorpora las piezas de carne y añade la salsa de tomate o el tomate triturado. Vierte suficiente caldo o agua para cubrir apenas la carne, tapa la olla y deja cocinar a fuego lento durante 45 minutos o una hora, o hasta que la ternera esté muy tierna y prácticamente pueda cortarse con una cuchara.",
+    "Cuando la carne esté lista, incorpora los guisantes, ya sean frescos o congelados. Tapa nuevamente y continúa la cocción durante 3 a 5 minutos más o hasta que estén tiernos. Si observas que la salsa está demasiado líquida, cocina unos minutos sin tapa para que reduzca y concentre mejor su sabor.",
+    "Prueba el guiso y rectifica el punto de sal si fuese necesario. Es importante hacerlo al final de la cocción, ya que el caldo puede estar previamente salado y, a medida que el líquido se reduce, los sabores se concentran. Si se añade demasiada sal desde el principio, el guiso podría terminar quedando más salado de lo deseado.",
+    "Cuando el guiso tenga buena sazón, sirve inmediatamente y disfruta. ¡Buen provecho!"
+  ],
+  "images": [
+    "https://cdn0.recetasgratis.net/es/posts/3/3/3/ternera_a_la_jardinera_de_la_abuela_el_guiso_tierno_y_jugoso_que_siempre_apetece_cuando_hace_frio_79333_1200.jpg"
+  ]
+}

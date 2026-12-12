@@ -172,6 +172,7 @@ class PinwallServer implements PinwallService {
     String? content,
     String? color,
     String? size,
+    PinwallReminderEdit? reminder,
     String? idempotencyKey,
   }) async {
     final post = posts[postId];

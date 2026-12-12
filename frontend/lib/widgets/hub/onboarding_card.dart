@@ -12,13 +12,17 @@ import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
+import '../../services/product_events.dart';
+import '../../sheets/app_areas_sheet.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/invite_household_sheet.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
 import '../app_button.dart';
 import '../app_card.dart';
 import '../app_icon.dart';
+import '../motion_size.dart';
 import 'invite_seats.dart';
 import 'hub_create_actions.dart';
 
@@ -95,10 +99,10 @@ class HubQuickStart extends ConsumerWidget {
               _Step(
                 id: _StepId.list,
                 area: AppArea.lists,
-                title: l10n.hubOnboardingCreateList,
-                subtitle: l10n.hubChecklistListSub,
+                title: l10n.hubChecklistShoppingList,
+                subtitle: l10n.hubChecklistShoppingListSub,
                 done: listsAsync.value!.isNotEmpty,
-                onTap: () => createListAndOpen(context),
+                onTap: () => startShoppingList(context, ref, groupId: groupId),
               ),
               _Step(
                 id: _StepId.chore,
@@ -121,14 +125,50 @@ class HubQuickStart extends ConsumerWidget {
             prefs.intent,
           );
     // Only the parts of the app this person uses.
-    final steps = [
+    final shown = [
       for (final step in allSteps)
         if (step.area == null || areas.contains(step.area)) step,
     ];
+    // Retired: the solo invite card takes over while nobody else is in.
+    if (shown.every((s) => s.done)) return HubSoloInviteCard(groupId: groupId);
+
+    // "What will you use mitlist for?", asked here rather than in the first
+    // run (D-53): a quiet last step for a creator who never chose. It is
+    // added only to a checklist that is still open, so it never brings a
+    // finished one back.
+    final areasState = ref.watch(appAreasProvider);
+    final steps = [
+      ...shown,
+      if (!(prefs.joined && inUse) && !areasState.hasChoice)
+        _Step(
+          id: _StepId.areas,
+          title: l10n.hubChecklistAreas,
+          subtitle: l10n.hubChecklistAreasSub,
+          done: prefs.done.contains(HubQuickStartStep.areas),
+          onTap: () async {
+            await markHubQuickStartStep(groupId, HubQuickStartStep.areas);
+            ref.invalidate(hubQuickStartPrefsProvider(groupId));
+            if (!context.mounted) return;
+            await showAppAreasSheet(context);
+            final chosen = ref.read(appAreasProvider).chosen;
+            ProductEvents.instance.track(
+              ProductEventName.intentAnswered,
+              groupId: groupId,
+              props: {
+                'areas': chosen == null
+                    ? 'all'
+                    : [
+                        for (final a in AppArea.values)
+                          if (chosen.contains(a)) a.name
+                      ].join('.'),
+                'source': 'quick_start',
+              },
+            );
+          },
+        ),
+    ];
 
     final done = steps.where((s) => s.done).length;
-    // Retired: the solo invite card takes over while nobody else is in.
-    if (done == steps.length) return HubSoloInviteCard(groupId: groupId);
 
     void setCollapsed(bool collapsed) {
       unawaited(Haptics.light());
@@ -137,16 +177,21 @@ class HubQuickStart extends ConsumerWidget {
       ));
     }
 
+    // Someone who joined a household in use already has Needs you pointing
+    // at what is going on: their steps wait, folded, until they ask.
+    final collapsed = prefs.collapsed ?? (prefs.joined && inUse);
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-      child: prefs.collapsed
+      child: collapsed
           ? _CollapsedBar(
               label: l10n.hubChecklistCollapsedBar(done, steps.length),
               onExpand: () => setCollapsed(false),
             )
           : _Checklist(
               steps: steps,
-              done: done,
+              // Quick add arrives with the house in use and is Home's one
+              // solid button from then on.
+              quiet: inUse,
               onCollapse: () => setCollapsed(true),
             ),
     );
@@ -211,7 +256,17 @@ class HubQuickStart extends ConsumerWidget {
   }
 }
 
-enum _StepId { household, invite, list, chore, expense, joined, tick, balance }
+enum _StepId {
+  household,
+  invite,
+  list,
+  chore,
+  expense,
+  areas,
+  joined,
+  tick,
+  balance,
+}
 
 class _Step {
   const _Step({
@@ -235,18 +290,27 @@ class _Step {
 }
 
 /// The checklist shows one thing to do, not five: the next open step with
-/// its button, and the other open steps as quiet buttons under it. New
-/// households told us a full list of to-dos on day one was too much.
-class _Checklist extends StatelessWidget {
+/// its button. The other open steps wait behind "Other ways to start", so a
+/// new household sees one ask, not four (plans/059).
+class _Checklist extends StatefulWidget {
   const _Checklist({
     required this.steps,
-    required this.done,
+    required this.quiet,
     required this.onCollapse,
   });
 
   final List<_Step> steps;
-  final int done;
+
+  /// The next step is an outline button, leaving the solid one to Quick add.
+  final bool quiet;
   final VoidCallback onCollapse;
+
+  @override
+  State<_Checklist> createState() => _ChecklistState();
+}
+
+class _ChecklistState extends State<_Checklist> {
+  bool _showLater = false;
 
   static void _run(_Step step) {
     unawaited(Haptics.light());
@@ -258,7 +322,8 @@ class _Checklist extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final open = steps.where((s) => !s.done && s.onTap != null).toList();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final open = widget.steps.where((s) => !s.done && s.onTap != null).toList();
     final next = open.firstOrNull;
     final later = open.skip(1).toList();
 
@@ -278,21 +343,14 @@ class _Checklist extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: MitlistSpacing.sm),
-              Text(
-                l10n.hubChecklistProgress(done, steps.length),
-                style: textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant),
-              ),
               IconButton(
                 icon: const Icon(Icons.expand_less),
                 tooltip: l10n.hubChecklistCollapse,
-                onPressed: onCollapse,
+                onPressed: widget.onCollapse,
               ),
             ],
           ),
-          _SegmentedProgress(done: done, total: steps.length),
           if (next != null) ...[
-            const SizedBox(height: MitlistSpacing.md),
             Text(
               next.subtitle,
               style: textTheme.bodyMedium,
@@ -307,22 +365,25 @@ class _Checklist extends StatelessWidget {
               child: AppButton(
                 key: ValueKey('quick-start-next-${next.id.name}'),
                 size: AppButtonSize.lg,
+                variant: widget.quiet
+                    ? AppButtonVariant.outline
+                    : AppButtonVariant.solid,
                 text: next.title,
                 onPressed: () => _run(next),
               ),
             ),
           ],
           if (later.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            Text(
-              l10n.hubChecklistLater,
-              style: textTheme.labelMedium
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            for (final step in later)
-              InkWell(
-                key: ValueKey('quick-start-later-${step.id.name}'),
-                onTap: () => _run(step),
+            const SizedBox(height: MitlistSpacing.sm),
+            Semantics(
+              button: true,
+              expanded: _showLater,
+              child: InkWell(
+                key: const ValueKey('quick-start-other-ways'),
+                onTap: () {
+                  unawaited(Haptics.light());
+                  setState(() => _showLater = !_showLater);
+                },
                 child: ConstrainedBox(
                   constraints:
                       const BoxConstraints(minHeight: MitlistSpacing.space11),
@@ -330,47 +391,61 @@ class _Checklist extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          step.title,
+                          l10n.hubChecklistOtherWays,
                           style: textTheme.bodyMedium
-                              ?.copyWith(color: scheme.onSurface),
+                              ?.copyWith(color: scheme.onSurfaceVariant),
                         ),
                       ),
-                      AppIcon(
-                        name: 'chevronRight',
-                        size: 18,
-                        color: scheme.onSurfaceVariant,
+                      AnimatedRotation(
+                        turns: _showLater ? 0.5 : 0,
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : MitlistAnimations.fast,
+                        curve: MitlistAnimations.easeMove,
+                        child: AppIcon(
+                          name: 'chevronDown',
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// One segment per step, filled for each one done.
-class _SegmentedProgress extends StatelessWidget {
-  const _SegmentedProgress({required this.done, required this.total});
-
-  final int done;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return ExcludeSemantics(
-      child: Row(
-        children: [
-          for (var i = 0; i < total; i++) ...[
-            if (i > 0) const SizedBox(width: MitlistSpacing.xs),
-            Expanded(
-              child: Container(
-                height: MitlistSpacing.space1,
-                color: i < done ? scheme.primary : scheme.outlineVariant,
-              ),
+            ),
+            MotionSize(
+              child: !_showLater
+                  ? const SizedBox(width: double.infinity)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final step in later)
+                          InkWell(
+                            key: ValueKey('quick-start-later-${step.id.name}'),
+                            onTap: () => _run(step),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                  minHeight: MitlistSpacing.space11),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      step.title,
+                                      style: textTheme.bodyMedium
+                                          ?.copyWith(color: scheme.onSurface),
+                                    ),
+                                  ),
+                                  AppIcon(
+                                    name: 'chevronRight',
+                                    size: 18,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
             ),
           ],
         ],
@@ -477,9 +552,11 @@ class HubSoloInviteCard extends ConsumerWidget {
               spacing: MitlistSpacing.sm,
               runSpacing: MitlistSpacing.sm,
               children: [
+                // Outline: by now Quick add is Home's solid button.
                 AppButton(
                   text: l10n.hubSoloShare,
                   size: AppButtonSize.sm,
+                  variant: AppButtonVariant.outline,
                   onPressed: () {
                     unawaited(Haptics.light());
                     unawaited(
@@ -490,7 +567,7 @@ class HubSoloInviteCard extends ConsumerWidget {
                 AppButton(
                   text: l10n.hubSoloShowCode,
                   size: AppButtonSize.sm,
-                  variant: AppButtonVariant.outline,
+                  variant: AppButtonVariant.ghost,
                   onPressed: () {
                     unawaited(Haptics.light());
                     unawaited(

@@ -511,7 +511,12 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
         groupId: _group,
         label: l10n.listDetailPriceInput,
         hint: l10n.listDetailPriceHint,
-        prefix: currencySymbol(widget.currency),
+        prefix: currencySymbolTrails(widget.currency)
+            ? null
+            : currencySymbol(widget.currency).trim(),
+        suffix: currencySymbolTrails(widget.currency)
+            ? currencySymbol(widget.currency).trim()
+            : null,
         numeric: true,
         onSubmitted: widget.onDone,
       ),
@@ -537,6 +542,7 @@ class _InlineField extends StatelessWidget {
     required this.onSubmitted,
     this.hint,
     this.prefix,
+    this.suffix,
     this.numeric = false,
     this.maxLength,
   });
@@ -548,6 +554,7 @@ class _InlineField extends StatelessWidget {
   final String label;
   final String? hint;
   final String? prefix;
+  final String? suffix;
   final bool numeric;
   final int? maxLength;
   final VoidCallback onSubmitted;
@@ -580,6 +587,7 @@ class _InlineField extends StatelessWidget {
             isDense: true,
             hintText: hint ?? label,
             prefixText: prefix,
+            suffixText: suffix,
             counterText: '',
             contentPadding: const EdgeInsets.symmetric(
               horizontal: MitlistSpacing.sm,

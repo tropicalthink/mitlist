@@ -1,0 +1,139 @@
+{
+  "id": "tasty-2",
+  "is_recipe": true,
+  "title": "Rice Paper Dim Sum",
+  "servings": 12,
+  "yield_text": "for 12 dumplings",
+  "prep_minutes": 20,
+  "cook_minutes": 15,
+  "total_minutes": 35,
+  "ingredients": [
+    {
+      "raw": "10 oz medium shrimp, peeled and deveined (about 25)",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "shrimp",
+      "note": "medium, peeled and deveined, about 25",
+      "section": ""
+    },
+    {
+      "raw": "1 large egg",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg",
+      "note": "large",
+      "section": ""
+    },
+    {
+      "raw": "1 sliced scallion",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "scallion",
+      "note": "sliced",
+      "section": ""
+    },
+    {
+      "raw": "1 tablespoon soy sauce",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "soy sauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon cornstarch",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "cornstarch",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 teaspoon toasted sesame oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "toasted sesame oil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ teaspoon ground white pepper",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground white pepper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "¼ teaspoon MSG (optional)",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "MSG",
+      "note": "optional",
+      "section": ""
+    },
+    {
+      "raw": "1 cup warm water",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "water",
+      "note": "warm",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup dried butterfly pea flowers",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "dried butterfly pea flowers",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "12 (8 ½-inch) rice paper wrappers, and more as neeeded",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "",
+      "name": "rice paper wrappers",
+      "note": "8 ½-inch, and more as neeeded",
+      "section": ""
+    },
+    {
+      "raw": "nonstick cooking spray",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "nonstick cooking spray",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Finely mince half of the shrimp until it forms a paste. Roughly chop the remaining shrimp into ¼-inch pieces, leaving a few pieces whole if desired.",
+    "In a medium bowl, stir together the minced and chopped shrimp, egg, scallions, soy sauce, cornstarch, sesame oil, white pepper, and MSG (if using) until well mixed. Set aside.",
+    "In a shallow bowl or plate wide enough to fit a rice paper wrapper, stir together the warm water and butterfly pea flowers. Let steep until the water turns a deep blue, about 5 minutes. Remove and discard the flowers.",
+    "Dip one rice paper wrapper in the butterfly pea flower tea for a few seconds until just softened, then lay it flat on a clean, lightly greased work surface.",
+    "Place a heaping tablespoon of the shrimp filling in the center of the wrapper. Fold the sides over the filling and wrap tightly into a bundle. If the wrapper tears, dip a second wrapper in the tea, soften it, and wrap it around the dumpling.",
+    "Repeat steps 4 and 5 with the remaining wrappers and filling.",
+    "Fill a large pot fitted with a steamer basket with 2 inches of water, making sure the water does not touch the bottom of the basket. Bring to a boil over high heat.",
+    "Line a steamer basket with parchment paper and poke several holes in the paper, then lightly grease the paper with non-stick cooking spray. Arrange 6 dumplings in the basket, leaving space between each one so they don't stick together.",
+    "Steam over high heat until the shrimp filling is cooked through and opaque and the internal temperature reaches 145˚F (63˚C), about 6 minutes. Repeat with the remaining dumplings.",
+    "Serve immediately, with your favorite dipping sauce if desired.",
+    "Enjoy!"
+  ],
+  "images": [
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/555278/IMG_4408.jpg",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/555278/IMG_4408.jpg?fill=1600:900;center,center",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/555278/IMG_4408.jpg?fill=1600:1200;center,center",
+    "https://img.buzzfeed.com/thumbnailer-prod-us-east-1/video-api/assets/555278/IMG_4408.jpg?fill=1600:1600;center,center"
+  ]
+}

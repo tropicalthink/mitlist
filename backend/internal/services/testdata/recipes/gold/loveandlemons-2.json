@@ -1,0 +1,144 @@
+{
+  "id": "loveandlemons-2",
+  "is_recipe": true,
+  "title": "Chickpea Miso Noodle Soup",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "1 tablespoon olive oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olive oil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 shallot, chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "shallot",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "2 cloves garlic, minced",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "minced",
+      "section": ""
+    },
+    {
+      "raw": "4 cups vegetable broth",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "vegetable broth",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cup water",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "water",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1.5 cups cooked & drained chickpeas, 1 can",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "chickpeas",
+      "note": "cooked & drained, 1 can",
+      "section": ""
+    },
+    {
+      "raw": "1/2 cup uncooked quinoa elbow pasta",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "quinoa elbow pasta",
+      "note": "uncooked",
+      "section": ""
+    },
+    {
+      "raw": "2 cups chopped kale",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "kale",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "a few squeezes lemon",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "lemon",
+      "note": "a few squeezes",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons white or shiro miso",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "white or shiro miso",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "a few tablespoons warm water",
+      "amount": null,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "water",
+      "note": "a few, warm",
+      "section": ""
+    },
+    {
+      "raw": "grating of pecorino cheese, optional",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "pecorino cheese",
+      "note": "grating, optional",
+      "section": ""
+    },
+    {
+      "raw": "salt and pepper, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "salt and pepper",
+      "note": "to taste",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Heat oil in a medium sized pot over low heat. Add the chopped shallot and garlic, a pinch of salt. Cook for a few minutes until they slowly become translucent.",
+    "Add the broth and water and simmer for 20-30 minutes.",
+    "Optional step: (for a very clear soup) strain out the shallot & garlic pieces.",
+    "Add the chickpeas, pasta, kale and cook until the noodles are tender and cooked through. Reduce heat to low.",
+    "In a small bowl, whisk the miso with a few tablespoons warm water until the miso is incorporated and not clumpy. Stir half the miso-water into the soup along with a squeeze of lemon. Taste. If your soup is not salty enough, add the rest of the miso water. Add more lemon, salt and pepper to taste.",
+    "Serve hot with crusty bread and pecorino cheese, if desired."
+  ],
+  "images": [
+    "https://cdn.loveandlemons.com/wp-content/uploads/opengraph/2014/02/IMG_0067.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2014/02/IMG_0067-500x500.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2014/02/IMG_0067-500x375.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2014/02/IMG_0067-480x270.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2014/02/IMG_0067.jpg"
+  ]
+}

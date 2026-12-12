@@ -40,7 +40,11 @@ type listReminderRepo interface {
 	ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
-	MarkReminderSent(ctx context.Context, listID uuid.UUID, sentAt, claimedAt time.Time) (bool, error)
+	// MarkReminderSent records the reminder for remindAt as delivered. It
+	// marks nothing when the list's reminder has since moved or been
+	// cleared (the new time is still to be sent), or when the claim this run
+	// took at claimedAt has gone to another run.
+	MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt, claimedAt time.Time) (bool, error)
 	RenewClaim(ctx context.Context, listID uuid.UUID, claimedAt, now time.Time) (bool, error)
 }
 
@@ -159,7 +163,7 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 			r.log.Warn().Err(dispatchErr).Str("list_id", list.ID.String()).
 				Msg("list reminder push undeliverable; left to the inbox")
 		}
-		ok, err := r.repo.MarkReminderSent(ctx, list.ID, sentAt, d.ClaimedAt)
+		ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt, d.ClaimedAt)
 		if err != nil {
 			return fmt.Errorf("mark reminder sent: %w", err)
 		}
@@ -229,7 +233,7 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 		return nil
 	}
 
-	ok, err := r.repo.MarkReminderSent(ctx, list.ID, sentAt, d.ClaimedAt)
+	ok, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt, d.ClaimedAt)
 	if err != nil {
 		return fmt.Errorf("mark reminder sent: %w", err)
 	}
@@ -349,16 +353,16 @@ func (r *listReminderRepoImpl) CreateNotificationsBatchIdempotent(ctx context.Co
 	return repositories.NewNotificationRepository(r.db).CreateNotificationsBatchIdempotent(ctx, notifications)
 }
 
-func (r *listReminderRepoImpl) MarkReminderSent(ctx context.Context, listID uuid.UUID, sentAt, claimedAt time.Time) (bool, error) {
+func (r *listReminderRepoImpl) MarkReminderSent(ctx context.Context, listID uuid.UUID, remindAt, sentAt, claimedAt time.Time) (bool, error) {
 	ct, err := r.db.Exec(ctx, `
 		UPDATE lists
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
-		WHERE id = $1 AND reminder_sent_at IS NULL
+		WHERE id = $1 AND reminder_sent_at IS NULL AND remind_at = $3
 		  -- Still this run's claim: a reminder set again while this one went
 		  -- out lost it (and may be the next run's), and goes off at its new
 		  -- time.
-		  AND reminder_claimed_at = $3
-	`, listID, sentAt, claimedAt)
+		  AND reminder_claimed_at = $4
+	`, listID, sentAt, remindAt, claimedAt)
 	if err != nil {
 		return false, err
 	}

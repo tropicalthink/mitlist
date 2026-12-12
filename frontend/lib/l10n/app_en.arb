@@ -336,9 +336,9 @@
   "@hubQuickAdd": {
     "description": "FAB text and tooltip for quick-add action"
   },
-  "hubLoadError": "Couldn’t load your households. Check your connection and try again.",
-  "@hubLoadError": {
-    "description": "Error shown when households fail to load"
+  "hubLoadErrorTitle": "Couldn't load your household",
+  "@hubLoadErrorTitle": {
+    "description": "Home could not load the household: the title over Check your connection and Retry"
   },
   "hubCalendarTooltip": "Calendar",
   "@hubCalendarTooltip": {
@@ -688,15 +688,6 @@
   "@choreRefreshFailed": {
     "description": "Inline notice when a background refresh fails but cached chores are shown"
   },
-  "choreDoneLast30Days": "{count} done, last 30 days",
-  "@choreDoneLast30Days": {
-    "description": "Fairness strip summary of completed chores over 30 days",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "choreYoureClear": "Nothing due right now",
   "@choreYoureClear": {
     "description": "Hero text when user has no active chores"
@@ -740,10 +731,6 @@
   "choreHowItSplits": "How it splits",
   "@choreHowItSplits": {
     "description": "Fairness strip header text"
-  },
-  "choreHouseAllClear": "Nothing overdue in the house",
-  "@choreHouseAllClear": {
-    "description": "House-wide verdict in the hero when no chore is overdue"
   },
   "choreHouseOverdue": "{count, plural, =1{1 chore overdue in the house} other{{count} chores overdue in the house}}",
   "@choreHouseOverdue": {
@@ -808,6 +795,56 @@
   "choreFrequencyOneOff": "One-off",
   "@choreFrequencyOneOff": {
     "description": "One-off frequency label"
+  },
+  "choreEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@choreEveryHours": {
+    "description": "How often a chore comes back, in hours (may have one decimal when it is an average)",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@choreEveryDays": {
+    "description": "How often a chore comes back, in days",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryWeeks": "{count, plural, =1{Every week} other{Every {count} weeks}}",
+  "@choreEveryWeeks": {
+    "description": "How often a chore comes back, in weeks",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryMonths": "{count, plural, =1{Every month} other{Every {count} months}}",
+  "@choreEveryMonths": {
+    "description": "How often a chore comes back, in months",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "choreEveryYears": "{count, plural, =1{Every year} other{Every {count} years}}",
+  "@choreEveryYears": {
+    "description": "How often a chore comes back, in years",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
   },
   "choreMarkNotDone": "Mark {title} as not done",
   "@choreMarkNotDone": {
@@ -1225,15 +1262,6 @@
       }
     }
   },
-  "recipeCountLabelAll": "{total, plural, =1{{total} recipe} other{{total} recipes}}",
-  "@recipeCountLabelAll": {
-    "description": "Header count label when showing all",
-    "placeholders": {
-      "total": {
-        "type": "num"
-      }
-    }
-  },
   "recipeFilterAll": "All",
   "@recipeFilterAll": {
     "description": "Filter chip: all recipes"
@@ -1473,18 +1501,6 @@
       }
     }
   },
-  "recipeSharedPrivate": "{shared} shared · {private} private",
-  "@recipeSharedPrivate": {
-    "description": "Shared/private count detail",
-    "placeholders": {
-      "shared": {
-        "type": "num"
-      },
-      "private": {
-        "type": "num"
-      }
-    }
-  },
   "recipeRatingLabel": "{rating} ({count})",
   "@recipeRatingLabel": {
     "description": "Rating value and count",
@@ -1501,31 +1517,19 @@
   "@recipeCreationTitle": {
     "description": "AppBar title for recipe creation"
   },
-  "recipeCreationStepSource": "Source",
-  "@recipeCreationStepSource": {
-    "description": "Wizard step: source"
-  },
-  "recipeCreationStepDetails": "Details",
-  "@recipeCreationStepDetails": {
-    "description": "Wizard step: details"
-  },
-  "recipeCreationStepContent": "Content",
-  "@recipeCreationStepContent": {
-    "description": "Wizard step: content"
-  },
   "recipeCreationStartHeadline": "Start your recipe",
   "@recipeCreationStartHeadline": {
     "description": "Headline for recipe creation start"
   },
-  "recipeCreationStartSubtitle": "Import from a link, type it yourself, or scan a photo.",
-  "@recipeCreationStartSubtitle": {
-    "description": "Subtitle for recipe creation start"
+  "recipeCreationMoreDetails": "More details",
+  "@recipeCreationMoreDetails": {
+    "description": "Recipe form: folds notes, times, servings, tags and nutrition away"
   },
-  "recipeCreationImportURL": "Import from URL",
+  "recipeCreationImportURL": "Paste a link or recipe",
   "@recipeCreationImportURL": {
     "description": "Card title: import from URL"
   },
-  "recipeCreationImportURLDesc": "Paste a recipe link and we'll pull the details",
+  "recipeCreationImportURLDesc": "Paste a link, a video's caption or a recipe someone sent you",
   "@recipeCreationImportURLDesc": {
     "description": "Card subtitle: import from URL"
   },
@@ -1607,11 +1611,11 @@
       }
     }
   },
-  "recipeCreationURLInput": "Recipe URL",
+  "recipeCreationURLInput": "Link or recipe text",
   "@recipeCreationURLInput": {
     "description": "Input label for recipe URL"
   },
-  "recipeCreationURLHint": "https://example.com/recipe",
+  "recipeCreationURLHint": "Paste a link, a video's caption or a whole recipe",
   "@recipeCreationURLHint": {
     "description": "Placeholder for recipe URL"
   },
@@ -1678,18 +1682,89 @@
       }
     }
   },
-  "recipeCreationImported": "{parts}",
-  "@recipeCreationImported": {
-    "description": "Snackbar when recipe is imported",
+  "recipeCreationImportedCounts": "Imported {ingredients, plural, =0{no ingredients} =1{1 ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{1 step} other{{steps} steps}}",
+  "@recipeCreationImportedCounts": {
+    "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
     "placeholders": {
-      "parts": {
-        "type": "String"
+      "ingredients": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportWhenOnline": "Import when online",
+  "@recipeImportWhenOnline": {
+    "description": "Toast action when a recipe link could not be imported offline: import it once the connection is back"
+  },
+  "recipeImportQueued": "{count, plural, =1{Link saved. The recipe imports when you're online.} other{{count} links saved. The recipes import when you're online.}}",
+  "@recipeImportQueued": {
+    "description": "Toast after recipe links were saved to import once the server can be reached",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueImported": "{count, plural, =1{Imported 1 recipe from a saved link.} other{Imported {count} recipes from saved links.}}",
+  "@recipeImportQueueImported": {
+    "description": "Toast after saved recipe links were imported in the background",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeImportQueueSavedAsLinks": "{count, plural, =1{1 page couldn't be read, so it's saved as a link.} other{{count} pages couldn't be read, so they're saved as links.}}",
+  "@recipeImportQueueSavedAsLinks": {
+    "description": "Toast when saved recipe links pointed at pages the server could not read; each is kept as a recipe with just the link",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
   "recipeCreationCouldNotFetch": "Couldn't fetch details from that link.",
   "@recipeCreationCouldNotFetch": {
     "description": "Snackbar when URL fetch fails"
+  },
+  "recipeImportVideoNoRecipe": "This video has no written recipe. Copy its caption, then paste it here.",
+  "@recipeImportVideoNoRecipe": {
+    "description": "Inline note on the recipe import screen when a TikTok or YouTube link has no recipe text; the title, picture and link are filled"
+  },
+  "recipeImportPasteCaption": "Paste caption",
+  "@recipeImportPasteCaption": {
+    "description": "Button under the video-without-recipe note: imports the copied caption"
+  },
+  "recipeImportCopyCaptionFirst": "Nothing to paste yet. Copy the video's caption first.",
+  "@recipeImportCopyCaptionFirst": {
+    "description": "Toast when Paste caption finds no text on the clipboard"
+  },
+  "recipeImportTextNoRecipe": "Couldn't find a recipe in that text.",
+  "@recipeImportTextNoRecipe": {
+    "description": "Toast when the server read pasted text and found no recipe"
+  },
+  "recipeImportTextUnsupported": "This server can't read pasted recipes yet. Paste a link, or type the recipe in.",
+  "@recipeImportTextUnsupported": {
+    "description": "Toast when an older server cannot read pasted recipe text and the app found nothing in it either"
+  },
+  "recipeImportTextReadOnDevice": "This server can't read pasted recipes yet, so the app read it. Check what it found.",
+  "@recipeImportTextReadOnDevice": {
+    "description": "Toast when an older server cannot read pasted recipe text, so the app read it on the device and filled the form"
+  },
+  "recipeImportTextReadOffline": "You're offline, so the app read it. Check what it found.",
+  "@recipeImportTextReadOffline": {
+    "description": "Toast when pasted recipe text was read on the device because the server is out of reach"
+  },
+  "recipeImportQueueVideos": "{count, plural, =1{1 video has no written recipe, so it's saved with its link.} other{{count} videos have no written recipe, so they're saved with their links.}}",
+  "@recipeImportQueueVideos": {
+    "description": "Toast when saved recipe links were videos with no recipe text; each is kept with its title, picture and link",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "recipeCreationCreated": "Recipe created",
   "@recipeCreationCreated": {
@@ -1721,18 +1796,6 @@
       }
     }
   },
-  "recipeCreationNextDetails": "Next: details",
-  "@recipeCreationNextDetails": {
-    "description": "Next button: go to details step"
-  },
-  "recipeCreationNextContent": "Next: content",
-  "@recipeCreationNextContent": {
-    "description": "Next button: go to content step"
-  },
-  "recipeCreationTitleOverride": "Title override",
-  "@recipeCreationTitleOverride": {
-    "description": "Input label for overriding recipe title"
-  },
   "recipeCreationNotesInput": "Notes",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1745,25 +1808,13 @@
   "@recipeCreationPrepLabel": {
     "description": "Input label for prep time"
   },
-  "recipeCreationPrepHint": "10",
-  "@recipeCreationPrepHint": {
-    "description": "Placeholder for prep time"
-  },
   "recipeCreationCookLabel": "Cook (min)",
   "@recipeCreationCookLabel": {
     "description": "Input label for cook time"
   },
-  "recipeCreationCookHint": "20",
-  "@recipeCreationCookHint": {
-    "description": "Placeholder for cook time"
-  },
   "recipeCreationServingsLabel": "Servings",
   "@recipeCreationServingsLabel": {
     "description": "Input label for servings"
-  },
-  "recipeCreationServingsHint": "4",
-  "@recipeCreationServingsHint": {
-    "description": "Placeholder for servings"
   },
   "recipeCreationTagsInput": "Tags",
   "@recipeCreationTagsInput": {
@@ -1847,9 +1898,25 @@
       }
     }
   },
+  "recipeDetailEdit": "Edit",
+  "@recipeDetailEdit": {
+    "description": "Recipe detail menu item that opens the recipe in the form for editing"
+  },
+  "recipeEditTitle": "Edit recipe",
+  "@recipeEditTitle": {
+    "description": "Title of the recipe form when editing a saved recipe"
+  },
+  "recipeEditSaved": "Recipe saved",
+  "@recipeEditSaved": {
+    "description": "Toast after an edited recipe is saved"
+  },
+  "recipeEditCouldNotSave": "Couldn't save the recipe.",
+  "@recipeEditCouldNotSave": {
+    "description": "Toast when an edited recipe could not be saved"
+  },
   "recipeCreationRemoveIngredient": "Remove ingredient {index}",
   "@recipeCreationRemoveIngredient": {
-    "description": "Tooltip of the button removing one ingredient line of the recipe form",
+    "description": "Tooltip of the button that removes an ingredient line",
     "placeholders": {
       "index": {
         "type": "int"
@@ -1858,7 +1925,7 @@
   },
   "recipeCreationRemoveStep": "Remove step {index}",
   "@recipeCreationRemoveStep": {
-    "description": "Tooltip of the button removing one step line of the recipe form",
+    "description": "Tooltip of the button that removes a step line",
     "placeholders": {
       "index": {
         "type": "int"
@@ -1884,24 +1951,6 @@
   "recipeCreationStepStatusUpcoming": "upcoming",
   "@recipeCreationStepStatusUpcoming": {
     "description": "Screen reader state of a recipe form step still ahead"
-  },
-  "recipeCreationStepSemantics": "Step {index} of {total}, {label}, {status}",
-  "@recipeCreationStepSemantics": {
-    "description": "Semantics label for step item",
-    "placeholders": {
-      "index": {
-        "type": "num"
-      },
-      "total": {
-        "type": "num"
-      },
-      "label": {
-        "type": "String"
-      },
-      "status": {
-        "type": "String"
-      }
-    }
   },
   "recipeDetailTitle": "Recipe",
   "@recipeDetailTitle": {
@@ -1948,6 +1997,10 @@
       }
     }
   },
+  "recipeDetailTotal": "Total",
+  "@recipeDetailTotal": {
+    "description": "Detail row: the recipe's total time as its source gave it (not prep plus cook)"
+  },
   "recipeDetailPrep": "Prep",
   "@recipeDetailPrep": {
     "description": "Detail row: prep time"
@@ -1959,10 +2012,6 @@
   "recipeDetailUpdated": "Updated",
   "@recipeDetailUpdated": {
     "description": "Detail row: last updated"
-  },
-  "recipeDetailNotSet": "Not set",
-  "@recipeDetailNotSet": {
-    "description": "Fallback when a detail is not set"
   },
   "recipeDetailNutrition": "Nutrition",
   "@recipeDetailNutrition": {
@@ -2003,10 +2052,6 @@
   "cookModeClose": "Close",
   "@cookModeClose": {
     "description": "Icon button tooltip to exit cook mode"
-  },
-  "cookModeServings": "Servings",
-  "@cookModeServings": {
-    "description": "Servings label in cook mode"
   },
   "cookModeDecreaseServings": "Decrease servings",
   "@cookModeDecreaseServings": {
@@ -2060,7 +2105,7 @@
   "@cookModeKeepCooking": {
     "description": "Button: stay in cook mode"
   },
-  "cookModeTimerDone": "Timer done!",
+  "cookModeTimerDone": "Timer done",
   "@cookModeTimerDone": {
     "description": "Snackbar when a timer finishes"
   },
@@ -2147,10 +2192,6 @@
   "expenseScanReceiptTooltip": "Scan receipt",
   "@expenseScanReceiptTooltip": {
     "description": "Tooltip for scan receipt action"
-  },
-  "expenseRecurringTooltip": "Recurring",
-  "@expenseRecurringTooltip": {
-    "description": "Tooltip for recurring expenses"
   },
   "expenseAddExpense": "Add expense",
   "@expenseAddExpense": {
@@ -2324,7 +2365,7 @@
   "@expenseSuggestedPaymentsDesc": {
     "description": "Description of how suggestions are computed"
   },
-  "expenseAllSettled": "All settled up!",
+  "expenseAllSettled": "All settled up",
   "@expenseAllSettled": {
     "description": "Empty state when no settlements needed"
   },
@@ -2566,6 +2607,14 @@
   "@listCreateFirst": {
     "description": "CTA to create first list (all filter)"
   },
+  "listStartShopping": "Start a shopping list",
+  "@listStartShopping": {
+    "description": "Lists tab with no lists yet: the main button; makes a shopping list in one tap and opens it"
+  },
+  "listNewShoppingName": "Shopping list",
+  "@listNewShoppingName": {
+    "description": "Name of the list made by 'Start a shopping list': the words of the button the person tapped (D-51: the app does not guess a list's name)"
+  },
   "listNoMatch": "No lists match \"{query}\"",
   "@listNoMatch": {
     "description": "Search empty result",
@@ -2634,23 +2683,7 @@
       }
     }
   },
-  "listDetailCloseSearch": "Close search",
-  "@listDetailCloseSearch": {
-    "description": "Tooltip to close search"
-  },
-  "listDetailSearchTooltip": "Search",
-  "@listDetailSearchTooltip": {
-    "description": "Tooltip to open search"
-  },
-  "listDetailFilterLabel": "Filter items",
-  "@listDetailFilterLabel": {
-    "description": "TextField label for filtering items"
-  },
-  "listDetailFilterHint": "Name, e.g. milk",
-  "@listDetailFilterHint": {
-    "description": "TextField hint for filtering items"
-  },
-  "listDetailAllCheckedOff": "All checked off",
+  "listDetailAllCheckedOff": "All done",
   "@listDetailAllCheckedOff": {
     "description": "Panel shown when all items are checked"
   },
@@ -2661,10 +2694,6 @@
   "listDetailCheckedOff": "Checked off",
   "@listDetailCheckedOff": {
     "description": "Section header for completed items"
-  },
-  "listDetailNoMatch": "No items match your filter",
-  "@listDetailNoMatch": {
-    "description": "Search empty result for items"
   },
   "listDetailCouldNotLoad": "This list didn't load",
   "@listDetailCouldNotLoad": {
@@ -2775,10 +2804,6 @@
   "listDetailCheckAll": "Check all",
   "@listDetailCheckAll": {
     "description": "Menu item to check all items"
-  },
-  "listDetailUncheckAll": "Uncheck all",
-  "@listDetailUncheckAll": {
-    "description": "Menu item to uncheck all items"
   },
   "listDetailCostSummary": "Cost summary",
   "@listDetailCostSummary": {
@@ -2958,6 +2983,133 @@
   "@calendarEventMeal": {
     "description": "Default event label: meal"
   },
+  "mealPlanSuggested": "Suggested",
+  "@mealPlanSuggested": {
+    "description": "Picker heading above the recipes ranked for this meal"
+  },
+  "mealPlanAllRecipes": "All recipes",
+  "@mealPlanAllRecipes": {
+    "description": "Picker heading above every recipe, below the suggestions"
+  },
+  "mealSuggestionUsuallyEvery": "{weeks, plural, =1{Usually every week} other{Usually every {weeks} weeks}}",
+  "@mealSuggestionUsuallyEvery": {
+    "description": "Why a recipe is suggested: the household plans it about this often and it is due",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "mealSuggestionNotHadInWeeks": "{weeks, plural, =1{Not had in a week} other{Not had in {weeks} weeks}}",
+  "@mealSuggestionNotHadInWeeks": {
+    "description": "Why a recipe is suggested: weeks since it was last planned",
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "mealSuggestionNew": "New, not planned yet",
+  "@mealSuggestionNew": {
+    "description": "Why a recipe is suggested: saved recently and never planned"
+  },
+  "mealSuggestionFavourite": "A favourite, planned {count} times",
+  "@mealSuggestionFavourite": {
+    "description": "Why a recipe is suggested: planned this often in the last twelve weeks",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanFillDinners": "Fill empty dinners",
+  "@mealPlanFillDinners": {
+    "description": "Button: plans every empty dinner from today to the end of the shown week from the suggestions"
+  },
+  "mealPlanHomeCount": "{home} of {total} home",
+  "@mealPlanHomeCount": {
+    "description": "Day line on the meal plan: how many of the household are home for dinner, from shared calendars",
+    "placeholders": {
+      "home": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanHomeAway": "{count, plural, other{{names} away}}",
+  "@mealPlanHomeAway": {
+    "description": "Day line on the meal plan, after the count: who is away for dinner (one or two first names)",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanHomeNamesPair": "{first} and {second}",
+  "@mealPlanHomeNamesPair": {
+    "description": "Two first names joined, as in \"Jonas and Lea away\"",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanOnlyHome": "Only {name} home",
+  "@mealPlanOnlyHome": {
+    "description": "Day line on the meal plan when one person is home for dinner (first name)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanNobodyHome": "Nobody home",
+  "@mealPlanNobodyHome": {
+    "description": "Day line on the meal plan when everyone is away for dinner"
+  },
+  "mealPlanMakeServings": "Make it {count}",
+  "@mealPlanMakeServings": {
+    "description": "Button next to a planned meal: set its servings to the number of people home",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanMakeServingsHint": "{count, plural, =1{Plan for the one person home} other{Plan for the {count} people home}}",
+  "@mealPlanMakeServingsHint": {
+    "description": "Tooltip of the Make it button",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "mealPlanFilledDinners": "{count, plural, =1{Planned 1 dinner} other{Planned {count} dinners}}",
+  "@mealPlanFilledDinners": {
+    "description": "Toast after filling empty dinners; it carries Undo",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanNothingToFill": "No recipe left to suggest this week",
+  "@mealPlanNothingToFill": {
+    "description": "Toast when every recipe is already planned this week or in the last six days"
+  },
+  "calendarPlanMeal": "Plan a meal",
+  "@calendarPlanMeal": {
+    "description": "Calendar day action: opens the meal plan on that day to add a meal"
+  },
   "calendarEventChore": "Chore",
   "@calendarEventChore": {
     "description": "Default event label: chore"
@@ -3023,10 +3175,6 @@
   "@mealPlanAppBarTitle": {
     "description": "AppBar title for meal plan screen"
   },
-  "mealPlanGenerateShoppingList": "Generate shopping list",
-  "@mealPlanGenerateShoppingList": {
-    "description": "Tooltip for generating shopping list"
-  },
   "mealPlanPreviousWeek": "Previous week",
   "@mealPlanPreviousWeek": {
     "description": "Tooltip for previous week"
@@ -3064,27 +3212,14 @@
       }
     }
   },
-  "mealPlanShoppingListCreated": "{count, plural, =1{Shopping list created with {count} item} other{Shopping list created with {count} items}}",
-  "mealPlanShoppingListName": "Shopping {date}",
+  "mealPlanShoppingListName": "Shopping from {date}",
   "@mealPlanShoppingListName": {
-    "description": "Name of the shopping list generated from a week of meal plans; date is the week's first day, e.g. Oct 12",
+    "description": "Name of the shopping list made from a week of meal plans; date is the week's first day, like \"Dec 8\"",
     "placeholders": {
       "date": {
         "type": "String"
       }
     }
-  },
-  "@mealPlanShoppingListCreated": {
-    "description": "Snackbar when shopping list is created",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "mealPlanTrackCosts": "Track costs",
-  "@mealPlanTrackCosts": {
-    "description": "Snackbar action to navigate to money"
   },
   "mealPlanCouldNotAdd": "Couldn't add meal.",
   "@mealPlanCouldNotAdd": {
@@ -3273,10 +3408,6 @@
   "@accountNotificationInbox": {
     "description": "Menu row: notification inbox"
   },
-  "accountNotificationPreferences": "Notification preferences",
-  "@accountNotificationPreferences": {
-    "description": "Menu row: notification preferences"
-  },
   "accountAppearance": "Appearance",
   "@accountAppearance": {
     "description": "Menu row: appearance settings"
@@ -3328,6 +3459,14 @@
   "accountVersion": "Version",
   "@accountVersion": {
     "description": "Menu row: app version"
+  },
+  "accountDisplayRow": "Display and language",
+  "@accountDisplayRow": {
+    "description": "You row (and sheet title) holding appearance, text size, bold text, accent colour and language"
+  },
+  "accountAboutRow": "About mitlist",
+  "@accountAboutRow": {
+    "description": "You row (and sheet title) holding version, server, terms and open data"
   },
   "accountTermsRow": "Terms of Service",
   "@accountTermsRow": {
@@ -3429,7 +3568,7 @@
   "@accountCreateAccount": {
     "description": "Button to submit account creation"
   },
-  "accountCreatedWelcome": "Account created. Welcome!",
+  "accountCreatedWelcome": "Account created. Welcome.",
   "@accountCreatedWelcome": {
     "description": "Snackbar after account creation"
   },
@@ -3553,25 +3692,13 @@
   "@notifPrefChoreDueReminders": {
     "description": "Toggle label for chore due reminders"
   },
-  "notifPrefChoreDueRemindersDesc": "When a chore is coming due",
-  "@notifPrefChoreDueRemindersDesc": {
-    "description": "Toggle subtitle for chore due reminders"
-  },
   "notifPrefChoreDueDayOf": "Chore due day-of",
   "@notifPrefChoreDueDayOf": {
     "description": "Toggle label for day-of chore reminders"
   },
-  "notifPrefChoreDueDayOfDesc": "On the day a chore is due",
-  "@notifPrefChoreDueDayOfDesc": {
-    "description": "Toggle subtitle for day-of chore reminders"
-  },
   "notifPrefListItemAdded": "List item added",
   "@notifPrefListItemAdded": {
     "description": "Toggle label for list item notifications"
-  },
-  "notifPrefListItemAddedDesc": "When someone adds to a shared list",
-  "@notifPrefListItemAddedDesc": {
-    "description": "Toggle subtitle for list item notifications"
   },
   "notifPrefExpenseCreated": "Money activity",
   "@notifPrefExpenseCreated": {
@@ -3585,17 +3712,9 @@
   "@notifPrefMealPlanChanged": {
     "description": "Toggle label for meal plan notifications"
   },
-  "notifPrefMealPlanChangedDesc": "When the meal plan is updated",
-  "@notifPrefMealPlanChangedDesc": {
-    "description": "Toggle subtitle for meal plan notifications"
-  },
   "notifPrefWeeklyDigest": "Weekly digest",
   "@notifPrefWeeklyDigest": {
     "description": "Toggle label for weekly digest"
-  },
-  "notifPrefWeeklyDigestDesc": "A summary of household activity",
-  "@notifPrefWeeklyDigestDesc": {
-    "description": "Toggle subtitle for weekly digest"
   },
   "notifPrefPinwallReminders": "Reminders",
   "@notifPrefPinwallReminders": {
@@ -3608,10 +3727,6 @@
   "notifPrefPushNotifications": "Push notifications",
   "@notifPrefPushNotifications": {
     "description": "Toggle label for push notifications"
-  },
-  "notifPrefPushNotificationsDesc": "Receive notifications on this device",
-  "@notifPrefPushNotificationsDesc": {
-    "description": "Toggle subtitle for push notifications"
   },
   "notifPrefEmailNotifications": "Email notifications",
   "@notifPrefEmailNotifications": {
@@ -3685,19 +3800,6 @@
   "@shoppingTripAddExpense": {
     "description": "Snackbar action to create expense"
   },
-  "shoppingTripStampDone": "Done",
-  "@shoppingTripStampDone": {
-    "description": "Stamp text when shopping complete"
-  },
-  "shoppingTripStampItems": "{count, plural, =1{1 item} other{{count} items}}",
-  "@shoppingTripStampItems": {
-    "description": "Stamp item count",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "shoppingTripFallbackList": "List",
   "@shoppingTripFallbackList": {
     "description": "Fallback list name"
@@ -3706,29 +3808,17 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerShoppingAt": "Shopping at",
-  "@scannerShoppingAt": {
-    "description": "Label for store picker"
-  },
   "scannerChooseStore": "Choose your store",
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerHintText": "Scan a receipt, list, recipe,\nor chore reminder",
-  "@scannerHintText": {
-    "description": "Placeholder describing scan capabilities"
+  "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this phone.",
+  "@scannerListHint": {
+    "description": "Scanner screen: what it reads and that it stays on the device"
   },
   "scannerAnalyzing": "Analyzing…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"
-  },
-  "scannerScanGrocery": "Scan grocery list",
-  "@scannerScanGrocery": {
-    "description": "Button to scan as grocery list"
-  },
-  "scannerScanSheetTitle": "Scan grocery list",
-  "@scannerScanSheetTitle": {
-    "description": "Bottom sheet title for scan start"
   },
   "scannerTakePhoto": "Take a photo",
   "@scannerTakePhoto": {
@@ -3785,6 +3875,74 @@
   "liveSmartCaptureFrameList": "Frame the list",
   "@liveSmartCaptureFrameList": {
     "description": "Hint text for camera framing"
+  },
+  "captureHintFindEdges": "Find the list edges",
+  "@captureHintFindEdges": {
+    "description": "Camera hint: the list's edges are not visible yet"
+  },
+  "captureHintMoveCloser": "Move closer",
+  "@captureHintMoveCloser": {
+    "description": "Camera hint: the list is too small in the picture"
+  },
+  "captureHintReady": "Ready to scan",
+  "@captureHintReady": {"description": "Camera advice while photographing a list or document"},
+  "captureHintUsable": "Looks usable",
+  "@captureHintUsable": {"description": "Camera advice while photographing a list or document"},
+  "captureHintEdgesFound": "Edges found",
+  "@captureHintEdgesFound": {
+    "description": "Camera hint: the list's edges are found"
+  },
+  "captureHintLeaveRoom": "Leave room around the edges",
+  "@captureHintLeaveRoom": {
+    "description": "Camera hint: the list touches the edge of the picture"
+  },
+  "choreEveryHour": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@choreEveryHour": {"description": "How often a chore repeats, counted in hours", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryDay": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@choreEveryDay": {"description": "How often a chore repeats, counted in days", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryWeek": "{count, plural, =1{Every week} other{Every {count} weeks}}",
+  "@choreEveryWeek": {"description": "How often a chore repeats, counted in weeks", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryMonth": "{count, plural, =1{Every month} other{Every {count} months}}",
+  "@choreEveryMonth": {"description": "How often a chore repeats, counted in months", "placeholders": {"count": {"type": "int"}}},
+  "choreEveryYear": "{count, plural, =1{Every year} other{Every {count} years}}",
+  "@choreEveryYear": {"description": "How often a chore repeats, counted in years", "placeholders": {"count": {"type": "int"}}},
+  "guestCheckNotConfigured": "Guest sign-up isn't available in this version of the app. Create an account instead.",
+  "@guestCheckNotConfigured": {"description": "Continue as guest: this build has no device or browser check set up"},
+  "guestCheckBlocked": "The sign-up check couldn't load. Check for a blocker and try again.",
+  "@guestCheckBlocked": {"description": "Continue as guest on the web: the browser check script was blocked"},
+  "guestCheckFailed": "Guest sign-up couldn't be verified. Try again.",
+  "@guestCheckFailed": {"description": "Continue as guest: the device or browser check did not pass"},
+  "tourSampleItemBinBags": "Bin bags",
+  "@tourSampleItemBinBags": {"description": "Sample list item in the premium preview"},
+  "tourSampleItemWashingPowder": "Washing powder",
+  "@tourSampleItemWashingPowder": {"description": "Sample list item in the premium preview"},
+  "tourSampleChoreBigShop": "Do the big shop",
+  "@tourSampleChoreBigShop": {"description": "Sample chore in the premium preview"},
+  "inviteScanTorchTooltip": "Turn the light on or off",
+  "@inviteScanTorchTooltip": {"description": "Invite QR scanner: the button that toggles the phone light"},
+  "captureHintHoldSteady": "Hold steady",
+  "@captureHintHoldSteady": {
+    "description": "Camera hint: the picture is blurred"
+  },
+  "captureHintClearerPhoto": "Try a clearer photo",
+  "@captureHintClearerPhoto": {
+    "description": "Camera hint: the photo could not be read"
+  },
+  "captureHintMoreLight": "Find more light",
+  "@captureHintMoreLight": {
+    "description": "Camera hint: the picture is too dark"
+  },
+  "captureHintReduceGlare": "Avoid the glare",
+  "@captureHintReduceGlare": {
+    "description": "Camera hint: too bright or reflections"
+  },
+  "captureHintReadyToScan": "Ready to scan",
+  "@captureHintReadyToScan": {
+    "description": "Camera hint: the picture is good"
+  },
+  "captureHintLooksUsable": "Looks usable",
+  "@captureHintLooksUsable": {
+    "description": "Camera hint: the picture is acceptable"
   },
   "liveSmartCaptureCameraUnavailable": "Camera unavailable",
   "@liveSmartCaptureCameraUnavailable": {
@@ -3905,6 +4063,23 @@
   "shareTargetSharedText": "Shared text",
   "@shareTargetSharedText": {
     "description": "TextField label for shared content"
+  },
+  "shareTargetSharedLinkTitle": "Shared link",
+  "@shareTargetSharedLinkTitle": {
+    "description": "Name of a list or recipe made from a shared link that has no title of its own"
+  },
+  "shareTargetSharedItemsTitle": "Shared items",
+  "@shareTargetSharedItemsTitle": {
+    "description": "Name of a list made from shared text that has no title line"
+  },
+  "shareTargetRecipeSource": "Source: {url}",
+  "@shareTargetRecipeSource": {
+    "description": "Line under a recipe saved from shared text, naming the link it came from",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
   },
   "shareTargetPasteHint": "Paste or type the shared text here…",
   "@shareTargetPasteHint": {
@@ -4330,22 +4505,9 @@
   "@pinwallLinkTo": {
     "description": "Title of the link entity bottom sheet"
   },
-  "pinwallLinkExpense": "An expense",
-  "@pinwallLinkExpense": {
-    "description": "Link action: link an expense"
-  },
   "pinwallRemoveLink": "Remove link",
   "@pinwallRemoveLink": {
     "description": "Button to remove linked entity"
-  },
-  "pinwallSelectEntity": "Select a {type}",
-  "@pinwallSelectEntity": {
-    "description": "Title for entity picker",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
   },
   "pinwallOpenBoard": "Open pinwall board",
   "@pinwallOpenBoard": {
@@ -4358,10 +4520,6 @@
   "pinwallPickFutureTime": "Pick a time in the future.",
   "@pinwallPickFutureTime": {
     "description": "Snackbar: reminder must be in the future"
-  },
-  "pinwallCouldNotLoadEntities": "Couldn't load entities.",
-  "@pinwallCouldNotLoadEntities": {
-    "description": "Snackbar when entity picker fails"
   },
   "pinwallAllNotes": "All notes",
   "@pinwallAllNotes": {
@@ -4408,10 +4566,6 @@
   "@pinwallCouldNotRemovePhoto": {
     "description": "Snackbar when photo removal fails"
   },
-  "pinwallCouldNotAddPhoto": "Couldn't add photo.",
-  "@pinwallCouldNotAddPhoto": {
-    "description": "Snackbar when photo add fails"
-  },
   "pinwallLinkedList": "Linked list",
   "@pinwallLinkedList": {
     "description": "Label for a post linked to a list"
@@ -4423,18 +4577,6 @@
   "pinwallLinkedExpense": "Linked expense",
   "@pinwallLinkedExpense": {
     "description": "Label for a post linked to an expense"
-  },
-  "pinwallPostOptions": "Post options",
-  "@pinwallPostOptions": {
-    "description": "Tooltip for post options menu"
-  },
-  "pinwallDeletePin": "Delete pin",
-  "@pinwallDeletePin": {
-    "description": "Dialog title for deleting a pinwall post"
-  },
-  "pinwallDeletePinBody": "This pin will be permanently deleted. This cannot be undone.",
-  "@pinwallDeletePinBody": {
-    "description": "Dialog body for pinwall post deletion"
   },
   "pinwallEditNote": "Edit note",
   "@pinwallEditNote": {
@@ -4907,6 +5049,10 @@
   "@authSignupWithEmailButton": {
     "description": "Button on the signup screen that unfolds the name/email/password form"
   },
+  "authSignupGuestPrompt": "Just looking?",
+  "@authSignupGuestPrompt": {
+    "description": "Account step: quiet line before 'Continue as guest', for people who want to try the app without an account"
+  },
   "authVerifyTitle": "Verify your email",
   "@authVerifyTitle": {
     "description": "Title of the email verification sheet"
@@ -5098,7 +5244,7 @@
   "@authVerifyLinkVerifying": {
     "description": "Verify-email landing page while the code is being checked"
   },
-  "authVerifyLinkSuccess": "Email verified. You're in!",
+  "authVerifyLinkSuccess": "Email verified. You're in.",
   "@authVerifyLinkSuccess": {
     "description": "Verify-email landing page after the code was accepted, just before the app moves on"
   },
@@ -5342,10 +5488,6 @@
   "@authOnboardingCreateDesc": {
     "description": "Description for create household card"
   },
-  "authOnboardingJoinDesc": "Already got an invite? Enter the code to jump right in.",
-  "@authOnboardingJoinDesc": {
-    "description": "Description for join household card"
-  },
   "authOnboardingNameTitle": "Name your household",
   "@authOnboardingNameTitle": {
     "description": "Inline create stage title on the sticky note"
@@ -5377,18 +5519,6 @@
   "hubChecklistTitle": "Get the house going",
   "@hubChecklistTitle": {
     "description": "Hub first-run checklist heading"
-  },
-  "hubChecklistProgress": "{done} of {total} done",
-  "@hubChecklistProgress": {
-    "description": "Checklist progress summary",
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
   },
   "hubStatsChores": "Chores",
   "@hubStatsChores": {
@@ -5446,7 +5576,7 @@
   "@hubActivityEmpty": {
     "description": "Activity wall empty state"
   },
-  "hubActivityError": "Couldn’t load activity. Pull to refresh on the hub.",
+  "hubActivityError": "Couldn't load activity. Pull down to try again.",
   "@hubActivityError": {
     "description": "Activity wall load error"
   },
@@ -5611,15 +5741,6 @@
   "@sheetRecipeAddToListTitle": {
     "description": "Sheet title for adding recipe ingredients to list"
   },
-  "sheetRecipeAddToListAdded": "{count, plural, =1{1 item added} other{{count} items added}}",
-  "@sheetRecipeAddToListAdded": {
-    "description": "Snackbar when ingredients are added",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
   "sheetJoinTitle": "Join household",
   "@sheetJoinTitle": {
     "description": "Sheet title for joining a household"
@@ -5728,29 +5849,9 @@
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
-  "sheetConflictDescription": "This item was changed on another device while you were editing. Choose which version to keep.",
-  "@sheetConflictDescription": {
-    "description": "Conflict resolution description"
-  },
-  "sheetConflictLocal": "Your version",
-  "@sheetConflictLocal": {
-    "description": "Local version label"
-  },
-  "sheetConflictServer": "Server version",
-  "@sheetConflictServer": {
-    "description": "Server version label"
-  },
-  "sheetConflictKeepLocal": "Keep yours",
-  "@sheetConflictKeepLocal": {
-    "description": "Button to keep local version"
-  },
-  "sheetConflictKeepServer": "Keep server",
-  "@sheetConflictKeepServer": {
-    "description": "Button to keep server version"
-  },
-  "sheetConflictNone": "No conflicts to resolve.",
+  "sheetConflictNone": "Nothing to sort out.",
   "@sheetConflictNone": {
-    "description": "Conflict sheet: nothing left to settle"
+    "description": "Conflict sheet when there are no conflicts left"
   },
   "sheetConflictItemTitle": "Item: {name}",
   "@sheetConflictItemTitle": {
@@ -5761,9 +5862,9 @@
       }
     }
   },
-  "sheetConflictItemChanged": "Item changed",
+  "sheetConflictItemChanged": "An item changed",
   "@sheetConflictItemChanged": {
-    "description": "Conflict sheet: title of a list item conflict without a name"
+    "description": "Conflict card title when the item has no name"
   },
   "sheetConflictExpenseTitle": "Expense: {name}",
   "@sheetConflictExpenseTitle": {
@@ -5774,9 +5875,9 @@
       }
     }
   },
-  "sheetConflictExpenseChanged": "Expense changed",
+  "sheetConflictExpenseChanged": "An expense changed",
   "@sheetConflictExpenseChanged": {
-    "description": "Conflict sheet: title of an expense conflict without a description"
+    "description": "Conflict card title when the expense has no description"
   },
   "sheetConflictField": "{label}: {value}",
   "@sheetConflictField": {
@@ -5801,6 +5902,26 @@
   "sheetConflictNotBought": "Not bought",
   "@sheetConflictNotBought": {
     "description": "Conflict sheet: the item is not ticked off"
+  },
+  "sheetConflictDescription": "This item was changed on another device while you were editing. Choose which version to keep.",
+  "@sheetConflictDescription": {
+    "description": "Conflict resolution description"
+  },
+  "sheetConflictLocal": "Your version",
+  "@sheetConflictLocal": {
+    "description": "Local version label"
+  },
+  "sheetConflictServer": "Server version",
+  "@sheetConflictServer": {
+    "description": "Server version label"
+  },
+  "sheetConflictKeepLocal": "Keep yours",
+  "@sheetConflictKeepLocal": {
+    "description": "Button to keep local version"
+  },
+  "sheetConflictKeepServer": "Keep server",
+  "@sheetConflictKeepServer": {
+    "description": "Button to keep server version"
   },
   "sheetFailedChangesTitle": "Failed changes",
   "@sheetFailedChangesTitle": {
@@ -6160,7 +6281,7 @@
   "@activityMember": {
     "description": "Fallback display name for household member"
   },
-  "inviteLinkShareText": "Join my household on mitlist!\nTap: {link}\nOr open mitlist and enter the code: {code}",
+  "inviteLinkShareText": "Join my household on mitlist.\nTap: {link}\nOr open mitlist and enter the code: {code}",
   "@inviteLinkShareText": {
     "description": "Shared invite link message",
     "placeholders": {
@@ -6192,7 +6313,7 @@
   "@recipeAddToListCreateListFirst": {
     "description": "Prompt to create a list before adding ingredients"
   },
-  "costSummaryNoPrices": "No items have prices yet. Open the item options (⋯) and choose Set price to see the cost summary.",
+  "costSummaryNoPrices": "No prices yet. Tap an item and add its price to see what the shop costs.",
   "@costSummaryNoPrices": {
     "description": "Empty state when no items in cost summary have prices"
   },
@@ -6430,10 +6551,6 @@
   "listReminderCouldNotSave": "Couldn't save the reminder. Try again.",
   "@listReminderCouldNotSave": {
     "description": "Error toast when saving a list reminder fails"
-  },
-  "listReminderChipTooltip": "Household reminder. Tap to change.",
-  "@listReminderChipTooltip": {
-    "description": "Tooltip/semantics for the reminder chip on a list"
   },
   "@notificationChoreDueSoonBody": {
     "placeholders": {
@@ -6681,6 +6798,69 @@
   "@commonPhoto": {
     "description": "Generic photo label"
   },
+  "cookModeTimerSeconds": "{seconds} s",
+  "@cookModeTimerSeconds": {
+    "description": "A step timer of seconds, or a range of them (\"30–45\")",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerMinutes": "{minutes} min",
+  "@cookModeTimerMinutes": {
+    "description": "A step timer of minutes, or a range of them (\"10–12\")",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerHours": "{hours} h",
+  "@cookModeTimerHours": {
+    "description": "A step timer of whole hours, or a range of them (\"1–1½\")",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerHoursMinutes": "{hours} h {minutes} min",
+  "@cookModeTimerHoursMinutes": {
+    "description": "A step timer of hours and minutes",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerRange": "{low}–{high}",
+  "@cookModeTimerRange": {
+    "description": "A step timer range whose ends need different units",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerGlance": "S{step} · {time}",
+  "@cookModeTimerGlance": {
+    "description": "A running timer in the top bar: its step number and time left; the letter abbreviates \"Step\"",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "cookModeTimerStart": "Timer: {label}. Tap to start",
   "@cookModeTimerStart": {
     "description": "Timer semantics label",
@@ -6714,9 +6894,57 @@
   "@errorInviteCodeInvalid": {
     "description": "The server refused a join: no household has this invite code"
   },
+  "errorSignInAgain": "Please sign in again.",
+  "@errorSignInAgain": {
+    "description": "Friendly error for 401"
+  },
+  "errorGenericRetry": "Something went wrong. Please try again.",
+  "@errorGenericRetry": {
+    "description": "Generic fallback friendly error"
+  },
+  "syncErrorRejected": "The server didn't accept this change.",
+  "@syncErrorRejected": {
+    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  },
+  "commonNamesAnd": "{names} and {last}",
+  "@commonNamesAnd": {
+    "description": "Joins people: \"Anna, Ben and Chris\". names is everyone but the last, already joined with commas.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "errorCheckInput": "Something in there isn't right. Check it and try again.",
+  "@errorCheckInput": {
+    "description": "The server refused what was sent (400/422) and its reason has no translation"
+  },
+  "errorTooManyTries": "Too many tries. Wait a moment, then try again.",
+  "@errorTooManyTries": {
+    "description": "The server asks to slow down (429)"
+  },
+  "errorWrongEmailOrPassword": "That email and password don't match.",
+  "@errorWrongEmailOrPassword": {
+    "description": "Sign-in refused: wrong email or password"
+  },
+  "errorEmailInvalid": "That email address doesn't look right.",
+  "@errorEmailInvalid": {
+    "description": "The server says the email address is not valid"
+  },
+  "errorCurrentPasswordWrong": "Your current password isn't right.",
+  "@errorCurrentPasswordWrong": {
+    "description": "Changing the password: the current password is wrong"
+  },
+  "errorInviteInvalid": "That invite code doesn't work. Check it or ask for a new one.",
+  "@errorInviteInvalid": {
+    "description": "Joining: the invite code is unknown"
+  },
   "errorAlreadyMember": "You're already in this household.",
   "@errorAlreadyMember": {
-    "description": "The server refused a join: the person is already in that household"
+    "description": "Joining a household the person is already in"
   },
   "errorHouseholdFull": "This household is full. Once someone in it has Premium, more people can join.",
   "@errorHouseholdFull": {
@@ -6730,17 +6958,29 @@
   "@householdRoleMember": {
     "description": "A household member's role, under their name in household settings"
   },
-  "errorSignInAgain": "Please sign in again.",
-  "@errorSignInAgain": {
-    "description": "Friendly error for 401"
+  "errorLeaveLastMember": "No one else is in this household. Delete it instead of leaving.",
+  "@errorLeaveLastMember": {
+    "description": "Leaving refused: the person is the only member"
   },
-  "errorGenericRetry": "Something went wrong. Please try again.",
-  "@errorGenericRetry": {
-    "description": "Generic fallback friendly error"
+  "errorLastAdmin": "A household needs at least one admin.",
+  "@errorLastAdmin": {
+    "description": "Role change refused: it would leave the household without an admin"
   },
-  "syncErrorRejected": "The server didn't accept this change.",
-  "@syncErrorRejected": {
-    "description": "Under a change that did not sync, in the sync status and failed changes sheets: the server refused it (an HTTP 4xx with no wording of its own)"
+  "errorCurrencyLocked": "The currency can only change before anything is spent or settled.",
+  "@errorCurrencyLocked": {
+    "description": "Household currency change refused because money was already recorded"
+  },
+  "errorAccountInactive": "This account is no longer active.",
+  "@errorAccountInactive": {
+    "description": "The account was deleted or retired"
+  },
+  "errorGuestsDisabled": "This server doesn't allow guest accounts.",
+  "@errorGuestsDisabled": {
+    "description": "A self-hosted server turned guest accounts off"
+  },
+  "errorPasswordSignInDisabled": "This server doesn't allow signing in with email and password.",
+  "@errorPasswordSignInDisabled": {
+    "description": "A self-hosted server turned email sign-in off"
   },
   "createListTodoDesc": "A simple checklist for tasks that need doing.",
   "@createListTodoDesc": {
@@ -6917,6 +7157,15 @@
   "@recipeAddToListNoIngredientsDesc": {
     "description": "Description when recipe has no ingredients"
   },
+  "recipeAddToListNoteFrom": "From recipe: {title}",
+  "@recipeAddToListNoteFrom": {
+    "description": "Note on a list item added from a recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "recipeAddToListRemoveFromSelection": "Remove {name} from selection",
   "@recipeAddToListRemoveFromSelection": {
     "description": "Semantics: deselect ingredient",
@@ -6934,14 +7183,6 @@
         "type": "String"
       }
     }
-  },
-  "pinwallLinkChore": "A chore",
-  "@pinwallLinkChore": {
-    "description": "Link action: link a chore"
-  },
-  "pinwallLinkList": "A list",
-  "@pinwallLinkList": {
-    "description": "Link action: link a list"
   },
   "pinwallCouldNotLoad": "Couldn't load the pinwall.",
   "@pinwallCouldNotLoad": {
@@ -7108,7 +7349,7 @@
   "@feedbackSending": {
     "description": "Feedback sheet submit button while sending"
   },
-  "feedbackSent": "Thanks — your request was sent!",
+  "feedbackSent": "Thanks, your request was sent.",
   "@feedbackSent": {
     "description": "Snackbar after a feedback submission succeeded"
   },
@@ -7254,7 +7495,7 @@
   "@billingAutoRenewDisclosure": {
     "description": "Auto-renewal and cancellation disclosure on the native-store paywall"
   },
-  "billingPurchased": "Premium is active. Thanks!",
+  "billingPurchased": "Premium is active. Thank you.",
   "@billingPurchased": {
     "description": "Confirmation toast after a successful in-app purchase"
   },
@@ -7903,7 +8144,7 @@
   "@recipeDetailShareTooltip": {
     "description": "Tooltip for the share button on a recipe"
   },
-  "recipeShareText": "{title} — cook it with me on Mitlist: {url}",
+  "recipeShareText": "{title} — cook it with me on mitlist: {url}",
   "@recipeShareText": {
     "description": "Text handed to the OS share sheet for a recipe",
     "placeholders": {
@@ -7957,7 +8198,7 @@
   "@sharedRecipeNotFoundBody": {
     "description": "Empty state body for a dead share link"
   },
-  "sharedRecipeGetAppTitle": "Cook this in Mitlist",
+  "sharedRecipeGetAppTitle": "Cook this in mitlist",
   "@sharedRecipeGetAppTitle": {
     "description": "Card title prompting a web visitor to install the app"
   },
@@ -8092,15 +8333,15 @@
   "@recipeAddToCookbookFailed": {
     "description": "Error toast"
   },
-  "sharedRecipeOpenInApp": "Open in Mitlist",
+  "sharedRecipeOpenInApp": "Open in mitlist",
   "@sharedRecipeOpenInApp": {
     "description": "Button on the web share page that deep-links into the installed app"
   },
-  "openInAppButton": "Open in Mitlist",
+  "openInAppButton": "Open in mitlist",
   "@openInAppButton": {
     "description": "Button shown in a phone browser that hands the current invite or share link to the installed app"
   },
-  "recipeShareSubject": "{title} on Mitlist",
+  "recipeShareSubject": "{title} on mitlist",
   "@recipeShareSubject": {
     "description": "Share sheet subject line",
     "placeholders": {
@@ -8116,6 +8357,10 @@
   "welcomeHaveAccount": "I have an account",
   "@welcomeHaveAccount": {
     "description": "Secondary button on the welcome screen; goes to sign in"
+  },
+  "welcomeSeeHowItWorks": "See how it works",
+  "@welcomeSeeHowItWorks": {
+    "description": "Welcome screen: quiet button under the two doors that opens the three sample pages"
   },
   "tourSkip": "Skip",
   "@tourSkip": {
@@ -8359,6 +8604,18 @@
   "@tourSampleChorePlants": {
     "description": "Tour sample chore"
   },
+  "premiumSampleItemBinBags": "Bin bags",
+  "@premiumSampleItemBinBags": {
+    "description": "Sample list item on the premium preview"
+  },
+  "premiumSampleItemWashingPowder": "Washing powder",
+  "@premiumSampleItemWashingPowder": {
+    "description": "Sample list item on the premium preview"
+  },
+  "premiumSampleChoreShop": "Do the big shop",
+  "@premiumSampleChoreShop": {
+    "description": "Sample chore on the premium preview"
+  },
   "supporterTitle": "Supporter pack",
   "@supporterTitle": {
     "description": "Sheet title for the one-time supporter purchase"
@@ -8408,7 +8665,7 @@
   "@supporterBadgeLabel": {
     "description": "Tooltip and accessibility label of the supporter badge"
   },
-  "supporterPurchased": "You're a supporter now. Thank you!",
+  "supporterPurchased": "You're a supporter now. Thank you.",
   "@supporterPurchased": {
     "description": "Toast after a successful supporter purchase"
   },
@@ -8817,29 +9074,172 @@
   "@emptyStateSuggestionsTitle": {
     "description": "Empty state: caption above tappable suggestion chips (common chores, common lists)"
   },
-  "choreSuggestionBins": "Take out bins",
-  "@choreSuggestionBins": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
+  "choreLedgerDoneFor": "{who} · for {name} · {when}",
+  "@choreLedgerDoneFor": {
+    "description": "Done recently line when a housemate did someone else's turn: who did it, whose turn it was, when",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   },
-  "choreSuggestionBathroom": "Clean bathroom",
-  "@choreSuggestionBathroom": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
+  "choreLedgerDoneForYou": "{who} · for you · {when}",
+  "@choreLedgerDoneForYou": {
+    "description": "Done recently line when a housemate did your turn: who did it, when",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   },
-  "choreSuggestionVacuum": "Vacuum",
-  "@choreSuggestionVacuum": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
+  "choreGuessedFromName": "From the name: {what}",
+  "@choreGuessedFromName": {
+    "description": "Under the chore name: what the app filled in from the name (e.g. \"Every month · Kitchen\"); the person can change it below",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
   },
-  "choreSuggestionKitchen": "Kitchen surfaces",
-  "@choreSuggestionKitchen": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
+  "choreSplitLine": "Last 30 days: {people}",
+  "@choreSplitLine": {
+    "description": "One line on the Chores tab: how many chores each person did in the last 30 days, busiest first (e.g. \"Aylin 6 · You 4\"). Opens the full split",
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
   },
-  "choreSuggestionPlants": "Water plants",
-  "@choreSuggestionPlants": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
+  "choreEffortLabel": "Effort",
+  "@choreEffortLabel": {
+    "description": "Chore sheet: label of the row choosing how big a job the chore is"
   },
-  "choreSuggestionDishwasher": "Empty dishwasher",
-  "@choreSuggestionDishwasher": {
-    "description": "Chores empty state suggestion chip; opens the new-chore sheet with this title"
+  "choreEffortQuick": "Quick",
+  "@choreEffortQuick": {
+    "description": "Chore effort chip: a quick job (1 point)"
+  },
+  "choreEffortMedium": "Medium",
+  "@choreEffortMedium": {
+    "description": "Chore effort chip: a proper job (2 points)"
+  },
+  "choreEffortBig": "Big",
+  "@choreEffortBig": {
+    "description": "Chore effort chip: a big job (3 points)"
+  },
+  "choreSplitLinePoints": "Last 30 days, in points: {people}",
+  "@choreSplitLinePoints": {
+    "description": "Chores tab: one line of how the household's work splits, in effort points, e.g. 'Last 30 days, in points: Aylin 14 · Theo 9'",
+    "placeholders": {
+      "people": {
+        "type": "String"
+      }
+    }
+  },
+  "choreMorePeople": "{count} more",
+  "@choreMorePeople": {
+    "description": "The rest of a list of people too long to name, e.g. 'Aylin 14 · Theo 9 · Sam 7 · 12 more'",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "choreLoadPoints": "{points, plural, =1{1 point} other{{points} points}}",
+  "@choreLoadPoints": {
+    "description": "How it splits sheet: effort points a member earned",
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "choreLoadChores": "{count, plural, =1{1 chore} other{{count} chores}}",
+  "@choreLoadChores": {
+    "description": "How it splits sheet: chores a member did",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "choreLoadPointsExplained": "Points weigh each chore by its effort: quick 1, medium 2, big 3.",
+  "@choreLoadPointsExplained": {
+    "description": "How it splits sheet: what points are"
+  },
+  "choreAwayMenu": "I’m away…",
+  "@choreAwayMenu": {
+    "description": "Chores options menu: say you will be away from home"
+  },
+  "choreAwayPickerTitle": "When are you away?",
+  "@choreAwayPickerTitle": {
+    "description": "Date range picker title when setting time away"
+  },
+  "choreAwaySaved": "Your turns while you’re away go to housemates",
+  "@choreAwaySaved": {
+    "description": "Toast after setting time away"
+  },
+  "choreAwayEnded": "Your turns are back on",
+  "@choreAwayEnded": {
+    "description": "Toast after ending time away"
+  },
+  "choreAwayOffline": "Connect to the internet to set time away",
+  "@choreAwayOffline": {
+    "description": "Toast when setting time away without a connection"
+  },
+  "choreAwayYouUntil": "You’re away until {date}",
+  "@choreAwayYouUntil": {
+    "description": "Chores tab: you are away now, until a date",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreAwayYouFrom": "You’re away {start} – {end}",
+  "@choreAwayYouFrom": {
+    "description": "Chores tab: you will be away, from one date to another",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "choreAwayBack": "I’m back",
+  "@choreAwayBack": {
+    "description": "Chores tab: end your time away now"
+  },
+  "choreAwayOne": "{name} is away until {date}",
+  "@choreAwayOne": {
+    "description": "Chores tab: one housemate is away until a date",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "choreAwayMany": "Away: {names}",
+  "@choreAwayMany": {
+    "description": "Chores tab: housemates away right now, e.g. \"Away: Aylin, Theo\"",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
   },
   "listSuggestionGroceries": "Groceries",
   "@listSuggestionGroceries": {
@@ -8936,6 +9336,22 @@
   "@hubChecklistInviteSub": {
     "description": "Quick-start checklist: line under 'Invite someone'"
   },
+  "hubChecklistShoppingList": "Start a shopping list",
+  "@hubChecklistShoppingList": {
+    "description": "Quick-start checklist step: makes a shopping list in one tap and opens it"
+  },
+  "hubChecklistShoppingListSub": "One tap, then add what you need",
+  "@hubChecklistShoppingListSub": {
+    "description": "Quick-start checklist: line under 'Start a shopping list'"
+  },
+  "hubChecklistAreas": "Choose what you use",
+  "@hubChecklistAreas": {
+    "description": "Quick-start checklist step: opens the sheet that hides parts of the app this person will not use"
+  },
+  "hubChecklistAreasSub": "Hide the parts you won’t use; change it any time",
+  "@hubChecklistAreasSub": {
+    "description": "Quick-start checklist: line under 'Choose what you use'"
+  },
   "hubChecklistListSub": "Groceries, to-dos, anything to tick off",
   "@hubChecklistListSub": {
     "description": "Quick-start checklist: line under 'Create a list'"
@@ -8989,6 +9405,15 @@
     "description": "First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'",
     "placeholders": {
       "code": {
+        "type": "String"
+      }
+    }
+  },
+  "authOnboardingNameSuggestion": "{name}'s home",
+  "@authOnboardingNameSuggestion": {
+    "description": "Onboarding: the household name suggested from the person's first name",
+    "placeholders": {
+      "name": {
         "type": "String"
       }
     }
@@ -9066,10 +9491,6 @@
   "@needsYouNothingYetDesc": {
     "description": "Needs you card: line under 'Nothing on you yet', above the household's open things"
   },
-  "needsYouNotYourTurn": "Not your turn",
-  "@needsYouNotYourTurn": {
-    "description": "Needs you card: a household chore shown for information, on someone else's turn"
-  },
   "joinLandingOpen": "Open {name}",
   "@joinLandingOpen": {
     "description": "Invite landing after joining: button that opens the household. name is the household",
@@ -9117,6 +9538,27 @@
   "@welcomeInviteExpiredBody": {
     "description": "Welcome screen from an expired invite link"
   },
+  "inviteJoinNameLabel": "Your name",
+  "@inviteJoinNameLabel": {
+    "description": "Invite page: label of the one field an invitee fills in to join as a guest"
+  },
+  "inviteJoinNameHint": "What the house calls you",
+  "@inviteJoinNameHint": {
+    "description": "Invite page: hint inside the name field"
+  },
+  "inviteJoinHousehold": "Join {household}",
+  "@inviteJoinHousehold": {
+    "description": "Invite page: the solid button that makes a guest with the typed name and joins the household. household is its name",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteJoinGuestNote": "No email or password needed. You can add them later.",
+  "@inviteJoinGuestNote": {
+    "description": "Invite page: line under the Join button, saying no account is needed now"
+  },
   "activityMemberJoined": "{name} joined · {when}",
   "@activityMemberJoined": {
     "description": "Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'",
@@ -9124,6 +9566,15 @@
       "name": {
         "type": "String"
       },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityYouJoined": "You joined · {when}",
+  "@activityYouJoined": {
+    "description": "Activity feed on Home: the reader joined the household. when is a relative day such as 'today'",
+    "placeholders": {
       "when": {
         "type": "String"
       }
@@ -9157,13 +9608,9 @@
   "@appAreasAll": {
     "description": "You screen row value when every part of the app is shown"
   },
-  "hubChecklistLater": "Later",
-  "@hubChecklistLater": {
-    "description": "Home quick start: label before the other open steps, shown as small buttons under the next step"
-  },
-  "pinwallHubEmptyIntro": "Notes for the whole house go here. Tap All notes to pin one.",
-  "@pinwallHubEmptyIntro": {
-    "description": "Home pinwall in a household with nothing in it yet (no note box shown)"
+  "hubChecklistOtherWays": "Other ways to start",
+  "@hubChecklistOtherWays": {
+    "description": "Home quick start: a fold under the next step; opening it shows the other open steps"
   },
   "widgetsPageTitle": "Home screen widgets",
   "@widgetsPageTitle": {
@@ -9784,15 +10231,6 @@
       }
     }
   },
-  "pinwallNothingToLink": "{type, select, chore{No chores to link yet.} list{No lists to link yet.} other{No expenses to link yet.}}",
-  "@pinwallNothingToLink": {
-    "description": "Shown when the person picks a kind of thing to link a note to and the household has none",
-    "placeholders": {
-      "type": {
-        "type": "String"
-      }
-    }
-  },
   "welcomePillarLists": "Everyone adds, whoever is at the shop buys.",
   "@welcomePillarLists": {},
   "welcomePillarMoney": "Split costs and see who owes what.",
@@ -9957,82 +10395,560 @@
   "@oauthAccountTaken": {"description":"Google or Apple sign-in refused: that provider account already signs in to another mitlist account","placeholders":{"provider":{"type":"String","example":"Google"}}},
   "sharedCalendarsUnsupported": "This server doesn't offer shared calendars yet.",
   "@sharedCalendarsUnsupported": {"description":"Shared calendars page on a server from before shared calendars"},
+  "listItemCheckedToast": "{name} checked off",
+  "@listItemCheckedToast": {
+    "description": "Toast after ticking an item into a folded Checked off section, with Undo",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listItemRemovedToast": "{name} removed",
+  "@listItemRemovedToast": {
+    "description": "Toast after removing a list item (swipe or the edit controls), with Undo",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "runningLowCount": "{count, plural, =1{1 thing running low} other{{count} things running low}}",
+  "@runningLowCount": {
+    "description": "Folded row at the end of a shopping list; opening it shows what the household will probably need soon",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listDetailProgressShort": "{done} of {total}",
+  "@listDetailProgressShort": {
+    "description": "How many items of the list are checked off, beside the list name in the title",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pinwallLinkExpenses": "Expenses",
+  "@pinwallLinkExpenses": {
+    "description": "Heading over the expenses a note can be linked to"
+  },
+  "pinwallDeleteNoteBody": "Everyone in the household stops seeing it.",
+  "@pinwallDeleteNoteBody": {
+    "description": "Body of the confirm before a pinwall note is deleted"
+  },
+  "notificationsRemoved": "Notification removed",
+  "@notificationsRemoved": {
+    "description": "Toast after swiping a notification away; it carries Undo"
+  },
+  "choreStarterOpen": "Pick from common chores",
+  "@choreStarterOpen": {
+    "description": "Chores: opens the page of common chores by room (empty state button and menu item)"
+  },
+  "choreStarterTitle": "Set up your home's chores",
+  "@choreStarterTitle": {
+    "description": "Title of the page of common chores by room"
+  },
+  "choreStarterIntro": "Tick what your home needs. Everyone takes turns, spread over the week, and you can change any of it later.",
+  "@choreStarterIntro": {
+    "description": "Line under the title of the common chores page"
+  },
+  "choreStarterAdd": "{count, plural, =1{Add 1 chore} other{Add {count} chores}}",
+  "@choreStarterAdd": {
+    "description": "Button on the common chores page: creates the ticked chores",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "choreStarterAdded": "{count, plural, =1{Added 1 chore} other{Added {count} chores}}",
+  "@choreStarterAdded": {
+    "description": "Toast after the common chores page created chores",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "expenseEditTitle": "Edit expense",
+  "@expenseEditTitle": {
+    "description": "Title of the expense sheet opened on a saved expense"
+  },
+  "expenseEditAction": "Edit",
+  "@expenseEditAction": {
+    "description": "Button in the expense details that opens the edit form"
+  },
+  "expenseEditSaved": "Expense updated",
+  "@expenseEditSaved": {
+    "description": "Toast after saving changes to an expense"
+  },
+  "balanceExplainTitle": "How your balance adds up",
+  "@balanceExplainTitle": {
+    "description": "Title of the sheet listing every expense and payment behind the reader's balance"
+  },
+  "balanceExplainLink": "See how it adds up",
+  "@balanceExplainLink": {
+    "description": "Line under the Money balance that opens the breakdown of the balance"
+  },
+  "balanceExplainEarlier": "Earlier expenses and payments",
+  "@balanceExplainEarlier": {
+    "description": "One line summing everything older than the listed expenses and payments"
+  },
+  "balanceExplainWaiting": "Not counted until it syncs",
+  "@balanceExplainWaiting": {
+    "description": "Under an expense saved only on this phone so far: not yet in the balance"
+  },
+  "balanceExplainYouPaidOn": "You paid · {date}",
+  "@balanceExplainYouPaidOn": {
+    "description": "Under an expense the reader paid, with its day",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceExplainPaidOn": "{name} paid · {date}",
+  "@balanceExplainPaidOn": {
+    "description": "Under an expense a housemate paid, with its day",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "balanceExplainEmpty": "Nothing has moved your balance yet.",
+  "@balanceExplainEmpty": {
+    "description": "The balance breakdown when no expense or payment involves the reader"
+  },
+  "balanceExplainPooled": "Balances are pooled in the household, so the fewest payments can send your money to someone you never shared a cost with. Everyone still ends up even.",
+  "@balanceExplainPooled": {
+    "description": "Explains why a suggested payment goes to someone the reader shared no expense with"
+  },
+  "expenseCreationSplitLikeLastTime": "Split like last time",
+  "@expenseCreationSplitLikeLastTime": {
+    "description": "Under the split line when the split was copied from the household's last expense with the same description"
+  },
+  "splitByItemTitle": "Split by item",
+  "@splitByItemTitle": {"description":"Title of the page that says who each line of a receipt is for"},
+  "splitByItemLine": "Split by item · {count, plural, =1{1 item} other{{count} items}}",
+  "@splitByItemLine": {"description":"Row in the expense sheet when the notes hold receipt lines; opens the split by item page","placeholders":{"count":{"type":"int"}}},
+  "splitByItemLineParts": "Split by item · {parts}",
+  "@splitByItemLineParts": {"description":"The same row once split by item; parts is like \"Mo €31.80, Ana €4.20\"","placeholders":{"parts":{"type":"String"}}},
+  "splitByItemHint": "Tap names to say who each line is for. A line is shared by everyone unless you change it.",
+  "@splitByItemHint": {"description":"Explanation at the top of the split by item page"},
+  "monthSpendingTitle": "Spending",
+  "@monthSpendingTitle": {"description":"Title of the month overview by category"},
+  "monthSpendingLink": "Spent this month · {amount}",
+  "@monthSpendingLink": {"description":"Row at the top of the Money timeline that opens the month overview","placeholders":{"amount":{"type":"String"}}},
+  "monthSpendingLinkPlain": "Spending this month",
+  "@monthSpendingLinkPlain": {"description":"The same row when the month total is not known yet"},
+  "monthSpendingLastMonth": "{amount} the month before",
+  "@monthSpendingLastMonth": {"description":"Under a total: the same figure for the month before","placeholders":{"amount":{"type":"String"}}},
+  "monthSpendingNothing": "Nothing spent in {month}",
+  "@monthSpendingNothing": {"description":"Empty month in the overview","placeholders":{"month":{"type":"String"}}},
+  "monthSpendingPrevious": "Previous month",
+  "@monthSpendingPrevious": {"description":"Tooltip"},
+  "monthSpendingNext": "Next month",
+  "@monthSpendingNext": {"description":"Tooltip"},
+  "repeatingRow": "{count, plural, =1{Repeating · 1 bill} other{Repeating · {count} bills}}",
+  "@repeatingRow": {"description":"Row at the top of the Money timeline that opens the repeating expenses","placeholders":{"count":{"type":"int"}}},
+  "splitByItemEveryone": "Everyone",
+  "@splitByItemEveryone": {"description":"A receipt line shared by everyone in the split (large households)"},
+  "splitByItemSomeMore": "{names} +{more}",
+  "@splitByItemSomeMore": {"description":"Who a receipt line is for when more than two people: two names and how many more","placeholders":{"names":{"type":"String"},"more":{"type":"int"}}},
+  "repeatOfferMonthly": "Added every month lately",
+  "@repeatOfferMonthly": {"description":"Quiet line in the add expense sheet when the same bill was added a month apart"},
+  "repeatOfferWeekly": "Added every week lately",
+  "@repeatOfferWeekly": {"description":"Same line for a weekly bill"},
+  "repeatOfferAction": "Make it repeat",
+  "@repeatOfferAction": {"description":"Button: makes a repeating expense of this bill in one tap"},
+  "repeatOfferDismiss": "Don't suggest for this",
+  "@repeatOfferDismiss": {"description":"Tooltip: never offer repeating this bill again"},
+  "repeatOfferDoneMonthly": "Repeats every month from {date}",
+  "@repeatOfferDoneMonthly": {"description":"Toast after Make it repeat","placeholders":{"date":{"type":"String"}}},
+  "repeatOfferDoneWeekly": "Repeats every week from {date}",
+  "@repeatOfferDoneWeekly": {"description":"Toast after Make it repeat, weekly","placeholders":{"date":{"type":"String"}}},
+  "splitByItemHintMany": "Tap a line to choose who it is for. A line is shared by everyone unless you change it.",
+  "@splitByItemHintMany": {"description":"Hint on the split by item page when the split has more than six people"},
+  "listDetailStartShopping": "Start shopping",
+  "@listDetailStartShopping": {
+    "description": "Solid button at the foot of a shopping list with open items; opens the shopping trip"
+  },
+  "listShoppingNow": "{name} is shopping now",
+  "@listShoppingNow": {
+    "description": "Quiet line on a list (and its card) while a housemate is on a shopping trip with it",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "listShoppingNowMore": "{name} and {count, plural, =1{1 other} other{{count} others}} are shopping now",
+  "@listShoppingNowMore": {
+    "description": "Same line when more than one housemate is shopping the list",
+    "placeholders": {"name": {"type": "String"}, "count": {"type": "int"}}
+  },
   "groceryCategoryPantry": "Pantry",
-  "@groceryCategoryPantry": {"description": "Grocery catalog category \"pantry\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryPantry": {
+    "description": "Grocery catalog category \"pantry\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryMeat": "Meat",
-  "@groceryCategoryMeat": {"description": "Grocery catalog category \"meat\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryMeat": {
+    "description": "Grocery catalog category \"meat\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryDairy": "Dairy",
-  "@groceryCategoryDairy": {"description": "Grocery catalog category \"dairy\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryDairy": {
+    "description": "Grocery catalog category \"dairy\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryBeverages": "Drinks",
-  "@groceryCategoryBeverages": {"description": "Grocery catalog category \"beverages\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryBeverages": {
+    "description": "Grocery catalog category \"beverages\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryInternational": "International",
-  "@groceryCategoryInternational": {"description": "Grocery catalog category \"international\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryInternational": {
+    "description": "Grocery catalog category \"international\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryBakery": "Bakery",
-  "@groceryCategoryBakery": {"description": "Grocery catalog category \"bakery\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryBakery": {
+    "description": "Grocery catalog category \"bakery\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryProduce": "Fruit and veg",
-  "@groceryCategoryProduce": {"description": "Grocery catalog category \"produce\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryProduce": {
+    "description": "Grocery catalog category \"produce\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategorySpreads": "Spreads",
-  "@groceryCategorySpreads": {"description": "Grocery catalog category \"spreads\", shown beside a suggestion while adding to a list"},
+  "@groceryCategorySpreads": {
+    "description": "Grocery catalog category \"spreads\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryHealth": "Health",
-  "@groceryCategoryHealth": {"description": "Grocery catalog category \"health\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryHealth": {
+    "description": "Grocery catalog category \"health\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryFlowers": "Flowers",
-  "@groceryCategoryFlowers": {"description": "Grocery catalog category \"flowers\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryFlowers": {
+    "description": "Grocery catalog category \"flowers\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryPersonalCare": "Personal care",
-  "@groceryCategoryPersonalCare": {"description": "Grocery catalog category \"personal care\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryPersonalCare": {
+    "description": "Grocery catalog category \"personal care\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryFrozen": "Frozen",
-  "@groceryCategoryFrozen": {"description": "Grocery catalog category \"frozen\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryFrozen": {
+    "description": "Grocery catalog category \"frozen\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryBaby": "Baby",
-  "@groceryCategoryBaby": {"description": "Grocery catalog category \"baby\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryBaby": {
+    "description": "Grocery catalog category \"baby\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryHousehold": "Household",
-  "@groceryCategoryHousehold": {"description": "Grocery catalog category \"household\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryHousehold": {
+    "description": "Grocery catalog category \"household\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryFish": "Fish",
-  "@groceryCategoryFish": {"description": "Grocery catalog category \"fish\", shown beside a suggestion while adding to a list"},
+  "@groceryCategoryFish": {
+    "description": "Grocery catalog category \"fish\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategorySnacks": "Snacks",
-  "@groceryCategorySnacks": {"description": "Grocery catalog category \"snacks\", shown beside a suggestion while adding to a list"},
+  "@groceryCategorySnacks": {
+    "description": "Grocery catalog category \"snacks\", shown beside a suggestion while adding to a list"
+  },
   "groceryCategoryPet": "Pet",
-  "@groceryCategoryPet": {"description": "Grocery catalog category \"pet\", shown beside a suggestion while adding to a list"},
-  "captureHintClearerPhoto": "Try a clearer photo",
-  "@captureHintClearerPhoto": {"description": "Camera advice while photographing a list or document"},
-  "captureHintHoldSteady": "Hold steady",
-  "@captureHintHoldSteady": {"description": "Camera advice while photographing a list or document"},
-  "captureHintMoreLight": "Find more light",
-  "@captureHintMoreLight": {"description": "Camera advice while photographing a list or document"},
-  "captureHintReduceGlare": "Reduce glare",
-  "@captureHintReduceGlare": {"description": "Camera advice while photographing a list or document"},
-  "captureHintMoveCloser": "Move closer",
-  "@captureHintMoveCloser": {"description": "Camera advice while photographing a list or document"},
-  "captureHintReady": "Ready to scan",
-  "@captureHintReady": {"description": "Camera advice while photographing a list or document"},
-  "captureHintUsable": "Looks usable",
-  "@captureHintUsable": {"description": "Camera advice while photographing a list or document"},
-  "captureHintFindEdges": "Find the list edges",
-  "@captureHintFindEdges": {"description": "Camera advice while photographing a list or document"},
-  "captureHintEdgesFound": "Edges found",
-  "@captureHintEdgesFound": {"description": "Camera advice while photographing a list or document"},
-  "captureHintLeaveRoom": "Leave room around the edges",
-  "@captureHintLeaveRoom": {"description": "Camera advice while photographing a list or document"},
-  "choreEveryHour": "{count, plural, =1{Every hour} other{Every {count} hours}}",
-  "@choreEveryHour": {"description": "How often a chore repeats, counted in hours", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryDay": "{count, plural, =1{Every day} other{Every {count} days}}",
-  "@choreEveryDay": {"description": "How often a chore repeats, counted in days", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryWeek": "{count, plural, =1{Every week} other{Every {count} weeks}}",
-  "@choreEveryWeek": {"description": "How often a chore repeats, counted in weeks", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryMonth": "{count, plural, =1{Every month} other{Every {count} months}}",
-  "@choreEveryMonth": {"description": "How often a chore repeats, counted in months", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryYear": "{count, plural, =1{Every year} other{Every {count} years}}",
-  "@choreEveryYear": {"description": "How often a chore repeats, counted in years", "placeholders": {"count": {"type": "int"}}},
-  "guestCheckNotConfigured": "Guest sign-up isn't available in this version of the app. Create an account instead.",
-  "@guestCheckNotConfigured": {"description": "Continue as guest: this build has no device or browser check set up"},
-  "guestCheckBlocked": "The sign-up check couldn't load. Check for a blocker and try again.",
-  "@guestCheckBlocked": {"description": "Continue as guest on the web: the browser check script was blocked"},
-  "guestCheckFailed": "Guest sign-up couldn't be verified. Try again.",
-  "@guestCheckFailed": {"description": "Continue as guest: the device or browser check did not pass"},
-  "tourSampleItemBinBags": "Bin bags",
-  "@tourSampleItemBinBags": {"description": "Sample list item in the premium preview"},
-  "tourSampleItemWashingPowder": "Washing powder",
-  "@tourSampleItemWashingPowder": {"description": "Sample list item in the premium preview"},
-  "tourSampleChoreBigShop": "Do the big shop",
-  "@tourSampleChoreBigShop": {"description": "Sample chore in the premium preview"},
-  "inviteScanTorchTooltip": "Turn the light on or off",
-  "@inviteScanTorchTooltip": {"description": "Invite QR scanner: the button that toggles the phone light"}
+  "@groceryCategoryPet": {
+    "description": "Grocery catalog category \"pet\", shown beside a suggestion while adding to a list"
+  },
+  "mealPlanShopForWeek": "Shop for this week",
+  "@mealPlanShopForWeek": {
+    "description": "Button under the meal plan week: puts the week's ingredients on the shopping list"
+  },
+  "mealPlanNewListName": "Groceries",
+  "@mealPlanNewListName": {
+    "description": "Name of the shopping list made from the meal plan when the household has none"
+  },
+  "listPlanItemsInto": "{count, plural, =1{1 item into {list}} other{{count} items into {list}}}",
+  "@listPlanItemsInto": {
+    "description": "Review sheet: how many lines go onto which list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAlreadyOn": "{count} already on it",
+  "@listPlanAlreadyOn": {
+    "description": "Review sheet: open lines that already cover a planned ingredient",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanProbablyHave": "Probably have",
+  "@listPlanProbablyHave": {
+    "description": "Review sheet heading: ingredients left off the list unless added anyway"
+  },
+  "listPlanBoughtToday": "Bought today",
+  "@listPlanBoughtToday": {
+    "description": "Why an ingredient is probably at home"
+  },
+  "listPlanBoughtYesterday": "Bought yesterday",
+  "@listPlanBoughtYesterday": {
+    "description": "Why an ingredient is probably at home"
+  },
+  "listPlanBoughtOn": "Bought {weekday}",
+  "@listPlanBoughtOn": {
+    "description": "Why an ingredient is probably at home; weekday name",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanStaple": "Usually in the cupboard",
+  "@listPlanStaple": {
+    "description": "Why salt, pepper or oil without an amount is left off"
+  },
+  "listPlanSkipped": "Not read on this device, so left out: {recipes}",
+  "@listPlanSkipped": {
+    "description": "Review sheet: recipes whose ingredients could not be loaded",
+    "placeholders": {
+      "recipes": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAddButton": "{count, plural, =0{Nothing to add} =1{Add 1 item} other{Add {count} items}}",
+  "@listPlanAddButton": {
+    "description": "Solid button of the review sheet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanAdded": "{count} added to {list}",
+  "@listPlanAdded": {
+    "description": "Toast after adding planned ingredients to a list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanAddedAlready": "{count} added to {list}, {already} already there",
+  "@listPlanAddedAlready": {
+    "description": "Toast after adding planned ingredients to a list, some already on it",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      },
+      "already": {
+        "type": "int"
+      }
+    }
+  },
+  "listPlanAllThere": "Everything is already on {list}",
+  "@listPlanAllThere": {
+    "description": "Toast when the planned ingredients are all on the list already",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "commonOpen": "Open",
+  "@commonOpen": {
+    "description": "Action that opens the thing a toast is about"
+  },
+  "listPlanAddAnyway": "Add {item} anyway",
+  "@listPlanAddAnyway": {
+    "description": "Screen reader label of a Probably have toggle that is off",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "listPlanLeaveOff": "Leave {item} off",
+  "@listPlanLeaveOff": {
+    "description": "Screen reader label of a Probably have toggle that is on",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAddToListFromRecipe": "From recipe: {title}",
+  "@recipeAddToListFromRecipe": {
+    "description": "Note on a list item added from a recipe",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePlanForDinner": "Plan for dinner",
+  "@recipePlanForDinner": {
+    "description": "Recipe page: opens the sheet that plans this recipe for dinner on one of the next seven days; also that sheet's title"
+  },
+  "recipePlanOn": "Plan for {day}",
+  "@recipePlanOn": {
+    "description": "Plan-for-dinner sheet: what tapping a free day does, read out by screen readers",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "recipePlanDinnerPlanned": "Dinner planned",
+  "@recipePlanDinnerPlanned": {
+    "description": "Plan-for-dinner sheet: a day whose dinner is planned, when the planned recipe's name is not known"
+  },
+  "recipePlannedFor": "Planned for {day}",
+  "@recipePlannedFor": {
+    "description": "Toast after planning a recipe for dinner from its page; day is a short date such as \"Tue, Dec 15\"",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "cookModeTimerDoneStep": "Step {step}: {time} timer done",
+  "@cookModeTimerDoneStep": {
+    "description": "Cook mode: toast when one step's timer has run out; time is the timer's length such as \"10 min\"",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSuggestedTagsFrom": "Suggested from {words}",
+  "@recipeSuggestedTagsFrom": {
+    "description": "Under the tags the app suggested for an imported recipe: the words of the recipe that suggested them",
+    "placeholders": {
+      "words": {
+        "type": "String",
+        "example": "tiramisu, 10 min"
+      }
+    }
+  },
+  "recipeSuggestedTagSemantics": "Suggested tag {tag}, from {words}",
+  "@recipeSuggestedTagSemantics": {
+    "description": "Screen reader label of a suggested tag chip on the new recipe form; tapping it removes the tag",
+    "placeholders": {
+      "tag": {
+        "type": "String",
+        "example": "Dessert"
+      },
+      "words": {
+        "type": "String",
+        "example": "tiramisu"
+      }
+    }
+  },
+  "recipeSuggestedTagRemove": "Remove",
+  "@recipeSuggestedTagRemove": {
+    "description": "Screen reader hint on a suggested tag chip: tapping removes it"
+  },
+  "recipeDuplicateFound": "“{title}” is already in your recipes.",
+  "@recipeDuplicateFound": {
+    "description": "One line on the new recipe form when the household library already holds this recipe (same link, or same name and mostly the same ingredients)",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Lentil soup"
+      }
+    }
+  },
+  "recipeDuplicateOpen": "Open it",
+  "@recipeDuplicateOpen": {
+    "description": "Button next to the already-saved line: opens the saved recipe"
+  },
+  "needsYouDueTomorrow": "Due tomorrow",
+  "@needsYouDueTomorrow": {
+    "description": "Home's Needs you: a chore of the reader's due tomorrow, shown in the evening."
+  },
+  "needsYouTomorrow": "Tomorrow",
+  "@needsYouTomorrow": {
+    "description": "Home's Needs you: the meal row after dinner, which shows tomorrow's meal."
+  },
+  "needsYouKindBill": "Bill",
+  "@needsYouKindBill": {
+    "description": "Home's Needs you: label of a repeating bill due in the next days."
+  },
+  "needsYouBillDueToday": "{amount} · due today",
+  "@needsYouBillDueToday": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "needsYouBillDueTomorrow": "{amount} · due tomorrow",
+  "@needsYouBillDueTomorrow": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "needsYouBillDueOn": "{amount} · due {weekday}",
+  "@needsYouBillDueOn": {
+    "description": "weekday is the day name, e.g. Friday",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationChoresTodayTitle": "Your chores today",
+  "@notificationChoresTodayTitle": {
+    "description": "Morning push listing the reader's chores for the day."
+  },
+  "notificationChoresTodayBody": "{chores}",
+  "@notificationChoresTodayBody": {
+    "description": "The chores' names, comma separated, as the server sends them.",
+    "placeholders": {
+      "chores": {
+        "type": "String"
+      }
+    }
+  },
+  "aisleVegetables": "Vegetables",
+  "@aisleVegetables": {
+    "description": "A store aisle with vegetables (shopping trip heading)"
+  },
+  "aisleFruit": "Fruit",
+  "@aisleFruit": {
+    "description": "A store aisle with fruit (shopping trip heading)"
+  },
+  "aisleHerbs": "Herbs",
+  "@aisleHerbs": {
+    "description": "A store aisle with fresh herbs (shopping trip heading)"
+  },
+  "aisleMeatAndFish": "Meat and fish",
+  "@aisleMeatAndFish": {
+    "description": "A store aisle with the meat and fish counters (shopping trip heading)"
+  }
 }

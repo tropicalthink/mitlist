@@ -26,8 +26,11 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
     if (server != null && server.isNotEmpty) {
       final known = signupRefusalMessage(server, l10n) ??
           _fieldRefusal(server, l10n) ??
+          serverMessageText(server, l10n) ??
           _knownRefusal(server, l10n);
       if (known != null) return known;
+      // The server writes English. A reader of another language gets what
+      // the refusal means instead of words they may not read (plans/068).
       if (l10n.localeName.startsWith('en')) return _sentenceCase(server);
     }
     final cause = error.cause;
@@ -86,6 +89,8 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
       if (statusCode == 401) {
         return l10n.errorSignInAgain;
       }
+      if (statusCode == 429) return l10n.errorTooManyTries;
+      if (statusCode == 400 || statusCode == 422) return l10n.errorCheckInput;
     }
   }
 
@@ -94,6 +99,75 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
   }
 
   return l10n.errorGenericRetry;
+}
+
+/// A failed sync's stored reason (`OutboxOp.lastError`: the server's words
+/// or [ApiErrorMapper.fromDio]'s English) in the reader's language. Outside
+/// English a reason with no translation reads as a plain failure.
+String syncErrorText(String stored, AppLocalizations l10n) {
+  final known = serverMessageText(stored, l10n);
+  if (known != null) return known;
+  final mapped = switch (stored.trim()) {
+    'Not found.' => l10n.errorNotFound,
+    "You don't have permission to do that." => l10n.errorNoPermission,
+    'That already exists.' => l10n.errorConflict,
+    'Your session expired. Please sign in again.' => l10n.errorSignInAgain,
+    'Invalid request' ||
+    'Please check your input and try again.' =>
+      l10n.errorCheckInput,
+    'Too many requests. Please wait a moment.' => l10n.errorTooManyTries,
+    'Something went wrong on our end. Please try again.' =>
+      l10n.errorServerHiccup,
+    'Request timed out. Please check your connection.' ||
+    'Network error. Please check your connection.' =>
+      l10n.commonCheckConnection,
+    'This network wants you to sign in first.' => l10n.errorWifiSignIn,
+    _ => null,
+  };
+  if (mapped != null) return mapped;
+  return l10n.localeName.startsWith('en') ? stored : l10n.errorGenericRetry;
+}
+
+/// The server's refusals a person can act on, in the reader's language; null
+/// for any other message. Matched on the server's English, which does not
+/// change between releases (backend handlers and pkg/validation).
+String? serverMessageText(String serverMessage, AppLocalizations l10n) {
+  final m = serverMessage.toLowerCase();
+  if (m.contains('invalid email or password')) {
+    return l10n.errorWrongEmailOrPassword;
+  }
+  if (m.contains('email already registered') ||
+      m.contains('email is not available')) {
+    return l10n.authSignupEmailTaken;
+  }
+  if (m.contains('invalid email format')) return l10n.errorEmailInvalid;
+  if (m.contains('password must be at least')) {
+    return l10n.authSignupPasswordMinLength;
+  }
+  if (m.contains('incorrect current password')) {
+    return l10n.errorCurrentPasswordWrong;
+  }
+  if (m.contains('invalid or expired verification code')) {
+    return l10n.authVerifyInvalid;
+  }
+  if (m.contains('too many attempts')) return l10n.errorTooManyTries;
+  if (m.contains('invalid invite code')) return l10n.errorInviteInvalid;
+  if (m.contains('invite expired')) return l10n.authJoinExpired;
+  if (m.contains('already a member')) return l10n.errorAlreadyMember;
+  if (m.contains('only member of')) return l10n.errorLeaveLastMember;
+  if (m.contains('last admin')) return l10n.errorLastAdmin;
+  if (m.contains('household currency can only change')) {
+    return l10n.errorCurrencyLocked;
+  }
+  if (m.contains('admin access required')) return l10n.errorNoPermission;
+  if (m.contains('account is inactive')) return l10n.errorAccountInactive;
+  if (m.contains('guest accounts are disabled')) {
+    return l10n.errorGuestsDisabled;
+  }
+  if (m.contains('password sign-in is disabled')) {
+    return l10n.errorPasswordSignInDisabled;
+  }
+  return null;
 }
 
 /// The server's words for a refused new account (`SIGNUP_MODE`), in the

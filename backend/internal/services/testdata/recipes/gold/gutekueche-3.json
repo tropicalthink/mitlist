@@ -1,0 +1,132 @@
+{
+  "id": "gutekueche-3",
+  "is_recipe": true,
+  "title": "Eisenbahner",
+  "servings": 50,
+  "yield_text": "50 Stücke",
+  "prep_minutes": 45,
+  "cook_minutes": 75,
+  "total_minutes": 120,
+  "ingredients": [
+    {
+      "raw": "220 g Weizenmehl (glatt, Typ 480)",
+      "amount": 220,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Weizenmehl (glatt, Typ 480)",
+      "note": "",
+      "section": "Zutaten für den Mürbteig"
+    },
+    {
+      "raw": "150 g Butter (kalt)",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "kalt",
+      "section": "Zutaten für den Mürbteig"
+    },
+    {
+      "raw": "90 g Staubzucker (gesiebt)",
+      "amount": 90,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Staubzucker",
+      "note": "gesiebt",
+      "section": "Zutaten für den Mürbteig"
+    },
+    {
+      "raw": "1 Pk Vanillezucker",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Vanillezucker",
+      "note": "",
+      "section": "Zutaten für den Mürbteig"
+    },
+    {
+      "raw": "1 Stk Eidotter (M)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Eidotter",
+      "note": "M",
+      "section": "Zutaten für den Mürbteig"
+    },
+    {
+      "raw": "1 TL Zitronenschale (abgerieben)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Zitronenschale",
+      "note": "abgerieben",
+      "section": "Zutaten für den Mürbteig"
+    },
+    {
+      "raw": "1 EL Weizenmehl (glatt, Typ 480)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Weizenmehl (glatt, Typ 480)",
+      "note": "",
+      "section": "Zutaten zum Ausrollen"
+    },
+    {
+      "raw": "170 g Marzipanrohmasse",
+      "amount": 170,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Marzipanrohmasse",
+      "note": "",
+      "section": "Zutaten für die Makronenmasse"
+    },
+    {
+      "raw": "30 g Staubzucker (gesiebt)",
+      "amount": 30,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Staubzucker",
+      "note": "gesiebt",
+      "section": "Zutaten für die Makronenmasse"
+    },
+    {
+      "raw": "15 g Butter (zerlassen)",
+      "amount": 15,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "zerlassen",
+      "section": "Zutaten für die Makronenmasse"
+    },
+    {
+      "raw": "1 Stk Eiklar (M)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Eiklar",
+      "note": "M",
+      "section": "Zutaten für die Makronenmasse"
+    },
+    {
+      "raw": "160 g Ribiselmarmelade",
+      "amount": 160,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Ribiselmarmelade",
+      "note": "",
+      "section": "Zutaten zum Bestreichen"
+    }
+  ],
+  "steps": [
+    "Zu Beginn das Mehl in eine Schüssel geben. Die kalte Butter in kleine Stücke schneiden und mit Staubzucker, Vanillezucker, Eidotter und abgeriebener Zitronenschale dazugeben. Alles rasch zu einem festen Mürbteig verkneten. Den Teig flach drücken, in Frischhaltefolie wickeln und mindestens 30 Minuten im Kühlschrank rasten lassen.",
+    "Danach das Backrohr auf 170 °C Ober-/Unterhitze vorheizen und ein Backblech mit Backpapier belegen. Den Teig auf einer leicht bemehlten Arbeitsfläche etwa 3 mm dick ausrollen und in 4 cm breite sowie ungefähr 25 cm lange Streifen schneiden. Die Teigstreifen vorsichtig auf das vorbereitete Blech legen, mit einer Gabel mehrmals einstechen und etwa 5 bis 7 Minuten hell vorbacken.",
+    "In der Zwischenzeit die Marzipanrohmasse fein reiben und mit Staubzucker sowie zerlassener Butter verrühren. Das Eiklar nach und nach dazugeben und alles zu einer glatten, spritzfähigen Makronenmasse verarbeiten. Anschließend in einen Spritzsack mit kleiner Sterntülle füllen.",
+    "Nun auf beide Außenseiten der vorgebackenen Mürbteigstreifen jeweils eine gleichmäßige Bahn Makronenmasse dressieren. Die Backofentemperatur auf 180 °C Ober-/Unterhitze erhöhen und die Streifen nochmals etwa 7 bis 10 Minuten backen, bis die Marzipanbahnen leicht gebräunt sind.",
+    "Abschließend die Ribiselmarmelade glatt rühren und leicht erwärmen. Die Zwischenräume der noch warmen Gebäckbahnen mit der Marmelade ausfüllen. Alles vollständig auskühlen lassen und anschließend mit einem scharfen Messer in etwa 2 cm breite Eisenbahner schneiden."
+  ],
+  "images": [
+    "https://www.gutekueche.at/storage/media/recipe/106217/conv/eisenbahner-default.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/106218/1200.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/106219/900.jpg"
+  ]
+}

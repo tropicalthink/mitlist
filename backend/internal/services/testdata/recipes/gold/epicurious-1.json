@@ -1,0 +1,123 @@
+{
+  "id": "epicurious-1",
+  "is_recipe": true,
+  "title": "Homemade Dog Treats",
+  "servings": 96,
+  "yield_text": "Makes 8–10 dozen treats",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 40,
+  "ingredients": [
+    {
+      "raw": "1 cup (113 g) whole wheat flour, plus more for surface",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "whole wheat flour",
+      "note": "113 g, plus more for surface",
+      "section": ""
+    },
+    {
+      "raw": "¾ cup (96 g) brown rice flour",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "brown rice flour",
+      "note": "96 g",
+      "section": ""
+    },
+    {
+      "raw": "¾ cup (76 g) old-fashioned rolled oats",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "old-fashioned rolled oats",
+      "note": "76 g",
+      "section": ""
+    },
+    {
+      "raw": "1 tsp. baking powder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "baking powder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ tsp. ground anise or fennel seeds",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground anise or fennel seeds",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ tsp. ground ginger",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "ground ginger",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cup (4 oz.) shredded gouda or sharp cheddar",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "gouda or sharp cheddar",
+      "note": "4 oz., shredded",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup curly parsley leaves and tender stems, packed",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "curly parsley",
+      "note": "leaves and tender stems, packed",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup mint leaves, packed",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "mint leaves",
+      "note": "packed",
+      "section": ""
+    },
+    {
+      "raw": "¾ cup unsweetened plain applesauce",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "unsweetened plain applesauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 large egg",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "egg",
+      "note": "large",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "IF USING A FOOD PROCESSOR: Pulse 1 cup (113 g) whole wheat flour, ¾ cup (96 g) brown rice flour, ¾ cup (76 g) old-fashioned rolled oats, 1 tsp. baking powder, ½ tsp. ground fennel seed, and ½ tsp. ground ginger in a food processor to combine (about three 1-second pulses). Add 1 cup (4 oz.) shredded Gouda or sharp cheddar, ¼ cup curly parsley leaves and tender stems, packed, and ¼ cup mint leaves, packed, and pulse to incorporate (two to three 1-second pulses). Add ¾ cup unsweetened applesauce and 1 large egg, and pulse until a coarse dough forms, about 20 seconds. (You can roll out dough right away, but it’s much easier to work with it if you let it chill first.) Divide dough into two rounds and wrap each in plastic, or place in separate resealable containers, and refrigerate for at least 30 minutes and up to 24 hours. IF NOT USING A FOOD PROCESSOR: Whisk 1 cup (113 g) whole wheat flour, ¾ cup (96 g) brown rice flour, ¾ cup (76 g) old-fashioned rolled oats, 1 tsp. baking powder, ½ tsp. ground fennel seed, and ½ tsp. ground ginger in a large bowl to combine. Add 1 cup (4 oz.) shredded Gouda or sharp cheddar and toss to coat the cheese. Finely chop ¼ cup curly parsley leaves and tender stems, packed and ¼ cup mint leaves, packed; set aside. Create a well in center of flour mixture. Add ¾ cup unsweetened applesauce and 1 large egg to well and mix with a wooden spoon, bringing flour into center until combined. Fold in chopped herbs. (You can roll out dough right away, but it’s much easier to work with it if you let it chill first.) Divide dough into two rounds and wrap each in plastic, or place in separate resealable containers, and refrigerate for at least 30 minutes and up to 24 hours.",
+    "Place racks in upper and lower thirds of oven; preheat oven to 350°. Line two 18x13\" baking sheets with parchment. Working with one dough ball at a time, roll out dough onto a lightly floured surface with a floured rolling pin, turning frequently, into a round ⅛–¼\" thick. Using a 1–1½\" cookie cutter, cut out as many treats as possible, transferring them to prepared baking sheets (the treats won’t spread much, so you can place them pretty close together). Gather scraps and wrap in plastic while you work on the second piece of dough. (Alternatively, divide dough with hands into ½\" balls, then transfer to prepared baking sheets, and use the bottom of a floured glass or measuring cup to flatten.) Repeat with second piece of dough. Combine scraps from both pieces of dough and reroll to cut out more dog treats.",
+    "Bake dog treats, rotating baking sheets front to back and top to bottom halfway through, until cheese has bubbled up and treats have darkened slightly, 12–15 minutes."
+  ],
+  "images": [
+    "https://assets.epicurious.com/photos/680ff81db0d3ba128b0da6d2/16:9/w_1280,c_limit/BA-25-04-02-WEB_02_Dog%20Biscuits_0022_FINAL_LEDE.jpg",
+    "https://assets.epicurious.com/photos/680ff81db0d3ba128b0da6d2/16:9/w_1280,c_limit/BA-25-04-02-WEB_02_Dog%20Biscuits_0022_FINAL_LEDE.jpg?mbid=social_retweet",
+    "https://assets.epicurious.com/photos/680ff81db0d3ba128b0da6d2/16:9/w_3488,h_1962,c_limit/BA-25-04-02-WEB_02_Dog%20Biscuits_0022_FINAL_LEDE.jpg",
+    "https://assets.epicurious.com/photos/680ff81db0d3ba128b0da6d2/4:3/w_3108,h_2331,c_limit/BA-25-04-02-WEB_02_Dog%20Biscuits_0022_FINAL_LEDE.jpg",
+    "https://assets.epicurious.com/photos/680ff81db0d3ba128b0da6d2/1:1/w_2333,h_2333,c_limit/BA-25-04-02-WEB_02_Dog%20Biscuits_0022_FINAL_LEDE.jpg"
+  ]
+}

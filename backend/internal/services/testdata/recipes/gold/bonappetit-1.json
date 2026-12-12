@@ -1,0 +1,124 @@
+{
+  "id": "bonappetit-1",
+  "is_recipe": true,
+  "title": "Tiramisu Crinkle Cookies",
+  "servings": 24,
+  "yield_text": "Makes about 24",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 90,
+  "ingredients": [
+    {
+      "raw": "2 large eggs",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "eggs",
+      "note": "large",
+      "section": ""
+    },
+    {
+      "raw": "½ cup mascarpone",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "mascarpone",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 Tbsp. unsalted butter, melted, slightly cooled",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "melted, slightly cooled",
+      "section": ""
+    },
+    {
+      "raw": "1 Tbsp. vanilla extract",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "vanilla extract",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1½ cups (300 g) granulated sugar, divided",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "granulated sugar",
+      "note": "300 g, divided",
+      "section": ""
+    },
+    {
+      "raw": "2 cups (250 g) all-purpose flour",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "all-purpose flour",
+      "note": "250 g",
+      "section": ""
+    },
+    {
+      "raw": "1 tsp. baking powder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "baking powder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tsp. Diamond Crystal or ½ tsp. Morton kosher salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "Diamond Crystal or ½ tsp. Morton",
+      "section": ""
+    },
+    {
+      "raw": "2 Tbsp. instant espresso powder",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "instant espresso powder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup (21 g) Dutch-process cocoa powder",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Dutch-process cocoa powder",
+      "note": "21 g",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup (28 g) powdered sugar",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "powdered sugar",
+      "note": "28 g",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Whisk 2 large eggs, ½ cup mascarpone, 4 Tbsp. unsalted butter, melted, slightly cooled, 1 Tbsp. vanilla extract, and 1¼ cups (250 g) granulated sugar in a large bowl until smooth. Add 2 cups (250 g) all-purpose flour, 1 tsp. baking powder, and 1 tsp. Diamond Crystal or ½ tsp. Morton kosher salt and mix with a rubber spatula until combined and smooth. Cover bowl tightly with plastic wrap and chill dough at least 6 hours and up to 3 days.",
+    "Place racks in upper and lower thirds of oven; preheat to 375°. Whisk 2 Tbsp. instant espresso powder and remaining ¼ cup (50 g) granulated sugar in a small bowl. Whisk ¼ cup (21 g) Dutch-process cocoa powder and ¼ cup (28 g) powdered sugar in another small bowl.",
+    "Using a #30 cookie scoop (about 2 heaping Tbsp.), portion out dough and roll into balls. Working one at a time, roll balls in espresso mixture, then in cocoa mixture, tapping off excess to make a thin even coating of each. Divide cookies between 2 parchment-lined baking sheets, spacing at least 2\" apart (about 12 per baking sheet).",
+    "Bake cookies, rotating baking sheets top to bottom and front to back halfway through, until cracked and centers feel pillowy when gently pressed, 11–13 minutes. Let cool on baking sheets."
+  ],
+  "images": [
+    "https://assets.bonappetit.com/photos/6b04b2524e502cdeb7b27a94/16:9/w_1280,c_limit/20260909_BA_1226%20COOKIES_05_Tiramisu%20Crinkle%20Cookies_0056_FINAL.jpg",
+    "https://assets.bonappetit.com/photos/6b04b2524e502cdeb7b27a94/16:9/w_1280,c_limit/20260909_BA_1226%20COOKIES_05_Tiramisu%20Crinkle%20Cookies_0056_FINAL.jpg?mbid=social_retweet",
+    "https://assets.bonappetit.com/photos/6b04b2524e502cdeb7b27a94/16:9/w_3520,h_1980,c_limit/20260909_BA_1226%20COOKIES_05_Tiramisu%20Crinkle%20Cookies_0056_FINAL.jpg",
+    "https://assets.bonappetit.com/photos/6b04b2524e502cdeb7b27a94/4:3/w_2976,h_2232,c_limit/20260909_BA_1226%20COOKIES_05_Tiramisu%20Crinkle%20Cookies_0056_FINAL.jpg",
+    "https://assets.bonappetit.com/photos/6b04b2524e502cdeb7b27a94/1:1/w_2904,h_2904,c_limit/20260909_BA_1226%20COOKIES_05_Tiramisu%20Crinkle%20Cookies_0056_FINAL.jpg"
+  ]
+}

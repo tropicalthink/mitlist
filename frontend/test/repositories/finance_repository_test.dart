@@ -307,6 +307,56 @@ void main() {
         expect((await row('exp-owe')).netFor('mate'), -6000);
       });
 
+      test('leaving someone out of an edit shows at once and is sent',
+          () async {
+        await seedDinner();
+
+        await repo.updateExpenseOfflineFirst(
+          'exp-owe',
+          const UpdateExpenseRequest(
+            splitMode: 'equal',
+            splits: [CreateExpenseSplitRequest(userId: 'me')],
+          ),
+        );
+
+        final edited = await row('exp-owe');
+        expect(edited.netFor('mate'), 0);
+        expect(edited.netFor('me'), 0);
+        expect(await repo.loadExpenseSplits('exp-owe'),
+            [isA<Split>().having((s) => s.userId, 'userId', 'me')],
+            reason:
+                'the details show the queued split, not the server\'s old one');
+
+        await repo.drainOutboxOnce();
+
+        final sent = remote.updateCalls.single.req;
+        expect(sent.splitMode, 'equal');
+        expect(sent.splits?.map((s) => s.userId), ['me']);
+        expect((await row('exp-owe')).netFor('mate'), 0);
+      });
+
+      test('a new amount with exact shares sends and shows those shares',
+          () async {
+        await seedDinner();
+
+        await repo.updateExpenseOfflineFirst(
+          'exp-owe',
+          const UpdateExpenseRequest(
+            amount: 8000,
+            splitMode: 'amount',
+            splits: [
+              CreateExpenseSplitRequest(userId: 'me', amount: 2000),
+              CreateExpenseSplitRequest(userId: 'mate', amount: 6000),
+            ],
+          ),
+        );
+
+        expect((await row('exp-owe')).netFor('mate'), -6000);
+        await repo.drainOutboxOnce();
+        expect(remote.updateCalls.single.req.splits?.map((s) => s.amount),
+            [2000, 6000]);
+      });
+
       test('a new expense says who owes before and after it syncs', () async {
         final created = await repo.createExpenseOfflineFirst(
           CreateExpenseRequest(

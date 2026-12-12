@@ -1,0 +1,232 @@
+{
+  "id": "nytcooking-1",
+  "is_recipe": true,
+  "title": "Spiced Holiday Punch for Everyone",
+  "servings": 10,
+  "yield_text": "About 10 (5-ounce) nonalcoholic or spirited drinks",
+  "prep_minutes": 15,
+  "cook_minutes": 45,
+  "total_minutes": 60,
+  "ingredients": [
+    {
+      "raw": "6 to 8 lemons",
+      "amount": 6,
+      "amount_max": 8,
+      "unit": "",
+      "name": "lemons",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "½ cup brown sugar",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "brown sugar",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "1 teaspoon flaky sea salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "flaky sea salt",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "4 whole cloves",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "whole cloves",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "4 whole allspice berries",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "whole allspice berries",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "2 whole star anise",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "whole star anise",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "2 whole cinnamon sticks",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "cinnamon sticks",
+      "note": "whole",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "1 teaspoon whole black peppercorns",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "whole black peppercorns",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "2 teaspoons loose-leaf oolong, black or green tea leaves",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "loose-leaf oolong, black or green tea leaves",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "¼ cup fresh orange juice",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "fresh orange juice",
+      "note": "",
+      "section": "FOR THE SPICED HOLIDAY PUNCH BASE"
+    },
+    {
+      "raw": "Ice",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ice",
+      "note": "",
+      "section": "FOR THE SPIRITED SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "1 ounce Spiced Holiday Punch Base",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "Spiced Holiday Punch Base",
+      "note": "",
+      "section": "FOR THE SPIRITED SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "1 ounce spirit, such as bourbon, rye, Cognac or gin",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "spirit",
+      "note": "such as bourbon, rye, Cognac or gin",
+      "section": "FOR THE SPIRITED SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "3 to 4 dashes Angostura bitters",
+      "amount": 3,
+      "amount_max": 4,
+      "unit": "dash",
+      "name": "Angostura bitters",
+      "note": "",
+      "section": "FOR THE SPIRITED SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "1 ounce club soda, chilled",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "club soda",
+      "note": "chilled",
+      "section": "FOR THE SPIRITED SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "2 ounces dry sparkling wine, chilled",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "dry sparkling wine",
+      "note": "chilled",
+      "section": "FOR THE SPIRITED SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "Lemon or orange wheels or a cinnamon stick, or both, for garnish",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lemon or orange wheels or a cinnamon stick",
+      "note": "or both, for garnish",
+      "section": "FOR THE SPIRITED SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "Ice",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Ice",
+      "note": "",
+      "section": "FOR NONALCOHOLIC SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "1 ounce Spiced Holiday Punch Base",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "Spiced Holiday Punch Base",
+      "note": "",
+      "section": "FOR NONALCOHOLIC SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "3 to 4 dashes Angostura bitters (optional; see Tip)",
+      "amount": 3,
+      "amount_max": 4,
+      "unit": "dash",
+      "name": "Angostura bitters",
+      "note": "optional; see Tip",
+      "section": "FOR NONALCOHOLIC SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "2 ounces soda water, chilled",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "soda water",
+      "note": "chilled",
+      "section": "FOR NONALCOHOLIC SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "2 ounces dry tonic water, chilled",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "dry tonic water",
+      "note": "chilled",
+      "section": "FOR NONALCOHOLIC SPICED HOLIDAY PUNCH"
+    },
+    {
+      "raw": "Lemon or orange wheels or a cinnamon stick, or both, for garnish",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lemon or orange wheels or a cinnamon stick",
+      "note": "or both, for garnish",
+      "section": "FOR NONALCOHOLIC SPICED HOLIDAY PUNCH"
+    }
+  ],
+  "steps": [
+    "Make the punch base: Using a peeler, peel 4 of the lemons and place the peels in a medium bowl. Reserve the peeled lemons. Add the sugar and salt to the peels and use a muddler or the end of a rolling pin to work them into the peels until the peels start to turn slightly translucent, about 2 minutes.",
+    "Heat a medium skillet over medium-high. When the pan is hot, add the cloves, allspice berries, star anise, cinnamon sticks and peppercorns. Heat, shaking the pan often, until the spices are fragrant, 1 to 2 minutes. Watch carefully so the spices do not burn. Add the spices directly to the lemon peel mixture, along with the tea leaves, and muddle for another minute, crushing the spices and tea leaves into the peel mixture, then set aside at room temperature for 8 hours and up to 24.",
+    "The next day, add ¼ cup hot water to the citrus mixture, stir gently to dissolve the sugar and set aside to steep for 2 minutes. Meanwhile, juice the reserved lemons. (You should have about ¾ cup lemon juice; you may need to juice 1 or 2 of the remaining lemons.) Add the fresh lemon and orange juices to the spice-sugar mixture, then strain the mixture through a fine-mesh strainer, pressing on the solids. (You should have a scant 1 ¼ cups.) Store in an airtight container in the refrigerator until you’re ready to make your drinks. (The base can be stored, in the refrigerator, for up to 1 month.)",
+    "For a Spirited Spiced Holiday Punch, fill a lowball glass with ice, and add 1 ounce Spiced Holiday Punch Base, 1 ounce spirit and 3 to 4 dashes Angostura bitters. Stir gently to combine. Top with 1 ounce soda water and 2 ounces sparkling wine. Finish with a citrus wheel or cinnamon stick, or both.",
+    "For a Nonalcoholic Spiced Holiday Punch, fill a lowball glass with ice, and 1 ounce Spiced Holiday Punch Base and, if using, 3 to 4 dashes Angostura bitters. Top with 2 ounces soda water and 2 ounces tonic water. Stir gently to combine and finish with a citrus wheel or cinnamon stick, or both."
+  ],
+  "images": [
+    "https://static01.nyt.com/images/2023/11/30/multimedia/30punchrex-gjzq/30punchrex-gjzq-facebookJumbo.jpg",
+    "https://static01.nyt.com/images/2023/11/30/multimedia/30punchrex-gjzq/30punchrex-gjzq-videoSixteenByNineJumbo1600.jpg",
+    "https://static01.nyt.com/images/2023/11/30/multimedia/30punchrex-gjzq/30punchrex-gjzq-superJumbo.jpg",
+    "https://static01.nyt.com/images/2023/11/30/multimedia/30punchrex-gjzq/30punchrex-gjzq-mediumSquareAt3X.jpg"
+  ]
+}

@@ -30,7 +30,7 @@ func TestCatalogMatchesTheAppsTranslations(t *testing.T) {
 // placeholder left unfilled.
 func TestEveryTemplateRendersInEveryLanguage(t *testing.T) {
 	params := map[string]string{
-		"actor_name": "Anna", "group_name": "Home", "chore_name": "Bins", "list_name": "Groceries",
+		"actor_name": "Anna", "group_name": "Home", "chore_name": "Bins", "chore_names": "Bins, Dishes", "list_name": "Groceries",
 		"last_item_name": "Eggs", "item_count": "3", "item_names": "Milk, Bread, Eggs",
 		"expense_name": "Rent", "expense_names": "Rent, Power", "expense_count": "2",
 		"amount_minor": "2000", "currency": "EUR", "change_count": "2", "activity_count": "5",
@@ -38,7 +38,8 @@ func TestEveryTemplateRendersInEveryLanguage(t *testing.T) {
 	}
 	templates := []string{
 		models.NotificationTemplateChoreDueSoon, models.NotificationTemplateChoreDueToday,
-		models.NotificationTemplateChoreOverdue, models.NotificationTemplateListItemsAdded,
+		models.NotificationTemplateChoreOverdue, models.NotificationTemplateChoresToday,
+		models.NotificationTemplateListItemsAdded,
 		models.NotificationTemplateExpenseCreated, models.NotificationTemplateRecurringExpenseCreated,
 		models.NotificationTemplateRecurringExpensePaused, models.NotificationTemplateSettlementPaidYou,
 		models.NotificationTemplateSettlementYouPaid, models.NotificationTemplateSettlementConfirmed,

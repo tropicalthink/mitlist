@@ -17,12 +17,15 @@ import (
 
 var stepNumberPrefixRe = regexp.MustCompile(`(?i)^(?:step\s*\d+\s*[:.)-]?|\d+\s*[.)])\s+`)
 
+// cleanInstructionStep makes one step one line: a step's own line breaks
+// would read as several steps once the method is split into lines.
 func cleanInstructionStep(s string) string {
-	s = strings.TrimSpace(s)
+	s = strings.Join(strings.Fields(s), " ")
 	return strings.TrimSpace(stepNumberPrefixRe.ReplaceAllString(s, ""))
 }
 
 func convertStructuredData(data map[string]any, pageURL string) RecipeClipResponse {
+	data, _ = plainTextTree(data).(map[string]any)
 	title := strings.TrimSpace(getString(data["name"]))
 	if title == "" {
 		title = strings.TrimSpace(getString(data["headline"]))
@@ -50,6 +53,13 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 				}
 			}
 		case map[string]any:
+			if il, ok := vv["itemListElement"]; ok {
+				// A HowToSection: its name is a heading, not a step.
+				for _, sub := range asAnySlice(il) {
+					collectInstruction(sub)
+				}
+				return
+			}
 			t := strings.TrimSpace(getString(vv["text"]))
 			if t == "" {
 				t = strings.TrimSpace(getString(vv["name"]))
@@ -60,11 +70,6 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 			if t != "" {
 				if c := cleanInstructionStep(t); c != "" {
 					instructionsParts = append(instructionsParts, c)
-				}
-			}
-			if il, ok := vv["itemListElement"]; ok {
-				for _, sub := range asAnySlice(il) {
-					collectInstruction(sub)
 				}
 			}
 		case []any:
@@ -84,12 +89,6 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 		cook = perform
 	}
 	total := parseDurationMinutes(getString(data["totalTime"]))
-	if total != nil && prep == nil && cook == nil {
-		p := max(5, *total/4)
-		c := *total - p
-		prep = &p
-		cook = &c
-	}
 
 	var servings *string
 	if y := data["recipeYield"]; y != nil {
@@ -127,6 +126,7 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 		InstructionsMD:  strings.Join(dedupeStrings(instructionsParts), "\n\n"),
 		PrepTimeMinutes: prep,
 		CookTimeMinutes: cook,
+		TotalMinutes:    total,
 		Servings:        servings,
 		Ingredients:     dedupeIngredients(ings),
 		ImageURL:        imageURL,
@@ -268,6 +268,18 @@ func extractRating(v any) (float64, int) {
 	var val float64
 	if s := getString(m["ratingValue"]); s != "" {
 		val, _ = strconv.ParseFloat(strings.ReplaceAll(s, ",", "."), 64)
+	}
+	// Ratings are kept out of 5. A site may rate out of 10 or 100
+	// (bestRating, 5 when absent); its value is scaled to ours.
+	best := 5.0
+	if s := getString(m["bestRating"]); s != "" {
+		if b, err := strconv.ParseFloat(strings.ReplaceAll(s, ",", "."), 64); err == nil && b > 0 {
+			best = b
+		}
+	}
+	val = val * 5 / best
+	if val < 0 || val > 5 {
+		val = 0
 	}
 	var count int
 	if s := getString(m["ratingCount"]); s != "" {

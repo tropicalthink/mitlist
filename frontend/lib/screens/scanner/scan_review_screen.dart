@@ -16,6 +16,7 @@ import '../../services/scan/ocr_training_data_service.dart';
 import '../../services/scan/scan_models.dart';
 import '../../services/scan/suggestion_service.dart';
 import '../../theme/theme.dart';
+import '../../utils/aisle_label.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/list_line_match.dart';
 import '../../theme/spacing.dart';
@@ -165,9 +166,6 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final entries = _buildFlatEntries();
     if (oldFlat >= entries.length) return;
     if (entries[oldFlat].isHeader) return; // headers aren't reorderable
-
-    // Flutter calls onReorder with newIndex AFTER the removal.
-    if (newFlat > oldFlat) newFlat--;
 
     // Clamp to valid item slots (skip header destinations).
     while (newFlat < entries.length && entries[newFlat].isHeader) {
@@ -607,7 +605,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             child: ReorderableListView.builder(
               padding: const EdgeInsets.all(MitlistSpacing.md),
               buildDefaultDragHandles: false,
-              onReorder: _onReorder,
+              onReorderItem: _onReorder,
               itemCount: flatEntries.length +
                   (_ignored.isNotEmpty ? _ignored.length + 2 : 0) +
                   (_suggestions.isNotEmpty ? _suggestions.length + 2 : 0),
@@ -769,7 +767,9 @@ class _AisleHeader extends StatelessWidget {
         top: MitlistSpacing.md,
         bottom: MitlistSpacing.xs,
       ),
-      child: _HeadingText(label),
+      // The aisle is kept by its key (a store's own name or a category code);
+      // the heading shows it in the reader's words.
+      child: _HeadingText(aisleLabel(AppLocalizations.of(context)!, label)),
     );
   }
 }

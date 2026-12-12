@@ -1,0 +1,94 @@
+{
+  "id": "cuisineaz-1",
+  "is_recipe": true,
+  "title": "Lapin à la moutarde et à la bière",
+  "servings": 2,
+  "yield_text": "2 pers.",
+  "prep_minutes": 15,
+  "cook_minutes": 60,
+  "total_minutes": 75,
+  "ingredients": [
+    {
+      "raw": "Cuisses de lapin 4",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "Cuisses de lapin",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Moutarde 2 c. à café",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Moutarde",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Bière 2 verre(s)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "glass",
+      "name": "Bière",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Échalote(s) 1",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Échalote",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Huile d'olive 1 c. à soupe",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Huile d'olive",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Laurier 2 feuilles",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "leaf",
+      "name": "Laurier",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Romarin branche(s)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "sprig",
+      "name": "Romarin",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sel poivre du moulin",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sel poivre du moulin",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Pelez les échalotes et hachez-les finement. Versez l’huile dans une cocotte et faites-y suer les échalotes à feu doux. Ajoutez la moutarde et remuez avec une cuillère en bois afin d’obtenir une sauce homogène.",
+    "Déposez les morceaux de lapin, puis laissez cuire pendant 10 min, à découvert. Versez la bière dans la cocotte et ajoutez les feuilles de laurier et le romarin, dont vous aurez préalablement égrené les branches. Couvrez le tout et laissez mijoter une heure à feu doux.",
+    "Retirez les feuilles de laurier. Salez et poivrez selon votre goût. Mélangez bien et servez avec des tagliatelles fraîches pour accompagnement."
+  ],
+  "images": [
+    "https://img.cuisineaz.com/1000x562/2015/08/03/i106384-lapin-a-la-moutarde-et-a-la-biere.jpg",
+    "https://img.cuisineaz.com/662x662/2015/08/03/i106384-lapin-a-la-moutarde-et-a-la-biere.jpg",
+    "https://img.cuisineaz.com/882x662/2015/08/03/i106384-lapin-a-la-moutarde-et-a-la-biere.jpg"
+  ]
+}

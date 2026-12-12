@@ -830,7 +830,7 @@ void main() {
         unit: 'L',
       );
 
-      // No new row; the existing row is incremented.
+      // No new row; the existing open row is incremented.
       expect(local.id, equals(existingId));
       final after = await db.getItemsByListOnce(listId);
       expect(after.length, equals(1));
@@ -852,10 +852,9 @@ void main() {
     });
 
     // Bought last time (ticked off), the item added again is a fresh need,
-    // as the server counts it: the open line is the new amount, not the
-    // new amount on top of what was bought.
-    test('addItemAmountOfflineFirst: a ticked line starts a fresh amount',
-        () async {
+    // as the server counts it: a new open line of the amount added, not the
+    // amount on top of what was bought, and the bought line stays ticked.
+    test('addItemAmountOfflineFirst: a ticked line takes no amount', () async {
       const listId = 'list-009b';
       await _insertList(db, listId);
       await db.upsertListItemsRows([
@@ -875,9 +874,12 @@ void main() {
       await repo.addItemAmountOfflineFirst(listId,
           name: 'Milk', amount: 2, unit: 'L');
 
-      final after = (await db.getItemsByListOnce(listId)).single;
-      expect(after.quantity, equals(2.0));
-      expect(after.checked, isFalse);
+      final after = await db.getItemsByListOnce(listId);
+      expect(after, hasLength(2));
+      final ticked = after.singleWhere((r) => r.id == 'item-ticked-1');
+      expect((ticked.quantity, ticked.checked), (2.0, true));
+      final added = after.singleWhere((r) => r.id != 'item-ticked-1');
+      expect((added.name, added.quantity, added.checked), ('Milk', 2.0, false));
     });
 
     // With an open Milk and a ticked Milk above it, the add tops up the open

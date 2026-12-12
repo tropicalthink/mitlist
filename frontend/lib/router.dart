@@ -28,6 +28,7 @@ import 'screens/money/expenses_screen.dart';
 import 'screens/money/recurring_expenses_screen.dart';
 import 'screens/calendar/calendar_screen.dart';
 import 'screens/you/account_screen.dart';
+import 'screens/you/household_settings_screen.dart';
 import 'screens/you/feature_board_detail_screen.dart';
 import 'screens/you/feature_board_screen.dart';
 import 'screens/you/weekly_summary_screen.dart';
@@ -306,7 +307,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/share-target',
         name: 'shareTarget',
-        builder: (context, state) => const ShareTargetScreen(),
+        builder: (context, state) => ShareTargetScreen(
+          initialText: state.uri.queryParameters['text'],
+        ),
       ),
       GoRoute(
         // Public: a shared recipe renders for signed-out visitors too, so
@@ -335,6 +338,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => JoinLandingScreen(
           code: state.pathParameters['code']!,
+          autoAccept: state.uri.queryParameters['accept'] == '1',
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -394,9 +398,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                       final extra = state.extra as Map<String, String?>?;
                       return RecipeCreationScreen(
                         startManual: extra?['entryMode'] == 'manual',
+                        startWithLink: extra?['entryMode'] == 'url',
                         initialTitle: extra?['initialTitle'],
                         initialIngredients: extra?['initialIngredients'],
                         initialSteps: extra?['initialSteps'],
+                        initialUrl: state.uri.queryParameters['url'],
+                        initialText: extra?['importText'],
                       );
                     },
                   ),
@@ -404,7 +411,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'meal-plan',
                     name: 'mealPlan',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const MealPlanScreen(),
+                    // ?date=yyyy-MM-dd opens that day's week; &add=1 opens
+                    // its recipes to plan a meal (the calendar's links).
+                    builder: (context, state) => MealPlanScreen(
+                      initialDate: DateTime.tryParse(
+                          state.uri.queryParameters['date'] ?? ''),
+                      addOnOpen: state.uri.queryParameters['add'] == '1',
+                    ),
                   ),
                   GoRoute(
                     path: 'cookbooks',
@@ -449,6 +462,20 @@ final routerProvider = Provider<GoRouter>((ref) {
                           state.uri.queryParameters['servings'] ?? ''),
                     ),
                     routes: [
+                      GoRoute(
+                        path: 'edit',
+                        name: 'recipeEdit',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        // The form starts from what the detail page shows;
+                        // opened any other way, go to that page instead.
+                        redirect: (context, state) => state.extra
+                                is RecipeEditStart
+                            ? null
+                            : '/recipes/${state.pathParameters['recipeId']}',
+                        builder: (context, state) => RecipeCreationScreen(
+                          editing: state.extra as RecipeEditStart,
+                        ),
+                      ),
                       GoRoute(
                         path: 'cook',
                         name: 'recipeCook',
@@ -552,6 +579,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'you',
         builder: (context, state) => const AccountScreen(),
         routes: [
+          // Household settings: a page, reachable from You, Home's household
+          // menu and anything that says "settings", "members" or "invite".
+          GoRoute(
+            path: 'household',
+            name: 'householdSettings',
+            builder: (context, state) => HouseholdSettingsScreen(
+              groupId: state.uri.queryParameters['id'],
+            ),
+          ),
           GoRoute(
             path: 'notifications',
             name: 'notifications',

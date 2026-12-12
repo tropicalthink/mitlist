@@ -14,24 +14,27 @@ const String kHubQuickStartPrefsPrefix = 'hub_quick_start_';
 /// first open position.
 enum HubQuickStartIntent { lists, money, chores }
 
-/// What a member who joined an established household does first (plans/048
-/// stage 7). Each is recorded where it happens, per household.
-enum HubQuickStartStep { tick, chore, balance }
+/// Quick-start steps recorded where they happen, per household: what a member
+/// who joined an established household does first (plans/048 stage 7), and
+/// [areas], the creator's "Choose what you use" (D-53), done once its sheet
+/// has been opened.
+enum HubQuickStartStep { tick, chore, balance, areas }
 
 /// The quick-start checklist's state for one household, kept per household
 /// and not per device: a second household starts with its own checklist.
 class HubQuickStartPrefs {
   const HubQuickStartPrefs({
-    this.collapsed = false,
+    this.collapsed,
     this.invited = false,
     this.intent,
     this.joined = false,
     this.done = const {},
   });
 
-  /// Folded into its one-line bar. There is no permanent dismiss; the card
+  /// Folded into its one-line bar, as the person last left it; null when
+  /// they never folded or opened it. There is no permanent dismiss; the card
   /// retires on its own once every step is done.
-  final bool collapsed;
+  final bool? collapsed;
 
   /// The person opened the invite flow from the checklist. Joining is out of
   /// their hands, so asking is what ticks "Invite someone"; the solo invite
@@ -57,7 +60,7 @@ final hubQuickStartPrefsProvider =
   final prefs = await SharedPreferences.getInstance();
   final intent = prefs.getString(_key('intent', groupId));
   return HubQuickStartPrefs(
-    collapsed: prefs.getBool(_key('collapsed', groupId)) ?? false,
+    collapsed: prefs.getBool(_key('collapsed', groupId)),
     invited: prefs.getBool(_key('invited', groupId)) ?? false,
     intent:
         HubQuickStartIntent.values.where((i) => i.name == intent).firstOrNull,

@@ -22,16 +22,16 @@ import '../../services/group_id_validator.dart';
 import '../../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../../services/sse_service.dart' show SseEvent;
 import '../../sheets/chore_creation_sheet.dart';
+import 'chore_starter_screen.dart';
 import '../../sheets/chore_detail_sheet.dart';
 import '../../sheets/chore_load_sheet.dart';
 import '../../sheets/chore_zones_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
-import '../../utils/chore_next_due.dart';
-import '../../utils/chore_repeat_label.dart';
-import '../../utils/chore_share_line.dart';
 import '../../utils/calendar_days.dart';
+import '../../utils/chore_next_due.dart';
+import '../../utils/chore_rhythm_label.dart';
 import '../../utils/hub_helpers.dart' show choreLedgerWhen;
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
@@ -43,10 +43,10 @@ import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
+import '../../widgets/chore_icon.dart';
 import '../../widgets/animated_strikethrough.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
-import '../../widgets/empty_state_suggestions.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list_entrance.dart';
@@ -58,7 +58,7 @@ import '../../widgets/app_toast.dart';
 import '../../theme/theme.dart';
 import '../../utils/connection_trouble.dart';
 
-enum _ChoreMenuAction { manageZones }
+enum _ChoreMenuAction { starter, howItSplits, away, manageZones }
 
 class ChoresScreen extends ConsumerStatefulWidget {
   const ChoresScreen({super.key});
@@ -80,7 +80,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   /// Chore ids mid-settle: just marked done, card collapsing out of the queue
   /// before landing in the ledger.
   final Set<String> _settlingIds = {};
-  bool _doneSectionExpanded = true;
+
+  /// Folded at first: the queue is what a visit is for, and to someone new
+  /// the ledger is rows of other people's work. One tap opens it.
+  bool _doneSectionExpanded = false;
 
   /// The chore that just settled into the ledger, so its new row can land
   /// visibly (grow + highlight fade) instead of popping in.
@@ -110,6 +113,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   bool _householdChangedWhileHidden = false;
   List<ChoreLoadEntry> _load = const [];
   String? _myUserId;
+
+  /// The household's time away that is not over; null until read, or when
+  /// the server has no away mode (then the app does not offer it).
+  List<MemberAway>? _away;
 
   // Baseline line height for the pinned section header's labelMedium text; the
   // actual header extent is scaled by the user's text scale in build().
@@ -227,9 +234,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // Best-effort context for the fairness strip: who I am (to highlight my
       // share) and how the load has been split over the last 30 days. The UI
       // is already rendered from cache, so these only enrich it.
-      if (_insideShell) {
-        unawaited(_loadFairnessContext(gid));
-      }
+      unawaited(_loadFairnessContext(gid, whoAmI: _insideShell));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -251,18 +256,36 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadFairnessContext(String gid) async {
-    try {
-      final authService = await ref.read(authServiceProviderAsync.future);
-      final me = authService.cachedMe ?? await authService.getMe();
-      if (mounted) setState(() => _myUserId = me.id);
-    } catch (_) {}
+  Future<void> _loadFairnessContext(String gid, {required bool whoAmI}) async {
+    if (whoAmI) {
+      try {
+        final authService = await ref.read(authServiceProviderAsync.future);
+        final me = authService.cachedMe ?? await authService.getMe();
+        if (mounted) setState(() => _myUserId = me.id);
+      } catch (_) {}
+    }
     try {
       final choreService = await ref.read(choreServiceProviderAsync.future);
-      final load = await choreService.getChoreLoad(gid, days: 30);
-      if (mounted) setState(() => _load = load);
+      await Future.wait([
+        () async {
+          try {
+            final load = await choreService.getChoreLoad(gid, days: 30);
+            if (mounted) setState(() => _load = load);
+          } catch (e) {
+            _logger.w('Chore load fetch failed', error: e);
+          }
+        }(),
+        () async {
+          try {
+            final away = await choreService.listAway(gid);
+            if (mounted) setState(() => _away = away);
+          } catch (e) {
+            _logger.w('Away fetch failed', error: e);
+          }
+        }(),
+      ]);
     } catch (e) {
-      _logger.w('Chore load fetch failed', error: e);
+      _logger.w('Chore service unavailable', error: e);
     }
   }
 
@@ -349,15 +372,26 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           last.status.toLowerCase() == 'completed' &&
           lastDoneAt != null &&
           lastDoneAt.isAfter(ledgerCutoff)) {
+        // Credit whoever did it; a housemate's turn done for them says so.
+        final doer = last.completedBy ?? last.userId;
+        final coveredFor = last.completedBy != null &&
+                last.userId.isNotEmpty &&
+                last.completedBy != last.userId
+            ? last.userId
+            : null;
         done.add(_DoneEntry(
           choreId: entry.chore.id,
           title: entry.chore.name,
           completedAt: lastDoneAt,
-          byUserId: last.userId,
-          byLabel: _memberNames[last.userId],
+          byUserId: doer,
+          byLabel: _memberNames[doer],
           // An empty doer is the repository's placeholder for a chore this
           // device completed before the server assigned it: that was us.
-          byIsMe: last.userId == _myUserId || last.userId.isEmpty,
+          byIsMe: doer == _myUserId || doer.isEmpty,
+          coveredForName:
+              coveredFor == null ? null : _firstName(_memberNames[coveredFor]),
+          coveredForIsMe: coveredFor != null &&
+              (coveredFor == _myUserId || entry.assignedToMe && pendingDone),
           // Done here and not sent yet: the next turn the server will make
           // (the next person, due by the chore's rule from when it was done).
           nextDueDate: pendingDone
@@ -400,7 +434,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final gid = _groupId;
     if (gid == null || _hasError || !_hasHousehold) return _loadChores();
     unawaited(_loadMemberNames(gid));
-    if (_insideShell) unawaited(_loadFairnessContext(gid));
+    unawaited(_loadFairnessContext(gid, whoAmI: _insideShell));
     await _refreshQuietly();
   }
 
@@ -439,6 +473,173 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }).catchError((Object e) {
       _logger.w('Post-create chores refresh failed', error: e);
     }));
+  }
+
+  /// The common chores by room. The page confirms what it added; the queue
+  /// redraws from the local writes.
+  Future<void> _openStarter() async {
+    final gid = _groupId;
+    if (gid == null) return;
+    await ChoreStarterScreen.open(
+      context,
+      groupId: gid,
+      existingChoreNames: [for (final c in _current) c.chore.name],
+    );
+  }
+
+  /// "Last 30 days, in points: Aylin 14 · You 9 · Theo 6", busiest first;
+  /// only people who did something, so nobody is listed with a zero. Points
+  /// weigh each chore by its effort; an older server only counts chores.
+  /// A big house names the top three (and you), then "12 more".
+  String? _splitLine(AppLocalizations l10n) {
+    if (_memberNames.length < 2) return null;
+    final inPoints = _load.isNotEmpty && _load.every((e) => e.points != null);
+    int score(ChoreLoadEntry e) => inPoints ? e.points! : e.completedCount;
+    final done = [
+      for (final e in _load)
+        if (score(e) > 0) e,
+    ]..sort((a, b) => score(b).compareTo(score(a)));
+    final people = [
+      for (final e in done)
+        if (e.userId == _myUserId)
+          (mine: true, text: '${l10n.choreLedgerYou} ${score(e)}')
+        else if (_firstName(_memberNames[e.userId]) case final name?)
+          (mine: false, text: '$name ${score(e)}'),
+    ];
+    if (people.isEmpty) return null;
+    final line = _fewNamed(people, l10n);
+    return inPoints
+        ? l10n.choreSplitLinePoints(line.join(' · '))
+        : l10n.choreSplitLine(line.join(' · '));
+  }
+
+  /// The first [shown] of [people], plus the reader when they come later,
+  /// then "N more"; everyone when only one more would be left out.
+  static List<String> _fewNamed(
+    List<({bool mine, String text})> people,
+    AppLocalizations l10n, {
+    int shown = 3,
+  }) {
+    if (people.length <= shown + 1) return [for (final p in people) p.text];
+    final named = [
+      for (final (i, p) in people.indexed)
+        if (i < shown || p.mine) p.text,
+    ];
+    final rest = people.length - named.length;
+    if (rest <= 0) return named;
+    return [...named, l10n.choreMorePeople(rest)];
+  }
+
+  /// The reader's own time away that is not over yet.
+  MemberAway? get _myAway {
+    final me = _myUserId;
+    if (me == null) return null;
+    final today = DateUtils.dateOnly(DateTime.now());
+    return _away
+        ?.where((a) => a.userId == me && !a.endsOn.isBefore(today))
+        .firstOrNull;
+  }
+
+  /// Who is away today, in one quiet line: your own time away (with a way
+  /// to end it), else the housemates away now. Nothing when nobody is.
+  ({String text, bool mine})? _awayLine(AppLocalizations l10n) {
+    final away = _away;
+    if (away == null || _memberNames.length < 2) return null;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    String day(DateTime d) => DateFormat.MMMd(locale).format(d);
+    final today = DateUtils.dateOnly(DateTime.now());
+    if (_myAway case final mine?) {
+      return (
+        mine: true,
+        text: mine.covers(today)
+            ? l10n.choreAwayYouUntil(day(mine.endsOn))
+            : l10n.choreAwayYouFrom(day(mine.startsOn), day(mine.endsOn)),
+      );
+    }
+    final now = [
+      for (final a in away)
+        if (a.covers(today))
+          if (_firstName(_memberNames[a.userId]) case final name?)
+            (name: name, until: a.endsOn),
+    ];
+    if (now.isEmpty) return null;
+    if (now.length == 1) {
+      return (
+        mine: false,
+        text: l10n.choreAwayOne(now.single.name, day(now.single.until)),
+      );
+    }
+    final names = _fewNamed(
+      [for (final p in now) (mine: false, text: p.name)],
+      l10n,
+    );
+    return (mine: false, text: l10n.choreAwayMany(names.join(', ')));
+  }
+
+  /// "I'm away…": the dates, then the server passes the turns due then to
+  /// housemates. Needs the server (it moves turns), so offline it says so.
+  Future<void> _setAway() async {
+    final gid = _groupId;
+    if (gid == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final today = DateUtils.dateOnly(DateTime.now());
+    final mine = _myAway;
+    final range = await showDateRangePicker(
+      context: context,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 365)),
+      initialDateRange: mine == null
+          ? null
+          : DateTimeRange(
+              start: mine.startsOn.isBefore(today) ? today : mine.startsOn,
+              end: mine.endsOn,
+            ),
+      helpText: l10n.choreAwayPickerTitle,
+    );
+    if (range == null || !mounted) return;
+    try {
+      final service = await ref.read(choreServiceProviderAsync.future);
+      // The server keeps the days already away and replaces the rest.
+      await service.setAway(gid, range.start, range.end);
+      if (!mounted) return;
+      AppToast.success(context, l10n.choreAwaySaved);
+      unawaited(_afterAwayChange(gid));
+    } catch (e) {
+      if (!mounted) return;
+      if (isConnectionTrouble(e)) {
+        AppToast.info(context, l10n.choreAwayOffline);
+      } else {
+        AppToast.error(context, friendlyErrorMessage(e, l10n));
+      }
+    }
+  }
+
+  Future<void> _endAway() async {
+    final gid = _groupId;
+    if (gid == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final service = await ref.read(choreServiceProviderAsync.future);
+      await service.clearAway(gid);
+      if (!mounted) return;
+      AppToast.success(context, l10n.choreAwayEnded);
+      unawaited(_afterAwayChange(gid));
+    } catch (e) {
+      if (!mounted) return;
+      if (isConnectionTrouble(e)) {
+        AppToast.info(context, l10n.choreAwayOffline);
+      } else {
+        AppToast.error(context, friendlyErrorMessage(e, l10n));
+      }
+    }
+  }
+
+  /// Turns may have moved on the server: read them and the time away again.
+  Future<void> _afterAwayChange(String gid) async {
+    await Future.wait([
+      _refreshQuietly(),
+      _loadFairnessContext(gid, whoAmI: false),
+    ]);
   }
 
   Future<void> _openLoadSheet() async {
@@ -584,9 +785,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               ? _shortUserLabel(nextAssigneeId)
               : chore.nextTurnName,
       frequencyLabel: choreForEdit != null
-          ? _frequencyLabel(
+          ? choreRhythmLabel(
               _l10n, choreForEdit.frequency, choreForEdit.periodInterval)
-          : _frequencyLabel(_l10n, chore.frequency, chore.periodInterval),
+          : choreRhythmLabel(_l10n, chore.frequency, chore.periodInterval),
       zone: choreForEdit?.category ?? chore.category,
       dueDate: skippedHere ? chore.dueDate : pending?.dueDate ?? chore.dueDate,
       trackedCount: details?.stats.trackedCount,
@@ -775,6 +976,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           byUserId: _myUserId ?? '',
           byLabel: null, // null + byIsMe renders as "You"
           byIsMe: true,
+          // Ticking a housemate's turn is covering for them.
+          coveredForName: !chore.isMine && chore.hasAssignee
+              ? _firstName(chore.assigneeName)
+              : null,
           // The server rotates the real turn; until it answers, the ledger
           // shows the turn the queue row already named as next.
           nextDueDate: chore.recurs
@@ -1158,7 +1363,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     // A household switch reloads this tab now only while it is the one on
     // screen; a hidden tab (the shell keeps it alive with tickers off)
     // reloads when it is shown again.
-    final visible = TickerMode.of(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     if (visible && _householdChangedWhileHidden) {
       _householdChangedWhileHidden = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1211,18 +1416,80 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.choreAppBarTitle,
+        showHousehold: true,
         actions: [
-          if (_hasHousehold && _groupId != null)
+          // Nothing to split or file before the first chore.
+          if (_hasHousehold && _groupId != null && hasAny)
             PopupMenuButton<_ChoreMenuAction>(
               icon: const AppIcon(name: 'ellipsisVertical'),
               tooltip: l10n.commonOptions,
               onSelected: (action) {
                 switch (action) {
+                  case _ChoreMenuAction.starter:
+                    _openStarter();
+                  case _ChoreMenuAction.howItSplits:
+                    _openLoadSheet();
+                  case _ChoreMenuAction.away:
+                    _setAway();
                   case _ChoreMenuAction.manageZones:
                     ChoreZonesSheet.show(context, groupId: _groupId!);
                 }
               },
               itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _ChoreMenuAction.starter,
+                  child: Row(
+                    children: [
+                      AppIcon(
+                          name: 'listBullet',
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurface),
+                      const SizedBox(width: MitlistSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          l10n.choreStarterOpen,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuItem(
+                  value: _ChoreMenuAction.howItSplits,
+                  child: Row(
+                    children: [
+                      AppIcon(
+                          name: 'chartBar',
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurface),
+                      const SizedBox(width: MitlistSpacing.sm),
+                      Text(l10n.choreHowItSplits),
+                    ],
+                  ),
+                ),
+                // Only on a server with away mode, and with someone to
+                // pass turns to.
+                if (_away != null && _memberNames.length > 1)
+                  PopupMenuItem(
+                    value: _ChoreMenuAction.away,
+                    child: Row(
+                      children: [
+                        AppIcon(
+                            name: 'calendarDays',
+                            size: 18,
+                            color: Theme.of(context).colorScheme.onSurface),
+                        const SizedBox(width: MitlistSpacing.sm),
+                        Flexible(
+                          child: Text(
+                            l10n.choreAwayMenu,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 PopupMenuItem(
                   value: _ChoreMenuAction.manageZones,
                   child: Row(
@@ -1309,39 +1576,39 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                     child: AppEmptyState(
                       title: l10n.choreNoChoresTitle,
                       description: l10n.choreNoChoresDesc,
+                      // The common chores by room, ticked: a home set up in
+                      // two taps. Writing one's own stays one tap away.
                       action: AppButton(
+                        text: l10n.choreStarterOpen,
+                        onPressed: _openStarter,
+                      ),
+                      secondaryAction: AppButton(
                         text: l10n.choreAddAChore,
+                        variant: AppButtonVariant.outline,
                         icon: AppIcon(
                           name: 'plus',
                           size: 16,
-                          color: Theme.of(context).colorScheme.onPrimary,
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
                         onPressed: _addChore,
-                      ),
-                      footer: SizedBox(
-                        width: double.infinity,
-                        child: EmptyStateSuggestions(
-                          suggestions: [
-                            for (final title in [
-                              l10n.choreSuggestionBins,
-                              l10n.choreSuggestionBathroom,
-                              l10n.choreSuggestionVacuum,
-                              l10n.choreSuggestionKitchen,
-                              l10n.choreSuggestionPlants,
-                              l10n.choreSuggestionDishwasher,
-                            ])
-                              (
-                                label: title,
-                                onTap: () => _addChore(initialTitle: title),
-                              ),
-                          ],
-                        ),
                       ),
                     ),
                   ),
                 ),
               ),
             ] else ...[
+              if (_awayLine(l10n) case final away?)
+                SliverToBoxAdapter(
+                  child: _AwayLine(
+                    text: away.text,
+                    actionLabel: away.mine
+                        ? (_myAway?.covers(DateTime.now()) ?? false)
+                            ? l10n.choreAwayBack
+                            : l10n.commonCancel
+                        : null,
+                    onAction: away.mine ? _endAway : null,
+                  ),
+                ),
               if (_refreshFailed)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -1375,12 +1642,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                           myActiveCount: myActive,
                           totalActiveCount: totalActive,
                           houseOverdueCount: houseOverdue,
-                        ),
-                        const SizedBox(height: MitlistSpacing.sm),
-                        _FairnessStrip(
-                          entries: _load,
-                          memberNames: _memberNames,
-                          myUserId: _myUserId,
                           onTap: _openLoadSheet,
                         ),
                         const SizedBox(height: MitlistSpacing.sm),
@@ -1560,6 +1821,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                       ),
                     ),
                   ],
+              // How the work splits, said in one line where the chores are
+              // (it used to live only behind the options menu). Shown once
+              // someone else lives here and something has been done.
+              if (_splitLine(l10n) case final split?)
+                SliverToBoxAdapter(
+                  child: _SplitLine(text: split, onTap: _openLoadSheet),
+                ),
               // The accountability ledger: who did what in the last 48h, and
               // when each chore comes back around. Deliberately unfiltered by
               // Me/Everyone — checking on the household is its whole point.
@@ -1726,6 +1994,12 @@ class _DoneEntry {
   final String? nextTurnName;
   final bool nextTurnIsMine;
 
+  /// First name of whose turn it was, when someone else did it for them.
+  final String? coveredForName;
+
+  /// The turn was the reader's and a housemate did it.
+  final bool coveredForIsMe;
+
   /// Kept only on optimistic entries so Undo can put the exact queue row back.
   final _Chore? restoreChore;
 
@@ -1739,6 +2013,8 @@ class _DoneEntry {
     required this.nextDueDate,
     required this.nextTurnName,
     required this.nextTurnIsMine,
+    this.coveredForName,
+    this.coveredForIsMe = false,
     this.restoreChore,
   });
 }
@@ -1751,15 +2027,19 @@ class _TurnHero extends StatelessWidget {
   final int myActiveCount;
   final int totalActiveCount;
 
-  /// Overdue across the whole household, unfiltered — the one-line house
-  /// verdict checked from bed.
+  /// Overdue across the whole household, unfiltered: a line only when
+  /// something is, since a quiet house needs no announcement.
   final int houseOverdueCount;
+
+  /// Opens how the chores split between housemates.
+  final VoidCallback onTap;
 
   const _TurnHero({
     required this.myTurn,
     required this.myActiveCount,
     required this.totalActiveCount,
     required this.houseOverdueCount,
+    required this.onTap,
   });
 
   @override
@@ -1775,15 +2055,21 @@ class _TurnHero extends StatelessWidget {
         : l10n.choreCarryingShare(myActiveCount, totalActiveCount);
     final houseVerdict = houseOverdueCount > 0
         ? l10n.choreHouseOverdue(houseOverdueCount)
-        : l10n.choreHouseAllClear;
+        : null;
 
     return Semantics(
-      label:
-          '${caughtUp ? l10n.choreAllCaughtUp : '${dueNowCount == 1 ? l10n.choreHeroDescSingular(dueNowCount) : l10n.choreHeroDescPlural(dueNowCount)} $shareLabel'}, $houseVerdict',
+      label: [
+        caughtUp
+            ? l10n.choreAllCaughtUp
+            : '${dueNowCount == 1 ? l10n.choreHeroDescSingular(dueNowCount) : l10n.choreHeroDescPlural(dueNowCount)} $shareLabel',
+        if (houseVerdict != null) houseVerdict,
+      ].join(', '),
       child: AppCard(
         variant: caughtUp ? AppCardVariant.outlined : AppCardVariant.filled,
         tint: caughtUp ? AppCardTint.neutral : AppCardTint.primary,
         padding: AppCardPadding.md,
+        interactive: true,
+        onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1824,135 +2110,38 @@ class _TurnHero extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: MitlistSpacing.xs),
-                      // The house verdict, quiet but always present: distinct
-                      // from *my* verdict above — the whole flat's state.
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            color: houseOverdueCount > 0
-                                ? colorScheme.error
-                                : colorScheme.tertiary,
-                          ),
-                          const SizedBox(width: MitlistSpacing.space1),
-                          Flexible(
-                            child: Text(
-                              houseVerdict,
-                              style: MitlistTypography.labelXSmall(
-                                color: houseOverdueCount > 0
-                                    ? colorScheme.error
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                      // The house verdict, only when the flat is behind:
+                      // distinct from *my* verdict above.
+                      if (houseVerdict != null) ...[
+                        const SizedBox(height: MitlistSpacing.xs),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              color: colorScheme.error,
                             ),
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: MitlistSpacing.space1),
+                            Flexible(
+                              child: Text(
+                                houseVerdict,
+                                style: MitlistTypography.labelXSmall(
+                                  color: colorScheme.error,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Inline fairness read: who's carried the household load over the last 30
-/// days, as a proportional strip — one segment per member, yours in the brand
-/// color — so an uneven split reads as shape before any text. Deliberately
-/// thin and unlabeled: visible enough that a freeloader shows, quiet enough
-/// that it isn't an accusation. Tap for the per-member breakdown.
-class _FairnessStrip extends StatelessWidget {
-  final List<ChoreLoadEntry> entries;
-  final Map<String, String> memberNames;
-  final String? myUserId;
-  final VoidCallback onTap;
-
-  const _FairnessStrip({
-    required this.entries,
-    required this.memberNames,
-    required this.myUserId,
-    required this.onTap,
-  });
-
-  String _nameFor(String userId) {
-    final name = memberNames[userId];
-    if (name != null && name.isNotEmpty) return name;
-    return userId.length <= 8 ? userId : userId.substring(0, 8);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    final total = entries.fold<int>(0, (sum, e) => sum + e.completedCount);
-
-    final shareLine = choreShareLine(
-      entries,
-      nameFor: _nameFor,
-      myUserId: myUserId,
-      youLabel: l10n.choreLedgerYou,
-    );
-
-    // Inline (not a card): one less border under the hero card. Stays tappable
-    // for the per-member breakdown.
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  AppIcon(
-                    name: 'chartBar',
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: MitlistSpacing.space2),
-                  Expanded(
-                    child: Text(
-                      total == 0
-                          ? l10n.choreHowItSplits
-                          : '${l10n.choreHowItSplits} · ${l10n.choreDoneLast30Days(total)}',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  AppIcon(
-                    name: 'chevronRight',
-                    size: 16,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ],
-              ),
-              if (shareLine.isNotEmpty) ...[
-                const SizedBox(height: MitlistSpacing.space1),
-                Text(
-                  shareLine,
-                  style: textTheme.bodyMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ],
-          ),
         ),
       ),
     );
@@ -2071,6 +2260,114 @@ class _HeaderSkeleton extends StatelessWidget {
 
 /// Collapsible header for the "Done recently" ledger — same grammar as the
 /// lists' "Checked off" section, with a live count odometer.
+class _SplitLine extends StatelessWidget {
+  const _SplitLine({required this.text, required this.onTap});
+
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.md,
+              vertical: MitlistSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                AppIcon(
+                  name: 'chartBar',
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: MitlistSpacing.sm),
+                Expanded(
+                  child: Text(
+                    text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                AppIcon(
+                  name: 'chevronRight',
+                  size: 16,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Who is away, said quietly above the chores: your own time away with a
+/// way to end it, or the housemates away today.
+class _AwayLine extends StatelessWidget {
+  const _AwayLine({required this.text, this.actionLabel, this.onAction});
+
+  final String text;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          MitlistSpacing.md,
+          MitlistSpacing.sm,
+          MitlistSpacing.sm,
+          0,
+        ),
+        child: Row(
+          children: [
+            AppIcon(
+              name: 'calendarDays',
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+            ),
+            if (actionLabel case final label?)
+              AppButton(
+                text: label,
+                variant: AppButtonVariant.ghost,
+                color: AppButtonColor.neutral,
+                size: AppButtonSize.sm,
+                onPressed: onAction,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _DoneRecentlyHeader extends StatelessWidget {
   final int count;
   final bool expanded;
@@ -2136,6 +2433,11 @@ class _DoneEntryRow extends StatelessWidget {
         ? l10n.choreLedgerYou
         : (entry.byLabel ?? l10n.choreLedgerSomeone);
     final when = choreLedgerWhen(l10n, entry.completedAt);
+    final doneBy = entry.coveredForIsMe && !entry.byIsMe
+        ? l10n.choreLedgerDoneForYou(who, when)
+        : entry.coveredForName != null
+            ? l10n.choreLedgerDoneFor(who, entry.coveredForName!, when)
+            : l10n.choreLedgerDoneBy(who, when);
 
     final String? nextTurn;
     if (entry.nextTurnIsMine) {
@@ -2150,7 +2452,7 @@ class _DoneEntryRow extends StatelessWidget {
       button: true,
       label: [
         entry.title,
-        l10n.choreLedgerDoneBy(who, when),
+        doneBy,
         if (entry.nextDueDate != null)
           l10n.choreBackOnDate(_formatDate(entry.nextDueDate!)),
         if (nextTurn != null) nextTurn,
@@ -2179,7 +2481,7 @@ class _DoneEntryRow extends StatelessWidget {
                     ),
                     const SizedBox(height: MitlistSpacing.space0_5),
                     Text(
-                      l10n.choreLedgerDoneBy(who, when),
+                      doneBy,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: MitlistTypography.labelXSmall(
@@ -2301,7 +2603,7 @@ class _ChoreItem extends StatelessWidget {
       if (chore.nextTurnName != null && !isComplete)
         l10n.choreNextInRotation(chore.nextTurnName!),
       if (!chore.hasAssignee && !isComplete) l10n.choreUpForGrabs,
-      _frequencyLabel(l10n, chore.frequency, chore.periodInterval),
+      choreRhythmLabel(l10n, chore.frequency, chore.periodInterval),
       if (zone != null) zone,
       if (suppliesLabel != null) suppliesLabel,
       _formatDate(chore.dueDate),
@@ -2381,6 +2683,13 @@ class _ChoreItem extends StatelessWidget {
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.only(
+                  left: MitlistSpacing.sm,
+                  right: MitlistSpacing.xs,
+                ),
+                child: ChoreIcon(name: chore.title, zone: chore.category),
+              ),
             ],
           ),
         ),
@@ -2446,22 +2755,6 @@ String? _firstName(String? name) {
 
 String _formatDate(DateTime date) {
   return DateFormat.MMMd().format(date);
-}
-
-String _frequencyLabel(AppLocalizations l10n, String frequency, int interval) {
-  if (interval > 1) {
-    final every = choreRepeatLabel(l10n, frequency, interval);
-    if (every != null) return every;
-  }
-  return switch (frequency) {
-    'hourly' => l10n.choreFrequencyHourly,
-    'daily' => l10n.choreFrequencyDaily,
-    'weekly' => l10n.choreFrequencyWeekly,
-    'monthly' => l10n.choreFrequencyMonthly,
-    'yearly' => l10n.choreFrequencyYearly,
-    'adaptive' => l10n.choreFrequencyAsNeeded,
-    _ => l10n.choreFrequencyOneOff,
-  };
 }
 
 String _initialsFor(String? userId, Map<String, String> names) {

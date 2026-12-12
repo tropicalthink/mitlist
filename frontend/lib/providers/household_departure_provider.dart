@@ -11,10 +11,12 @@ import 'list_provider.dart' show sseServiceProvider;
 
 /// The household is no longer this person's: refresh the household list and
 /// move the app to another household, or to none. Leaving, deleting and
-/// [householdDepartureProvider] all end here.
-final moveOffHouseholdProvider = Provider<Future<void> Function()>((ref) {
-  return () async {
-    await ref.read(refreshCachedGroupsProvider)();
+/// [householdDepartureProvider] all end here. [forget] drops that household
+/// from this device's cache at once, so it is gone even while offline.
+final moveOffHouseholdProvider =
+    Provider<Future<void> Function({String? forget})>((ref) {
+  return ({String? forget}) async {
+    await ref.read(refreshCachedGroupsProvider)(forget: forget);
     final groups = await ref.read(cachedGroupsProvider.future);
     await ref
         .read(currentGroupIdProvider.notifier)
@@ -71,7 +73,7 @@ final householdDepartureProvider = Provider<void>((ref) {
           .where((g) => g.id == event.groupId)
           .map((g) => g.name)
           .firstOrNull;
-      await ref.read(moveOffHouseholdProvider)();
+      await ref.read(moveOffHouseholdProvider)(forget: event.groupId);
       if (name != null) {
         ref.read(householdGoneNoticeProvider.notifier).state = name;
       }

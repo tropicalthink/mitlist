@@ -15,6 +15,7 @@ import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/services/api_error_mapper.dart';
 import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
 import 'package:mitlist/widgets/app_input.dart';
@@ -38,6 +39,7 @@ class _FakeGroupService implements GroupService {
   int listGroupsCalls = 0;
   Exception? updateError;
   bool deleted = false;
+  Exception? listGroupsError;
   final List<Group> otherHouseholds = [];
 
   Group _group(String groupId) => Group(
@@ -54,6 +56,8 @@ class _FakeGroupService implements GroupService {
   @override
   Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async {
     listGroupsCalls++;
+    final error = listGroupsError;
+    if (error != null) throw error;
     // Someone who left a household no longer sees it, nor anyone a deleted
     // one.
     final me = members.where((m) => m.userId == _adminId);
@@ -102,6 +106,16 @@ class _FakeAttachmentService implements AttachmentService {
       '${invocation.memberName} not implemented on _FakeAttachmentService');
 }
 
+/// Household settings is a page (/you/household), as in the app's router.
+GoRoute _householdRoute() => GoRoute(
+      path: '/you/household',
+      name: 'householdSettings',
+      builder: (context, state) =>
+          HouseholdSettingsScreen(groupId: state.uri.queryParameters['id']),
+    );
+
+GoRouter _router(GoRoute home) => GoRouter(routes: [home, _householdRoute()]);
+
 /// Opens the household settings sheet as [me] ([_adminId] unless given),
 /// from a plain screen.
 Future<ProviderContainer> _openSheetAsAdmin(
@@ -123,19 +137,22 @@ Future<ProviderContainer> _openSheetAsAdmin(
         currentUserIdProvider.overrideWith((ref) async => me),
         authStateProvider.overrideWith((ref) => true),
       ],
-      child: MaterialApp(
+      child: MaterialApp.router(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Builder(builder: (context) {
-            return TextButton(
-              onPressed: () =>
-                  GroupSettingsSheet.show(context, groupId: _groupId),
-              child: const Text('open'),
-            );
-          }),
-        ),
+        routerConfig: _router(GoRoute(
+          path: '/',
+          builder: (context, state) => Scaffold(
+            body: Builder(builder: (context) {
+              return TextButton(
+                onPressed: () =>
+                    GroupSettingsSheet.show(context, groupId: _groupId),
+                child: const Text('open'),
+              );
+            }),
+          ),
+        )),
       ),
     ),
   );
@@ -186,6 +203,32 @@ void main() {
     // The refused currency is not left selected as if it could be saved.
     expect(find.text('Save'), findsNothing);
     await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets(
+      'deleting a household moves the app off it and keeps the screen below',
+      (tester) async {
+    final groups = _FakeGroupService();
+    final container = await _openSheetAsAdmin(tester, groups);
+    // The list cannot be fetched again right after: the household is gone
+    // from the app all the same.
+    groups.listGroupsError = Exception('offline');
+
+    await tester.ensureVisible(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete household'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(groups.deleted, isTrue);
+    expect(find.byType(GroupSettingsSheet), findsNothing);
+    // Only the sheet closed: the screen it was opened from is still there.
+    expect(find.text('open'), findsOneWidget);
+    expect(container.read(currentGroupIdProvider), isNull);
+    final cached = await container.read(cachedGroupsProvider.future);
+    expect(cached.map((g) => g.id), isNot(contains(_groupId)));
   });
 
   testWidgets('the last admin can leave a household that has other members',
@@ -350,6 +393,7 @@ void main() {
     // Mirror production: the hub lives in a StatefulShellRoute branch and
     // opens the settings sheet on that branch navigator.
     final router = GoRouter(routes: [
+      _householdRoute(),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => shell,
         branches: [

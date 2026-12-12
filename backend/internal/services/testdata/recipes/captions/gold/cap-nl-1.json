@@ -1,0 +1,58 @@
+{
+  "id": "cap-nl-1",
+  "is_recipe": true,
+  "title": "arretjes cake",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "2 eieren",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "eieren",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 gram witte basterdsuiker",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "witte basterdsuiker",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "225 gram maria biscuits",
+      "amount": 225,
+      "amount_max": null,
+      "unit": "g",
+      "name": "maria biscuits",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "250 gram gesmolten boter",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "boter",
+      "note": "gesmolten",
+      "section": ""
+    },
+    {
+      "raw": "50 gram cacaopoeder",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "cacaopoeder",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": []
+}

@@ -9,6 +9,8 @@ import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/screens/home/household_hub_screen.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/alert.dart';
+import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/load_error_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -50,8 +52,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    expect(find.byType(AppAlert), findsOneWidget);
+    // The app's one "could not load" design: what failed and a quiet Retry,
+    // not a red alert over a solid orange button.
+    expect(find.byType(LoadErrorState), findsOneWidget);
+    expect(find.text("Couldn't load your household"), findsOneWidget);
+    expect(find.byType(AppAlert), findsNothing);
     expect(find.text('Retry'), findsOneWidget);
+    expect(
+        find.byWidgetPredicate(
+            (w) => w is AppButton && w.variant == AppButtonVariant.solid),
+        findsNothing);
     expect(find.text('Create or join a household'), findsNothing);
   });
 }

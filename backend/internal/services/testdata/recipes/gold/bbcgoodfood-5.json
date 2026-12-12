@@ -1,0 +1,173 @@
+{
+  "id": "bbcgoodfood-5",
+  "is_recipe": true,
+  "title": "Easy chocolate cake",
+  "servings": 12,
+  "yield_text": "Serves 12 - 14",
+  "prep_minutes": 35,
+  "cook_minutes": 20,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "200g golden caster sugar",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "golden caster sugar",
+      "note": "",
+      "section": "For the cake"
+    },
+    {
+      "raw": "200g unsalted butter softened plus extra for the tins",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "unsalted butter",
+      "note": "softened plus extra for the tins",
+      "section": "For the cake"
+    },
+    {
+      "raw": "4 large eggs",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "eggs",
+      "note": "large",
+      "section": "For the cake"
+    },
+    {
+      "raw": "200g self-raising flour",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "self-raising flour",
+      "note": "",
+      "section": "For the cake"
+    },
+    {
+      "raw": "2 tbsp cocoa powder",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "cocoa powder",
+      "note": "",
+      "section": "For the cake"
+    },
+    {
+      "raw": "1 tsp baking powder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "baking powder",
+      "note": "",
+      "section": "For the cake"
+    },
+    {
+      "raw": "½ tsp vanilla extract",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "vanilla extract",
+      "note": "",
+      "section": "For the cake"
+    },
+    {
+      "raw": "2 tbsp milk",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "milk",
+      "note": "",
+      "section": "For the cake"
+    },
+    {
+      "raw": "100g milk chocolate chopped",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "milk chocolate",
+      "note": "chopped",
+      "section": "For the buttercream"
+    },
+    {
+      "raw": "200g butter softened",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "butter",
+      "note": "softened",
+      "section": "For the buttercream"
+    },
+    {
+      "raw": "400g icing sugar",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "icing sugar",
+      "note": "",
+      "section": "For the buttercream"
+    },
+    {
+      "raw": "5 tbsp cocoa powder",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "cocoa powder",
+      "note": "",
+      "section": "For the buttercream"
+    },
+    {
+      "raw": "2 tbsp milk",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "milk",
+      "note": "",
+      "section": "For the buttercream"
+    },
+    {
+      "raw": "50g dark chocolate",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "dark chocolate",
+      "note": "",
+      "section": "For the chocolate shards (optional)"
+    },
+    {
+      "raw": "25g milk chocolate",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "milk chocolate",
+      "note": "",
+      "section": "For the chocolate shards (optional)"
+    },
+    {
+      "raw": "25g white chocolate",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "white chocolate",
+      "note": "",
+      "section": "For the chocolate shards (optional)"
+    }
+  ],
+  "steps": [
+    "Heat oven to 190C/170C fan/gas 5. Butter the base and sides of two 20cm round sandwich tins and line the bases with baking parchment.",
+    "In a large bowl, beat together 200g golden caster sugar, 200g softened unsalted butter, 4 large eggs, 200g self-raising flour, 2 tbsp cocoa powder, 1 tsp baking powder, ½ tsp vanilla extract, 2 tbsp milk and a pinch of salt until pale.",
+    "Divide the mixture between the prepared tins. Bake for 20 mins or until a skewer inserted into the centre of the cake comes out clean.",
+    "Leave to cool in the tin for 10 mins, then turn out onto a wire rack to cool completely.",
+    "For the buttercream, put 100g chopped milk chocolate in a heatproof bowl and melt in the microwave, stirring every 30 secs. Leave the melted chocolate to cool for 5 mins.",
+    "Mash 200g softened butter and 400g icing sugar together with a fork, then switch to a wooden spoon or electric beaters, if you have them.",
+    "Sift in 5 tbsp cocoa powder with a pinch of salt and pour in the melted chocolate and 2 tbsp milk. Mix again until smooth.",
+    "On a cake stand or large plate, sandwich the cakes together with half of the buttercream, then spread the rest on top. Decorate with chocolate shards, if you like.",
+    "To make chocolate shards: melt 50g dark chocolate and pour it onto a tray lined with baking parchment or foil.",
+    "Now melt 25g milk chocolate and 25g white chocolate and drizzle them over the dark chocolate before it sets.",
+    "Shake the tray gently to level the mixture then leave to set somewhere cool. Chop into shards."
+  ],
+  "images": [
+    "https://images.immediate.co.uk/production/volatile/sites/30/2020/08/easy_chocolate_cake-b62f92c.jpg?resize=440%2C230",
+    "https://images.immediate.co.uk/production/volatile/sites/30/2020/08/easy_chocolate_cake-b62f92c.jpg?resize=440,400"
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "id": "einfachbacken-2",
+  "is_recipe": true,
+  "title": "Rote Bete-Brot",
+  "servings": 1,
+  "yield_text": "1 Brot",
+  "prep_minutes": 30,
+  "cook_minutes": 30,
+  "total_minutes": 165,
+  "ingredients": [
+    {
+      "raw": "200g gekochte Rote Bete (aus dem Supermarkt)",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "gekochte Rote Bete",
+      "note": "aus dem Supermarkt",
+      "section": ""
+    },
+    {
+      "raw": "½Würfel Hefe",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cube",
+      "name": "Hefe",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1TL Zucker",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Zucker",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500g Mehl",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2TL Salz",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Salz",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1EL Olivenöl",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Olivenöl",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50g Walnusskerne",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Walnusskerne",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Rote Bete im Mixer pürieren und beiseite stellen. Hefe in 200 ml lauwarmes Wasser bröseln. Mit Zucker verrühren. 15 Min abgedeckt ruhen lassen.",
+    "Mehl mit Salz mischen. Olivenöl, Hefe-Wasser und Rote Bete hinzugeben. Alles etwa 5 Min. miteinander verkneten. Walnüsse unterkneten. Teig abgedeckt 1 Stunde gehen lassen. Teig nochmal kurz kneten und zu einer Kugel formen. Auf ein mit Backpapier belegtes Blech legen. Abgedeckt weitere 30 Min gehen lassen",
+    "Ofen auf 200 Grad (Umluft:180 Grad) vorheizen. Mit einem Messer nach Belieben einschneiden. Im vorgeheizten Ofen 30 Min. backen."
+  ],
+  "images": [
+    "https://www.einfachbacken.de/sites/einfachbacken.de/files/styles/16_9/public/2019-03/rote_bete_brot_3562.jpg?h=4521fff0&itok=d3hk3oTJ"
+  ]
+}

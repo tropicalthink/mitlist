@@ -56,4 +56,25 @@ void main() {
           reason: '$day');
     }
   });
+
+  test('a monthly chore finished on the 31st is next due at the month end', () {
+    expect(nextChoreDueGuess(DateTime(2027, 1, 31, 10), 'monthly'),
+        DateTime(2027, 2, 28, 10));
+    expect(nextChoreDueGuess(DateTime(2028, 1, 31, 10), 'monthly'),
+        DateTime(2028, 2, 29, 10));
+    expect(nextChoreDueGuess(DateTime(2027, 3, 31, 10), 'monthly'),
+        DateTime(2027, 4, 30, 10));
+    expect(nextChoreDueGuess(DateTime(2026, 12, 31, 10), 'monthly'),
+        DateTime(2027, 1, 31, 10));
+    expect(nextChoreDueGuess(DateTime(2028, 2, 29, 10), 'yearly'),
+        DateTime(2029, 2, 28, 10));
+  });
+
+  test('a daily chore keeps its hour across a clock change', () {
+    // Europe: clocks go forward on 28 March 2027.
+    expect(nextChoreDueGuess(DateTime(2027, 3, 27, 9), 'daily'),
+        DateTime(2027, 3, 28, 9));
+    expect(nextChoreDueGuess(DateTime(2027, 3, 25, 9), 'weekly'),
+        DateTime(2027, 4, 1, 9));
+  });
 }

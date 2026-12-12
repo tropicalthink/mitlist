@@ -23,6 +23,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'services/fcm_service.dart';
 import 'services/push_permission.dart';
 import 'services/push_prompt_gate.dart';
+import 'services/prompt_budget.dart';
 import 'widgets/push_permission_sheet.dart';
 import 'providers/billing_provider.dart' show iapServiceProvider;
 import 'providers/initial_sync_provider.dart';
@@ -35,6 +36,7 @@ import 'services/iap_service.dart';
 import 'services/product_events.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
+import 'widgets/recipe_import_queue_listener.dart';
 
 import 'widgets/app_toast.dart';
 import 'utils/notification_navigation.dart';
@@ -198,6 +200,11 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   Future<void> _offerPushNotifications() async {
     final context = rootNavigatorKey.currentContext;
     if (context == null || !mounted) return;
+    // Not this session (a first run, or another offer already showed): the
+    // gate asks again after a change in a later session.
+    if (!ref.read(promptBudgetProvider).tryClaim(AppPrompt.pushPermission)) {
+      return;
+    }
     final accepted = await showPushPermissionSheet(context);
     // Swiping the sheet away counts as an answer too: asking again on the
     // next tap would be nagging.
@@ -484,7 +491,9 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
           content = MediaQuery(data: data, child: content);
         }
 
-        return IntlLocaleScope(child: AppFrame(child: content));
+        return IntlLocaleScope(
+          child: AppFrame(child: RecipeImportQueueListener(child: content)),
+        );
       },
     );
   }

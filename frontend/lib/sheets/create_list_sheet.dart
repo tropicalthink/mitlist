@@ -94,6 +94,9 @@ class _CreateListSheetState extends ConsumerState<CreateListSheet> {
 
   bool get _canCreate => _nameController.text.trim().isNotEmpty;
 
+  /// Asked to make another custom list (the only way one comes in now).
+  bool get _offerCustom => widget.initialType == 'custom';
+
   Future<void> _loadGroups() async {
     setState(() => _errorText = null);
     try {
@@ -236,13 +239,17 @@ class _CreateListSheetState extends ConsumerState<CreateListSheet> {
                   ? null
                   : (_) => setState(() => _selectedType = _ListType.todo),
             ),
-            AppChip(
-              label: l10n.sheetCreateListTypeCustom,
-              selected: _selectedType == _ListType.custom,
-              onSelected: _isSubmitting
-                  ? null
-                  : (_) => setState(() => _selectedType = _ListType.custom),
-            ),
+            // "Custom" behaves exactly like To-do (only a shopping list gets
+            // grocery smarts), so it is a choice that changes nothing. It is
+            // only offered back to a list that already is one.
+            if (_offerCustom)
+              AppChip(
+                label: l10n.sheetCreateListTypeCustom,
+                selected: _selectedType == _ListType.custom,
+                onSelected: _isSubmitting
+                    ? null
+                    : (_) => setState(() => _selectedType = _ListType.custom),
+              ),
           ],
         ),
         const SizedBox(height: MitlistSpacing.xs),

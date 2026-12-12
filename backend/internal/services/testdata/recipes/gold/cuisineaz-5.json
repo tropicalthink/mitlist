@@ -1,0 +1,77 @@
+{
+  "id": "cuisineaz-5",
+  "is_recipe": true,
+  "title": "Filet de porc mariné à la jacques sans alcool",
+  "servings": 2,
+  "yield_text": "2 pers.",
+  "prep_minutes": 5,
+  "cook_minutes": 20,
+  "total_minutes": 25,
+  "ingredients": [
+    {
+      "raw": "Sauce soja 65 ml",
+      "amount": 65,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Sauce soja",
+      "note": "",
+      "section": "Préparation"
+    },
+    {
+      "raw": "Gingembre frais 14 g",
+      "amount": 14,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Gingembre frais",
+      "note": "",
+      "section": "Préparation"
+    },
+    {
+      "raw": "Ail 1 gousse(s)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "Ail",
+      "note": "",
+      "section": "Préparation"
+    },
+    {
+      "raw": "Filet(s) de porc 300 filets",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "fillet",
+      "name": "Filet de porc",
+      "note": "",
+      "section": "Préparation"
+    },
+    {
+      "raw": "Moutarde de Dijon 2 ml",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Moutarde de Dijon",
+      "note": "",
+      "section": "Préparation"
+    },
+    {
+      "raw": "Jus d'orange 85 ml",
+      "amount": 85,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Jus d'orange",
+      "note": "",
+      "section": "Préparation"
+    }
+  ],
+  "steps": [
+    "Dans un sac de plastique, verser tous les ingrédients de la marinade: sauce soja, gingembre râpé et ail haché. Bien mélanger. Ajouter les filets de porc, bien enrober de marinade, refermer le sac hermétiquement. Laisser reposer au réfrigérateur une nuit ou jusqu'à 24 h.",
+    "Préchauffer le gril du four. Égoutter les filets et les déposer sur une grille dans un plat à rôtir. Mettre au four à 10 cm de l'élément chauffant et cuire environ 8 min par côté. Dans un petit bol, délayer la moutarde dans le jus d'orange. Badigeonner les filets de ce mélange à mi-cuisson.",
+    "Comme alternative on peut cuire au barbecue: égoutter les filets et les déposer sur le gril bien chaud. Cuire environ 15-20 min, selon l'épaisseur des filets, en badigeonnant de jus d'orange et moutarde.",
+    "Servir."
+  ],
+  "images": [
+    "https://img.cuisineaz.com/1200x675/2014/02/24/i75290-filet-de-porc-marine-a-la-jacques.jpg",
+    "https://img.cuisineaz.com/1200x1200/2014/02/24/i75290-filet-de-porc-marine-a-la-jacques.jpg",
+    "https://img.cuisineaz.com/1200x900/2014/02/24/i75290-filet-de-porc-marine-a-la-jacques.jpg"
+  ]
+}

@@ -513,7 +513,7 @@ class _LiveHint extends StatelessWidget {
     final text = error ??
         (hint == null
             ? l10n.liveSmartCaptureFrameList
-            : captureHintText(l10n, hint));
+            : captureHintText(hint, l10n));
     final isReady = q?.level == CaptureQualityLevel.good &&
         b?.level == CaptureBoundaryLevel.found;
 

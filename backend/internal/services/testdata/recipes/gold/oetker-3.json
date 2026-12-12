@@ -1,0 +1,120 @@
+{
+  "id": "oetker-3",
+  "is_recipe": true,
+  "title": "Bienchen-Pudding mit Cookies",
+  "servings": 8,
+  "yield_text": "etwa 8 Portionen",
+  "prep_minutes": 40,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "200 g Schokoladencookies",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Schokoladencookies",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "480 g Aprikosenhälften (Abtropfgew.)",
+      "amount": 480,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Aprikosenhälften",
+      "note": "Abtropfgew.",
+      "section": "Aprikosenschicht"
+    },
+    {
+      "raw": "1 Pck. Dr. Oetker Original Puddingpulver Vanille-Geschmack",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Dr. Oetker Original Puddingpulver Vanille-Geschmack",
+      "note": "",
+      "section": "Aprikosenschicht"
+    },
+    {
+      "raw": "1 Pck. Dr. Oetker Original Puddingpulver Vanille-Geschmack",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Dr. Oetker Original Puddingpulver Vanille-Geschmack",
+      "note": "",
+      "section": "Pudding"
+    },
+    {
+      "raw": "40 g Zucker",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zucker",
+      "note": "",
+      "section": "Pudding"
+    },
+    {
+      "raw": "400 ml Milch",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Milch",
+      "note": "",
+      "section": "Pudding"
+    },
+    {
+      "raw": "200 g Schlagsahne",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Schlagsahne",
+      "note": "",
+      "section": "Pudding"
+    },
+    {
+      "raw": "25 g Dr. Oetker Kuvertüre fix Zartbitter",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Dr. Oetker Kuvertüre fix Zartbitter",
+      "note": "",
+      "section": "Zum Verzieren"
+    },
+    {
+      "raw": "einige Mikado®",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Mikado®",
+      "note": "einige",
+      "section": "Zum Verzieren"
+    },
+    {
+      "raw": "etwa 16 Dr. Oetker Lustige Zuckeraugen",
+      "amount": 16,
+      "amount_max": null,
+      "unit": "",
+      "name": "Dr. Oetker Lustige Zuckeraugen",
+      "note": "etwa",
+      "section": "Zum Verzieren"
+    },
+    {
+      "raw": "16 Eiswaffeln",
+      "amount": 16,
+      "amount_max": null,
+      "unit": "",
+      "name": "Eiswaffeln",
+      "note": "",
+      "section": "Zum Verzieren"
+    }
+  ],
+  "steps": [
+    "Cookies grob zerkleinern und auf Dessertgläser verteilen.",
+    "Aprikosen auf einem Sieb gut abtropfen lassen, die Flüssigkeit dabei auffangen. Etwa 8 Aprikosenhälften beiseitestellen. Die restlichen Hälften pürieren und mit der Flüssigkeit auf 500 ml auffüllen. Pulver nach und nach mit mind. 6 EL von dem kalten Aprikosenpüree glatt rühren. Übriges Aprikosenpüree aufkochen, vom Herd nehmen, angerührtes Pulver mit einem Schneebesen einrühren. Pudding unter Rühren mind. 1 Min. kochen. Den Fruchtpudding auf den Cookies verteilen und etwas abkühlen lassen.",
+    "Pulver mit dem Zucker mischen. Nach und nach mit mind. 6 EL von der Milch glatt rühren. Übrige Milch und Schlagsahne aufkochen, vom Herd nehmen, angerührtes Pulver mit einem Schneebesen einrühren. Pudding unter Rühren mind. 1 Min. kochen. Pudding unter Rühren etwas erkalten lassen. Pudding in einen Gefrierbeutel oder Spritzbeutel geben. Eine kleine Ecke abschneiden und auf den Aprikosenpudding spritzen.",
+    "Kuvertürechips in einen Gefrierbeutel geben und gut verschließen. Kuvertüre im Wasserbad bei schwacher Hitze schmelzen. Aprikosenhälften an der Oberfläche etwas einschneiden und dort die Mikado®stäbchen als Fühler reinstecken. Jeweils 2 Zuckeraugen ankleben. Eine kleine Ecke des Gefrierbeutels abschneiden und die Früchte damit besprenkeln. Erkalten lassen. Vor dem Servieren je ein Bienchen auf den erkalteten Pudding setzen und die Eiswaffeln als Flügel in den Pudding stecken."
+  ],
+  "images": [
+    "https://www.oetker.de/assets/recipes/assets/a427cf86de5a4084a1d194a6dc1674f9/1272x764/bienchen-pudding-mit-cookies-dr-oetker-qf.jpg"
+  ]
+}

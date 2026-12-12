@@ -7,6 +7,7 @@ import 'package:mitlist/models/external_calendar_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/services/calendar_tour.dart';
+import 'package:mitlist/services/prompt_budget.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/calendar_tour.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -185,6 +186,9 @@ void main() {
     expect(find.text(l10n.calendarTourHome), findsNothing);
     // 42 days later, still nothing connected: again.
     now = now.add(const Duration(days: 42));
+    // A later run of the app: its one unasked prompt is free again.
+    ProviderScope.containerOf(tester.element(find.byType(Navigator).first))
+        .invalidate(promptBudgetProvider);
     await visitHome(tester);
     expect(find.text(l10n.calendarTourHome), findsOneWidget);
   });

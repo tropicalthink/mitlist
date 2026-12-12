@@ -1,0 +1,65 @@
+{
+  "id": "oetker-4",
+  "is_recipe": true,
+  "title": "Kinder Dessert",
+  "servings": 4,
+  "yield_text": "etwa 4 Portionen",
+  "prep_minutes": 20,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "300 ml kalte Milch",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Milch",
+      "note": "kalte",
+      "section": "Paradiescreme"
+    },
+    {
+      "raw": "1 Pck. Dr. Oetker Paradiescreme Weiße Schokolade",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Dr. Oetker Paradiescreme Weiße Schokolade",
+      "note": "",
+      "section": "Paradiescreme"
+    },
+    {
+      "raw": "etwa 200 g frisches Obst z. B. Erdbeeren, Kiwi, Weintrauben, Mango",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "frisches Obst",
+      "note": "etwa, z. B. Erdbeeren, Kiwi, Weintrauben, Mango",
+      "section": "Außerdem"
+    },
+    {
+      "raw": "Dr. Oetker Dekor-Konfetti",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Dr. Oetker Dekor-Konfetti",
+      "note": "",
+      "section": "Außerdem"
+    },
+    {
+      "raw": "einige Minzeblätter",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Minzeblätter",
+      "note": "einige",
+      "section": "Außerdem"
+    }
+  ],
+  "steps": [
+    "Obst waschen, putzen bzw. schälen und dünne runde Scheiben aus dem Obst schneiden. Die Obstscheiben an die Innenseiten der Dessertgläser \"kleben\". Je dünner die Scheiben sind, desto besser geht das.",
+    "Milch in einen Rührbecher geben. Cremepulver hinzufügen und mit einem Mixer (Rührstäbe) auf niedrigster Stufe kurz verrühren. Alles etwa 3 Min. auf höchster Stufe cremig aufschlagen. Die Creme entweder mit Hilfe von Löffeln oder eines Spritzbeutels in die Dessertgläser füllen und bis zum Servieren in den Kühlschrank stellen.",
+    "Dessert vor dem Servieren mit Dekor-Konfetti und Minzeblättern garnieren."
+  ],
+  "images": [
+    "https://www.oetker.de/assets/recipes/assets/7dd67ed3a40240919de09f324ba1f2d5/1272x764/buntes-frucht-dessert-ausschnitt.jpg"
+  ]
+}

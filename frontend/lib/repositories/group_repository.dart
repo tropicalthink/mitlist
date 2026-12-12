@@ -82,7 +82,8 @@ class GroupRepository {
     int limit = 50,
     bool forceRefresh = false,
   }) async {
-    final cached = await getGroupsOnce();
+    final row = await _db.getGroupsListOnce();
+    final cached = _decode(row?.groupsJson);
 
     if (forceRefresh || cached.isEmpty) {
       try {
@@ -94,7 +95,9 @@ class GroupRepository {
         await _persist(fresh);
         return fresh;
       } catch (_) {
-        if (!forceRefresh && cached.isNotEmpty) return cached;
+        // An empty list this device has stored is an answer (the person left
+        // or deleted their last household); only a list never fetched is not.
+        if (!forceRefresh && row != null) return cached;
         rethrow;
       }
     }
@@ -105,6 +108,17 @@ class GroupRepository {
         .then((_) {}, onError: (Object _) {}));
 
     return cached;
+  }
+
+  /// Drops [groupId] from the cached list: the person left or deleted it, and
+  /// the server has said so, so it goes even when the list cannot be fetched
+  /// again just now.
+  Future<void> forgetGroup(String groupId) async {
+    final current = await getGroupsOnce();
+    await _persist([
+      for (final g in current)
+        if (g.id != groupId) g,
+    ]);
   }
 
   /// Inserts (or replaces) [group] in the cached list.

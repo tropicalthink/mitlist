@@ -30,7 +30,7 @@ func (s *RecipeService) CreateShareLink(ctx context.Context, userID, recipeID uu
 		}
 		return "", err
 	}
-	if err := s.requireOwner(recipe, userID); err != nil {
+	if err := s.requireOwner(ctx, recipe, userID); err != nil {
 		return "", err
 	}
 	if recipe.ShareToken != nil && *recipe.ShareToken != "" {
@@ -57,7 +57,7 @@ func (s *RecipeService) RevokeShareLink(ctx context.Context, userID, recipeID uu
 		}
 		return err
 	}
-	if err := s.requireOwner(recipe, userID); err != nil {
+	if err := s.requireOwner(ctx, recipe, userID); err != nil {
 		return err
 	}
 	return s.recipeRepo.SetShareToken(ctx, recipeID, nil)
@@ -136,6 +136,7 @@ func (s *RecipeService) SaveSharedRecipe(ctx context.Context, userID uuid.UUID, 
 		Tags:             src.Tags,
 		PrepTime:         src.PrepTime,
 		CookTime:         src.CookTime,
+		TotalTime:        src.TotalTime,
 		Servings:         src.Servings,
 		Visibility:       visibility,
 		GroupID:          groupID,
@@ -148,6 +149,8 @@ func (s *RecipeService) SaveSharedRecipe(ctx context.Context, userID uuid.UUID, 
 			Quantity: ing.Quantity,
 			Unit:     ing.Unit,
 			RawText:  ing.RawText,
+			Note:     ing.Note,
+			Section:  ing.Section,
 		})
 	}
 	steps := make([]models.RecipeStep, 0, len(shared.Steps))

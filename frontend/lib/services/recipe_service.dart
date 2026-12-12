@@ -6,6 +6,67 @@ import 'api_error_mapper.dart';
 import 'outbox_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// A create [body] as a server from before plans/062 accepts it: no total
+/// time, no ingredient note or group. Null when [body] carries none of them.
+Map<String, dynamic>? withoutImportStructure(Map<String, dynamic> body) {
+  const recipeFields = {'total_time'};
+  const ingredientFields = {'note', 'section'};
+  final ingredients = body['ingredients'];
+  final structured = body.keys.any(recipeFields.contains) ||
+      (ingredients is List &&
+          ingredients
+              .any((i) => i is Map && i.keys.any(ingredientFields.contains)));
+  if (!structured) return null;
+  return {
+    for (final MapEntry(:key, :value) in body.entries)
+      if (!recipeFields.contains(key))
+        key: key == 'ingredients' && value is List
+            ? [
+                for (final i in value)
+                  i is Map
+                      ? {
+                          for (final MapEntry(:key, :value) in i.entries)
+                            if (!ingredientFields.contains(key)) key: value,
+                        }
+                      : i,
+              ]
+            : value,
+  };
+}
+
+/// A server refused a request over a field it does not know: an older
+/// self-hosted server decodes bodies strictly and applies nothing then.
+bool _refusedUnknownField(DioException e) {
+  final data = e.response?.data;
+  return e.response?.statusCode == 400 &&
+      data is Map &&
+      const {'invalid request body', 'invalid JSON body'}
+          .contains(data['message']);
+}
+
+/// Why the server read a link or a text and gave no recipe, for the few
+/// answers the app acts on rather than shows as an error.
+sealed class RecipeClipRefusal implements Exception {
+  const RecipeClipRefusal();
+}
+
+/// A video (TikTok, YouTube) whose post has no written recipe; [clip] holds
+/// its title, picture and link.
+class VideoWithoutRecipe extends RecipeClipRefusal {
+  const VideoWithoutRecipe(this.clip);
+  final RecipeClipResponse clip;
+}
+
+/// The server read the pasted text and found no recipe in it.
+class NoRecipeInText extends RecipeClipRefusal {
+  const NoRecipeInText();
+}
+
+/// The server predates reading pasted text (it refuses the field).
+class TextImportUnsupported extends RecipeClipRefusal {
+  const TextImportUnsupported();
+}
+
 class RecipeService {
   final Dio _dio;
   final Logger _logger = Logger();
@@ -23,11 +84,26 @@ class RecipeService {
   /// Posts an already-encoded create body. The outbox replays the exact JSON
   /// it queued, so a recipe created offline keeps its ingredients, steps and
   /// clipped metadata instead of being rebuilt from a lossy subset.
+  ///
+  /// A server from before plans/062 refuses the total time and the
+  /// ingredients' note and group; the recipe then goes again without them,
+  /// under its own idempotency key (the server keeps the refusal under the
+  /// first one).
   Future<Recipe> createRecipeRaw(Map<String, dynamic> body,
       {String? idempotencyKey}) async {
     try {
-      final r = await _dio.post('/recipes',
-          data: body, options: outboxOptions(idempotencyKey));
+      Response<dynamic> r;
+      try {
+        r = await _dio.post('/recipes',
+            data: body, options: outboxOptions(idempotencyKey));
+      } on DioException catch (e) {
+        final older = withoutImportStructure(body);
+        if (older == null || !_refusedUnknownField(e)) rethrow;
+        r = await _dio.post('/recipes',
+            data: older,
+            options: outboxOptions(
+                idempotencyKey == null ? null : '$idempotencyKey:older'));
+      }
       return Recipe.fromJson(r.data);
     } on DioException catch (e) {
       _logger.e('Create recipe failed: ${e.response?.data}');
@@ -101,6 +177,19 @@ class RecipeService {
     try {
       final r = await _dio.patch('/recipes/$id',
           data: req.toJson(), options: outboxOptions(idempotencyKey));
+      return Recipe.fromJson(r.data);
+    } on DioException catch (e) {
+      _logger.e('Update recipe failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Sends a queued edit's body as it was stored (see [createRecipeRaw]).
+  Future<Recipe> updateRecipeRaw(String id, Map<String, dynamic> body,
+      {String? idempotencyKey}) async {
+    try {
+      final r = await _dio.patch('/recipes/$id',
+          data: body, options: outboxOptions(idempotencyKey));
       return Recipe.fromJson(r.data);
     } on DioException catch (e) {
       _logger.e('Update recipe failed: ${e.response?.data}');
@@ -316,15 +405,58 @@ class RecipeService {
     }
   }
 
-  Future<RecipeClipResponse> clipRecipeFromUrl(String url) async {
+  /// Reads the recipe at [url] on the server. Throws [VideoWithoutRecipe]
+  /// for a video whose post has no written recipe.
+  Future<RecipeClipResponse> clipRecipeFromUrl(String url) =>
+      _clip({'url': url});
+
+  /// Reads a recipe written out as text (a video's caption, a pasted
+  /// message) on the server; [sourceUrl] is where it came from. Throws
+  /// [NoRecipeInText] when the server finds none and [TextImportUnsupported]
+  /// on a server from before reading text.
+  Future<RecipeClipResponse> clipRecipeFromText(
+    String text, {
+    String? sourceUrl,
+  }) =>
+      _clip({
+        'text': text,
+        if (sourceUrl != null && sourceUrl.isNotEmpty) 'url': sourceUrl,
+      });
+
+  Future<RecipeClipResponse> _clip(Map<String, String> body) async {
     try {
-      final r = await _dio.post('/recipes/clip', data: {'url': url});
+      final r = await _dio.post('/recipes/clip', data: body);
       return RecipeClipResponse.fromJson(
           (r.data as Map).cast<String, dynamic>());
     } on DioException catch (e) {
       _logger.e('Clip recipe failed: ${e.response?.data}');
-      throw apiException(e);
+      throw _clipRefusal(e, readingText: body.containsKey('text')) ??
+          apiException(e);
     }
+  }
+
+  static RecipeClipRefusal? _clipRefusal(
+    DioException e, {
+    required bool readingText,
+  }) {
+    final data = e.response?.data;
+    if (data is! Map) return null;
+    final status = e.response?.statusCode;
+    final clip = data['clip'];
+    if (status == 422 &&
+        data['error'] == 'video_without_recipe' &&
+        clip is Map) {
+      return VideoWithoutRecipe(
+          RecipeClipResponse.fromJson(clip.cast<String, dynamic>()));
+    }
+    if (!readingText || status != 400 || data['error'] != 'validation_error') {
+      return null;
+    }
+    // A server that reads text names the field it refuses; an older one
+    // refuses the unknown "text" field as a body it cannot decode.
+    return data['field'] == 'text'
+        ? const NoRecipeInText()
+        : const TextImportUnsupported();
   }
 
   Future<List<RecipeIngredient>> getRecipeIngredients(String recipeId) async {

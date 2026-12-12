@@ -9,13 +9,16 @@ import '../../l10n/app_localizations.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../utils/shell_tab_load.dart';
 import '../../utils/friendly_error.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../providers/app_link_provider.dart';
 import '../../utils/app_link_intent.dart';
-import '../../providers/finance_provider.dart' show financeServiceProviderAsync;
+import '../../providers/finance_provider.dart'
+    show financeRepositoryProvider, financeServiceProviderAsync;
 import '../../providers/onboarding_provider.dart';
 import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
+import '../../sheets/balance_explainer_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
@@ -27,7 +30,9 @@ import 'expense_format.dart';
 import 'expenses_controller.dart';
 import 'widgets/expense_balance_card.dart';
 import '../scanner/document_photo_reader.dart';
+import 'month_spending_screen.dart';
 import 'receipt_scan.dart';
+import 'widgets/money_link_row.dart';
 import 'widgets/expense_chip_bar.dart';
 import 'widgets/expense_settlements_body.dart';
 import 'widgets/expense_states.dart';
@@ -118,6 +123,88 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   void _onControllerChanged() {
     if (mounted) setState(() {});
+    final groupId = _controller.groupId;
+    if (groupId != null && groupId != _recurringCountGroup) {
+      _recurringCountGroup = groupId;
+      unawaited(_loadRecurringCount());
+    }
+  }
+
+  /// How many repeating expenses the household has; the "Repeating" row
+  /// shows while there are any.
+  int _recurringCount = 0;
+  String? _recurringCountGroup;
+
+  Future<void> _loadRecurringCount() async {
+    final groupId = _controller.groupId;
+    if (groupId == null) return;
+    try {
+      final repo = await ref.read(financeRepositoryProvider.future);
+      final cached = await repo.getRecurringExpensesOnce(groupId);
+      if (cached != null && mounted && groupId == _controller.groupId) {
+        setState(() => _recurringCount = cached.length);
+      }
+      final fresh = await repo.loadRecurringExpenses(groupId);
+      if (mounted && groupId == _controller.groupId) {
+        setState(() => _recurringCount = fresh.length);
+      }
+    } catch (_) {
+      // Unknown: the row waits for the next visit.
+    }
+  }
+
+  Future<void> _openRecurring() async {
+    unawaited(Haptics.light());
+    await context.pushNamed('recurringExpenses');
+    if (mounted) unawaited(_loadRecurringCount());
+  }
+
+  /// This month's spending from the loaded rows; null while the loaded rows
+  /// may not reach back to the month's start.
+  int? _thisMonthCents() {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month);
+    var cents = 0;
+    DateTime? oldest;
+    for (final group in _controller.timelineGroups) {
+      for (final e in group.expenses) {
+        final date = e.date.toLocal();
+        if (oldest == null || date.isBefore(oldest)) oldest = date;
+        if (!date.isBefore(start)) cents += (e.baseAmount * 100).round();
+      }
+    }
+    if (_controller.hasMore && (oldest == null || !oldest.isBefore(start))) {
+      return null;
+    }
+    return cents;
+  }
+
+  List<Widget> _timelineHeader(AppLocalizations l10n) {
+    final groupId = _controller.groupId;
+    if (groupId == null) return const [];
+    final month = _thisMonthCents();
+    return [
+      MoneyLinkRow(
+        key: const ValueKey('money-month-row'),
+        icon: 'chartBar',
+        text: month == null
+            ? l10n.monthSpendingLinkPlain
+            : l10n.monthSpendingLink(
+                formatCurrency(month, _controller.groupCurrency)),
+        onTap: () {
+          unawaited(Haptics.light());
+          MonthSpendingScreen.open(context,
+              groupId: groupId, currency: _controller.groupCurrency);
+        },
+      ),
+      if (_recurringCount > 0)
+        MoneyLinkRow(
+          key: const ValueKey('money-repeating-row'),
+          icon: 'repeat',
+          text: l10n.repeatingRow(_recurringCount),
+          onTap: _openRecurring,
+        ),
+    ];
   }
 
   void _activateTabIfNeeded() {
@@ -186,10 +273,43 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       payer: expense.payer,
       createdAt: expense.createdAt,
       onDelete: () => _confirmDeleteExpense(expense),
+      onEdit: () => _editExpense(expense),
       currency: expense.currency,
       baseCurrency: expense.baseCurrency,
       userLabels: _controller.userLabels,
     );
+  }
+
+  /// Every expense and payment behind the reader's balance.
+  void _explainBalance() {
+    final groupId = _controller.groupId;
+    final me = _controller.currentUserId;
+    if (groupId == null || me == null) return;
+    unawaited(Haptics.light());
+    unawaited(BalanceExplainerSheet.show(
+      context,
+      groupId: groupId,
+      userId: me,
+      currency: _controller.groupCurrency,
+      labels: _controller.userLabels,
+      payments: [
+        for (final s in _controller.suggestions)
+          if (s.from == me)
+            (s.to, (s.amount * 100).round())
+          else if (s.to == me)
+            (s.from, -(s.amount * 100).round()),
+      ],
+    ));
+  }
+
+  /// Closes the details and opens the expense in the edit form.
+  Future<void> _editExpense(ExpenseDisplay expense) async {
+    final repo = await ref.read(financeRepositoryProvider.future);
+    final saved = await repo.cachedExpense(expense.id);
+    if (!mounted || saved == null) return;
+    Navigator.of(context).pop();
+    await _afterExpenseSheet(
+        await ExpenseCreationSheet.showEdit(context, saved));
   }
 
   Future<void> _confirmDeleteExpense(ExpenseDisplay expense) async {
@@ -242,7 +362,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _openCreateExpense({String? initialAmount}) async {
     unawaited(Haptics.light());
     await _afterExpenseSheet(
-      await ExpenseCreationSheet.show(context, initialAmount: initialAmount),
+      await ExpenseCreationSheet.show(
+        context,
+        initialAmount: initialAmount,
+        onScanReceipt: () => scanReceiptToExpense(context, ref),
+      ),
     );
   }
 
@@ -370,21 +494,26 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             .sortedBy<num>((s) => -s.amount)
             .firstOrNull;
 
+    // Before the household's first expense (or without a household) the
+    // screen offers one thing, the add button in its empty state: the receipt
+    // camera, recurring expenses and the floating add button arrive with the
+    // first expense.
+    final beforeFirstExpense = !_controller.hasHousehold ||
+        (!_controller.isLoading &&
+            _controller.errorMessage == null &&
+            !_controller.hasMoneyActivity);
+
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.expenseAppBarTitle,
+        showHousehold: true,
         actions: [
-          if (canReadDocumentPhotos)
+          if (canReadDocumentPhotos && !beforeFirstExpense)
             IconButton(
               icon: const AppIcon(name: 'camera'),
               tooltip: l10n.expenseScanReceiptTooltip,
               onPressed: _scanReceipt,
             ),
-          IconButton(
-            icon: const AppIcon(name: 'repeat'),
-            tooltip: l10n.expenseRecurringTooltip,
-            onPressed: () => context.pushNamed('recurringExpenses'),
-          ),
         ],
       ),
       // Stretch: the Scaffold hands its body a loose width, and an empty
@@ -405,6 +534,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               onSettleUp: mySuggestion == null
                   ? null
                   : () => _recordSettlement(mySuggestion),
+              onExplain: _controller.hasMoneyActivity ? _explainBalance : null,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -446,6 +576,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 onOpenExpense: _openExpenseDetail,
                                 initials: _controller.initialsByMember,
                                 roster: _controller.roster,
+                                header: _timelineHeader(l10n),
                               )
                             : ExpenseSettlementsBody(
                                 suggestions: _controller.suggestions,
@@ -476,10 +607,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       ),
       // The "No expenses yet" state carries its own add button; one primary
       // action per screen, so the FAB waits for the first expense.
-      floatingActionButton: !_controller.hasHousehold ||
-              (!_controller.isLoading &&
-                  _controller.errorMessage == null &&
-                  !_controller.hasMoneyActivity)
+      floatingActionButton: beforeFirstExpense
           ? null
           : AppButton(
               size: AppButtonSize.lg,

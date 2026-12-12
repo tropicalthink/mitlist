@@ -141,8 +141,51 @@ class AppIcons {
   static const IconData groceryPersonalCare = Icons.spa_outlined;
   static const IconData groceryBaby = Icons.child_care;
   static const IconData groceryFlowers = Icons.local_florist_outlined;
+  // Chores and rooms (utils/chore_catalog.dart)
+  static const IconData choreDishes = Icons.local_dining_outlined;
+  static const IconData choreRecycling = Icons.recycling;
+  static const IconData choreBins = Icons.delete_outline;
+  static const IconData choreOven = Icons.soup_kitchen_outlined;
+  static const IconData choreFridge = Icons.ac_unit;
+  static const IconData choreMicrowave = Icons.microwave_outlined;
+  static const IconData choreCoffee = Icons.coffee_maker_outlined;
+  static const IconData choreCounter = Icons.countertops_outlined;
+  static const IconData choreToilet = Icons.wc;
+  static const IconData choreShower = Icons.shower_outlined;
+  static const IconData choreTowels = Icons.dry_cleaning_outlined;
+  static const IconData choreBed = Icons.bed_outlined;
+  static const IconData choreIron = Icons.iron_outlined;
+  static const IconData choreCar = Icons.directions_car_outlined;
+  static const IconData choreLaundry = Icons.local_laundry_service_outlined;
+  static const IconData choreVacuum = Icons.cleaning_services_outlined;
+  static const IconData choreMop = Icons.water_drop_outlined;
+  static const IconData choreSweep = Icons.cleaning_services_outlined;
+  static const IconData choreDust = Icons.auto_awesome_outlined;
+  static const IconData choreWindow = Icons.window_outlined;
+  static const IconData choreTidy = Icons.inventory_2_outlined;
+  static const IconData chorePlants = Icons.local_florist_outlined;
+  static const IconData choreLawn = Icons.grass;
+  static const IconData choreGarden = Icons.yard_outlined;
+  static const IconData chorePets = Icons.pets;
+  static const IconData choreShopping = Icons.shopping_basket_outlined;
+  static const IconData roomKitchen = Icons.kitchen_outlined;
+  static const IconData roomBathroom = Icons.bathtub_outlined;
+  static const IconData roomLiving = Icons.weekend_outlined;
+  static const IconData roomBedroom = Icons.bed_outlined;
+  static const IconData roomOutside = Icons.deck_outlined;
+  static const IconData roomEntrance = Icons.door_front_door_outlined;
+  static const IconData roomGeneral = Icons.home_outlined;
   static const IconData textFields = Icons.text_fields;
   static const IconData formatBold = Icons.format_bold;
+
+  // Money categories (utils/expense_categories.dart).
+  static const IconData categoryGroceries = Icons.shopping_basket_outlined;
+  static const IconData categoryDining = Icons.restaurant_outlined;
+  static const IconData categoryTransport = Icons.directions_bus_outlined;
+  static const IconData categoryUtilities = Icons.bolt_outlined;
+  static const IconData categoryHousehold = Icons.cleaning_services_outlined;
+  static const IconData categoryEntertainment = Icons.movie_outlined;
+  static const IconData categoryHealth = Icons.favorite_border;
 
   /// Resolves a semantic [name] to its placeholder [IconData].
   ///
@@ -278,8 +321,48 @@ class AppIcons {
       'groceryPersonalCare' => groceryPersonalCare,
       'groceryBaby' => groceryBaby,
       'groceryFlowers' => groceryFlowers,
+      'choreDishes' => choreDishes,
+      'choreRecycling' => choreRecycling,
+      'choreBins' => choreBins,
+      'choreOven' => choreOven,
+      'choreFridge' => choreFridge,
+      'choreMicrowave' => choreMicrowave,
+      'choreCoffee' => choreCoffee,
+      'choreCounter' => choreCounter,
+      'choreToilet' => choreToilet,
+      'choreShower' => choreShower,
+      'choreTowels' => choreTowels,
+      'choreBed' => choreBed,
+      'choreIron' => choreIron,
+      'choreCar' => choreCar,
+      'choreLaundry' => choreLaundry,
+      'choreVacuum' => choreVacuum,
+      'choreMop' => choreMop,
+      'choreSweep' => choreSweep,
+      'choreDust' => choreDust,
+      'choreWindow' => choreWindow,
+      'choreTidy' => choreTidy,
+      'chorePlants' => chorePlants,
+      'choreLawn' => choreLawn,
+      'choreGarden' => choreGarden,
+      'chorePets' => chorePets,
+      'choreShopping' => choreShopping,
+      'roomKitchen' => roomKitchen,
+      'roomBathroom' => roomBathroom,
+      'roomLiving' => roomLiving,
+      'roomBedroom' => roomBedroom,
+      'roomOutside' => roomOutside,
+      'roomEntrance' => roomEntrance,
+      'roomGeneral' => roomGeneral,
       'textFields' => textFields,
       'formatBold' => formatBold,
+      'categoryGroceries' => categoryGroceries,
+      'categoryDining' => categoryDining,
+      'categoryTransport' => categoryTransport,
+      'categoryUtilities' => categoryUtilities,
+      'categoryHousehold' => categoryHousehold,
+      'categoryEntertainment' => categoryEntertainment,
+      'categoryHealth' => categoryHealth,
       _ => null,
     };
   }

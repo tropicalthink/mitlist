@@ -11,6 +11,7 @@ import 'package:mitlist/models/notification_models.dart';
 import 'package:mitlist/providers/account_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/notification_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/notifications/notification_preferences_screen.dart';
 import 'package:mitlist/repositories/account_repository.dart';
 import 'package:mitlist/services/notification_service.dart';
@@ -106,6 +107,8 @@ void main() {
           cachedGroupsProvider.overrideWith((ref) async => groups),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => const {'email': true}),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -160,6 +163,8 @@ void main() {
               ]),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => const {'email': true}),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -189,5 +194,135 @@ void main() {
     final queued = await tester.runAsync(() => db
         .getOutboxOpsByType(AccountRepository.updateNotificationPreferenceOp));
     expect(queued, hasLength(1));
+  });
+
+  Future<_PreferenceService> pumpOne(
+    WidgetTester tester,
+    NotificationPreferenceModel pref, {
+    Map<String, dynamic>? server = const {'email': true},
+  }) async {
+    await tester.binding.setSurfaceSize(const Size(400, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final now = DateTime.utc(2026, 1, 1);
+    final service = _PreferenceService([pref]);
+    final (accountOverride, db) = _accountRepo(service);
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [
+                Group(
+                    id: pref.groupId,
+                    name: 'Home',
+                    createdAt: now,
+                    updatedAt: now),
+              ]),
+          notificationServiceProviderAsync.overrideWith((ref) async => service),
+          accountOverride,
+          serverProvidersAnswerProvider.overrideWith((ref) async => server),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NotificationPreferencesScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return service;
+  }
+
+  testWidgets('a switch explains itself only where its label does not',
+      (tester) async {
+    await pumpOne(
+      tester,
+      const NotificationPreferenceModel(
+        id: '00000000-0000-0000-0000-000000000000',
+        userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: '11111111-1111-1111-1111-111111111111',
+      ),
+    );
+
+    expect(find.byType(Switch), findsNWidgets(9));
+    expect(find.text('Chore due reminders'), findsOneWidget);
+    expect(find.text('When a chore is coming due'), findsNothing);
+    expect(find.text('Receive notifications on this device'), findsNothing);
+    expect(find.text('Expenses, recurring charges, and settlements'),
+        findsOneWidget);
+  });
+
+  testWidgets('with push and email off, what to hear about waits',
+      (tester) async {
+    await pumpOne(
+      tester,
+      const NotificationPreferenceModel(
+        id: '00000000-0000-0000-0000-000000000000',
+        userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: '11111111-1111-1111-1111-111111111111',
+        pushEnabled: false,
+      ),
+    );
+
+    expect(find.byType(Switch), findsNWidgets(2));
+    expect(find.text('Chore due reminders'), findsNothing);
+
+    await tester.tap(find.byType(Switch).first);
+    await tester.pumpAndSettle();
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Switch), findsNWidgets(9));
+  });
+
+  const defaults = NotificationPreferenceModel(
+    id: '00000000-0000-0000-0000-000000000000',
+    userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    groupId: '11111111-1111-1111-1111-111111111111',
+  );
+
+  testWidgets('a server that cannot send email offers no email switch',
+      (tester) async {
+    await pumpOne(tester, defaults, server: const {'email': false});
+
+    expect(find.text('Email notifications'), findsNothing);
+    expect(find.text('Receive important reminders by email'), findsNothing);
+    expect(find.text('Push notifications'), findsOneWidget);
+    expect(find.byType(Switch), findsNWidgets(8));
+  });
+
+  testWidgets(
+      'without mail on the server, an email choice made earlier does not '
+      'stand in for push: with push off, what to hear about waits',
+      (tester) async {
+    await pumpOne(
+      tester,
+      const NotificationPreferenceModel(
+        id: '00000000-0000-0000-0000-000000000000',
+        userId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        groupId: '11111111-1111-1111-1111-111111111111',
+        pushEnabled: false,
+        emailEnabled: true,
+      ),
+      server: const {'email': false},
+    );
+
+    expect(find.byType(Switch), findsOneWidget);
+    expect(find.text('Chore due reminders'), findsNothing);
+  });
+
+  testWidgets('an older server, which does not say, keeps the email switch',
+      (tester) async {
+    await pumpOne(tester, defaults, server: const {'password': true});
+
+    expect(find.text('Email notifications'), findsOneWidget);
+    expect(find.byType(Switch), findsNWidgets(9));
+  });
+
+  testWidgets('a server that could not be asked keeps the email switch',
+      (tester) async {
+    await pumpOne(tester, defaults, server: null);
+
+    expect(find.text('Email notifications'), findsOneWidget);
   });
 }

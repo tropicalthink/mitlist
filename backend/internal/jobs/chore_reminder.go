@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,31 +19,33 @@ import (
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
-// ChoreReminder reminds assignees of their pending turns, once per turn, at
-// 09:00 in the turn's household. Run hourly. A turn is reminded on its day as
-// due today (the day-of preference), or the day before as due soon when it
-// falls before the next 09:00 (the due-soon preference). A day-only turn is
-// due all its day, so it is always reminded on its day.
+// choreReminderWindow is how long after MorningHour a household's chores
+// still go out, so a run the server missed is made up within the morning. A
+// turn added later in its day is not pushed: the person sees it on Home.
+const choreReminderWindow = 3
+
+// ChoreReminder tells each person, once, on the morning a chore turn of theirs
+// is due, which chores are theirs that day: one push per person and
+// household at the household's MorningHour, listing them all. Runs hourly.
 type ChoreReminder struct {
 	repo       choreReminderRepo
 	push       Pusher
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
-	now        func() time.Time
 }
 
 // NewChoreReminder creates a new ChoreReminder.
 func NewChoreReminder(db repositories.DBTX, push Pusher, log *logger.Logger) *ChoreReminder {
-	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, push: push, log: log, now: time.Now}
+	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, push: push, log: log}
 }
 
 // NewChoreReminderWithDispatcher creates a ChoreReminder that persists feed rows via the dispatcher.
 func NewChoreReminderWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *ChoreReminder {
-	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, dispatcher: dispatcher, log: log, now: time.Now}
+	return &ChoreReminder{repo: &choreReminderRepoImpl{db: db}, dispatcher: dispatcher, log: log}
 }
 
 func newChoreReminder(repo choreReminderRepo, push Pusher, log *logger.Logger) *ChoreReminder {
-	return &ChoreReminder{repo: repo, push: push, log: log, now: time.Now}
+	return &ChoreReminder{repo: repo, push: push, log: log}
 }
 
 type pushPayload struct {
@@ -50,280 +54,279 @@ type pushPayload struct {
 	Data  models.NotificationPayload `json:"data"`
 }
 
+// choreTurn is a pending turn nobody has been reminded of, with what the
+// reminder needs.
+type choreTurn struct {
+	AssignmentID uuid.UUID
+	ChoreID      uuid.UUID
+	UserID       uuid.UUID
+	GroupID      uuid.UUID
+	ChoreName    string
+	DueDate      time.Time
+	TimeZone     string
+	// DayOnly marks a "log when done" turn (track_date_only), due on a day,
+	// stored as that day's household midnight.
+	DayOnly bool
+}
+
+// choreMorning is one person's reminder in one household: their turns due
+// that day or before, earliest first.
+type choreMorning struct {
+	UserID  uuid.UUID
+	GroupID uuid.UUID
+	Turns   []choreTurn
+	// Late is true when a turn is past due: a timed turn after its time, a
+	// day-only turn after its day.
+	Late bool
+}
+
 // Run executes the chore reminder job.
-func (r *ChoreReminder) Run() {
+func (r *ChoreReminder) Run() { r.RunAt(time.Now()) }
+
+// RunAt runs the job as if the time were now.
+func (r *ChoreReminder) RunAt(now time.Time) {
 	ctx := context.Background()
-	r.log.Info().Msg("chore reminder job started")
-
-	now := r.now()
-	// 25 hours covers a day the clocks go back; each household's own cut-off,
-	// the next 09:00 there, is applied below.
-	turns, err := r.repo.ListUnremindedTurns(ctx, now.UTC().Add(25*time.Hour))
+	// Every household's tomorrow starts within a day of now.
+	turns, err := r.repo.ListUnremindedTurns(ctx, now.Add(24*time.Hour))
 	if err != nil {
-		r.log.Error().Err(err).Msg("failed to list pending assignments")
+		r.log.Error().Err(err).Msg("failed to list pending chore turns")
 		return
 	}
-	var morning []uuid.UUID
-	dayOnly := map[uuid.UUID]bool{}
-	for _, t := range turns {
-		dayOnly[t.ID] = t.DayOnly
-		local := now.In(householdtime.Location(t.TimeZone))
-		if local.Hour() != morningHour || t.DueDate.After(local.AddDate(0, 0, 1)) {
-			continue
-		}
-		if !t.DayOnly || dueBeforeTomorrow(t.DueDate, local) {
-			morning = append(morning, t.ID)
-		}
-	}
-	if len(morning) == 0 {
-		return
-	}
-	assignments, err := r.repo.ClaimReminders(ctx, morning)
-	if err != nil {
-		r.log.Error().Err(err).Msg("failed to claim chore reminders")
-		return
-	}
-
-	for _, a := range assignments {
-		if err := r.remindAssignment(ctx, a, dayOnly[a.ID]); err != nil {
-			r.log.Error().Err(err).Str("assignment_id", a.ID.String()).Msg("failed to send chore reminder")
+	for _, m := range choreMornings(turns, now) {
+		if err := r.remind(ctx, m, now); err != nil {
+			r.log.Error().Err(err).Str("user_id", m.UserID.String()).Msg("failed to send chore reminder")
 		}
 	}
 }
 
-func (r *ChoreReminder) remindAssignment(ctx context.Context, a models.ChoreAssignment, dayOnly bool) error {
-	groupID, zone, err := r.repo.GetChoreHousehold(ctx, a.ChoreID)
-	if err != nil {
-		return fmt.Errorf("get chore group: %w", err)
-	}
-
-	pref, err := r.repo.GetUserPreference(ctx, a.UserID, groupID)
-	if err != nil {
-		r.log.Warn().Err(err).Str("user_id", a.UserID.String()).Msg("failed to load notification preference")
-		// Conservative: skip push if we can't verify preferences.
-		return nil
-	}
-	nType := models.NotificationTypeChoreDue
-	title := "Chore due soon"
-	bodySuffix := " is due soon"
-	template := models.NotificationTemplateChoreDueSoon
-	enabled := pref.ChoreDue
-	if a.DueDate != nil {
-		local := r.now().In(householdtime.Location(zone))
-		if dueBeforeTomorrow(*a.DueDate, local) {
-			nType = models.NotificationTypeChoreDueDayOf
-			title = "Chore due today"
-			bodySuffix = " is due today"
-			template = models.NotificationTemplateChoreDueToday
-			enabled = pref.ChoreDueDayOf
+// choreMornings picks the turns whose household is in its reminder morning
+// and that are due by the end of its day, one reminder per person and
+// household.
+func choreMornings(turns []choreTurn, now time.Time) []choreMorning {
+	type key struct{ user, group uuid.UUID }
+	byKey := map[key]*choreMorning{}
+	var order []key
+	for _, t := range turns {
+		local := now.In(householdtime.Location(t.TimeZone))
+		h := local.Hour()
+		if h < householdtime.MorningHour || h >= householdtime.MorningHour+choreReminderWindow {
+			continue
 		}
+		if !dueBeforeTomorrow(t.DueDate, local) {
+			continue
+		}
+		k := key{t.UserID, t.GroupID}
+		m, ok := byKey[k]
+		if !ok {
+			m = &choreMorning{UserID: t.UserID, GroupID: t.GroupID}
+			byKey[k] = m
+			order = append(order, k)
+		}
+		m.Turns = append(m.Turns, t)
 		// First reminded after its time (a day-only turn: after its day):
 		// handed on, reassigned or moved there, or due early this morning.
 		lateAfter := local
-		if dayOnly {
+		if t.DayOnly {
 			lateAfter = time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, local.Location())
 		}
-		if a.DueDate.Before(lateAfter) {
-			title = "Chore overdue"
-			bodySuffix = " is overdue"
-			template = models.NotificationTemplateChoreOverdue
+		if t.DueDate.Before(lateAfter) {
+			m.Late = true
 		}
 	}
-	if !enabled && nType == models.NotificationTypeChoreDue {
-		// Not wanted the day before: tomorrow's run reminds it as due today.
+	out := make([]choreMorning, 0, len(order))
+	for _, k := range order {
+		m := byKey[k]
+		sort.SliceStable(m.Turns, func(i, j int) bool { return m.Turns[i].DueDate.Before(m.Turns[j].DueDate) })
+		out = append(out, *m)
+	}
+	return out
+}
+
+func (r *ChoreReminder) remind(ctx context.Context, m choreMorning, now time.Time) error {
+	ids := make([]uuid.UUID, len(m.Turns))
+	for i, t := range m.Turns {
+		ids[i] = t.AssignmentID
+	}
+	// Another replica (or an earlier run) may hold some of them.
+	won, err := r.repo.ClaimTurns(ctx, ids)
+	if err != nil {
+		return fmt.Errorf("claim chore turns: %w", err)
+	}
+	m.Turns = keepTurns(m.Turns, won)
+	if len(m.Turns) == 0 {
 		return nil
 	}
-	if !enabled {
-		r.log.Debug().
-			Str("user_id", a.UserID.String()).
-			Str("chore_id", a.ChoreID.String()).
-			Msg("skipping chore reminder: user opted out")
-		return r.repo.MarkReminderSent(ctx, a.ID, time.Now().UTC())
+	ids = ids[:0]
+	for _, t := range m.Turns {
+		ids = append(ids, t.AssignmentID)
 	}
 
-	choreName, err := r.repo.GetChoreName(ctx, a.ChoreID)
+	pref, err := r.repo.GetUserPreference(ctx, m.UserID, m.GroupID)
 	if err != nil {
-		return fmt.Errorf("get chore name: %w", err)
+		r.log.Warn().Err(err).Str("user_id", m.UserID.String()).Msg("failed to load notification preference")
+		// Conservative: skip push if we can't verify preferences.
+		return nil
+	}
+	if !pref.ChoreDueDayOf {
+		return r.repo.MarkRemindersSent(ctx, ids, now.UTC())
 	}
 
-	notifPayload := models.NotificationPayload{
-		Screen:     models.ScreenChoreDetail,
-		EntityType: models.EntityTypeChore,
-		ID:         a.ChoreID.String(),
-		GroupID:    groupID.String(),
-		// A turn moved to another time is reminded again, as a new notification.
-		DedupeKey: "chore-reminder:" + a.ID.String() + ":" + strconv.FormatInt(a.DueDate.Unix(), 10),
-	}
-	notifPayload.Copy = models.NewNotificationCopy(template, map[string]string{
-		"chore_name": choreName,
-	})
-
+	title, body, payload := choreMorningCopy(m)
+	nType := models.NotificationTypeChoreDueDayOf
 	if r.dispatcher != nil {
 		var dispatchErr error
 		if reliable, ok := r.dispatcher.(ReliableNotificationDispatcher); ok {
-			dispatchErr = reliable.DispatchToUsersAndWait(ctx, []uuid.UUID{a.UserID}, groupID, nType,
-				title, choreName+bodySuffix, notifPayload)
+			dispatchErr = reliable.DispatchToUsersAndWait(ctx, []uuid.UUID{m.UserID}, m.GroupID, nType, title, body, payload)
 		} else {
-			dispatchErr = r.dispatcher.DispatchToUsers(ctx, []uuid.UUID{a.UserID}, groupID, nType,
-				title, choreName+bodySuffix, notifPayload)
+			dispatchErr = r.dispatcher.DispatchToUsers(ctx, []uuid.UUID{m.UserID}, m.GroupID, nType, title, body, payload)
 		}
-		// Its inbox entry is saved: the next try would be tomorrow's 09:00,
+		// Its inbox entry is saved: the next try would be tomorrow's morning,
 		// pushing a phone that refuses it every day the turn stays open.
 		if errors.Is(dispatchErr, models.ErrPushUndelivered) {
-			r.log.Warn().Err(dispatchErr).Str("assignment_id", a.ID.String()).
+			r.log.Warn().Err(dispatchErr).Str("user_id", m.UserID.String()).
 				Msg("chore reminder push undeliverable; left to the inbox")
 			dispatchErr = nil
 		}
 		if dispatchErr != nil {
-			err := fmt.Errorf("dispatch chore reminder: %w", dispatchErr)
-			r.log.Warn().Err(err).Str("assignment_id", a.ID.String()).Msg("failed to dispatch chore reminder")
-			return err
+			return fmt.Errorf("dispatch chore reminder: %w", dispatchErr)
 		}
-		if err := r.repo.MarkReminderSent(ctx, a.ID, time.Now().UTC()); err != nil {
-			return fmt.Errorf("mark reminder sent: %w", err)
-		}
-		r.log.Info().Str("assignment_id", a.ID.String()).Str("user_id", a.UserID.String()).Msg("chore reminder dispatched")
-		return nil
+		return r.repo.MarkRemindersSent(ctx, ids, now.UTC())
 	}
 	if !pref.PushEnabled {
-		return r.repo.MarkReminderSent(ctx, a.ID, time.Now().UTC())
+		return r.repo.MarkRemindersSent(ctx, ids, now.UTC())
 	}
+	data, _ := json.Marshal(pushPayload{Title: title, Body: body, Data: payload})
+	if err := r.push.SendToUser(m.UserID, string(data)); err != nil {
+		r.log.Warn().Err(err).Str("user_id", m.UserID.String()).Msg("failed to send chore reminder push")
+		return nil
+	}
+	return r.repo.MarkRemindersSent(ctx, ids, now.UTC())
+}
 
-	pushPayload := pushPayload{
-		Title: title,
-		Body:  choreName + bodySuffix,
-		Data:  notifPayload,
+func keepTurns(turns []choreTurn, ids []uuid.UUID) []choreTurn {
+	keep := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		keep[id] = true
 	}
-	data, _ := json.Marshal(pushPayload)
-	pushErr := r.push.SendToUser(a.UserID, string(data))
-	if pushErr != nil {
-		r.log.Warn().Err(pushErr).Str("assignment_id", a.ID.String()).Msg("failed to send chore reminder push")
-	} else {
-		if err := r.repo.MarkReminderSent(ctx, a.ID, time.Now().UTC()); err != nil {
-			return fmt.Errorf("mark reminder sent: %w", err)
+	out := turns[:0:0]
+	for _, t := range turns {
+		if keep[t.AssignmentID] {
+			out = append(out, t)
 		}
-		r.log.Info().Str("assignment_id", a.ID.String()).Str("user_id", a.UserID.String()).Msg("chore reminder sent")
 	}
-	return nil
+	return out
+}
+
+// choreMorningCopy is the reminder's words: one chore keeps the
+// single-chore copy older apps know (due today, or overdue when it is
+// late); several list the names, which the app localizes from the
+// chores_today template.
+func choreMorningCopy(m choreMorning) (string, string, models.NotificationPayload) {
+	first := m.Turns[0]
+	payload := models.NotificationPayload{
+		Screen:     models.ScreenChoreDetail,
+		EntityType: models.EntityTypeChore,
+		ID:         first.ChoreID.String(),
+		GroupID:    m.GroupID.String(),
+		// A turn moved to another time is reminded again, as a new notification.
+		DedupeKey: "chore-reminder:" + first.AssignmentID.String() + ":" + strconv.FormatInt(first.DueDate.Unix(), 10),
+	}
+	if len(m.Turns) == 1 {
+		params := map[string]string{"chore_name": first.ChoreName}
+		if m.Late {
+			payload.Copy = models.NewNotificationCopy(models.NotificationTemplateChoreOverdue, params)
+			return "Chore overdue", first.ChoreName + " is overdue", payload
+		}
+		payload.Copy = models.NewNotificationCopy(models.NotificationTemplateChoreDueToday, params)
+		return "Chore due today", first.ChoreName + " is due today", payload
+	}
+	names := make([]string, len(m.Turns))
+	for i, t := range m.Turns {
+		names[i] = t.ChoreName
+	}
+	payload.Copy = models.NewNotificationCopy(models.NotificationTemplateChoresToday, map[string]string{
+		"chore_names": strings.Join(names, ", "),
+		"chore_count": fmt.Sprintf("%d", len(names)),
+	})
+	return "Your chores today", strings.Join(names, ", "), payload
 }
 
 type choreReminderRepoImpl struct {
 	db repositories.DBTX
 }
 
-// unremindedTurn is a pending turn whose reminder has not gone out, with its
-// household's time zone.
-type unremindedTurn struct {
-	ID       uuid.UUID
-	TimeZone string
-	DueDate  time.Time
-	// DayOnly marks a "log when done" turn (track_date_only), due on a day,
-	// stored as that day's household midnight.
-	DayOnly bool
-}
-
-func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]unremindedTurn, error) {
+func (r *choreReminderRepoImpl) ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]choreTurn, error) {
 	rows, err := r.db.Query(ctx, `
-		SELECT a.id, household_time_zone(c.group_id), a.due_date, c.track_date_only
+		SELECT a.id, a.chore_id, a.user_id, c.group_id, c.name, a.due_date, household_time_zone(c.group_id), c.track_date_only
 		FROM chore_assignments a
 		JOIN chores c ON c.id = a.chore_id
 		WHERE a.status = 'pending'
+		  -- A paused chore keeps its turn, but nobody is reminded of it.
 		  AND c.is_active
 		  AND a.due_date IS NOT NULL
 		  AND a.due_date <= $1
 		  AND a.reminder_sent_at IS NULL
+		  AND (a.reminder_claimed_at IS NULL OR a.reminder_claimed_at < NOW() - INTERVAL '5 minutes')
+		  -- Someone away hears nothing about chores until they are back.
+		  AND NOT EXISTS (
+			SELECT 1
+			FROM member_away ma
+			WHERE ma.group_id = c.group_id
+			  AND ma.user_id = a.user_id
+			  AND (NOW() AT TIME ZONE household_time_zone(c.group_id))::date BETWEEN ma.starts_on AND ma.ends_on
+		  )
+		ORDER BY a.due_date ASC
 	`, cutoff)
 	if err != nil {
-		return nil, fmt.Errorf("query unreminded turns: %w", err)
+		return nil, fmt.Errorf("query pending chore turns: %w", err)
 	}
 	defer rows.Close()
-	var turns []unremindedTurn
+	var turns []choreTurn
 	for rows.Next() {
-		var t unremindedTurn
-		if err := rows.Scan(&t.ID, &t.TimeZone, &t.DueDate, &t.DayOnly); err != nil {
-			return nil, fmt.Errorf("scan unreminded turn: %w", err)
+		var t choreTurn
+		if err := rows.Scan(&t.AssignmentID, &t.ChoreID, &t.UserID, &t.GroupID, &t.ChoreName, &t.DueDate, &t.TimeZone, &t.DayOnly); err != nil {
+			return nil, fmt.Errorf("scan chore turn: %w", err)
 		}
 		turns = append(turns, t)
 	}
 	return turns, rows.Err()
 }
 
-// ClaimReminders claims the reminders of the given turns that are still
-// pending and unsent, skipping any another node holds, so two nodes never
-// remind the same turn.
-func (r *choreReminderRepoImpl) ClaimReminders(ctx context.Context, ids []uuid.UUID) ([]models.ChoreAssignment, error) {
-	query := `
-		WITH due AS (
-			SELECT id
-			FROM chore_assignments
-			WHERE id = ANY($1)
-			  AND status = 'pending'
-			  AND due_date IS NOT NULL
-			  AND reminder_sent_at IS NULL
-			  AND (reminder_claimed_at IS NULL OR reminder_claimed_at < NOW() - INTERVAL '5 minutes')
-			ORDER BY due_date ASC
-			FOR UPDATE SKIP LOCKED
-		), claimed AS (
-			UPDATE chore_assignments AS assignment
-			SET reminder_claimed_at = NOW()
-			FROM due
-			WHERE assignment.id = due.id
-			RETURNING assignment.id, assignment.chore_id, assignment.user_id,
-				assignment.status, assignment.due_date, assignment.assigned_at,
-				assignment.completed_at, assignment.reminder_sent_at
-		)
-		SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, reminder_sent_at
-		FROM claimed
-	`
-	rows, err := r.db.Query(ctx, query, ids)
+func (r *choreReminderRepoImpl) ClaimTurns(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := r.db.Query(ctx, `
+		UPDATE chore_assignments
+		SET reminder_claimed_at = NOW()
+		WHERE id = ANY($1)
+		  AND status = 'pending'
+		  AND reminder_sent_at IS NULL
+		  AND (reminder_claimed_at IS NULL OR reminder_claimed_at < NOW() - INTERVAL '5 minutes')
+		RETURNING id
+	`, ids)
 	if err != nil {
-		return nil, fmt.Errorf("query pending assignments: %w", err)
+		return nil, err
 	}
 	defer rows.Close()
-
-	var assignments []models.ChoreAssignment
+	var won []uuid.UUID
 	for rows.Next() {
-		var a models.ChoreAssignment
-		if err := rows.Scan(
-			&a.ID, &a.ChoreID, &a.UserID, &a.Status,
-			&a.DueDate, &a.AssignedAt, &a.CompletedAt, &a.ReminderSentAt,
-		); err != nil {
-			return nil, fmt.Errorf("scan assignment: %w", err)
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
 		}
-		assignments = append(assignments, a)
+		won = append(won, id)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows error: %w", err)
-	}
-	return assignments, nil
+	return won, rows.Err()
 }
 
-func (r *choreReminderRepoImpl) MarkReminderSent(ctx context.Context, assignmentID uuid.UUID, sentAt time.Time) error {
+func (r *choreReminderRepoImpl) MarkRemindersSent(ctx context.Context, ids []uuid.UUID, sentAt time.Time) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE chore_assignments
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
-		WHERE id = $1 AND reminder_sent_at IS NULL
+		WHERE id = ANY($1) AND reminder_sent_at IS NULL
 		  -- Still claimed: a turn handed on or moved while its reminder went
 		  -- out lost the claim, and is reminded again as it is now.
 		  AND reminder_claimed_at IS NOT NULL
-	`, assignmentID, sentAt)
+	`, ids, sentAt)
 	return err
-}
-
-func (r *choreReminderRepoImpl) GetChoreName(ctx context.Context, choreID uuid.UUID) (string, error) {
-	var name string
-	err := r.db.QueryRow(ctx, `SELECT name FROM chores WHERE id = $1`, choreID).Scan(&name)
-	if err != nil {
-		return "", err
-	}
-	return name, nil
-}
-
-func (r *choreReminderRepoImpl) GetChoreHousehold(ctx context.Context, choreID uuid.UUID) (uuid.UUID, string, error) {
-	var groupID uuid.UUID
-	var zone string
-	err := r.db.QueryRow(ctx, `SELECT group_id, household_time_zone(group_id) FROM chores WHERE id = $1`, choreID).Scan(&groupID, &zone)
-	return groupID, zone, err
 }
 
 // dueBeforeTomorrow reports whether due falls before the next midnight of

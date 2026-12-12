@@ -1,0 +1,148 @@
+{
+  "id": "bbcgoodfood-1",
+  "is_recipe": true,
+  "title": "Soy-baked potatoes with tuna sriracha mayo",
+  "servings": 4,
+  "yield_text": "Serves 4",
+  "prep_minutes": 10,
+  "cook_minutes": 15,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "4 large baking potatoes",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "baking potatoes",
+      "note": "large",
+      "section": ""
+    },
+    {
+      "raw": "3 x 135g cans tuna chunks in brine, drained",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "can",
+      "name": "tuna chunks in brine",
+      "note": "135g, drained",
+      "section": ""
+    },
+    {
+      "raw": "2 tbsp mayonnaise",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "mayonnaise",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 ½ tbsp natural yogurt",
+      "amount": 2.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "natural yogurt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 spring onions thinly sliced",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "spring onions",
+      "note": "thinly sliced",
+      "section": ""
+    },
+    {
+      "raw": "1 thumb-sized piece of ginger peeled and finely grated",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "ginger",
+      "note": "thumb-sized, peeled and finely grated",
+      "section": ""
+    },
+    {
+      "raw": "1 lemon juiced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "lemon",
+      "note": "juiced",
+      "section": ""
+    },
+    {
+      "raw": "2 tsp sriracha or hot sauce",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "sriracha",
+      "note": "or hot sauce",
+      "section": ""
+    },
+    {
+      "raw": "3 pickled gherkins finely chopped (optional)",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "pickled gherkins",
+      "note": "finely chopped, optional",
+      "section": ""
+    },
+    {
+      "raw": "2 tbsp reduced-salt soy sauce",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "reduced-salt soy sauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "320g spinach",
+      "amount": 320,
+      "amount_max": null,
+      "unit": "g",
+      "name": "spinach",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tbsp extra virgin olive oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "extra virgin olive oil",
+      "note": "",
+      "section": "For the dressing"
+    },
+    {
+      "raw": "2 tbsp cider vinegar",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "cider vinegar",
+      "note": "",
+      "section": "For the dressing"
+    },
+    {
+      "raw": "¼ tsp wholegrain mustard",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "wholegrain mustard",
+      "note": "",
+      "section": "For the dressing"
+    }
+  ],
+  "steps": [
+    "Prick the potatoes all over using a fork, then microwave on high for 10-15 mins, or until softened. Heat the oven to 200C/180C fan/gas 6, or turn on the air-fryer.",
+    "Tip the tuna into a bowl and mix with the mayo, yogurt, spring onions, ginger, half the lemon juice, the hot sauce and gherkins, if using.",
+    "When the potatoes are tender, score them lightly with a sharp knife, then pour over the soy sauce and toss quickly to coat. Bake in the oven for 15-20 mins or the air-fryer at 200C for 5 mins to crisp up the skins. Meanwhile, combine the dressing ingredients with the remaining lemon juice and drizzle this over the spinach. Split the potatoes in half, fill with the tuna mayo and serve with the spinach."
+  ],
+  "images": [
+    "https://images.production.immediate.co.uk/volatile/sites/30/2023/09/Soy-Baked-Potatoes-with-Tuna-Sriracha-Mayo-54e2611.jpg?resize=900%2C471",
+    "https://images.production.immediate.co.uk/volatile/sites/30/2023/09/Soy-Baked-Potatoes-with-Tuna-Sriracha-Mayo-54e2611.jpg?resize=768,713",
+    "https://images.production.immediate.co.uk/volatile/sites/30/2023/09/Soy-Baked-Potatoes-with-Tuna-Sriracha-Mayo-54e2611.jpg?resize=900,836"
+  ]
+}

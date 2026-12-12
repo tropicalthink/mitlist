@@ -21,6 +21,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../services/product_events.dart';
+import '../../services/prompt_budget.dart';
 
 enum _Phase { loading, idle, joining, success }
 
@@ -32,9 +33,18 @@ enum _Phase { loading, idle, joining, success }
 /// success the joined group becomes the current group, the page shows who is
 /// already there, and "Open {household}" heads home.
 class JoinLandingScreen extends ConsumerStatefulWidget {
-  const JoinLandingScreen({super.key, required this.code});
+  const JoinLandingScreen({
+    super.key,
+    required this.code,
+    this.autoAccept = false,
+  });
 
   final String code;
+
+  /// The person already said yes on the way in (they signed up, signed in or
+  /// joined as a guest from this invite), so the page joins at once instead
+  /// of asking again. A link opened while signed in still asks.
+  final bool autoAccept;
 
   @override
   ConsumerState<JoinLandingScreen> createState() => _JoinLandingScreenState();
@@ -71,6 +81,9 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
         _previewError = null;
         _phase = _Phase.idle;
       });
+      if (widget.autoAccept && preview.status == InviteStatus.valid) {
+        await _accept();
+      }
     } catch (e) {
       if (!mounted) return;
       // The lookup is a courtesy; joining is still the authoritative check,
@@ -98,6 +111,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
         source: 'link',
       );
       if (!mounted) return;
+      ref.read(promptBudgetProvider).markFirstRun();
       // Seed the household cache before anyone reads it. The hub decides
       // "no household, go to setup" from that cache, so without this a new
       // member was sent into the create-a-household flow for the house they
