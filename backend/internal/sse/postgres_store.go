@@ -20,6 +20,16 @@ const postgresNotifyChannel = "mitlist_sse_events"
 // the other nodes. Nothing about presence is written to a table.
 const postgresPresenceChannel = "mitlist_sse_presence"
 
+// postgresShoppingChannel carries the shopping trips said to each node to
+// the other nodes. Nothing about them is written to a table.
+const postgresShoppingChannel = "mitlist_sse_shopping"
+
+type shoppingReport struct {
+	Origin  string       `json:"origin"`
+	GroupID string       `json:"group_id"`
+	Trip    ShoppingTrip `json:"trip"`
+}
+
 type presenceReport struct {
 	Origin  string   `json:"origin"`
 	GroupID string   `json:"group_id"`
@@ -119,6 +129,19 @@ func (s *PostgresStore) SharePresence(ctx context.Context, groupID string, userI
 		return err
 	}
 	_, err = s.db.Exec(ctx, `SELECT pg_notify($1, $2)`, postgresPresenceChannel, string(payload))
+	return err
+}
+
+// ShareShopping tells the other nodes about a trip said to this one.
+func (s *PostgresStore) ShareShopping(ctx context.Context, groupID string, trip ShoppingTrip) error {
+	if s == nil || s.db == nil {
+		return fmt.Errorf("sse postgres store is not configured")
+	}
+	payload, err := json.Marshal(shoppingReport{Origin: s.origin, GroupID: groupID, Trip: trip})
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(ctx, `SELECT pg_notify($1, $2)`, postgresShoppingChannel, string(payload))
 	return err
 }
 
@@ -251,6 +274,9 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 	if _, err := conn.Exec(ctx, "LISTEN "+postgresPresenceChannel); err != nil {
 		return false
 	}
+	if _, err := conn.Exec(ctx, "LISTEN "+postgresShoppingChannel); err != nil {
+		return false
+	}
 	if *last < 0 {
 		if err := conn.QueryRow(ctx, `SELECT COALESCE(MAX(id), 0) FROM sse_events`).Scan(last); err != nil {
 			return true
@@ -283,14 +309,26 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 		if err != nil {
 			return true
 		}
-		if notification.Channel == postgresPresenceChannel {
+		var relayed Event
+		switch notification.Channel {
+		case postgresPresenceChannel:
 			var report presenceReport
 			if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
 				continue
 			}
 			userIDs, _ := json.Marshal(report.UserIDs)
+			relayed = Event{Type: NodePresenceType, Origin: report.Origin, GroupID: report.GroupID, Payload: userIDs, Transient: true}
+		case postgresShoppingChannel:
+			var report shoppingReport
+			if json.Unmarshal([]byte(notification.Payload), &report) != nil || report.Origin == s.origin {
+				continue
+			}
+			trip, _ := json.Marshal(report.Trip)
+			relayed = Event{Type: NodeShoppingType, Origin: report.Origin, GroupID: report.GroupID, Payload: trip, Transient: true}
+		}
+		if relayed.Type != "" {
 			select {
-			case out <- Event{Type: NodePresenceType, Origin: report.Origin, GroupID: report.GroupID, Payload: userIDs, Transient: true}:
+			case out <- relayed:
 			case <-ctx.Done():
 				return true
 			}

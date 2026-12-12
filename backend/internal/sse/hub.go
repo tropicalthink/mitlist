@@ -157,8 +157,12 @@ func (h *Hub) SetStore(store Store) {
 				if !open {
 					return
 				}
-				if event.Type == NodePresenceType {
+				switch event.Type {
+				case NodePresenceType:
 					h.applyNodePresence(event)
+					continue
+				case NodeShoppingType:
+					h.applyNodeShopping(event)
 					continue
 				}
 				h.deliver(event)
