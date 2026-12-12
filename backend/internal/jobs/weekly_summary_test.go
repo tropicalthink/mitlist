@@ -331,6 +331,10 @@ func (f *weeklyHouseholdsFake) ListWeeklyActivity(context.Context, time.Time) ([
 	return f.groups, nil
 }
 
+func (f *weeklyHouseholdsFake) WeekStory(context.Context, uuid.UUID, time.Time, string) (models.WeekStory, error) {
+	return models.WeekStory{ChoresDone: 1}, nil
+}
+
 func (f *weeklyHouseholdsFake) ListGroupMembers(context.Context, uuid.UUID) ([]uuid.UUID, error) {
 	return nil, nil
 }
