@@ -59,85 +59,94 @@ class ExpenseTimelineBody extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
-      color: Theme.of(context).colorScheme.primary,
-      onRefresh: onRefresh,
-      child: CustomScrollView(
-        controller: controller,
-        slivers: [
-          // One group per day: its header pins only while the day's rows are on
-          // screen, then scrolls away with them instead of stacking up.
-          for (final group in groups)
-            SliverMainAxisGroup(
-              slivers: [
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _StickyDateHeaderDelegate(
-                    // Grows with the text so a large font never clips the date.
-                    height: math.max(
-                      MitlistSpacing.space10,
-                      MediaQuery.textScalerOf(context).scale(20) +
-                          MitlistSpacing.md,
-                    ),
-                    child: Container(
-                      color: Theme.of(context).colorScheme.surface,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.md,
+    return LayoutBuilder(builder: (context, constraints) {
+      // When any row needs the amounts under its words (German, large text),
+      // every row takes that shape, so the column reads evenly.
+      final rowWidth = constraints.maxWidth - 2 * MitlistSpacing.md;
+      final stacked = groups.any((g) => g.expenses
+          .any((e) => _ExpenseRow.needsStacking(context, e, rowWidth)));
+      return RefreshIndicator(
+        color: Theme.of(context).colorScheme.primary,
+        onRefresh: onRefresh,
+        child: CustomScrollView(
+          controller: controller,
+          slivers: [
+            // One group per day: its header pins only while the day's rows are on
+            // screen, then scrolls away with them instead of stacking up.
+            for (final group in groups)
+              SliverMainAxisGroup(
+                slivers: [
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _StickyDateHeaderDelegate(
+                      // Grows with the text so a large font never clips the date.
+                      height: math.max(
+                        MitlistSpacing.space10,
+                        MediaQuery.textScalerOf(context).scale(20) +
+                            MitlistSpacing.md,
                       ),
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        group.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
+                      child: Container(
+                        color: Theme.of(context).colorScheme.surface,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.md,
+                        ),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          group.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final expense = group.expenses[index];
-                    return ListEntrance(
-                      index: index,
-                      child: _ExpenseRow(
-                        expense: expense,
-                        initials: initials[expense.payerId] ??
-                            avatarInitials(expense.payer),
-                        roster: roster,
-                        onTap: () => onOpenExpense(expense),
-                      ),
-                    );
-                  }, childCount: group.expenses.length),
-                ),
-              ],
-            ),
-          if (isLoadingMore || hasPageError)
-            SliverPadding(
-              padding: const EdgeInsets.all(MitlistSpacing.md),
-              sliver: SliverToBoxAdapter(
-                child: hasPageError
-                    ? AppAlert(
-                        type: AppAlertType.error,
-                        message: l10n.expenseLoadMoreError,
-                      )
-                    : Center(
-                        child: AppSpinner(
-                          size: AppSpinnerSize.sm,
-                          color: Theme.of(context).colorScheme.primary,
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate((context, index) {
+                      final expense = group.expenses[index];
+                      return ListEntrance(
+                        index: index,
+                        child: _ExpenseRow(
+                          expense: expense,
+                          initials: initials[expense.payerId] ??
+                              avatarInitials(expense.payer),
+                          roster: roster,
+                          onTap: () => onOpenExpense(expense),
+                          stacked: stacked,
                         ),
-                      ),
+                      );
+                    }, childCount: group.expenses.length),
+                  ),
+                ],
               ),
+            if (isLoadingMore || hasPageError)
+              SliverPadding(
+                padding: const EdgeInsets.all(MitlistSpacing.md),
+                sliver: SliverToBoxAdapter(
+                  child: hasPageError
+                      ? AppAlert(
+                          type: AppAlertType.error,
+                          message: l10n.expenseLoadMoreError,
+                        )
+                      : Center(
+                          child: AppSpinner(
+                            size: AppSpinnerSize.sm,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        ),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
             ),
-          const SliverToBoxAdapter(
-            child: SizedBox(height: MitlistSpacing.fabClearance),
-          ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    });
   }
 }
 
@@ -174,12 +183,43 @@ class _ExpenseRow extends ConsumerWidget {
   final Iterable<String> roster;
   final VoidCallback onTap;
 
+  /// The amounts go under the words instead of beside them; decided for
+  /// the whole list ([needsStacking]), so every row has the same shape.
+  final bool stacked;
+
   const _ExpenseRow({
     required this.expense,
     required this.initials,
     required this.roster,
     required this.onTap,
+    required this.stacked,
   });
+
+  /// The amount side takes at most this share of a row.
+  static const _amountShare = 0.4;
+
+  /// Whether [expense] does not fit as words beside amounts in a row
+  /// [rowWidth] wide (inside its padding): its category would not fit beside
+  /// the amount side, or what the reader owes would not fit in it.
+  static bool needsStacking(
+      BuildContext context, ExpenseDisplay expense, double rowWidth) {
+    final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
+    final amountMax = rowWidth * _amountShare;
+    final textWidth = rowWidth -
+        MitlistSpacing.space10 -
+        MitlistSpacing.md -
+        MitlistSpacing.sm -
+        amountMax;
+    if (isNamedExpenseCategory(expense.category) &&
+        _widthOf(context, expenseCategoryLabel(l10n, expense.category),
+                textTheme.bodySmall) >
+            textWidth) {
+      return true;
+    }
+    final share = _ShareLine.of(context, expense);
+    return share != null && share.width(context) > amountMax;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -246,18 +286,7 @@ class _ExpenseRow extends ConsumerWidget {
                     if (share != null) share,
                   ],
                 );
-            // The amount side takes at most two fifths of the row. When the
-            // category would not fit beside it, or the amount side would not
-            // fit in it (large text), the amounts go under the words instead.
-            final amountMax = rowWidth * 0.4;
-            final textWidth = rowWidth -
-                MitlistSpacing.space10 -
-                MitlistSpacing.md -
-                MitlistSpacing.sm -
-                amountMax;
-            final stacked = (category != null &&
-                    _widthOf(context, category, secondaryStyle) > textWidth) ||
-                (share != null && share.width(context) > amountMax);
+            final amountMax = rowWidth * _amountShare;
             return Row(
               crossAxisAlignment: stacked
                   ? CrossAxisAlignment.start

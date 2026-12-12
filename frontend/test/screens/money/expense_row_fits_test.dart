@@ -33,7 +33,8 @@ Future<void> _loadFonts() async {
 
 const _categories = ['groceries', 'dining', 'utilities', 'household'];
 
-ExpenseDisplay _expense(String id, String category) => ExpenseDisplay(
+ExpenseDisplay _expense(String id, String category, {int? myNet = -1820}) =>
+    ExpenseDisplay(
       id: id,
       description: 'Wocheneinkauf',
       amount: 54.6,
@@ -45,11 +46,11 @@ ExpenseDisplay _expense(String id, String category) => ExpenseDisplay(
       category: category,
       date: DateTime(2026, 1, 2),
       createdAt: DateTime(2026, 1, 2),
-      myNetMinor: -1820,
+      myNetMinor: myNet,
     );
 
 Future<void> _pumpRows(WidgetTester tester, String language,
-    {double scale = 1}) async {
+    {double scale = 1, List<ExpenseDisplay>? expenses}) async {
   await tester.binding.setSurfaceSize(const Size(360, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final scroll = ScrollController();
@@ -73,9 +74,10 @@ Future<void> _pumpRows(WidgetTester tester, String language,
             ExpenseGroupDisplay(
               label: 'Heute',
               date: DateTime(2026, 1, 2),
-              expenses: [
-                for (final c in _categories) _expense(c, c),
-              ],
+              expenses: expenses ??
+                  [
+                    for (final c in _categories) _expense(c, c),
+                  ],
             ),
           ],
           controller: scroll,
@@ -140,6 +142,47 @@ void main() {
             reason: '"${p.text.toPlainText()}" is cut');
       }
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets(
+        'German, 360 dp, ${(scale * 100).round()} % text: every row has the same shape',
+        (tester) async {
+      // A row that would fit beside its amount (no category, nothing owed)
+      // between rows that need the amounts under their words.
+      await _pumpRows(tester, 'de', scale: scale, expenses: [
+        _expense('a', 'groceries'),
+        _expense('b', 'other', myNet: null),
+        _expense('c', 'utilities'),
+      ]);
+      final shapes = <bool>{};
+      for (final badge in tester
+          .widgetList(find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == 'MemberBadge'))
+          .toList()
+          .asMap()
+          .keys) {
+        final row = find
+            .ancestor(
+                of: find
+                    .byWidgetPredicate(
+                        (w) => w.runtimeType.toString() == 'MemberBadge')
+                    .at(badge),
+                matching: find.byType(InkWell))
+            .first;
+        final description = tester.getRect(find
+            .descendant(of: row, matching: find.text('Wocheneinkauf'))
+            .first);
+        final amount = tester.getRect(find
+            .descendant(of: row, matching: find.textContaining('54,60'))
+            .first);
+        // Under the words, or beside them.
+        shapes.add(amount.top >= description.bottom);
+      }
+      expect(shapes, hasLength(1),
+          reason: 'some rows have their amounts beside the words, '
+              'others under them');
     });
   }
 }
