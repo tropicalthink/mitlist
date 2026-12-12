@@ -19,6 +19,7 @@ OutboxOp _op(
     payloadJson: jsonEncode(payload),
     createdAt: DateTime(2026, 9, 23),
     attemptCount: 0,
+    sent: false,
     entityType: entityType,
     entityId: entityId,
   );

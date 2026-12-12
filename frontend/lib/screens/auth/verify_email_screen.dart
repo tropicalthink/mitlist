@@ -11,6 +11,7 @@ import '../../utils/open_in_app.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_input.dart';
+import 'auth_error_messages.dart';
 
 /// Landing screen for the verification link in the sign-up email
 /// (`/verify?token=<code>`).
@@ -104,11 +105,11 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       ref.read(pendingAuthNavigationProvider.notifier).state =
           wasGuest ? '/home' : '/onboarding';
       enterSavedSession(ref, authService, ownerBefore);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _phase = _Phase.error;
-        _error = l10n.authVerifyInvalid;
+        _error = authErrorMessage(e, l10n, refused: l10n.authVerifyInvalid);
       });
     }
   }

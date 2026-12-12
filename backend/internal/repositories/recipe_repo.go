@@ -88,7 +88,7 @@ func recipeColumns(alias string) string {
 	       %[1]simage_url,
 	       COALESCE(%[1]simage_options, '[]'::jsonb)::text,
 	       COALESCE(%[1]stags, '[]'::jsonb)::text,
-	       %[1]sprep_time, %[1]scook_time, %[1]sservings,
+	       %[1]sprep_time, %[1]scook_time, %[1]stotal_time, %[1]sservings,
 	       %[1]sshare_token, %[1]sshare_token_created_at,
 	       %[1]screated_at, %[1]supdated_at`, alias)
 }
@@ -123,6 +123,7 @@ func scanRecipe(s recipeRowScanner) (models.Recipe, error) {
 		&tagsJSON,
 		&rec.PrepTime,
 		&rec.CookTime,
+		&rec.TotalTime,
 		&rec.Servings,
 		&rec.ShareToken,
 		&rec.ShareTokenCreatedAt,
@@ -204,9 +205,9 @@ func insertRecipe(ctx context.Context, db DBTX, rec *models.Recipe) error {
 	tags := mustJSONArrayText(rec.Tags)
 
 	_, err := db.Exec(ctx, `
-		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22)
-	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt)
+		INSERT INTO recipes (id, user_id, group_id, visibility, title, description, description_short, author, rating_value, rating_count, nutrition_json, video_url, equipment_json, source_url, image_url, image_options, tags, prep_time, cook_time, servings, created_at, updated_at, total_time)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::jsonb, $14, $15, $16::jsonb, $17::jsonb, $18, $19, $20, $21, $22, $23)
+	`, rec.ID, rec.UserID, rec.GroupID, rec.Visibility, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.CreatedAt, rec.UpdatedAt, rec.TotalTime)
 	return err
 }
 
@@ -287,7 +288,7 @@ func (r *RecipeRepo) GetRecipeByID(ctx context.Context, id uuid.UUID) (*models.R
 	rec, err := scanRecipe(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe not found")
+			return nil, notFound("recipe")
 		}
 		return nil, err
 	}
@@ -306,7 +307,7 @@ func (r *RecipeRepo) GetRecipeByShareToken(ctx context.Context, token string) (*
 	rec, err := scanRecipe(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe not found")
+			return nil, notFound("recipe")
 		}
 		return nil, err
 	}
@@ -329,7 +330,7 @@ func (r *RecipeRepo) SetShareToken(ctx context.Context, recipeID uuid.UUID, toke
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return notFound("recipe")
 	}
 	return nil
 }
@@ -369,8 +370,12 @@ func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter R
 	}
 
 	if search := strings.TrimSpace(filter.Search); search != "" {
-		args = append(args, "%"+search+"%")
-		where = append(where, fmt.Sprintf("(title ILIKE $%d OR description ILIKE $%d)", len(args), len(args)))
+		// A recipe is found by what is in it too: an ingredient's name, a tag
+		// or its source link (so an import can ask whether a link is saved).
+		args = append(args, "%"+likeEscaper.Replace(search)+"%")
+		where = append(where, fmt.Sprintf(`(title ILIKE $%[1]d OR description ILIKE $%[1]d OR source_url ILIKE $%[1]d
+			OR EXISTS (SELECT 1 FROM recipe_ingredients ri WHERE ri.recipe_id = recipes.id AND ri.name ILIKE $%[1]d)
+			OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(COALESCE(recipes.tags, '[]'::jsonb)) AS t(tag) WHERE t.tag ILIKE $%[1]d))`, len(args)))
 	}
 
 	args = append(args, clampLimit(filter.Limit))
@@ -381,7 +386,7 @@ func (r *RecipeRepo) ListRecipes(ctx context.Context, userID uuid.UUID, filter R
 		SELECT %s
 		FROM recipes
 		WHERE %s
-		ORDER BY created_at DESC
+		ORDER BY created_at DESC, id DESC
 		LIMIT $%d OFFSET $%d
 	`, recipeColumns(""), strings.Join(where, " AND "), limitIdx, limitIdx+1), args...)
 	if err != nil {
@@ -436,7 +441,7 @@ func (r *RecipeRepo) ListRecipesByCollection(ctx context.Context, collectionID u
 		FROM recipes rec
 		JOIN collection_recipes cr ON cr.recipe_id = rec.id
 		WHERE cr.collection_id = $1
-		ORDER BY cr.added_at DESC
+		ORDER BY cr.added_at DESC, rec.id DESC
 		LIMIT $2 OFFSET $3
 	`, collectionID, limit, offset)
 	if err != nil {
@@ -456,45 +461,118 @@ func (r *RecipeRepo) UpdateRecipe(ctx context.Context, rec *models.Recipe) error
 
 	cmd, err := r.pool.Exec(ctx, `
 		UPDATE recipes
-		SET title = $1, description = $2, description_short = $3, author = $4, rating_value = $5, rating_count = $6, nutrition_json = $7::jsonb, video_url = $8, equipment_json = $9::jsonb, source_url = $10, image_url = $11, image_options = $12::jsonb, tags = $13::jsonb, prep_time = $14, cook_time = $15, servings = $16, group_id = $17, visibility = $18, updated_at = $19
+		SET title = $1, description = $2, description_short = $3, author = $4, rating_value = $5, rating_count = $6, nutrition_json = $7::jsonb, video_url = $8, equipment_json = $9::jsonb, source_url = $10, image_url = $11, image_options = $12::jsonb, tags = $13::jsonb, prep_time = $14, cook_time = $15, servings = $16, group_id = $17, visibility = $18, updated_at = $19, total_time = $21
 		WHERE id = $20
-	`, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.GroupID, rec.Visibility, rec.UpdatedAt, rec.ID)
+	`, rec.Title, rec.Description, rec.DescriptionShort, rec.Author, rec.RatingValue, rec.RatingCount, nutrition, rec.VideoURL, equipment, rec.SourceURL, rec.ImageURL, imageOptions, tags, rec.PrepTime, rec.CookTime, rec.Servings, rec.GroupID, rec.Visibility, rec.UpdatedAt, rec.ID, rec.TotalTime)
 	if err != nil {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return notFound("recipe")
 	}
 	return nil
 }
 
-// DeleteRecipe removes a recipe and its dependent ingredients and steps.
-func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) error {
+// UpdateRecipeWithContent updates a recipe and replaces its ingredients
+// and/or steps (whichever is not nil) in one transaction, so a failure part
+// way never leaves the recipe with half its content. Their RecipeID and
+// Position are set here.
+func (r *RecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients *[]models.RecipeIngredient, steps *[]models.RecipeStep) error {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
+	content := RecipeRepo{pool: tx}
+	if err := content.UpdateRecipe(ctx, rec); err != nil {
+		return err
+	}
+	if ingredients != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, rec.ID); err != nil {
+			return err
+		}
+		for i := range *ingredients {
+			ing := &(*ingredients)[i]
+			ing.ID, ing.RecipeID, ing.Position = uuid.Nil, rec.ID, i
+			if err := content.CreateIngredient(ctx, ing); err != nil {
+				return err
+			}
+		}
+	}
+	if steps != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, rec.ID); err != nil {
+			return err
+		}
+		for i := range *steps {
+			step := &(*steps)[i]
+			step.ID, step.RecipeID, step.Position = uuid.Nil, rec.ID, i
+			if err := content.CreateStep(ctx, step); err != nil {
+				return err
+			}
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+// DeleteRecipe removes a recipe with its ingredients, its steps and the
+// meals planned with it, and returns those meals (id and household only), so
+// the households that planned them hear that they are gone.
+func (r *RecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
 
 	_, err = tx.Exec(ctx, `DELETE FROM recipe_ingredients WHERE recipe_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	_, err = tx.Exec(ctx, `DELETE FROM recipe_steps WHERE recipe_id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
+	}
+
+	// A leftovers night outlives the recipe it reused: it lets go of the
+	// recipe before the meals planned with it are deleted below.
+	_, err = tx.Exec(ctx, `UPDATE meal_plans SET recipe_id = NULL WHERE recipe_id = $1 AND kind = 'leftovers'`, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// The recipe's delete would cascade to the other meals too; deleting
+	// them here says which they were.
+	rows, err := tx.Query(ctx, `DELETE FROM meal_plans WHERE recipe_id = $1 RETURNING id, group_id`, id)
+	if err != nil {
+		return nil, err
+	}
+	var plans []models.MealPlan
+	for rows.Next() {
+		var p models.MealPlan
+		if err := rows.Scan(&p.ID, &p.GroupID); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		plans = append(plans, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	cmd, err := tx.Exec(ctx, `DELETE FROM recipes WHERE id = $1`, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("recipe not found")
+		return nil, notFound("recipe")
 	}
 
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return plans, nil
 }
 
 // ------------------------------------------------------------------
@@ -508,16 +586,16 @@ func (r *RecipeRepo) CreateIngredient(ctx context.Context, ing *models.RecipeIng
 	}
 
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO recipe_ingredients (id, recipe_id, name, quantity, unit, raw_text, position)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-	`, ing.ID, ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position)
+		INSERT INTO recipe_ingredients (id, recipe_id, name, quantity, unit, raw_text, position, note, section)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	`, ing.ID, ing.RecipeID, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.Note, ing.Section)
 	return err
 }
 
 // ListIngredients returns all ingredients for a recipe ordered by position.
 func (r *RecipeRepo) ListIngredients(ctx context.Context, recipeID uuid.UUID) ([]models.RecipeIngredient, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, recipe_id, name, quantity, unit, raw_text, position
+		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
 		WHERE recipe_id = $1
 		ORDER BY position ASC, id ASC
@@ -537,7 +615,7 @@ func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs [
 		return out, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, recipe_id, name, quantity, unit, raw_text, position
+		SELECT id, recipe_id, name, quantity, unit, raw_text, note, section, position
 		FROM recipe_ingredients
 		WHERE recipe_id = ANY($1)
 		ORDER BY recipe_id ASC, position ASC, id ASC
@@ -548,7 +626,7 @@ func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs [
 	defer rows.Close()
 	for rows.Next() {
 		var ing models.RecipeIngredient
-		if err := rows.Scan(&ing.ID, &ing.RecipeID, &ing.Name, &ing.Quantity, &ing.Unit, &ing.RawText, &ing.Position); err != nil {
+		if err := rows.Scan(&ing.ID, &ing.RecipeID, &ing.Name, &ing.Quantity, &ing.Unit, &ing.RawText, &ing.Note, &ing.Section, &ing.Position); err != nil {
 			return nil, fmt.Errorf("scan ingredient: %w", err)
 		}
 		out[ing.RecipeID] = append(out[ing.RecipeID], ing)
@@ -560,14 +638,14 @@ func (r *RecipeRepo) ListIngredientsByRecipeIDs(ctx context.Context, recipeIDs [
 func (r *RecipeRepo) UpdateIngredient(ctx context.Context, ing *models.RecipeIngredient) error {
 	cmd, err := r.pool.Exec(ctx, `
 		UPDATE recipe_ingredients
-		SET name = $1, quantity = $2, unit = $3, raw_text = $4, position = $5
+		SET name = $1, quantity = $2, unit = $3, raw_text = $4, position = $5, note = $7, section = $8
 		WHERE id = $6
-	`, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.ID)
+	`, ing.Name, ing.Quantity, ing.Unit, ing.RawText, ing.Position, ing.ID, ing.Note, ing.Section)
 	if err != nil {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("ingredient not found")
+		return notFound("ingredient")
 	}
 	return nil
 }
@@ -579,7 +657,7 @@ func (r *RecipeRepo) DeleteIngredient(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("ingredient not found")
+		return notFound("ingredient")
 	}
 	return nil
 }
@@ -628,7 +706,7 @@ func (r *RecipeRepo) UpdateStep(ctx context.Context, step *models.RecipeStep) er
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("step not found")
+		return notFound("step")
 	}
 	return nil
 }
@@ -640,7 +718,7 @@ func (r *RecipeRepo) DeleteStep(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("step not found")
+		return notFound("step")
 	}
 	return nil
 }
@@ -690,7 +768,7 @@ func (r *RecipeRepo) GetCollectionByID(ctx context.Context, id uuid.UUID) (*mode
 	c, err := scanCollection(row)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("collection not found")
+			return nil, notFound("collection")
 		}
 		return nil, err
 	}
@@ -714,7 +792,7 @@ func (r *RecipeRepo) ListCollections(ctx context.Context, userID uuid.UUID, grou
 		SELECT %s
 		FROM collections c
 		WHERE %s
-		ORDER BY c.created_at DESC
+		ORDER BY c.created_at DESC, c.id DESC
 		LIMIT $%d OFFSET $%d
 	`, collectionColumns, scope, len(args)-1, len(args)), args...)
 	if err != nil {
@@ -746,7 +824,7 @@ func (r *RecipeRepo) UpdateCollection(ctx context.Context, c *models.Collection)
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection not found")
+		return notFound("collection")
 	}
 	return nil
 }
@@ -769,7 +847,7 @@ func (r *RecipeRepo) DeleteCollection(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection not found")
+		return notFound("collection")
 	}
 
 	return tx.Commit(ctx)
@@ -799,7 +877,7 @@ func (r *RecipeRepo) GetRecipeShareByUser(ctx context.Context, recipeID, userID 
 	err := row.Scan(&s.ID, &s.RecipeID, &s.SharedWithUserID, &s.Permission, &s.CreatedAt)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, fmt.Errorf("recipe share not found")
+			return nil, notFound("recipe share")
 		}
 		return nil, err
 	}
@@ -832,7 +910,12 @@ func (r *RecipeRepo) DeleteCollectionRecipe(ctx context.Context, collectionID, r
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("collection recipe not found")
+		return notFound("collection recipe")
 	}
 	return nil
 }
+
+// likeEscaper makes what a person types match as written in an ILIKE
+// pattern: backslash is PostgreSQL's default escape, so %, _ and \ itself
+// lose their wildcard meaning.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`)

@@ -1,6 +1,7 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show DioException;
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:intl/intl.dart' show DateFormat;
@@ -11,9 +12,13 @@ import '../models/list_models.dart';
 import '../models/meal_plan_models.dart';
 import '../models/recipe_models.dart';
 import '../services/api_error_mapper.dart';
+import '../services/household_staples.dart';
 import '../services/meal_plan_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
+import '../utils/grocery_merge.dart';
+import '../utils/list_item_edit.dart' show formatItemAmount;
+import 'list_repository.dart';
 import 'outbox_drainer.dart';
 
 /// A queued meal-plan change, decoded once so every overlay agrees on it.
@@ -61,20 +66,78 @@ class MealPlanShoppingListException implements Exception {
   String toString() => 'MealPlanShoppingListException($reason)';
 }
 
-/// The list [MealPlanRepository.generateShoppingListOfflineFirst] created.
+/// What [MealPlanRepository.addShoppingList] did.
 class MealPlanShoppingListResult {
   final String listId;
-  final int itemCount;
+  final String listName;
 
-  /// Planned recipes whose ingredients could not be read on this device and
-  /// were left out.
-  final int skippedRecipes;
+  /// Lines written: new ones and amounts topped up.
+  final int added;
+
+  /// Open lines that already covered something.
+  final int alreadyThere;
 
   const MealPlanShoppingListResult({
     required this.listId,
-    required this.itemCount,
-    this.skippedRecipes = 0,
+    required this.listName,
+    required this.added,
+    this.alreadyThere = 0,
   });
+}
+
+/// The week's list before it is written: the open shopping list it goes
+/// into (null: a new one) and what it would add there.
+class MealPlanShoppingDraft {
+  final String groupId;
+  final ItemList? list;
+  final ListPlan plan;
+
+  const MealPlanShoppingDraft({
+    required this.groupId,
+    required this.list,
+    required this.plan,
+  });
+}
+
+/// The shopping list a household is using: of its open (not archived)
+/// shopping lists, the one changed last; null when it has none.
+ItemList? openShoppingList(List<ItemList> lists) => lists
+    .where((l) => l.type == 'shopping' && !l.isArchived)
+    .sorted((a, b) => b.updatedAt.compareTo(a.updatedAt))
+    .firstOrNull;
+
+/// The name a recipe line goes on a list under: its name, else its text.
+String ingredientListName(RecipeIngredient ing) =>
+    (ing.name.trim().isNotEmpty ? ing.name : ing.rawText).trim();
+
+/// Writes [lines] onto [listId] through the list outbox: a top-up adds its
+/// amount to the line it names, a new line carries no amount when it has
+/// none, and amounts that did not add up go into a new line's [note], after
+/// any [note] given.
+Future<void> writeListLines(
+  ListRepository lists,
+  String listId,
+  List<ListLine> lines, {
+  String note = '',
+}) async {
+  for (final line in lines) {
+    final also = [
+      for (final (amount, unit) in line.alsoNeeded)
+        '+ ${formatItemAmount(amount)} $unit'.trim(),
+    ].join(', ');
+    await lists.addItemAmountOfflineFirst(
+      listId,
+      name: line.name,
+      // A list line without an amount is one of the thing.
+      amount: line.amount ?? 1,
+      unit: line.unit,
+      canonicalItemId: line.canonicalItemId,
+      // A line the person already had keeps their note.
+      note: line.into != null
+          ? ''
+          : [note, also].where((s) => s.isNotEmpty).join(' · '),
+    );
+  }
 }
 
 /// Meal plans over a date window: a read-through cache plus an offline
@@ -95,6 +158,15 @@ class MealPlanRepository {
 
   /// Production hook for the sync session; see [_afterLocalWrite].
   final void Function()? _onLocalWrite;
+
+  /// Whether the server takes leftovers and eating out (`meal_plan_entries`);
+  /// null when it could not be asked. Without it, the server is taken to.
+  final Future<bool?> Function()? _entriesSupported;
+
+  /// What [OutboxOp.lastError] holds for a meal the server cannot save: a
+  /// leftovers or eating-out night queued for a server too old to take it.
+  /// The failed-changes list says it in the reader's language.
+  static const entriesUnsupportedError = 'meal_plan_entries_unsupported';
 
   bool _isDraining = false;
 
@@ -119,17 +191,26 @@ class MealPlanRepository {
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
 
+  /// Fires after a meal is planned, changed or removed on this device, so
+  /// long-lived summaries (Home's Tonight) read again. Static because the
+  /// repository is rebuilt with its provider.
+  static final StreamController<void> _localChanges =
+      StreamController<void>.broadcast(sync: true);
+  static Stream<void> get localChanges => _localChanges.stream;
+
   MealPlanRepository({
     required AppDatabase db,
     required MealPlanService remote,
     Uuid? uuid,
     bool autoSync = true,
     void Function()? onLocalWrite,
+    Future<bool?> Function()? entriesSupported,
   })  : _db = db,
         _remote = remote,
         _uuid = uuid ?? const Uuid(),
         _autoSync = autoSync,
-        _onLocalWrite = onLocalWrite;
+        _onLocalWrite = onLocalWrite,
+        _entriesSupported = entriesSupported;
 
   /// The meal-plan API takes `from`/`to` as pre-formatted day strings, so they
   /// are already a stable key.
@@ -279,7 +360,7 @@ class MealPlanRepository {
                 groupId: request['group_id'] as String,
                 date: DateTime.parse(request['date'] as String),
                 slot: request['slot'] as String? ?? 'dinner',
-                recipeId: request['recipe_id'] as String,
+                entry: MealEntry.fromJson(request),
                 servings: request['servings'] as int? ?? 1,
                 cookUserId: request['cook_user_id'] as String?,
                 createdAt: queuedAt,
@@ -287,6 +368,13 @@ class MealPlanRepository {
               ),
             ));
           case updateType:
+            // Refused, it waits in the sync sheet; the meal shows as the
+            // server holds it.
+            if (!outboxChangeShows(op,
+                madeHere:
+                    (payload['planId'] as String).startsWith(localIdPrefix))) {
+              continue;
+            }
             final plan = MealPlan.fromJson(
                 (payload['plan'] as Map).cast<String, dynamic>());
             changes.add(PendingMealPlanChange(
@@ -297,6 +385,9 @@ class MealPlanRepository {
               plan: plan,
             ));
           case deleteType:
+            // Refused, it waits in the sync sheet; the meal stays as the
+            // server holds it.
+            if (outboxOpFailedForGood(op)) continue;
             changes.add(PendingMealPlanChange(
               type: op.type,
               planId: payload['planId'] as String,
@@ -373,7 +464,7 @@ class MealPlanRepository {
         mealPlan: CalendarMealPlan(
           mealPlanId: plan.id,
           slot: plan.slot,
-          recipeId: plan.recipeId,
+          entry: plan.entry,
           servings: plan.servings,
           cookUserId: plan.cookUserId,
         ),
@@ -416,7 +507,7 @@ class MealPlanRepository {
       groupId: req.groupId,
       date: DateTime.parse(req.date),
       slot: req.slot,
-      recipeId: req.recipeId,
+      entry: req.entry,
       servings: req.servings,
       cookUserId: req.cookUserId,
       createdAt: now,
@@ -442,7 +533,11 @@ class MealPlanRepository {
       groupId: current.groupId,
       date: patch.date != null ? DateTime.parse(patch.date!) : current.date,
       slot: patch.slot ?? current.slot,
-      recipeId: patch.recipeId ?? current.recipeId,
+      entry: patch.entry ??
+          switch (patch.recipeId) {
+            final id? => RecipeMeal(id),
+            null => current.entry,
+          },
       servings: patch.servings ?? current.servings,
       cookUserId: patch.cookUserId ?? current.cookUserId,
       createdAt: current.createdAt,
@@ -501,37 +596,43 @@ class MealPlanRepository {
   // Shopping list from the plan
   // ---------------------------------------------------------------------------
 
-  /// Builds a shopping list for [groupId]'s [from]..[to] plans on this
-  /// device: the saved week with queued changes on top (the server's only
-  /// when the week was never fetched here), so meals planned this visit
-  /// count too.
+  /// What adding [groupId]'s [from]..[to] plans to its shopping list would
+  /// do, from [now]'s day on, read on this device: the saved week with
+  /// queued changes on top (the server's only when the week was never
+  /// fetched here), so meals planned this visit count too.
   ///
-  /// Mirrors the server's generator: ingredients are scaled by planned /
-  /// recipe servings, summed per name and unit compared case- and
-  /// space-insensitively (the first spelling is kept), and a missing amount
-  /// counts as one portion. The list and its items go through the list
-  /// outbox, so the result is usable at once and syncs later. Dependencies
-  /// are passed in so this does not reach into the list or recipe
-  /// repositories' construction.
-  Future<MealPlanShoppingListResult> generateShoppingListOfflineFirst({
+  /// The list is the household's open shopping list ([openShoppingList]),
+  /// or a new one when it has none. Ingredients are scaled by planned over
+  /// recipe servings, linked to the household's grocery items ([linkName])
+  /// and merged with that list's open lines by [planList], with purchases
+  /// of the last days from this device's history and the staples the
+  /// household buys after all ([HouseholdStaples]). Nothing is written.
+  Future<MealPlanShoppingDraft> planShoppingList({
     required String groupId,
     required String from,
     required String to,
+    required DateTime now,
+    required ListRepository lists,
     required Future<Recipe?> Function(String recipeId) recipeOf,
     required Future<List<RecipeIngredient>?> Function(String recipeId)
         ingredientsOf,
-    required Future<ItemList> Function(CreateListRequest req) createList,
-    required Future<void> Function(String listId, CreateListItemRequest req)
-        createItem,
+    Future<String?> Function(String name)? linkName,
   }) async {
-    final plans = await getCached(groupId, from: from, to: to) ??
-        await load(groupId, from: from, to: to);
+    final today = DateTime(now.year, now.month, now.day);
+    // Only recipe meals are cooked: leftovers and eating out add nothing.
+    final plans = [
+      for (final p in await getCached(groupId, from: from, to: to) ??
+          await load(groupId, from: from, to: to))
+        if (p.cookedRecipeId != null &&
+            !DateTime(p.date.year, p.date.month, p.date.day).isBefore(today))
+          p,
+    ];
     if (plans.isEmpty) {
       throw const MealPlanShoppingListException(
           MealPlanShoppingListFailure.noPlans);
     }
 
-    final ids = plans.map((p) => p.recipeId).toSet().toList();
+    final ids = plans.map((p) => p.cookedRecipeId!).toSet().toList();
     final (recipeList, ingredientList) = await (
       Future.wait([for (final id in ids) _orNull(() => recipeOf(id))]),
       Future.wait([for (final id in ids) _orNull(() => ingredientsOf(id))]),
@@ -539,65 +640,107 @@ class MealPlanRepository {
     final recipes = Map.fromIterables(ids, recipeList);
     final ingredients = Map.fromIterables(ids, ingredientList);
 
-    final totals = <(String, String), double>{};
-    final names = <(String, String), String>{};
-    final units = <(String, String), String>{};
-    var skipped = 0;
+    final links = <String, Future<String?>>{};
+    Future<String?> link(String name) =>
+        links[groceryNameKey(name)] ??= linkName?.call(name) ?? _none;
+    final meals = <PlannedMeal>[];
     for (final plan in plans) {
-      final recipe = recipes[plan.recipeId];
-      final lines = ingredients[plan.recipeId];
-      if (lines == null) {
-        skipped++;
-        continue;
-      }
+      final recipe = recipes[plan.cookedRecipeId];
       final recipeServings = recipe?.servings ?? 0;
-      final scale = recipeServings > 0 && plan.servings > 0
-          ? plan.servings / recipeServings
-          : 1.0;
-      for (final ing in lines) {
-        final name = ing.name.trim().isNotEmpty ? ing.name.trim() : ing.rawText;
-        if (name.trim().isEmpty) continue;
-        final key = (_mergeKey(name), _mergeKey(ing.unit));
-        var qty = ing.quantity * scale;
-        if (qty <= 0) qty = scale;
-        totals[key] = (totals[key] ?? 0) + qty;
-        names.putIfAbsent(key, () => name.trim());
-        units.putIfAbsent(key, () => ing.unit.trim());
-      }
+      final recipeLines = ingredients[plan.cookedRecipeId];
+      meals.add(PlannedMeal(
+        date: plan.date,
+        title: recipe?.title ?? '',
+        scale: recipeServings > 0 && plan.servings > 0
+            ? plan.servings / recipeServings
+            : 1.0,
+        ingredients: recipeLines == null
+            ? null
+            : [
+                for (final ing in recipeLines)
+                  if (ingredientListName(ing) case final name
+                      when name.isNotEmpty)
+                    MealIngredient(
+                      name: name,
+                      quantity: ing.listQuantity,
+                      unit: ing.unit,
+                      canonicalItemId: await link(name),
+                    ),
+              ],
+      ));
     }
 
-    if (totals.isEmpty) {
-      throw MealPlanShoppingListException(skipped > 0
+    final list = openShoppingList(await lists.getListsByGroupOnce(groupId));
+    final plan = planList(
+      meals: meals,
+      open: [
+        if (list != null)
+          for (final item in await lists.getItemsByListOnce(list.id))
+            if (!item.checked) GroceryLine.of(item),
+      ],
+      now: now,
+      purchases: [
+        for (final p in await _db.getGroupPurchasesSince(
+            groupId: groupId, since: now.subtract(kProbablyHaveWindow)))
+          if (p.canonicalItemId case final id?)
+            (canonicalItemId: id, at: p.purchasedAt),
+      ],
+      buysStaples: await HouseholdStaples.read(groupId),
+    );
+    if (plan.isEmpty) {
+      throw MealPlanShoppingListException(plan.skippedRecipes.isNotEmpty
           ? MealPlanShoppingListFailure.ingredientsUnavailable
           : MealPlanShoppingListFailure.noIngredients);
     }
-
-    // Same name the server gives a generated list.
-    final list = await createList(CreateListRequest(
-      groupId: groupId,
-      name: 'Shopping $from',
-      type: 'shopping',
-    ));
-    for (final entry in totals.entries) {
-      await createItem(
-        list.id,
-        CreateListItemRequest(
-          name: names[entry.key]!,
-          quantity: _round(entry.value),
-          unit: units[entry.key]!,
-        ),
-      );
-    }
-    return MealPlanShoppingListResult(
-      listId: list.id,
-      itemCount: totals.length,
-      skippedRecipes: skipped,
-    );
+    return MealPlanShoppingDraft(groupId: groupId, list: list, plan: plan);
   }
 
-  /// The server's `normalizeItemName`: lower case, runs of space as one.
-  static String _mergeKey(String s) =>
-      s.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  static final _none = Future<String?>.value();
+
+  /// Writes [draft] through the list outbox, so it shows at once and syncs
+  /// later: its lines, plus the "Probably have" lines at [addAnyway] (by
+  /// default the ones it starts ticked), into its list, or a new shopping
+  /// list named [newListName]. A staple added anyway is learned for the
+  /// household, and a learned one left off is unlearned.
+  Future<MealPlanShoppingListResult> addShoppingList(
+    MealPlanShoppingDraft draft, {
+    required ListRepository lists,
+    required String newListName,
+    Set<int>? addAnyway,
+  }) async {
+    final added = addAnyway ?? draft.plan.learned;
+    final list = draft.list ??
+        await lists.createListOfflineFirst(CreateListRequest(
+          groupId: draft.groupId,
+          name: newListName,
+          type: 'shopping',
+        ));
+    final lines = [
+      ...draft.plan.toAdd,
+      for (final (i, p) in draft.plan.probablyHave.indexed)
+        if (added.contains(i)) p.line,
+    ];
+    await writeListLines(lists, list.id, lines);
+    StapleLine staple(ListLine l) =>
+        (name: l.name, canonicalItemId: l.canonicalItemId);
+    await HouseholdStaples.update(
+      draft.groupId,
+      bought: [
+        for (final (i, p) in draft.plan.probablyHave.indexed)
+          if (p.reason is PantryStaple && added.contains(i)) staple(p.line),
+      ],
+      leftOff: [
+        for (final (i, p) in draft.plan.probablyHave.indexed)
+          if (p.learned && !added.contains(i)) staple(p.line),
+      ],
+    );
+    return MealPlanShoppingListResult(
+      listId: list.id,
+      listName: list.name,
+      added: lines.length,
+      alreadyThere: draft.plan.alreadyOnList.length,
+    );
+  }
 
   static Future<T?> _orNull<T>(Future<T?> Function() call) async {
     try {
@@ -607,10 +750,6 @@ class MealPlanRepository {
     }
   }
 
-  /// Scaled amounts like 0.6666… read badly on a list; two decimals is what
-  /// the list editor itself offers.
-  static double _round(double v) => (v * 100).roundToDouble() / 100;
-
   // ---------------------------------------------------------------------------
   // Sync
   // ---------------------------------------------------------------------------
@@ -619,6 +758,7 @@ class MealPlanRepository {
   /// [_onLocalWrite], which only opens the sync session; without it (tests,
   /// direct constructions) the op drains right away.
   void _afterLocalWrite() {
+    _localChanges.add(null);
     if (!_autoSync) return;
     final onLocalWrite = _onLocalWrite;
     if (onLocalWrite != null) {
@@ -645,6 +785,16 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
+            // A recipe made offline: the server knows it only once its own
+            // create lands, which rewrites its id in here. Sent before, the
+            // meal is refused (404) and its key keeps that answer.
+            final recipeId = request['recipe_id'];
+            if (recipeId is String &&
+                await waitsForQueuedCreate(_db, op,
+                    createType: 'createRecipe', entityId: recipeId)) {
+              return;
+            }
+            await _requireEntriesFor(request.cast<String, dynamic>());
             final created = await _remote.createMealPlanRaw(
               request.cast<String, dynamic>(),
               idempotencyKey: op.idempotencyKey,
@@ -652,6 +802,7 @@ class MealPlanRepository {
             _syncedIds[localId] = created.id;
             await _db.rewriteOutboxPayloadIds(
                 oldId: localId, newId: created.id);
+            await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
             await _db.deleteOutboxOp(op.id);
             await _patchCaches(created.groupId,
                 put: created, title: payload['title'] as String?);
@@ -663,17 +814,40 @@ class MealPlanRepository {
               await _db.deleteOutboxOp(op.id);
               return;
             }
-            final updated = await _remote.updateMealPlanRaw(
-              planId,
-              patch.cast<String, dynamic>(),
-              idempotencyKey: op.idempotencyKey,
-            );
+            if (await _waitsForCreate(op, planId)) return;
+            // Sent before the recipe's create, the server answers 404, read
+            // below as the meal being gone.
+            final recipeId = patch['recipe_id'];
+            if (recipeId is String &&
+                await waitsForQueuedCreate(_db, op,
+                    createType: 'createRecipe', entityId: recipeId)) {
+              return;
+            }
+            await _requireEntriesFor(patch.cast<String, dynamic>());
+            final MealPlan updated;
+            try {
+              updated = await _remote.updateMealPlanRaw(
+                planId,
+                patch.cast<String, dynamic>(),
+                idempotencyKey: op.idempotencyKey,
+              );
+            } catch (e) {
+              if (!_isNotFound(e)) rethrow;
+              // A housemate removed the meal: nothing is left to change.
+              await _db.deleteOutboxOp(op.id);
+              final groupId = payload['groupId'] as String?;
+              if (groupId != null) {
+                await _patchCaches(groupId, removeId: planId);
+              }
+              return;
+            }
             await _db.deleteOutboxOp(op.id);
             await _patchCaches(updated.groupId,
                 put: updated, title: payload['title'] as String?);
           },
           deleteType: (op, payload) async {
             final planId = payload['planId'] as String?;
+            if (planId != null && await _waitsForCreate(op, planId)) return;
             if (planId != null) {
               try {
                 await _remote.deleteMealPlanRaw(planId,
@@ -704,6 +878,34 @@ class MealPlanRepository {
       _flushAfterDrain.remove(groupId);
       await _remote.flushMealPlanNotifications(groupId);
     }
+  }
+
+  /// Throws when [body] is a leftovers or eating-out meal (or a note) and
+  /// the server said it cannot take one: sent anyway, an older server
+  /// refuses it, and sent without its kind it would be a recipe to cook. The
+  /// op then stays queued as a failed change (shown on this device) until a
+  /// retry finds the server updated. An unknown answer sends it: the server
+  /// decides.
+  Future<void> _requireEntriesFor(Map<String, dynamic> body) async {
+    if (!mealRequestNeedsEntries(body)) return;
+    final supported = await _entriesSupported?.call();
+    if (supported == false) {
+      throw const ApiException(entriesUnsupportedError,
+          code: entriesUnsupportedError);
+    }
+  }
+
+  /// Whether an edit or removal names a meal whose create has not synced:
+  /// the server refuses a local id (400). It stays queued until the create
+  /// lands and rewrites the id; with no create left (it was discarded), it
+  /// can never be sent and is dropped.
+  Future<bool> _waitsForCreate(OutboxOp op, String planId) async {
+    if (!planId.startsWith(localIdPrefix)) return false;
+    if (!await waitsForQueuedCreate(_db, op,
+        createType: createType, entityId: planId)) {
+      await _db.deleteOutboxOp(op.id);
+    }
+    return true;
   }
 
   static bool _isNotFound(Object e) {
@@ -777,7 +979,7 @@ class MealPlanRepository {
             'meal_plan': {
               'meal_plan_id': put.id,
               'slot': put.slot,
-              'recipe_id': put.recipeId,
+              ...put.entry.toJson(),
               'servings': put.servings,
               if (put.cookUserId != null) 'cook_user_id': put.cookUserId,
             },

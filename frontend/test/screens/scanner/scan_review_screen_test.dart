@@ -124,6 +124,132 @@ void main() {
     expect(byPosition.map((item) => item.name), ['Milk', 'Eggs', 'Bread']);
   });
 
+  // Scanning into a list created every line again: "Milk" already open
+  // became a second Milk, a ticked "Eggs" a new Eggs line, and a word read
+  // twice in one photo two lines.
+  testWidgets('scanned items already on the list are not added again',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final now = DateTime.utc(2026, 1, 1);
+    listRepository.stored.addAll([
+      ListItem(
+        id: 'milk-row',
+        listId: 'list-existing',
+        name: 'Milk',
+        quantity: 1,
+        unit: '',
+        checked: false,
+        position: 0,
+        createdAt: now,
+        updatedAt: now,
+      ),
+      ListItem(
+        id: 'eggs-row',
+        listId: 'list-existing',
+        name: 'Eggs',
+        quantity: 1,
+        unit: '',
+        checked: true,
+        position: 1,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ]);
+    GroceryPrediction read(String id, String name, {double quantity = 1}) =>
+        GroceryPrediction(
+          id: id,
+          rawText: name,
+          displayName: name,
+          quantity: quantity,
+          confidenceLevel: ConfidenceLevel.autoAccept,
+          confidenceScore: 1,
+        );
+    await _pumpReview(
+      tester,
+      db: db,
+      listService: listService,
+      listRepository: listRepository,
+      scanResult: GroceryScanResult(
+        items: [
+          read('p1', 'Milk'),
+          read('p2', 'eggs'),
+          read('p3', 'Bread'),
+          read('p4', 'Bread'),
+          read('p5', 'Butter', quantity: 2),
+        ],
+      ),
+      targetListId: 'list-existing',
+      targetListName: 'Groceries',
+    );
+
+    await tester.tap(find.text('Add 5 items to Groceries'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+        listRepository.createItemCalls.map((c) => c.request.name), ['Bread']);
+    expect(listRepository.updates, [('eggs-row', false)]);
+    expect(listRepository.amountAdds, [('Butter', 2.0)]);
+  });
+
+  // A scan whose lines were all open on the list already closed the review
+  // and said nothing, as if the scan had been lost.
+  for (final (open, message) in [
+    (['Milk'], 'Milk is already on the list'),
+    (['Milk', 'Bread'], 'All 2 items are already on the list'),
+  ]) {
+    testWidgets('a scan of lines all open on the list says "$message"',
+        (tester) async {
+      await _setLargeSurface(tester);
+      final now = DateTime.utc(2026, 1, 1);
+      listRepository.stored.addAll([
+        for (final (i, name) in open.indexed)
+          ListItem(
+            id: 'row-$i',
+            listId: 'list-existing',
+            name: name,
+            quantity: 1,
+            unit: '',
+            checked: false,
+            position: i,
+            createdAt: now,
+            updatedAt: now,
+          ),
+      ]);
+      await _pumpReview(
+        tester,
+        db: db,
+        listService: listService,
+        listRepository: listRepository,
+        scanResult: GroceryScanResult(
+          items: [
+            for (final (i, name) in open.indexed)
+              GroceryPrediction(
+                id: 'p$i',
+                rawText: name.toLowerCase(),
+                displayName: name,
+                confidenceLevel: ConfidenceLevel.autoAccept,
+                confidenceScore: 1,
+              ),
+          ],
+        ),
+        targetListId: 'list-existing',
+        targetListName: 'Groceries',
+      );
+
+      await tester.tap(find.text(open.length == 1
+          ? 'Add 1 item to Groceries'
+          : 'Add ${open.length} items to Groceries'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(listRepository.createItemCalls, isEmpty);
+      expect(find.text(message), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
   testWidgets('New list creates a list before adding scanned items',
       (tester) async {
     await _setLargeSurface(tester);
@@ -391,6 +517,68 @@ class _FakeListRepository implements ListRepository {
       canonicalItemId: req.canonicalItemId,
       checked: false,
       position: position,
+      createdAt: now,
+      updatedAt: now,
+    );
+    stored.add(item);
+    return item;
+  }
+
+  /// The ticks the review changed, as (item id, checked).
+  final List<(String, bool?)> updates = [];
+
+  /// The amounts the review topped up or added, as (name, amount).
+  final List<(String, double)> amountAdds = [];
+
+  @override
+  Future<List<ListItem>> getItemsByListOnce(String listId) async =>
+      stored.where((item) => item.listId == listId).toList();
+
+  @override
+  Future<ListItem> updateItemOfflineFirst(
+    String listId,
+    String itemId,
+    UpdateListItemRequest req,
+  ) async {
+    updates.add((itemId, req.checked));
+    final i = stored.indexWhere((item) => item.id == itemId);
+    final old = stored[i];
+    final updated = ListItem(
+      id: old.id,
+      listId: old.listId,
+      name: old.name,
+      quantity: old.quantity,
+      unit: old.unit,
+      checked: req.checked ?? old.checked,
+      position: req.position ?? old.position,
+      createdAt: old.createdAt,
+      updatedAt: old.updatedAt,
+    );
+    stored[i] = updated;
+    return updated;
+  }
+
+  @override
+  Future<ListItem> addItemAmountOfflineFirst(
+    String listId, {
+    required String name,
+    required double amount,
+    String unit = '',
+    String note = '',
+    String? canonicalItemId,
+    bool deferImmediateSync = false,
+    String? addedBy,
+  }) async {
+    amountAdds.add((name, amount));
+    final now = DateTime.utc(2026, 1, 1);
+    final item = ListItem(
+      id: 'amount-${amountAdds.length}',
+      listId: listId,
+      name: name,
+      quantity: amount,
+      unit: unit,
+      checked: false,
+      position: stored.where((item) => item.listId == listId).length,
       createdAt: now,
       updatedAt: now,
     );

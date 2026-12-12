@@ -46,7 +46,7 @@ func TestMealPlanService_CreateMealPlan(t *testing.T) {
 
 		mp := &models.MealPlan{
 			GroupID:  groupID,
-			RecipeID: recipeID,
+			RecipeID: &recipeID,
 			Date:     time.Now(),
 		}
 		err := svc.CreateMealPlan(ctx, user, mp)
@@ -63,7 +63,7 @@ func TestMealPlanService_CreateMealPlan(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 
-		mp := &models.MealPlan{GroupID: groupID, RecipeID: recipeID, Date: time.Now()}
+		mp := &models.MealPlan{GroupID: groupID, RecipeID: &recipeID, Date: time.Now()}
 		err := svc.CreateMealPlan(ctx, user, mp)
 		require.Error(t, err)
 		var pe *api.PermissionDeniedError
@@ -78,7 +78,7 @@ func TestMealPlanService_CreateMealPlan(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		mpRepo.On("CreateMealPlan", ctx, mock.AnythingOfType("*models.MealPlan")).Return(nil)
 
-		mp := &models.MealPlan{GroupID: groupID, RecipeID: recipeID, Date: time.Now(), Slot: "lunch", Servings: 4}
+		mp := &models.MealPlan{GroupID: groupID, RecipeID: &recipeID, Date: time.Now(), Slot: "lunch", Servings: 4}
 		err := svc.CreateMealPlan(ctx, user, mp)
 		require.NoError(t, err)
 		assert.Equal(t, "lunch", mp.Slot)
@@ -228,7 +228,7 @@ func TestMealPlanService_GenerateShoppingList_BatchesRecipeAndIngredientQueries(
 		return &canonicalID, nil
 	})
 
-	plans := []models.MealPlan{{ID: uuid.New(), GroupID: groupID, RecipeID: recipeID, Servings: 2, Date: from}}
+	plans := []models.MealPlan{{ID: uuid.New(), GroupID: groupID, RecipeID: &recipeID, Servings: 2, Date: from}}
 	groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 	mpRepo.On("ListMealPlansByGroup", ctx, groupID, from, to).Return(plans, nil)
 	recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(&models.Recipe{ID: recipeID, UserID: userID}, nil)
@@ -281,8 +281,8 @@ func TestMealPlanService_GenerateShoppingList_MergesSpellingsAndRestoresChecked(
 	svc.SetHub(hub)
 
 	plans := []models.MealPlan{
-		{ID: uuid.New(), GroupID: groupID, RecipeID: soupID, Servings: 2, Date: from},
-		{ID: uuid.New(), GroupID: groupID, RecipeID: stewID, Servings: 2, Date: from},
+		{ID: uuid.New(), GroupID: groupID, RecipeID: &soupID, Servings: 2, Date: from},
+		{ID: uuid.New(), GroupID: groupID, RecipeID: &stewID, Servings: 2, Date: from},
 	}
 	groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 	mpRepo.On("ListMealPlansByGroup", ctx, groupID, from, to).Return(plans, nil)

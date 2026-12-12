@@ -48,33 +48,42 @@ var pluginInstructionSelectors = []string{
 	".comp.mntl-sc-block-startgroup li",
 }
 
-var universalUnits = []string{
-	"g", "kg", "mg", "ml", "cl", "dl", "l",
-	"oz", "lb", "lbs", "tsp", "tbsp", "cup", "cups", "pt", "qt",
-}
+// universalUnitRe finds a unit every language writes the same way, as a
+// word of its own (RE2 has no lookbehind, so the edges are matched).
+var universalUnitRe = regexp.MustCompile(`(^|[^A-Za-z0-9_])(g|kg|mg|ml|cl|dl|l|oz|lb|lbs|tsp|tbsp|cup|cups|pt|qt)([^A-Za-z0-9_]|$)`)
 
 func extractHeuristic(doc *goquery.Document, pageURL string) RecipeClipResponse {
 	title := extractTitleHeuristic(doc)
 	imageOptions := extractImageHeuristic(doc, pageURL)
 
-	ingredientNodes := findNodesBySelectors(doc, pluginIngredientSelectors)
-	if len(ingredientNodes) == 0 {
-		ingredientNodes = findNodesByClassHint(doc, ingredientClassRe, "li")
+	outline := pageOutline(doc)
+
+	ingredientLines := selectionTexts(findNodesBySelectors(doc, pluginIngredientSelectors))
+	if len(ingredientLines) == 0 {
+		ingredientLines = anchoredIngredientLines(outline)
 	}
-	if len(ingredientNodes) == 0 {
-		ingredientNodes = findIngredientLiCandidates(doc)
+	if len(ingredientLines) == 0 {
+		ingredientLines = selectionTexts(findNodesByClassHint(doc, ingredientClassRe, "li"))
+	}
+	if len(ingredientLines) == 0 {
+		ingredientLines = selectionTexts(findIngredientLiCandidates(doc))
 	}
 
-	instructionNodes := findNodesBySelectors(doc, pluginInstructionSelectors)
-	if len(instructionNodes) == 0 {
-		instructionNodes = findNodesByClassHint(doc, instructionClassRe, "li,p")
+	// A method read under its own heading keeps its short steps
+	// ("Reservamos"); the wider scans drop them as labels.
+	steps := anchoredMethod(outline)
+	if plugin := selectionTexts(findNodesBySelectors(doc, pluginInstructionSelectors)); len(plugin) > 0 {
+		steps = withoutShortSteps(plugin)
 	}
-	if len(instructionNodes) == 0 {
-		instructionNodes = findAllOlItems(doc)
+	if len(steps) == 0 {
+		steps = withoutShortSteps(selectionTexts(findNodesByClassHint(doc, instructionClassRe, "li,p")))
+	}
+	if len(steps) == 0 {
+		steps = selectionTexts(findAllOlItems(doc))
 	}
 
-	ingredients := extractIngredientsFromSelections(ingredientNodes)
-	instructions := extractInstructionsFromSelections(instructionNodes)
+	ingredients := ingredientsFromLines(ingredientLines)
+	instructions := instructionsFromSteps(steps)
 	servings := extractServingsHeuristic(doc)
 	description := extractDescriptionHeuristic(doc)
 	author := extractAuthorHeuristic(doc)
@@ -161,7 +170,8 @@ func extractTitleHeuristic(doc *goquery.Document) string {
 	if t := strings.TrimSpace(doc.Find("title").First().Text()); t != "" {
 		return t
 	}
-	return "Untitled Recipe"
+	// None: the app names the recipe after the site, in its reader's language.
+	return ""
 }
 
 // largestSrcsetCandidate picks the URL with the biggest width descriptor.
@@ -391,11 +401,19 @@ func findAllOlItems(doc *goquery.Document) []*goquery.Selection {
 	return out
 }
 
-func extractIngredientsFromSelections(nodes []*goquery.Selection) []RecipeClipIngredient {
+func selectionTexts(nodes []*goquery.Selection) []string {
+	out := make([]string, len(nodes))
+	for i, sel := range nodes {
+		out[i] = sel.Text()
+	}
+	return out
+}
+
+func ingredientsFromLines(lines []string) []RecipeClipIngredient {
 	out := []RecipeClipIngredient{}
 	seen := map[string]struct{}{}
-	for _, sel := range nodes {
-		t := strings.TrimSpace(sel.Text())
+	for _, line := range lines {
+		t := strings.TrimSpace(line)
 		if t == "" || len(t) > 200 {
 			continue
 		}
@@ -408,12 +426,22 @@ func extractIngredientsFromSelections(nodes []*goquery.Selection) []RecipeClipIn
 	return out
 }
 
-func extractInstructionsFromSelections(nodes []*goquery.Selection) string {
+func withoutShortSteps(steps []string) []string {
+	out := []string{}
+	for _, s := range steps {
+		if len(strings.TrimSpace(s)) >= 15 {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func instructionsFromSteps(steps []string) string {
 	parts := []string{}
 	seen := map[string]struct{}{}
-	for _, sel := range nodes {
-		t := strings.TrimSpace(sel.Text())
-		if t == "" || len(t) < 15 {
+	for _, step := range steps {
+		t := strings.TrimSpace(step)
+		if t == "" {
 			continue
 		}
 		if _, ok := seen[t]; ok {
@@ -551,17 +579,10 @@ func scoreIngredientText(text string) int {
 	if fractionRe.MatchString(text) {
 		score += 30
 	}
-	lower := strings.ToLower(text)
-	for _, unit := range universalUnits {
-		// Go regex (RE2) doesn't support lookbehind. Approximate word boundaries:
-		// unit must be separated by non-word chars (or edges).
-		re := regexp.MustCompile(`(^|[^A-Za-z0-9_])` + regexp.QuoteMeta(unit) + `([^A-Za-z0-9_]|$)`)
-		if re.MatchString(lower) {
-			score += 20
-			break
-		}
+	if universalUnitRe.MatchString(strings.ToLower(text)) {
+		score += 20
 	}
-	score -= len(regexp.MustCompile(`[.!?]`).FindAllString(text, -1)) * 8
+	score -= strings.Count(text, ".")*8 + strings.Count(text, "!")*8 + strings.Count(text, "?")*8
 	if len(text) > 200 {
 		score -= 30
 	}

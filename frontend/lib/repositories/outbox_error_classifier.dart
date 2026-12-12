@@ -3,6 +3,21 @@ import '../services/api_error_mapper.dart';
 
 const int kOutboxMaxAttempts = 10;
 
+/// Statuses from our server that are no verdict on the op, retried without
+/// spending an attempt (see [classifyOutboxError]): the session (401), a
+/// request the server timed out reading (408), rate limiting (429), a
+/// gateway saying the server is down (502-504).
+const Set<int> kOutboxNoVerdictStatuses = {401, 408, 429, 502, 503, 504};
+
+/// Whether an answer of [status] is the server refusing the op, so nothing
+/// it wrote landed: a 4xx that is a verdict, other than a 409 (a conflict,
+/// or its key's answer once the body changed).
+bool isOutboxRefusalStatus(int status) =>
+    status >= 400 &&
+    status < 500 &&
+    status != 409 &&
+    !kOutboxNoVerdictStatuses.contains(status);
+
 /// How a failed outbox op should be treated.
 ///
 /// [unreachable] is deliberately distinct from [transient]. Both mean "try
@@ -66,15 +81,9 @@ OutboxErrorDisposition classifyOutboxError(Object error) {
   // the server (an expired access token on reconnect, the API mid-deploy) or
   // was refused, in which case the session is cleared and draining stops
   // until the next sign-in. Dead-lettering here turned every change made
-  // offline into a "Failed to save" because a token expired meanwhile.
-  if (status == 401) return OutboxErrorDisposition.unreachable;
-  // The server timed out reading the request, is rate limiting, or a gateway
-  // says it is down: none of them judged the op.
-  if (status == 408 ||
-      status == 429 ||
-      status == 502 ||
-      status == 503 ||
-      status == 504) {
+  // offline into a "Failed to save" because a token expired meanwhile. A
+  // 408, a 429 or a gateway saying the server is down judged nothing either.
+  if (kOutboxNoVerdictStatuses.contains(status)) {
     return OutboxErrorDisposition.unreachable;
   }
   if (status >= 500) return OutboxErrorDisposition.transient;

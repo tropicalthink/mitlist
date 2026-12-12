@@ -16,6 +16,32 @@ import (
 type fakeListDigestRepo struct {
 	batches []listNotificationBatch
 	deleted []uuid.UUID
+	// deferred is when each released batch is next due.
+	deferred map[uuid.UUID]time.Time
+	// followers is who follows every list; sent is when each list's last
+	// big-house digest went out.
+	followers []uuid.UUID
+	sent      map[uuid.UUID]time.Time
+}
+
+func (r *fakeListDigestRepo) ListFollowers(context.Context, uuid.UUID) ([]uuid.UUID, error) {
+	return r.followers, nil
+}
+
+func (r *fakeListDigestRepo) MarkListDigestSent(_ context.Context, listID uuid.UUID, at time.Time) error {
+	if r.sent == nil {
+		r.sent = map[uuid.UUID]time.Time{}
+	}
+	r.sent[listID] = at
+	return nil
+}
+
+func (r *fakeListDigestRepo) DeferListNotificationBatch(_ context.Context, id uuid.UUID, _, until time.Time) error {
+	if r.deferred == nil {
+		r.deferred = map[uuid.UUID]time.Time{}
+	}
+	r.deferred[id] = until
+	return nil
 }
 
 func (r *fakeListDigestRepo) ClaimDueListNotificationBatches(context.Context, time.Time, int) ([]listNotificationBatch, error) {
@@ -28,6 +54,9 @@ func (r *fakeListDigestRepo) DeleteClaimedListNotificationBatch(_ context.Contex
 }
 
 type capturedDispatch struct {
+	// calls is every DispatchToUsers: who, and what they were told.
+	calls   []dispatchedTo
+	users   []uuid.UUID
 	title   string
 	body    string
 	nType   string
@@ -40,8 +69,16 @@ func (d *capturedDispatch) DispatchToGroup(_ context.Context, _, _ uuid.UUID, nT
 	return d.err
 }
 
-func (d *capturedDispatch) DispatchToUsers(context.Context, []uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
-	return nil
+func (d *capturedDispatch) DispatchToUsers(_ context.Context, users []uuid.UUID, _ uuid.UUID, nType, title, body string, payload models.NotificationPayload) error {
+	d.users = users
+	d.calls = append(d.calls, dispatchedTo{users: users, body: body})
+	d.title, d.body, d.nType, d.payload = title, body, nType, payload
+	return d.err
+}
+
+type dispatchedTo struct {
+	users []uuid.UUID
+	body  string
 }
 
 func TestListNotificationDigest_Run(t *testing.T) {
@@ -55,7 +92,7 @@ func TestListNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedDispatch{}
 		job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		assert.Equal(t, "Groceries updated", dispatcher.title)
 		assert.Equal(t, "Mina added 4 items to Groceries in Flatmates.", dispatcher.body)
@@ -77,7 +114,7 @@ func TestListNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedDispatch{}
 		job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		assert.Equal(t, "Mina added 4 items to Groceries in Flatmates: Milk, Eggs, Bread, …", dispatcher.body)
 		require.NotNil(t, dispatcher.payload.Copy)
@@ -93,9 +130,94 @@ func TestListNotificationDigest_Run(t *testing.T) {
 		dispatcher := &capturedDispatch{err: errors.New("delivery failed")}
 		job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
 
-		job.Run()
+		job.RunAt(middayUTC)
 
 		require.Empty(t, repo.deleted)
 		assert.Equal(t, "Mina added Milk to Groceries in Flatmates.", dispatcher.body)
 	})
+}
+
+var middayUTC = time.Date(2027, time.March, 3, 12, 0, 0, 0, time.UTC)
+
+// Sam's late-evening shop reaches the household at 07:00, as one digest.
+func TestListNotificationDigest_WaitsOutTheNight(t *testing.T) {
+	batchID := uuid.New()
+	repo := &fakeListDigestRepo{batches: []listNotificationBatch{{
+		ID: batchID, GroupID: uuid.New(), ActorID: uuid.New(), ListID: uuid.New(),
+		ActorName: "Sam", ListName: "Groceries", LastItemName: "Milk",
+		GroupName: "Flat", ItemCount: 3, UpdatedAt: time.Now(), TimeZone: "Europe/Berlin",
+	}}}
+	dispatcher := &capturedDispatch{}
+	job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+	berlin, _ := time.LoadLocation("Europe/Berlin")
+
+	job.RunAt(time.Date(2027, time.March, 3, 23, 15, 0, 0, berlin))
+
+	assert.Empty(t, dispatcher.nType, "nothing pushed at 23:15")
+	assert.Empty(t, repo.deleted)
+	assert.True(t, repo.deferred[batchID].Equal(time.Date(2027, time.March, 4, 7, 0, 0, 0, berlin)))
+}
+
+// In a house of 40, Sam's and Lea's sittings on Groceries in the same few
+// minutes reach the people who follow the list as one digest, and nobody
+// else (plans/067, D-59).
+func TestListNotificationDigest_BigHouseTellsFollowersOnce(t *testing.T) {
+	group, list := uuid.New(), uuid.New()
+	sam, lea, ana, ben := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	batch := func(actor uuid.UUID, name string, items ...string) listNotificationBatch {
+		return listNotificationBatch{ID: uuid.New(), GroupID: group, ActorID: actor, ListID: list,
+			ActorName: name, ListName: "Groceries", GroupName: "Hall", LastItemName: items[len(items)-1],
+			ItemCount: len(items), ItemNames: items, MemberCount: 40, UpdatedAt: time.Now()}
+	}
+	first, second := batch(sam, "Sam", "Milk", "Eggs"), batch(lea, "Lea", "Rice")
+	repo := &fakeListDigestRepo{batches: []listNotificationBatch{first, second}, followers: []uuid.UUID{sam, lea, ana, ben}}
+	dispatcher := &capturedDispatch{}
+	job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+
+	job.RunAt(middayUTC)
+
+	require.Len(t, dispatcher.calls, 3)
+	assert.Equal(t, dispatchedTo{[]uuid.UUID{ana, ben}, "Sam and 1 other added 3 items to Groceries in Hall: Milk, Eggs, Rice"}, dispatcher.calls[0],
+		"the followers who did not add hear of both, once")
+	// Sam and Lea each hear of the other's additions only.
+	assert.ElementsMatch(t, []dispatchedTo{
+		{[]uuid.UUID{sam}, "Lea added Rice to Groceries in Hall."},
+		{[]uuid.UUID{lea}, "Sam added 2 items to Groceries in Hall: Milk, Eggs"},
+	}, dispatcher.calls[1:])
+	assert.ElementsMatch(t, []uuid.UUID{first.ID, second.ID}, repo.deleted)
+	assert.True(t, repo.sent[list].Equal(middayUTC))
+}
+
+// A big house's list waits an hour between digests: what comes in meanwhile
+// goes out together when the hour is up.
+func TestListNotificationDigest_BigHouseWaitsAnHourPerList(t *testing.T) {
+	sentAt := middayUTC.Add(-20 * time.Minute)
+	b := listNotificationBatch{ID: uuid.New(), GroupID: uuid.New(), ActorID: uuid.New(), ListID: uuid.New(),
+		ActorName: "Sam", ListName: "Groceries", LastItemName: "Milk", ItemCount: 1,
+		MemberCount: 40, DigestSentAt: &sentAt, UpdatedAt: time.Now()}
+	repo := &fakeListDigestRepo{batches: []listNotificationBatch{b}, followers: []uuid.UUID{uuid.New()}}
+	dispatcher := &capturedDispatch{}
+	job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+
+	job.RunAt(middayUTC)
+
+	assert.Empty(t, dispatcher.nType)
+	assert.Empty(t, repo.deleted)
+	assert.True(t, repo.deferred[b.ID].Equal(sentAt.Add(time.Hour)))
+}
+
+// A house of eight keeps telling everyone, as before.
+func TestListNotificationDigest_SmallHouseTellsEveryone(t *testing.T) {
+	repo := &fakeListDigestRepo{batches: []listNotificationBatch{{
+		ID: uuid.New(), GroupID: uuid.New(), ActorID: uuid.New(), ListID: uuid.New(),
+		ActorName: "Mina", ListName: "Groceries", LastItemName: "Milk", GroupName: "Flat",
+		ItemCount: 1, MemberCount: 8, UpdatedAt: time.Now(),
+	}}}
+	dispatcher := &capturedDispatch{}
+	job := &ListNotificationDigest{repo: repo, dispatcher: dispatcher, log: logger.New("test")}
+
+	job.RunAt(middayUTC)
+
+	assert.Nil(t, dispatcher.users, "the whole household, through DispatchToGroup")
+	assert.Equal(t, "Mina added Milk to Groceries in Flat.", dispatcher.body)
 }

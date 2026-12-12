@@ -465,6 +465,22 @@ class ListService {
     }
   }
 
+  /// Tells the household this person is shopping [listIds] in [groupId]
+  /// (`PUT /shopping/now`): "Sam is shopping now" on those lists. Said
+  /// again while the trip is open; the server forgets it 15 minutes after
+  /// the last word. Throws on failure; callers treat it as best effort.
+  Future<void> shopNow(String groupId, List<String> listIds) async {
+    await _dio.put('/shopping/now', data: {
+      'group_id': groupId,
+      'list_ids': listIds,
+    });
+  }
+
+  /// The trip is over (`DELETE /shopping/now`).
+  Future<void> doneShopping(String groupId) async {
+    await _dio.delete('/shopping/now', queryParameters: {'group_id': groupId});
+  }
+
   Future<Map<String, dynamic>> clearItems(
     String listId, {
     bool onlyChecked = false,
@@ -492,6 +508,30 @@ class ListService {
       await _dio.post('/lists/$listId/notifications/flush');
     } on DioException catch (e) {
       _logger.w('Flush list notifications failed: ${e.response?.data}');
+    }
+  }
+
+  /// Tells the server the reader opened the list, which follows it in a big
+  /// household, and answers their "Notify me" for it (plans/067). Null when
+  /// it cannot say: offline, or an older server without the route.
+  Future<ListFollow?> listOpened(String listId) async {
+    try {
+      final r = await _dio.post('/lists/$listId/notifications/opened');
+      return ListFollow.fromJson(Map<String, dynamic>.from(r.data as Map));
+    } on DioException catch (e) {
+      _logger.w('List opened failed: ${e.response?.statusCode}');
+      return null;
+    }
+  }
+
+  /// Sets the reader's "Notify me" for the list.
+  Future<ListFollow> setListNotify(String listId, bool notify) async {
+    try {
+      final r = await _dio
+          .put('/lists/$listId/notifications/follow', data: {'notify': notify});
+      return ListFollow.fromJson(Map<String, dynamic>.from(r.data as Map));
+    } on DioException catch (e) {
+      throw apiException(e);
     }
   }
 

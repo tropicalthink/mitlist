@@ -1,0 +1,1357 @@
+{
+  "rules": [
+    "Hand labels for the 163 recipe pages of the 062 corpus (backend/internal/services/testdata/recipes/gold): the meal type and cuisine a person would tag, judged from the title, ingredients and steps.",
+    "meal: every meal type that would be a fair tag, the most natural first. 'other' means none fits (a sauce, a glaze, a marinade, a jelly, dog treats): a meal tag there is wrong, and no tag is right when 'other' is listed.",
+    "baking: cakes, cookies, breads, buns, pastries, bars. dessert: sweet dishes served after a meal that are not a bake (tiramisu, pudding, flan, mousse, fruit). A cake lists both. snack: snacks, starters and finger food.",
+    "cuisine: only a named dish or a named country makes a cuisine (tiramisu, enchiladas, quiche lorraine, 'Thai', 'Mexican'). Empty: a cuisine tag would be wrong. cuisine_optional: the listed cuisines would be fair, but nobody would miss them.",
+    "Cuisines: italian, french, spanish, mexican, indian, chinese, japanese, korean, thai, greek, middle_eastern. A household's own cuisine (Flemish stew in a Dutch kitchen, a German Christmas cookie) gets none.",
+    "Ids ending in an even number are the holdout, as in the 062 corpus: rules are tuned on the others only."
+  ],
+  "recipes": [
+    {
+      "id": "24kitchen-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "24kitchen-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "24kitchen-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "24kitchen-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "24kitchen-5",
+      "meal": [
+        "salad"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "750g-1",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": [
+        "italian"
+      ]
+    },
+    {
+      "id": "750g-2",
+      "meal": [
+        "dessert",
+        "baking"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "750g-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "750g-4",
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": [
+        "italian"
+      ]
+    },
+    {
+      "id": "750g-5",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "bbcfood-1",
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "bbcfood-2",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bbcfood-3",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bbcfood-4",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bbcgoodfood-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bbcgoodfood-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "mexican"
+      ]
+    },
+    {
+      "id": "bbcgoodfood-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "chinese"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "bbcgoodfood-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "indian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "bbcgoodfood-5",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bbcgoodfood-6",
+      "meal": [
+        "side",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "biancazapatka-2",
+      "meal": [
+        "baking",
+        "dessert",
+        "breakfast",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bonappetit-1",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bonappetit-2",
+      "meal": [
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bonappetit-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "bonappetit-4",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bonappetit-5",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bonviveur-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "mexican"
+      ]
+    },
+    {
+      "id": "bonviveur-2",
+      "meal": [
+        "main",
+        "soup"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "bonviveur-3",
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "bonviveur-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "chefkoch-1",
+      "meal": [
+        "snack",
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefkoch-2",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefkoch-3",
+      "meal": [
+        "baking",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefkoch-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefkoch-5",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefkoch-6",
+      "meal": [
+        "baking",
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefkoch-7",
+      "meal": [
+        "other"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefsimon-1",
+      "meal": [
+        "other"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefsimon-2",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "chefsimon-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "chefsimon-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "cuisineactuelle-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "cuisineactuelle-2",
+      "meal": [
+        "other"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "cuisineactuelle-3",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "cuisineactuelle-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "cuisineaz-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "cuisineaz-2",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "cuisineaz-3",
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "cuisineaz-4",
+      "meal": [
+        "dessert",
+        "baking"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "cuisineaz-5",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "culy-1",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "culy-2",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "culy-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "culy-4",
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "delish-2",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "delish-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "chinese"
+      ]
+    },
+    {
+      "id": "delish-4",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "delish-5",
+      "meal": [
+        "drink"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "directoalpaladar-1",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "directoalpaladar-2",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "directoalpaladar-5",
+      "meal": [
+        "snack",
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "einfachbacken-1",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "einfachbacken-2",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "einfachbacken-3",
+      "meal": [
+        "dessert",
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "einfachbacken-4",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "emmikocht-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "emmikocht-2",
+      "meal": [
+        "baking",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "emmikocht-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "emmikocht-4",
+      "meal": [
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "epicurious-1",
+      "meal": [
+        "other"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "epicurious-2",
+      "meal": [
+        "main",
+        "soup"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "epicurious-3",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "epicurious-4",
+      "meal": [
+        "baking",
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "foodcom-1",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "foodcom-2",
+      "meal": [
+        "main",
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "foodcom-3",
+      "meal": [
+        "breakfast"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "foodcom-4",
+      "meal": [
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "foodcom-5",
+      "meal": [
+        "dessert",
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "gutekueche-1",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "gutekueche-2",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "gutekueche-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "gutekueche-4",
+      "meal": [
+        "drink"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "jamieoliver-1",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "jamieoliver-2",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": [
+        "italian"
+      ]
+    },
+    {
+      "id": "jamieoliver-3",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": [
+        "italian"
+      ]
+    },
+    {
+      "id": "jamieoliver-4",
+      "meal": [
+        "main",
+        "side"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "javirecetas-1",
+      "meal": [
+        "dessert",
+        "baking"
+      ],
+      "cuisine": [
+        "middle_eastern"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "javirecetas-2",
+      "meal": [
+        "soup",
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "javirecetas-3",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "javirecetas-4",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "jdf-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "jdf-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "jdf-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "jdf-4",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "jdf-5",
+      "meal": [
+        "dessert",
+        "baking"
+      ],
+      "cuisine": [
+        "french"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "jumbo-1",
+      "meal": [
+        "breakfast",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "jumbo-2",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "jumbo-3",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "jumbo-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "kingarthur-1",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": [
+        "japanese"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "kingarthur-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "kingarthur-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "kingarthur-4",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "lecker-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "lekkerensimpel-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "lekkerensimpel-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "lekkerensimpel-4",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "leukerecepten-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "leukerecepten-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ]
+    },
+    {
+      "id": "leukerecepten-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "leukerecepten-4",
+      "meal": [
+        "main",
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "leukerecepten-5",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "italian"
+      ]
+    },
+    {
+      "id": "loveandlemons-1",
+      "meal": [
+        "drink"
+      ],
+      "cuisine": [
+        "mexican"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "loveandlemons-2",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": [
+        "japanese"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "loveandlemons-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "thai",
+        "indian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "loveandlemons-4",
+      "meal": [
+        "salad",
+        "side"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "marmiton-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "marmiton-2",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "marmiton-3",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": [
+        "italian"
+      ]
+    },
+    {
+      "id": "marmiton-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "french"
+      ]
+    },
+    {
+      "id": "marmiton-5",
+      "meal": [
+        "snack",
+        "main",
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "marmiton-6",
+      "meal": [
+        "dessert",
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "marmiton-7",
+      "meal": [
+        "other"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "minimalistbaker-1",
+      "meal": [
+        "drink"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "minimalistbaker-2",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "minimalistbaker-3",
+      "meal": [
+        "other",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "minimalistbaker-4",
+      "meal": [
+        "other"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "nytcooking-1",
+      "meal": [
+        "drink"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "nytcooking-2",
+      "meal": [
+        "drink"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "nytcooking-3",
+      "meal": [
+        "side",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "nytcooking-4",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "nytcooking-5",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "oetker-1",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "oetker-2",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "oetker-3",
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "oetker-4",
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "pequerecetas-1",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "pequerecetas-2",
+      "meal": [
+        "snack",
+        "side"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "pequerecetas-3",
+      "meal": [
+        "soup"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "pinchofyum-3",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "pinchofyum-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "thai"
+      ]
+    },
+    {
+      "id": "pinchofyum-5",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "recetasgratis-1",
+      "meal": [
+        "dessert"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "recetasgratis-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "recetasgratis-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "recetasgratis-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "recetasgratis-5",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "recetasgratis-6",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "spanish"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "recipetineats-1",
+      "meal": [
+        "side",
+        "main"
+      ],
+      "cuisine": [
+        "indian"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "recipetineats-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "recipetineats-5",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "mexican"
+      ]
+    },
+    {
+      "id": "smittenkitchen-1",
+      "meal": [
+        "side",
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "smittenkitchen-2",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "smittenkitchen-3",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "smittenkitchen-4",
+      "meal": [
+        "baking"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "tastecomau-1",
+      "meal": [
+        "salad"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "tastecomau-2",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "middle_eastern"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "tastecomau-3",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "tasty-1",
+      "meal": [
+        "main"
+      ],
+      "cuisine": []
+    },
+    {
+      "id": "tasty-2",
+      "meal": [
+        "snack"
+      ],
+      "cuisine": [
+        "chinese"
+      ]
+    },
+    {
+      "id": "tasty-3",
+      "meal": [
+        "main",
+        "snack"
+      ],
+      "cuisine": [
+        "korean"
+      ]
+    },
+    {
+      "id": "tasty-4",
+      "meal": [
+        "main"
+      ],
+      "cuisine": [
+        "thai"
+      ],
+      "cuisine_optional": true
+    },
+    {
+      "id": "tasty-5",
+      "meal": [
+        "baking",
+        "dessert"
+      ],
+      "cuisine": []
+    }
+  ]
+}

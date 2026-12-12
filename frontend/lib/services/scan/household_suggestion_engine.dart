@@ -44,10 +44,18 @@ class HouseholdSuggestion {
 class HouseholdSuggestionEngine {
   final Map<HouseholdSuggestionSource, List<_SourceSuggestion>> _sources = {};
   bool _emptyQuery = true;
+  String? _query;
 
+  /// Starts answering [query]. New words start over; the same words asked
+  /// again (the list finished loading, the catalog finished installing) keep
+  /// what is shown until each source answers anew, so no line blinks out
+  /// from under a finger.
   void beginQuery(String query) {
+    final normalized = normaliseText(query);
+    if (normalized == _query) return;
+    _query = normalized;
     _sources.clear();
-    _emptyQuery = normaliseText(query).isEmpty;
+    _emptyQuery = normalized.isEmpty;
   }
 
   void setGrocerySuggestions(

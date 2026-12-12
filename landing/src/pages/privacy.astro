@@ -9,9 +9,9 @@ const { operator } = legal;
 const lastUpdated = "10 December 2026";
 ---
 
-<LegalPage title="Privacy" description="What data mitlist handles, where it goes, how long it stays, and what you can do about it — for the website, the apps, and the official hosted service.">
+<LegalPage language="en" path="/privacy/" alternates={[{"language":"en","path":"/privacy/"},{"language":"de","path":"/datenschutz/"}]} title="Privacy" metaTitle="Privacy policy" description="What data mitlist handles, where it goes, how long it stays, and what you can do about it — for the website, the apps, and the official hosted service.">
   <p class="legal-meta">Last updated: {lastUpdated}</p>
-  <p class="legal-lang">Deutsche Fassung: <a href="/datenschutz">Datenschutzerklärung</a>. Where the two differ, the German version prevails.</p>
+  <p class="legal-lang">Deutsche Fassung: <a href="/datenschutz/">Datenschutzerklärung</a>. Where the two differ, the German version prevails.</p>
 
   <h2>1. Who is responsible</h2>
   <p>{operator.name}<br />{operator.street}<br />{operator.postalCode} {operator.city}<br />Germany<br />Email: <a href={`mailto:${legal.privacyEmail}`}>{legal.privacyEmail}</a></p>
@@ -103,7 +103,7 @@ const lastUpdated = "10 December 2026";
       </tbody>
     </table>
   </div>
-  <p>Where data leaves the EEA we rely on adequacy decisions of the European Commission (Art. 45 GDPR, in particular the EU-US Data Privacy Framework) or on the EU standard contractual clauses (Art. 46(2)(c) GDPR). The current technical setup is published on the <a href="/transparency">transparency page</a>.</p>
+  <p>Where data leaves the EEA we rely on adequacy decisions of the European Commission (Art. 45 GDPR, in particular the EU-US Data Privacy Framework) or on the EU standard contractual clauses (Art. 46(2)(c) GDPR). The current technical setup is published on the <a href="/transparency/">transparency page</a>.</p>
 
   <h2>14. Retention and deletion</h2>
   <ul>

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/native.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/models/chore_models.dart';
@@ -259,6 +260,40 @@ void main() {
       ) as List;
       expect(entries, isEmpty,
           reason: 'blob-backed creates must be spliced out, not left behind');
+    });
+
+    // The server sends a due day as the household's midnight in UTC
+    // (Berlin's 15 December is 2026-12-14T23:00:00Z). Under TZ=Europe/Berlin
+    // the day itself slips; isUtc shows the same fault in any zone.
+    test('a due day read from the server keeps its day through the cache',
+        () async {
+      remote.currentChores = [
+        CurrentChore.fromJson({
+          'chore': {
+            'id': 'c1',
+            'group_id': groupId,
+            'name': 'Bins',
+            'created_at': '2026-12-01T00:00:00Z',
+            'updated_at': '2026-12-01T00:00:00Z',
+          },
+          'pending_assignment': {
+            'id': 'a1',
+            'chore_id': 'c1',
+            'user_id': 'u1',
+            'status': 'pending',
+            'due_date': DateTime(2026, 12, 15).toUtc().toIso8601String(),
+            'assigned_at': DateTime(2026, 12, 8).toUtc().toIso8601String(),
+          },
+          'due_status': 'later',
+        }),
+      ];
+
+      await repo.refreshCurrentChores(groupId);
+
+      final cached = (await repo.getCurrentChoresOnce(groupId)).single;
+      final due = cached.pendingAssignment!.dueDate!;
+      expect(DateUtils.dateOnly(due), DateTime(2026, 12, 15));
+      expect(due.isUtc, isFalse);
     });
   });
 }

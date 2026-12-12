@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
@@ -10,6 +11,8 @@ import '../providers/attachment_provider.dart';
 import '../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../providers/group_provider.dart';
+import '../providers/oauth_provider.dart' show serverFeaturesProvider;
+import '../providers/household_departure_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
@@ -22,10 +25,10 @@ import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
-import '../utils/active_group_context.dart';
+import '../widgets/member_search.dart';
+import '../utils/format_number.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
-import '../router.dart' show currentGroupIdProvider;
 import '../services/api_error_mapper.dart' show ApiException;
 import '../services/device_time_zone.dart';
 import '../services/response_cache_interceptor.dart';
@@ -33,6 +36,7 @@ import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 
 import '../widgets/app_toast.dart';
+import '../widgets/household_sections_card.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -61,6 +65,12 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   List<GroupMemberProfile> _members = [];
   StorageUsage? _storageUsage;
 
+  /// A big household's member list: its search, and whether all of the
+  /// active and of the former members are open.
+  final _memberSearch = TextEditingController();
+  bool _showAllMembers = false;
+  bool _showFormerMembers = false;
+
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
   bool _isSaving = false;
@@ -87,6 +97,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
+    _memberSearch.dispose();
     super.dispose();
   }
 
@@ -353,6 +364,106 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     }
   }
 
+  /// Whether the reader may give [member] a last day (D-62): their own, or
+  /// anyone's as an admin, on a server that takes it, in a household with
+  /// someone else to stay on.
+  bool _maySetStay(GroupMemberProfile member) =>
+      (ref.watch(serverFeaturesProvider).valueOrNull?.memberStay ?? false) &&
+      member.isActive &&
+      (member.userId == _meId || _iAmAdmin) &&
+      _members.where((m) => m.isActive).length > 1;
+
+  String _day(DateTime day) =>
+      DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag())
+          .format(day);
+
+  /// "Staying until": what a last day does, then the day (or, when one is
+  /// set, keeping them on). The server passes on their turns after it and
+  /// ends the membership once it is over.
+  Future<void> _editStay(GroupMemberProfile member) async {
+    final l10n = AppLocalizations.of(context)!;
+    final mine = member.userId == _meId;
+    final current = member.leavesOn;
+    final choice = await showAppDialog<String>(
+      context: context,
+      title: l10n.memberStayTitle,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (current != null) ...[
+            Text(
+              mine
+                  ? l10n.memberStaySetYou(_day(current))
+                  : l10n.memberStaySet(member.displayName, _day(current)),
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: MitlistSpacing.sm),
+          ],
+          Text(l10n.memberStayExplain),
+        ],
+      ),
+      actions: [
+        if (current != null) ...[
+          AppButton(
+            text: l10n.memberStayKeep,
+            variant: AppButtonVariant.outline,
+            onPressed: () =>
+                Navigator.of(context, rootNavigator: true).pop('clear'),
+          ),
+          const SizedBox(width: MitlistSpacing.sm),
+        ],
+        AppButton(
+          text: current == null ? l10n.memberStayPick : l10n.memberStayChange,
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop('pick'),
+        ),
+      ],
+    );
+    if (!mounted || choice == null) return;
+    DateTime? day;
+    if (choice == 'pick') {
+      final today = DateUtils.dateOnly(DateTime.now());
+      day = await showDatePicker(
+        context: context,
+        firstDate: today,
+        lastDate: today.add(const Duration(days: 365)),
+        initialDate: current != null && !current.isBefore(today)
+            ? current
+            : today.add(const Duration(days: 7)),
+        helpText: l10n.memberStayTitle,
+      );
+      if (day == null || !mounted) return;
+    }
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      final saved = await svc.setMemberStay(widget.groupId, member.userId, day);
+      if (!mounted) return;
+      setState(() {
+        _members = [
+          for (final m in _members)
+            m.userId == member.userId
+                ? m.copyWith(leavesOn: saved, clearLeavesOn: saved == null)
+                : m,
+        ];
+      });
+      AppToast.success(
+        context,
+        switch ((saved, mine)) {
+          (final DateTime d, true) => l10n.memberStaySetYou(_day(d)),
+          (final DateTime d, false) =>
+            l10n.memberStaySet(member.displayName, _day(d)),
+          (null, true) => l10n.memberStayClearedYou,
+          (null, false) => l10n.memberStayCleared(member.displayName),
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(
+          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
   /// Leaving needs someone to stay: a household with nobody else in it is
   /// deleted instead. A last admin may leave; the server hands the household
   /// to its longest-standing remaining member.
@@ -386,30 +497,24 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _isLeaving = true);
+    final endingHere = ref.read(householdsEndingHereProvider)
+      ..add(widget.groupId);
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.removeMember(widget.groupId, meId);
-      await _moveOffHousehold();
+      await ref.read(moveOffHouseholdProvider)(forget: widget.groupId);
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       Navigator.of(context).pop();
       AppToast.success(
           context, l10n.sheetGroupSettingsLeftHousehold(_group?.name ?? ''));
     } catch (e) {
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       setState(() => _isLeaving = false);
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
     }
-  }
-
-  /// The household is no longer this person's (they left or deleted it):
-  /// drop it from the app and move to another household, or to none.
-  Future<void> _moveOffHousehold() async {
-    await refreshCachedGroups(ref, forget: widget.groupId);
-    final groups = await ref.read(cachedGroupsProvider.future);
-    await ref
-        .read(currentGroupIdProvider.notifier)
-        .set(resolveActiveGroupId(groups, ref.read(currentGroupIdProvider)));
   }
 
   Future<void> _confirmDeleteGroup() async {
@@ -435,16 +540,20 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
     if (confirmed != true || !mounted) return;
     setState(() => _isDeleting = true);
+    final endingHere = ref.read(householdsEndingHereProvider)
+      ..add(widget.groupId);
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.deleteGroup(widget.groupId);
-      await _moveOffHousehold();
+      await ref.read(moveOffHouseholdProvider)(forget: widget.groupId);
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       // Only the sheet closes: it was opened from a tab (Home, You), and a
       // second pop took the tab's own page with it.
       Navigator.of(context).pop();
       AppToast.success(context, l10n.sheetGroupSettingsHouseholdDeleted);
     } catch (e) {
+      endingHere.remove(widget.groupId);
       if (!mounted) return;
       setState(() => _isDeleting = false);
       AppToast.error(
@@ -490,6 +599,17 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           const SizedBox(height: MitlistSpacing.lg),
           _buildChoreZonesSection(),
           const SizedBox(height: MitlistSpacing.lg),
+          HouseholdSectionsCard(
+            groupId: widget.groupId,
+            activeMembers: _members.where((m) => m.isActive).length,
+            meId: _meId,
+            isAdmin: _iAmAdmin,
+            // A small household never asks the server about sections.
+            serverHasSections:
+                isBigHousehold(_members.where((m) => m.isActive).length) &&
+                    (ref.watch(serverFeaturesProvider).valueOrNull?.sections ??
+                        false),
+          ),
           _buildMembersSection(),
           const SizedBox(height: MitlistSpacing.lg),
           _buildDangerZone(),
@@ -501,7 +621,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Widget _buildStorageSection() {
     final usage = _storageUsage!;
     final l10n = AppLocalizations.of(context)!;
-    final used = _formatBytes(usage.usedBytes);
+    final used = formatBytes(usage.usedBytes);
     final total = usage.usedBytes + usage.reservedBytes;
     final progress = usage.unlimited || usage.limitBytes <= 0
         ? 0.0
@@ -519,7 +639,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             usage.unlimited
                 ? l10n.householdStorageUsedUnlimited(used)
                 : l10n.householdStorageUsedOf(
-                    used, _formatBytes(usage.limitBytes)),
+                    used, formatBytes(usage.limitBytes)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodyMedium,
@@ -535,7 +655,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           if (usage.reservedBytes > 0) ...[
             const SizedBox(height: MitlistSpacing.sm),
             Text(
-              l10n.householdStoragePending(_formatBytes(usage.reservedBytes)),
+              l10n.householdStoragePending(formatBytes(usage.reservedBytes)),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -546,19 +666,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         ],
       ),
     );
-  }
-
-  String _formatBytes(int bytes) {
-    if (bytes >= 1_000_000_000) {
-      return '${(bytes / 1_000_000_000).toStringAsFixed(bytes % 1_000_000_000 == 0 ? 0 : 1)} GB';
-    }
-    if (bytes >= 1_000_000) {
-      return '${(bytes / 1_000_000).toStringAsFixed(bytes % 1_000_000 == 0 ? 0 : 1)} MB';
-    }
-    if (bytes >= 1_000) {
-      return '${(bytes / 1_000).toStringAsFixed(0)} KB';
-    }
-    return '$bytes B';
   }
 
   // Notification preferences are personal, not household settings: each
@@ -577,6 +684,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             label: l10n.sheetGroupSettingsName,
             hint: l10n.sheetGroupSettingsName,
             controller: _nameController,
+            enabled: _mayAdminister,
             textInputAction: TextInputAction.next,
             onChanged: (_) => setState(() => _nameChanged = true),
           ),
@@ -585,20 +693,23 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             label: l10n.commonDescription,
             hint: l10n.sheetGroupSettingsDescriptionHint,
             controller: _descriptionController,
+            enabled: _mayAdminister,
             textInputAction: TextInputAction.done,
             onChanged: (_) => setState(() => _descChanged = true),
           ),
           const SizedBox(height: MitlistSpacing.md),
           AppCurrencyDropdown(
             value: _groupCurrency,
-            onChanged: (v) {
-              if (v != null) {
-                setState(() {
-                  _groupCurrency = v;
-                  _currencyChanged = true;
-                });
-              }
-            },
+            onChanged: !_mayAdminister
+                ? null
+                : (v) {
+                    if (v != null) {
+                      setState(() {
+                        _groupCurrency = v;
+                        _currencyChanged = true;
+                      });
+                    }
+                  },
           ),
           if (_group?.timeZone != null) ...[
             const SizedBox(height: MitlistSpacing.md),
@@ -643,7 +754,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
-        if (device != null && device != zone) ...[
+        if (_mayAdminister && device != null && device != zone) ...[
           const SizedBox(height: MitlistSpacing.sm),
           AppButton(
             text: l10n.sheetGroupSettingsUseDeviceTimeZone(readable(device)),
@@ -702,6 +813,36 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   Widget _buildMembersSection() {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
+    final active = [
+      for (final m in _members)
+        if (m.isActive) m
+    ];
+    final former = [
+      for (final m in _members)
+        if (!m.isActive) m
+    ];
+    final big = isBigHousehold(active.length);
+    final query = big ? _memberSearch.text : '';
+    final searching = query.trim().isNotEmpty;
+    List<GroupMemberProfile> visible(
+        List<GroupMemberProfile> people, bool showAll, List<int> hidden) {
+      final byId = {for (final m in people) m.userId: m};
+      final v = bigHouseholdVisible(
+        people: [for (final m in people) (id: m.userId, name: m.displayName)],
+        query: query,
+        first: [if (_meId != null) _meId!],
+        showAll: showAll,
+      );
+      hidden.add(v.hidden);
+      return [for (final id in v.shown) byId[id]!];
+    }
+
+    final hidden = <int>[];
+    final shownActive = big ? visible(active, _showAllMembers, hidden) : active;
+    final hiddenActive = hidden.isEmpty ? 0 : hidden.first;
+    final foldFormer = big || former.length > 5;
+    final shownFormer = searching ? visible(former, true, []) : former;
+    final formerOpen = searching || _showFormerMembers;
 
     return AppCard(
       variant: AppCardVariant.outlined,
@@ -714,7 +855,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
                   style: textTheme.titleSmall),
               const Spacer(),
               Text(
-                '${_members.length}',
+                '${_members.where((m) => m.isActive).length}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: textTheme.bodySmall
@@ -733,18 +874,60 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
               ),
             ],
           ),
-          if (_members.any((m) => m.isActive)) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            const AppDivider(),
-            ..._members.where((m) => m.isActive).map(_buildMemberTile),
+          if (active.length > kHouseholdSizeNote) ...[
+            const SizedBox(height: MitlistSpacing.xs),
+            Text(
+              l10n.sheetGroupSettingsVeryBigNote(active.length),
+              style: textTheme.bodySmall,
+            ),
           ],
-          if (_members.any((m) => !m.isActive)) ...[
+          if (active.isNotEmpty) ...[
+            const SizedBox(height: MitlistSpacing.sm),
+            if (big)
+              MemberSearchField(
+                controller: _memberSearch,
+                onChanged: (_) => setState(() {}),
+              ),
+            const AppDivider(),
+            ...shownActive.map(_buildMemberTile),
+            if (big)
+              MemberListFooter(
+                hidden: hiddenActive,
+                total: active.length,
+                showAll: _showAllMembers,
+                searching: searching,
+                matched: shownActive.length + shownFormer.length,
+                onToggle: () =>
+                    setState(() => _showAllMembers = !_showAllMembers),
+              ),
+          ],
+          if (former.isNotEmpty && !foldFormer) ...[
             const SizedBox(height: MitlistSpacing.md),
             Text(l10n.sheetGroupSettingsFormerMembersLabel,
                 style: textTheme.titleSmall),
             const SizedBox(height: MitlistSpacing.sm),
             const AppDivider(),
-            ..._members.where((m) => !m.isActive).map(_buildMemberTile),
+            ...former.map(_buildMemberTile),
+          ],
+          // A big or long-lived household folds its former members: a hall
+          // where people come and go would list hundreds.
+          if (shownFormer.isNotEmpty && foldFormer) ...[
+            const SizedBox(height: MitlistSpacing.md),
+            AppButton(
+              text: l10n.sheetGroupSettingsFormerMembersCount(former.length),
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
+              icon: AppIcon(
+                  name: formerOpen ? 'chevronUp' : 'chevronDown', size: 16),
+              onPressed: searching
+                  ? null
+                  : () =>
+                      setState(() => _showFormerMembers = !_showFormerMembers),
+            ),
+            if (formerOpen) ...[
+              const AppDivider(),
+              ...shownFormer.map(_buildMemberTile),
+            ],
           ],
         ],
       ),
@@ -755,10 +938,30 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   bool get _iAmAdmin =>
       _members.any((m) => m.userId == _meId && m.isActive && m.role == 'admin');
 
+  /// Whether to offer changing the household's details and time zone and
+  /// deleting it, which the server allows admins only. A known member sees
+  /// them read-only; while the roster cannot say (offline), they stay
+  /// offered and the server decides.
+  bool get _mayAdminister =>
+      _iAmAdmin || !_members.any((m) => m.userId == _meId && m.isActive);
+
+  static String _roleLabel(String role, AppLocalizations l10n) =>
+      switch (role) {
+        'admin' => l10n.householdRoleAdmin,
+        'member' => l10n.householdRoleMember,
+        _ => role,
+      };
+
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
-    return ListTile(
+    final mine = member.userId == _meId;
+    // Someone else's last day is set by tapping their row (an admin's
+    // choice), so a big household is not a column of icons; the reader's
+    // own row has the button.
+    final stayByTap = _maySetStay(member) && !mine;
+    final tile = ListTile(
       contentPadding: EdgeInsets.zero,
+      onTap: stayByTap ? () => _editStay(member) : null,
       leading: Container(
         width: MitlistSpacing.space10,
         height: MitlistSpacing.space10,
@@ -766,7 +969,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           color: Theme.of(context).colorScheme.primaryContainer,
           border: Border.all(
             color: Theme.of(context).colorScheme.outlineVariant,
-            width: 2,
           ),
         ),
         alignment: Alignment.center,
@@ -792,18 +994,39 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         ],
       ),
       subtitle: Text(
-        member.isActive ? member.role : l10n.sheetGroupSettingsFormerMember,
-        maxLines: 1,
+        switch ((member.isActive, member.leavesOn)) {
+          (false, _) => l10n.sheetGroupSettingsFormerMember,
+          (true, final DateTime day) =>
+            '${_roleLabel(member.role, l10n)} · ${l10n.memberLeavesOn(_day(day))}',
+          (true, null) => _roleLabel(member.role, l10n),
+        },
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: _iAmAdmin && member.isActive && member.userId != _meId
-          ? IconButton(
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_maySetStay(member) && mine)
+            IconButton(
+              tooltip: l10n.memberStayTitle,
+              icon: AppIcon(name: 'calendarDays', size: 20),
+              onPressed: () => _editStay(member),
+            ),
+          if (_iAmAdmin && member.isActive && member.userId != _meId)
+            IconButton(
               tooltip: l10n
                   .sheetGroupSettingsRemoveMemberTooltip(member.displayName),
               icon: AppIcon(name: 'minusCircleOutline', size: 20),
               onPressed: () => _confirmRemoveMember(member),
-            )
-          : null,
+            ),
+        ],
+      ),
+    );
+    if (!stayByTap) return tile;
+    return Semantics(
+      onTapHint: l10n.memberStayTooltip(member.displayName),
+      // The card's fill would hide the row's ink.
+      child: Material(type: MaterialType.transparency, child: tile),
     );
   }
 
@@ -823,15 +1046,17 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ),
           const SizedBox(height: MitlistSpacing.sm),
         ],
-        AppButton(
-          text:
-              _isDeleting ? l10n.commonDeleting : l10n.sheetGroupSettingsDelete,
-          variant: AppButtonVariant.soft,
-          color: AppButtonColor.error,
-          size: AppButtonSize.lg,
-          isLoading: _isDeleting,
-          onPressed: busy ? null : _confirmDeleteGroup,
-        ),
+        if (_mayAdminister)
+          AppButton(
+            text: _isDeleting
+                ? l10n.commonDeleting
+                : l10n.sheetGroupSettingsDelete,
+            variant: AppButtonVariant.soft,
+            color: AppButtonColor.error,
+            size: AppButtonSize.lg,
+            isLoading: _isDeleting,
+            onPressed: busy ? null : _confirmDeleteGroup,
+          ),
       ],
     );
   }

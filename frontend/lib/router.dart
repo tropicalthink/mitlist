@@ -307,7 +307,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/share-target',
         name: 'shareTarget',
-        builder: (context, state) => const ShareTargetScreen(),
+        builder: (context, state) => ShareTargetScreen(
+          initialText: state.uri.queryParameters['text'],
+        ),
       ),
       GoRoute(
         // Public: a shared recipe renders for signed-out visitors too, so
@@ -336,6 +338,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => JoinLandingScreen(
           code: state.pathParameters['code']!,
+          autoAccept: state.uri.queryParameters['accept'] == '1',
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -399,6 +402,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                         initialTitle: extra?['initialTitle'],
                         initialIngredients: extra?['initialIngredients'],
                         initialSteps: extra?['initialSteps'],
+                        initialUrl: state.uri.queryParameters['url'],
+                        initialText: extra?['importText'],
                       );
                     },
                   ),
@@ -406,7 +411,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'meal-plan',
                     name: 'mealPlan',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const MealPlanScreen(),
+                    // ?date=yyyy-MM-dd opens that day's week; &add=1 opens
+                    // its recipes to plan a meal (the calendar's links).
+                    builder: (context, state) => MealPlanScreen(
+                      initialDate: DateTime.tryParse(
+                          state.uri.queryParameters['date'] ?? ''),
+                      addOnOpen: state.uri.queryParameters['add'] == '1',
+                    ),
                   ),
                   GoRoute(
                     path: 'cookbooks',
@@ -448,9 +459,25 @@ final routerProvider = Provider<GoRouter>((ref) {
                       initial:
                           state.extra is Recipe ? state.extra as Recipe : null,
                       plannedServings: int.tryParse(
-                          state.uri.queryParameters['servings'] ?? ''),
+                        state.uri.queryParameters['servings'] ?? '',
+                      ),
+                      plannedMealId: state.uri.queryParameters['meal'],
                     ),
                     routes: [
+                      GoRoute(
+                        path: 'edit',
+                        name: 'recipeEdit',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        // The form starts from what the detail page shows;
+                        // opened any other way, go to that page instead.
+                        redirect: (context, state) => state.extra
+                                is RecipeEditStart
+                            ? null
+                            : '/recipes/${state.pathParameters['recipeId']}',
+                        builder: (context, state) => RecipeCreationScreen(
+                          editing: state.extra as RecipeEditStart,
+                        ),
+                      ),
                       GoRoute(
                         path: 'cook',
                         name: 'recipeCook',
@@ -464,6 +491,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                                 as List<RecipeIngredient>?,
                             steps: extra?['steps'] as List<RecipeStep>?,
                             servings: extra?['servings'] as int?,
+                            mealPlanId: extra?['mealPlanId'] as String?,
                           );
                         },
                       ),
@@ -479,7 +507,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/money',
                 name: 'money',
-                builder: (context, state) => const ExpensesScreen(),
+                builder: (context, state) => ExpensesScreen(
+                  tab: state.uri.queryParameters['tab'],
+                  tabItem: state.uri.queryParameters['item'],
+                ),
                 routes: [
                   GoRoute(
                     path: 'recurring',

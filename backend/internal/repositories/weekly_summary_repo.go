@@ -31,12 +31,10 @@ func NewWeeklySummaryRepository(pool *pgxpool.Pool) *WeeklySummaryRepository {
 // source is read through an index on its household and time, so the cost
 // follows the household's activity in the window.
 //
-// Note on recipes: they are user-scoped, not group-scoped (see migration
-// 000001), so a recipe is attributed to every household its author belongs to.
-// A recipe written by someone in three households counts once in each. That is
-// how the activity feed and the digest have always counted it; changing it here
-// alone would desync the screen from the push.
-const weeklyEventsCTE = `
+// A recipe counts only in the household it is shared with (migration 000058),
+// as in the activity feed and the weekly digest: a private recipe is no
+// household's activity.
+var weeklyEventsCTE = `
 	WITH events AS (
 		SELECT 'lists' AS category, li.created_at AS at, li.added_by AS user_id
 		FROM lists l
@@ -57,8 +55,7 @@ const weeklyEventsCTE = `
 		UNION ALL
 		SELECT 'recipes', rcp.created_at, rcp.user_id
 		FROM recipes rcp
-		JOIN group_memberships gm ON gm.user_id = rcp.user_id
-		WHERE gm.group_id = $1 AND (gm.left_at IS NULL OR rcp.created_at < gm.left_at) AND rcp.created_at >= $2 AND rcp.created_at < $3
+		WHERE ` + recipeSharedWithGroup("rcp", "$1") + ` AND rcp.created_at >= $2 AND rcp.created_at < $3
 	)`
 
 // CountWeeklyEvents reads the household's activity in [start, end) once and
@@ -120,4 +117,60 @@ func (r *WeeklySummaryRepository) HouseholdTimeZone(ctx context.Context, groupID
 	var zone string
 	err := r.pool.QueryRow(ctx, `SELECT household_time_zone($1)`, groupID).Scan(&zone)
 	return zone, err
+}
+
+// LoadWeekStory reads what the household's week comes to (models.WeekStory):
+// the seven days before now and the seven from the start of today, with days
+// counted in zone (an IANA name).
+func LoadWeekStory(ctx context.Context, db DBTX, groupID uuid.UUID, now time.Time, zone string) (models.WeekStory, error) {
+	var story models.WeekStory
+	err := db.QueryRow(ctx, `
+		WITH d AS (SELECT ($2::timestamptz AT TIME ZONE $3)::date AS today)
+		SELECT
+			(SELECT COUNT(*) FROM chore_completions
+			 WHERE group_id = $1 AND completed_at >= $2::timestamptz - INTERVAL '7 days' AND completed_at < $2),
+			(SELECT COUNT(*) FROM purchase_history
+			 WHERE group_id = $1 AND purchased_at >= $2::timestamptz - INTERVAL '7 days' AND purchased_at < $2),
+			(SELECT COUNT(*) FROM meal_plans mp, d
+			 WHERE mp.group_id = $1 AND mp.date >= d.today - 7 AND mp.date < d.today),
+			(SELECT COUNT(DISTINCT ca.chore_id)
+			 FROM chore_assignments ca JOIN chores c ON c.id = ca.chore_id, d
+			 WHERE c.group_id = $1 AND c.is_active AND ca.status = 'pending'
+			   AND (ca.due_date AT TIME ZONE $3)::date >= d.today
+			   AND (ca.due_date AT TIME ZONE $3)::date < d.today + 7),
+			(SELECT COUNT(*) FROM meal_plans mp, d
+			 WHERE mp.group_id = $1 AND mp.date >= d.today AND mp.date < d.today + 7)
+	`, groupID, now, zone).Scan(
+		&story.ChoresDone, &story.ItemsBought, &story.MealsHad, &story.ChoresAhead, &story.MealsAhead,
+	)
+	if err != nil {
+		return story, fmt.Errorf("week story: %w", err)
+	}
+	rows, err := db.Query(ctx, `
+		WITH d AS (SELECT ($2::timestamptz AT TIME ZONE $3)::date AS today)
+		SELECT r.description, to_char((r.next_due AT TIME ZONE $3)::date, 'YYYY-MM-DD')
+		FROM recurring_expenses r, d
+		WHERE r.group_id = $1 AND r.is_active
+		  AND (r.next_due AT TIME ZONE $3)::date >= d.today
+		  AND (r.next_due AT TIME ZONE $3)::date < d.today + 7
+		ORDER BY r.next_due, r.description
+		LIMIT 3
+	`, groupID, now, zone)
+	if err != nil {
+		return story, fmt.Errorf("week story bills: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var bill models.WeekBill
+		if err := rows.Scan(&bill.Name, &bill.Due); err != nil {
+			return story, fmt.Errorf("week story bill: %w", err)
+		}
+		story.BillsAhead = append(story.BillsAhead, bill)
+	}
+	return story, rows.Err()
+}
+
+// WeekStory is LoadWeekStory on the summary's pool.
+func (r *WeeklySummaryRepository) WeekStory(ctx context.Context, groupID uuid.UUID, now time.Time, zone string) (models.WeekStory, error) {
+	return LoadWeekStory(ctx, r.pool, groupID, now, zone)
 }

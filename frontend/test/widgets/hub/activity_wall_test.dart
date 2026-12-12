@@ -7,7 +7,7 @@ import 'package:mitlist/widgets/hub/activity_wall.dart';
 import 'package:mitlist/widgets/member_badge.dart';
 
 ActivityLogModel _row(String id, String userId, String userName,
-        {String action = 'chore_completed', String? title}) =>
+        {String action = 'chore_completed', String? title, String? context}) =>
     ActivityLogModel(
       id: id,
       groupId: 'g1',
@@ -17,6 +17,7 @@ ActivityLogModel _row(String id, String userId, String userName,
       entityType: action == 'member_joined' ? 'group' : 'chore',
       entityId: 'e-$id',
       title: title ?? 'Take out the bins',
+      context: context,
       createdAt: DateTime.now(),
     );
 
@@ -37,6 +38,20 @@ Future<void> _pump(WidgetTester tester, List<ActivityLogModel> rows,
 }
 
 void main() {
+  testWidgets('people coming and going: who left, and who is back',
+      (tester) async {
+    await _pump(tester, [
+      _row('a1', 'u2', 'Sam Rivera', action: 'member_left', title: 'Sam'),
+      _row('a2', 'u3', 'Alex Chen',
+          action: 'member_joined', title: 'Alex', context: 'rejoined'),
+      _row('a3', 'u4', 'Kim Lee', action: 'member_joined', title: 'Kim'),
+    ]);
+
+    expect(find.text('Sam left · today'), findsOneWidget);
+    expect(find.text('Alex rejoined · today'), findsOneWidget);
+    expect(find.text('Kim joined · today'), findsOneWidget);
+  });
+
   testWidgets('an activity row says when it happened once', (tester) async {
     await _pump(tester, [_row('a1', 'u2', 'Sam Rivera')]);
 

@@ -19,6 +19,14 @@ func (m *MockAuthRepo) CreateUnprovenUser(ctx context.Context, user *models.User
 	return args.Error(0)
 }
 
+func (m *MockAuthRepo) UpgradeGuestUnproven(ctx context.Context, guestID uuid.UUID, email, passwordHash, firstName, lastName string) (*models.User, error) {
+	args := m.Called(ctx, guestID, email, passwordHash, firstName, lastName)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*models.User), args.Error(1)
+}
+
 func (m *MockAuthRepo) IsEmailUnproven(ctx context.Context, userID uuid.UUID) (bool, error) {
 	args := m.Called(ctx, userID)
 	return args.Bool(0), args.Error(1)

@@ -56,9 +56,11 @@ type WidgetHousehold struct {
 // otherwise the last planned slot of the day. "Today" is the server's UTC
 // date.
 type WidgetMeal struct {
-	Title    string    `json:"title"`
-	Slot     string    `json:"slot"`
-	RecipeID uuid.UUID `json:"recipe_id"`
+	Title string `json:"title"`
+	Slot  string `json:"slot"`
+	// RecipeID is left out for eating out and leftovers of nothing in
+	// particular; every widget build reads it as optional.
+	RecipeID *uuid.UUID `json:"recipe_id,omitempty"`
 }
 
 // WidgetBalance is the caller's position in the household's base currency.
@@ -271,15 +273,19 @@ func (s *WidgetService) tonightMeal(ctx context.Context, user *models.User, grou
 		}
 	}
 	meal := &WidgetMeal{Slot: chosen.Slot, RecipeID: chosen.RecipeID}
-	if s.recipes != nil {
-		recipes, err := s.recipes.GetReadableRecipesByIDs(ctx, []uuid.UUID{chosen.RecipeID}, user.ID, groupID)
+	recipeTitle := ""
+	if s.recipes != nil && chosen.RecipeID != nil {
+		recipes, err := s.recipes.GetReadableRecipesByIDs(ctx, []uuid.UUID{*chosen.RecipeID}, user.ID, groupID)
 		if err != nil {
 			return nil, err
 		}
-		if recipe := recipes[chosen.RecipeID]; recipe != nil {
-			meal.Title = recipe.Title
+		if recipe := recipes[*chosen.RecipeID]; recipe != nil {
+			recipeTitle = recipe.Title
 		}
 	}
+	// Widgets show the title as written, so leftovers and eating out come
+	// in the reader's language ("Leftovers", "Eating out").
+	meal.Title = mealTitle(&chosen, recipeTitle, user.Language)
 	if meal.Title == "" {
 		// A plan whose recipe is gone, or one the caller may not open, has
 		// nothing worth showing.
@@ -337,11 +343,14 @@ func widgetList(list models.List, open models.OpenListItems, names map[uuid.UUID
 	return out
 }
 
-// widgetChores keeps overdue chores and those due within about a day, mine
-// first, then by due time.
+// widgetChores keeps active chores that are overdue or due within about a
+// day, mine first, then by due time.
 func widgetChores(current []models.CurrentChore, names map[uuid.UUID]string) []WidgetChore {
 	out := make([]WidgetChore, 0, len(current))
 	for _, c := range current {
+		if !c.Chore.IsActive {
+			continue
+		}
 		switch c.DueStatus {
 		case "overdue", "due_today", "due_soon":
 		default:

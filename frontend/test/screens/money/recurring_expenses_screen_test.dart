@@ -3,6 +3,8 @@
 // fold is worth — a rule now carries the split config the job needs, instead of
 // silently landing entirely on the payer.
 
+import 'dart:async';
+
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -18,15 +20,19 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
-import 'package:mitlist/providers/list_provider.dart' show grocerySeedProvider;
+import 'package:mitlist/providers/list_provider.dart'
+    show grocerySeedProvider, sseServiceProvider;
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/screens/money/recurring_expenses_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/grocery_expense_category_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/widgets/chip.dart';
+
+import '../../support/fakes.dart' show FakeTokenStore;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -70,6 +76,8 @@ void main() {
     WidgetTester tester,
     _FakeRecurringFinanceService finance, {
     Future<String?> Function(String, String)? resolver,
+    List<GroupMemberProfile> roster = members,
+    _FakeSse? sse,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -90,7 +98,7 @@ void main() {
           authStateProvider.overrideWith((ref) => true),
           cachedGroupsProvider.overrideWith((ref) async => [group]),
           groupServiceProviderAsync.overrideWith(
-            (ref) async => FakeGroupService(groups: [group], members: members),
+            (ref) async => FakeGroupService(groups: [group], members: roster),
           ),
           authServiceProviderAsync
               .overrideWith((ref) async => FakeAuthService(currentUser: user)),
@@ -98,6 +106,7 @@ void main() {
           financeRepositoryProvider.overrideWith(
               (ref) async => FinanceRepository(db: db, remote: finance)),
           grocerySeedProvider.overrideWith((ref) async {}),
+          sseServiceProvider.overrideWithValue(sse ?? _FakeSse()),
           groceryExpenseCategoryServiceProvider.overrideWithValue(
             GroceryExpenseCategoryService.withResolver(
               resolver ?? (text, groupId) async => 'canonical-milk',
@@ -255,6 +264,226 @@ void main() {
     expect(finance.lastUpdate?.splitInputs?.map((s) => s.userId).toList(),
         [userId]);
   });
+
+  RecurringExpense internet({
+    String payerId = userId,
+    bool isActive = true,
+    bool? splitEveryone,
+    List<RecurringSplitInput> splitInputs = const [
+      RecurringSplitInput(userId: userId),
+      RecurringSplitInput(userId: otherId),
+    ],
+  }) =>
+      RecurringExpense(
+        id: '33333333-3333-3333-3333-333333333333',
+        groupId: groupId,
+        payerId: payerId,
+        amount: 4000,
+        description: 'Internet',
+        category: 'utilities',
+        currency: 'EUR',
+        frequency: 'monthly',
+        nextDue: DateTime.now().add(const Duration(days: 10)),
+        isActive: isActive,
+        createdAt: DateTime.utc(2026, 1, 1),
+        splitMode: 'equal',
+        splitInputs: splitInputs,
+        splitEveryone: splitEveryone,
+      );
+  final samLeft = [
+    members.first,
+    GroupMemberProfile(
+      userId: otherId,
+      displayName: 'Sam',
+      role: 'member',
+      leftAt: DateTime.utc(2026, 2, 1),
+    ),
+  ];
+
+  Future<void> resume(WidgetTester tester) async {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.tap(find.byTooltip(l10n.commonOptions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.recurringResumeTooltip));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  // D-62: someone in the split moving out no longer stops a rule; the job
+  // leaves them out. A rule they paid is still refused, and says why.
+  testWidgets('a rule whose split names someone who left resumes',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [internet(isActive: false)];
+    await pumpScreen(tester, finance, roster: samLeft);
+
+    await resume(tester);
+
+    expect(finance.lastUpdate?.isActive, isTrue);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('resuming a rule paid by someone who left explains why not',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [internet(isActive: false, payerId: otherId)];
+    await pumpScreen(tester, finance, roster: samLeft);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    await resume(tester);
+
+    expect(finance.lastUpdate, isNull);
+    expect(
+        find.text(
+            l10n.notificationRecurringExpensePausedMemberLeft('Internet')),
+        findsOneWidget);
+    expect(find.textContaining(l10n.recurringPaused), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  // A rule split between everyone says so, and an edit keeps it that way:
+  // Sam moved in after it was made and is in the split the edit saves.
+  testWidgets('a rule split between everyone says so and keeps a newcomer in',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [
+        internet(
+          splitEveryone: true,
+          splitInputs: const [RecurringSplitInput(userId: userId)],
+        ),
+      ];
+    await pumpScreen(tester, finance);
+
+    expect(find.text('Split among everyone living here'), findsOneWidget);
+
+    await tester.tap(find.text('Internet'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(finance.lastUpdate?.splitInputs?.map((s) => s.userId).toSet(),
+        {userId, otherId});
+  });
+
+  testWidgets('a rule between chosen people does not claim everyone',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [internet(splitEveryone: false)];
+    await pumpScreen(tester, finance);
+
+    expect(find.text('Internet'), findsOneWidget);
+    expect(find.text('Split among everyone living here'), findsNothing);
+  });
+
+  // A housemate's new rule, or the job advancing one, reaches the open screen
+  // as an SSE event carrying only ids: the list reads again, once per burst,
+  // and only for this household's events.
+  for (final resync in [false, true]) {
+    testWidgets(
+        resync
+            ? 'a resync reads the rules again'
+            : "a housemate's new rule shows up while the screen is open, "
+                'one read for a burst of events', (tester) async {
+      final finance = _FakeRecurringFinanceService(groupId, userId);
+      final sse = _FakeSse();
+      await pumpScreen(tester, finance, sse: sse);
+      expect(find.text('Rent'), findsNothing);
+      final before = finance.listCalls;
+
+      finance.items = [
+        RecurringExpense(
+          id: '55555555-5555-5555-5555-555555555555',
+          groupId: groupId,
+          payerId: otherId,
+          amount: 90000,
+          description: 'Rent',
+          category: 'housing',
+          currency: 'EUR',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 10)),
+          isActive: true,
+          createdAt: DateTime.utc(2026, 1, 1),
+          splitMode: 'equal',
+          splitInputs: const [
+            RecurringSplitInput(userId: userId),
+            RecurringSplitInput(userId: otherId),
+          ],
+        ),
+      ];
+      sse.emit(const SseEvent(
+        type: 'recurring_expense:created',
+        groupId: '99999999-9999-9999-9999-999999999999',
+        payload: {},
+      ));
+      if (resync) {
+        sse.emit(const SseEvent(
+            type: SseEvent.resyncType, groupId: groupId, payload: {}));
+      } else {
+        for (var i = 0; i < 5; i++) {
+          sse.emit(SseEvent(
+            type: i.isEven
+                ? 'recurring_expense:created'
+                : 'recurring_expense:updated',
+            groupId: groupId,
+            payload: const {},
+          ));
+        }
+      }
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      expect(find.text('Rent'), findsOneWidget);
+      expect(finance.listCalls - before, 1);
+    });
+  }
+
+  // The job pauses a rule kept in another currency than the household's
+  // (left from before such rules were refused), and the server refuses to
+  // resume it until it is moved to the household currency. Resume says so
+  // instead of showing the rule active and failing to sync.
+  testWidgets('resuming a rule in another currency explains why not',
+      (tester) async {
+    final finance = _FakeRecurringFinanceService(groupId, userId)
+      ..items = [
+        RecurringExpense(
+          id: '33333333-3333-3333-3333-333333333333',
+          groupId: groupId,
+          payerId: userId,
+          amount: 4000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 10)),
+          isActive: false,
+          createdAt: DateTime.utc(2026, 1, 1),
+          splitMode: 'payer_only',
+          splitInputs: const [],
+        ),
+      ];
+    await pumpScreen(tester, finance);
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
+    await tester.tap(find.byTooltip(l10n.commonOptions));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.recurringResumeTooltip));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(finance.lastUpdate, isNull);
+    expect(
+        find.text(l10n.notificationRecurringExpensePausedCurrency('Internet')),
+        findsOneWidget);
+    expect(find.textContaining(l10n.recurringPaused), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -267,6 +496,7 @@ class _FakeRecurringFinanceService implements FinanceService {
   final String groupId;
   final String userId;
   List<RecurringExpense> items = const [];
+  int listCalls = 0;
   CreateRecurringExpenseRequest? lastCreate;
   UpdateRecurringExpenseRequest? lastUpdate;
   String? lastUpdateId;
@@ -276,8 +506,10 @@ class _FakeRecurringFinanceService implements FinanceService {
     String groupId, {
     int limit = 50,
     int offset = 0,
-  }) async =>
-      items;
+  }) async {
+    listCalls++;
+    return items;
+  }
 
   @override
   Future<FinanceSummary> getFinanceSummary(String groupId) async =>
@@ -330,6 +562,26 @@ class _FakeRecurringFinanceService implements FinanceService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// No connection; the test pushes events by hand.
+class _FakeSse extends SseService {
+  _FakeSse() : super(FakeTokenStore());
+
+  final _events = StreamController<SseEvent>.broadcast();
+
+  @override
+  Stream<SseEvent> get events => _events.stream;
+
+  @override
+  Future<void> connect(String groupId) async {}
+
+  void emit(SseEvent event) => _events.add(event);
+
+  @override
+  void dispose() {
+    _events.close();
+  }
 }
 
 class FakeGroupService implements GroupService {

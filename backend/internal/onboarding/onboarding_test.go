@@ -3,9 +3,11 @@ package onboarding
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"html/template"
 	"image/jpeg"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -164,8 +166,8 @@ func TestRender_CarriesUnsubscribeAndButton(t *testing.T) {
 }
 
 func TestUnsubscribeURL(t *testing.T) {
-	got := UnsubscribeURL("https://api.mitlist.me/", "/api", "tok")
-	if got != "https://api.mitlist.me/api/v1/email/unsubscribe?token=tok" {
+	got := UnsubscribeURL("https://api.mitlist.me/", "/api", "tok", "de")
+	if got != "https://api.mitlist.me/api/v1/email/unsubscribe?token=tok&lang=de" {
 		t.Errorf("url = %q", got)
 	}
 }
@@ -390,5 +392,59 @@ func TestRender_UsesStoredLanguage(t *testing.T) {
 	}
 	if got := Render(step, "it", "", links).Subject; got != step.Subject {
 		t.Errorf("unsupported language: subject %q, want the English", got)
+	}
+}
+
+// The app speaks French as "tu" (frontend/lib/l10n/app_fr.arb), so every
+// French email does too: no vous, votre, vos, and no vous-form imperative.
+func TestFrenchEmails_SayTuLikeTheApp(t *testing.T) {
+	vous := regexp.MustCompile(`(?i)\b(vous|votre|vos|vôtre|vôtres|faites|dites)\b`)
+	ezVerb := regexp.MustCompile(`(?i)\b\p{L}+ez\b`)
+	notVerbs := map[string]bool{"chez": true, "assez": true, "nez": true}
+	tags := regexp.MustCompile(`(?s)<style.*?</style>|<[^>]*>`)
+	check := func(what, s string) {
+		t.Helper()
+		if m := vous.FindAllString(s, -1); len(m) > 0 {
+			t.Errorf("%s says %q", what, m)
+		}
+		for _, w := range ezVerb.FindAllString(s, -1) {
+			if !notVerbs[strings.ToLower(w)] {
+				t.Errorf("%s uses the vous form %q", what, w)
+			}
+		}
+	}
+	links := Links{
+		AppURL:         "https://app.example.test",
+		HeroURL:        "https://api.example.test/api/v1/email/assets/hero.jpg",
+		UnsubscribeURL: "https://api.example.test/api/v1/email/unsubscribe?token=abc",
+	}
+	for _, step := range Steps {
+		msg := Render(step, "fr", "Ada", links)
+		check(step.Key+" subject", msg.Subject)
+		check(step.Key+" html", html.UnescapeString(tags.ReplaceAllString(msg.HTML, " ")))
+		check(step.Key+" text", msg.Text)
+	}
+	msg := RenderReengagement("fr", "Ada", ReengagementLinks{
+		AppURL:         links.AppURL,
+		UnsubscribeURL: links.UnsubscribeURL,
+		ShowRating:     true,
+	})
+	check("re-engagement subject", msg.Subject)
+	check("re-engagement html", html.UnescapeString(tags.ReplaceAllString(msg.HTML, " ")))
+	check("re-engagement text", msg.Text)
+}
+
+func TestUnsubscribePages_CoverEverySupportedLanguage(t *testing.T) {
+	for _, lang := range validation.SupportedLanguages {
+		page := UnsubscribePageCopy(lang)
+		if page.Lang != lang {
+			t.Errorf("%s: page is in %q", lang, page.Lang)
+		}
+		v := reflect.ValueOf(page)
+		for i := 0; i < v.NumField(); i++ {
+			if strings.TrimSpace(v.Field(i).String()) == "" {
+				t.Errorf("%s: %s is empty", lang, v.Type().Field(i).Name)
+			}
+		}
 	}
 }

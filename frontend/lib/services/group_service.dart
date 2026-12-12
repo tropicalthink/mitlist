@@ -3,6 +3,7 @@ import 'package:logger/logger.dart';
 import '../models/group_models.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
+import 'auth_service.dart' show refusedUnknownField;
 import 'device_time_zone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,13 +27,19 @@ class GroupService {
   Future<Group> createGroup(CreateGroupRequest request) async {
     try {
       final timeZone = request.timeZone ?? await deviceTimeZone();
-      final response = await _dio.post(
-        '/groups',
-        data: {
-          ...request.toJson(),
-          if (timeZone != null) 'time_zone': timeZone,
-        },
-      );
+      final body = {
+        ...request.toJson(),
+        if (timeZone != null) 'time_zone': timeZone,
+      };
+      Response<dynamic> response;
+      try {
+        response = await _dio.post('/groups', data: body);
+      } on DioException catch (e) {
+        // A server without household time zones (v1.0.5) refuses the field;
+        // there the household simply has none.
+        if (timeZone == null || !refusedUnknownField(e)) rethrow;
+        response = await _dio.post('/groups', data: body..remove('time_zone'));
+      }
       return Group.fromJson(response.data);
     } on DioException catch (e) {
       _logger.e('Create group failed: ${e.response?.data}');
@@ -169,6 +176,31 @@ class GroupService {
           .toList();
     } on DioException catch (e) {
       _logger.e('List members failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Sets a temporary member's last day in the household, or clears it
+  /// (null) so they stay. Answers the day the server saved. Only a server
+  /// that reports `member_stay` has the route (serverFeaturesProvider).
+  Future<DateTime?> setMemberStay(
+    String groupId,
+    String userId,
+    DateTime? leavesOn,
+  ) async {
+    final path = '/groups/$groupId/members/$userId/stay';
+    try {
+      final response = leavesOn == null
+          ? await _dio.delete(path)
+          : await _dio.put(path, data: {
+              'leaves_on': leavesOn.toIso8601String().substring(0, 10),
+            });
+      final data = response.data;
+      return data is Map
+          ? GroupMemberProfile.parseDay(data['leaves_on'])
+          : null;
+    } on DioException catch (e) {
+      _logger.e('Set member stay failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

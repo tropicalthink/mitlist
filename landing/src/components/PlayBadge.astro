@@ -1,0 +1,23 @@
+---
+// Google's official "Get it on Google Play" badge, unchanged, in the page's
+// language. Source and rules: plans/065-website.md (Google Play badge).
+import { site, type SiteLanguage } from "../data/site";
+interface Props { language: SiteLanguage; eager?: boolean; }
+const { language, eager = false } = Astro.props;
+const label = {
+  en: "Get it on Google Play",
+  de: "Jetzt bei Google Play",
+  es: "Disponible en Google Play",
+  fr: "Disponible sur Google Play",
+  nl: "Ontdek het op Google Play",
+}[language];
+const size = language === "en" ? { width: 564, height: 168 } : { width: 646, height: 192 };
+---
+<a class="play-badge" href={site.playStoreUrl} rel="noopener"><img src={`/badges/google-play/${language}.png`} alt={label} width={size.width} height={size.height} loading={eager ? "eager" : "lazy"} decoding="async" /></a>
+
+<style>
+  /* At least 28px tall; clear space of a quarter of its height on every side
+     but the leading one, which is the column's edge. */
+  .play-badge { display: inline-block; margin: 12px 12px 12px 0; line-height: 0; }
+  .play-badge img { display: block; height: 48px; width: auto; }
+</style>

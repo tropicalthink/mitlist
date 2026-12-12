@@ -1,16 +1,26 @@
 import 'dart:async';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/list_models.dart';
 import '../models/recipe_models.dart';
-import '../utils/cook_mode.dart';
+import '../utils/cook_mode.dart' show cookScale;
+import '../utils/grocery_merge.dart';
+import '../utils/recipe_ingredient_sections.dart';
+import '../utils/recipe_quantity.dart';
+import '../utils/recipe_units.dart';
+import 'list_plan_review_sheet.dart' show probablyHaveReasonText;
+import '../providers/grocery_provider.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
 import '../providers/recipe_provider.dart';
 import '../repositories/list_repository.dart';
+import '../repositories/meal_plan_repository.dart'
+    show ingredientListName, writeListLines;
+import '../services/household_staples.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -24,13 +34,20 @@ import '../widgets/app_dropdown.dart';
 import '../widgets/app_icon.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/item_icon.dart';
 
 import '../widgets/app_toast.dart';
 
 class RecipeAddToListSheet extends ConsumerStatefulWidget {
   final String recipeId;
   final String recipeTitle;
-  final int defaultServings;
+
+  /// How many the recipe is written for: what its amounts are scaled from.
+  final int recipeServings;
+
+  /// The servings the sheet opens at (the recipe page's stepper, a meal
+  /// plan's), else [recipeServings].
+  final int? servings;
 
   /// The ingredients the opener already shows (the recipe screen); fetched
   /// when null or empty.
@@ -40,7 +57,8 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     super.key,
     required this.recipeId,
     required this.recipeTitle,
-    required this.defaultServings,
+    required this.recipeServings,
+    this.servings,
     this.ingredients,
   });
 
@@ -48,7 +66,8 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     required String recipeId,
     required String recipeTitle,
-    required int defaultServings,
+    required int recipeServings,
+    int? servings,
     List<RecipeIngredient>? ingredients,
   }) async {
     final l10n = AppLocalizations.of(context)!;
@@ -58,7 +77,8 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
       body: RecipeAddToListSheet(
         recipeId: recipeId,
         recipeTitle: recipeTitle,
-        defaultServings: defaultServings,
+        recipeServings: recipeServings,
+        servings: servings,
         ingredients: ingredients,
       ),
     );
@@ -97,12 +117,26 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
   bool _isSubmitting = false;
   bool _isSubmittingMissing = false;
 
+  /// Ingredients left unticked as "Probably have", by id, with why.
+  final Map<String, ProbablyHaveReason> _probablyHave = {};
+
+  /// Ingredients the person ticked or unticked themselves.
+  final Set<String> _touched = {};
+
+  /// What the household taught about staples ([HouseholdStaples]), and the
+  /// "Probably have" staples it buys after all, by id: these start ticked.
+  Set<String> _lessons = const {};
+  final Set<String> _learned = {};
+
+  /// The household's grocery item each linked ingredient is, by id.
+  final Map<String, String> _canonicalIds = {};
+
   bool get _isBusy => _isSubmitting || _isSubmittingMissing;
 
   @override
   void initState() {
     super.initState();
-    _servings = widget.defaultServings;
+    _servings = (widget.servings ?? widget.recipeServings).clamp(1, 99);
     _load();
   }
 
@@ -132,6 +166,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
       if (groupId != null) {
         final prefs = await SharedPreferences.getInstance();
         lastUsed = prefs.getString(_lastListPref(groupId));
+        _lessons = await HouseholdStaples.read(groupId);
       }
       List<ItemList> lists = [];
       if (groupId != null) {
@@ -151,13 +186,16 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
             (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       }
 
+      ingredients = _forList(ingredients);
       setState(() {
         _ingredients.addAll(ingredients);
-        _selectedIngredientIds.addAll(ingredients.map((i) => i.id));
+        _selectedIngredientIds.addAll(ingredients.map((i) => i.id).where(
+            (id) => !_probablyHave.containsKey(id) || _learned.contains(id)));
         _lists.addAll(lists);
         _selectedListId = recipeTargetListId(lists, lastUsed: lastUsed);
         _isLoading = false;
       });
+      unawaited(_linkAndMarkBought());
       if (live != null) unawaited(_takeLive(live));
     } catch (e) {
       if (!mounted) return;
@@ -182,14 +220,101 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         .map((i) => i.id)
         .where((id) => !_selectedIngredientIds.contains(id))
         .toSet();
+    final ingredients = _forList(fresh);
     setState(() {
       _ingredients
         ..clear()
-        ..addAll(fresh);
+        ..addAll(ingredients);
       _selectedIngredientIds
         ..clear()
-        ..addAll(fresh.map((i) => i.id).where((id) => !unticked.contains(id)));
+        ..addAll(ingredients.map((i) => i.id).where((id) =>
+            !unticked.contains(id) &&
+            (_touched.contains(id) ||
+                !_probablyHave.containsKey(id) ||
+                _learned.contains(id))));
     });
+    unawaited(_linkAndMarkBought());
+  }
+
+  /// The recipe's lines as a list sees them: water never goes on one, and
+  /// salt, pepper or oil with no amount start unticked as "Probably have",
+  /// unless the household buys them after all.
+  List<RecipeIngredient> _forList(List<RecipeIngredient> ingredients) {
+    final kept = [
+      for (final ing in ingredients)
+        if (!isWater(ingredientListName(ing))) ing,
+    ];
+    for (final ing in kept) {
+      final bare =
+          ing.quantity <= 0 || (ingredientUnit(ing.unit)?.loose ?? false);
+      final name = ingredientListName(ing);
+      if (bare && isPantryStaple(name)) {
+        _probablyHave[ing.id] = const PantryStaple();
+        if (buysStaple(_lessons, name, null)) _learned.add(ing.id);
+      }
+    }
+    return kept;
+  }
+
+  /// Links the ingredients to the household's grocery items (their
+  /// pictures follow), ticks the staples the household buys after all by
+  /// that item, then unticks the ones it bought in the last days; a line
+  /// the person already ticked or unticked stays as they left it.
+  Future<void> _linkAndMarkBought() async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    try {
+      final link = await _groceryLinker(const []);
+      final linked = <String, String>{};
+      for (final ing in List.of(_ingredients)) {
+        final id = await link(ingredientListName(ing));
+        if (id != null) linked[ing.id] = id;
+      }
+      if (!mounted) return;
+      final learned = [
+        for (final ing in _ingredients)
+          if (_probablyHave[ing.id] is PantryStaple &&
+              !_touched.contains(ing.id) &&
+              !_learned.contains(ing.id) &&
+              buysStaple(_lessons, ingredientListName(ing), linked[ing.id]))
+            ing.id,
+      ];
+      if (linked.isNotEmpty || learned.isNotEmpty) {
+        setState(() {
+          _canonicalIds.addAll(linked);
+          _learned.addAll(learned);
+          if (!_isBusy) _selectedIngredientIds.addAll(learned);
+        });
+      }
+      final now = DateTime.now();
+      final rows = await ref.read(appDatabaseProvider).getGroupPurchasesSince(
+          groupId: groupId, since: now.subtract(kProbablyHaveWindow));
+      if (rows.isEmpty) return;
+      final bought = <String, DateTime>{};
+      for (final row in rows) {
+        final id = row.canonicalItemId;
+        if (id == null) continue;
+        final seen = bought[id];
+        if (seen == null || row.purchasedAt.isAfter(seen)) {
+          bought[id] = row.purchasedAt;
+        }
+      }
+      final found = <String, DateTime>{};
+      for (final ing in List.of(_ingredients)) {
+        final at = bought[linked[ing.id]];
+        if (at != null && !_touched.contains(ing.id)) found[ing.id] = at;
+      }
+      if (!mounted || found.isEmpty || _isBusy) return;
+      setState(() {
+        for (final MapEntry(:key, :value) in found.entries) {
+          if (_touched.contains(key)) continue;
+          _probablyHave[key] = BoughtRecently(value);
+          _selectedIngredientIds.remove(key);
+        }
+      });
+    } catch (_) {
+      // Without the history or the catalog every line stays ticked.
+    }
   }
 
   Future<String?> _resolveGroupId() async {
@@ -205,23 +330,42 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     if (_selectedListId == null || _selectedIngredientIds.isEmpty) return;
 
     setState(() => _isSubmitting = true);
+    final note = AppLocalizations.of(context)!
+        .recipeAddToListNoteFrom(widget.recipeTitle);
     try {
-      // Added locally and queued, like typing the items in by hand: same
-      // scaling and note as the server's add-to-list, and amounts merge into
-      // an item already on the list.
+      // Added locally and queued, like typing the items in by hand. The
+      // ticked ingredients are scaled, linked to the household's grocery
+      // items and merged with the list's open lines the way the week's
+      // list is (planList); what the person ticked goes on even when it is
+      // something they probably have.
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final scale =
-          widget.defaultServings > 0 ? _servings / widget.defaultServings : 1.0;
-      for (final ing in _ingredients) {
-        if (!_selectedIngredientIds.contains(ing.id)) continue;
-        await _addIngredient(listRepo, ing, scale);
-      }
+      final scale = _scale;
+      final open = [
+        for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
+          if (!item.checked) GroceryLine.of(item),
+      ];
+      final plan = await _plan(
+        open,
+        _ingredients.where((i) => _selectedIngredientIds.contains(i.id)),
+        scale: scale,
+      );
+      final lines = [
+        ...plan.toAdd,
+        for (final p in plan.probablyHave) p.line,
+      ];
+      await _write(listRepo, lines, note);
       _rememberList();
+      await _learnStaples();
       if (mounted) {
         Navigator.of(context).pop();
         final l10n = AppLocalizations.of(context)!;
-        AppToast.success(context,
-            l10n.sheetRecipeAddToListAdded(_selectedIngredientIds.length));
+        final listName = _listName;
+        final already = plan.alreadyOnList.length;
+        AppToast.success(
+            context,
+            already > 0
+                ? l10n.listPlanAddedAlready(lines.length, listName, already)
+                : l10n.listPlanAdded(lines.length, listName));
       }
     } catch (e) {
       if (mounted) {
@@ -233,32 +377,41 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     }
   }
 
-  /// Adds only the ingredients not already present on the target list — the
-  /// backend diffs the recipe against the list, so servings/selection don't
-  /// apply here. Handy when you already have some of the ingredients.
+  /// Adds only the ticked ingredients the list does not still have to buy,
+  /// as the same grocery item or under the same name, for the servings
+  /// shown; one ticked off on the last shop is needed again. "Probably have"
+  /// lines are not missing.
   Future<void> _submitMissing() async {
-    if (_selectedListId == null) return;
+    if (_selectedListId == null || _selectedIngredientIds.isEmpty) return;
 
     setState(() => _isSubmittingMissing = true);
+    final note = AppLocalizations.of(context)!
+        .recipeAddToListNoteFrom(widget.recipeTitle);
     try {
       // Diffed against the local copy of the list, which also holds items
       // added offline that the server has not seen yet.
       final listRepo = await ref.read(listRepositoryProvider.future);
-      final existing = {
+      final open = [
         for (final item in await listRepo.getItemsByListOnce(_selectedListId!))
-          _normalize(item.name),
-      };
-      var added = 0;
-      for (final ing in _ingredients) {
-        if (existing.contains(_normalize(_ingredientName(ing)))) continue;
-        await _addIngredient(listRepo, ing, 1.0);
-        added++;
-      }
+          if (!item.checked) GroceryLine.of(item),
+      ];
+      final plan = await _plan(
+        open,
+        _ingredients.where((i) => _selectedIngredientIds.contains(i.id)),
+        scale: _scale,
+      );
+      final lines = [
+        for (final line in plan.toAdd)
+          if (line.into == null) line,
+        for (final p in plan.probablyHave)
+          if (p.learned) p.line,
+      ];
+      await _write(listRepo, lines, note);
       _rememberList();
       if (mounted) {
         Navigator.of(context).pop();
         final l10n = AppLocalizations.of(context)!;
-        AppToast.success(context, l10n.recipeAddMissingAdded(added));
+        AppToast.success(context, l10n.recipeAddMissingAdded(lines.length));
       }
     } catch (e) {
       if (mounted) {
@@ -270,6 +423,74 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     }
   }
 
+  /// From the recipe's own servings to the chosen ones.
+  double get _scale => cookScale(widget.recipeServings, _servings);
+
+  String get _listName =>
+      _lists.firstWhereOrNull((l) => l.id == _selectedListId)?.name ?? '';
+
+  /// What [ingredients] at [scale] add to a list holding [lines].
+  Future<ListPlan> _plan(
+    List<GroceryLine> lines,
+    Iterable<RecipeIngredient> ingredients, {
+    required double scale,
+  }) async {
+    final link = await _groceryLinker(lines);
+    final now = DateTime.now();
+    return planList(
+      meals: [
+        PlannedMeal(
+          date: now,
+          title: widget.recipeTitle,
+          scale: scale,
+          ingredients: [
+            for (final ing in ingredients)
+              if (ingredientListName(ing) case final name when name.isNotEmpty)
+                MealIngredient(
+                  name: name,
+                  quantity: ing.listQuantity,
+                  unit: ing.unit,
+                  canonicalItemId: await link(name),
+                ),
+          ],
+        ),
+      ],
+      open: lines,
+      now: now,
+      buysStaples: _lessons,
+    );
+  }
+
+  /// A staple ticked is one the household buys after all; a learned one
+  /// unticked no longer is.
+  Future<void> _learnStaples() async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    StapleLine staple(RecipeIngredient ing) =>
+        (name: ingredientListName(ing), canonicalItemId: _canonicalIds[ing.id]);
+    final staples =
+        _ingredients.where((i) => _probablyHave[i.id] is PantryStaple);
+    await HouseholdStaples.update(
+      groupId,
+      bought: [
+        for (final ing in staples)
+          if (_selectedIngredientIds.contains(ing.id)) staple(ing),
+      ],
+      leftOff: [
+        for (final ing in staples)
+          if (_learned.contains(ing.id) &&
+              !_selectedIngredientIds.contains(ing.id))
+            staple(ing),
+      ],
+    );
+  }
+
+  /// New lines carry the recipe's name in [note]; a line the person
+  /// already had keeps theirs.
+  Future<void> _write(
+          ListRepository listRepo, List<ListLine> lines, String note) =>
+      writeListLines(listRepo, _selectedListId!, lines, note: note);
+
   void _rememberList() {
     final groupId = _groupId;
     final listId = _selectedListId;
@@ -278,30 +499,25 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         .then((p) => p.setString(_lastListPref(groupId), listId));
   }
 
-  static String _normalize(String name) => name.trim().toLowerCase();
-
-  static String _ingredientName(RecipeIngredient ing) =>
-      ing.name.trim().isNotEmpty ? ing.name.trim() : ing.rawText.trim();
-
-  Future<void> _addIngredient(
-    ListRepository listRepo,
-    RecipeIngredient ing,
-    double scale,
-  ) async {
-    final name = _ingredientName(ing);
-    if (name.isEmpty) return;
-    var amount = ing.quantity * scale;
-    // No parsable amount counts as one portion, as on the server.
-    if (amount <= 0) amount = scale;
-    await listRepo.addItemAmountOfflineFirst(
-      _selectedListId!,
-      name: name,
-      amount: (amount * 100).roundToDouble() / 100,
-      unit: ing.unit,
-      // The server's wording for the same action, so items look alike
-      // whichever path added them.
-      note: 'From recipe: ${widget.recipeTitle}',
-    );
+  /// Links ingredient names to the household's grocery items, with the
+  /// grocery catalog ready and [lines]' items as context.
+  Future<Future<String?> Function(String name)> _groceryLinker(
+      List<GroceryLine> lines) async {
+    final groupId = _groupId;
+    if (groupId == null) return (_) async => null;
+    try {
+      await ref.read(grocerySeedProvider.future);
+    } catch (_) {
+      // Without the catalog only names already on the list match.
+    }
+    return ref.read(canonicalLinkServiceProvider).batchLinker(
+          groupId,
+          listContext: lines
+              .map((l) => l.canonicalItemId)
+              .whereType<String>()
+              .toSet()
+              .toList(growable: false),
+        );
   }
 
   @override
@@ -403,15 +619,9 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
         else
           ..._ingredients.map((ing) {
             final isSelected = _selectedIngredientIds.contains(ing.id);
-            final scaleFactor = widget.defaultServings > 0
-                ? _servings / widget.defaultServings
-                : 1.0;
-            final qtyText = ing.quantity > 0
-                ? '${formatScaledQuantity(ing.quantity, scaleFactor)} ${ing.unit}'
-                    .trim()
-                : ing.unit.isNotEmpty
-                    ? ing.unit
-                    : '';
+            final qtyText = formatAmount(ing.listQuantity, ing.unit,
+                scale: _scale, locale: l10n.localeName);
+            final name = ing.name.isNotEmpty ? ing.name : ing.rawText;
             return Padding(
               padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
               child: Row(
@@ -422,6 +632,7 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
                         ? null
                         : (_) {
                             setState(() {
+                              _touched.add(ing.id);
                               if (isSelected) {
                                 _selectedIngredientIds.remove(ing.id);
                               } else {
@@ -435,16 +646,34 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
                         l10n.recipeAddToListAddToSelection(ing.name),
                   ),
                   const SizedBox(width: MitlistSpacing.sm),
+                  ItemIcon(
+                    canonicalItemId: _canonicalIds[ing.id],
+                    name: name,
+                  ),
+                  const SizedBox(width: MitlistSpacing.xs),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(ing.name,
+                        Text(displayIngredientName(name),
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         Text(
-                          qtyText.trim(),
+                          qtyText,
                           style: MitlistTypography.labelXSmall(),
                         ),
+                        if (_probablyHave[ing.id] case final reason?)
+                          Text(
+                            probablyHaveReasonText(l10n, reason,
+                                now: DateTime.now(),
+                                locale: Localizations.localeOf(context)
+                                    .toLanguageTag()),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MitlistTypography.labelXSmall(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant),
+                          ),
                       ],
                     ),
                   ),
@@ -474,8 +703,11 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
               variant: AppButtonVariant.outline,
               text: l10n.recipeAddOnlyMissing,
               isLoading: _isSubmittingMissing,
-              onPressed:
-                  _selectedListId != null && !_isBusy ? _submitMissing : null,
+              onPressed: _selectedListId != null &&
+                      _selectedIngredientIds.isNotEmpty &&
+                      !_isBusy
+                  ? _submitMissing
+                  : null,
             ),
           ),
         ],

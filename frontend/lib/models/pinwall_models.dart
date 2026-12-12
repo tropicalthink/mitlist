@@ -15,6 +15,10 @@ const List<String> kPinwallNoteColors = [
 /// Card sizes a note may pick. Null on a post means the default (medium).
 const List<String> kPinwallNoteSizes = ['small', 'medium', 'large'];
 
+/// The reminder a note's edit gives it: [at] the new time, null to clear.
+/// An edit that leaves the reminder alone carries none.
+typedef PinwallReminderEdit = ({DateTime? at});
+
 class PinwallPost {
   final String id;
   final String groupId;

@@ -1,7 +1,11 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
+
 import '../l10n/app_localizations.dart';
+import '../models/weekly_summary_models.dart';
 import 'format_currency.dart';
+import 'week_story_text.dart';
 
 class NotificationText {
   const NotificationText({required this.title, required this.body});
@@ -22,7 +26,10 @@ NotificationText resolveNotificationText({
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
   final template = copy['template'];
-  final params = _stringMap(copy['params']);
+  // The server leaves params out when a copy has none (a photo-only note).
+  final params = copy['params'] == null
+      ? const <String, String>{}
+      : _stringMap(copy['params']);
   if (template is! String || params == null) {
     return NotificationText(title: fallbackTitle, body: fallbackBody);
   }
@@ -59,11 +66,31 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'chores_today':
+      final chores = value('chore_names');
+      if (chores != null) {
+        return NotificationText(
+          title: l10n.notificationChoresTodayTitle,
+          body: l10n.notificationChoresTodayBody(chores),
+        );
+      }
+      break;
+    case 'chore_overdue':
+      final chore = value('chore_name');
+      if (chore != null) {
+        return NotificationText(
+          title: l10n.notificationChoreOverdueTitle,
+          body: l10n.notificationChoreOverdueBody(chore),
+        );
+      }
+      break;
     case 'list_items_added':
       final list = value('list_name');
       final item = value('last_item_name');
       final itemNames = value('item_names');
       final count = int.tryParse(value('item_count') ?? '');
+      // A big household's hourly digest can carry several people's additions.
+      final others = int.tryParse(value('other_actors') ?? '') ?? 0;
       if (actor != null &&
           list != null &&
           item != null &&
@@ -71,7 +98,13 @@ NotificationText resolveNotificationText({
           count != null &&
           count > 0) {
         final String body;
-        if (count == 1) {
+        if (others > 0) {
+          body = itemNames != null
+              ? l10n.notificationListUpdatedSeveralNamesBody(
+                  actor, others, count, list, group, itemNames)
+              : l10n.notificationListUpdatedSeveralBody(
+                  actor, others, count, list, group);
+        } else if (count == 1) {
           body = l10n.notificationListUpdatedOneBody(actor, item, list, group);
         } else if (itemNames != null) {
           body = l10n.notificationListUpdatedManyNamesBody(
@@ -120,6 +153,32 @@ NotificationText resolveNotificationText({
         return NotificationText(
           title: l10n.notificationSettlementRequestTitle,
           body: l10n.notificationSettlementPaidYouBody(actor, amount, group),
+        );
+      }
+      break;
+    case 'settlement_counterparty_left':
+      final other = value('other_name');
+      if (actor != null && other != null && amount != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationSettlementRequestTitle,
+          body: l10n.notificationSettlementMemberLeftBody(
+              actor, other, amount, group),
+        );
+      }
+      break;
+    case 'stay_ending_you':
+      if (group != null) {
+        return NotificationText(
+          title: l10n.notificationStayEndingYouTitle,
+          body: l10n.notificationStayEndingYouBody(group),
+        );
+      }
+      break;
+    case 'stay_ending_housemate':
+      if (actor != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationStayEndingHousemateTitle(actor),
+          body: l10n.notificationStayEndingHousemateBody(actor, group),
         );
       }
       break;
@@ -181,24 +240,59 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'weekly_week':
+      int n(String key) => int.tryParse(value(key) ?? '') ?? 0;
+      List<WeekBill> bills = const [];
+      try {
+        final raw = jsonDecode(value('bills') ?? '[]');
+        if (raw is List) {
+          bills = [
+            for (final b in raw)
+              if (WeekBill.fromJson(b) case final bill?) bill,
+          ];
+        }
+      } on FormatException {
+        bills = const [];
+      }
+      final body = weekStoryBody(
+        WeekStory(
+          choresDone: n('chores_done'),
+          itemsBought: n('items_bought'),
+          mealsHad: n('meals_had'),
+          choresAhead: n('chores_ahead'),
+          mealsAhead: n('meals_ahead'),
+          billsAhead: bills,
+        ),
+        l10n,
+        clock.now(),
+      );
+      if (body.isNotEmpty) {
+        return NotificationText(
+          title: group != null
+              ? l10n.weekStoryGroupTitle(group)
+              : l10n.weekStoryTitle,
+          body: body,
+        );
+      }
+      break;
     case 'weekly_digest':
       final count = int.tryParse(value('activity_count') ?? '');
       if (count != null && count >= 0) {
         return NotificationText(
           title: l10n.notificationWeeklyDigestTitle,
-          body: l10n.notificationWeeklyDigestBody(count),
+          // Copy from a server that named no household.
+          body: group == null
+              ? l10n.notificationWeeklyDigestBody(count)
+              : l10n.notificationWeeklyDigestGroupBody(group, count),
         );
       }
       break;
     case 'pinwall_reminder':
-      final content = value('content');
-      if (content != null) {
-        return NotificationText(
-          title: l10n.notificationPinwallReminderTitle,
-          body: content,
-        );
-      }
-      break;
+      // A note can be just a photo: no text, still a reminder.
+      return NotificationText(
+        title: l10n.notificationPinwallReminderTitle,
+        body: value('content') ?? l10n.pinwallPhotoNote,
+      );
     case 'list_reminder':
       final list = value('list_name');
       final count = int.tryParse(value('item_count') ?? '');

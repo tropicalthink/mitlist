@@ -349,6 +349,11 @@ class UpdateExpenseRequest {
   /// edit on an already-queued change — that chain is all ours.
   final DateTime? expectedUpdatedAt;
 
+  /// A new split, worked out on the server like a new expense's. Null keeps
+  /// the expense's splits (rescaled to a new amount).
+  final String? splitMode;
+  final List<CreateExpenseSplitRequest>? splits;
+
   const UpdateExpenseRequest({
     this.payerId,
     this.amount,
@@ -360,7 +365,38 @@ class UpdateExpenseRequest {
     this.notes,
     this.date,
     this.expectedUpdatedAt,
+    this.splitMode,
+    this.splits,
   });
+
+  /// Reads back an edit [toJson] wrote (a queued outbox patch).
+  factory UpdateExpenseRequest.fromJson(Map<String, dynamic> json) =>
+      UpdateExpenseRequest(
+        payerId: json['payer_id'] as String?,
+        amount: (json['amount'] as num?)?.toInt(),
+        baseAmount: (json['base_amount'] as num?)?.toInt(),
+        fxRate: (json['fx_rate'] as num?)?.toDouble(),
+        description: json['description'] as String?,
+        category: json['category'] as String?,
+        currency: json['currency'] as String?,
+        notes: json['notes'] as String?,
+        date: json['date'] == null
+            ? null
+            : DateTime.parse(json['date'] as String),
+        expectedUpdatedAt: json['expected_updated_at'] == null
+            ? null
+            : DateTime.parse(json['expected_updated_at'] as String),
+        splitMode: json['split_mode'] as String?,
+        splits: (json['splits'] as List?)
+            ?.whereType<Map>()
+            .map((m) => CreateExpenseSplitRequest(
+                  userId: m['user_id'] as String,
+                  amount: (m['amount'] as num?)?.toInt(),
+                  shares: (m['shares'] as num?)?.toInt(),
+                  percentage: (m['percentage'] as num?)?.toInt(),
+                ))
+            .toList(),
+      );
 
   Map<String, dynamic> toJson() {
     final m = <String, dynamic>{};
@@ -375,6 +411,10 @@ class UpdateExpenseRequest {
     if (date != null) m['date'] = date!.toIso8601String();
     if (expectedUpdatedAt != null) {
       m['expected_updated_at'] = expectedUpdatedAt!.toUtc().toIso8601String();
+    }
+    if (splits != null) {
+      m['split_mode'] = splitMode ?? 'equal';
+      m['splits'] = [for (final s in splits!) s.toJson()];
     }
     return m;
   }
@@ -493,6 +533,12 @@ class RecurringExpense {
   final String splitMode;
   final List<RecurringSplitInput> splitInputs;
 
+  /// True when the rule is split equally between whoever lives in the
+  /// household when it runs, not between the people it names (D-62): the
+  /// server works it out as the rule is saved. Null from an older server,
+  /// and on a rule still waiting in the outbox.
+  final bool? splitEveryone;
+
   const RecurringExpense({
     required this.id,
     required this.groupId,
@@ -507,6 +553,7 @@ class RecurringExpense {
     required this.createdAt,
     this.splitMode = 'payer_only',
     this.splitInputs = const [],
+    this.splitEveryone,
   });
 
   factory RecurringExpense.fromJson(Map<String, dynamic> json) =>
@@ -519,15 +566,17 @@ class RecurringExpense {
         category: json['category'] as String? ?? 'other',
         currency: json['currency'] as String? ?? 'USD',
         frequency: json['frequency'] as String? ?? 'monthly',
-        nextDue: DateTime.parse(json['next_due'] as String),
+        // UTC on the wire (the household's midnight); screens read the day.
+        nextDue: DateTime.parse(json['next_due'] as String).toLocal(),
         isActive: json['is_active'] as bool? ?? true,
-        createdAt: DateTime.parse(json['created_at'] as String),
+        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
         splitMode: json['split_mode'] as String? ?? 'payer_only',
         splitInputs: (json['split_inputs'] as List?)
                 ?.map((e) => RecurringSplitInput.fromJson(
                     (e as Map).cast<String, dynamic>()))
                 .toList() ??
             const [],
+        splitEveryone: json['split_everyone'] as bool?,
       );
 
   /// Inverse of [fromJson], for the offline recurring-expenses cache and the
@@ -546,6 +595,7 @@ class RecurringExpense {
         'created_at': createdAt.toUtc().toIso8601String(),
         'split_mode': splitMode,
         'split_inputs': splitInputs.map((e) => e.toJson()).toList(),
+        if (splitEveryone != null) 'split_everyone': splitEveryone,
       };
 
   /// True while this rule exists only in the local outbox.

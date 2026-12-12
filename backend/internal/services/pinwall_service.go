@@ -6,6 +6,7 @@ import (
 	"math"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -16,6 +17,10 @@ import (
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/sse"
 )
+
+// maxNoteLength is the most characters a note's text holds, as the app's
+// composer and note editor count them (not bytes: "ä" is one).
+const maxNoteLength = 2000
 
 type PinwallService struct {
 	repo        repositories.PinwallRepo
@@ -88,11 +93,9 @@ func (s *PinwallService) CreatePost(
 		return nil, err
 	}
 
+	// No text is fine: a note can be just a photo, attached once it exists.
 	content = strings.TrimSpace(content)
-	if content == "" {
-		return nil, &api.ValidationError{Field: "content", Message: "content is required"}
-	}
-	if len(content) > 2000 {
+	if utf8.RuneCountInString(content) > maxNoteLength {
 		return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 	}
 
@@ -180,16 +183,21 @@ func (s *PinwallService) DeletePost(ctx context.Context, user *models.User, grou
 	return nil
 }
 
-// UpdatePost edits a note's content and/or presentation (color, size). Any
-// group member may edit, matching delete's household-owned semantics. A nil
-// field is left unchanged; an empty-string color/size clears the choice back
-// to the client default. Broadcasts pinwall:post_updated so open boards and
+// UpdatePost edits a note's content, presentation (color, size) and
+// reminder. Any group member may edit, matching delete's household-owned
+// semantics. A nil field is left unchanged; an empty-string color/size clears
+// the choice back to the client default. A reminder moved to another time is
+// sent again even when the old one already went out; one given back at the
+// same time keeps its delivery, so saving a note does not repeat it. As on
+// create, a time already past is kept and goes out at once (an edit queued
+// offline arrives late). Broadcasts pinwall:post_updated so open boards and
 // hubs reconcile.
 func (s *PinwallService) UpdatePost(
 	ctx context.Context,
 	user *models.User,
 	groupID, postID uuid.UUID,
 	content, color, size *string,
+	reminder *models.PinwallReminderEdit,
 ) (*models.PinwallPost, error) {
 	if !user.IsActive || !user.IsVerified {
 		return nil, &api.PermissionDeniedError{Message: "user is not active or verified"}
@@ -212,10 +220,7 @@ func (s *PinwallService) UpdatePost(
 	newContent := existing.Content
 	if content != nil {
 		trimmed := strings.TrimSpace(*content)
-		if trimmed == "" {
-			return nil, &api.ValidationError{Field: "content", Message: "content is required"}
-		}
-		if len(trimmed) > 2000 {
+		if utf8.RuneCountInString(trimmed) > maxNoteLength {
 			return nil, &api.ValidationError{Field: "content", Message: "content is too long"}
 		}
 		newContent = trimmed
@@ -245,7 +250,20 @@ func (s *PinwallService) UpdatePost(
 		}
 	}
 
-	if err := s.repo.UpdatePost(ctx, postID, newContent, newColor, newSize); err != nil {
+	if reminder != nil {
+		var at *time.Time
+		if reminder.At != nil {
+			t := reminder.At.UTC()
+			at = &t
+		}
+		if sameReminderTime(existing.RemindAt, at) {
+			reminder = nil
+		} else {
+			reminder = &models.PinwallReminderEdit{At: at}
+		}
+	}
+
+	if err := s.repo.UpdatePost(ctx, postID, newContent, newColor, newSize, reminder); err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, &api.NotFoundError{Resource: "pinwall post", ID: postID.String()}
 		}
@@ -254,6 +272,10 @@ func (s *PinwallService) UpdatePost(
 	existing.Content = newContent
 	existing.Color = newColor
 	existing.Size = newSize
+	if reminder != nil {
+		existing.RemindAt = reminder.At
+		existing.ReminderSentAt = nil
+	}
 	s.publishPost("pinwall:post_updated", groupID, postID)
 	return existing, nil
 }
@@ -302,4 +324,13 @@ func (s *PinwallService) UpdatePostPosition(
 	existing.PosY = &y
 	s.publishPost("pinwall:post_moved", groupID, postID)
 	return existing, nil
+}
+
+// sameReminderTime reports whether two reminder times are the same moment, to
+// the microsecond PostgreSQL keeps.
+func sameReminderTime(a, b *time.Time) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return a.Truncate(time.Microsecond).Equal(b.Truncate(time.Microsecond))
 }

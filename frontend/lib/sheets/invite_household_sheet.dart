@@ -12,6 +12,7 @@ import '../models/group_models.dart';
 import '../providers/billing_provider.dart';
 import '../providers/group_provider.dart';
 import '../services/api_error_mapper.dart';
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
@@ -78,7 +79,13 @@ class InviteHouseholdSheet extends ConsumerStatefulWidget {
         const InviteMemberRequest(role: 'member'),
       );
       await SharePlus.instance.share(
-        ShareParams(text: inviteShareText(invite.code, l10n)),
+        ShareParams(
+          text: inviteShareText(
+            invite.code,
+            l10n,
+            base: await container.read(inviteLinkBaseProvider.future),
+          ),
+        ),
       );
     } catch (e) {
       if (e is ApiException && e.isPaymentRequired) {
@@ -113,11 +120,11 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
     super.initState();
     _codeAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: MitlistAnimations.slow,
     );
     _qrAnim = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 450),
+      duration: MitlistAnimations.medium,
     );
     _createInvite();
   }
@@ -295,7 +302,12 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
                                     ? Colors.white
                                     : Colors.black;
                             return QrImageView(
-                              data: buildWebInviteLink(code),
+                              data: buildWebInviteLink(
+                                code,
+                                base: ref
+                                    .watch(inviteLinkBaseProvider)
+                                    .valueOrNull,
+                              ),
                               version: QrVersions.auto,
                               size: InviteHouseholdSheet._qrSize,
                               backgroundColor: Colors.transparent,
@@ -339,7 +351,8 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
             children: [
               Expanded(
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
+                  duration: MitlistAnimations.resolve(
+                      context, MitlistAnimations.fast),
                   child: AppButton(
                     key: ValueKey(_copied),
                     text:
@@ -377,7 +390,13 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
             onPressed: code.isEmpty
                 ? null
                 : () => SharePlus.instance.share(
-                      ShareParams(text: inviteShareText(code, l10n)),
+                      ShareParams(
+                        text: inviteShareText(
+                          code,
+                          l10n,
+                          base: ref.read(inviteLinkBaseProvider).valueOrNull,
+                        ),
+                      ),
                     ),
           ),
         ],
@@ -428,7 +447,7 @@ class _AnimatedSegment extends StatelessWidget {
           ),
           decoration: BoxDecoration(
             color: colorScheme.surfaceContainerLow,
-            border: Border.all(color: colorScheme.outline, width: 2),
+            border: Border.all(color: colorScheme.outlineVariant),
           ),
           child: Text(
             text,

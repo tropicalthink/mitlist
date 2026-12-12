@@ -14,6 +14,7 @@ import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../screens/money/expense_format.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../utils/haptics.dart';
 import '../../utils/home_summary.dart';
 
@@ -337,7 +338,9 @@ class PinwallListsStatRow extends ConsumerWidget {
       subtitle: items.open > 0
           ? l10n.hubStatsItemsLeftLabel(items.open)
           : (items.total > 0 ? l10n.listOpenCount(0) : l10n.hubStatsListsEmpty),
-      accent: items.open > 0 ? theme.primary : theme.tertiary,
+      accent: items.open > 0
+          ? MitlistTones.of(context).primaryText
+          : theme.tertiary,
       ink: ink,
       muted: muted,
       rule: rule,

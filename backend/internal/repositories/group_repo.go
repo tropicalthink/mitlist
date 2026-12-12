@@ -169,7 +169,7 @@ func (r *GroupRepository) UpdateGroup(ctx context.Context, group *models.Group) 
 		return err
 	}
 	if res.RowsAffected() == 0 {
-		return fmt.Errorf("group not found")
+		return notFound("group")
 	}
 	return nil
 }
@@ -201,7 +201,9 @@ func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID
 }
 
 // DeleteGroup hard-deletes a group by ID. Its attachments go with it; it
-// returns their object keys so the caller deletes the stored files.
+// returns their object keys so the caller deletes the stored files. Its
+// notifications go too: the foreign key only clears their household, and a
+// notification of no household stays in every former member's inbox.
 func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
 	// The select reads the attachments as they were before this statement's
 	// delete cascaded to them. An upload still in flight can land its file
@@ -209,6 +211,7 @@ func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]stri
 	// upload URL (5 minutes, 10 for a slow transfer) can no longer write.
 	rows, err := r.pool.Query(ctx, `
 		WITH gone AS (DELETE FROM groups WHERE id = $1 RETURNING id),
+		notes AS (DELETE FROM notifications WHERE group_id = $1),
 		late AS (
 			INSERT INTO stored_file_deletions (object_key, delete_after)
 			SELECT a.object_key, NOW() + INTERVAL '30 minutes'
@@ -239,7 +242,7 @@ func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]stri
 		return nil, err
 	}
 	if !deleted {
-		return nil, fmt.Errorf("group not found")
+		return nil, notFound("group")
 	}
 	return keys, nil
 }
@@ -254,12 +257,16 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 	}
 
 	// A former member rejoining reactivates their old row (so history stays
-	// attached to one membership); an active member cannot be inserted twice.
+	// attached to one membership) and keeps the day they first joined in
+	// first_joined_at; joined_at is the current stay. An active member cannot
+	// be inserted twice.
 	query := `
 		INSERT INTO group_memberships (id, group_id, user_id, role, joined_at)
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (group_id, user_id) DO UPDATE
-			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL
+			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL,
+			    leaves_on = NULL, leave_reminded_on = NULL,
+			    first_joined_at = COALESCE(group_memberships.first_joined_at, group_memberships.joined_at)
 			WHERE group_memberships.left_at IS NOT NULL
 		RETURNING id
 	`
@@ -315,6 +322,84 @@ func (r *GroupRepository) EndMembership(ctx context.Context, id uuid.UUID) error
 	return err
 }
 
+// SetMemberStay sets the last day a temporary member stays in a household,
+// or clears it (nil) so they stay. A changed day is reminded again.
+func (r *GroupRepository) SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE group_memberships SET leaves_on = $3::date, leave_reminded_on = NULL
+		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+// EndFinishedStays ends, in the caller's transaction, the memberships of
+// temporary members whose last day is over in their household's time zone,
+// through the same path as leaving (endMemberships), and returns who left.
+// A household is never left empty: a stay ends only while someone else in it
+// is staying on.
+func EndFinishedStays(ctx context.Context, db DBTX, now time.Time) ([]EndedMembership, error) {
+	return endMemberships(ctx, db, `leaves_on <= ($1::timestamptz AT TIME ZONE 'UTC')::date
+		AND leaves_on < ($1::timestamptz AT TIME ZONE household_time_zone(group_memberships.group_id))::date
+		AND EXISTS (
+			SELECT 1 FROM group_memberships o
+			WHERE o.group_id = group_memberships.group_id AND o.left_at IS NULL
+			  AND o.user_id <> group_memberships.user_id
+			  AND (o.leaves_on IS NULL
+			       OR o.leaves_on >= ($1::timestamptz AT TIME ZONE household_time_zone(o.group_id))::date)
+		)`, now)
+}
+
+// StayReminder is a temporary member whose last day is close, to be reminded
+// to settle up.
+type StayReminder struct {
+	GroupID    uuid.UUID
+	UserID     uuid.UUID
+	GroupName  string
+	LeaverName string
+	LeavesOn   time.Time
+}
+
+// ClaimStayReminders marks, and returns, the temporary members whose last day
+// is [daysBefore] days away or nearer in their household and who have not
+// been reminded of that day, while their household is between [fromHour]
+// and [toHour] o'clock. Each claimed day is reminded once, by one replica.
+func ClaimStayReminders(ctx context.Context, db DBTX, now time.Time, daysBefore, fromHour, toHour int) ([]StayReminder, error) {
+	rows, err := db.Query(ctx, `
+		WITH due AS (
+			SELECT gm.id, household_time_zone(gm.group_id) AS zone
+			FROM group_memberships gm
+			WHERE gm.left_at IS NULL AND gm.leaves_on IS NOT NULL
+			  AND gm.leave_reminded_on IS DISTINCT FROM gm.leaves_on
+			  AND gm.leaves_on <= ($1::timestamptz AT TIME ZONE 'UTC')::date + $2::int + 1
+		), claimed AS (
+			UPDATE group_memberships gm SET leave_reminded_on = gm.leaves_on
+			FROM due
+			WHERE gm.id = due.id
+			  AND gm.leave_reminded_on IS DISTINCT FROM gm.leaves_on
+			  AND gm.leaves_on - $2::int <= ($1::timestamptz AT TIME ZONE due.zone)::date
+			  AND gm.leaves_on >= ($1::timestamptz AT TIME ZONE due.zone)::date
+			  AND extract(hour FROM $1::timestamptz AT TIME ZONE due.zone) BETWEEN $3::int AND $4::int
+			RETURNING gm.group_id, gm.user_id, gm.leaves_on
+		)
+		SELECT c.group_id, c.user_id, g.name, u.first_name, c.leaves_on
+		FROM claimed c
+		JOIN groups g ON g.id = c.group_id
+		JOIN users u ON u.id = c.user_id
+		ORDER BY c.group_id, c.user_id`, now, daysBefore, fromHour, toHour)
+	if err != nil {
+		return nil, fmt.Errorf("claim stay reminders: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (StayReminder, error) {
+		var s StayReminder
+		return s, row.Scan(&s.GroupID, &s.UserID, &s.GroupName, &s.LeaverName, &s.LeavesOn)
+	})
+}
+
 // EndedMembership is a person who has just left a household.
 type EndedMembership struct {
 	GroupID uuid.UUID
@@ -354,6 +439,11 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 			DELETE FROM external_calendar_shares s
 			USING ended, external_calendars c
 			WHERE s.calendar_id = c.id AND c.user_id = ended.user_id AND s.group_id = ended.group_id
+		), home AS (
+			-- Time away was this stay's: someone who rejoins starts at home.
+			DELETE FROM member_away a
+			USING ended
+			WHERE a.group_id = ended.group_id AND a.user_id = ended.user_id
 		)
 		SELECT DISTINCT group_id, user_id FROM ended ORDER BY group_id, user_id`, arg)
 	if err != nil {
@@ -390,7 +480,39 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 	if err := passOnFormerMembersChoreTurns(ctx, db, groupIDs); err != nil {
 		return nil, err
 	}
+	if err := releaseFormerMembersHolds(ctx, db, ended); err != nil {
+		return nil, err
+	}
 	return ended, nil
+}
+
+// releaseFormerMembersHolds lets go of what the people who just left were
+// holding for the household: their claims on items still to buy, and the
+// dinners they were down to cook from the household's today on (a dinner
+// they already cooked keeps their name).
+func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMembership) error {
+	groupIDs := make([]uuid.UUID, len(ended))
+	userIDs := make([]uuid.UUID, len(ended))
+	for i, e := range ended {
+		groupIDs[i], userIDs[i] = e.GroupID, e.UserID
+	}
+	if _, err := db.Exec(ctx, `
+		UPDATE list_items li
+		SET claimed_by = NULL, claimed_at = NULL, updated_at = now()
+		FROM lists l, unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
+		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id
+		  AND NOT li.checked AND li.deleted_at IS NULL`, groupIDs, userIDs); err != nil {
+		return fmt.Errorf("release former members' claims: %w", err)
+	}
+	if _, err := db.Exec(ctx, `
+		UPDATE meal_plans mp
+		SET cook_user_id = NULL, updated_at = now()
+		FROM unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
+		WHERE mp.group_id = e.group_id AND mp.cook_user_id = e.user_id
+		  AND mp.date >= (now() AT TIME ZONE household_time_zone(mp.group_id))::date`, groupIDs, userIDs); err != nil {
+		return fmt.Errorf("release former members' dinners: %w", err)
+	}
+	return nil
 }
 
 // passOnFormerMembersChoreTurns takes people who are no longer members out of
@@ -577,7 +699,7 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 		           SELECT 1 FROM billing_supporter_purchases sp
 		           WHERE sp.user_id = u.id AND sp.status = 'paid'
 		       ) AS supporter,
-		       gm.left_at
+		       gm.left_at, CASE WHEN gm.left_at IS NULL THEN to_char(gm.leaves_on, 'YYYY-MM-DD') END
 		FROM group_memberships gm
 		JOIN users u ON u.id = gm.user_id
 		WHERE gm.group_id = $1
@@ -592,7 +714,7 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 	var profiles []models.GroupMemberProfile
 	for rows.Next() {
 		var p models.GroupMemberProfile
-		if err := rows.Scan(&p.UserID, &p.DisplayName, &p.Role, &p.Supporter, &p.LeftAt); err != nil {
+		if err := rows.Scan(&p.UserID, &p.DisplayName, &p.Role, &p.Supporter, &p.LeftAt, &p.LeavesOn); err != nil {
 			return nil, err
 		}
 		profiles = append(profiles, p)
@@ -648,14 +770,14 @@ func (r *GroupRepository) ListPendingClaimsByGroup(ctx context.Context, groupID 
 	return claims, nil
 }
 
-// ListMemberEmailsByGroup returns a map of userID → email for all active members
-// of a group. Used by the email notification channel to look up recipient addresses
+// ListMemberEmailsByGroup returns, by user, the address and app language of
+// all active members of a group. Used by the email notification channel
 // without loading full user records. Soft-deleted users (deleted_at IS NOT NULL) are
 // excluded, and so are unconfirmed addresses: nothing other than the
 // verification code is mailed to an address nobody has proven.
-func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]string, error) {
+func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]models.MemberEmail, error) {
 	query := `
-		SELECT gm.user_id, u.email
+		SELECT gm.user_id, u.email, COALESCE(u.language, '')
 		FROM group_memberships gm
 		JOIN users u ON u.id = gm.user_id
 		WHERE gm.group_id = $1
@@ -669,14 +791,14 @@ func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID u
 	}
 	defer rows.Close()
 
-	out := make(map[uuid.UUID]string)
+	out := make(map[uuid.UUID]models.MemberEmail)
 	for rows.Next() {
 		var userID uuid.UUID
-		var email string
-		if err := rows.Scan(&userID, &email); err != nil {
+		var member models.MemberEmail
+		if err := rows.Scan(&userID, &member.Email, &member.Language); err != nil {
 			return nil, fmt.Errorf("scan member email: %w", err)
 		}
-		out[userID] = email
+		out[userID] = member
 	}
 	return out, rows.Err()
 }

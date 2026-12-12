@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -236,6 +237,52 @@ func TestGroceryPurchaseBatchIsIdempotent(t *testing.T) {
 	parseJSONResponse(t, rec, &graph)
 	require.Len(t, graph.PurchaseHistory, 1)
 	require.Len(t, graph.ItemCooccurrence, 1)
+}
+
+// A week offline uploads a trip's ticks together (plans/064, D-62): 40 ticks
+// that each name the other 39 are 1,560 bought-together links, above the old
+// 250 cap. They go in one upload, each pair counted once per tick that names
+// it, and a replay of the upload counts nothing twice.
+func TestGroceryPurchaseUploadTakesATripsLinks(t *testing.T) {
+	clearTables(t)
+	router, _ := newGroceryRouter(t)
+	user := createTestUser(t, "grocery-trip@example.com", "Password123!")
+	token := generateTestToken(user.ID)
+	group := createGroceryTestGroup(t, user.ID, "Trip Group")
+
+	items := make([]uuid.UUID, 40)
+	for i := range items {
+		items[i] = uuid.New()
+	}
+	stub := func(id uuid.UUID, i int) map[string]any {
+		return map[string]any{"id": id.String(), "name_de": fmt.Sprintf("Ding %d", i), "name_en": fmt.Sprintf("Thing %d", i), "category": "pantry", "default_unit": "pcs"}
+	}
+	events := make([]map[string]any, len(items))
+	for i, id := range items {
+		var peers []map[string]any
+		for j, peer := range items {
+			if j != i {
+				peers = append(peers, stub(peer, j))
+			}
+		}
+		events[i] = map[string]any{"id": uuid.New().String(), "canonical_item": stub(id, i), "quantity": 1, "unit": "pcs", "purchased_at": time.Now().UTC(), "peers": peers}
+	}
+	body := map[string]any{"events": events}
+	for range 2 {
+		rec := execRequest(t, router, "POST", "/groups/"+group.ID.String()+"/grocery/purchases", body, token)
+		requireStatus(t, rec, http.StatusOK)
+	}
+
+	var purchases, pairs, minCount, maxCount, named int
+	ctx := context.Background()
+	require.NoError(t, testDB.QueryRow(ctx, `SELECT count(*) FROM purchase_history WHERE group_id = $1`, group.ID).Scan(&purchases))
+	require.NoError(t, testDB.QueryRow(ctx, `SELECT count(*), min(count), max(count) FROM item_cooccurrence WHERE group_id = $1`, group.ID).Scan(&pairs, &minCount, &maxCount))
+	require.NoError(t, testDB.QueryRow(ctx, `SELECT count(*) FROM canonical_items WHERE group_id = $1 AND name_en LIKE 'Thing %'`, group.ID).Scan(&named))
+	assert.Equal(t, 40, purchases)
+	assert.Equal(t, 40*39/2, pairs)
+	assert.Equal(t, 2, minCount, "each pair is named by both of its ticks")
+	assert.Equal(t, 2, maxCount)
+	assert.Equal(t, 40, named)
 }
 
 func TestGroceryCorrectionRecorrectionUpdatesAliasCanonicalID(t *testing.T) {

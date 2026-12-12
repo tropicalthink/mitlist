@@ -1,0 +1,125 @@
+{
+  "id": "directoalpaladar-5",
+  "is_recipe": true,
+  "title": "Tronco salado de Navidad: receta fácil y económica para triunfar estas fiestas",
+  "servings": 6,
+  "yield_text": "Para 6 personas",
+  "prep_minutes": 20,
+  "cook_minutes": null,
+  "total_minutes": 20,
+  "ingredients": [
+    {
+      "raw": "9 uds. Pan de molde rebanadas sin corteza",
+      "amount": 9,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Pan de molde sin corteza",
+      "note": "rebanadas",
+      "section": ""
+    },
+    {
+      "raw": "2 uds. Huevos",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Huevos",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "14 uds. Tomates cherry",
+      "amount": 14,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Tomates cherry",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharada Aceitunas",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Aceitunas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "40 g Pepinillos",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pepinillos",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cucharadita Alcaparras",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Alcaparras",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "180 g Atún en aceite o bonito",
+      "amount": 180,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Atún en aceite o bonito",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "4 cucharadas Mayonesa",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Mayonesa",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 g Salmón ahumado",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Salmón ahumado",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Lechuga para decorar",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lechuga",
+      "note": "para decorar",
+      "section": ""
+    },
+    {
+      "raw": "175 g Pimiento rojo asado",
+      "amount": 175,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pimiento rojo asado",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "En primer lugar, vamos a cocer los huevos. Como siempre, durante 10 minutos, sacándolos después a un bol con agua fría para cortar la cocción y que queden jugosos.",
+    "En un bol, picamos los dos huevos, menos una de las yemas, que vamos a rallar al final sobre el tronco para que quede más bonito. Añadimos también diez tomates cherry cortados en dados pequeños –puedes usar cualquier tipo de tomate, pero en invierno los cherry suelen ser los más sabrosos–, las aceitunas sin hueso y picadas, los pepinillos picados, las alcaparras y el atún o bonito bien escurrido y desmenuzado. Lo mezclamos todo con tres cucharadas de mayonesa (mejor si es casera).",
+    "Vamos ahora a montar el tronco. Extendemos film transparente sobre la mesa de trabajo y disponemos encima las rebanadas de pan de molde formando un rectángulo, solapándolas ligeramente por los bordes para que no se separen. Si encuentras pan de molde cortado de forma transversal, necesitarás solo tres rebanadas, pero si no valen nueve rebanadas de pan de molde normal. Una vez bien ensambladas, pasamos un rodillo por encima ejerciendo una presión moderada para unificar las uniones y conseguir una base rectangular firme y maleable que no se rompa al enrollar.",
+    "Repartimos uniformemente el relleno sobre la superficie del pan con ayuda de una espátula, dejando libre el borde superior para que al cerrar no se desborde. Sobre esta base, colocamos el pimiento rojo asado en conserva abierto de lado a lado –puedes usar también, claro, un buen pimiento del piquillo–. Formamos así una línea transversal continua que luego dejará un bonito contraste de color en cada corte.",
+    "Ahora enrollamos el pan sobre sí mismo con firmeza empezando por la parte inferior, ayudándonos del film transparente para que quede bien apretado y homogéneo. Cerramos los extremos del plástico como si fuera un caramelo y llevamos el tronco a reposar en la nevera durante al menos una hora, logrando así que adquiera consistencia y mantenga la forma redonda al manipularlo.",
+    "Al servirlo, lo ideal es sacarlo 15 minutos antes, para que se atempere ligeramente. Preparamos entonces una bandeja con una cama de lechuga picada y el resto de los tomates cherry cortados por mitades para decorar y ponemos el tronco encima. Para que quede más cuqui, podemos cortar ambos extremos con un cuchillo afilado para que queden rectos y limpios.",
+    "Por último, pincelamos toda la superficie exterior con la cucharada de mayonesa restante, forramos el rulo con las lonchas de salmón ahumado solapándolas con delicadeza hasta cubrirlo por completo y terminamos con la yema de huevo rallada por encima."
+  ],
+  "images": [
+    "https://i.blogs.es/5191a8/tronco_salado/840_560.jpeg",
+    "https://i.blogs.es/5191a8/tronco_salado/1366_521.jpeg",
+    "https://i.blogs.es/0bc0b4/tronco_salado/650_1200.jpeg"
+  ]
+}

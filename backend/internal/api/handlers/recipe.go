@@ -1,13 +1,16 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/pkg/parsing"
@@ -17,13 +20,15 @@ import (
 type RecipeHandler struct {
 	service    *services.RecipeService
 	scrapeSvc  *services.RecipeScrapingService
+	clipCache  *services.RecipeClipCache
 	listSvc    *services.ListService
 	grocerySvc *services.GroceryService
+	cooks      *services.RecipeCookService
 }
 
 // NewRecipeHandler creates a new RecipeHandler.
 func NewRecipeHandler(service *services.RecipeService, scrapeSvc *services.RecipeScrapingService, listSvc ...*services.ListService) *RecipeHandler {
-	h := &RecipeHandler{service: service, scrapeSvc: scrapeSvc}
+	h := &RecipeHandler{service: service, scrapeSvc: scrapeSvc, clipCache: services.NewRecipeClipCache(6*time.Hour, 500)}
 	if len(listSvc) > 0 {
 		h.listSvc = listSvc[0]
 	}
@@ -33,6 +38,13 @@ func NewRecipeHandler(service *services.RecipeService, scrapeSvc *services.Recip
 // SetGroceryService injects the grocery service for ingredient resolution.
 func (h *RecipeHandler) SetGroceryService(svc *services.GroceryService) {
 	h.grocerySvc = svc
+}
+
+// SetCookService injects the cooked history (plans/064). Without it the
+// cook routes are not registered and recipe reads carry no cook counts,
+// as on a server from before them. Call it before RegisterRoutes.
+func (h *RecipeHandler) SetCookService(svc *services.RecipeCookService) {
+	h.cooks = svc
 }
 
 func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
@@ -51,6 +63,11 @@ func (h *RecipeHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/recipes/{id}/add-to-list", h.AddToList)
 	r.Post("/recipes/{id}/add-missing-to-list", h.AddMissingToList)
 	r.Post("/recipes/clip", h.ClipRecipe)
+	if h.cooks != nil {
+		r.Get("/recipes/cooks", h.ListCooks)
+		r.Post("/recipes/{id}/cooks", h.RecordCook)
+		r.Delete("/recipes/{id}/cooks/{cook_id}", h.UndoCook)
+	}
 
 	r.Post("/collections", h.CreateCollection)
 	r.Get("/collections", h.ListCollections)
@@ -71,11 +88,38 @@ type createIngredientRequest struct {
 	Quantity string `json:"quantity"`
 	Unit     string `json:"unit"`
 	RawText  string `json:"raw_text"`
+	Note     string `json:"note"`
+	Section  string `json:"section"`
 }
 
 type createStepRequest struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
+}
+
+// ingredientModels and stepModels turn a request's content into rows, in
+// the order sent; create and edit share them so both keep the same fields.
+func ingredientModels(reqs []createIngredientRequest) []models.RecipeIngredient {
+	out := make([]models.RecipeIngredient, 0, len(reqs))
+	for _, ing := range reqs {
+		out = append(out, models.RecipeIngredient{
+			Name:     ing.Name,
+			Quantity: ing.Quantity,
+			Unit:     ing.Unit,
+			RawText:  ing.RawText,
+			Note:     ing.Note,
+			Section:  ing.Section,
+		})
+	}
+	return out
+}
+
+func stepModels(reqs []createStepRequest) []models.RecipeStep {
+	out := make([]models.RecipeStep, 0, len(reqs))
+	for _, step := range reqs {
+		out = append(out, models.RecipeStep{Name: step.Name, Description: step.Description})
+	}
+	return out
 }
 
 // optionalGroupID reads a `group_id` query parameter. Absent is not an error —
@@ -129,6 +173,7 @@ type createRecipeRequest struct {
 	Tags             []string                  `json:"tags"`
 	PrepTime         int                       `json:"prep_time"`
 	CookTime         int                       `json:"cook_time"`
+	TotalTime        int                       `json:"total_time"`
 	Servings         int                       `json:"servings"`
 	Ingredients      []createIngredientRequest `json:"ingredients,omitempty"`
 	Steps            []createStepRequest       `json:"steps,omitempty"`
@@ -163,25 +208,13 @@ func (h *RecipeHandler) CreateRecipe(w http.ResponseWriter, r *http.Request) {
 		Tags:             req.Tags,
 		PrepTime:         req.PrepTime,
 		CookTime:         req.CookTime,
+		TotalTime:        req.TotalTime,
 		Servings:         req.Servings,
 		GroupID:          req.GroupID,
 		Visibility:       req.Visibility,
 	}
 
-	ingredients := make([]models.RecipeIngredient, 0, len(req.Ingredients))
-	for _, ing := range req.Ingredients {
-		ingredients = append(ingredients, models.RecipeIngredient{
-			Name:     ing.Name,
-			Quantity: ing.Quantity,
-			Unit:     ing.Unit,
-			RawText:  ing.RawText,
-		})
-	}
-	steps := make([]models.RecipeStep, 0, len(req.Steps))
-	for _, step := range req.Steps {
-		steps = append(steps, models.RecipeStep{Name: step.Name, Description: step.Description})
-	}
-	if err := h.service.CreateRecipeWithContent(r.Context(), userID, recipe, ingredients, steps); err != nil {
+	if err := h.service.CreateRecipeWithContent(r.Context(), userID, recipe, ingredientModels(req.Ingredients), stepModels(req.Steps)); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -213,6 +246,12 @@ func (h *RecipeHandler) ListRecipes(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		api.RespondError(w, err)
 		return
+	}
+	if h.cooks != nil && groupID != nil {
+		if err := h.cooks.AddStats(r.Context(), *groupID, recipes); err != nil {
+			api.RespondError(w, err)
+			return
+		}
 	}
 
 	api.RespondJSON(w, http.StatusOK, recipes)
@@ -261,6 +300,26 @@ func (h *RecipeHandler) GetRecipe(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
+	if h.cooks != nil {
+		asked, err := optionalGroupID(r)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		household, err := h.cooks.StatsHousehold(r.Context(), userID, asked, recipe)
+		if err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		if household != nil {
+			one := []models.Recipe{*recipe}
+			if err := h.cooks.AddStats(r.Context(), *household, one); err != nil {
+				api.RespondError(w, err)
+				return
+			}
+			recipe = &one[0]
+		}
+	}
 
 	api.RespondJSON(w, http.StatusOK, recipe)
 }
@@ -281,11 +340,16 @@ type updateRecipeRequest struct {
 	Tags             []string `json:"tags,omitempty"`
 	PrepTime         *int     `json:"prep_time,omitempty"`
 	CookTime         *int     `json:"cook_time,omitempty"`
+	TotalTime        *int     `json:"total_time,omitempty"`
 	Servings         *int     `json:"servings,omitempty"`
 	// Visibility and GroupID move a recipe between private and household.
 	// Sending visibility "private" clears the group server-side.
 	Visibility *string    `json:"visibility,omitempty"`
 	GroupID    *uuid.UUID `json:"group_id,omitempty"`
+	// Ingredients and Steps, when sent, replace the recipe's own (an empty
+	// list clears them); left out, they stay as they are.
+	Ingredients *[]createIngredientRequest `json:"ingredients,omitempty"`
+	Steps       *[]createStepRequest       `json:"steps,omitempty"`
 }
 
 func (h *RecipeHandler) UpdateRecipe(w http.ResponseWriter, r *http.Request) {
@@ -358,6 +422,9 @@ func (h *RecipeHandler) UpdateRecipe(w http.ResponseWriter, r *http.Request) {
 	if req.CookTime != nil {
 		existing.CookTime = *req.CookTime
 	}
+	if req.TotalTime != nil {
+		existing.TotalTime = *req.TotalTime
+	}
 	if req.Servings != nil {
 		existing.Servings = *req.Servings
 	}
@@ -368,7 +435,17 @@ func (h *RecipeHandler) UpdateRecipe(w http.ResponseWriter, r *http.Request) {
 		existing.GroupID = req.GroupID
 	}
 
-	if err := h.service.UpdateRecipe(r.Context(), userID, existing); err != nil {
+	var ingredients *[]models.RecipeIngredient
+	if req.Ingredients != nil {
+		rows := ingredientModels(*req.Ingredients)
+		ingredients = &rows
+	}
+	var steps *[]models.RecipeStep
+	if req.Steps != nil {
+		rows := stepModels(*req.Steps)
+		steps = &rows
+	}
+	if err := h.service.UpdateRecipeWithContent(r.Context(), userID, existing, ingredients, steps); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -506,7 +583,7 @@ func (h *RecipeHandler) AddToList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	batchInputs := make([]services.ListItemAmountInput, 0, len(selected))
-	note := "From recipe: " + recipe.Title
+	note := recipeListNote(user, recipe.Title)
 	for _, ing := range selected {
 		qty := parseIngredientAmount(ing.Quantity) * scale
 		if qty <= 0 {
@@ -602,7 +679,7 @@ func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request)
 
 	skipped := make([]string, 0)
 	batchInputs := make([]services.ListItemAmountInput, 0)
-	note := "From recipe: " + recipe.Title
+	note := recipeListNote(user, recipe.Title)
 	for _, ing := range ingredients {
 		if _, exists := existingNames[normalizeName(ing.Name)]; exists {
 			skipped = append(skipped, ing.Name)
@@ -637,6 +714,16 @@ func (h *RecipeHandler) AddMissingToList(w http.ResponseWriter, r *http.Request)
 	api.RespondJSON(w, http.StatusOK, map[string]any{"added": added, "skipped": skipped})
 }
 
+// recipeListNote is the note on list items added from a recipe, in the
+// adder's language, as the app writes it.
+func recipeListNote(user *models.User, title string) string {
+	language := ""
+	if user.Language != nil {
+		language = *user.Language
+	}
+	return notifcopy.RecipeListNote(language, title)
+}
+
 func normalizeName(name string) string {
 	return strings.Join(strings.Fields(strings.ToLower(name)), " ")
 }
@@ -647,6 +734,21 @@ func parseIngredientAmount(raw string) float64 {
 
 type recipeClipRequest struct {
 	URL string `json:"url"`
+	// Text is a recipe written out (a caption, a video description, a
+	// pasted message), read instead of fetching URL; URL is then its source.
+	Text string `json:"text,omitempty"`
+}
+
+// maxClipTextBytes bounds a pasted recipe: a long YouTube description is
+// about 5,000 characters.
+const maxClipTextBytes = 20000
+
+// videoWithoutRecipeResponse answers a video whose post has no recipe
+// text: the app saves the link with what is known of the video.
+type videoWithoutRecipeResponse struct {
+	Error   string                      `json:"error"`
+	Message string                      `json:"message"`
+	Clip    services.RecipeClipResponse `json:"clip"`
 }
 
 func (h *RecipeHandler) GetRecipeIngredients(w http.ResponseWriter, r *http.Request) {
@@ -706,12 +808,35 @@ func (h *RecipeHandler) ClipRecipe(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
+	if strings.TrimSpace(req.Text) != "" {
+		if len(req.Text) > maxClipTextBytes {
+			api.RespondError(w, &api.ValidationError{Field: "text", Message: "text is too long"})
+			return
+		}
+		clip, err := services.ParseRecipeText(req.Text)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "text", Message: "no recipe found in this text"})
+			return
+		}
+		clip.SourceURL = strings.TrimSpace(req.URL)
+		api.RespondJSON(w, http.StatusOK, clip)
+		return
+	}
 	if req.URL == "" {
 		api.RespondError(w, &api.ValidationError{Field: "url", Message: "url is required"})
 		return
 	}
 
-	clip, err := h.scrapeSvc.ScrapeRecipe(r.Context(), req.URL)
+	clip, err := h.clipCache.Clip(r.Context(), req.URL, h.scrapeSvc.ScrapeRecipe)
+	var noRecipe *services.VideoWithoutRecipeError
+	if errors.As(err, &noRecipe) {
+		api.RespondJSON(w, http.StatusUnprocessableEntity, videoWithoutRecipeResponse{
+			Error:   "video_without_recipe",
+			Message: "This video has no recipe text. The link can still be saved.",
+			Clip:    noRecipe.Clip,
+		})
+		return
+	}
 	if err != nil {
 		api.RespondError(w, &api.ValidationError{Field: "url", Message: err.Error()})
 		return
@@ -953,4 +1078,111 @@ func (h *RecipeHandler) RemoveFromCollection(w http.ResponseWriter, r *http.Requ
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// ------------------------------------------------------------------
+// Cooked history (plans/064)
+// ------------------------------------------------------------------
+
+type recordCookRequest struct {
+	ID         uuid.UUID  `json:"id"`
+	GroupID    uuid.UUID  `json:"group_id"`
+	CookedAt   *time.Time `json:"cooked_at"`
+	Servings   *int       `json:"servings"`
+	MealPlanID *uuid.UUID `json:"meal_plan_id"`
+}
+
+// RecordCook stores one cook of a recipe: 201 when new, 200 with the cook
+// already stored when the same id (an outbox replay) or a planned meal
+// already cooked comes again.
+func (h *RecipeHandler) RecordCook(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	recipeID, err := parseUUIDParam(r, "id")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	var req recordCookRequest
+	if err := decodeJSON(r, &req); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	cook, created, err := h.cooks.Record(r.Context(), userID, recipeID, services.RecordCook{
+		ID:         req.ID,
+		GroupID:    req.GroupID,
+		CookedAt:   req.CookedAt,
+		Servings:   req.Servings,
+		MealPlanID: req.MealPlanID,
+	})
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+	api.RespondJSON(w, status, cook)
+}
+
+// UndoCook removes one cook, as the Undo after recording it does.
+func (h *RecipeHandler) UndoCook(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	recipeID, err := parseUUIDParam(r, "id")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	cookID, err := parseUUIDParam(r, "cook_id")
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	if err := h.cooks.Undo(r.Context(), userID, recipeID, cookID); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ListCooks returns the household's cooks since ?since (RFC 3339; a year
+// back when left out), newest first, of the recipes the caller can open.
+func (h *RecipeHandler) ListCooks(w http.ResponseWriter, r *http.Request) {
+	userID, err := currentUserID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	groupID, err := optionalGroupID(r)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	if groupID == nil {
+		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "is required"})
+		return
+	}
+	var since *time.Time
+	if raw := strings.TrimSpace(r.URL.Query().Get("since")); raw != "" {
+		t, err := time.Parse(time.RFC3339, raw)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "since", Message: "must be an RFC 3339 time"})
+			return
+		}
+		since = &t
+	}
+	cooks, err := h.cooks.List(r.Context(), userID, *groupID, since)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusOK, cooks)
 }

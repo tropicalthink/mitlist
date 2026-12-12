@@ -1,0 +1,61 @@
+{
+  "id": "culy-4",
+  "is_recipe": true,
+  "title": "Peanut butter & jelly oats (havermout met pindakaas en jam)",
+  "servings": 2,
+  "yield_text": "Voor 2 personen",
+  "prep_minutes": null,
+  "cook_minutes": 5,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "200 gram havermout",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "havermout",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500 ml (plantaardige) melk",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "melk",
+      "note": "plantaardige",
+      "section": ""
+    },
+    {
+      "raw": "1 theelepel kaneel",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kaneel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 eetlepels creamy pindakaas",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "creamy pindakaas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 eetlepels frambozenjam (of een andere jam die je lekker vindt)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "frambozenjam",
+      "note": "of een andere jam die je lekker vindt",
+      "section": ""
+    }
+  ],
+  "steps": [],
+  "images": [
+    "https://img.culy.nl/images/v6qIt1O99n4d7IjaOsEKrXyf4gc=/0x0/filters:quality(80):format(jpeg):background_color(fff)/https%3A%2F%2Fwww.culy.nl%2Fwp-content%2Fuploads%2F2022%2F01%2FDSC06352.jpg"
+  ]
+}

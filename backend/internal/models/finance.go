@@ -138,6 +138,11 @@ type RecurringExpense struct {
 	CreatedAt   time.Time             `json:"created_at"`
 	SplitMode   string                `json:"split_mode"`
 	SplitInputs []RecurringSplitInput `json:"split_inputs"`
+	// SplitEveryone: the rule is split equally among everyone living in the
+	// household when it runs (D-62), not among the people it names. The
+	// server sets it: true when an equal split named everyone living there
+	// as it was saved.
+	SplitEveryone bool `json:"split_everyone"`
 }
 
 // ExpenseCategory groups expenses by category.

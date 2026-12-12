@@ -10,17 +10,16 @@ class _CountingDb extends AppDatabase {
   _CountingDb() : super(NativeDatabase.memory());
 
   int historyReads = 0;
-  int countReads = 0;
   int pairReads = 0;
   Completer<void>? historyGate;
   bool failNextHistory = false;
 
   @override
-  Future<List<PurchaseHistoryTableData>> getGroupPurchaseHistoryForPrior({
+  Future<List<({String canonicalItemId, int count, List<DateTime> times})>>
+      getGroupPurchaseTimesForPrior({
     required String groupId,
     required DateTime since,
-    int recentLimit = 5000,
-    int cadencePerItemLimit = 10,
+    int perItem = 10,
   }) async {
     historyReads++;
     await historyGate?.future;
@@ -28,20 +27,8 @@ class _CountingDb extends AppDatabase {
       failNextHistory = false;
       throw StateError('synthetic read failure');
     }
-    return super.getGroupPurchaseHistoryForPrior(
-      groupId: groupId,
-      since: since,
-      recentLimit: recentLimit,
-      cadencePerItemLimit: cadencePerItemLimit,
-    );
-  }
-
-  @override
-  Future<Map<String, int>> getGroupPurchaseCountsForPrior({
-    required String groupId,
-  }) {
-    countReads++;
-    return super.getGroupPurchaseCountsForPrior(groupId: groupId);
+    return super.getGroupPurchaseTimesForPrior(
+        groupId: groupId, since: since, perItem: perItem);
   }
 
   @override

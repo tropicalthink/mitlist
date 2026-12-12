@@ -1,0 +1,151 @@
+{
+  "id": "javirecetas-3",
+  "is_recipe": true,
+  "title": "Pimientos del Piquillo Rellenos de Bacalao",
+  "servings": 4,
+  "yield_text": "para 4 personas (2 pimientos por persona)",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "8 pimientos del piquillo para rellenar y otros 6 para hacer la salsa",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimientos del piquillo",
+      "note": "para rellenar y otros 6 para hacer la salsa",
+      "section": ""
+    },
+    {
+      "raw": "400 gramos de bacalao limpio sin piel (fresco o desalado)(ver nota)",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "bacalao",
+      "note": "limpio sin piel, fresco o desalado, ver nota",
+      "section": ""
+    },
+    {
+      "raw": "1 cebolla grande (unos 300 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla",
+      "note": "grande, unos 300 gramos",
+      "section": ""
+    },
+    {
+      "raw": "1 pimiento verde (de los largos o italianos – unos 100 gramos)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimiento verde",
+      "note": "de los largos o italianos – unos 100 gramos",
+      "section": ""
+    },
+    {
+      "raw": "2 dientes de ajo",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "ajo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "150 ml de nata líquida para montar (35% de materia grasa o GM)",
+      "amount": 150,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "nata líquida para montar",
+      "note": "35% de materia grasa o GM",
+      "section": ""
+    },
+    {
+      "raw": "50 gramos de mantequilla con sal",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "mantequilla con sal",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "25 gramos de harina de trigo",
+      "amount": 25,
+      "amount_max": null,
+      "unit": "g",
+      "name": "harina de trigo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "250 ml de leche",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "leche",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "aceite de oliva",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "aceite de oliva",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "pimienta negra recién molida",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "pimienta negra",
+      "note": "recién molida",
+      "section": ""
+    },
+    {
+      "raw": "nuez moscada recién molida",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "nuez moscada",
+      "note": "recién molida",
+      "section": ""
+    },
+    {
+      "raw": "sal",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "sal",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Lo primero que haremos es infusionar la leche con el bacalao para que la bechamel tenga mucho más sabor. Pon la leche y el bacalao en un cazo a fuego medio. Cuando la leche esté apunto de hervir apartamos el cazo del fuego y tapamos con un plato.",
+    "Mientras se infusiona la leche picamos la cebolla bien fina y apartamos la mitad para usarla luego en la bechamel.",
+    "Pica también el ajo, el pimiento verde y los 6 pimientos del piquillo que tenemos para la salsa.",
+    "Pon una sartén al fuego con un poco de aceite de oliva, unas 4 cucharadas. Echa la cebolla (recuerda que hemos reservado la mitad), el ajo y el pimiento verde (el pimiento de piquillo no lo echamos todavía). Añade una pizca de sal para que sea más fácil pochar la verdura y deja a fuego medio hasta que esté bien pochada.",
+    "Cuando la verdura esté lista añade los pimientos de piquillo que tenemos cortados y rehoga durante un par de minutos a fuego medio-fuerte.",
+    "Pasado este tiempo echa las verduras en el vaso de una batidora. Añade la nata y una pizca de pimienta negra. Tritura bien y prueba de sal. Añade una poca si lo ves necesario. Reserva la salsa de piquillos.",
+    "Vamos a preparar la bechamel. Cuela la leche o simplemente saca el bacalao y resérvalo.",
+    "Ahora en un cazo grande o en una olla pequeña echa la mantequilla. Cuando se derrita añade la cebolla y cocina a fuego medio hasta que esté bien blanda, no hace falta que coja color.",
+    "Cuando la cebolla esté lista añade la harina y cocina durante un par de minutos.",
+    "A continuación echa la leche que hemos infusionado mientras remueves con una varillas. Sigue removiendo para que se disuelva bien la harina. Cocina hasta que espese la bechamel. Si tienes dudas de como hacerla mira nuestra receta de bechamel.",
+    "Desmiga el bacalao en trozos pequeños separándolo con los dedos. Si has usado bacalao desmigado lógicamente sáltate este paso 🙂",
+    "Añade el bacalao a la bechamel y mezcla bien. Aparta el cazo del fuego y añade una pizca de pimienta negra molida y nuez moscada. Mezcla y prueba de sal y si hace falta añade una poca más.",
+    "Es el momento de caramelizar o confitar los pimientos en un poco de aceite como hicimos el otro día con nuestros Pimientos del Piquillo confitados pero con menos aceite ya que no lo vamos a aprovechar. Echa un chorrito de aceite de oliva en un cazo y forma un circulo con los 8 pimientos del piquillo que vamos a rellenar .",
+    "Deja a fuego medio 5 minutos y luego dales la vuelta a los pimientos y cocina otros 5 minutos por el otro lado.",
+    "Cuando estén saca del fuego y deja enfriar un poco. Luego reparte la bechamel con el bacalao entre los pimientos. Si te es más cómodo usa una manga pastelera.",
+    "Solo queda repartir la salsa en cuatro platos o cazuelas y colocar dos pimientos rellenos por ración. Y eso es todo … fuera de la cocina y a comer!!"
+  ],
+  "images": [
+    "https://javirecetas.com/wp-content/uploads/2022/11/pimientos-del-piquillo-rellenos-de-bacalao.jpg",
+    "https://javirecetas.com/wp-content/uploads/2022/11/pimientos-del-piquillo-rellenos-de-bacalao-600x900.jpg"
+  ]
+}

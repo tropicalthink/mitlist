@@ -12,12 +12,18 @@ void main() {
     {'id': 'g1', 'name': 'Home'}
   ];
   late ApiHarness h;
+  // What the reachability probe finds: behind the same portal or proxy it
+  // fails too. Left true, the offline verdict's recovery probe (after a
+  // random 0-5 s) could flip it back before the test read it.
+  var probeReaches = true;
 
   setUp(() {
+    probeReaches = true;
     h = ApiHarness(
         net: FakeNetwork(routes: {
-      'GET /groups': (_) => const FakeReply.ok(groups),
-    }));
+          'GET /groups': (_) => const FakeReply.ok(groups),
+        }),
+        probe: () async => probeReaches);
   });
   tearDown(() => h.dispose());
 
@@ -61,6 +67,7 @@ void main() {
 
     test('$name counts as not reaching the server', () async {
       h.net.link = link;
+      probeReaches = false;
 
       await failureOf(h.dio.get<Object?>('/lists'));
       await failureOf(h.dio.get<Object?>('/lists'));

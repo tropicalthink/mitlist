@@ -88,18 +88,56 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // code: false where passwords are off or the server has no email provider
 // (sign-up then skips verification too). A missing key on an older server
 // means reset is available whenever "password" is.
+// "email" is whether the server can send email at all (an email provider is
+// set up): without it the app hides email notifications. A missing key on an
+// older server means the app shows them as before.
+// "pinwall_reminder_edit" says a note's edit takes remind_at; an older
+// server refuses the field, so the app offers the change only when told.
+// "member_stay" says PUT/DELETE /groups/{id}/members/{user_id}/stay exist
+// (a temporary member's last day, D-62); the app offers it only when told.
+// "meal_plan_entries" says a planned meal can be leftovers or eating out; an
+// older server refuses kind and note, so the app sends them only when told.
+// "expense_split_edit" says an expense's edit takes fx_rate, base_amount,
+// split_mode and splits; "recipe_content_edit" says a recipe's edit takes
+// ingredients and steps. An older server refuses those fields, and with them
+// the whole edit, so the app offers each change only when told.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
-	api.RespondJSON(w, http.StatusOK, map[string]any{
+	body := map[string]any{
 		"google":         h.googleClient.Configured(),
 		"apple":          h.appleClient.Configured(),
 		"password":       h.passwordAuth,
 		"password_reset": h.passwordAuth && h.emailOn,
 		"guest":          h.guestAuth,
+		"email":          h.emailOn,
+		// PUT /pinwall/posts/{id} takes remind_at (set, move, clear).
+		"pinwall_reminder_edit": true,
+		// PUT/DELETE /groups/{id}/members/{user_id}/stay.
+		"member_stay": true,
+		// Meal plans take kind and note (leftovers, eating out) on
+		// POST/PATCH /meal-plans, and include=entries returns them on
+		// GET /meal-plans, /calendar and /groups/{id}/home.
+		"meal_plan_entries": true,
+		// How many bought-together links one purchase upload may carry
+		// (POST /groups/{id}/grocery/purchases). A missing key means 250.
+		"purchase_peer_links": maxPurchasePeerLinks,
+		// The household's sections (GET /groups/{id}/sections, plans/064).
+		"sections": true,
+		// PATCH /expenses/{id} takes fx_rate, base_amount, split_mode, splits.
+		"expense_split_edit": true,
+		// PATCH /recipes/{id} takes ingredients and steps.
+		"recipe_content_edit": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.
 		"signup": h.signupMode,
-	})
+	}
+	// Where this server's web app is (FRONTEND_URL), so the links an app
+	// shares (household invites) open this server and not the hosted one.
+	// A missing key means the app falls back to its own idea of the address.
+	if h.frontendURL != "" {
+		body["web_app_url"] = h.frontendURL
+	}
+	api.RespondJSON(w, http.StatusOK, body)
 }
 
 // GetGoogle initiates Google OAuth by redirecting to the provider.

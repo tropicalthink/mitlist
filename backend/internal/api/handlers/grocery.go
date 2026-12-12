@@ -22,7 +22,12 @@ const (
 	maxAisleSortOrder          = 100000
 	maxPurchaseBatchSize       = 200
 	maxPurchasePeers           = 100
-	maxPurchasePeerLinks       = 250
+	// maxPurchasePeerLinks caps the bought-together links of one upload. It
+	// was 250 while each link cost two statements; they are written in one
+	// now (RecordPurchases), and 2,000 links stay far below the 1 MB body cap.
+	// /oauth/providers says it as purchase_peer_links; an app that is not told
+	// sends at most 250.
+	maxPurchasePeerLinks = 2000
 )
 
 // These values mirror CHECK constraints in migration

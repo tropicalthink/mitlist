@@ -100,15 +100,15 @@ func TestWidgetSnapshotBuildsHouseholds(t *testing.T) {
 	soon, later := now.Add(3*time.Hour), now.Add(6*time.Hour)
 	overdue := now.Add(-24 * time.Hour)
 	chores := []models.CurrentChore{
-		{Chore: models.Chore{ID: uuid.New(), Name: "Later, theirs"}, DueStatus: "due_today",
+		{Chore: models.Chore{ID: uuid.New(), IsActive: true, Name: "Later, theirs"}, DueStatus: "due_today",
 			PendingAssignment: &models.ChoreAssignment{UserID: alex, DueDate: &later}},
-		{Chore: models.Chore{ID: uuid.New(), Name: "Mine"}, DueStatus: "due_today", AssignedToMe: true,
+		{Chore: models.Chore{ID: uuid.New(), IsActive: true, Name: "Mine"}, DueStatus: "due_today", AssignedToMe: true,
 			PendingAssignment: &models.ChoreAssignment{UserID: me.ID, DueDate: &later}, NextAssigneeUserID: &alex},
-		{Chore: models.Chore{ID: uuid.New(), Name: "Overdue, theirs"}, DueStatus: "overdue",
+		{Chore: models.Chore{ID: uuid.New(), IsActive: true, Name: "Overdue, theirs"}, DueStatus: "overdue",
 			PendingAssignment: &models.ChoreAssignment{UserID: sam, DueDate: &overdue}},
-		{Chore: models.Chore{ID: uuid.New(), Name: "Not due"}, DueStatus: "later",
+		{Chore: models.Chore{ID: uuid.New(), IsActive: true, Name: "Not due"}, DueStatus: "later",
 			PendingAssignment: &models.ChoreAssignment{UserID: me.ID, DueDate: &soon}},
-		{Chore: models.Chore{ID: uuid.New(), Name: "Unscheduled"}, DueStatus: "unscheduled"},
+		{Chore: models.Chore{ID: uuid.New(), IsActive: true, Name: "Unscheduled"}, DueStatus: "unscheduled"},
 	}
 
 	service := NewWidgetService(
@@ -302,8 +302,8 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 	lunch, dinner := uuid.New(), uuid.New()
 
 	meals := &widgetMealsFake{plans: []models.MealPlan{
-		{GroupID: home.ID, Slot: "dinner", RecipeID: dinner},
-		{GroupID: home.ID, Slot: "lunch", RecipeID: lunch},
+		{GroupID: home.ID, Slot: "dinner", RecipeID: &dinner},
+		{GroupID: home.ID, Slot: "lunch", RecipeID: &lunch},
 	}}
 	svc := NewWidgetService(
 		&widgetGroupsFake{groups: []models.Group{home, quiet}, profiles: map[uuid.UUID][]models.GroupMemberProfile{
@@ -328,7 +328,7 @@ func TestWidgetSnapshotHouseholdToday(t *testing.T) {
 	require.Equal(t, time.Date(2026, 10, 2, 0, 0, 0, 0, time.UTC), meals.from, "a household with no zone counts UTC days")
 
 	got := snap.Households[0]
-	require.Equal(t, &WidgetMeal{Title: "Lasagne", Slot: "dinner", RecipeID: dinner}, got.TonightMeal)
+	require.Equal(t, &WidgetMeal{Title: "Lasagne", Slot: "dinner", RecipeID: &dinner}, got.TonightMeal)
 	require.Equal(t, &WidgetBalance{Currency: "EUR", NetCents: -1700, SettleWithName: "Sam", SettleCents: 1200}, got.Balance)
 
 	// No plans and no money activity: both fields are left out.
@@ -357,7 +357,7 @@ func TestWidgetSnapshotMealFallsBackToLastSlot(t *testing.T) {
 	breakfast, lunch, gone := uuid.New(), uuid.New(), uuid.New()
 	svc := NewWidgetService(&widgetGroupsFake{groups: []models.Group{home}}, &widgetListsFake{}, &widgetChoresFake{}).
 		WithHouseholdToday(&widgetMealsFake{plans: []models.MealPlan{
-			{GroupID: home.ID, Slot: "breakfast", RecipeID: breakfast}, {GroupID: home.ID, Slot: "lunch", RecipeID: lunch},
+			{GroupID: home.ID, Slot: "breakfast", RecipeID: &breakfast}, {GroupID: home.ID, Slot: "lunch", RecipeID: &lunch},
 		}}, widgetRecipesFake{breakfast: {Title: "Porridge"}, lunch: {Title: "Soup"}}, widgetFinanceFake{})
 
 	snap, err := svc.GetSnapshot(context.Background(), me, nil)
@@ -365,7 +365,7 @@ func TestWidgetSnapshotMealFallsBackToLastSlot(t *testing.T) {
 	require.Equal(t, "Soup", snap.Households[0].TonightMeal.Title)
 
 	// A plan whose recipe was deleted shows nothing rather than "Meal".
-	svc.WithHouseholdToday(&widgetMealsFake{plans: []models.MealPlan{{GroupID: home.ID, Slot: "dinner", RecipeID: gone}}}, widgetRecipesFake{}, widgetFinanceFake{})
+	svc.WithHouseholdToday(&widgetMealsFake{plans: []models.MealPlan{{GroupID: home.ID, Slot: "dinner", RecipeID: &gone}}}, widgetRecipesFake{}, widgetFinanceFake{})
 	snap, err = svc.GetSnapshot(context.Background(), me, nil)
 	require.NoError(t, err)
 	require.Nil(t, snap.Households[0].TonightMeal)
@@ -388,7 +388,7 @@ func TestWidgetSnapshotMatchesGoldenFixture(t *testing.T) {
 		Households: []WidgetHousehold{{
 			Lists:       []WidgetList{{Items: []WidgetListItem{{Quantity: 1, Unit: "l", AddedByName: "Sam"}}}},
 			Chores:      []WidgetChore{{DueAt: &due, AssigneeName: "Jo", NextAssigneeName: "Alex"}},
-			TonightMeal: &WidgetMeal{Title: "Lasagne"},
+			TonightMeal: &WidgetMeal{Title: "Lasagne", RecipeID: &id},
 			Balance:     &WidgetBalance{SettleWithName: "Sam", SettleCents: 1},
 		}},
 	}
@@ -436,7 +436,7 @@ func TestWidgetSnapshotTimesAreWholeSecondUTC(t *testing.T) {
 	due := time.Date(2026, 10, 3, 23, 57, 45, 643731000, berlin)
 	svc := NewWidgetService(&widgetGroupsFake{groups: []models.Group{home}}, &widgetListsFake{},
 		&widgetChoresFake{current: map[uuid.UUID][]models.CurrentChore{home.ID: {{
-			Chore: models.Chore{ID: uuid.New(), Name: "Bins"}, DueStatus: "due_soon",
+			Chore: models.Chore{ID: uuid.New(), IsActive: true, Name: "Bins"}, DueStatus: "due_soon",
 			PendingAssignment: &models.ChoreAssignment{UserID: me.ID, DueDate: &due},
 		}}}})
 	svc.now = func() time.Time { return time.Date(2026, 10, 2, 23, 57, 34, 794763000, berlin) }
@@ -453,7 +453,7 @@ func TestWidgetSnapshotTimesAreWholeSecondUTC(t *testing.T) {
 func TestWidgetChoresCarryTheTurnTheyShow(t *testing.T) {
 	turn := uuid.New()
 	chores := widgetChores([]models.CurrentChore{
-		{Chore: models.Chore{ID: uuid.New(), Name: "Bins"}, DueStatus: "due_today", AssignedToMe: true,
+		{Chore: models.Chore{ID: uuid.New(), IsActive: true, Name: "Bins"}, DueStatus: "due_today", AssignedToMe: true,
 			PendingAssignment: &models.ChoreAssignment{ID: turn, UserID: uuid.New()}},
 	}, nil)
 	require.Len(t, chores, 1)

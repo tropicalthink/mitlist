@@ -16,6 +16,10 @@ class User {
   /// null until the app has reported one.
   final String? language;
   final String? avatarUrl;
+
+  /// False for an account a Google or Apple sign-in made: it has no password
+  /// to change. An older server does not say, so it reads as true.
+  final bool hasPassword;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -30,6 +34,7 @@ class User {
     this.tipsEmailsEnabled = true,
     this.language,
     this.avatarUrl,
+    this.hasPassword = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -47,6 +52,7 @@ class User {
       tipsEmailsEnabled: json['tips_emails_enabled'] as bool? ?? true,
       language: json['language'] as String?,
       avatarUrl: json['avatar_url'] as String?,
+      hasPassword: json['has_password'] as bool? ?? true,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
@@ -64,6 +70,7 @@ class User {
       'tips_emails_enabled': tipsEmailsEnabled,
       if (language != null) 'language': language,
       if (avatarUrl != null) 'avatar_url': avatarUrl,
+      'has_password': hasPassword,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };

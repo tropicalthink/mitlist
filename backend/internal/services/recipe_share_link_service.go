@@ -90,6 +90,7 @@ func (s *RecipeService) GetSharedRecipe(ctx context.Context, token string) (*Sha
 	if err != nil {
 		return nil, err
 	}
+	ingredients = withRanges(ingredients)
 	steps, err := s.recipeRepo.ListSteps(ctx, recipe.ID)
 	if err != nil {
 		return nil, err
@@ -136,6 +137,7 @@ func (s *RecipeService) SaveSharedRecipe(ctx context.Context, userID uuid.UUID, 
 		Tags:             src.Tags,
 		PrepTime:         src.PrepTime,
 		CookTime:         src.CookTime,
+		TotalTime:        src.TotalTime,
 		Servings:         src.Servings,
 		Visibility:       visibility,
 		GroupID:          groupID,
@@ -148,6 +150,8 @@ func (s *RecipeService) SaveSharedRecipe(ctx context.Context, userID uuid.UUID, 
 			Quantity: ing.Quantity,
 			Unit:     ing.Unit,
 			RawText:  ing.RawText,
+			Note:     ing.Note,
+			Section:  ing.Section,
 		})
 	}
 	steps := make([]models.RecipeStep, 0, len(shared.Steps))

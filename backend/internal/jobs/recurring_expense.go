@@ -14,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/recurringschedule"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
@@ -25,7 +26,13 @@ type RecurringExpenseJob struct {
 	push       Pusher
 	dispatcher NotificationDispatcher // preferred; push used as fallback
 	log        *logger.Logger
+	// hub tells open apps about the charges written and the rules paused;
+	// nil publishes nothing.
+	hub *sse.Hub
 }
+
+// SetHub gives the job the SSE hub open apps listen on.
+func (j *RecurringExpenseJob) SetHub(h *sse.Hub) { j.hub = h }
 
 // NewRecurringExpenseJob creates a new RecurringExpenseJob.
 func NewRecurringExpenseJob(db repositories.DBTX, push Pusher, log *logger.Logger) *RecurringExpenseJob {
@@ -67,9 +74,12 @@ type dueRecurringExpense struct {
 }
 
 // Run executes the recurring expense processing job.
-func (j *RecurringExpenseJob) Run() {
+func (j *RecurringExpenseJob) Run() { j.RunAt(time.Now()) }
+
+// RunAt runs the job as if the time were now.
+func (j *RecurringExpenseJob) RunAt(now time.Time) {
 	ctx := context.Background()
-	now := time.Now().UTC()
+	now = now.UTC()
 	j.log.Info().Msg("recurring expense job started")
 
 	expenses, err := j.repo.ListDueRecurringExpenses(ctx, now)
@@ -108,6 +118,16 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			Msgf("recurring expense missed more than %d periods; writing only the most recent", maxRecurringCatchUp)
 	}
 
+	// Who lives there decides who a run splits the bill between. Unknown,
+	// the rule is written as it stands and the write checks its parties.
+	var members []householdMember
+	if re.SplitMode != "" && re.SplitMode != "payer_only" && len(re.SplitInputs) > 0 {
+		if members, err = j.repo.ListHouseholdMembers(ctx, re.GroupID); err != nil {
+			j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("household members unknown; writing the rule's split as it stands")
+			members = nil
+		}
+	}
+
 	stored := re.NextDue
 	written := 0
 	for i, period := range due {
@@ -130,17 +150,24 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			CreatedAt:   now,
 			UpdatedAt:   now,
 		}
-		splits := j.buildSplitsForRecurring(re.RecurringExpense, expenseID, now)
+		rule := re.RecurringExpense
+		rule.SplitMode, rule.SplitInputs = splitAt(rule, members, period)
+		splits := j.buildSplitsForRecurring(rule, expenseID, now)
 		if err := j.repo.ProcessRecurringExpense(ctx, &expense, splits, re.ID, stored, after, anchorDay); err != nil {
+			if errors.Is(err, errRecurringAlreadyProcessed) {
+				break
+			}
 			if errors.Is(err, errRecurringPartyLeft) || errors.Is(err, errRecurringForeignCurrency) {
 				j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("recurring expense paused")
 				j.notifyPaused(ctx, re.RecurringExpense, err)
+				j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
 				break
 			}
 			return fmt.Errorf("process recurring expense: %w", err)
 		}
 		stored = after
 		written++
+		j.publish("expense:created", re.GroupID, "expense_id", expense.ID)
 		j.log.Info().
 			Str("recurring_expense_id", re.ID.String()).
 			Str("expense_id", expense.ID.String()).
@@ -149,13 +176,31 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			Msg("recurring expense processed")
 	}
 	if written > 0 {
+		// Its next due date moved on.
+		j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
 		j.notify(ctx, re.RecurringExpense)
 	}
 	return nil
 }
 
-// notify tells the household a recurring expense was written.
+// publish tells the household's open apps that the entity id changed, in
+// the shape the finance service's events have ({key: id}).
+func (j *RecurringExpenseJob) publish(eventType string, groupID uuid.UUID, key string, id uuid.UUID) {
+	if j.hub == nil {
+		return
+	}
+	payload, err := json.Marshal(map[string]string{key: id.String()})
+	if err != nil {
+		return
+	}
+	j.hub.Publish(groupID.String(), sse.Event{Type: eventType, GroupID: groupID.String(), Payload: payload})
+}
+
+// notify tells the household a recurring expense was written. The email
+// says what the app says for the same template: a charge was added, not a
+// new rule.
 func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExpense) {
+	title, body := "Recurring expense added", re.Description+" was added."
 	notifPayload := models.NotificationPayload{
 		Screen:     models.ScreenRecurringExpenses,
 		EntityType: models.EntityTypeRecurringExpense,
@@ -168,13 +213,13 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 
 	if j.dispatcher != nil {
 		if err := j.dispatcher.DispatchToGroup(ctx, re.GroupID, uuid.Nil, models.NotificationTypeRecurringExpenseCreated,
-			"New Recurring Expense", re.Description+" has been added", notifPayload); err != nil {
+			title, body, notifPayload); err != nil {
 			j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to dispatch recurring expense notification")
 		}
 	} else if j.push != nil {
 		recurringPushPayload := recurringPushPayload{
-			Title: "New Recurring Expense",
-			Body:  re.Description + " has been added",
+			Title: title,
+			Body:  body,
 			Data:  notifPayload,
 		}
 		data, _ := json.Marshal(recurringPushPayload)
@@ -191,10 +236,12 @@ func (j *RecurringExpenseJob) notifyPaused(ctx context.Context, re models.Recurr
 	if j.dispatcher == nil {
 		return
 	}
-	why := "someone it names has left the household"
+	// A rule drops people who leave from its split (splitAt), so only the
+	// payer leaving pauses it.
+	why := "the person who pays it has left the household. An admin can choose who pays now and resume it."
 	reasonKey := "member_left"
 	if errors.Is(reason, errRecurringForeignCurrency) {
-		why = "it is not in the household's currency"
+		why = "it is not in the household's currency. An admin can fix it and resume it."
 		reasonKey = "currency"
 	}
 	payload := models.NotificationPayload{
@@ -209,7 +256,7 @@ func (j *RecurringExpenseJob) notifyPaused(ctx context.Context, re models.Recurr
 		}),
 	}
 	if err := j.dispatcher.DispatchToGroup(ctx, re.GroupID, uuid.Nil, models.NotificationTypeRecurringExpensePaused,
-		"Recurring expense paused", re.Description+" was paused: "+why+". An admin can fix it and resume it.", payload); err != nil {
+		"Recurring expense paused", re.Description+" was paused: "+why, payload); err != nil {
 		j.log.Warn().Err(err).Str("group_id", re.GroupID.String()).Msg("failed to dispatch recurring expense paused notification")
 	}
 }
@@ -260,10 +307,12 @@ func (j *RecurringExpenseJob) buildSplitsForRecurring(re models.RecurringExpense
 
 // duePeriods lists the due dates of a rule from first up to now, oldest
 // first, keeping the maxRecurringCatchUp most recent, and the due date after
-// them.
+// them. A period falls due on the household's morning of its day
+// (householdtime.MorningOf; first is in the household's zone), so a bill
+// dated midnight is not written and pushed in the night.
 func duePeriods(frequency string, first time.Time, anchorDay int, now time.Time) (due []time.Time, next time.Time, skipped int, err error) {
 	next = first
-	for !next.After(now) {
+	for !householdtime.MorningOf(next).After(now) {
 		if len(due) == maxRecurringCatchUp {
 			due = due[1:]
 			skipped++
@@ -274,6 +323,62 @@ func duePeriods(frequency string, first time.Time, anchorDay int, now time.Time)
 		}
 	}
 	return due, next, skipped, nil
+}
+
+// splitAt is who the period of rule due at period is split between (D-62).
+// A rule split equally between everyone is split between whoever lives
+// there and had moved in by that period's morning, so a newcomer joins
+// from their first bill and never pays for one before it. A rule naming
+// people keeps to them: someone who moved out is dropped and the rest keep
+// their proportions (shares; percentages and exact amounts become shares
+// in the same ratio), and nobody else is added. members nil (unknown), or
+// nobody named still living there, leaves the rule as it stands, which the
+// write then pauses.
+func splitAt(rule models.RecurringExpense, members []householdMember, period time.Time) (string, []models.RecurringSplitInput) {
+	mode := rule.SplitMode
+	if members == nil || mode == "" || mode == "payer_only" || len(rule.SplitInputs) == 0 {
+		return mode, rule.SplitInputs
+	}
+	equal := mode == "equal" || mode == "evenly"
+	if rule.SplitEveryone && equal {
+		morning := householdtime.MorningOf(period)
+		var people []models.RecurringSplitInput
+		for _, m := range members {
+			if !m.JoinedAt.After(morning) {
+				people = append(people, models.RecurringSplitInput{UserID: m.UserID})
+			}
+		}
+		if len(people) == 0 {
+			return mode, rule.SplitInputs
+		}
+		return "equal", people
+	}
+	living := make(map[uuid.UUID]bool, len(members))
+	for _, m := range members {
+		living[m.UserID] = true
+	}
+	var kept []models.RecurringSplitInput
+	for _, in := range rule.SplitInputs {
+		if living[in.UserID] {
+			kept = append(kept, in)
+		}
+	}
+	if len(kept) == len(rule.SplitInputs) || len(kept) == 0 {
+		return mode, rule.SplitInputs
+	}
+	switch mode {
+	case "percentage":
+		for i := range kept {
+			kept[i] = models.RecurringSplitInput{UserID: kept[i].UserID, Shares: kept[i].Percentage}
+		}
+		return "shares", kept
+	case "amount", "exact":
+		for i := range kept {
+			kept[i] = models.RecurringSplitInput{UserID: kept[i].UserID, Shares: kept[i].Amount}
+		}
+		return "shares", kept
+	}
+	return mode, kept
 }
 
 // errRecurringPartyLeft reports a due recurring expense whose payer or split
@@ -288,6 +393,10 @@ var errRecurringPartyLeft = errors.New("recurring expense names someone who left
 // so it is paused for an admin to move to the household currency.
 var errRecurringForeignCurrency = errors.New("recurring expense is not in its household's currency")
 
+// errRecurringAlreadyProcessed: another run (the other server) moved the
+// rule on or paused it first; nothing is left to do.
+var errRecurringAlreadyProcessed = errors.New("recurring expense already processed or inactive")
+
 type recurringExpenseRepoImpl struct {
 	db repositories.DBTX
 }
@@ -296,7 +405,7 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 	query := `
 		SELECT id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at,
 		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, COALESCE(anchor_day, 0),
-		       household_time_zone(group_id)
+		       household_time_zone(group_id), split_everyone
 		FROM recurring_expenses
 		WHERE is_active = true AND next_due <= $1
 	`
@@ -314,7 +423,7 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 			&re.ID, &re.GroupID, &re.PayerID, &re.Amount,
 			&re.Description, &re.Category, &re.Currency,
 			&re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt,
-			&re.SplitMode, &splitInputsJSON, &re.AnchorDay, &re.TimeZone,
+			&re.SplitMode, &splitInputsJSON, &re.AnchorDay, &re.TimeZone, &re.SplitEveryone,
 		); err != nil {
 			return nil, fmt.Errorf("scan recurring expense: %w", err)
 		}
@@ -327,6 +436,27 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 		return nil, fmt.Errorf("rows error: %w", err)
 	}
 	return expenses, nil
+}
+
+func (r *recurringExpenseRepoImpl) ListHouseholdMembers(ctx context.Context, groupID uuid.UUID) ([]householdMember, error) {
+	// The same people the write below accepts as parties.
+	rows, err := r.db.Query(ctx, `
+		SELECT user_id, joined_at FROM group_memberships
+		WHERE group_id = $1 AND left_at IS NULL AND role IN ('admin', 'member')
+	`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("query household members: %w", err)
+	}
+	defer rows.Close()
+	var members []householdMember
+	for rows.Next() {
+		var m householdMember
+		if err := rows.Scan(&m.UserID, &m.JoinedAt); err != nil {
+			return nil, fmt.Errorf("scan household member: %w", err)
+		}
+		members = append(members, m)
+	}
+	return members, rows.Err()
 }
 
 func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue, nextDue time.Time, anchorDay int) error {
@@ -368,14 +498,19 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		pauseReason = errRecurringForeignCurrency
 	}
 	if pauseReason != nil {
-		if _, err := tx.Exec(ctx, `
+		res, err := tx.Exec(ctx, `
 			UPDATE recurring_expenses SET is_active = false
 			WHERE id = $1 AND is_active = true AND next_due = $2
-		`, reID, oldNextDue); err != nil {
+		`, reID, oldNextDue)
+		if err != nil {
 			return fmt.Errorf("pause recurring expense: %w", err)
 		}
 		if err := tx.Commit(ctx); err != nil {
 			return fmt.Errorf("commit tx: %w", err)
+		}
+		if res.RowsAffected() == 0 {
+			// The other server paused it, and told the household.
+			return errRecurringAlreadyProcessed
 		}
 		return pauseReason
 	}
@@ -388,15 +523,8 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		return fmt.Errorf("create expense: %w", err)
 	}
 
-	for i := range splits {
-		s := &splits[i]
-		_, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
-		if err != nil {
-			return fmt.Errorf("create split: %w", err)
-		}
+	if err := repositories.InsertSplits(ctx, tx, splits); err != nil {
+		return fmt.Errorf("create splits: %w", err)
 	}
 
 	res, err := tx.Exec(ctx, `
@@ -408,7 +536,7 @@ func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, 
 		return fmt.Errorf("update recurring expense: %w", err)
 	}
 	if res.RowsAffected() == 0 {
-		return fmt.Errorf("recurring expense already processed or inactive")
+		return errRecurringAlreadyProcessed
 	}
 
 	if err := tx.Commit(ctx); err != nil {

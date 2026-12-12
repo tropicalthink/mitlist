@@ -1,0 +1,131 @@
+{
+  "id": "foodcom-2",
+  "is_recipe": true,
+  "title": "Sweet Potato Boats With Roasted Tomato Sauce",
+  "servings": 4,
+  "yield_text": "4 serving(s)",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 50,
+  "ingredients": [
+    {
+      "raw": "4 medium sweet potatoes",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "sweet potatoes",
+      "note": "medium",
+      "section": ""
+    },
+    {
+      "raw": "3 garlic cloves, chopped",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "2 shallots, chopped",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "shallots",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "3 cups grape tomatoes",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "grape tomatoes",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons olive oil, plus 1/3 cup",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olive oil",
+      "note": "plus 1/3 cup",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons red wine vinegar, plus 1 tablespoon",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "red wine vinegar",
+      "note": "plus 1 tablespoon",
+      "section": ""
+    },
+    {
+      "raw": "1 tablespoon tomato paste",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "tomato paste",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1⁄2 cup almonds",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "almonds",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons finely chopped parsley",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "parsley",
+      "note": "finely chopped",
+      "section": ""
+    },
+    {
+      "raw": "1⁄2 cup cottage cheese",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "cottage cheese",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "kosher salt",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "kosher salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "ground black pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "ground black pepper",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Preheat oven to 400 degrees F. Line 2 baking sheets with parchment paper. Place sweet potatoes on one of the prepared baking sheets and bake for 40-50 minutes or until tender and cooked through.",
+    "Spread the garlic, shallots and tomatoes evenly on the second baking sheet and drizzle over 2 tablespoons olive oil. Season with salt and pepper then roast for 20-25 minutes or until tomatoes are jammy.",
+    "Remove tomatoes from the oven and transfer to a blender with 2 tablespoons red wine vinegar, tomato paste and almonds. Puree until smooth.",
+    "In a small bowl, whisk to combine parsley, 1 tablespoon red wine vinegar, 1/3 cup olive oil and salt and pepper to taste.",
+    "To serve place sweet potato on a plate or serving platter and make a cut through the center of each. Open the tops and use a fork to lightly mash the potatoes. Spoon over a portion of the tomato sauce, add a dollop of cottage cheese and a drizzle of parsley sauce."
+  ],
+  "images": [
+    "https://img.sndimg.com/food/image/upload/w_555,h_416,c_fit,fl_progressive,q_95/v1/img/recipes/53/66/72/LbmYszGPS2O9oGqkVik9_0S9A0617.jpg",
+    "https://img.sndimg.com/food/image/upload/q_92,fl_progressive,w_1200,c_scale/v1/img/recipes/53/66/72/LbmYszGPS2O9oGqkVik9_0S9A0617.jpg"
+  ]
+}

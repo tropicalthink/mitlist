@@ -16,18 +16,20 @@ import '../../services/sync_scheduler.dart';
 import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
+import '../../models/section_models.dart';
+import '../../providers/section_provider.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../sheets/cost_summary_sheet.dart';
 import '../../widgets/list/list_all_done_panel.dart';
 import '../../widgets/list/list_composer_bar.dart';
 import '../../widgets/list/list_detail_skeleton.dart';
+import '../../widgets/list/shopping_now_line.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_item_edit.dart';
 import '../../widgets/list/list_detail_states.dart';
@@ -110,6 +112,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// show, and the "you might also need" lines step aside for them.
   final ValueNotifier<bool> _typing = ValueNotifier(false);
 
+  /// The add line and the suggestions under it are one tap region: a tap on
+  /// a suggestion is not a tap outside the field.
+  final Object _composerTapGroup = Object();
+  bool _pointerOnSuggestions = false;
+  bool _hideSuggestionsAfterPointer = false;
+
   /// Each line as last built and what it was built from. A line whose item
   /// and surroundings are unchanged is handed back as the same widget, so a
   /// tick, an add or an undo redraws the lines it changed, not every line on
@@ -129,6 +137,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           bool photoSending,
           bool photoFailed,
           String currency,
+          String category,
+          bool pictures,
         }) inputs,
         Widget line,
       })> _lineCache = {};
@@ -151,8 +161,23 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// The line to bring into view again once it has finished growing open.
   String? _revealAfterEnter;
 
+  /// Shopping lines show each item's picture; to-do lines are words only.
+  bool get _shoppingList => _controller.listType == 'shopping';
+
   bool get _typingAnItem =>
-      _showProductSuggestions && _newItemController.text.trim().isNotEmpty;
+      _showProductSuggestions &&
+      _newItemController.text.trim().isNotEmpty &&
+      !_newItemController.text.contains('\n');
+
+  /// "Start shopping" sits at the foot of a shopping list with something
+  /// left to buy, where the eye lands once the list is written; it steps
+  /// aside while the person is writing or editing.
+  bool get _offerTrip =>
+      _shoppingList &&
+      _controller.openItemsSorted.isNotEmpty &&
+      !_showProductSuggestions &&
+      !_editingTitle &&
+      _editingItemId == null;
   // The line being edited: its name, note, amount, unit and price, each in
   // a field of its own, all read once when the edit is committed.
   final TextEditingController _editController = TextEditingController();
@@ -316,8 +341,29 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     });
   }
 
+  /// Row keys of the lines already shown; null until the list has loaded.
+  Set<String>? _shownRows;
+
+  /// A line a housemate added while the list is open grows in where it
+  /// lands, the way one's own does, so the eye catches it arriving.
+  void _noticeHousemateAdds() {
+    if (_controller.isLoading) return;
+    final shown = _shownRows;
+    final me = _controller.userId;
+    final rows = <String>{};
+    for (final item in _controller.items) {
+      final key = _controller.rowKeyFor(item.id);
+      rows.add(key);
+      if (shown == null || shown.contains(key)) continue;
+      final by = item.addedBy;
+      if (by != null && by != me) _entering.add(key);
+    }
+    _shownRows = rows;
+  }
+
   void _onControllerChanged() {
     if (!mounted) return;
+    _noticeHousemateAdds();
     // The row being edited is gone (a housemate removed it, or an undo took
     // back its add): close the edit instead of leaving its fields and focus
     // pointing at nothing. What was typed has nowhere to go.
@@ -402,12 +448,32 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   void _onComposerFocusChanged() {
     if (_composerFocusNode.hasFocus) {
+      _hideSuggestionsAfterPointer = false;
       _controller.refreshSuggestions(_newItemController.text);
       setState(() => _showProductSuggestions = true);
+    } else if (_pointerOnSuggestions) {
+      // A finger is on a suggestion. The web build's field loses focus as the
+      // finger lands; hiding the suggestions now would take the line away
+      // before the finger lifts, and the pick would never happen.
+      _hideSuggestionsAfterPointer = true;
+      return;
     } else {
       setState(() => _showProductSuggestions = false);
     }
     _typing.value = _typingAnItem;
+  }
+
+  void _releaseSuggestionPointer() {
+    _pointerOnSuggestions = false;
+    if (!_hideSuggestionsAfterPointer) return;
+    _hideSuggestionsAfterPointer = false;
+    // After the tap this pointer ends has run: a pick puts focus back on the
+    // add line, and then nothing is hidden.
+    unawaited(Future<void>.microtask(() {
+      if (!mounted || _composerFocusNode.hasFocus) return;
+      setState(() => _showProductSuggestions = false);
+      _typing.value = _typingAnItem;
+    }));
   }
 
   void _onComposerTextChanged() {
@@ -629,6 +695,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _finishOperation(operation);
       return;
     }
+    final several = splitComposerItems(text);
+    if (several.length > 1) {
+      try {
+        await _addSeveral(several);
+      } finally {
+        _finishOperation(operation);
+      }
+      return;
+    }
     final canonicalId = _pendingCanonicalId;
     final typedQuery = _pendingTypedQuery;
     _pendingCanonicalId = null;
@@ -673,8 +748,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final parsed = parseComposerItem(text);
       if (outcome != AddItemOutcome.created) {
         // The words named a line the list already has: point at it.
-        final match =
-            _controller.findMatchingItem(parsed.name, unit: parsed.unit);
+        final match = _controller.matchingLineFor(parsed);
         if (match != null) _reveal(match.id, flash: true);
       }
       _reportAddOutcome(outcome, parsed.name);
@@ -691,6 +765,39 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       }
       final l10n = AppLocalizations.of(context)!;
       AppToast.error(context, l10n.listDetailCouldNotAddItem);
+    }
+  }
+
+  /// A pasted or dictated list: every item lands at once, each through the
+  /// same add as a typed one (so "2 kg flour" keeps its amount and a line
+  /// already on the list is not doubled), and one toast counts them.
+  Future<void> _addSeveral(List<String> names) async {
+    _pendingCanonicalId = null;
+    _pendingTypedQuery = null;
+    final before = {for (final item in _controller.items) item.id};
+    final adds = [for (final name in names) _controller.addItem(name)];
+    _newItemController.clear();
+    final added = _controller.items
+        .where((item) => !before.contains(item.id))
+        .map((item) => item.id)
+        .toList();
+    if (added.isNotEmpty) {
+      _entering.addAll(added.map(_controller.rowKeyFor));
+      _reveal(added.last);
+    }
+    if (mounted) {
+      _composerFocusNode.requestFocus();
+      // The lines are already on screen; the count says the block was read
+      // as items, not as one long name.
+      AppToast.info(context,
+          AppLocalizations.of(context)!.listDetailItemsAdded(names.length));
+    }
+    try {
+      await Future.wait(adds);
+    } catch (_) {
+      if (!mounted) return;
+      AppToast.error(
+          context, AppLocalizations.of(context)!.listDetailCouldNotAddItem);
     }
   }
 
@@ -965,6 +1072,60 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
+  /// The household's sections (plans/064); none for most households.
+  List<HouseholdSection> _sectionsHere() {
+    final groupId = _controller.groupId;
+    if (groupId == null) return const [];
+    return watchSectionsOfBigHousehold(ref, groupId);
+  }
+
+  /// Puts this list in one section, or back with the whole household.
+  Future<void> _pickSection() async {
+    final groupId = _controller.groupId;
+    if (groupId == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final sections =
+        ref.read(householdSectionsProvider(groupId)).valueOrNull ?? const [];
+    final listId = _controller.listId;
+    final current =
+        sections.where((s) => s.listIds.contains(listId)).firstOrNull?.id;
+    Widget option(String label, String? id) => InkWell(
+          onTap: () => Navigator.of(context).pop((id: id)),
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            child: Row(
+              children: [
+                Expanded(
+                  child:
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                if (id == current) const AppIcon(name: 'check', size: 18),
+              ],
+            ),
+          ),
+        );
+    final picked = await showAppDialog<({String? id})>(
+      context: context,
+      title: l10n.listSectionPickTitle,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          option(l10n.listSectionWholeHousehold, null),
+          for (final s in sections) option(s.name, s.id),
+        ],
+      ),
+    );
+    if (picked == null || picked.id == current || !mounted) return;
+    try {
+      final service = await ref.read(sectionServiceProvider.future);
+      await service.placeList(listId, picked.id);
+    } catch (_) {
+      if (mounted) AppToast.error(context, l10n.commonSomethingWentWrong);
+    }
+    ref.invalidate(householdSectionsProvider(groupId));
+  }
+
   void _onMenuSelected(String value) {
     switch (value) {
       case 'complete_all':
@@ -982,8 +1143,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       case 'clear_reminder':
         _clearReminder();
         break;
+      case 'notify':
+        _toggleNotify();
+        break;
       case 'archive':
         _archiveList();
+        break;
+      case 'section':
+        _pickSection();
         break;
       case 'delete':
         _deleteList();
@@ -1018,6 +1185,27 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       AppToast.error(context, l10n.listReminderCouldNotSave);
     } finally {
       _finishOperation(operation);
+    }
+  }
+
+  /// A big household's "Notify me" (plans/067): whether this reader hears
+  /// when someone adds to the list.
+  Future<void> _toggleNotify() async {
+    final follow = _controller.follow;
+    if (follow == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final notify = !follow.notify;
+    try {
+      await _controller.setNotify(notify);
+      if (!mounted) return;
+      AppToast.info(
+          context,
+          notify
+              ? l10n.listNotifyMeOn(_controller.listName)
+              : l10n.listNotifyMeOff(_controller.listName));
+    } catch (_) {
+      if (!mounted) return;
+      AppToast.error(context, l10n.listNotifyMeFailed);
     }
   }
 
@@ -1149,9 +1337,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     final l10n = AppLocalizations.of(context)!;
                     AppToast.error(
                         context,
-                        _needsConnection(e)
-                            ? l10n.commonCheckConnection
-                            : friendlyErrorMessage(e, l10n));
+                        e is ListChangesFailedException
+                            ? l10n.listItemFailedSave
+                            : _needsConnection(e)
+                                ? l10n.commonCheckConnection
+                                : friendlyErrorMessage(e, l10n));
                   }
                 } finally {
                   _finishOperation(operation);
@@ -1186,7 +1376,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       return;
     }
     if (!mounted) return;
-    final addedCount = await launchListScan(
+    await launchListScan(
       context,
       ref,
       groupId: groupId,
@@ -1195,10 +1385,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       listName: _controller.listName.isNotEmpty ? _controller.listName : null,
       source: source,
     );
-    if (!mounted || addedCount == null || addedCount <= 0) return;
-    final l10n2 = AppLocalizations.of(context)!;
-    final message = l10n2.listDetailItemsAdded(addedCount);
-    AppToast.success(context, message);
   }
 
   @override
@@ -1226,6 +1412,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   Widget _buildScaffold(AppLocalizations l10n) {
+    final hasSections = _sectionsHere().isNotEmpty;
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -1245,6 +1432,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       focusNode: _titleFocusNode,
                       autofocus: true,
                       textInputAction: TextInputAction.done,
+                      inputFormatters: const [
+                        RuneLimitFormatter(kMaxListNameRunes),
+                      ],
                       style: Theme.of(context).textTheme.titleMedium,
                       decoration: const InputDecoration(
                         border: InputBorder.none,
@@ -1255,36 +1445,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     )
                   // How far along and when the house is reminded sit on the
                   // title line, not as bars of their own above the first item.
-                  : Row(
-                      children: [
-                        Flexible(
-                            flex: 3,
-                            child: Semantics(
-                              button: true,
-                              label:
-                                  l10n.listDetailEditName(_controller.listName),
-                              // The label already says the name once.
-                              excludeSemantics: true,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: _startEditingTitle,
-                                // A full 44 dp target, not just the line of text.
-                                child: Container(
-                                  constraints: const BoxConstraints(
-                                    minHeight: MitlistSpacing.space11,
-                                  ),
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Text(
-                                    _controller.listName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            )),
-                        ..._buildTitleStatus(l10n),
-                      ],
-                    ),
+                  : _buildTitleLine(l10n),
               actions: [
                 _buildUndoAction(l10n),
                 PopupMenuButton<String>(
@@ -1305,12 +1466,26 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                         value: 'clear_reminder',
                         child: Text(l10n.listReminderMenuClear),
                       ),
+                    // Only a big household tells followers alone.
+                    if (_controller.follow case final follow?
+                        when follow.bigHousehold)
+                      CheckedPopupMenuItem(
+                        value: 'notify',
+                        checked: follow.notify,
+                        child: Text(l10n.listNotifyMe),
+                      ),
                     // What the items cost is only a question once they
                     // carry prices.
                     if (_controller.items.any((i) => i.priceCents != null))
                       PopupMenuItem(
                         value: 'cost_summary',
                         child: Text(l10n.listDetailCostSummary),
+                      ),
+                    // A big household's sections (plans/064).
+                    if (hasSections)
+                      PopupMenuItem(
+                        value: 'section',
+                        child: Text(l10n.listSectionMenu),
                       ),
                     const PopupMenuDivider(),
                     PopupMenuItem(
@@ -1352,7 +1527,30 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         children: [
           if (_controller.groupId != null)
             ListGroupBanner(groupId: _controller.groupId!),
+          if (_controller.groupId case final groupId?)
+            ShoppingNowLine(groupId: groupId, listId: _controller.listId),
           Expanded(child: _buildBody()),
+          if (_offerTrip)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MitlistSpacing.md,
+                  MitlistSpacing.sm,
+                  MitlistSpacing.md,
+                  MitlistSpacing.sm,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: AppButton(
+                    key: const ValueKey('list-start-shopping'),
+                    text: l10n.listDetailStartShopping,
+                    icon: const AppIcon(name: 'shoppingCartOutline'),
+                    onPressed: () => context.pushNamed('shoppingTrip'),
+                  ),
+                ),
+              ),
+            ),
           // The body ends at the keyboard, so this sits right on top of it.
           if (_editingItem case final item?) _buildEditAccessory(item),
         ],
@@ -1360,38 +1558,113 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
-  /// "6 of 14" and, when one is set, a bell for the household reminder: the
-  /// list's progress and its reminder on the title line (they were a 6px
-  /// stripe and a banner row of their own above the first item).
-  List<Widget> _buildTitleStatus(AppLocalizations l10n) {
-    final total = _controller.items.length;
-    final done = _controller.items.where((i) => i.checked).length;
-    final remindAt = _controller.remindAt;
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    return [
-      if (total > 0)
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: MitlistSpacing.sm),
-            child: Text(
-              l10n.listDetailProgressShort(done, total),
+  /// The list's name, its progress ("6 of 14") and, when one is set, a bell
+  /// for the household reminder (they were a 6px stripe and a banner row of
+  /// their own above the first item).
+  ///
+  /// The name gets the room first. At 360 wide in German or Dutch, with the
+  /// undo arrow showing, one shared row cut both ("Boodschap…", "2 vo…"), so
+  /// the count sits beside the name when both fit whole, else on a second
+  /// line under it, else (very large text) it leaves the bar: the done
+  /// section still counts the ticked items, and the menu holds the reminder
+  /// when the bell has no room.
+  Widget _buildTitleLine(AppLocalizations l10n) {
+    return LayoutBuilder(builder: (context, constraints) {
+      final theme = Theme.of(context);
+      final muted = theme.colorScheme.onSurfaceVariant;
+      final countStyle = theme.textTheme.labelMedium?.copyWith(color: muted);
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      Size sizeOf(String text, TextStyle? style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: direction,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final size = painter.size;
+        painter.dispose();
+        return size;
+      }
+
+      final name = _controller.listName;
+      final total = _controller.items.length;
+      final done = _controller.items.where((i) => i.checked).length;
+      final count =
+          total > 0 ? l10n.listDetailProgressShort(done, total) : null;
+      final nameSize = sizeOf(name, DefaultTextStyle.of(context).style);
+      final countSize = count == null ? Size.zero : sizeOf(count, countStyle);
+      // A pixel of slack: measured and laid-out widths round differently.
+      var room = constraints.maxWidth - nameSize.width - 1;
+      // The bell comes before the count: it is the only sign on screen that
+      // the list has a reminder, and the way to move it. The count moves
+      // under the name, or out, when both do not fit beside it.
+      final remindAt = _controller.remindAt;
+      final bell = remindAt != null && room >= kMinInteractiveDimension;
+      if (bell) room -= kMinInteractiveDimension;
+      final beside =
+          count != null && room >= MitlistSpacing.sm + countSize.width;
+      final under = count != null &&
+          !beside &&
+          nameSize.height + countSize.height <=
+              math.min(constraints.maxHeight, kToolbarHeight);
+
+      final countText = count == null
+          ? null
+          : Text(
+              count,
               key: const ValueKey('list-progress'),
               semanticsLabel: l10n.listDetailProgress(done, total),
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(color: muted),
-            ),
+              softWrap: false,
+              style: countStyle,
+            );
+      final nameText = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis);
+      final tappable = Semantics(
+        button: true,
+        label: under
+            ? '${l10n.listDetailEditName(name)}. '
+                '${l10n.listDetailProgress(done, total)}'
+            : l10n.listDetailEditName(name),
+        // The label already says the name (and, stacked, the count) once.
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _startEditingTitle,
+          // A full 44 dp target, not just the line of text.
+          child: Container(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            alignment: AlignmentDirectional.centerStart,
+            child: under
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [nameText, countText!],
+                  )
+                : nameText,
           ),
         ),
-      if (remindAt != null)
-        IconButton(
-          key: const ValueKey('list-reminder'),
-          icon: AppIcon(name: 'bellOutline', size: 18, color: muted),
-          tooltip: l10n.pinwallReminderLabel(_formatReminder(remindAt)),
-          onPressed: _pickReminder,
-        ),
-    ];
+      );
+      return Row(
+        children: [
+          Flexible(child: tappable),
+          if (beside)
+            Padding(
+              padding:
+                  const EdgeInsetsDirectional.only(start: MitlistSpacing.sm),
+              child: countText,
+            ),
+          if (bell)
+            IconButton(
+              key: const ValueKey('list-reminder'),
+              icon: AppIcon(name: 'bellOutline', size: 18, color: muted),
+              tooltip: l10n.pinwallReminderLabel(_formatReminder(remindAt)),
+              onPressed: _pickReminder,
+            ),
+        ],
+      );
+    });
   }
 
   Widget _buildBody() {
@@ -1423,8 +1696,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // instead of flashing before them.
       return _wrapForRefresh(TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 250),
-        curve: const Interval(0.6, 1),
+        duration: MitlistAnimations.skeletonReveal,
+        // Under reduced motion it still waits, then appears without a fade.
+        curve: MitlistAnimations.enabled(context)
+            ? const Interval(0.6, 1)
+            : const Threshold(0.6),
         builder: (context, opacity, skeleton) =>
             Opacity(opacity: opacity, child: skeleton),
         child: const ListDetailSkeleton(),
@@ -1533,6 +1809,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   ListAddLine(
                     controller: _newItemController,
                     focusNode: _composerFocusNode,
+                    tapRegionGroupId: _composerTapGroup,
                     onAdd: _addItem,
                     onScan: () => _launchScan(),
                   ),
@@ -1540,14 +1817,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     listenable: Listenable.merge(
                         [_controller.suggestionsRevision, _typing]),
                     builder: (context, _) => _typingAnItem
-                        ? ListComposerSuggestions(
-                            controller: _newItemController,
-                            onAdd: _addItem,
-                            suggestions: _controller.suggestions,
-                            onSuggestionSelected: (s, typedQuery) {
-                              _pendingCanonicalId = s.canonicalItemId;
-                              _pendingTypedQuery = typedQuery;
-                            },
+                        ? TapRegion(
+                            groupId: _composerTapGroup,
+                            child: Listener(
+                              onPointerDown: (_) =>
+                                  _pointerOnSuggestions = true,
+                              onPointerUp: (_) => _releaseSuggestionPointer(),
+                              onPointerCancel: (_) =>
+                                  _releaseSuggestionPointer(),
+                              child: ListComposerSuggestions(
+                                controller: _newItemController,
+                                onAdd: _addItem,
+                                suggestions: _controller.suggestions,
+                                pictures: _shoppingList,
+                                onSuggestionSelected: (s, typedQuery) {
+                                  _pendingCanonicalId = s.canonicalItemId;
+                                  _pendingTypedQuery = typedQuery;
+                                },
+                              ),
+                            ),
                           )
                         : const SizedBox.shrink(),
                   ),
@@ -1586,6 +1874,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       photoSending: pending != null && !pending.failed,
       photoFailed: pending?.failed ?? false,
       currency: _controller.groupCurrency,
+      category: _controller.categoryFor(item),
+      pictures: _shoppingList,
     );
     final cached = _lineCache[item.id];
     if (cached != null && cached.inputs == inputs) return cached.line;
@@ -1696,8 +1986,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           : photo != null
               ? () => _viewEditPhoto(item)
               : null,
-      currencySymbol: currencySymbol(_controller.groupCurrency),
+      currency: _controller.groupCurrency,
       claimed: item.claimedBy != null,
+      showPicture: _shoppingList,
+      category: _controller.categoryFor(item),
       reorderIndex: index,
       onMoveUp: index != null && index > 0
           ? () => _onReorder(index, index - 1)
@@ -1749,7 +2041,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       priceController: _editPriceController,
       priceFocusNode: _editPriceFocusNode,
       noteController: _editNoteController,
-      currencySymbol: currencySymbol(_controller.groupCurrency),
+      currency: _controller.groupCurrency,
       tapRegionGroupId: _editTapGroup,
       onInteract: _absorbAmountFromName,
       onReturnFocus: _editFocusNode.requestFocus,
@@ -1780,7 +2072,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _editNoteController.text = item.note;
     _editQuantityController.text = formatItemAmount(item.quantity);
     _editUnitController.text = item.unit;
-    _editPriceController.text = formatPriceInput(item.priceCents);
+    _editPriceController.text = formatPriceInput(
+      item.priceCents,
+      currency: _controller.groupCurrency,
+    );
     setState(() {
       _editingItemId = item.id;
       _editNoteOpen = item.note.isNotEmpty;
@@ -1928,6 +2223,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       unit: _editUnitController.text,
       note: _editNoteController.text,
       price: _editPriceController.text,
+      currency: _controller.groupCurrency,
     );
     _endEditSession();
     if (thenAddNext) {

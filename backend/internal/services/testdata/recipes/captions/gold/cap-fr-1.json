@@ -1,0 +1,60 @@
+{
+  "id": "cap-fr-1",
+  "is_recipe": true,
+  "title": "LA meilleure recette de crêpes",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "250 g de farine de blé",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "farine de blé",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500 ml de lait",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "lait",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 g de beurre fondu",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "beurre",
+      "note": "fondu",
+      "section": ""
+    },
+    {
+      "raw": "4 œufs entiers",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "œufs",
+      "note": "entiers",
+      "section": ""
+    },
+    {
+      "raw": "1 càs de sucre vanillé (optionnel)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "sucre vanillé",
+      "note": "optionnel",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Commence par verser la farine tamisée dans un bol et creuse un puits. Dans le puits, verse les oeufs et le beurre fondu. Fouette énergiquement sans incorporer toute la farine. Ajoute petit à petit le lait en fouettant entre chaque ajout pour éviter les grumeaux ! (L’ennemi juré des crêpes !). Ta pâte est prête quand elle est bien lisse. Dépose une noisette de beurre sur une poêle bien chaude. Verse une louche de pâte. Laisse cuire 2 minutes sur feu vif avant de retourner ta crêpe. Puis prolonge la cuisson de 2 minutes. Répète l’opération jusqu’à épuisement de la pâte."
+  ]
+}

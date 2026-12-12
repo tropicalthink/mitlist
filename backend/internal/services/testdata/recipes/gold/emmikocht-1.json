@@ -1,0 +1,106 @@
+{
+  "id": "emmikocht-1",
+  "is_recipe": true,
+  "title": "Basilikum Pesto Tortelloni in Zitronensauce",
+  "servings": 4,
+  "yield_text": "4 Personen",
+  "prep_minutes": 15,
+  "cook_minutes": 10,
+  "total_minutes": 25,
+  "ingredients": [
+    {
+      "raw": "600 g Basilikum-Pesto-Tortelloni - von der Marke Steinhaus",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Basilikum-Pesto-Tortelloni",
+      "note": "von der Marke Steinhaus",
+      "section": ""
+    },
+    {
+      "raw": "1 kleine Bio-Zitrone, den Saft davon - zusätzlich etwas Abrieb zum Servieren",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "Bio-Zitrone",
+      "note": "kleine, den Saft davon, zusätzlich etwas Abrieb zum Servieren",
+      "section": ""
+    },
+    {
+      "raw": "3 Eigelbe (Größe M) - sehr frisch!",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "Eigelbe",
+      "note": "Größe M, sehr frisch!",
+      "section": ""
+    },
+    {
+      "raw": "500 ml Gemüsebrühe - Selbstgemacht oder Brühwürfel",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Gemüsebrühe",
+      "note": "Selbstgemacht oder Brühwürfel",
+      "section": ""
+    },
+    {
+      "raw": "100 ml Sahne",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Sahne",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 g Parmesan, frisch gerieben",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Parmesan",
+      "note": "frisch gerieben",
+      "section": ""
+    },
+    {
+      "raw": "50 g Pinienkerne - geröstet",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Pinienkerne",
+      "note": "geröstet",
+      "section": ""
+    },
+    {
+      "raw": "1 Handvoll Basilikum-Blätter - zum Garnieren",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "Basilikum-Blätter",
+      "note": "zum Garnieren",
+      "section": ""
+    },
+    {
+      "raw": "1 Prise Schwarzer Pfeffer und Muskat - Zum Abschmecken",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Schwarzer Pfeffer und Muskat",
+      "note": "Zum Abschmecken",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Die 500 ml Gemüsebrühe lässt Du gemeinsam mit dem Zitronensaft in einem großen Topf für ca. 12-15 Minuten köcheln bis sich die Menge circa auf die Hälfte reduziert hat.",
+    "Während dieser Zeit die Pinienkerne in einer Pfanne ohne Fett schön anrösten, die Basilikumblätter waschen trocknen und beides zur Seite stellen.",
+    "Außerdem nutzt Du die Zeit und trennst die 3 Eier, vermengst/verquirlst die 3 Eigelbe mit 100 ml Sahne und würzt mit je einer Prise Muskat und Pfeffer. Den geriebenen Parmesan bereitstellen.",
+    "Wenn die Brühe mit dem Zitronensaft eingekocht ist, reduzierst Du die Hitze Deiner Herdplatte auf eine untere Stufe (ich nehme Stufe 2 von insgesamt 9) und rührst die Eier-Sahne-Mischung hinein.",
+    "Direkt im Anschluss hebst Du die Basilikum-Pesto-Tortelloni sowie den Parmesan unter die Soße und stellst den Herd so ein, dass die Tortelloni mit der Soße zwar heiß werden (es darf dampfen) aber nicht köcheln! Bei meinem Herd ist das für dieses Gericht die Stufe 5 von 9.",
+    "Jetzt legst Du noch den Deckel auf den Topf und lässt alles für 10 Minuten ziehen, zum einen um die Basilikum-Pesto-Tortelloni gar ziehen zu lassen, zum anderen aber auch damit die Sauce eindickt.",
+    "Am besten auf vorgewärmten Teller verteilen und sofort servieren. Mit schwarzen Pfeffer aus der Mühle sowie Basilikum-Blättern und den gerösteten Pinienkernen garnieren. Für alle, die es noch zitroniger mögen, etwas Zitronenschalenabrieb dazu servieren. Ich wünsche Dir einen guten Appetit."
+  ],
+  "images": [
+    "https://emmikochteinfach.de/wp-content/uploads/2019/09/Basilikum-Pesto-Tortelloni-in-Zitronensauce-2.jpg",
+    "https://emmikochteinfach.de/wp-content/uploads/2019/09/Basilikum-Pesto-Tortelloni-in-Zitronensauce-Rezept-oes-1.jpg"
+  ]
+}

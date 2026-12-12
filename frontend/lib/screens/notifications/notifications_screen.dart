@@ -19,8 +19,10 @@ import '../../services/notification_service.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../utils/join_names.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/notification_navigation.dart';
 import '../../utils/notification_copy.dart';
@@ -57,6 +59,9 @@ class _FeedEntry {
 /// while unread (plans/051).
 bool _needsAction(NotificationModel n) =>
     !n.isRead && n.type == 'settlement_requested';
+
+/// The id the server gives a notification that belongs to no household.
+const _noHousehold = '00000000-0000-0000-0000-000000000000';
 
 /// The list a list-update notification is about, or null for other kinds.
 String? _listKey(NotificationModel n) {
@@ -185,7 +190,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         _items
           ..clear()
           ..addAll(data);
-        _hasMore = data.length == _pageLimit;
+        // A full page from the server means more may follow, however many
+        // of it a queued deletion hides.
+        _hasMore = fetched.length == _pageLimit;
         _isLoading = false;
       });
       ref.invalidate(unreadNotificationCountProvider);
@@ -211,18 +218,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   /// unless the fresh one got there first.
   Future<void> _paintSaved(NotificationService service, int request) async {
     try {
-      final saved = await _withPendingWrites(
-        await ResponseCacheInterceptor.savedOnly(
-          () => service.listNotifications(limit: _pageLimit, offset: 0),
-        ),
+      final savedPage = await ResponseCacheInterceptor.savedOnly(
+        () => service.listNotifications(limit: _pageLimit, offset: 0),
       );
+      final saved = await _withPendingWrites(savedPage);
       if (!mounted || !_loadGuard.isCurrent(request) || !_isLoading) return;
       if (saved.isEmpty) return;
       setState(() {
         _items
           ..clear()
           ..addAll(saved);
-        _hasMore = saved.length == _pageLimit;
+        _hasMore = savedPage.length == _pageLimit;
         _isLoading = false;
       });
     } catch (_) {
@@ -242,16 +248,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
     try {
       final service = await ref.read(notificationServiceProviderAsync.future);
-      final data = await _withPendingWrites(await service.listNotifications(
+      final page = await service.listNotifications(
         limit: _pageLimit,
         beforeCreatedAt: cursor.createdAt,
         beforeId: cursor.id,
-      ));
+      );
+      final data = await _withPendingWrites(page);
       if (!mounted || !_pageGuard.isCurrent(request)) return;
       setState(() {
         final existingIds = _items.map((item) => item.id).toSet();
         _items.addAll(data.where((item) => existingIds.add(item.id)));
-        _hasMore = data.length == _pageLimit;
+        _hasMore = page.length == _pageLimit;
         _isLoadingMore = false;
       });
     } catch (e) {
@@ -405,9 +412,20 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       GoRouter.of(context),
       payload,
       preserveInbox: true,
-      switchGroup: (groupId) =>
-          ref.read(currentGroupIdProvider.notifier).set(groupId),
+      // Only into a household the person lives in: not one they left, nor
+      // the no-household id of their own notifications.
+      switchGroup: (groupId) async {
+        if (groupId == _noHousehold || !_isYourHousehold(groupId)) return;
+        await ref.read(currentGroupIdProvider.notifier).set(groupId);
+      },
     );
+  }
+
+  /// Whether [groupId] is one of the person's households; true while they
+  /// are not known yet.
+  bool _isYourHousehold(String groupId) {
+    final known = ref.read(cachedGroupsProvider).valueOrNull;
+    return known == null || known.any((g) => g.id == groupId);
   }
 
   Map<String, dynamic>? _parsePayload(dynamic data) {
@@ -424,10 +442,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   String _sectionFor(DateTime t, AppLocalizations l10n) {
     t = t.toLocal();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(t.year, t.month, t.day);
-    final diff = today.difference(day).inDays;
+    final diff = daysBetween(t, DateTime.now());
     if (diff <= 0) return l10n.notificationsSectionToday;
     if (diff == 1) return l10n.notificationsSectionYesterday;
     return l10n.notificationsSectionEarlier;
@@ -435,11 +450,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   String _relativeTime(DateTime t, AppLocalizations l10n) {
     t = t.toLocal();
-    final diff = DateTime.now().difference(t);
+    final now = DateTime.now();
+    final diff = now.difference(t);
+    // Past a day, calendar days, as the Yesterday / Earlier headings count.
+    final days = daysBetween(t, now);
     if (diff.inMinutes < 1) return l10n.notificationsTimeNow;
     if (diff.inHours < 1) return l10n.notificationsTimeMinutes(diff.inMinutes);
-    if (diff.inDays < 1) return l10n.notificationsTimeHours(diff.inHours);
-    if (diff.inDays < 7) return l10n.notificationsTimeDays(diff.inDays);
+    if (diff.inDays < 1 || days < 1) {
+      return l10n.notificationsTimeHours(diff.inHours);
+    }
+    if (days < 7) return l10n.notificationsTimeDays(days);
     return DateFormat.MMMd(l10n.localeName).format(t);
   }
 
@@ -448,7 +468,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   /// a single row.
   List<_FeedEntry> _buildEntries(AppLocalizations l10n) {
     final entries = <_FeedEntry>[];
-    final actionable = _items.where(_needsAction).toList();
+    // A household the person has left is no longer theirs to open: its
+    // notifications leave the inbox (the server stops sending them too).
+    final shown = _items.where((n) {
+      final groupId = n.groupId;
+      return groupId == null ||
+          groupId.isEmpty ||
+          groupId == _noHousehold ||
+          _isYourHousehold(groupId);
+    }).toList();
+    final actionable = shown.where(_needsAction).toList();
     if (actionable.isNotEmpty) {
       entries.add(_FeedEntry.header(l10n.needsYouTitle));
       for (final n in actionable) {
@@ -456,7 +485,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
     }
     String? section;
-    for (final n in _items) {
+    for (final n in shown) {
       if (_needsAction(n)) continue;
       final s = _sectionFor(n.createdAt, l10n);
       if (s != section) {
@@ -622,7 +651,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         (g.data as Map)['actor_name'] is String)
                       (g.data as Map)['actor_name'] as String,
                 }.toList();
-          final body = actors.isEmpty ? text.body : actors.join(', ');
+          final body = actors.isEmpty ? text.body : joinNames(actors, l10n);
           final unread = group.any((g) => !g.isRead);
           return Dismissible(
             key: ValueKey(n.id),
@@ -682,6 +711,7 @@ String _typeIcon(String type) => switch (type) {
       'meal_plan_changed' => 'restaurantOutline',
       'weekly_digest' => 'chartBar',
       'pinwall_reminder' => 'pushPinOutline',
+      'list_reminder' => 'bellOutline',
       _ => 'bellOutline',
     };
 

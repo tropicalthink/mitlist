@@ -1,0 +1,67 @@
+{
+  "id": "cuisineaz-4",
+  "is_recipe": true,
+  "title": "Mini clafoutis aux poires et au chocolat",
+  "servings": 8,
+  "yield_text": "8 pers.",
+  "prep_minutes": 10,
+  "cook_minutes": 35,
+  "total_minutes": 45,
+  "ingredients": [
+    {
+      "raw": "Œuf(s) 4",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "",
+      "name": "Œuf(s)",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Farine 2 c. à soupe",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Farine",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Poire(s) 3",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "Poire(s)",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Chocolat dessert 1 tablette(s)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bar",
+      "name": "Chocolat dessert",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Lait concentré sucré 40 cl",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "cl",
+      "name": "Lait concentré sucré",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Préchauffez le four à 180°C (th.6). Cassez les œufs dans un saladier et battez-les au fouet. Ajoutez 2 c. à soupe de farine puis le lait concentré sucré. Mélangez.",
+    "Lavez les poires, équeutez-les et découpez-les en petits dés. Beurrez des ramequins et répartissez-y les morceaux de poires. Ajoutez 3 carrés de chocolat dans chaque ramequin puis nappez-les de la préparation aux oeufs.",
+    "Enfournez les ramequins pendant 35 min puis laissez refroidir. Servez tiède."
+  ],
+  "images": [
+    "https://img.cuisineaz.com/1200x675/2016/03/16/i94205-mini-clafoutis.jpg",
+    "https://img.cuisineaz.com/1200x1200/2016/03/16/i94205-mini-clafoutis.jpg",
+    "https://img.cuisineaz.com/1200x900/2016/03/16/i94205-mini-clafoutis.jpg"
+  ]
+}

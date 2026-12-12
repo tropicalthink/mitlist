@@ -10,6 +10,12 @@
     <!-- Shared household calendars: read this phone's calendars, only after
          the person chose "Calendars on this phone". Read only, never write. -->
     <uses-permission android:name="android.permission.READ_CALENDAR"/>
+    <!-- Cook-mode timer alarms (D-57). Android 13+ asks before an app may
+         notify; cook mode asks when a timer starts. No SCHEDULE_EXACT_ALARM
+         or USE_EXACT_ALARM: Play reserves them for alarm-clock and calendar
+         apps, so on Android 12+ an alarm is inexact and can come late while
+         the phone idles (services/cook_timer_alarms.dart). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:label="mitlist"
@@ -94,6 +100,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mitlist" />
+            </intent-filter>
+            <!-- Text shared from another app (a link from the browser, a
+                 list from notes): forwarded to the share target screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
         <!-- Home screen widgets, quick add and the Quick Settings tile
@@ -218,6 +231,11 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode" />
+        <!-- Rings a cook-mode timer's alarm (flutter_local_notifications). No
+             boot receiver: a cook-mode timer does not outlive a restart. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

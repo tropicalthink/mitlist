@@ -1,0 +1,213 @@
+{
+  "id": "leukerecepten-2",
+  "is_recipe": true,
+  "title": "Lasagne bolognese: makkelijk zelf maken",
+  "servings": 4,
+  "yield_text": "4 personen",
+  "prep_minutes": 60,
+  "cook_minutes": 45,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "1 ui",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "ui",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 tenen knoflook",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "knoflook",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 eetlepels olie",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "olie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 gr wortel",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "wortel",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "125 gr bleekselderij",
+      "amount": 125,
+      "amount_max": null,
+      "unit": "g",
+      "name": "bleekselderij",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "500 gr rundergehakt",
+      "amount": 500,
+      "amount_max": null,
+      "unit": "g",
+      "name": "rundergehakt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 theelepel oregano",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "oregano",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 theelepel tijm",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "tijm",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 klein blikje tomatenpuree ( à 70 gr )",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "tomatenpuree",
+      "note": "klein, à 70 gr",
+      "section": ""
+    },
+    {
+      "raw": "400 ml gezeefde tomaten ( blik )",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "gezeefde tomaten",
+      "note": "blik",
+      "section": ""
+    },
+    {
+      "raw": "400 gr tomatenblokjes ( blik )",
+      "amount": 400,
+      "amount_max": null,
+      "unit": "g",
+      "name": "tomatenblokjes",
+      "note": "blik",
+      "section": ""
+    },
+    {
+      "raw": "1 blokje runderbouillon",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cube",
+      "name": "runderbouillon",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Snuf peper en zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "peper en zout",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 bollen mozzarella",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "ball",
+      "name": "mozzarella",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "12 lasagnebladen",
+      "amount": 12,
+      "amount_max": null,
+      "unit": "",
+      "name": "lasagnebladen",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "handje geraspte kaas",
+      "amount": null,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "geraspte kaas",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "50 gr boter of margarine",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "boter",
+      "note": "of margarine",
+      "section": "Bechamelsaus"
+    },
+    {
+      "raw": "60 gr bloem",
+      "amount": 60,
+      "amount_max": null,
+      "unit": "g",
+      "name": "bloem",
+      "note": "",
+      "section": "Bechamelsaus"
+    },
+    {
+      "raw": "600 ml melk",
+      "amount": 600,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "melk",
+      "note": "",
+      "section": "Bechamelsaus"
+    },
+    {
+      "raw": "Snuf peper en zout",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "peper en zout",
+      "note": "",
+      "section": "Bechamelsaus"
+    }
+  ],
+  "steps": [
+    "Verwarm de oven voor op 200° graden.",
+    "Snipper de ui en knoflook. Fruit dit aan in een grote pan met 1 eetlepel olie.",
+    "Snijd de wortel en bleekselderij in kleine stukjes en voeg toe aan de pan.",
+    "Voeg na een paar minuten het gehakt toe en bak mee.",
+    "Voeg de oregano en tijm toe samen met de tomatenpuree.",
+    "Doe dan de tomatenblokjes en gezeefde tomaten erbij en kruimel het bouillonblokje erbij. Laat de lasagne bolognese saus circa 30 minuten pruttelen.",
+    "Breng de saus eventueel nog extra op smaak met een snufje peper en zout.",
+    "Maak ondertussen de bechamelsaus. Smelt de boter in een pannetje en voeg de bloem toe. Bak deze roux 3 minuutjes zachtjes.",
+    "Giet dan beetje bij beetje de melk erbij en roer met een garde tot een gladde saus. Let op: de bechamelsaus dikt snel in, dus blijf goed roer.",
+    "Breng de bechamelsaus op smaak met een beetje peper en zout en eventueel nootmuskaat.",
+    "Snijd de mozzarella in dunne plakjes.",
+    "Vet de ovenschaal in met een beetje olie of boter.",
+    "Giet een klein beetje van de tomatensaus op de bodem. Leg hier 3 lasagnevellen op. Schep hier een beetje tomatensaus op en verdeel hier wat bechamelsaus over. Leg hier een paar plakjes mozzarella op. Dek af met lasagnebladen en herhaal dit tot de ingrediënten op zijn en eindig met een laag tomatensaus, bechamelsaus en mozzarella.",
+    "Bestrooi de lasagne bolognese met de geraspte kaas en zet 45 minuten in de oven.",
+    "Haal de lasagne uit de oven en check of de lasagnebladen goed gaar zijn, laat de lasagne een paar minuten staan zodat hij iets steviger wordt en snijd vervolgens in stukken."
+  ],
+  "images": [
+    "https://www.leukerecepten.nl/app/uploads/2025/08/lasagne-bolognese-recept-nieuw.jpg",
+    "https://www.leukerecepten.nl/app/uploads/2025/08/lasagne-bolognese-recept-v-nieuw.jpg"
+  ]
+}

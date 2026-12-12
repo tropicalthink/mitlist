@@ -147,13 +147,15 @@ func placeholderLanguage(lang string) string {
 
 // send registers if needed and posts one push. It tries once more after a
 // network error or a 503, and registers again once if the relay has
-// forgotten this instance.
+// forgotten this instance. A retry after a network error keeps the request's
+// id: the relay may have delivered it and only the answer was lost, and it
+// refuses the same id twice instead of delivering again.
 func (c *Client) send(ctx context.Context, req PushRequest) error {
 	if err := c.ensureRegistered(ctx); err != nil {
 		return err
 	}
+	req.ID = randomID()
 	for attempt := 0; ; attempt++ {
-		req.ID = randomID()
 		status, code, err := c.post(ctx, req)
 		retry := attempt == 0
 		switch {
@@ -163,6 +165,8 @@ func (c *Client) send(ctx context.Context, req PushRequest) error {
 			}
 			return fmt.Errorf("push relay: %w", err)
 		case status/100 == 2:
+			return nil
+		case status == http.StatusConflict && code == CodeReplayed && attempt > 0:
 			return nil
 		case status == http.StatusGone:
 			return fmt.Errorf("push relay: %w", push.ErrDeviceUnregistered)
@@ -175,6 +179,8 @@ func (c *Client) send(ctx context.Context, req PushRequest) error {
 			}
 			continue
 		case status == http.StatusServiceUnavailable && retry:
+			// The relay may have taken the id before the provider failed.
+			req.ID = randomID()
 			continue
 		case status == http.StatusServiceUnavailable, status == http.StatusTooManyRequests:
 			return fmt.Errorf("push relay: HTTP %d %s: %w", status, code, push.ErrProviderUnavailable)

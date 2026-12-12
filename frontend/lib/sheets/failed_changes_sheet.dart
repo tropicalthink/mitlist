@@ -100,10 +100,10 @@ class _FailedOpCard extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodyMedium,
           ),
-          if (op.lastError != null && op.lastError!.isNotEmpty) ...[
+          if (outboxOpErrorText(l10nChild, op) case final error?) ...[
             const SizedBox(height: MitlistSpacing.xs),
             Text(
-              op.lastError!,
+              error,
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.error),
             ),

@@ -72,6 +72,34 @@ func TestOAuthService_linkGuest(t *testing.T) {
 		assert.Equal(t, "Person", user.LastName)
 	})
 
+	// A guest made since 2026-12-12 has its generated name ("Brave Otter")
+	// and no last name; a one-word name the guest typed stays.
+	for _, tc := range []struct{ name, first, wantFirst, wantLast string }{
+		{"replaces a generated name without a last name", "Brave Otter", "Pat", "Person"},
+		{"keeps a one-word name the guest typed", "Sam", "Sam", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			userRepo := new(mocks.MockUserRepo)
+			authRepo := new(mocks.MockAuthRepo)
+			jwtSvc := new(mocks.MockJWTService)
+			svc := NewOAuthService(userRepo, authRepo, jwtSvc, nil, nil)
+
+			guestID := uuid.New()
+			guest := &models.User{ID: guestID, FirstName: tc.first, IsActive: true, IsVerified: true, IsGuest: true}
+			userRepo.On("GetByID", ctx, guestID).Return(guest, nil)
+			authRepo.On("GetOAuthByProviderID", ctx, "google", "g-1").Return(nil, errors.New("oauth account not found"))
+			userRepo.On("GetByEmail", ctx, "person@example.com").Return(nil, errors.New("user not found"))
+			userRepo.On("Update", ctx, mock.AnythingOfType("*models.User")).Return(nil)
+			authRepo.On("CreateOAuthAccount", ctx, mock.AnythingOfType("*models.OAuthAccount")).Return(nil)
+			jwtSvc.On("RevokeUserSessions", guestID).Return(nil)
+
+			user, err := svc.linkGuest(ctx, guestID, identity)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantFirst, user.FirstName)
+			assert.Equal(t, tc.wantLast, user.LastName)
+		})
+	}
+
 	t.Run("refuses a provider identity that already signs in elsewhere", func(t *testing.T) {
 		userRepo := new(mocks.MockUserRepo)
 		authRepo := new(mocks.MockAuthRepo)

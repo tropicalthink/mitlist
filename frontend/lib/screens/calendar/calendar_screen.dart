@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent, ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/calendar_models.dart';
+import '../../models/meal_plan_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/calendar_provider.dart';
 import '../../providers/external_calendar_provider.dart';
@@ -40,13 +42,16 @@ import '../../widgets/load_error_state.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../sheets/expense_creation_sheet.dart';
+import '../money/receipt_scan.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/chore_detail_sheet.dart';
 import '../../sheets/create_household_sheet.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../widgets/calendar_tour.dart';
+import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
+import '../../widgets/money_text.dart';
 
 enum _CalendarView { week, month, agenda }
 
@@ -54,9 +59,13 @@ enum _CalendarView { week, month, agenda }
 /// Shared by the month dots, the agenda rows, and the week-view event rows so
 /// the three never drift apart.
 ({IconData icon, Color color}) _eventVisual(
-    ColorScheme cs, CalendarEventType type) {
+    BuildContext context, CalendarEventType type) {
+  final cs = Theme.of(context).colorScheme;
   return switch (type) {
-    CalendarEventType.mealPlan => (icon: Icons.restaurant, color: cs.primary),
+    CalendarEventType.mealPlan => (
+        icon: Icons.restaurant,
+        color: MitlistTones.of(context).primaryText
+      ),
     CalendarEventType.chore => (
         icon: Icons.cleaning_services,
         color: cs.secondary
@@ -83,6 +92,34 @@ enum _CalendarView { week, month, agenda }
       ),
   };
 }
+
+/// The title an event shows: as the server wrote it, except leftovers and
+/// eating out, which say what they are in the reader's language.
+String _eventTitle(CalendarEvent event, AppLocalizations l10n) =>
+    switch (event.mealPlan?.entry) {
+      EatingOut() => l10n.mealEntryEatingOut,
+      Leftovers(recipeId: null) => l10n.mealEntryLeftovers,
+      Leftovers() when event.title.isEmpty => l10n.mealEntryLeftovers,
+      _ => event.title,
+    };
+
+/// What an event is, in the reader's language: a meal says which meal.
+/// Shown when it has no title, and under the title in the agenda.
+String _eventLabel(CalendarEvent event, AppLocalizations l10n) =>
+    switch (event.type) {
+      CalendarEventType.mealPlan => switch (event.mealPlan?.slot) {
+          'breakfast' => l10n.mealPlanBreakfast,
+          'lunch' => l10n.mealPlanLunch,
+          'dinner' => l10n.mealPlanDinner,
+          _ => l10n.calendarEventMeal,
+        },
+      CalendarEventType.chore => l10n.calendarEventChore,
+      CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
+      CalendarEventType.expense => l10n.calendarEventExpense,
+      CalendarEventType.pinwallReminder => l10n.calendarEventReminder,
+      CalendarEventType.listReminder => l10n.calendarEventListReminder,
+      CalendarEventType.externalEvent => l10n.calendarExternalBusy,
+    };
 
 /// The words a housemate's shared event shows: its title when the household
 /// may see it, otherwise the localized "Busy". Never anything else.
@@ -173,6 +210,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // Who is who, for housemates' shared events (refreshed every build).
   Map<String, String> _memberNames = const {};
+
+  /// Who lives here now: someone who has left keeps a name for old events
+  /// but is no longer one of the people around.
+  List<String> _activeMemberIds = const [];
   bool _rangePending = false;
   String? _meId;
 
@@ -235,8 +276,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   DateTime _weekStartForDay(DateTime day, int firstDow) {
     final base = DateTime(day.year, day.month, day.day);
     final diff = (base.weekday - firstDow) % 7; // Dart % is always non-negative
-    return base.subtract(Duration(days: diff));
+    return _plusDays(base, -diff);
   }
+
+  /// [day] moved by [days] calendar days, at midnight: a fixed 24 hours
+  /// lands on 23:00 or 01:00 across a clock change.
+  static DateTime _plusDays(DateTime day, int days) =>
+      DateTime(day.year, day.month, day.day + days);
 
   DateTime get _weekStart => _weekStartForDay(_weekAnchor, _firstDow);
 
@@ -251,11 +297,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         to = DateTime(_monthStart.year, _monthStart.month + 1, 0);
       case _CalendarView.agenda:
         from = _agendaAnchor;
-        to = _agendaAnchor.add(const Duration(days: 120));
+        to = _plusDays(_agendaAnchor, 120);
       case _CalendarView.week:
         final ws = _weekStart;
         from = ws;
-        to = ws.add(const Duration(days: 6));
+        to = _plusDays(ws, 6);
     }
     return (groupId: groupId, from: from, to: to);
   }
@@ -280,11 +326,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       around = [
         for (final days in const [-7, 7])
           () {
-            final ws = DateTime(from.year, from.month, from.day + days);
+            final ws = _plusDays(from, days);
             return (
               groupId: range.groupId,
               from: ws,
-              to: ws.add(const Duration(days: 6)),
+              to: _plusDays(ws, 6),
             );
           }(),
       ];
@@ -345,7 +391,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     super.dispose();
   }
 
-  /// Refetch when a housemate's shared calendar changes for [groupId].
+  /// Refetch when a housemate's shared calendar changes for [groupId]. The
+  /// household's other changes, and a resync, each kept window follows on
+  /// its own (`calendarEventsProvider`).
   void _attachLive(String groupId) {
     if (_liveGroupId == groupId) return;
     _liveGroupId = groupId;
@@ -353,7 +401,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final sse = ref.read(sseServiceProvider);
     unawaited(sse.connect(groupId));
     _liveSub = sse.events.listen((event) {
-      if ((event.type != 'calendar:external_changed' && !event.isResync) ||
+      if (event.type != 'calendar:external_changed' ||
           event.groupId != groupId) {
         return;
       }
@@ -397,10 +445,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   // ── Navigation (no fetch — the watched provider re-keys and caches) ────────
 
-  void _prevWeek() => setState(
-      () => _weekAnchor = _weekAnchor.subtract(const Duration(days: 7)));
-  void _nextWeek() =>
-      setState(() => _weekAnchor = _weekAnchor.add(const Duration(days: 7)));
+  void _prevWeek() => _moveWeek(-7);
+  void _nextWeek() => _moveWeek(7);
+
+  /// Another week opens at its first day, and the current one on today.
+  void _moveWeek(int days) => setState(() {
+        _weekAnchor = _plusDays(_weekAnchor, days);
+        _weekListHeight = null;
+        _weekFollowsToday = true;
+      });
 
   void _prevMonth() => setState(
       () => _monthStart = DateTime(_monthStart.year, _monthStart.month - 1, 1));
@@ -432,13 +485,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _weekAnchor = DateTime(now.year, now.month, now.day);
       _selectedDay = DateTime(now.year, now.month, now.day);
       _monthStart = DateTime(now.year, now.month, 1);
+      _weekListHeight = null;
+      _weekFollowsToday = true;
     });
   }
 
   void _setViewMode(_CalendarView mode) {
     if (mode == _viewMode) return;
     unawaited(Haptics.selection());
-    setState(() => _viewMode = mode);
+    setState(() {
+      _viewMode = mode;
+      // A new week list opens on today, as the first one did.
+      _weekListHeight = null;
+      _weekFollowsToday = true;
+    });
     SharedPreferences.getInstance().then((prefs) {
       prefs.setString('calendar_view_mode', mode.name);
     });
@@ -450,6 +510,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       _weekAnchor = d;
       _selectedDay = d;
       _viewMode = _CalendarView.week;
+      // The person picked this day: open on it, not on today.
+      _weekFollowsToday = false;
     });
     _scrollToDay(d);
   }
@@ -459,13 +521,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void _selectDay(DateTime day) {
     unawaited(Haptics.selection());
     setState(() => _selectedDay = day);
+    _weekFollowsToday = false;
     _scrollToDay(day);
   }
 
-  void _scrollToDay(DateTime day) {
+  void _scrollToDay(DateTime day, {bool toTop = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = _dayKeys[day]?.currentContext;
       if (ctx == null || !mounted) return;
+      if (toTop) {
+        // At the top, so what opens above the week later (a hint, who's
+        // around) cannot push it out of sight.
+        unawaited(Scrollable.ensureVisible(ctx, duration: Duration.zero));
+        return;
+      }
       unawaited(
         Scrollable.ensureVisible(
           ctx,
@@ -489,13 +558,23 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   final Map<DateTime, GlobalKey> _dayKeys = {};
   GlobalKey _dayKey(DateTime day) => _dayKeys.putIfAbsent(day, GlobalKey.new);
 
+  /// The week list's height when today's card was last brought to its top.
+  /// Late in the week the card is below the fold, under days that say
+  /// "Nothing planned", and whatever opens above the list later (a banner,
+  /// the share hint, who's around) would push it back out of sight.
+  double? _weekListHeight;
+
+  /// Whether the week is still where it opened, on today: once the person
+  /// scrolls it or picks a day, it stays where they put it.
+  bool _weekFollowsToday = true;
+
   List<String> get _roster => _memberNames.keys.toList();
 
   // ── Labels ─────────────────────────────────────────────────────────────────
 
   String _weekLabel(AppLocalizations l10n) {
     final ws = _weekStart;
-    final end = ws.add(const Duration(days: 6));
+    final end = _plusDays(ws, 6);
     final weekStartStr = DateFormat.MMMd(_localeName).format(ws);
     final weekEndStr = DateFormat.yMMMd(_localeName).format(end);
     return l10n.calendarWeekHeader(weekStartStr, weekEndStr);
@@ -544,6 +623,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.calendarAppBarTitle,
+        showHousehold: true,
         showStandardActions: false,
         actions: [
           IconButton(
@@ -582,6 +662,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final members = ref.watch(boardMembersProvider(groupId)).valueOrNull ??
         const <GroupMemberProfile>[];
     _memberNames = {for (final m in members) m.userId: m.displayName};
+    _activeMemberIds = [
+      for (final m in members)
+        if (m.isActive) m.userId,
+    ];
     _meId = ref.watch(currentUserIdProvider).valueOrNull;
     final iShare = _iShareWith(groupId);
 
@@ -612,7 +696,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     // Sharing a calendar is for housemates: alone in the household (or before
     // the roster is known) there is no one to share with, so no hint.
     final showShareHint = !_shareHintDismissed &&
-        members.length > 1 &&
+        _activeMemberIds.length > 1 &&
         !tourRunning &&
         iShare == false &&
         !anyoneShares;
@@ -762,7 +846,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   bool get _weekHasEvents {
     final ws = _weekStart;
     for (var i = 0; i < 7; i++) {
-      final day = ws.add(Duration(days: i));
+      final day = _plusDays(ws, i);
       if ((_eventsByDay[day]?.isNotEmpty) ?? false) return true;
     }
     return false;
@@ -818,6 +902,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         title: l10n.calendarNothingAhead,
                         description: l10n.calendarNothingAheadDesc,
                         onAddChore: _addChore,
+                        onPlanMeal: () => _planMeal(_firstPlannableDay(ws)),
                       ),
                     ],
                   ),
@@ -826,7 +911,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       );
     }
     final sharers = _sharers(_liveGroupId);
-    final weekDays = [for (var i = 0; i < 7; i++) ws.add(Duration(days: i))];
+    final weekDays = [for (var i = 0; i < 7; i++) _plusDays(ws, i)];
     final now = DateTime.now();
     final todayDay = DateTime(now.year, now.month, now.day);
     final selected = weekDays.contains(_selectedDay)
@@ -838,7 +923,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             selected,
             _eventsByDay[selected] ?? const [],
             sharers,
-            members: _memberNames.keys,
+            members: _activeMemberIds,
             now: selected == todayDay ? now : null,
           )
         : const <MemberAround>[];
@@ -870,24 +955,50 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ),
           ),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              for (final day in weekDays)
-                _DayCard(
-                  key: _dayKey(day),
-                  day: day,
-                  events: _eventsByDay[day] ?? const [],
-                  isToday: _isToday(day),
-                  isSelected: hasAround && day == selected,
-                  onSelect: hasAround ? () => _selectDay(day) : null,
-                  personName: (id) => _personName(id, l10n),
-                  roster: _roster,
-                  onEventTap: (e) => _showEventDetail(context, e),
-                ),
-            ],
-          ),
+          child: LayoutBuilder(builder: (context, constraints) {
+            if (_weekFollowsToday &&
+                constraints.maxHeight != _weekListHeight &&
+                weekDays.contains(todayDay)) {
+              _weekListHeight = constraints.maxHeight;
+              _scrollToDay(todayDay, toTop: true);
+            }
+            return NotificationListener<UserScrollNotification>(
+              onNotification: (n) {
+                // A drag, a fling or a mouse wheel; not a scroll to today.
+                if (n.direction != ScrollDirection.idle) {
+                  _weekFollowsToday = false;
+                }
+                return false;
+              },
+              child: ListView(
+                // A list of its own per week, so another week opens at its
+                // top rather than at the last week's offset.
+                key: ValueKey(weekDays.first),
+                // Seven cards, all built, so today's can be brought into view
+                // wherever it is.
+                scrollCacheExtent: const ScrollCacheExtent.pixels(10000),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  for (final day in weekDays)
+                    _DayCard(
+                      key: _dayKey(day),
+                      day: day,
+                      events: _eventsByDay[day] ?? const [],
+                      isToday: _isToday(day),
+                      isSelected: hasAround && day == selected,
+                      onSelect: hasAround ? () => _selectDay(day) : null,
+                      personName: (id) => _personName(id, l10n),
+                      roster: _roster,
+                      onEventTap: (e) => _showEventDetail(context, e),
+                      onPlanMeal:
+                          _canPlanMeal(day) ? () => _planMeal(day) : null,
+                    ),
+                ],
+              ),
+            );
+          }),
         ),
       ],
     );
@@ -1037,7 +1148,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 Text(
                   '$dayNum',
                   style: MitlistTypography.labelXSmall(
-                    color: isToday ? cs.primary : cs.onSurface,
+                    color: isToday ? cs.onPrimaryContainer : cs.onSurface,
                   ),
                 ),
                 if (dayEvents.isNotEmpty)
@@ -1084,7 +1195,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             final label = e.type == CalendarEventType.externalEvent
                 ? '${_personName(e.external!.userId, l10n)}: '
                     '${_externalEventText(e, l10n)}'
-                : (e.title.isNotEmpty ? e.title : e.type.name);
+                : (_eventTitle(e, l10n).isNotEmpty
+                    ? _eventTitle(e, l10n)
+                    : _eventLabel(e, l10n));
             return PopupMenuItem<String>(
               value: 'event_${e.id}',
               onTap: () => _showEventDetail(context, e),
@@ -1092,6 +1205,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             );
           }),
         const PopupMenuDivider(),
+        if (!day.isBefore(_todayDay()))
+          PopupMenuItem<String>(
+            value: 'plan_meal',
+            child: Text(l10n.calendarPlanMeal),
+          ),
         PopupMenuItem<String>(
           value: 'add_chore',
           child: Text(l10n.calendarAddChore),
@@ -1110,6 +1228,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       switch (value) {
         case 'view_week':
           _openWeekForDay(day);
+        case 'plan_meal':
+          _planMeal(day);
         case 'add_chore':
           // Don't stuff the date into the chore's title. (Pre-filling the due
           // date is a follow-up once the sheet exposes it.)
@@ -1117,6 +1237,34 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         case 'add_expense':
           unawaited(_addExpense());
       }
+    });
+  }
+
+  static DateTime _todayDay() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  /// A day from today on with no meal planned yet.
+  bool _canPlanMeal(DateTime day) =>
+      !day.isBefore(_todayDay()) &&
+      !(_eventsByDay[day] ?? const [])
+          .any((e) => e.type == CalendarEventType.mealPlan);
+
+  /// The week's first day from today on (today when the week is current).
+  DateTime _firstPlannableDay(DateTime weekStart) {
+    final today = _todayDay();
+    return weekStart.isBefore(today) ? today : weekStart;
+  }
+
+  /// Opens the meal plan on [day]'s week with its recipes up. The meal plan
+  /// is inside the shell, so this goes there rather than pushing a second
+  /// shell (test/structure/no_push_tab_roots); the calendar's window reads
+  /// again on its own when a meal is planned (calendarEventsProvider).
+  void _planMeal(DateTime day) {
+    context.goNamed('mealPlan', queryParameters: {
+      'date': DateFormat('yyyy-MM-dd').format(day),
+      'add': '1',
     });
   }
 
@@ -1129,7 +1277,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// One expense added from the calendar is a complete entry session: release
   /// its notification right away instead of waiting for the fallback window.
   Future<void> _addExpense() async {
-    final created = await ExpenseCreationSheet.show(context);
+    final created = await ExpenseCreationSheet.show(
+      context,
+      onScanReceipt: () => scanReceiptToExpense(context, ref),
+    );
     if (created != true || !mounted) return;
     final groupId = resolveActiveGroupId(
         ref.read(cachedGroupsProvider).valueOrNull ?? const [],
@@ -1205,7 +1356,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           color: isToday
-                              ? Theme.of(context).colorScheme.primary
+                              ? MitlistTones.of(context).primaryText
                               : Theme.of(context).colorScheme.onSurface,
                         ),
                   ),
@@ -1263,13 +1414,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
-                    e.title.isNotEmpty ? e.title : label,
+                    _eventTitle(e, l10n).isNotEmpty
+                        ? _eventTitle(e, l10n)
+                        : label,
                     style: Theme.of(context).textTheme.bodyMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                if (e.type == CalendarEventType.mealPlan && e.mealPlan != null)
+                // Servings are a recipe's: leftovers and eating out have none.
+                if (e.type == CalendarEventType.mealPlan &&
+                    e.mealPlan?.entry is RecipeMeal)
                   Text(
                     l10n.calendarServingsPpl(e.mealPlan!.servings),
                     maxLines: 1,
@@ -1280,7 +1435,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
                 if (e.type == CalendarEventType.recurringExpense &&
                     e.recurringExpense != null)
-                  Text(
+                  MoneyText(
                     formatCurrency(
                       e.recurringExpense!.amount,
                       e.recurringExpense!.currency,
@@ -1299,18 +1454,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   (IconData, Color, String) _eventMeta(
       BuildContext context, CalendarEvent event, AppLocalizations l10n) {
-    final visual = _eventVisual(Theme.of(context).colorScheme, event.type);
-    final label = switch (event.type) {
-      CalendarEventType.mealPlan =>
-        event.mealPlan?.slot ?? l10n.calendarEventMeal,
-      CalendarEventType.chore => l10n.calendarEventChore,
-      CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
-      CalendarEventType.expense => l10n.calendarEventExpense,
-      CalendarEventType.pinwallReminder => l10n.calendarEventReminder,
-      CalendarEventType.listReminder => l10n.calendarEventListReminder,
-      CalendarEventType.externalEvent => l10n.calendarExternalBusy,
-    };
-    return (visual.icon, visual.color, label);
+    final visual = _eventVisual(context, event.type);
+    return (visual.icon, visual.color, _eventLabel(event, l10n));
   }
 
   bool _isToday(DateTime d) {
@@ -1334,10 +1479,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             onDelete: () => _deleteChore(event.chore!.choreId, event.groupId),
           );
         }
+      // Routes inside the shell: the calendar sits over it, and a push from
+      // here would build a second shell (test/structure/no_push_tab_roots).
       case CalendarEventType.mealPlan:
-        context.pushNamed('mealPlan');
+        // The plan opens on the week holding the meal, not on today's.
+        context.goNamed('mealPlan', queryParameters: {
+          'date': DateFormat('yyyy-MM-dd').format(event.date),
+        });
       case CalendarEventType.recurringExpense:
-        context.pushNamed('recurringExpenses');
+        context.goNamed('recurringExpenses');
       case CalendarEventType.expense:
         context.goNamed('money');
       case CalendarEventType.pinwallReminder:
@@ -1352,7 +1502,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       case CalendarEventType.listReminder:
         final listId = event.listReminder?.listId;
         if (listId != null && listId.isNotEmpty) {
-          context.pushNamed('listDetail', pathParameters: {'listId': listId});
+          context.goNamed('listDetail', pathParameters: {'listId': listId});
         }
       case CalendarEventType.externalEvent:
         // Only the owner can do anything with it: open their settings.
@@ -1412,7 +1562,7 @@ class _MonthDots extends StatelessWidget {
               width: 5,
               height: 5,
               decoration: BoxDecoration(
-                color: _eventVisual(cs, t).color,
+                color: _eventVisual(context, t).color,
                 shape: BoxShape.circle,
               ),
             ),
@@ -1432,11 +1582,13 @@ class _EmptyRange extends StatelessWidget {
   final String title;
   final String description;
   final VoidCallback onAddChore;
+  final VoidCallback? onPlanMeal;
 
   const _EmptyRange({
     required this.title,
     required this.description,
     required this.onAddChore,
+    this.onPlanMeal,
   });
 
   @override
@@ -1451,6 +1603,13 @@ class _EmptyRange extends StatelessWidget {
           icon: const AppIcon(name: 'plus'),
           onPressed: onAddChore,
         ),
+        secondaryAction: onPlanMeal == null
+            ? null
+            : AppButton(
+                text: l10n.calendarPlanMeal,
+                variant: AppButtonVariant.outline,
+                onPressed: onPlanMeal,
+              ),
       ),
     );
   }
@@ -1468,6 +1627,9 @@ class _DayCard extends StatelessWidget {
   final List<String> roster;
   final void Function(CalendarEvent)? onEventTap;
 
+  /// Opens the meal plan on this day; null when it has a meal or is past.
+  final VoidCallback? onPlanMeal;
+
   const _DayCard({
     super.key,
     required this.day,
@@ -1478,6 +1640,7 @@ class _DayCard extends StatelessWidget {
     this.isSelected = false,
     this.onSelect,
     this.onEventTap,
+    this.onPlanMeal,
   });
 
   @override
@@ -1515,7 +1678,10 @@ class _DayCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (isSelected)
-                    AppIcon(name: 'userGroup', size: 16, color: cs.primary),
+                    AppIcon(
+                        name: 'userGroup',
+                        size: 16,
+                        color: MitlistTones.of(context).primaryText),
                   Text(
                     weekday,
                     style: textTheme.titleSmall?.copyWith(
@@ -1578,6 +1744,7 @@ class _DayCard extends StatelessWidget {
                 }
                 return _EventRow(event: e, onTap: tap);
               }),
+            if (onPlanMeal != null) _PlanMealRow(onTap: onPlanMeal!),
           ],
         ),
       ),
@@ -1802,6 +1969,26 @@ class _WhosAroundCard extends StatelessWidget {
     final localeName = Localizations.localeOf(context).toString();
     final fmt = DateFormat.jm(localeName);
     final dayLabel = DateFormat.MMMEd(localeName).format(day);
+    // A big household lists the people who share; the rest are one line.
+    final listed = isBigHousehold(around.length)
+        ? [
+            for (final m in around)
+              if (m.status != AroundStatus.notSharing) m,
+          ]
+        : around;
+    final notListed = around.length - listed.length;
+    final othersLine = notListed == 0
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: MitlistSpacing.xs),
+            child: Text(
+              l10n.calendarWhosAroundOthersNotSharing(notListed),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          );
 
     String status(MemberAround m) => switch (m.status) {
           AroundStatus.free => l10n.calendarWhosAroundFreeAllDay,
@@ -1907,7 +2094,7 @@ class _WhosAroundCard extends StatelessWidget {
           spacing: MitlistSpacing.sm,
           runSpacing: MitlistSpacing.xs,
           children: [
-            for (final m in around)
+            for (final m in listed)
               Semantics(
                 key: ValueKey('whos-around-badge-${m.userId}'),
                 container: true,
@@ -1941,7 +2128,7 @@ class _WhosAroundCard extends StatelessWidget {
     );
 
     final full = <Widget>[
-      for (final m in around)
+      for (final m in listed)
         Semantics(
           label: [
             nameFor(m.userId),
@@ -2043,6 +2230,7 @@ class _WhosAroundCard extends StatelessWidget {
           if (summaryLine != null) summaryLine,
           const SizedBox(height: MitlistSpacing.xs),
           if (expanded) ...full else compact,
+          if (othersLine != null) othersLine,
         ],
       ),
     );
@@ -2108,6 +2296,44 @@ class _ShareCalendarHint extends StatelessWidget {
   }
 }
 
+/// A quiet row, not a button: the day has no meal yet.
+class _PlanMealRow extends StatelessWidget {
+  final VoidCallback onTap;
+  const _PlanMealRow({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(MitlistTheme.radiusSm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Row(
+            children: [
+              AppIcon(name: 'plus', size: 16, color: muted),
+              const SizedBox(width: MitlistSpacing.sm),
+              Flexible(
+                child: Text(
+                  AppLocalizations.of(context)!.calendarPlanMeal,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge
+                      ?.copyWith(color: muted),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EventRow extends StatelessWidget {
   final CalendarEvent event;
   final VoidCallback? onTap;
@@ -2117,19 +2343,10 @@ class _EventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final visual = _eventVisual(Theme.of(context).colorScheme, event.type);
+    final visual = _eventVisual(context, event.type);
     final icon = visual.icon;
     final color = visual.color;
-    final label = switch (event.type) {
-      CalendarEventType.mealPlan =>
-        event.mealPlan?.slot ?? l10n.calendarEventMeal,
-      CalendarEventType.chore => l10n.calendarEventChore,
-      CalendarEventType.recurringExpense => l10n.calendarEventRecurring,
-      CalendarEventType.expense => l10n.calendarEventExpense,
-      CalendarEventType.pinwallReminder => l10n.calendarEventReminder,
-      CalendarEventType.listReminder => l10n.calendarEventListReminder,
-      CalendarEventType.externalEvent => l10n.calendarExternalBusy,
-    };
+    final label = _eventLabel(event, l10n);
 
     return Padding(
       padding: const EdgeInsets.only(top: MitlistSpacing.sm),
@@ -2147,7 +2364,9 @@ class _EventRow extends StatelessWidget {
               const SizedBox(width: MitlistSpacing.sm),
               Expanded(
                 child: Text(
-                  event.title.isNotEmpty ? event.title : label,
+                  _eventTitle(event, l10n).isNotEmpty
+                      ? _eventTitle(event, l10n)
+                      : label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w500,
@@ -2157,14 +2376,14 @@ class _EventRow extends StatelessWidget {
                 ),
               ),
               if (event.type == CalendarEventType.mealPlan &&
-                  event.mealPlan != null)
+                  event.mealPlan?.entry is RecipeMeal)
                 Text(
                   l10n.calendarServingsPpl(event.mealPlan!.servings),
                   style: MitlistTypography.labelXSmall(),
                 ),
               if (event.type == CalendarEventType.recurringExpense &&
                   event.recurringExpense != null)
-                Text(
+                MoneyText(
                   formatCurrency(
                     event.recurringExpense!.amount,
                     event.recurringExpense!.currency,
@@ -2200,7 +2419,8 @@ class _ViewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final color = selected ? cs.primary : cs.onSurfaceVariant;
+    final color =
+        selected ? MitlistTones.of(context).primaryText : cs.onSurfaceVariant;
 
     return Semantics(
       button: true,

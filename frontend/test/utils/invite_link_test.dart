@@ -1,5 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/l10n/app_localizations_de.dart';
 import 'package:mitlist/l10n/app_localizations_en.dart';
+import 'package:mitlist/l10n/app_localizations_es.dart';
+import 'package:mitlist/l10n/app_localizations_fr.dart';
+import 'package:mitlist/l10n/app_localizations_nl.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/utils/invite_link.dart';
 
 void main() {
@@ -22,6 +28,59 @@ void main() {
       buildWebInviteLink('sunny-taco'),
       'https://app.mitlist.me/join/SUNNY-TACO',
     );
+  });
+
+  group('invite links open the server the app talks to', () {
+    test('a self-hosted server\'s web app', () {
+      final base = inviteLinkBase(
+        serverWebAppUrl: 'https://lists.example.org/',
+        isWeb: false,
+      );
+      expect(
+        buildWebInviteLink('sunny-taco', base: base),
+        'https://lists.example.org/join/SUNNY-TACO',
+      );
+      expect(
+        inviteShareText('ABCD-1234', AppLocalizationsEn(), base: base),
+        contains('https://lists.example.org/join/ABCD-1234'),
+      );
+    });
+
+    test('the address comes from the server\'s answer', () async {
+      final container = ProviderContainer(overrides: [
+        serverProvidersAnswerProvider.overrideWith(
+          (ref) async => {'web_app_url': 'https://lists.example.org'},
+        ),
+      ]);
+      addTearDown(container.dispose);
+
+      expect(
+        await container.read(inviteLinkBaseProvider.future),
+        'https://lists.example.org',
+      );
+    });
+
+    test('an older server that does not say: on the web, the page\'s origin',
+        () {
+      expect(
+        inviteLinkBase(isWeb: true, pageOrigin: 'https://mitlist.example.com'),
+        'https://mitlist.example.com',
+      );
+    });
+
+    test('an older server that does not say: on a phone, the hosted app', () {
+      expect(inviteLinkBase(isWeb: false), 'https://app.mitlist.me');
+    });
+
+    test('an answer that is no web address is not used', () {
+      for (final odd in ['', 'mitlist:///', 'not a url', 'ftp://x.example']) {
+        expect(
+          inviteLinkBase(serverWebAppUrl: odd, isWeb: false),
+          'https://app.mitlist.me',
+          reason: odd,
+        );
+      }
+    });
   });
 
   group('extractInviteCode', () {
@@ -62,6 +121,28 @@ void main() {
 
     test('returns null for arbitrary non-code text', () {
       expect(extractInviteCode('hey, join my household!'), isNull);
+      expect(extractInviteCode('Dinner on 2026-12-11 at 7'), isNull);
+    });
+
+    test('finds the code in the invite message the app shares', () {
+      const code = 'SUNNY-TACO-ABCDEFGHJKMNP';
+      for (final l10n in [
+        AppLocalizationsEn(),
+        AppLocalizationsDe(),
+        AppLocalizationsEs(),
+        AppLocalizationsFr(),
+        AppLocalizationsNl(),
+      ]) {
+        expect(extractInviteCode(inviteShareText(code, l10n)), code,
+            reason: l10n.localeName);
+      }
+    });
+
+    test('finds a code in a message that has no link', () {
+      expect(
+        extractInviteCode('Our code is SUNNY-TACO-42, see you soon'),
+        'SUNNY-TACO-42',
+      );
     });
   });
 

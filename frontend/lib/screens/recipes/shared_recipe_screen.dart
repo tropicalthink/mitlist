@@ -17,6 +17,7 @@ import '../../theme/spacing.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/open_in_app.dart';
+import '../../utils/recipe_ingredient_sections.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -25,6 +26,7 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/skeleton.dart';
 
 enum _Phase { loading, ready, saving, notFound, error }
@@ -193,19 +195,16 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
       padding: const EdgeInsets.all(MitlistSpacing.md),
       children: [
         if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(MitlistSpacing.sm),
-            child: Image.network(
-              recipe.imageUrl!,
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              cacheWidth: (MediaQuery.sizeOf(context).width *
-                      MediaQuery.devicePixelRatioOf(context) *
-                      1.5)
-                  .round(),
-              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-            ),
+          Image.network(
+            recipe.imageUrl!,
+            height: 200,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            cacheWidth: (MediaQuery.sizeOf(context).width *
+                    MediaQuery.devicePixelRatioOf(context) *
+                    1.5)
+                .round(),
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
           ),
         const SizedBox(height: MitlistSpacing.md),
         Text(recipe.title, style: theme.textTheme.headlineSmall),
@@ -235,15 +234,19 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
           Text(l10n.recipeDetailIngredients,
               style: theme.textTheme.titleMedium),
           const SizedBox(height: MitlistSpacing.sm),
-          ...shared.ingredients.map(
-            (i) => Padding(
-              padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
-              child: Text(
-                i.rawText.isNotEmpty ? i.rawText : i.name,
-                style: theme.textTheme.bodyMedium,
+          for (final group in groupIngredients(shared.ingredients)) ...[
+            if (group.heading.isNotEmpty)
+              RecipeIngredientGroupHeading(group.heading),
+            for (final i in group.items)
+              Padding(
+                padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
+                // The line as written: amount and note included.
+                child: Text(
+                  i.rawText.isNotEmpty ? i.rawText : i.name,
+                  style: theme.textTheme.bodyMedium,
+                ),
               ),
-            ),
-          ),
+          ],
         ],
         if (shared.steps.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),

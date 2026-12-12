@@ -69,6 +69,20 @@ func newStreamServer(t *testing.T, keepAlive time.Duration) *streamServer {
 // closes when the server ends it.
 func (s *streamServer) openStream(t *testing.T, groupID uuid.UUID, token string) <-chan struct{} {
 	t.Helper()
+	said := s.openStreamSaying(t, groupID, token)
+	ended := make(chan struct{})
+	go func() {
+		<-said
+		close(ended)
+	}()
+	return ended
+}
+
+// openStreamSaying opens the household's event stream and returns a channel
+// that receives everything the stream said after its first ping once the
+// server ends it.
+func (s *streamServer) openStreamSaying(t *testing.T, groupID uuid.UUID, token string) <-chan string {
+	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, s.URL+"/api/v1/events?group_id="+groupID.String(), nil)
 	require.NoError(t, err)
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -80,12 +94,12 @@ func (s *streamServer) openStream(t *testing.T, groupID uuid.UUID, token string)
 	first, err := body.ReadString('\n')
 	require.NoError(t, err)
 	require.Equal(t, ": ping\n", first, "the stream is live")
-	ended := make(chan struct{})
+	said := make(chan string, 1)
 	go func() {
-		_, _ = io.Copy(io.Discard, body)
-		close(ended)
+		rest, _ := io.ReadAll(body)
+		said <- string(rest)
 	}()
-	return ended
+	return said
 }
 
 func (s *streamServer) do(t *testing.T, method, path, body, token string) (int, string) {
@@ -146,6 +160,59 @@ func TestEventStream_EndsWhenMemberRemoved(t *testing.T) {
 	require.Equal(t, http.StatusNoContent, code, body)
 	requireStreamEnds(t, memberStream, 2*time.Second)
 	requireStreamOpen(t, adminStream)
+}
+
+// A person a household ends for hears why on their stream before it ends:
+// that event is what moves their app off the household.
+func TestEventStream_SaysWhyBeforeItEnds(t *testing.T) {
+	clearTables(t)
+	srv := newStreamServer(t, 0)
+	admin := createTestUser(t, "stream-why-admin@example.com", "Password123!")
+	group := newStreamHousehold(t, admin)
+	adminToken := generateTestToken(admin.ID)
+	member := func(t *testing.T, name string) (*models.User, string) {
+		u := createTestUser(t, "stream-why-"+name+"@example.com", "Password123!")
+		addTestMembership(t, group.ID, u.ID, "member")
+		return u, generateTestToken(u.ID)
+	}
+	heard := func(t *testing.T, said <-chan string) string {
+		t.Helper()
+		select {
+		case text := <-said:
+			return text
+		case <-time.After(2 * time.Second):
+			t.Fatal("the event stream was still open 2s later")
+			return ""
+		}
+	}
+
+	t.Run("removed by an admin", func(t *testing.T) {
+		u, token := member(t, "removed")
+		said := srv.openStreamSaying(t, group.ID, token)
+		code, body := srv.do(t, http.MethodDelete, "/api/v1/groups/"+group.ID.String()+"/members/"+u.ID.String(), "", adminToken)
+		require.Equal(t, http.StatusNoContent, code, body)
+		text := heard(t, said)
+		require.Contains(t, text, `"type":"member:removed"`)
+		require.Contains(t, text, `"user_id":"`+u.ID.String()+`"`)
+	})
+	t.Run("left on another device", func(t *testing.T) {
+		u, token := member(t, "left")
+		said := srv.openStreamSaying(t, group.ID, token)
+		code, body := srv.do(t, http.MethodDelete, "/api/v1/groups/"+group.ID.String()+"/members/"+u.ID.String(), "", token)
+		require.Equal(t, http.StatusNoContent, code, body)
+		text := heard(t, said)
+		require.Contains(t, text, `"type":"member:left"`)
+		require.Contains(t, text, `"user_id":"`+u.ID.String()+`"`)
+	})
+	t.Run("household deleted", func(t *testing.T) {
+		_, token := member(t, "housemate")
+		housemate := srv.openStreamSaying(t, group.ID, token)
+		own := srv.openStreamSaying(t, group.ID, adminToken)
+		code, body := srv.do(t, http.MethodDelete, "/api/v1/groups/"+group.ID.String(), "", adminToken)
+		require.Equal(t, http.StatusNoContent, code, body)
+		require.Contains(t, heard(t, housemate), `"type":"group:deleted"`)
+		require.Contains(t, heard(t, own), `"type":"group:deleted"`)
+	})
 }
 
 // A stream ends at its next keep-alive once the session or credential that
@@ -252,4 +319,31 @@ func TestEventStream_KeepAlivesDoNotEachRecheckAccess(t *testing.T) {
 	lookups := groups.lookups.Load()
 	require.GreaterOrEqual(t, lookups, int32(3))
 	require.LessOrEqual(t, lookups, int32(4))
+}
+
+// membershipLookupFails stands in for a database that drops the membership
+// query (a timeout, a restart).
+type membershipLookupFails struct {
+	repositories.GroupRepo
+}
+
+func (membershipLookupFails) GetMembership(context.Context, uuid.UUID, uuid.UUID) (*models.GroupMembership, error) {
+	return nil, context.DeadlineExceeded
+}
+
+// A failed membership lookup is the server's trouble, not a refusal: the app
+// stops asking for a household it was refused, but retries a server error.
+func TestEventStream_MembershipLookupErrorIsNotARefusal(t *testing.T) {
+	clearTables(t)
+	member := createTestUser(t, "stream-db-down@example.com", "Password123!")
+	group := newStreamHousehold(t, member)
+	userSvc := services.NewUserService(newTestUserRepo(), newTestAuthRepo(), testJWT, newTestPasswordService(), &captureMailService{})
+	stream := NewSSEHandler(sse.New(), testJWT, userSvc, membershipLookupFails{newTestGroupRepo()})
+	r := chi.NewRouter()
+	r.Route("/api/v1", stream.RegisterRoutes)
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+
+	code, _ := openFrames(t, srv, group.ID, generateTestToken(member.ID), "")
+	require.Equal(t, http.StatusInternalServerError, code)
 }

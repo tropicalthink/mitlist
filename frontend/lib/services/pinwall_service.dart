@@ -5,6 +5,7 @@ import 'package:logger/logger.dart';
 import '../models/pinwall_media_models.dart';
 import '../models/pinwall_models.dart';
 import 'api_client.dart';
+import 'auth_service.dart' show refusedUnknownField;
 import 'group_id_validator.dart';
 import 'outbox_request.dart';
 import 'response_cache_interceptor.dart';
@@ -60,18 +61,30 @@ class PinwallService {
     String? idempotencyKey,
   }) async {
     ensureValidGroupId(groupId);
+    final body = {
+      'group_id': groupId,
+      'content': content,
+      if (remindAt != null) 'remind_at': remindAt.toUtc().toIso8601String(),
+    };
+    final linked = {
+      if (linkedEntityType != null) 'linked_entity_type': linkedEntityType,
+      if (linkedEntityId != null) 'linked_entity_id': linkedEntityId,
+    };
+    Future<Response<dynamic>> post(Map<String, dynamic> data, String? key) =>
+        _dio.post('/pinwall/posts', data: data, options: outboxOptions(key));
     try {
-      final r = await _dio.post(
-        '/pinwall/posts',
-        data: {
-          'group_id': groupId,
-          'content': content,
-          if (remindAt != null) 'remind_at': remindAt.toUtc().toIso8601String(),
-          if (linkedEntityType != null) 'linked_entity_type': linkedEntityType,
-          if (linkedEntityId != null) 'linked_entity_id': linkedEntityId,
-        },
-        options: outboxOptions(idempotencyKey),
-      );
+      Response<dynamic> r;
+      try {
+        r = await post({...body, ...linked}, idempotencyKey);
+      } on DioException catch (e) {
+        // A v1.0.5 server knows no linked entity and refuses the whole note
+        // over it; the note itself still goes up there, without the link.
+        // That server keeps its refusal under the key and refuses the key
+        // for another body, so the unlinked note gets a key of its own.
+        if (linked.isEmpty || !refusedUnknownField(e)) rethrow;
+        r = await post(
+            body, idempotencyKey == null ? null : '$idempotencyKey:unlinked');
+      }
       return PinwallPost.fromJson((r.data as Map).cast<String, dynamic>());
     } on DioException catch (e) {
       _logger.e('Create pinwall post failed: ${e.response?.data}');
@@ -94,15 +107,19 @@ class PinwallService {
     }
   }
 
-  /// Edits a note's content and/or presentation. Absent fields are left
-  /// unchanged on the server; an empty-string color/size clears the choice
-  /// back to the default. Returns the updated post.
+  /// Edits a note's content, presentation and reminder. Absent fields are
+  /// left unchanged on the server; an empty-string color/size clears the
+  /// choice back to the default, and a [reminder] with no time clears the
+  /// reminder. Only a server that reports `pinwall_reminder_edit` takes
+  /// [reminder]; an older one refuses the whole edit. Returns the updated
+  /// post.
   Future<PinwallPost> updatePost(
     String groupId,
     String postId, {
     String? content,
     String? color,
     String? size,
+    PinwallReminderEdit? reminder,
     String? idempotencyKey,
   }) async {
     ensureValidGroupId(groupId);
@@ -114,6 +131,8 @@ class PinwallService {
           if (content != null) 'content': content,
           if (color != null) 'color': color,
           if (size != null) 'size': size,
+          if (reminder != null)
+            'remind_at': reminder.at?.toUtc().toIso8601String(),
         },
         options: outboxOptions(idempotencyKey),
       );

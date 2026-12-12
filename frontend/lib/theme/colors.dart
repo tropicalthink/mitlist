@@ -142,6 +142,10 @@ class MitlistColors {
   static const Color pinwallBoardBorder = Color(0xFF8B5E3C);
   static const Color pinwallBoardBorderDark = Color(0xFF4A3C2E);
 
+  /// The plaster wall the board hangs on, darker than the board in both modes.
+  static const Color pinwallWall = Color(0xFF7C7064);
+  static const Color pinwallWallDark = Color(0xFF14110E);
+
   static const Color scrimLight = Color(0xB31A1714);
   static const Color scrimDark = Color(0xB3000000);
 

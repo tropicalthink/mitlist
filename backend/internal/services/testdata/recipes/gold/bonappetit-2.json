@@ -1,0 +1,261 @@
+{
+  "id": "bonappetit-2",
+  "is_recipe": true,
+  "title": "Charred Cabbage With Yogurt and Hot Sauce",
+  "servings": 6,
+  "yield_text": "6 servings",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 45,
+  "ingredients": [
+    {
+      "raw": "9 pickled Fresnos, stems removed and roughly chopped, plus 2 Tbsp. brine",
+      "amount": 9,
+      "amount_max": null,
+      "unit": "",
+      "name": "pickled Fresnos",
+      "note": "stems removed and roughly chopped, plus 2 Tbsp. brine",
+      "section": "Fresno Hot Sauce"
+    },
+    {
+      "raw": "1 small shallot, roughly chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "shallot",
+      "note": "small, roughly chopped",
+      "section": "Fresno Hot Sauce"
+    },
+    {
+      "raw": "3 garlic cloves",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "",
+      "section": "Fresno Hot Sauce"
+    },
+    {
+      "raw": "3 Tbsp. red wine vinegar",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "red wine vinegar",
+      "note": "",
+      "section": "Fresno Hot Sauce"
+    },
+    {
+      "raw": "Juice of 1 navel orange",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "navel orange",
+      "note": "juice",
+      "section": "Fresno Hot Sauce"
+    },
+    {
+      "raw": "1 tsp. kosher salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "",
+      "section": "Fresno Hot Sauce"
+    },
+    {
+      "raw": "1 cup extra-virgin olive oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "extra-virgin olive oil",
+      "note": "",
+      "section": "Fresno Hot Sauce"
+    },
+    {
+      "raw": "1 large head green cabbage",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "head",
+      "name": "green cabbage",
+      "note": "large",
+      "section": "Cabbage"
+    },
+    {
+      "raw": "Extra-virgin olive oil",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Extra-virgin olive oil",
+      "note": "",
+      "section": "Cabbage"
+    },
+    {
+      "raw": "Kosher salt",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Kosher salt",
+      "note": "",
+      "section": "Cabbage"
+    },
+    {
+      "raw": "1 Tbsp. unsalted butter",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "1 Tbsp. extra-virgin olive oil",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "extra-virgin olive oil",
+      "note": "",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "½ cup panko breadcrumbs",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "panko breadcrumbs",
+      "note": "",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "1 garlic clove, finely grated",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "finely grated",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "½ tsp. kosher salt",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "¼ preserved lemon, store-bought or homemade, peel only, finely diced",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "",
+      "name": "preserved lemon",
+      "note": "store-bought or homemade, peel only, finely diced",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "1 Tbsp. chopped fresh dill",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "fresh dill",
+      "note": "chopped",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "1 Tbsp. chopped fresh parsley",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "fresh parsley",
+      "note": "chopped",
+      "section": "Breadcrumbs"
+    },
+    {
+      "raw": "1 cup full-fat Greek yogurt or labne",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "full-fat Greek yogurt or labne",
+      "note": "",
+      "section": "Yogurt"
+    },
+    {
+      "raw": "Zest and juice ½ lemon",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "lemon",
+      "note": "zest and juice",
+      "section": "Yogurt"
+    },
+    {
+      "raw": "1 Tbsp. chopped fresh dill",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "fresh dill",
+      "note": "chopped",
+      "section": "Yogurt"
+    },
+    {
+      "raw": "1 Tbsp. chopped fresh parsley",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "fresh parsley",
+      "note": "chopped",
+      "section": "Yogurt"
+    },
+    {
+      "raw": "1 tsp. kosher salt",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "",
+      "section": "Yogurt"
+    },
+    {
+      "raw": "Fresno Hot Sauce or your favorite hot sauce",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Fresno Hot Sauce or your favorite hot sauce",
+      "note": "",
+      "section": "For Serving"
+    },
+    {
+      "raw": "Fresh dill fronds",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Fresh dill fronds",
+      "note": "",
+      "section": "For Serving"
+    },
+    {
+      "raw": "Lemon zest",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Lemon zest",
+      "note": "",
+      "section": "For Serving"
+    }
+  ],
+  "steps": [
+    "In a blender, combine 9 pickled Fresnos, stems removed and roughly chopped, plus 2 Tbsp. brine, 1 small shallot, roughly chopped, 3 garlic cloves, 3 Tbsp. red wine vinegar, juice of 1 navel orange, and 1 tsp. kosher salt. Blend on high, taking a pause to scrape the sides, until smooth. With the blender running on low, slowly pour in 1 cup extra-virgin olive oil until the sauce is silky and runny. Transfer the sauce to a bottle or jar and refrigerate for up to 2 weeks.",
+    "Preheat the oven to 425°F and set racks in the center and top of the oven. Line a sheet tray with parchment paper.",
+    "Make the Cabbage: Cut 1 large head green cabbage in half, then slice each half into four wedges. Arrange on the prepared sheet tray, drizzle generously with extra-virgin olive oil and kosher salt, and massage it into all those craggy layers. Roast on the center rack for 20–25 minutes, until a knife slides through easily. Set the broiler to high and slide the cabbage to the top rack. Broil for 2–4 minutes, until the edges are deeply charred and irresistibly crispy.",
+    "While the Cabbage Roasts, Make the Breadcrumbs: In a small skillet over medium heat, melt 1 Tbsp. unsalted butter with 1 Tbsp. extra-virgin olive oil. Stir in ½ cup panko breadcrumbs, 1 garlic clove, finely grated, and ½ tsp. kosher salt, then toast, stirring constantly, until golden and fragrant. Remove from the heat and mix in ¼ preserved lemon, store-bought or homemade, peel only, finely diced, 1 Tbsp. chopped fresh dill, and 1 Tbsp. chopped fresh parsley. Set aside to cool.",
+    "Make the Yogurt: In a small bowl, whisk together 1 cup full-fat Greek yogurt or labne, zest and juice ½ lemon, 1 Tbsp. chopped fresh dill, 1 Tbsp. chopped fresh parsley, and 1 tsp. kosher salt until smooth and creamy.",
+    "When the cabbage is ready, swoop the yogurt across a serving plate. Arrange the cabbage wedges at dramatic angles. Drizzle generously with hot sauce, letting it seep into the leaves. Finish with the golden breadcrumbs, fresh dill fronds, and a few extra grates of lemon zest. Serve immediately."
+  ],
+  "images": [
+    "https://assets.bonappetit.com/photos/6afcc5131b900f3a37b8047a/16:9/w_1280,c_limit/133.jpg",
+    "https://assets.bonappetit.com/photos/6afcc5131b900f3a37b8047a/16:9/w_1280,c_limit/133.jpg?mbid=social_retweet",
+    "https://assets.bonappetit.com/photos/6afcc5131b900f3a37b8047a/16:9/w_2464,h_1386,c_limit/133.jpg",
+    "https://assets.bonappetit.com/photos/6afcc5131b900f3a37b8047a/4:3/w_2472,h_1854,c_limit/133.jpg",
+    "https://assets.bonappetit.com/photos/6afcc5131b900f3a37b8047a/1:1/w_2475,h_2475,c_limit/133.jpg"
+  ]
+}

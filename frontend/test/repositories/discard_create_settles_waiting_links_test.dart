@@ -1,0 +1,194 @@
+import 'package:clock/clock.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' as drift;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/models/meal_plan_models.dart';
+import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/repositories/chore_repository.dart';
+import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/repositories/meal_plan_repository.dart';
+import 'package:mitlist/repositories/outbox_error_classifier.dart';
+import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/repositories/recipe_repository.dart';
+import 'package:mitlist/services/meal_plan_service.dart';
+import 'package:mitlist/services/outbox_coordinator.dart';
+import 'package:mitlist/storage/app_database.dart';
+
+import '../support/fakes.dart';
+import '../support/unanswered_server.dart';
+
+// Something that names another thing made offline (a meal its recipe, a note
+// the list it links to) waits for that thing's create, and fails for good
+// with it. Discarding that create in the sync sheet must settle what waits on
+// it too: nothing may stay queued naming an id the server will never know.
+// A meal is its recipe on a day, so it goes with the recipe. A note is the
+// person's own words, so it stays and goes out without the link.
+
+AppDatabase _memoryDb() => AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+
+const _groupId = 'group-1';
+
+DioException _serverError(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 500),
+      type: DioExceptionType.badResponse,
+    );
+
+/// Drains [drain] until the op fails for good, one backoff apart.
+Future<void> _failForGood(Future<void> Function() drain) async {
+  for (var i = 1; i <= kOutboxMaxAttempts; i++) {
+    await withClock(
+        Clock.fixed(DateTime.now().add(Duration(minutes: i))), drain);
+  }
+}
+
+class _Recipes extends RecipeServer {
+  @override
+  Future<Recipe> createRecipeRaw(Map<String, dynamic> body,
+          {String? idempotencyKey}) =>
+      throw _serverError('/recipes');
+}
+
+class _Lists extends ListServer {
+  @override
+  Future<ItemList> createList(CreateListRequest req,
+          {String? idempotencyKey}) =>
+      throw _serverError('/lists');
+}
+
+class _Meals implements MealPlanService {
+  final plans = <Map<String, dynamic>>[];
+
+  @override
+  Future<MealPlan> createMealPlanRaw(Map<String, dynamic> body,
+      {String? idempotencyKey}) async {
+    plans.add(body);
+    return MealPlan.fromJson({
+      'id': 'server-meal-1',
+      'group_id': _groupId,
+      ...body,
+      'created_at': '2026-10-01T00:00:00Z',
+      'updated_at': '2026-10-01T00:00:00Z',
+    });
+  }
+
+  @override
+  Future<void> flushMealPlanNotifications(String groupId) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw StateError('unexpected: ${i.memberName}');
+}
+
+void main() {
+  late AppDatabase db;
+  late FakeConnectivityService connectivity;
+
+  setUp(() {
+    db = _memoryDb();
+    connectivity = FakeConnectivityService();
+  });
+  tearDown(() async {
+    connectivity.dispose();
+    await db.close();
+  });
+
+  OutboxCoordinator coordinator({
+    ListRepository? lists,
+    RecipeRepository? recipes,
+    PinwallRepository? pinwall,
+    MealPlanRepository? meals,
+  }) {
+    final sync = OutboxCoordinator(
+      db: db,
+      connectivity: connectivity,
+      listRepo: lists ??
+          ListRepository(db: db, remote: ListServer(), autoSync: false),
+      financeRepo: FinanceRepository(db: db, remote: FakeFinanceService()),
+      recipeRepo: recipes ?? RecipeRepository(db: db, remote: RecipeServer()),
+      choreRepo: ChoreRepository(db: db, remote: FakeChoreService()),
+      pinwallRepo:
+          pinwall ?? PinwallRepository(db: db, remote: PinwallServer()),
+      mealPlanRepo: meals,
+    );
+    addTearDown(sync.dispose);
+    return sync;
+  }
+
+  Future<String> failedCreate(String type) async =>
+      (await db.getOutboxOpsByType(type)).single.id;
+
+  test(
+      'discarding a recipe that failed for good drops the meal planned with '
+      'it', () async {
+    final recipes =
+        RecipeRepository(db: db, remote: _Recipes(), autoSync: false);
+    final mealServer = _Meals();
+    final meals =
+        MealPlanRepository(db: db, remote: mealServer, autoSync: false);
+    final sync = coordinator(recipes: recipes, meals: meals);
+    final recipe = await recipes
+        .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Stew'));
+    await _failForGood(recipes.drainOutboxOnce);
+    await meals.createOfflineFirst(CreateMealPlanRequest(
+      groupId: _groupId,
+      date: '2026-10-14',
+      entry: RecipeMeal(recipe.id),
+      servings: 2,
+    ));
+    await afterBackoff(meals.drainOutboxOnce);
+    expect(await db.outboxFailedCount(), 2, reason: 'the meal waits with it');
+
+    await sync.discardFailedOp(await failedCreate('createRecipe'));
+
+    expect(await db.outboxCount(), 0);
+    expect(await MealPlanRepository.pendingChanges(db), isEmpty,
+        reason: 'the meal is off the plan');
+    await db.resetFailedOutboxOps();
+    await afterBackoff(meals.drainOutboxOnce);
+    expect(mealServer.plans, isEmpty,
+        reason: 'nothing goes out naming a recipe the server never had');
+  });
+
+  test(
+      'discarding a list that failed for good sends the note linked to it '
+      'without the link', () async {
+    final lists = ListRepository(db: db, remote: _Lists(), autoSync: false);
+    addTearDown(lists.dispose);
+    final notes = PinwallServer();
+    final pinwall = PinwallRepository(db: db, remote: notes);
+    final sync = coordinator(lists: lists, pinwall: pinwall);
+    final list = await lists.createListOfflineFirst(
+        const CreateListRequest(groupId: _groupId, name: 'Weekend'));
+    await _failForGood(lists.drainOutboxOnce);
+    await pinwall.createPostOfflineFirst(_groupId,
+        content: 'For Saturday',
+        userId: 'u1',
+        linkedEntityType: 'list',
+        linkedEntityId: list.id);
+    await afterBackoff(pinwall.drainOutboxOnce);
+    expect(await db.outboxFailedCount(), 2, reason: 'the note waits with it');
+
+    await sync.discardFailedOp(await failedCreate('createList'));
+
+    expect(await db.outboxFailedCount(), 0);
+    final shown = (await pinwall.getPostsOnce(_groupId)).single;
+    expect([shown.content, shown.linkedEntityId], ['For Saturday', null]);
+
+    await afterBackoff(pinwall.drainOutboxOnce);
+    final sent = notes.posts.values.single;
+    expect([sent.content, sent.linkedEntityType, sent.linkedEntityId],
+        ['For Saturday', null, null]);
+    expect(await db.outboxCount(), 0);
+  });
+}

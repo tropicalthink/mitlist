@@ -43,15 +43,24 @@ class HomeSnapshot {
         activityError: json['activity_error'] as bool? ?? false,
         pinwallPosts: _list(json['pinwall_posts'], PinwallPost.fromJson),
         pinwallError: json['pinwall_error'] as bool? ?? false,
-        todayMeals: _list(json['today_meals'], HomeMeal.fromJson),
+        todayMeals:
+            _list(json['today_meals'], HomeMeal.fromJson, skipUnreadable: true),
         todayMealError: json['today_meal_error'] as bool? ?? false,
       );
 }
 
-List<T> _list<T>(dynamic value, T Function(Map<String, dynamic>) decode) {
+/// [skipUnreadable]: leave out an entry that throws [FormatException] (a
+/// meal of a kind from a newer server) instead of failing the snapshot.
+List<T> _list<T>(dynamic value, T Function(Map<String, dynamic>) decode,
+    {bool skipUnreadable = false}) {
   if (value is! List) return const [];
-  return value
-      .whereType<Map>()
-      .map((entry) => decode(entry.cast<String, dynamic>()))
-      .toList();
+  final out = <T>[];
+  for (final entry in value.whereType<Map>()) {
+    try {
+      out.add(decode(entry.cast<String, dynamic>()));
+    } on FormatException {
+      if (!skipUnreadable) rethrow;
+    }
+  }
+  return out;
 }

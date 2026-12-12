@@ -41,7 +41,10 @@ type Recipe struct {
 	Tags             []string   `json:"tags"`
 	PrepTime         int        `json:"prep_time"`
 	CookTime         int        `json:"cook_time"`
-	Servings         int        `json:"servings"`
+	// TotalTime is the whole time in minutes as the source gave it, 0 when
+	// unknown. Not prep plus cook: many pages give only a total.
+	TotalTime int `json:"total_time"`
+	Servings  int `json:"servings"`
 	// ShareToken is the capability that makes a share link work. Deliberately
 	// never serialised with the recipe: a household member can already read the
 	// recipe, but handing them the token would let them reshare it to the
@@ -50,6 +53,11 @@ type Recipe struct {
 	ShareTokenCreatedAt *time.Time `json:"-"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
+	// CookCount and LastCookedAt are how often the household the read names
+	// cooked this recipe (plans/064). Left out when the read names no
+	// household, so an app can tell "never cooked" from "not known".
+	CookCount    *int       `json:"cook_count,omitempty"`
+	LastCookedAt *time.Time `json:"last_cooked_at,omitempty"`
 }
 
 // SharedWithHousehold reports whether this recipe is readable by members of a
@@ -72,9 +80,18 @@ type RecipeIngredient struct {
 	RecipeID uuid.UUID `json:"recipe_id"`
 	Name     string    `json:"name"`
 	Quantity string    `json:"quantity"`
-	Unit     string    `json:"unit"`
-	RawText  string    `json:"raw_text"`
-	Position int       `json:"position"`
+	// QuantityMax is the high end of a range the line writes ("2-3 tbsp"
+	// is "3"), read from RawText each time the ingredient is sent and not
+	// stored; empty for one amount.
+	QuantityMax string `json:"quantity_max,omitempty" db:"-"`
+	Unit        string `json:"unit"`
+	RawText     string `json:"raw_text"`
+	// Note is the preparation or remark after the name ("finely chopped");
+	// Section is the group heading the line sits under ("For the sauce").
+	// Empty when the source had none.
+	Note     string `json:"note"`
+	Section  string `json:"section"`
+	Position int    `json:"position"`
 }
 
 // RecipeStep is a step in a recipe.
@@ -118,15 +135,65 @@ type CollectionRecipe struct {
 	AddedAt      time.Time `json:"added_at"`
 }
 
+// MealKind is what a planned meal is: a recipe to cook, leftovers (of a
+// recipe, or of nothing in particular) or eating out.
+type MealKind string
+
+const (
+	MealKindRecipe    MealKind = "recipe"
+	MealKindLeftovers MealKind = "leftovers"
+	MealKindOut       MealKind = "out"
+)
+
+// MaxMealNoteLength is the longest note a planned meal keeps, in characters
+// (the column's CHECK).
+const MaxMealNoteLength = 200
+
 // MealPlan represents a planned meal for a specific date and slot.
+//
+// Kind says what it is. A recipe meal always has RecipeID; leftovers may name
+// the recipe they reuse; eating out never has one. Only a recipe meal is
+// cooked, so only it adds ingredients to a list. Note is a short line a
+// person added. Clients that do not know kinds never get a meal that is not
+// a recipe (IsRecipeMeal), so for them RecipeID is always set.
 type MealPlan struct {
 	ID         uuid.UUID  `json:"id"`
 	GroupID    uuid.UUID  `json:"group_id"`
 	Date       time.Time  `json:"date"`
 	Slot       string     `json:"slot"`
-	RecipeID   uuid.UUID  `json:"recipe_id"`
+	Kind       MealKind   `json:"kind"`
+	RecipeID   *uuid.UUID `json:"recipe_id"`
+	Note       *string    `json:"note,omitempty"`
 	Servings   int        `json:"servings"`
 	CookUserID *uuid.UUID `json:"cook_user_id,omitempty"`
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
+// IsRecipeMeal reports whether the meal is a recipe to cook: the only kind
+// a client that predates kinds can read, and the only one whose ingredients
+// go on a list.
+func (mp *MealPlan) IsRecipeMeal() bool {
+	return mp.Kind == MealKindRecipe || mp.Kind == ""
+}
+
+// CookedRecipeID is the recipe the meal cooks, nil for leftovers and eating
+// out.
+func (mp *MealPlan) CookedRecipeID() *uuid.UUID {
+	if !mp.IsRecipeMeal() {
+		return nil
+	}
+	return mp.RecipeID
+}
+
+// RecipeMealsOnly keeps the recipe meals of plans, for clients that do not
+// know other kinds.
+func RecipeMealsOnly(plans []MealPlan) []MealPlan {
+	out := plans[:0:0]
+	for i := range plans {
+		if plans[i].IsRecipeMeal() {
+			out = append(out, plans[i])
+		}
+	}
+	return out
 }

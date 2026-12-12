@@ -1,9 +1,11 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:uuid/uuid.dart';
 
 import '../models/group_models.dart';
+import '../services/api_error_mapper.dart' show ApiException;
 import '../services/group_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
@@ -80,7 +82,8 @@ class GroupRepository {
     int limit = 50,
     bool forceRefresh = false,
   }) async {
-    final cached = await getGroupsOnce();
+    final row = await _db.getGroupsListOnce();
+    final cached = _decode(row?.groupsJson);
 
     if (forceRefresh || cached.isEmpty) {
       try {
@@ -92,7 +95,9 @@ class GroupRepository {
         await _persist(fresh);
         return fresh;
       } catch (_) {
-        if (!forceRefresh && cached.isNotEmpty) return cached;
+        // An empty list this device has stored is an answer (the person left
+        // or deleted their last household); only a list never fetched is not.
+        if (!forceRefresh && row != null) return cached;
         rethrow;
       }
     }
@@ -231,17 +236,21 @@ class GroupRepository {
     Group? result;
     await _db.transaction(() async {
       final merged = <String, dynamic>{};
-      for (final op in await _db.getOutboxOpsByType(updateGroupOp)) {
-        if (op.entityId != groupId) continue;
-        final older = _payloadPatch(op);
-        if (older == null || _isZonesOnly(older) != zonesOnly) continue;
-        // Never fold into an op the drain may be sending right now; a
-        // second, newer request is harmless (the patch is absolute).
-        if (op.lastAttemptAt != null) continue;
-        merged.addAll(older);
+      final older = (await _db.getOutboxOpsByType(updateGroupOp))
+          .where((op) => op.entityId == groupId)
+          .toList();
+      for (final op in older) {
+        final earlier = _payloadPatch(op);
+        if (earlier == null || _isZonesOnly(earlier) != zonesOnly) continue;
+        // Never fold into an op that may have landed (its key holds its
+        // body) or was refused. A second, newer request is harmless (the
+        // patch is absolute).
+        if (!outboxOpTakesFold(op)) continue;
+        merged.addAll(earlier);
         await _db.deleteOutboxOp(op.id);
       }
       merged.addAll(patch);
+      await dropReplacedFields(_db, older, merged);
       final opId = _uuid.v4();
       await _db.enqueueOutbox(
         id: opId,
@@ -273,15 +282,28 @@ class GroupRepository {
         updateGroupOp: (op, payload) async {
           final groupId = payload['groupId'] as String;
           final patch = (payload['patch'] as Map).cast<String, dynamic>();
-          final updated = await _groups.updateGroup(
-            groupId,
-            UpdateGroupRequest(
-              name: patch['name'] as String?,
-              description: patch['description'] as String?,
-              currency: patch['currency'] as String?,
-              choreZones: (patch['chore_zones'] as List?)?.cast<String>(),
-            ),
-          );
+          final Group updated;
+          try {
+            updated = await _groups.updateGroup(
+              groupId,
+              UpdateGroupRequest(
+                name: patch['name'] as String?,
+                description: patch['description'] as String?,
+                currency: patch['currency'] as String?,
+                choreZones: (patch['chore_zones'] as List?)?.cast<String>(),
+                timeZone: patch['time_zone'] as String?,
+              ),
+            );
+          } catch (e) {
+            final cause = e is ApiException ? e.cause : e;
+            if (cause is! DioException || cause.response?.statusCode != 404) {
+              rethrow;
+            }
+            // The household was deleted (or this person left it): the next
+            // refresh takes it off the device.
+            await _db.deleteOutboxOp(op.id);
+            return;
+          }
           await _db.deleteOutboxOp(op.id);
           await _cacheServerGroup(updated);
         },
@@ -289,14 +311,14 @@ class GroupRepository {
     );
   }
 
-  /// Lays every still-queued detail edit for [group] on top of it, oldest
-  /// first. Used wherever a server copy of a household is cached (this
+  /// Lays every detail edit for [group] still on its way on top of it,
+  /// oldest first (one failed for good waits in the sync sheet instead). Used wherever a server copy of a household is cached (this
   /// repository, the Home aggregate), so a refresh that lands before the
   /// drain does not undo an offline rename.
   static Future<Group> withPendingEdits(AppDatabase db, Group group) async {
     var patched = group;
     for (final op in await db.getOutboxOpsByType(updateGroupOp)) {
-      if (op.entityId != group.id) continue;
+      if (op.entityId != group.id || outboxOpFailedForGood(op)) continue;
       final patch = _payloadPatch(op);
       if (patch != null) patched = _applyPatch(patched, patch);
     }
@@ -362,6 +384,7 @@ class GroupRepository {
         if (request.description != null) 'description': request.description,
         if (request.currency != null) 'currency': request.currency,
         if (request.choreZones != null) 'chore_zones': request.choreZones,
+        if (request.timeZone != null) 'time_zone': request.timeZone,
       };
 
   static bool _isZonesOnly(Map<String, dynamic> patch) =>
@@ -388,6 +411,7 @@ class GroupRepository {
         currency: patch['currency'] as String? ?? g.currency,
         choreZones:
             (patch['chore_zones'] as List?)?.cast<String>() ?? g.choreZones,
+        timeZone: patch['time_zone'] as String? ?? g.timeZone,
         createdAt: g.createdAt,
         updatedAt: g.updatedAt,
       );

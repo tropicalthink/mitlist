@@ -88,8 +88,8 @@ void main() {
     await _pump(tester);
 
     expect(find.text('Type it in'), findsOneWidget);
-    expect(find.text('Import from URL'), findsOneWidget);
-    expect(find.text('Recipe URL'), findsNothing);
+    expect(find.text('Paste a link or recipe'), findsOneWidget);
+    expect(find.text('Link or recipe text'), findsNothing);
     expect(find.text('Create recipe'), findsNothing);
     expect(find.textContaining('Next'), findsNothing);
   });
@@ -103,7 +103,7 @@ void main() {
     expect(find.text('Ingredients'), findsOneWidget);
     expect(find.text('Steps'), findsOneWidget);
     expect(find.text('Prep (min)'), findsNothing);
-    expect(find.text('Recipe URL'), findsNothing);
+    expect(find.text('Link or recipe text'), findsNothing);
     expect(find.textContaining('No ingredients yet'), findsNothing);
     expect(find.text('0 ingredients'), findsNothing);
 
@@ -125,6 +125,24 @@ void main() {
     expect(find.text('open'), findsOneWidget, reason: 'the page closed');
   });
 
+  testWidgets(
+      'a typed ingredient line is saved as written, for the server '
+      'to read', (tester) async {
+    final repo = await _pump(tester,
+        screen: const RecipeCreationScreen(
+          initialTitle: 'Salsa',
+          initialIngredients: '2 red onions',
+        ));
+
+    await tester.tap(find.text('Create recipe'));
+    await tester.pumpAndSettle();
+    // Not "onions" with an amount of "2 red": the line goes whole and the
+    // server reads it with the importer's parser.
+    expect(repo.created?.ingredients.map((i) => i.toJson()), [
+      {'name': '', 'quantity': '', 'unit': '', 'raw_text': '2 red onions'},
+    ]);
+  });
+
   testWidgets('alone in the house there is no sharing switch', (tester) async {
     await _pump(tester, members: 1);
     await tester.tap(find.text('Type it in'));
@@ -143,7 +161,7 @@ void main() {
       (tester) async {
     await _pump(tester,
         screen: const RecipeCreationScreen(startWithLink: true));
-    expect(find.text('Recipe URL'), findsOneWidget);
+    expect(find.text('Link or recipe text'), findsOneWidget);
     expect(find.text('Create recipe'), findsOneWidget);
   });
 }

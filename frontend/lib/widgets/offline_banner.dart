@@ -13,7 +13,6 @@ import '../screens/you/feature_board_widgets.dart'
     show featureBoardRelativeTime;
 import '../sheets/failed_changes_sheet.dart';
 import '../storage/app_database.dart';
-import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/outbox_op_label.dart';
@@ -205,14 +204,18 @@ class _Banner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final (color, icon, message) = switch (state.status) {
+    // Each bar colour with the label colour the theme pairs with it, so the
+    // words read in light and dark and in every accent.
+    final (color, onColor, icon, message) = switch (state.status) {
       OutboxStatus.offline => (
           colorScheme.secondary,
+          colorScheme.onSecondary,
           Icons.cloud_off,
           l10n.offlineBannerBarOffline,
         ),
       OutboxStatus.syncing => (
           colorScheme.primary,
+          colorScheme.onPrimary,
           Icons.sync,
           state.pendingCount > 1
               ? l10n.offlineBannerSyncingCount(state.pendingCount)
@@ -220,6 +223,7 @@ class _Banner extends ConsumerWidget {
         ),
       OutboxStatus.error => (
           colorScheme.error,
+          colorScheme.onError,
           Icons.sync_problem,
           state.failedCount > 1
               ? l10n.offlineBannerFailedCount(state.failedCount)
@@ -227,12 +231,18 @@ class _Banner extends ConsumerWidget {
         ),
       OutboxStatus.conflict => (
           colorScheme.tertiary,
+          colorScheme.onTertiary,
           Icons.merge_type,
           state.conflictCount > 1
               ? l10n.offlineBannerConflictCount(state.conflictCount)
               : l10n.offlineBannerConflictOne,
         ),
-      OutboxStatus.online => (colorScheme.onSurfaceVariant, Icons.check, ''),
+      OutboxStatus.online => (
+          colorScheme.onSurfaceVariant,
+          colorScheme.surface,
+          Icons.check,
+          '',
+        ),
     };
 
     final topInset = MediaQuery.paddingOf(context).top;
@@ -261,53 +271,64 @@ class _Banner extends ConsumerWidget {
           padding: EdgeInsets.only(top: topInset),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
+            // With Retry the bar is its 44 dp height, so it adds no padding.
+            constraints: state.hasErrors
+                ? const BoxConstraints(minHeight: MitlistSpacing.space11)
+                : null,
+            padding: EdgeInsets.symmetric(
               horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
+              vertical: state.hasErrors ? 0 : MitlistSpacing.sm,
             ),
             child: Row(
               children: [
-                Icon(icon, size: 16, color: MitlistColors.textOnPrimary),
+                Icon(icon, size: 16, color: onColor),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
                     message,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: MitlistColors.textOnPrimary,
+                          color: onColor,
                         ),
                   ),
                 ),
                 if (state.hasErrors) ...[
-                  GestureDetector(
-                    onTap: () => _retry(ref),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: MitlistSpacing.space3,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.offlineBannerRetry,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: MitlistColors.textOnPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                          ),
-                          const SizedBox(width: MitlistSpacing.xs),
-                          const Icon(Icons.refresh,
-                              size: 14, color: MitlistColors.textOnPrimary),
-                        ],
+                  Semantics(
+                    container: true,
+                    button: true,
+                    child: InkWell(
+                      onTap: () => _retry(ref),
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: MitlistSpacing.space11,
+                          minWidth: MitlistSpacing.space11,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.xs,
+                        ),
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l10n.offlineBannerRetry,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: onColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(width: MitlistSpacing.xs),
+                            Icon(Icons.refresh, size: 14, color: onColor),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ],
                 const SizedBox(width: MitlistSpacing.xs),
-                const Icon(Icons.chevron_right,
-                    size: 14, color: MitlistColors.textOnPrimary),
+                Icon(Icons.chevron_right, size: 14, color: onColor),
               ],
             ),
           ),
@@ -423,7 +444,7 @@ class _PendingOpRow extends ConsumerWidget {
       featureBoardRelativeTime(l10n, op.createdAt),
       if (op.attemptCount > 0) l10n.offlineBannerQueueAttempt(op.attemptCount),
     ].join(' · ');
-    final error = op.lastError?.trim();
+    final error = outboxOpErrorText(l10n, op);
 
     return Semantics(
       container: true,
@@ -457,9 +478,7 @@ class _PendingOpRow extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(color: muted),
                     ),
-                    if (op.attemptCount > 0 &&
-                        error != null &&
-                        error.isNotEmpty)
+                    if (op.attemptCount > 0 && error != null)
                       Text(
                         error,
                         maxLines: 1,

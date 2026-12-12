@@ -265,11 +265,11 @@ class _CookbookDetailScreenState extends ConsumerState<CookbookDetailScreen> {
     }
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         0,
         0,
         0,
-        MitlistSpacing.fabClearance,
+        MitlistSpacing.fabClearanceOf(context),
       ),
       itemCount: _recipes.length + 1,
       separatorBuilder: (_, index) =>
@@ -352,7 +352,7 @@ class _RecipeRow extends StatelessWidget {
 
   String _metaLine(AppLocalizations l10n) {
     final parts = <String>[];
-    final minutes = recipe.prepTime + recipe.cookTime;
+    final minutes = recipe.totalMinutes;
     if (minutes > 0) parts.add(l10n.recipeMinLabel(minutes));
     if (recipe.servings > 0) parts.add(l10n.recipeServesLabel(recipe.servings));
     if (!recipe.isSharedWithHousehold) parts.add(l10n.recipeDetailPrivateLabel);

@@ -157,7 +157,7 @@ func (j *OnboardingTips) run(ctx context.Context) (sent, failed int) {
 
 func (j *OnboardingTips) send(c onboardingCandidate, step onboarding.Step) error {
 	token := onboarding.UnsubscribeToken(j.secret, c.ID)
-	unsubscribe := onboarding.UnsubscribeURL(j.apiURL, j.apiPrefix, token)
+	unsubscribe := onboarding.UnsubscribeURL(j.apiURL, j.apiPrefix, token, c.Language)
 	msg := onboarding.Render(step, c.Language, c.FirstName, onboarding.Links{
 		AppURL:         j.appURL,
 		HeroURL:        onboarding.HeroURL(j.apiURL, j.apiPrefix, step.HeroFilename),

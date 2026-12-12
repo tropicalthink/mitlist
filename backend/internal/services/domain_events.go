@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"sync"
 
 	"github.com/google/uuid"
 
@@ -23,18 +24,20 @@ func publishListItemEvent(hub *sse.Hub, eventType string, groupID, listID, itemI
 }
 
 func publishDomainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) {
+	if event, ok := domainEvent(hub, eventType, groupID, payload); ok {
+		hub.Publish(event.GroupID, event)
+	}
+}
+
+func domainEvent(hub *sse.Hub, eventType string, groupID uuid.UUID, payload map[string]string) (sse.Event, bool) {
 	if hub == nil || groupID == uuid.Nil {
-		return
+		return sse.Event{}, false
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
-		return
+		return sse.Event{}, false
 	}
-	hub.Publish(groupID.String(), sse.Event{
-		Type:    eventType,
-		GroupID: groupID.String(),
-		Payload: data,
-	})
+	return sse.Event{Type: eventType, GroupID: groupID.String(), Payload: data}, true
 }
 
 // PublishMembersLeft tells each household that a member left it, as leaving
@@ -67,5 +70,56 @@ func publishDomainEventFrom(ctx context.Context, hub *sse.Hub, eventType string,
 	if clientID, _ := ctx.Value(writerKey{}).(string); clientID != "" {
 		payload["client_id"] = clientID
 	}
-	publishDomainEvent(hub, eventType, groupID, payload)
+	event, ok := domainEvent(hub, eventType, groupID, payload)
+	if !ok {
+		return
+	}
+	if held, _ := ctx.Value(deferredEventsKey{}).(*deferredEvents); held.hold(hub, event) {
+		return
+	}
+	hub.Publish(event.GroupID, event)
+}
+
+type deferredEventsKey struct{}
+
+// deferredEvents are the events of one batch of writes, held for one publish.
+type deferredEvents struct {
+	mu     sync.Mutex
+	hub    *sse.Hub
+	events []sse.Event
+}
+
+// WithDeferredEvents holds the domain events the writes in ctx publish until
+// the returned flush publishes them, in order and in one write: a batch of
+// list writes then commits its events once instead of once each, and
+// housemates' apps hear of the batch when it ends.
+func WithDeferredEvents(ctx context.Context) (context.Context, func()) {
+	held := &deferredEvents{}
+	return context.WithValue(ctx, deferredEventsKey{}, held), held.flush
+}
+
+// hold keeps event for the flush; false when there is no batch (or the event
+// is for another hub), so the caller publishes it now.
+func (d *deferredEvents) hold(hub *sse.Hub, event sse.Event) bool {
+	if d == nil {
+		return false
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.hub != nil && d.hub != hub {
+		return false
+	}
+	d.hub = hub
+	d.events = append(d.events, event)
+	return true
+}
+
+func (d *deferredEvents) flush() {
+	d.mu.Lock()
+	hub, events := d.hub, d.events
+	d.events = nil
+	d.mu.Unlock()
+	if len(events) > 0 {
+		hub.PublishMany(events)
+	}
 }

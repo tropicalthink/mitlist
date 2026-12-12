@@ -90,9 +90,17 @@ func (m *MockRecipeRepo) UpdateRecipe(ctx context.Context, rec *models.Recipe) e
 	return args.Error(0)
 }
 
-func (m *MockRecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
+func (m *MockRecipeRepo) UpdateRecipeWithContent(ctx context.Context, rec *models.Recipe, ingredients *[]models.RecipeIngredient, steps *[]models.RecipeStep) error {
+	args := m.Called(ctx, rec, ingredients, steps)
 	return args.Error(0)
+}
+
+func (m *MockRecipeRepo) DeleteRecipe(ctx context.Context, id uuid.UUID) ([]models.MealPlan, error) {
+	args := m.Called(ctx, id)
+	if p := args.Get(0); p != nil {
+		return p.([]models.MealPlan), args.Error(1)
+	}
+	return nil, args.Error(1)
 }
 
 func (m *MockRecipeRepo) CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error {

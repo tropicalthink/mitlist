@@ -1,146 +1,280 @@
-const notificationCopy = {
-  en: {
-    chore_due_soon: ['Chore due soon', '{chore_name} is due soon'],
-    chore_due_today: ['Chore due today', '{chore_name} is due today'],
-    expense_created: ['Expense added', '{actor_name} added {expense_name} in {group_name}.'],
-    recurring_expense_created: ['Recurring expense added', '{expense_name} was added.'],
-    settlement_requested_paid_you: ['Settlement to confirm', '{actor_name} says they paid you {amount} in {group_name}. Confirm to update balances.'],
-    settlement_requested_you_paid: ['Settlement to confirm', '{actor_name} says you paid them {amount} in {group_name}. Confirm to update balances.'],
-    settlement_confirmed: ['Settlement confirmed', '{actor_name} confirmed your settlement of {amount} in {group_name}.'],
-    settlement_declined: ['Settlement declined', '{actor_name} declined your settlement of {amount} in {group_name}.'],
-    meal_plan_changed: ['Meal plan updated', '{actor_name} updated the meal plan in {group_name}.'],
-    pinwall_reminder: ['Reminder', '{content}'],
-  },
-  de: {
-    chore_due_soon: ['Aufgabe bald fällig', '{chore_name} ist bald fällig'],
-    chore_due_today: ['Aufgabe heute fällig', '{chore_name} ist heute fällig'],
-    expense_created: ['Ausgabe hinzugefügt', '{actor_name} hat {expense_name} in {group_name} hinzugefügt.'],
-    recurring_expense_created: ['Wiederkehrende Ausgabe hinzugefügt', '{expense_name} wurde hinzugefügt.'],
-    settlement_requested_paid_you: ['Ausgleich bestätigen', '{actor_name} sagt, dir {amount} in {group_name} gezahlt zu haben. Bestätige, um die Salden zu aktualisieren.'],
-    settlement_requested_you_paid: ['Ausgleich bestätigen', '{actor_name} sagt, du hättest {amount} in {group_name} gezahlt. Bestätige, um die Salden zu aktualisieren.'],
-    settlement_confirmed: ['Ausgleich bestätigt', '{actor_name} hat deinen Ausgleich über {amount} in {group_name} bestätigt.'],
-    settlement_declined: ['Ausgleich abgelehnt', '{actor_name} hat deinen Ausgleich über {amount} in {group_name} abgelehnt.'],
-    meal_plan_changed: ['Essensplan aktualisiert', '{actor_name} hat den Essensplan in {group_name} aktualisiert.'],
-    pinwall_reminder: ['Erinnerung', '{content}'],
-  },
-  es: {
-    chore_due_soon: ['Tarea próxima', '{chore_name} vence pronto'],
-    chore_due_today: ['Tarea para hoy', '{chore_name} vence hoy'],
-    expense_created: ['Gasto añadido', '{actor_name} añadió {expense_name} en {group_name}.'],
-    recurring_expense_created: ['Gasto recurrente añadido', 'Se añadió {expense_name}.'],
-    settlement_requested_paid_you: ['Pago por confirmar', '{actor_name} dice que te pagó {amount} en {group_name}. Confirma para actualizar los saldos.'],
-    settlement_requested_you_paid: ['Pago por confirmar', '{actor_name} dice que le pagaste {amount} en {group_name}. Confirma para actualizar los saldos.'],
-    settlement_confirmed: ['Pago confirmado', '{actor_name} confirmó tu pago de {amount} en {group_name}.'],
-    settlement_declined: ['Pago rechazado', '{actor_name} rechazó tu pago de {amount} en {group_name}.'],
-    meal_plan_changed: ['Plan de comidas actualizado', '{actor_name} actualizó el plan de comidas en {group_name}.'],
-    pinwall_reminder: ['Recordatorio', '{content}'],
-  },
-  fr: {
-    chore_due_soon: ['Tâche bientôt due', '{chore_name} arrive bientôt à échéance'],
-    chore_due_today: ['Tâche due aujourd’hui', '{chore_name} est à faire aujourd’hui'],
-    expense_created: ['Dépense ajoutée', '{actor_name} a ajouté {expense_name} dans {group_name}.'],
-    recurring_expense_created: ['Dépense récurrente ajoutée', '{expense_name} a été ajoutée.'],
-    settlement_requested_paid_you: ['Règlement à confirmer', '{actor_name} indique vous avoir payé {amount} dans {group_name}. Confirmez pour actualiser les soldes.'],
-    settlement_requested_you_paid: ['Règlement à confirmer', '{actor_name} indique que vous lui avez payé {amount} dans {group_name}. Confirmez pour actualiser les soldes.'],
-    settlement_confirmed: ['Règlement confirmé', '{actor_name} a confirmé votre règlement de {amount} dans {group_name}.'],
-    settlement_declined: ['Règlement refusé', '{actor_name} a refusé votre règlement de {amount} dans {group_name}.'],
-    meal_plan_changed: ['Menu mis à jour', '{actor_name} a mis à jour le menu dans {group_name}.'],
-    pinwall_reminder: ['Rappel', '{content}'],
-  },
-  nl: {
-    chore_due_soon: ['Taak binnenkort verwacht', '{chore_name} moet binnenkort gebeuren'],
-    chore_due_today: ['Taak voor vandaag', '{chore_name} moet vandaag gebeuren'],
-    expense_created: ['Uitgave toegevoegd', '{actor_name} voegde {expense_name} toe in {group_name}.'],
-    recurring_expense_created: ['Terugkerende uitgave toegevoegd', '{expense_name} is toegevoegd.'],
-    settlement_requested_paid_you: ['Betaling bevestigen', '{actor_name} zegt je {amount} te hebben betaald in {group_name}. Bevestig om de saldi bij te werken.'],
-    settlement_requested_you_paid: ['Betaling bevestigen', '{actor_name} zegt dat jij {amount} betaalde in {group_name}. Bevestig om de saldi bij te werken.'],
-    settlement_confirmed: ['Betaling bevestigd', '{actor_name} bevestigde je betaling van {amount} in {group_name}.'],
-    settlement_declined: ['Betaling afgewezen', '{actor_name} wees je betaling van {amount} in {group_name} af.'],
-    meal_plan_changed: ['Maaltijdplan bijgewerkt', '{actor_name} werkte het maaltijdplan bij in {group_name}.'],
-    pinwall_reminder: ['Herinnering', '{content}'],
-  },
+// The app's notification strings (self.notificationCatalog), generated from
+// frontend/lib/l10n by backend/cmd/notifcopy-gen: a push reads here as the
+// app's inbox writes it (frontend/lib/utils/notification_copy.dart).
+importScripts('notification_copy.js');
+
+// formatMessage fills an ARB message as the app's generated localizations do:
+// {name} is the argument as given, and {name, plural, =0{…} =1{…} other{…}}
+// takes the branch for the argument's number. Null when an argument is
+// missing or the message cannot be read, so the server's own text stays.
+function formatMessage(message, args) {
+  let out = '';
+  for (let i = 0; i < message.length;) {
+    if (message[i] !== '{') {
+      out += message[i];
+      i++;
+      continue;
+    }
+    const end = closingBrace(message, i);
+    if (end < 0) return null;
+    const inner = message.slice(i + 1, end);
+    const comma = inner.indexOf(',');
+    const name = (comma < 0 ? inner : inner.slice(0, comma)).trim();
+    if (!(name in args)) return null;
+    if (comma < 0) {
+      out += args[name];
+    } else {
+      const branch = pluralBranch(inner.slice(comma + 1), args[name]);
+      if (branch === null) return null;
+      const filled = formatMessage(branch, args);
+      if (filled === null) return null;
+      out += filled;
+    }
+    i = end + 1;
+  }
+  return out;
+}
+
+function pluralBranch(spec, value) {
+  let cases = spec.trim();
+  if (!cases.startsWith('plural,')) return null;
+  cases = cases.slice('plural,'.length).trim();
+  const n = Number(value);
+  if (!Number.isInteger(n)) return null;
+  let other = null;
+  while (cases) {
+    const open = cases.indexOf('{');
+    if (open < 0) return null;
+    const end = closingBrace(cases, open);
+    if (end < 0) return null;
+    const selector = cases.slice(0, open).trim();
+    const body = cases.slice(open + 1, end);
+    cases = cases.slice(end + 1).trim();
+    if (selector === 'other') other = body;
+    else if (selector.startsWith('=') && Number(selector.slice(1)) === n) return body;
+  }
+  return other;
+}
+
+function closingBrace(s, open) {
+  let depth = 0;
+  for (let i = open; i < s.length; i++) {
+    if (s[i] === '{') depth++;
+    else if (s[i] === '}' && --depth === 0) return i;
+  }
+  return -1;
+}
+
+// money is the amount in the reader's language: minor units and the
+// currency, or an older server's "20.00 EUR", else what was sent.
+function money(params, language) {
+  let cents = /^-?\d+$/.test(params.amount_minor || '') ? Number(params.amount_minor) : null;
+  let currency = (params.currency || '').trim().toUpperCase();
+  if (cents === null) {
+    const legacy = /^(-?\d+(?:\.\d{1,2})?) ([A-Z]{3})$/.exec(params.amount || '');
+    if (!legacy) return (params.amount || '').trim();
+    cents = Math.round(Number(legacy[1]) * 100);
+    currency = legacy[2];
+  }
+  if (!currency) return '';
+  try {
+    return new Intl.NumberFormat(language, { style: 'currency', currency }).format(cents / 100);
+  } catch (_) {
+    return `${(cents / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+// messagesFor picks the messages for a copy and their arguments, as the
+// server's notifcopy and the app's resolveNotificationText do: [title, body,
+// args], or null when the copy lacks what its words need.
+function messagesFor(m, copy, language) {
+  const value = key => String(copy.params[key] == null ? '' : copy.params[key]).trim();
+  const count = key => (/^-?\d+$/.test(value(key)) ? Number(value(key)) : null);
+  const actor = value('actor_name');
+  const group = value('group_name');
+  switch (copy.template) {
+    case 'chore_due_soon':
+    case 'chore_due_today':
+    case 'chore_overdue': {
+      const chore = value('chore_name');
+      if (!chore) return null;
+      const which = { chore_due_soon: 'DueSoon', chore_due_today: 'DueToday', chore_overdue: 'Overdue' }[copy.template];
+      return [m[`notificationChore${which}Title`], m[`notificationChore${which}Body`], { choreName: chore }];
+    }
+    case 'chores_today': {
+      const chores = value('chore_names');
+      if (!chores) return null;
+      return [m.notificationChoresTodayTitle, m.notificationChoresTodayBody, { chores }];
+    }
+    case 'list_items_added': {
+      const list = value('list_name');
+      const item = value('last_item_name');
+      const itemNames = value('item_names');
+      const n = count('item_count');
+      if (!actor || !list || !item || !group || n === null || n <= 0) return null;
+      // A big household's hourly digest can carry several people's additions.
+      const others = count('other_actors') || 0;
+      const args = { actorName: actor, itemName: item, listName: list, groupName: group, count: String(n), itemNames, others: String(others) };
+      if (others > 0) {
+        return [m.notificationListUpdatedTitle,
+          itemNames ? m.notificationListUpdatedSeveralNamesBody : m.notificationListUpdatedSeveralBody, args];
+      }
+      const body = n === 1 ? m.notificationListUpdatedOneBody
+        : itemNames ? m.notificationListUpdatedManyNamesBody : m.notificationListUpdatedManyBody;
+      return [m.notificationListUpdatedTitle, body, args];
+    }
+    case 'expense_created': {
+      const expense = value('expense_name');
+      if (!actor || !expense || !group) return null;
+      return [m.notificationExpenseCreatedTitle, m.notificationExpenseCreatedBody,
+        { actorName: actor, expenseName: expense, groupName: group }];
+    }
+    case 'recurring_expense_created': {
+      const expense = value('expense_name');
+      if (!expense) return null;
+      return [m.notificationRecurringExpenseTitle, m.notificationRecurringExpenseBody, { expenseName: expense }];
+    }
+    case 'recurring_expense_paused': {
+      const expense = value('expense_name');
+      if (!expense) return null;
+      const body = value('reason') === 'currency'
+        ? m.notificationRecurringExpensePausedCurrency : m.notificationRecurringExpensePausedMemberLeft;
+      return [m.notificationRecurringExpensePausedTitle, body, { expense }];
+    }
+    case 'settlement_requested_paid_you':
+    case 'settlement_requested_you_paid':
+    case 'settlement_confirmed':
+    case 'settlement_declined': {
+      const amount = money(copy.params, language);
+      if (!actor || !amount || !group) return null;
+      const args = { actorName: actor, amount, groupName: group };
+      return {
+        settlement_requested_paid_you: [m.notificationSettlementRequestTitle, m.notificationSettlementPaidYouBody, args],
+        settlement_requested_you_paid: [m.notificationSettlementRequestTitle, m.notificationSettlementYouPaidBody, args],
+        settlement_confirmed: [m.notificationSettlementConfirmedTitle, m.notificationSettlementConfirmedBody, args],
+        settlement_declined: [m.notificationSettlementDeclinedTitle, m.notificationSettlementDeclinedBody, args],
+      }[copy.template];
+    }
+    case 'settlement_counterparty_left': {
+      const amount = money(copy.params, language);
+      const other = value('other_name');
+      if (!actor || !other || !amount || !group) return null;
+      return [m.notificationSettlementRequestTitle, m.notificationSettlementMemberLeftBody,
+        { actorName: actor, otherName: other, amount, groupName: group }];
+    }
+    case 'stay_ending_you':
+      if (!group) return null;
+      return [m.notificationStayEndingYouTitle, m.notificationStayEndingYouBody,
+        { groupName: group }];
+    case 'stay_ending_housemate':
+      if (!actor || !group) return null;
+      return [m.notificationStayEndingHousemateTitle, m.notificationStayEndingHousemateBody,
+        { actorName: actor, groupName: group }];
+    case 'meal_plan_changed':
+      if (!actor || !group) return null;
+      return [m.notificationMealPlanTitle, m.notificationMealPlanBody, { actorName: actor, groupName: group }];
+    case 'meal_plan_changed_digest': {
+      const n = count('change_count');
+      if (!actor || !group || n === null || n <= 1) return null;
+      const itemNames = value('item_names');
+      return [m.notificationMealPlanTitle,
+        itemNames ? m.notificationMealPlanDigestNamesBody : m.notificationMealPlanDigestBody,
+        { actorName: actor, count: String(n), groupName: group, itemNames }];
+    }
+    case 'expenses_created_digest': {
+      const n = count('expense_count');
+      if (!actor || !group || n === null || n <= 1) return null;
+      const expenseNames = value('expense_names');
+      return [m.notificationExpensesDigestTitle,
+        expenseNames ? m.notificationExpensesDigestNamesBody : m.notificationExpensesDigestBody,
+        { actorName: actor, count: String(n), groupName: group, expenseNames }];
+    }
+    case 'weekly_digest': {
+      const n = count('activity_count');
+      if (n === null || n < 0) return null;
+      // Copy from a server that named no household.
+      const body = group ? m.notificationWeeklyDigestGroupBody : m.notificationWeeklyDigestBody;
+      return [m.notificationWeeklyDigestTitle, body, { count: String(n), groupName: group }];
+    }
+    case 'weekly_week': {
+      const body = weekStoryBody(m, copy.params, language);
+      if (!body) return null;
+      // The body is already in words; it is shown as written.
+      return [group ? m.weekStoryGroupTitle : m.weekStoryTitle, '{body}', { body, groupName: group }];
+    }
+    case 'pinwall_reminder': {
+      // A note can be just a photo: no text, still a reminder. The note's
+      // own text is shown as written, never read as a message.
+      const content = value('content');
+      if (content) return [m.notificationPinwallReminderTitle, '{content}', { content }];
+      return [m.notificationPinwallReminderTitle, m.pinwallPhotoNote, {}];
+    }
+    case 'list_reminder': {
+      const list = value('list_name');
+      if (!list) return null;
+      return [m.notificationListReminderTitle, m.notificationListReminderBody,
+        { listName: list, count: String(count('item_count') || 0) }];
+    }
+  }
+  return null;
+}
+
+// The weekday names the app's DateFormat.EEEE writes, Sunday first.
+const WEEKDAYS = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+  fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
+  es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  nl: ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'],
 };
 
-// The digests and list reminders, worded as the app words them
-// (lib/l10n, notification_copy.dart): [title, body, body with names].
-const digestCopy = {
-  meal_plan_changed_digest: {
-    en: ['Meal plan updated', '{actor_name} made {change_count} changes to the meal plan in {group_name}.', '{actor_name} made {change_count} changes to the meal plan in {group_name}: {item_names}'],
-    de: ['Essensplan aktualisiert', '{actor_name} hat {change_count} Änderungen am Essensplan in {group_name} vorgenommen.', '{actor_name} hat {change_count} Änderungen am Essensplan in {group_name} vorgenommen: {item_names}'],
-    es: ['Plan de comidas actualizado', '{actor_name} hizo {change_count} cambios en el plan de comidas en {group_name}.', '{actor_name} hizo {change_count} cambios en el plan de comidas en {group_name}: {item_names}'],
-    fr: ['Menu mis à jour', '{actor_name} a apporté {change_count} modifications au menu dans {group_name}.', '{actor_name} a apporté {change_count} modifications au menu dans {group_name} : {item_names}'],
-    nl: ['Maaltijdplan bijgewerkt', '{actor_name} maakte {change_count} wijzigingen in het maaltijdplan in {group_name}.', '{actor_name} maakte {change_count} wijzigingen in het maaltijdplan in {group_name}: {item_names}'],
-  },
-  expenses_created_digest: {
-    en: ['Expenses added', '{actor_name} added {expense_count} expenses in {group_name}.', '{actor_name} added {expense_count} expenses in {group_name}: {expense_names}'],
-    de: ['Ausgaben hinzugefügt', '{actor_name} hat {expense_count} Ausgaben in {group_name} hinzugefügt.', '{actor_name} hat {expense_count} Ausgaben in {group_name} hinzugefügt: {expense_names}'],
-    es: ['Gastos añadidos', '{actor_name} añadió {expense_count} gastos en {group_name}.', '{actor_name} añadió {expense_count} gastos en {group_name}: {expense_names}'],
-    fr: ['Dépenses ajoutées', '{actor_name} a ajouté {expense_count} dépenses dans {group_name}.', '{actor_name} a ajouté {expense_count} dépenses dans {group_name} : {expense_names}'],
-    nl: ['Uitgaven toegevoegd', '{actor_name} voegde {expense_count} uitgaven toe in {group_name}.', '{actor_name} voegde {expense_count} uitgaven toe in {group_name}: {expense_names}'],
-  },
-};
-
-// [title, no items left, one, more], as the app words it.
-const listReminderCopy = {
-  en: ['List reminder', '{list_name}', '{list_name} · 1 item left', '{list_name} · {item_count} items left'],
-  de: ['Listen-Erinnerung', '{list_name}', '{list_name} · 1 Eintrag offen', '{list_name} · {item_count} Einträge offen'],
-  es: ['Recordatorio de lista', '{list_name}', '{list_name} · 1 artículo pendiente', '{list_name} · {item_count} artículos pendientes'],
-  fr: ['Rappel de liste', '{list_name}', '{list_name} · 1 article restant', '{list_name} · {item_count} articles restants'],
-  nl: ['Lijstherinnering', '{list_name}', '{list_name} · 1 item open', '{list_name} · {item_count} items open'],
-};
+// weekStoryBody says the Monday summary's week as the server's notifcopy
+// does: "Last week: 6 chores done. This week: Rent due Friday." Empty when
+// there is nothing to say.
+function weekStoryBody(m, params, language) {
+  const n = key => (/^\d+$/.test(String(params[key] || '').trim()) ? Number(String(params[key]).trim()) : 0);
+  const counted = (message, c) => formatMessage(message || '', { count: String(c) });
+  const done = [[m.weekStoryChoresDone, n('chores_done')], [m.weekStoryItemsBought, n('items_bought')],
+    [m.weekStoryMealsHad, n('meals_had')]].filter(([, c]) => c > 0).map(([msg, c]) => counted(msg, c));
+  let bills = [];
+  try { bills = JSON.parse(params.bills || '[]'); } catch (_) { bills = []; }
+  if (!Array.isArray(bills)) bills = [];
+  const days = WEEKDAYS[language] || WEEKDAYS.en;
+  const ahead = [];
+  for (const bill of bills) {
+    const due = /^(\d{4})-(\d{2})-(\d{2})$/.exec((bill && bill.due) || '');
+    if (!due || !bill.name) continue;
+    const day = days[new Date(Date.UTC(+due[1], +due[2] - 1, +due[3])).getUTCDay()];
+    ahead.push(formatMessage(m.weekStoryBillOn || '', { name: bill.name, day }));
+  }
+  if (n('chores_ahead') > 0) ahead.push(counted(m.weekStoryChoresAhead, n('chores_ahead')));
+  if (n('meals_ahead') > 0) ahead.push(counted(m.weekStoryMealsAhead, n('meals_ahead')));
+  if (done.includes(null) || ahead.includes(null)) return '';
+  const out = [];
+  if (done.length) out.push(formatMessage(m.weekStoryLastWeek || '', { parts: done.join(', ') }));
+  if (ahead.length) out.push(formatMessage(m.weekStoryThisWeek || '', { parts: ahead.join(', ') }));
+  return out.includes(null) ? '' : out.join(' ');
+}
 
 function localizedNotification(data, payload) {
   let copy = payload.copy;
   if (typeof copy === 'string') {
     try { copy = JSON.parse(copy); } catch (_) { copy = null; }
   }
-  if (!copy || copy.version !== 1 || !copy.template || !copy.params) return data;
-  const locale = (self.navigator.language || 'en').split('-')[0];
-  const catalog = notificationCopy[locale] || notificationCopy.en;
-  let template = catalog[copy.template];
-  const count = Number(copy.params.item_count || copy.params.activity_count || 0);
-  if (copy.template === 'list_items_added') {
-    const listCopy = {
-      en: ['{list_name} updated', '{actor_name} added {last_item_name} to {list_name} in {group_name}.', '{actor_name} added {item_count} items to {list_name} in {group_name}.'],
-      de: ['{list_name} aktualisiert', '{actor_name} hat {last_item_name} zu {list_name} in {group_name} hinzugefügt.', '{actor_name} hat {item_count} Einträge zu {list_name} in {group_name} hinzugefügt.'],
-      es: ['{list_name} actualizada', '{actor_name} añadió {last_item_name} a {list_name} en {group_name}.', '{actor_name} añadió {item_count} artículos a {list_name} en {group_name}.'],
-      fr: ['{list_name} mise à jour', '{actor_name} a ajouté {last_item_name} à {list_name} dans {group_name}.', '{actor_name} a ajouté {item_count} éléments à {list_name} dans {group_name}.'],
-      nl: ['{list_name} bijgewerkt', '{actor_name} voegde {last_item_name} toe aan {list_name} in {group_name}.', '{actor_name} voegde {item_count} items toe aan {list_name} in {group_name}.'],
-    }[locale] || null;
-    const selected = listCopy || ['{list_name} updated', '{actor_name} added {last_item_name} to {list_name} in {group_name}.', '{actor_name} added {item_count} items to {list_name} in {group_name}.'];
-    template = [selected[0], selected[count === 1 ? 1 : 2]];
-  } else if (copy.template === 'weekly_digest') {
-    const weeklyCopy = {
-      en: ['Weekly summary', 'No household activity this week', 'Your household had 1 activity this week', 'Your household had {activity_count} activities this week'],
-      de: ['Wochenübersicht', 'Diese Woche gab es keine Haushaltsaktivität', 'Dein Haushalt hatte diese Woche 1 Aktivität', 'Dein Haushalt hatte diese Woche {activity_count} Aktivitäten'],
-      es: ['Resumen semanal', 'No hubo actividad en el hogar esta semana', 'Tu hogar tuvo 1 actividad esta semana', 'Tu hogar tuvo {activity_count} actividades esta semana'],
-      fr: ['Résumé de la semaine', 'Aucune activité du foyer cette semaine', 'Votre foyer a eu 1 activité cette semaine', 'Votre foyer a eu {activity_count} activités cette semaine'],
-      nl: ['Weekoverzicht', 'Deze week was er geen huishoudactiviteit', 'Je huishouden had deze week 1 activiteit', 'Je huishouden had deze week {activity_count} activiteiten'],
-    }[locale] || ['Weekly summary', 'No household activity this week', 'Your household had 1 activity this week', 'Your household had {activity_count} activities this week'];
-    template = [weeklyCopy[0], weeklyCopy[count === 0 ? 1 : count === 1 ? 2 : 3]];
-  } else if (digestCopy[copy.template]) {
-    const byLocale = digestCopy[copy.template];
-    const selected = byLocale[locale] || byLocale.en;
-    const names = copy.params.item_names || copy.params.expense_names;
-    template = [selected[0], selected[names ? 2 : 1]];
-  } else if (copy.template === 'recurring_expense_paused') {
-    const pausedCopy = {
-      en: ["Recurring expense paused", "{expense_name} was paused: it is not in the household's currency. An admin can fix it and resume it.", "{expense_name} was paused: someone it names has left the household. An admin can fix it and resume it."],
-      de: ["Wiederkehrende Ausgabe pausiert", "{expense_name} wurde pausiert: Sie ist nicht in der Währung des Haushalts. Ein Admin kann sie anpassen und fortsetzen.", "{expense_name} wurde pausiert: Jemand, der darin vorkommt, hat den Haushalt verlassen. Ein Admin kann sie anpassen und fortsetzen."],
-      es: ["Gasto recurrente en pausa", "{expense_name} se ha pausado: no está en la moneda del hogar. Un admin puede corregirlo y reanudarlo.", "{expense_name} se ha pausado: alguien incluido en él ha dejado el hogar. Un admin puede corregirlo y reanudarlo."],
-      fr: ["Dépense récurrente en pause", "{expense_name} a été mise en pause : elle n'est pas dans la devise du foyer. Un admin peut la corriger et la reprendre.", "{expense_name} a été mise en pause : une personne qu'elle concerne a quitté le foyer. Un admin peut la corriger et la reprendre."],
-      nl: ["Terugkerende uitgave gepauzeerd", "{expense_name} is gepauzeerd: het staat niet in de valuta van het huishouden. Een beheerder kan het aanpassen en hervatten.", "{expense_name} is gepauzeerd: iemand die erin staat heeft het huishouden verlaten. Een beheerder kan het aanpassen en hervatten."],
-    };
-    const selected = pausedCopy[locale] || pausedCopy.en;
-    template = [selected[0], selected[copy.params.reason === 'currency' ? 1 : 2]];
-  } else if (copy.template === 'list_reminder') {
-    const selected = listReminderCopy[locale] || listReminderCopy.en;
-    const left = Number(copy.params.item_count || 0);
-    template = [selected[0], selected[left === 0 ? 1 : left === 1 ? 2 : 3]];
-  }
-  if (!template) return data;
-  const fill = value => value.replace(/\{([a-z_]+)\}/g, (_, key) => copy.params[key] || '');
-  return { ...data, title: fill(template[0]), body: fill(template[1]) };
+  if (!copy || copy.version !== 1 || !copy.template) return data;
+  // The server leaves params out when a copy has none (a photo-only note).
+  copy = { ...copy, params: copy.params || {} };
+  const catalog = self.notificationCatalog || {};
+  const language = (self.navigator.language || 'en').split('-')[0].toLowerCase();
+  const m = catalog[language] || catalog.en;
+  if (!m) return data;
+  const picked = messagesFor(m, copy, language);
+  if (!picked) return data;
+  const [titleMessage, bodyMessage, args] = picked;
+  const title = formatMessage(titleMessage || '', args);
+  const body = formatMessage(bodyMessage || '', args);
+  if (title === null || body === null) return data;
+  return { ...data, title, body };
 }
 
 self.addEventListener('push', function(event) {
@@ -162,22 +296,41 @@ self.addEventListener('push', function(event) {
   event.waitUntil(self.registration.showNotification(data.title || 'mitlist', options));
 });
 
+// The page a tap on a push opens: the one the app opens for the same
+// notification (lib/utils/notification_navigation.dart), with group= so the
+// app first switches to the household the push is about (AppLinkIntent).
 function urlForPayload(d) {
   if (!d) return '/';
   if (d.url) return d.url;
   const id = d.id || '';
+  let path;
+  let query = {};
   switch (d.screen) {
-    case 'listDetail':        return id ? `/lists/${id}` : '/lists';
-    case 'choreDetail':       return '/chores';
-    case 'expenseDetail':     return '/money';
-    case 'recipeDetail':      return id ? `/recipes/${id}` : '/recipes';
-    case 'mealPlan':          return '/recipes/meal-plan';
-    case 'recurringExpenses': return '/money/recurring';
-    case 'householdHub':      return '/home';
-    case 'settlements':       return '/money';
-    case 'weeklySummary':     return d.group_id ? `/weekly-summary/${d.group_id}` : '/home';
+    case 'listDetail':        path = id ? `/lists/${id}` : '/lists'; break;
+    case 'choreDetail':       path = '/chores'; break;
+    case 'expenseDetail':     path = '/money'; query = { tab: 'timeline', item: id }; break;
+    case 'recipeDetail':      path = id ? `/recipes/${id}` : '/recipes'; break;
+    case 'mealPlan':          path = '/recipes/meal-plan'; break;
+    case 'recurringExpenses': path = '/money/recurring'; break;
+    case 'householdHub':
+      // A note's reminder opens the board on that note.
+      if (d.entity_type === 'pinwall_post' && id) {
+        path = '/home/pinwall';
+        query = { note: id };
+      } else {
+        path = '/home';
+      }
+      break;
+    case 'settlements':       path = '/money'; query = { tab: 'settlements', item: id }; break;
+    case 'weeklySummary':     path = d.group_id ? `/weekly-summary/${d.group_id}` : '/home'; break;
     default:                  return '/';
   }
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...query, group: d.group_id })) {
+    if (value) params.set(key, value);
+  }
+  const search = params.toString();
+  return search ? `${path}?${search}` : path;
 }
 
 self.addEventListener('notificationclick', function(event) {

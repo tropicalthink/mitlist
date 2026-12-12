@@ -155,7 +155,9 @@ void main() {
     expect(choreService.lastCreateRequest, isNotNull);
     expect(choreService.lastCreateRequest!.groupId, groupId);
     expect(choreService.lastCreateRequest!.name, 'Vacuum living room');
-    expect(choreService.lastCreateRequest!.frequency, 'none');
+    // Vacuuming comes round weekly; the sheet fills that in from the name
+    // (plans/064).
+    expect(choreService.lastCreateRequest!.frequency, 'weekly');
     expect(find.text('Vacuum living room'), findsOneWidget);
   });
 
@@ -440,6 +442,50 @@ void main() {
     await tester.longPress(find.text('Weekly groceries'));
     await _pumpAfter(tester);
     expect(find.text('Rename'), findsOneWidget);
+  });
+
+  // The server takes a list name of at most 100 runes. A thumbs-up with a
+  // skin tone is one letter on screen and two runes, so a field that counts
+  // letters let 120 runes through and the rename was refused.
+  testWidgets('renaming a list from its card stops at 100 runes',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final listService = FakeListService(lists: [
+      ItemList(
+        id: 'list-weekly',
+        groupId: groupId,
+        name: 'Weekly groceries',
+        type: 'shopping',
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    ]);
+    final listRepo = FakeListRepository(listService);
+
+    await _pumpScreen(
+      tester,
+      child: const ListsScreen(),
+      overrides: [
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+      ],
+    );
+    await listRepo.refreshLists(groupId);
+    await _pumpUi(tester);
+
+    await tester.longPress(find.text('Weekly groceries'));
+    await _pumpAfter(tester);
+    await tester.tap(find.text('Rename'));
+    await _pumpAfter(tester);
+    final field = find.byWidgetPredicate(
+        (w) => w is TextField && w.controller?.text == 'Weekly groceries');
+    final controller = tester.widget<TextField>(field).controller!;
+
+    await tester.enterText(field, '\u{1F44D}\u{1F3FD}' * 60);
+
+    expect(controller.text, '\u{1F44D}\u{1F3FD}' * 50);
   });
 
   testWidgets(
@@ -958,6 +1004,96 @@ void main() {
     await tester.tap(find.text('All my data (JSON)'));
     await _pumpAfter(tester);
     expect(authService.exportCalls, 1);
+  });
+
+  testWidgets('You offers no password change to an account without one',
+      (tester) async {
+    // A Google or Apple sign-in made the account; it has no password, so
+    // "Change password" could only ever answer "incorrect current password".
+    await _setLargeSurface(tester);
+    final oauthUser = User.fromJson({...user.toJson(), 'has_password': false});
+    final authService = FakeAuthService(currentUser: oauthUser);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+      ],
+    );
+
+    expect(find.text('Display and language'), findsOneWidget);
+    expect(find.text('Change password'), findsNothing);
+  });
+
+  testWidgets('change password sends the passwords exactly as typed',
+      (tester) async {
+    // Sign-up keeps a password's spaces, so changing it must too.
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    await _pumpScreen(
+      tester,
+      child: const AccountScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        notificationServiceProviderAsync
+            .overrideWith((ref) async => FakeNotificationService()),
+      ],
+    );
+
+    await tester.tap(find.text('Change password'));
+    await _pumpAfter(tester);
+    await tester.enterText(find.byType(TextField).at(0), 'old password ');
+    await tester.enterText(find.byType(TextField).at(1), ' Newpassword123! ');
+    await tester.enterText(find.byType(TextField).at(2), ' Newpassword123! ');
+    await tester.tap(find.widgetWithText(AppButton, 'Change password'));
+    await _pumpAfter(tester);
+
+    expect(authService.lastChangePasswordRequest?.oldPassword, 'old password ');
+    expect(authService.lastChangePasswordRequest?.newPassword,
+        ' Newpassword123! ');
+  });
+
+  testWidgets('reset password sends the new password exactly as typed',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final authService = FakeAuthService(currentUser: user);
+    late ProviderContainer container;
+    await _pumpScreen(
+      tester,
+      child: Builder(builder: (context) {
+        container = ProviderScope.containerOf(context);
+        return const LoginScreen();
+      }),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        oauthProvidersProvider.overrideWith(
+          (ref) async => (
+            google: false,
+            apple: false,
+            password: true,
+            guest: false,
+            passwordReset: true,
+            signup: SignupMode.open,
+          ),
+        ),
+      ],
+    );
+
+    await tester.tap(find.text('Forgot password?'));
+    await _pumpAfter(tester);
+    await tester.enterText(find.byType(TextField).at(2), 'reset@example.com');
+    await tester.enterText(find.byType(TextField).at(3), 'reset-code-123');
+    await tester.enterText(find.byType(TextField).at(4), 'Freshpassword1! ');
+    await tester.enterText(find.byType(TextField).at(5), 'Freshpassword1! ');
+    await tester
+        .ensureVisible(find.widgetWithText(AppButton, 'Reset password'));
+    container.read(authStateProvider.notifier).state = false;
+    await tester.tap(find.widgetWithText(AppButton, 'Reset password'));
+    await _pumpAfter(tester);
+
+    expect(authService.lastConfirmPasswordResetPassword, 'Freshpassword1! ');
   });
 
   testWidgets('login screen completes forgot-password confirm flow',
@@ -2055,6 +2191,49 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
+  testWidgets('an empty Lists tab starts a shopping list in one tap',
+      (tester) async {
+    await _setLargeSurface(tester);
+    final groupService = FakeGroupService(groups: [group], groupDetail: group);
+    final listService = FakeListService(lists: []);
+    final listRepo = FakeListRepository(listService);
+    final db = AppDatabase(drift.DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (c, s) => const ListsScreen()),
+      GoRoute(
+        path: '/lists/:listId',
+        name: 'listDetail',
+        builder: (c, s) =>
+            Scaffold(body: Text('LIST ${s.pathParameters['listId']}')),
+      ),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        authStateProvider.overrideWith((ref) => true),
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listServiceProviderAsync.overrideWith((ref) async => listService),
+        listRepositoryProvider.overrideWith((ref) async => listRepo),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+      child: _testMaterialAppRouter(router),
+    ));
+    await _pumpUi(tester);
+
+    await tester.tap(find.text('Start a shopping list'));
+    await _pumpUi(tester);
+
+    expect(find.widgetWithText(AppButton, 'Create'), findsNothing);
+    expect(listService.lastCreateRequest?.name, 'Shopping list');
+    expect(listService.lastCreateRequest?.type, 'shopping');
+    expect(
+        find.text('LIST cccccccc-cccc-cccc-cccc-cccccccccccc'), findsOneWidget);
+  });
+
   testWidgets('list creation prevents submitting with empty name',
       (tester) async {
     await _setLargeSurface(tester);
@@ -2076,7 +2255,8 @@ void main() {
     // menu of things done to lists (trip, scan, view, sort) waits too.
     expect(find.byTooltip('New list'), findsNothing);
     expect(find.byTooltip('Options'), findsNothing);
-    await tester.tap(find.text('Create your first list'));
+    // Any other list: the blank sheet behind the "New list" suggestion.
+    await tester.tap(find.text('New list'));
     await _pumpAfter(tester);
 
     final createButton = find.widgetWithText(AppButton, 'Create');
@@ -2303,8 +2483,10 @@ void main() {
         GoRoute(
           path: '/join/:code',
           name: 'joinLanding',
-          builder: (context, state) =>
-              JoinLandingScreen(code: state.pathParameters['code']!),
+          builder: (context, state) => JoinLandingScreen(
+            code: state.pathParameters['code']!,
+            autoAccept: state.uri.queryParameters['accept'] == '1',
+          ),
         ),
         GoRoute(
           path: '/home',
@@ -2397,11 +2579,10 @@ void main() {
     await _pumpUi(tester);
     expect(authService.lastVerifyToken, 'ABCD2345');
 
-    // 3. Straight to the invite, never household setup.
+    // 3. Straight into the household: they said yes on the invite page, so
+    // there is no second yes and never household setup.
     expect(find.text('ONBOARDING'), findsNothing);
-    expect(find.text('Flat 3B'), findsOneWidget);
-    await tester.tap(find.text('Accept invite'));
-    await _pumpUi(tester);
+    expect(find.text('Accept invite'), findsNothing);
     expect(groupService.lastJoinRequest?.code, 'SUNNY-TACO');
     expect(find.text("You're in."), findsOneWidget);
     expect(find.text('SR'), findsOneWidget);
@@ -3021,7 +3202,10 @@ class FakeChoreService implements ChoreService {
 
   @override
   Future<void> completeChore(String id,
-      {String? notes, String? idempotencyKey}) async {
+      {String? notes,
+      String? assignmentId,
+      DateTime? completedAt,
+      String? idempotencyKey}) async {
     completedIds.add(id);
     final index = _chores.indexWhere((chore) => chore.id == id);
     if (index >= 0) {
@@ -3501,6 +3685,7 @@ class FakePinwallService implements PinwallService {
     String? content,
     String? color,
     String? size,
+    PinwallReminderEdit? reminder,
     String? idempotencyKey,
   }) async {
     throw UnimplementedError();
@@ -3531,6 +3716,15 @@ class FakePinwallService implements PinwallService {
 class FakeChoreRepository implements ChoreRepository {
   final ChoreService _service;
   final bool assignedToMe;
+
+  @override
+  Future<bool> Function(String choreId)? withdrawWidgetDone;
+
+  @override
+  Future<void> afterWidgetDone(String choreId, {required bool refused}) async {}
+
+  @override
+  String resolveId(String id) => id;
 
   /// How many times a screen subscribed to the chore list.
   int watchCalls = 0;
@@ -3984,6 +4178,9 @@ class FakePinwallRepository implements PinwallRepository {
   String resolveId(String id) => id;
 
   @override
+  Future<void> dropLinksTo(String entityId) async {}
+
+  @override
   Future<String?> syncPostNow(String postId) async => postId;
 
   @override
@@ -4028,6 +4225,7 @@ class FakePinwallRepository implements PinwallRepository {
     required String content,
     required String color,
     required String size,
+    PinwallReminderEdit? reminder,
   }) async {}
 
   @override

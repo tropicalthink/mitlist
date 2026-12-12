@@ -60,3 +60,9 @@
 # WorkManager stores the worker's class name in its database: keep it stable
 # across releases so work enqueued before an update still runs after it.
 -keep class me.mitlist.widgets.WidgetSyncWorker { <init>(android.content.Context, androidx.work.WorkerParameters); }
+
+# Cook-mode timer alarms: flutter_local_notifications stores a scheduled
+# notification as Gson JSON and reads it back in ScheduledNotificationReceiver.
+# Gson ships its own TypeToken rules; the plugin's models are read by
+# reflection, so keep their fields.
+-keep class com.dexterous.flutterlocalnotifications.models.** { *; }

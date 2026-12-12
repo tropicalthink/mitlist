@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,23 +11,34 @@ import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../models/chore_models.dart';
 import '../../models/finance_models.dart';
+import '../../models/group_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/app_areas_provider.dart';
+import '../../providers/calendar_provider.dart';
 import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/home_day_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../providers/pinwall_provider.dart';
+import '../../providers/presence_provider.dart';
 import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
 import '../../screens/money/expense_format.dart';
+import '../../screens/money/settlement_response.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
+import '../../utils/calendar_days.dart';
 import '../../utils/haptics.dart';
+import '../../utils/meal_entry_label.dart';
 import '../../services/product_events.dart';
+import '../../utils/home_day.dart';
 import '../../utils/home_summary.dart';
+import '../../utils/meal_home_line.dart';
+import '../../utils/meal_servings.dart';
 import '../app_button.dart';
 import '../app_card.dart';
 import '../app_toast.dart';
@@ -65,10 +77,30 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
 
   String get _groupId => widget.groupId;
 
+  /// Redraws the card when its picture of the day changes (evening, after
+  /// dinner, midnight) while Home stays open.
+  Timer? _dayTimer;
+
   @override
   void initState() {
     super.initState();
     _loadSettlements();
+    _scheduleDayChange();
+  }
+
+  @override
+  void dispose() {
+    _dayTimer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleDayChange() {
+    final now = clock.now();
+    _dayTimer = Timer(nextHomeChange(now).difference(now), () {
+      if (!mounted) return;
+      setState(() {});
+      _scheduleDayChange();
+    });
   }
 
   @override
@@ -137,7 +169,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         'USD';
 
     final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
+    final now = clock.now();
     final today = DateTime(now.year, now.month, now.day);
     final userId = widget.me?.id;
     final rows = <_RowData>[];
@@ -145,8 +177,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final mine = choresOnMe(chores.value!, now);
     for (final c in [...mine.overdue, ...mine.dueToday].take(_maxChoreRows)) {
       final due = c.pendingAssignment!.dueDate!.toLocal();
-      final daysLate =
-          today.difference(DateTime(due.year, due.month, due.day)).inDays;
+      final daysLate = daysBetween(due, today);
       rows.add(_RowData(
         id: 'chore:${c.chore.id}',
         kind: l10n.needsYouKindChore,
@@ -177,13 +208,18 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       ));
     }
 
-    // A housemate says they paid the caller: confirming it here settles the
-    // balance without a trip to the Money tab, where Decline also lives.
-    final paidMe = settlements.where((s) =>
-        s.status == SettlementStatus.pending &&
-        s.toUserId == userId &&
-        s.createdBy != userId &&
-        !s.id.startsWith('local-'));
+    // A housemate says they paid the caller (or the caller recorded it and
+    // the payer has since left): confirming it here settles the balance
+    // without a trip to the Money tab, where Decline also lives.
+    final toMe = settlements
+        .where(
+            (s) => s.toUserId == userId && s.status == SettlementStatus.pending)
+        .toList();
+    final roster = toMe.any((s) => s.createdBy == userId)
+        ? ref.watch(boardMembersProvider(_groupId)).valueOrNull ??
+            const <GroupMemberProfile>[]
+        : const <GroupMemberProfile>[];
+    final paidMe = toMe.where((s) => canAnswerSettlement(s, userId, roster));
     for (final s in paidMe.take(2)) {
       final name = finance.value!.balances
               .firstWhereOrNull((b) => b.userId == s.fromUserId)
@@ -217,8 +253,11 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'reminder:${reminder.id}',
         kind: l10n.needsYouKindReminder,
-        accent: scheme.primary,
-        title: reminder.content.split('\n').first,
+        accent: MitlistTones.of(context).primaryText,
+        // A note can be just a photo.
+        title: reminder.content.trim().isEmpty
+            ? l10n.pinwallPhotoNote
+            : reminder.content.trim().split('\n').first,
         detail: l10n.needsYouReminderAt(
           DateFormat.jm(Localizations.localeOf(context).toString())
               .format(reminder.remindAt!.toLocal()),
@@ -229,8 +268,25 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       ));
     }
 
-    // Everything above is on the caller; what follows is the house's.
+    // Everything above is on the caller today. In the evening the caller's
+    // chores for tomorrow follow (an early tick is fine), then the house's.
     final onYou = rows.length;
+    if (homeLooksAhead(now)) {
+      final room =
+          _maxChoreRows - rows.where((r) => r.id.startsWith('chore:')).length;
+      for (final c in choresOnMeTomorrow(chores.value!, now).take(room)) {
+        rows.add(_RowData(
+          id: 'chore:${c.chore.id}',
+          kind: l10n.needsYouKindChore,
+          accent: scheme.secondary,
+          title: c.chore.name,
+          detail: l10n.needsYouDueTomorrow,
+          action: l10n.commonDone,
+          onAction: () => _complete(c),
+          onTap: () => context.goNamed('chores'),
+        ));
+      }
+    }
     final items = openListItems(lists.value!, counts);
     final hasData = chores.value!.isNotEmpty ||
         myBalance(finance.value, userId).hasExpenses ||
@@ -259,7 +315,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'list:${busiest.id}',
         kind: l10n.needsYouKindList,
-        accent: scheme.primary,
+        accent: MitlistTones.of(context).primaryText,
         title: busiest.name,
         detail: l10n.hubStatsItemsLeft(items.busiestOpen),
         action: l10n.needsYouOpen,
@@ -268,8 +324,52 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       ));
     }
 
+    final bill = areas.contains(AppArea.money)
+        ? billDueSoon(
+            ref.watch(homeRecurringExpensesProvider(_groupId)).valueOrNull ??
+                const <RecurringExpense>[],
+            now)
+        : null;
+    if (bill != null) {
+      void openBills() {
+        _trackAction('bill_open');
+        context.pushNamed('recurringExpenses');
+      }
+
+      final amount =
+          formatExpenseCurrency(bill.bill.amount / 100, currency: currency);
+      final locale = Localizations.localeOf(context).toString();
+      rows.add(_RowData(
+        id: 'bill:${bill.bill.id}',
+        kind: l10n.needsYouKindBill,
+        accent: MitlistTones.of(context).primaryText,
+        title: bill.bill.description,
+        detail: switch (bill.inDays) {
+          0 => l10n.needsYouBillDueToday(amount),
+          1 => l10n.needsYouBillDueTomorrow(amount),
+          _ => l10n.needsYouBillDueOn(
+              amount,
+              DateFormat.EEEE(locale).format(bill.bill.nextDue.toLocal()),
+            ),
+        },
+        action: l10n.needsYouOpen,
+        onAction: openBills,
+        onTap: openBills,
+      ));
+    }
+
+    // After dinner the meal is tomorrow's.
+    final mealDay = homeMealDay(now);
+    final mealIsTomorrow = mealDay.isAfter(today);
+    final dayMeals = mealIsTomorrow
+        ? ref
+                .watch(mealsOnDayProvider(
+                    (groupId: _groupId, day: mealDayKey(mealDay))))
+                .valueOrNull ??
+            const <TodayMeal>[]
+        : meals;
     final tonight =
-        areas.contains(AppArea.kitchen) ? _tonightsMeal(meals) : null;
+        areas.contains(AppArea.kitchen) ? _tonightsMeal(dayMeals) : null;
     if (tonight != null) {
       void openMealPlan() {
         _trackAction('meal_open');
@@ -280,8 +380,13 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         id: 'meal:${tonight.plan.id}',
         kind: l10n.navKitchen,
         accent: scheme.tertiary,
-        title: tonight.recipe?.title ?? l10n.tonightRecipe,
-        detail: l10n.tonightHeader,
+        title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
+            l10n.tonightRecipe,
+        detail: [
+          mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
+          if (_whoIsHome(mealDay, tonight.plan.slot, l10n) case final home?)
+            home,
+        ].join(' · '),
         action: l10n.needsYouOpen,
         onAction: openMealPlan,
         onTap: openMealPlan,
@@ -373,6 +478,27 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
 
   /// Dinner first, then breakfast or lunch: the same pick the old "Tonight"
   /// line made.
+  /// Who is home for the meal, as the meal planner says it ("3 of 4 home ·
+  /// Jonas away"), from the calendars the household shares; null when
+  /// everyone is home or nobody shares a calendar, so a small house that
+  /// shares nothing sees the row as before.
+  String? _whoIsHome(DateTime day, String slot, AppLocalizations l10n) {
+    final members = ref.watch(boardMembersProvider(_groupId)).valueOrNull;
+    final events = ref
+        .watch(calendarEventsProvider((groupId: _groupId, from: day, to: day)))
+        .valueOrNull;
+    if (members == null || events == null) return null;
+    final home = mealHome(day, slot, events, [
+      for (final m in members)
+        if (m.isActive) m.userId,
+    ]);
+    if (home == null || home.away.isEmpty) return null;
+    final names = {
+      for (final m in members) m.userId: memberFirstName(m.displayName, l10n),
+    };
+    return mealHomeLine(home, (id) => names[id] ?? '', l10n);
+  }
+
   TodayMeal? _tonightsMeal(List<TodayMeal> meals) {
     for (final slot in const ['dinner', 'breakfast', 'lunch']) {
       final meal = meals.firstWhereOrNull((m) => m.plan.slot == slot);
@@ -577,12 +703,14 @@ class _NeedsYouRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  // Room to wrap: "Tonight · 3 of 4 home · Jonas away" in
+                  // German on a small phone, or with large text.
                   Text(
                     data.detail,
                     style: textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
-                    maxLines: 1,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

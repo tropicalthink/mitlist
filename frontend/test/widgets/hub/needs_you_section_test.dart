@@ -4,9 +4,11 @@
 
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:flutter_test/flutter_test.dart' as ft show testWidgets;
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/chore_models.dart';
@@ -21,6 +23,7 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/finance_service.dart';
@@ -52,7 +55,7 @@ DateTime _today(int hour) {
 }
 
 CurrentChore _chore(String id, String name,
-    {int daysLate = 0, bool mine = true}) {
+    {int daysLate = 0, bool mine = true, String status = 'pending'}) {
   final due = _today(9).subtract(Duration(days: daysLate));
   return CurrentChore(
     chore: Chore(
@@ -71,7 +74,7 @@ CurrentChore _chore(String id, String name,
       choreId: id,
       userId: mine ? _meId : 'user-2',
       dueDate: due,
-      status: 'pending',
+      status: status,
       assignedAt: _created,
       completedAt: null,
     ),
@@ -235,6 +238,7 @@ Future<void> _pump(
   _FakeChoreRepository? choreRepo,
   _FakeFinanceRepository? financeRepo,
   _FakeFinanceService? financeService,
+  List<GroupMemberProfile>? roster,
   Size surface = const Size(800, 1400),
   Stream<List<CurrentChore>>? choreStream,
   bool reduceMotion = false,
@@ -274,6 +278,8 @@ Future<void> _pump(
             (ref) async => financeRepo ?? _FakeFinanceRepository()),
         financeServiceProviderAsync.overrideWith(
             (ref) async => financeService ?? _FakeFinanceService()),
+        if (roster != null)
+          boardMembersProvider(_groupId).overrideWith((ref) async => roster),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -306,6 +312,18 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// Needs you follows the time of day (plans/067); these tests read it at
+/// midday, where it shows tonight's meal and today's chores only.
+void testWidgets(String description, WidgetTesterCallback callback) {
+  ft.testWidgets(description, (tester) {
+    final now = DateTime.now();
+    return withClock(
+      Clock(() => DateTime(now.year, now.month, now.day, 12)),
+      () => callback(tester),
+    );
+  });
+}
+
 Finder _rows(String kind) => find.byWidgetPredicate((w) {
       final key = w.key;
       return key is ValueKey<String> &&
@@ -315,6 +333,19 @@ Finder _rows(String kind) => find.byWidgetPredicate((w) {
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  // Skipped offline (or within the sync session): the turn is no longer the
+  // caller's, so Needs you drops it like the Chores badge does, and offers
+  // no Done that would complete the next person's turn.
+  testWidgets('a chore the caller just skipped is not on them', (tester) async {
+    await _pump(tester, chores: [
+      _chore('c1', 'Take out bins', daysLate: 1, status: 'skipped'),
+      _chore('c2', 'Vacuum'),
+    ]);
+
+    expect(find.text('Take out bins'), findsNothing);
+    expect(find.text('Vacuum'), findsOneWidget);
   });
 
   testWidgets('shows what is on the caller, then what the house has open',
@@ -336,7 +367,7 @@ void main() {
             groupId: _groupId,
             date: _today(0),
             slot: 'dinner',
-            recipeId: 'recipe-1',
+            entry: RecipeMeal('recipe-1'),
             servings: 2,
             createdAt: _created,
             updatedAt: _created,
@@ -462,6 +493,45 @@ void main() {
 
     expect(service.confirmed, ['s-2']);
     expect(find.text('Confirmed: Sam paid you €20.00'), findsOneWidget);
+  });
+
+  // Sam left before confirming a payment the caller recorded as received.
+  // The server lets the receiver confirm it in Sam's place, so Home asks.
+  testWidgets(
+      'a payment the caller recorded from someone who has since left asks '
+      'the caller to confirm it', (tester) async {
+    final service = _FakeFinanceService();
+    final repo = _FakeFinanceRepository(service: service);
+    await _pump(
+      tester,
+      finance: _iOweSam,
+      settlements: [
+        Settlement(
+          id: 's-3',
+          groupId: _groupId,
+          fromUserId: 'user-2',
+          toUserId: _meId,
+          amount: 2000,
+          status: SettlementStatus.pending,
+          createdBy: _meId,
+          createdAt: _created,
+        ),
+      ],
+      roster: [
+        const GroupMemberProfile(
+            userId: _meId, displayName: 'Me', role: 'member'),
+        GroupMemberProfile(
+            userId: 'user-2',
+            displayName: 'Sam',
+            role: 'member',
+            leftAt: _created),
+      ],
+      financeService: service,
+      financeRepo: repo,
+    );
+
+    expect(_rows('confirm'), findsOneWidget);
+    expect(find.text('Sam paid you €20.00'), findsOneWidget);
   });
 
   testWidgets(

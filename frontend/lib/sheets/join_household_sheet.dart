@@ -12,9 +12,11 @@ import '../models/group_models.dart';
 import '../screens/scanner/invite_qr_scan_screen.dart';
 import '../providers/group_provider.dart';
 import '../providers/onboarding_provider.dart';
+import '../router.dart' show currentGroupIdProvider;
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import '../theme/theme.dart';
 import '../utils/friendly_error.dart';
 import '../services/product_events.dart';
 import '../utils/haptics.dart';
@@ -136,6 +138,9 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
       // household has things in it (plans/048 stage 7).
       await markHubQuickStartJoined(group.id);
       if (!mounted) return;
+      // Joined is joined, however the sheet then closes: a swipe down hands
+      // the caller no household, so the switch happens here.
+      unawaited(ref.read(currentGroupIdProvider.notifier).set(group.id));
 
       setState(() {
         _phase = _Phase.success;
@@ -387,7 +392,7 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet>
                     opacity: _membersFade,
                     child: _MemberPips(
                       count: memberCount,
-                      accentColor: colorScheme.primary,
+                      accentColor: MitlistTones.of(context).primaryText,
                       borderColor: colorScheme.surfaceContainerHighest,
                     ),
                   ),

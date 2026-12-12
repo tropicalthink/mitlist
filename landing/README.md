@@ -1,29 +1,48 @@
 # mitlist landing
 
-Marketing site for mitlist, built with [Astro](https://astro.build). The visual
-system is pulled 1:1 from the Flutter app (`frontend/lib/theme/colors.dart`):
-neo-brutalist warm-paper desk, hard 90° corners, 2px ink borders, flat offset
-shadows, Space Grotesk, orange `#F97316` on ink `#1A1714`.
+Marketing site for mitlist, built with [Astro](https://astro.build): static
+pages, no client framework, one small script for the moments. It follows the
+app's calm direction (plans/051, plans/065): the tokens of
+`frontend/lib/theme/` (warm paper, ink, one solid orange button per view with
+the 2px ink border, hairlines for everything else), Space Grotesk for titles and
+Inter for reading, sentence case, no offset shadows, light and dark through
+`prefers-color-scheme`.
 
 ## Structure
 
 ```
 src/
-├── layouts/Layout.astro      # head, fonts, meta
+├── layouts/Layout.astro      # head: fonts, meta, hreflang, social card
 ├── components/
-│   ├── Pinwall.astro         # interactive cork-board hero (hand-rolled drag physics)
-│   └── StoreBadges.astro     # App Store / Google Play badges
-├── pages/index.astro         # the page + section styles
-└── styles/global.css         # design tokens + base
+│   ├── HomePage.astro        # the home page in every language
+│   ├── Phone.astro           # a real app screen; with `before`, a moment
+│   └── Screen.astro          # one screen, light and dark
+├── data/
+│   ├── home.ts               # home page copy, five languages
+│   ├── screens.ts            # which app screens exist, per language
+│   └── site.ts               # URLs, prices, contacts
+└── styles/global.css         # tokens and base styles
 ```
 
-## The hero
+## Real app screens
 
-`Pinwall.astro` is a cork board of draggable household objects (shopping card,
-sticky notes, an overdue chore, an expense receipt). Drag, fling, and they
-settle with inertia and a rotation wobble. No animation library; physics are a
-small `requestAnimationFrame` loop. Respects `prefers-reduced-motion` (static,
-still draggable, no inertia).
+Every phone on the site is the app itself. `frontend/test/zz_site_shots`
+draws the real screens over a seeded household (en, de, es, fr, nl; light
+and dark), skipped unless `SITE_SHOTS=1`. Run it on the build server with the
+clock fixed (the harness header says how), then convert:
+
+```bash
+node scripts/screens.mjs ../frontend/build/site_shots   # -> public/screens/<lang>/<name>-<theme>.webp
+CHROME=/usr/bin/chromium node scripts/social-cards.mjs  # -> public/social/<lang>.png (1200x630)
+```
+
+A moment shows
+its before screen and fades to the after screen once, when it scrolls into
+view; with reduced motion, or without script, the after screen stays and
+"Play again" still works.
+
+Fonts: `scripts/build-fonts.sh` subsets the app's Inter and Space Grotesk into
+`public/fonts/*.woff2` (Python fontTools with brotli).
 
 ## Launch configuration
 
@@ -31,13 +50,9 @@ still draggable, no inertia).
   `src/data/site.ts`; do not hardcode copies in components.
 - `/mobile-beta` collects the required testing-invitation consent and a separate,
   optional launch-updates consent. `/testing` remains available for old links.
-- Product screenshots live in `public/screenshots/*.webp` (phone captures of
-  the live web app at 430×932 CSS px, 2× scale). Each `<name>.webp` has a
-  `<name>-dark.webp` twin that the homepage serves under
-  `prefers-color-scheme: dark`. `scripts/capture-screenshots.mjs` opens a
-  phone-sized Chrome in either scheme for recapturing them; pass `ipad` as
-  the second argument for a 13-inch iPad window (2064×2752 at 2×), the size
-  App Store Connect requires.
+- `scripts/capture-screenshots.mjs` opens a phone-sized Chrome on the live web
+  app for store screenshots; pass `ipad` as the second argument for a
+  13-inch iPad window (2064×2752 at 2×), the size App Store Connect requires.
   `npm run check:official-launch` fails while any `data-launch-placeholder`
   element remains in `HomePage.astro`.
 - Localized homepages ship at `/en/`, `/de/`, `/es/`, `/fr/`, and `/nl/`.

@@ -1,5 +1,8 @@
-# Serves Flutter web as an installable PWA. Cache hashed assets aggressively;
-# never long-cache the service worker, bootstrap, or app HTML so updates apply.
+# Serves Flutter web as an installable PWA. Flutter web names its files
+# without a content hash (main.dart.js, assets/assets/grocery/seed.json,
+# assets/fonts/MaterialIcons-Regular.otf), so nothing is long-cached: browsers
+# keep their copies and check them again (ETag) on each load, and an update
+# reaches them at once. The service worker and app HTML are never stored.
 #
 # This is an nginx template: the image's entrypoint substitutes
 # ${MITLIST_API_UPSTREAM} (default http://backend:8000, set in Dockerfile.prod)
@@ -107,10 +110,11 @@ server {
 
     location = /sqlite3.wasm {
         default_type application/wasm;
+        add_header Cache-Control "no-cache" always;
     }
 
     location /assets/ {
-        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header Cache-Control "no-cache" always;
     }
 
     location = /.well-known/assetlinks.json {
@@ -128,5 +132,6 @@ server {
         # /auth/callback; keep those links working when the browser requests
         # the path directly (the app uses path URLs, not #/ fragments).
         try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache" always;
     }
 }

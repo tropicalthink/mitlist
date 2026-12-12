@@ -10,12 +10,15 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/onboarding"
 )
 
-// tipsOptOutStore is the one write the unsubscribe link performs.
+// tipsOptOutStore is the one write the unsubscribe link performs, and the
+// read that finds the account's language for the page.
 type tipsOptOutStore interface {
 	SetTipsEmailsEnabled(ctx context.Context, userID uuid.UUID, enabled bool) error
+	GetByID(ctx context.Context, id uuid.UUID) (*models.User, error)
 }
 
 // EmailUnsubscribeHandler serves the link in the onboarding emails' footer
@@ -60,37 +63,58 @@ func (h *EmailUnsubscribeHandler) Hero(w http.ResponseWriter, r *http.Request) {
 // is nothing to enumerate either way, since a token cannot be guessed.
 func (h *EmailUnsubscribeHandler) Unsubscribe(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
+	// The link names the email's language; an older link has none, so the
+	// account's stored language decides, else the browser's.
+	linkLanguage := r.URL.Query().Get("lang")
+	if !onboarding.WritesIn(linkLanguage) {
+		linkLanguage = ""
+	}
+	text := onboarding.UnsubscribePageCopy(pageLanguage(linkLanguage, nil, r))
 	if !middleware.CheckLimit("email-unsubscribe:"+middleware.ExtractIP(r), 20, 20.0/600) {
 		w.Header().Set("Retry-After", "60")
-		http.Error(w, "Please wait a moment and try again.", http.StatusTooManyRequests)
+		http.Error(w, text.Busy, http.StatusTooManyRequests)
 		return
 	}
 	userID, ok := onboarding.ParseUnsubscribeToken([]byte(h.cfg.SecretKey), r.URL.Query().Get("token"))
 	if !ok {
-		h.render(w, http.StatusBadRequest, unsubscribePage{
-			Title: "That link did not work",
-			Body:  "The unsubscribe link is incomplete or has been altered. Open the email again and use the link at the bottom, or turn tips off in the app under You.",
-		})
+		h.render(w, http.StatusBadRequest, text, text.BadLinkTitle, text.BadLinkBody)
 		return
+	}
+	if linkLanguage == "" {
+		if user, err := h.store.GetByID(r.Context(), userID); err == nil {
+			text = onboarding.UnsubscribePageCopy(pageLanguage("", user.Language, r))
+		}
 	}
 	if err := h.store.SetTipsEmailsEnabled(r.Context(), userID, false); err != nil {
-		http.Error(w, "Something went wrong on our side. Please try again in a minute.", http.StatusInternalServerError)
+		h.render(w, http.StatusInternalServerError, text, text.FailedTitle, text.FailedBody)
 		return
 	}
-	h.render(w, http.StatusOK, unsubscribePage{
-		Title: "You're unsubscribed",
-		Body:  "No more tips from mitlist. Account emails, like a password reset you ask for, still arrive. Changed your mind? Turn tips back on in the app under You.",
-	})
+	h.render(w, http.StatusOK, text, text.DoneTitle, text.DoneBody)
 }
 
 type unsubscribePage struct {
-	Title string
-	Body  string
-	App   string
+	Lang    string
+	Title   string
+	Body    string
+	OpenApp string
+	App     string
 }
 
-func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, page unsubscribePage) {
-	page.App = h.cfg.FrontendURL
+// pageLanguage is the email's language when the link names one, else the
+// account's stored language when the page is written in it, else the one the
+// browser asks for (UnsubscribePageCopy falls back on English).
+func pageLanguage(link string, stored *string, r *http.Request) string {
+	if link != "" {
+		return link
+	}
+	if stored != nil && onboarding.WritesIn(*stored) {
+		return *stored
+	}
+	return requestLanguage(r)
+}
+
+func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, text onboarding.UnsubscribePage, title, body string) {
+	page := unsubscribePage{Lang: text.Lang, Title: title, Body: body, OpenApp: text.OpenApp, App: h.cfg.FrontendURL}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(status)
 	_ = unsubscribeTemplate.Execute(w, page)
@@ -99,7 +123,7 @@ func (h *EmailUnsubscribeHandler) render(w http.ResponseWriter, status int, page
 // The page borrows the emails' desk so the click lands somewhere that looks
 // like where it came from.
 var unsubscribeTemplate = template.Must(template.New("unsubscribe").Parse(`<!DOCTYPE html>
-<html lang="en">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -122,7 +146,7 @@ var unsubscribeTemplate = template.Must(template.New("unsubscribe").Parse(`<!DOC
   <div class="card">
     <h1>{{.Title}}</h1>
     <p>{{.Body}}</p>
-    {{if .App}}<a class="btn" href="{{.App}}">Open mitlist &rarr;</a>{{end}}
+    {{if .App}}<a class="btn" href="{{.App}}">{{.OpenApp}} &rarr;</a>{{end}}
   </div>
 </div>
 </body>

@@ -1,7 +1,10 @@
 package handlers
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -144,3 +147,25 @@ func parsePagination(r *http.Request) (limit, offset int) {
 // ---------------------------------------------------------------------------
 // Response helpers (delegated to api.WriteError / api.RespondError in api/errors.go)
 // ---------------------------------------------------------------------------
+
+// respondJSONUnlessUnchanged writes data like api.RespondJSON with an ETag
+// of its bytes, or only 304 Not Modified when the request's If-None-Match
+// names that ETag: the reader already holds this exact answer. A reader that
+// sends none gets the full answer.
+func respondJSONUnlessUnchanged(w http.ResponseWriter, r *http.Request, data any) {
+	var body bytes.Buffer
+	if err := json.NewEncoder(&body).Encode(data); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	sum := sha256.Sum256(body.Bytes())
+	etag := `"` + hex.EncodeToString(sum[:16]) + `"`
+	w.Header().Set("ETag", etag)
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body.Bytes())
+}

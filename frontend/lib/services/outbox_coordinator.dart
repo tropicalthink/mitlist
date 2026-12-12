@@ -99,6 +99,9 @@ class OutboxCoordinator {
   final RetryBackoff _retryBackoff;
   Timer? _sessionTimer;
   bool _isDraining = false;
+
+  /// Completes when the running drain ends.
+  Completer<void>? _drainDone;
   final _drainingChanges = StreamController<bool>.broadcast();
   StreamSubscription<bool>? _connectivitySub;
   String? _lastLocation;
@@ -201,6 +204,12 @@ class OutboxCoordinator {
 
   void _setDraining(bool draining) {
     _isDraining = draining;
+    if (draining) {
+      _drainDone = Completer<void>();
+    } else {
+      _drainDone?.complete();
+      _drainDone = null;
+    }
     if (!_drainingChanges.isClosed) _drainingChanges.add(draining);
   }
 
@@ -222,10 +231,18 @@ class OutboxCoordinator {
 
   /// Ends the current sync session and drains now. Explicit, so it goes
   /// through a hold (which stays in place); see the class doc.
-  Future<void> flushSession({String? reason}) {
+  Future<void> flushSession({String? reason}) async {
     _sessionTimer?.cancel();
     _sessionTimer = null;
     _logger.i('Flushing sync session${reason == null ? '' : ' ($reason)'}');
+    // A drain already running may have passed what was queued since: let it
+    // end, then send the rest.
+    // Two flushes waiting on one drain: the first starts the next pass, the
+    // second waits for that one too.
+    for (var running = _drainDone; running != null; running = _drainDone) {
+      await running.future;
+      if (_disposed) return;
+    }
     return _drainNow();
   }
 
@@ -338,7 +355,12 @@ class OutboxCoordinator {
   ///
   /// For a failed *create* the server never accepted the row, so the optimistic
   /// local entity is deleted — otherwise it lingers as ghost data the server
-  /// will never have. For a failed update/delete we cannot reconstruct the
+  /// will never have. What waits on that create goes with it, or it would
+  /// go out naming an id the server never knows: changes to the thing, and
+  /// things naming it (a meal planned with a recipe made offline), each
+  /// discarded as if on its own row. A note linked to it is the person's own
+  /// words: it stays and goes out without the link. For a failed
+  /// update/delete we cannot reconstruct the
   /// server's value locally, so we drop the op and re-fetch the affected
   /// collection from the server (best-effort) to reconcile the local row.
   Future<void> discardFailedOp(String opId) async {
@@ -347,15 +369,37 @@ class OutboxCoordinator {
 
     final entityType = op.entityType;
     final entityId = op.entityId;
-    final isCreate = op.type.startsWith('create') || _isWidgetAdd(op);
+    final isCreate =
+        op.type.startsWith('create') || _isWidgetAdd(op) || _isItemAdd(op);
 
+    if (isCreate && entityId != null) {
+      await _pinwallRepo.dropLinksTo(entityId);
+    }
     if (isCreate && entityType != null && entityId != null) {
       await _db.deleteLocalEntity(entityType, entityId);
     }
     await _db.deleteOutboxOp(opId);
+    if (isCreate && entityId != null) {
+      // Changes to what was never made can never be sent.
+      await _db.deleteOutboxOpsForEntity(entityId);
+      for (final waiting in await _db.getOutboxOpsNaming(entityId)) {
+        await discardFailedOp(waiting.id);
+      }
+    }
 
     if (!isCreate) {
       await _reconcileAfterDiscard(op);
+    }
+  }
+
+  /// "2 milk" for a word the list does not have yet: it adds the item.
+  static bool _isItemAdd(OutboxOp op) {
+    if (op.type != 'addItemAmount' || op.entityId == null) return false;
+    try {
+      final payload = jsonDecode(op.payloadJson);
+      return payload is Map && payload['tempId'] == op.entityId;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -377,13 +421,17 @@ class OutboxCoordinator {
     try {
       final payload =
           (jsonDecode(op.payloadJson) as Map).cast<String, dynamic>();
+      final groupId = payload['groupId'] as String?;
       switch (op.entityType) {
         case 'listItem':
           final listId = payload['listId'] as String?;
           if (listId != null) await _listRepo.refreshItems(listId);
         case 'chore':
-          final groupId = payload['groupId'] as String?;
           if (groupId != null) await _choreRepo.refreshCurrentChores(groupId);
+        case 'expense':
+          if (groupId != null) await _financeRepo.refreshGroup(groupId);
+        case 'pinwallPost':
+          if (groupId != null) await _pinwallRepo.refreshPosts(groupId);
       }
     } catch (_) {
       // Reconciliation is best-effort; the op is already gone.

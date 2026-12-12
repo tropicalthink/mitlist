@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, DatabaseConnection, QueryInterceptor;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,7 @@ import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/intl_locale_scope.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -87,9 +89,12 @@ class HouseholdServer {
 
   static final DateTime _created = DateTime.utc(2026, 1, 1);
 
+  /// The household's name as the server sends it; a test may rename it.
+  String groupName = Household.name;
+
   Map<String, dynamic> get group => {
         'id': Household.groupId,
-        'name': Household.name,
+        'name': groupName,
         'member_count': 2,
         'currency': 'EUR',
         'created_at': _iso(_created),
@@ -326,9 +331,12 @@ class _NoBundled extends BundledGrocerySuggestionService {
 /// all), on a database that outlives a single pump, so a test can use the
 /// app once on a good network and then open it again on a bad one.
 class OfflineApp {
-  OfflineApp({HouseholdServer? server})
+  OfflineApp({HouseholdServer? server, QueryInterceptor? queries})
       : server = server ?? HouseholdServer(),
-        db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
+        db = AppDatabase(DatabaseConnection(
+            queries == null
+                ? NativeDatabase.memory()
+                : NativeDatabase.memory().interceptWith(queries),
             closeStreamsSynchronously: true)) {
     net = FakeNetwork(routes: this.server.routes());
   }
@@ -378,10 +386,16 @@ class OfflineApp {
 
   /// Opens [screen] as a fresh launch: new providers, the same database, the
   /// banner on top as in the app, and the cold-start refresh started.
+  /// [locale] picks the app language (the device's when null); [wrap] goes
+  /// around the app below its localizations, as a test's text size or
+  /// screen does. [size] is the screen, 390 x 844 unless given.
   Future<void> open(WidgetTester tester, Widget screen,
-      {bool initialSync = true}) async {
+      {bool initialSync = true,
+      Locale? locale,
+      TransitionBuilder? wrap,
+      Size size = const Size(390, 844)}) async {
     _closed = false;
-    await tester.binding.setSurfaceSize(const Size(390, 844));
+    await tester.binding.setSurfaceSize(size);
     final router = GoRouter(
       initialLocation: '/',
       routes: [GoRoute(path: '/', builder: (_, __) => screen)],
@@ -398,11 +412,15 @@ class OfflineApp {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
+        locale: locale,
         routerConfig: router,
-        builder: (context, child) => Column(children: [
-          const OfflineBanner(),
-          Expanded(child: child!),
-        ]),
+        builder: (context, child) {
+          final app = Column(children: [
+            const OfflineBanner(),
+            Expanded(child: child!),
+          ]);
+          return IntlLocaleScope(child: wrap?.call(context, app) ?? app);
+        },
       ),
     ));
     container =

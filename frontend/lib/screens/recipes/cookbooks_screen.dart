@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
 import '../../models/recipe_models.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../providers/group_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../router.dart' show currentGroupIdProvider;
@@ -216,13 +218,14 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         ),
       );
     }
+    final me = ref.watch(currentUserIdProvider).valueOrNull;
     return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearance,
+        MitlistSpacing.fabClearanceOf(context),
       ),
       itemCount: _items.length,
       separatorBuilder: (_, __) => const SizedBox.shrink(),
@@ -233,6 +236,8 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
           child: _CookbookCard(
             collection: c,
             isSubmitting: _submittingId == c.id,
+            // Renaming, sharing and deleting are the owner's.
+            canChange: c.canChange(me),
             onOpen: () => _openDetail(c),
             onEdit: () => _openEditSheet(c),
             onDelete: () => _confirmDelete(c),
@@ -349,6 +354,7 @@ enum _CookbookMenuAction { edit, delete }
 class _CookbookCard extends StatelessWidget {
   final RecipeCollection collection;
   final bool isSubmitting;
+  final bool canChange;
   final VoidCallback onOpen;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -356,6 +362,7 @@ class _CookbookCard extends StatelessWidget {
   const _CookbookCard({
     required this.collection,
     required this.isSubmitting,
+    required this.canChange,
     required this.onOpen,
     required this.onEdit,
     required this.onDelete,
@@ -417,7 +424,7 @@ class _CookbookCard extends StatelessWidget {
                 color: colorScheme.primary,
               ),
             )
-          else
+          else if (canChange)
             PopupMenuButton<_CookbookMenuAction>(
               icon: const AppIcon(name: 'ellipsisVertical'),
               tooltip: l10n.commonOptions,

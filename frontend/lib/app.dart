@@ -30,11 +30,13 @@ import 'providers/initial_sync_provider.dart';
 import 'providers/external_calendar_provider.dart'
     show currentUserIdProvider, deviceCalendarSyncProvider;
 import 'providers/home_widgets_provider.dart';
+import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
 import 'services/product_events.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
+import 'widgets/recipe_import_queue_listener.dart';
 
 import 'widgets/app_toast.dart';
 import 'utils/notification_navigation.dart';
@@ -105,6 +107,9 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     _startPushPromptGate();
     _queueLanguageReport();
     _startHomeWidgets();
+    // A household deleted, or left or lost on another device, moves the app
+    // off it as soon as the live stream says so.
+    ref.read(householdDepartureProvider);
     // Product events follow the signed-in person's own choice (You).
     unawaited(ref
         .read(currentUserIdProvider.future)
@@ -297,8 +302,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       router,
       data,
       preserveInbox: false,
-      switchGroup: (groupId) =>
-          ref.read(currentGroupIdProvider.notifier).set(groupId),
+      switchGroup: ref.read(switchToOwnHouseholdProvider),
     );
   }
 
@@ -416,6 +420,17 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         if (authenticated) _ensureDeferredInit();
       });
     });
+    // Moved off a household that ended or that this person lost elsewhere:
+    // say which, so the switch is not a mystery.
+    ref.listen<String?>(householdGoneNoticeProvider, (previous, name) {
+      final messenger = _scaffoldMessengerKey.currentState;
+      if (name == null || messenger == null || !messenger.mounted) return;
+      final l10n = AppLocalizations.of(messenger.context);
+      if (l10n != null) {
+        AppToast.info(messenger.context, l10n.householdGoneNotice(name));
+      }
+      ref.read(householdGoneNoticeProvider.notifier).state = null;
+    });
     ref.listen<Locale?>(localeProvider, (previous, next) {
       if (previous != next && ref.read(authStateProvider)) {
         _queueLanguageReport();
@@ -477,14 +492,30 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         }
 
         return IntlLocaleScope(
-          child: Column(
-            children: [
-              const OfflineBanner(),
-              Expanded(child: content),
-            ],
-          ),
+          child: AppFrame(child: RecipeImportQueueListener(child: content)),
         );
       },
+    );
+  }
+}
+
+/// What every screen sits under: the sync bar above the routed pages.
+class AppFrame extends StatelessWidget {
+  const AppFrame({super.key, required this.child});
+
+  /// The router's pages.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const OfflineBanner(),
+        // Every route's modal barrier hides from screen readers what was
+        // painted before it, up to the nearest semantics container. Without
+        // one here that reached the sync bar, on every screen.
+        Expanded(child: Semantics(container: true, child: child)),
+      ],
     );
   }
 }

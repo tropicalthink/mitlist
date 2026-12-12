@@ -1,5 +1,7 @@
 package models
 
+import "github.com/google/uuid"
+
 // NotificationPayload is a typed deep-link schema stored in Notification.Data.
 type NotificationPayload struct {
 	Screen     string `json:"screen"`      // e.g. choreDetail, expenseDetail, listDetail, recipeDetail, mealPlan, householdHub, recurringExpense
@@ -14,6 +16,9 @@ type NotificationPayload struct {
 	// reminder. It is not used for interactive notifications.
 	DedupeKey string            `json:"dedupe_key,omitempty"`
 	Copy      *NotificationCopy `json:"copy,omitempty"`
+	// Recipients, when set, narrows a household notification to these
+	// people: still only current members, never the actor. Not sent.
+	Recipients []uuid.UUID `json:"-"`
 }
 
 // NotificationCopy is a versioned, language-neutral instruction for clients.
@@ -27,6 +32,8 @@ type NotificationCopy struct {
 const (
 	NotificationTemplateChoreDueSoon            = "chore_due_soon"
 	NotificationTemplateChoreDueToday           = "chore_due_today"
+	NotificationTemplateChoresToday             = "chores_today"
+	NotificationTemplateChoreOverdue            = "chore_overdue"
 	NotificationTemplateListItemsAdded          = "list_items_added"
 	NotificationTemplateExpenseCreated          = "expense_created"
 	NotificationTemplateRecurringExpenseCreated = "recurring_expense_created"
@@ -35,12 +42,18 @@ const (
 	NotificationTemplateSettlementYouPaid       = "settlement_requested_you_paid"
 	NotificationTemplateSettlementConfirmed     = "settlement_confirmed"
 	NotificationTemplateSettlementDeclined      = "settlement_declined"
+	NotificationTemplateSettlementMemberLeft    = "settlement_counterparty_left"
 	NotificationTemplateMealPlanChanged         = "meal_plan_changed"
 	NotificationTemplateMealPlanChangedDigest   = "meal_plan_changed_digest"
 	NotificationTemplateExpensesCreatedDigest   = "expenses_created_digest"
 	NotificationTemplateWeeklyDigest            = "weekly_digest"
-	NotificationTemplatePinwallReminder         = "pinwall_reminder"
-	NotificationTemplateListReminder            = "list_reminder"
+	// NotificationTemplateWeeklyWeek is the Monday push in words (plans/067):
+	// what got done and what is coming. Replaces weekly_digest's count.
+	NotificationTemplateWeeklyWeek          = "weekly_week"
+	NotificationTemplatePinwallReminder     = "pinwall_reminder"
+	NotificationTemplateListReminder        = "list_reminder"
+	NotificationTemplateStayEndingYou       = "stay_ending_you"
+	NotificationTemplateStayEndingHousemate = "stay_ending_housemate"
 )
 
 func NewNotificationCopy(template string, params map[string]string) *NotificationCopy {

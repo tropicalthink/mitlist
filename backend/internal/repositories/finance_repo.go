@@ -33,6 +33,10 @@ func NewFinanceRepo(pool DBTX) *FinanceRepo {
 // currency the household no longer counts in.
 var ErrHouseholdCurrencyChanged = errors.New("household currency changed")
 
+// ErrExpenseChanged: an expense update was made from a version someone else
+// has changed since; writing it would undo their change.
+var ErrExpenseChanged = errors.New("expense changed since it was read")
+
 // CreateExpense inserts a new expense.
 func (r *FinanceRepo) CreateExpense(ctx context.Context, e *models.Expense) error {
 	if e.ID == uuid.Nil {
@@ -76,7 +80,7 @@ func (r *FinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID
 		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at
 		FROM expenses
 		WHERE group_id = $1
-		ORDER BY date DESC, created_at DESC
+		ORDER BY date DESC, created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -121,8 +125,11 @@ func (r *FinanceRepo) ListExpensesByDateRange(ctx context.Context, groupID uuid.
 }
 
 // UpdateExpense updates an existing expense and, when edit is not nil,
-// records the edit for the household feed in the same transaction.
+// records the edit for the household feed in the same transaction. e's
+// UpdatedAt names the version the edit was made from: ErrExpenseChanged when
+// someone else has written the expense since.
 func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error {
+	read := e.UpdatedAt
 	e.UpdatedAt = time.Now().UTC()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -130,21 +137,37 @@ func (r *FinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, edit
 	}
 	defer tx.Rollback(ctx)
 
-	cmd, err := tx.Exec(ctx, `
-		UPDATE expenses
-		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
-		WHERE id = $11
-	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID)
-	if err != nil {
+	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
 		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
 	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// updateExpenseRow writes e over the version read: e.UpdatedAt as it was
+// read, before the edit. ErrExpenseChanged when someone else wrote it since.
+func updateExpenseRow(ctx context.Context, tx pgx.Tx, e *models.Expense, read time.Time) error {
+	cmd, err := tx.Exec(ctx, `
+		UPDATE expenses
+		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
+		WHERE id = $11 AND updated_at = $12
+	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID, read)
+	if err != nil {
+		return err
+	}
+	if cmd.RowsAffected() == 1 {
+		return nil
+	}
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM expenses WHERE id = $1)`, e.ID).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		return ErrExpenseChanged
+	}
+	return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 }
 
 func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit, at time.Time) error {
@@ -166,8 +189,10 @@ func insertExpenseEdit(ctx context.Context, tx pgx.Tx, edit *models.ExpenseEdit,
 
 // UpdateExpenseWithSplits updates an expense and replaces all of its splits
 // in a single transaction, keeping base_amount and the split sum consistent,
-// and records edit (when not nil) for the household feed.
+// and records edit (when not nil) for the household feed. ErrExpenseChanged
+// as for UpdateExpense.
 func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Expense, splits []models.Split, edit *models.ExpenseEdit) error {
+	read := e.UpdatedAt
 	e.UpdatedAt = time.Now().UTC()
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -175,16 +200,8 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 	}
 	defer tx.Rollback(ctx)
 
-	cmd, err := tx.Exec(ctx, `
-		UPDATE expenses
-		SET payer_id = $1, amount = $2, base_amount = $3, fx_rate = $4, description = $5, category = $6, currency = $7, notes = $8, date = $9, updated_at = $10
-		WHERE id = $11
-	`, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.UpdatedAt, e.ID)
-	if err != nil {
+	if err := updateExpenseRow(ctx, tx, e, read); err != nil {
 		return err
-	}
-	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
 	}
 
 	if _, err = tx.Exec(ctx, `DELETE FROM splits WHERE expense_id = $1`, e.ID); err != nil {
@@ -199,12 +216,9 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 		if s.CreatedAt.IsZero() {
 			s.CreatedAt = e.UpdatedAt
 		}
-		if _, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt); err != nil {
-			return err
-		}
+	}
+	if err := InsertSplits(ctx, tx, splits); err != nil {
+		return err
 	}
 	if err := insertExpenseEdit(ctx, tx, edit, e.UpdatedAt); err != nil {
 		return err
@@ -265,6 +279,33 @@ func (r *FinanceRepo) CreateSplit(ctx context.Context, s *models.Split) error {
 		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
 		VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
 	`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
+	return err
+}
+
+// InsertSplits writes splits, each with its expense's household, in one
+// statement: an expense shared by a whole hall is one insert, not one per
+// person.
+func InsertSplits(ctx context.Context, db DBTX, splits []models.Split) error {
+	if len(splits) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, len(splits))
+	expenseIDs := make([]uuid.UUID, len(splits))
+	userIDs := make([]uuid.UUID, len(splits))
+	amounts := make([]int64, len(splits))
+	settled := make([]bool, len(splits))
+	created := make([]time.Time, len(splits))
+	for i, s := range splits {
+		ids[i], expenseIDs[i], userIDs[i] = s.ID, s.ExpenseID, s.UserID
+		amounts[i], settled[i], created[i] = s.Amount, s.IsSettled, s.CreatedAt
+	}
+	_, err := db.Exec(ctx, `
+		INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
+		SELECT s.id, s.expense_id, s.user_id, s.amount, s.is_settled, s.created_at,
+		       (SELECT group_id FROM expenses WHERE id = s.expense_id)
+		FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $4::bigint[], $5::boolean[], $6::timestamptz[])
+		     AS s(id, expense_id, user_id, amount, is_settled, created_at)
+	`, ids, expenseIDs, userIDs, amounts, settled, created)
 	return err
 }
 
@@ -378,7 +419,7 @@ func (r *FinanceRepo) ListSettlementsByGroup(ctx context.Context, groupID uuid.U
 		SELECT id, group_id, from_user_id, to_user_id, amount, status, created_by, responded_at, created_at
 		FROM settlements
 		WHERE group_id = $1
-		ORDER BY created_at DESC
+		ORDER BY created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -444,25 +485,36 @@ func (r *FinanceRepo) CreateRecurringExpense(ctx context.Context, re *models.Rec
 		return fmt.Errorf("marshal split_inputs: %w", err)
 	}
 
-	_, err = r.pool.Exec(ctx, `
-		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb)
-	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON)
-	return err
+	return r.pool.QueryRow(ctx, `
+		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, split_everyone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
+		RETURNING split_everyone
+	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON).Scan(&re.SplitEveryone)
+}
+
+// splitsEveryoneLivingSQL is true when a rule with split mode `mode` and
+// split inputs `inputs` (jsonb) splits equally between everyone living in
+// household `group` now: such a rule follows the household as people move
+// in and out (D-62, recurring_expenses.split_everyone).
+func splitsEveryoneLivingSQL(group, mode, inputs string) string {
+	return `(` + mode + ` IN ('equal', 'evenly') AND jsonb_array_length(` + inputs + `::jsonb) > 0 AND NOT EXISTS (
+			SELECT 1 FROM group_memberships gm
+			WHERE gm.group_id = ` + group + ` AND gm.left_at IS NULL AND gm.role IN ('admin', 'member')
+			  AND NOT ` + inputs + `::jsonb @> jsonb_build_array(jsonb_build_object('user_id', gm.user_id::text))))`
 }
 
 // GetRecurringExpenseByID retrieves a recurring expense by its ID.
 func (r *FinanceRepo) GetRecurringExpenseByID(ctx context.Context, id uuid.UUID) (*models.RecurringExpense, error) {
 	row := r.pool.QueryRow(ctx, `
 		SELECT id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at,
-		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text
+		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, split_everyone
 		FROM recurring_expenses
 		WHERE id = $1
 	`, id)
 
 	var re models.RecurringExpense
 	var splitInputsJSON string
-	err := row.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Currency, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.SplitMode, &splitInputsJSON)
+	err := row.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Currency, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.SplitMode, &splitInputsJSON, &re.SplitEveryone)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, fmt.Errorf("recurring expense not found: %w", pgx.ErrNoRows)
@@ -481,10 +533,10 @@ func (r *FinanceRepo) ListRecurringExpenses(ctx context.Context, groupID uuid.UU
 
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, group_id, payer_id, amount, description, category, frequency, next_due, is_active, created_at, currency,
-		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text
+		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, split_everyone
 		FROM recurring_expenses
 		WHERE group_id = $1
-		ORDER BY next_due ASC, created_at ASC
+		ORDER BY next_due ASC, created_at ASC, id ASC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
 	if err != nil {
@@ -496,7 +548,7 @@ func (r *FinanceRepo) ListRecurringExpenses(ctx context.Context, groupID uuid.UU
 	for rows.Next() {
 		var re models.RecurringExpense
 		var splitInputsJSON string
-		if err := rows.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.Currency, &re.SplitMode, &splitInputsJSON); err != nil {
+		if err := rows.Scan(&re.ID, &re.GroupID, &re.PayerID, &re.Amount, &re.Description, &re.Category, &re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt, &re.Currency, &re.SplitMode, &splitInputsJSON, &re.SplitEveryone); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal([]byte(splitInputsJSON), &re.SplitInputs); err != nil {
@@ -607,12 +659,20 @@ func (r *FinanceRepo) UpdateRecurringExpense(ctx context.Context, re *models.Rec
 		anchorDay = &day
 	}
 
-	if _, err := tx.Exec(ctx, `
+	// A rule that split between everyone stays so while it is still an
+	// equal split between the same people: an older app sends back the
+	// people it was saved with, who may not include a newcomer.
+	if err := tx.QueryRow(ctx, `
 		UPDATE recurring_expenses
 		SET payer_id = $1, amount = $2, description = $3, category = $4, currency = $5, frequency = $6,
-		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb
+		    next_due = $7, anchor_day = $8, is_active = $9, split_mode = $10, split_inputs = $11::jsonb,
+		    split_everyone = `+splitsEveryoneLivingSQL("recurring_expenses.group_id", "$10", "$11")+`
+		      OR (split_everyone AND $10 IN ('equal', 'evenly')
+		          AND (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements(recurring_expenses.split_inputs) x)
+		            = (SELECT COALESCE(array_agg(x->>'user_id' ORDER BY x->>'user_id'), '{}') FROM jsonb_array_elements($11::jsonb) x))
 		WHERE id = $12
-	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID); err != nil {
+		RETURNING split_everyone
+	`, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, nextDue, anchorDay, re.IsActive, re.SplitMode, splitInputsJSON, re.ID).Scan(&re.SplitEveryone); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -793,13 +853,9 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 		}
 		s.ExpenseID = e.ID
 		s.CreatedAt = now
-		_, err = tx.Exec(ctx, `
-			INSERT INTO splits (id, expense_id, user_id, amount, is_settled, created_at, group_id)
-			VALUES ($1, $2, $3, $4, $5, $6, (SELECT group_id FROM expenses WHERE id = $2))
-		`, s.ID, s.ExpenseID, s.UserID, s.Amount, s.IsSettled, s.CreatedAt)
-		if err != nil {
-			return err
-		}
+	}
+	if err := InsertSplits(ctx, tx, splits); err != nil {
+		return err
 	}
 
 	return tx.Commit(ctx)

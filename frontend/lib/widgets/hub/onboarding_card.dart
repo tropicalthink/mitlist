@@ -12,6 +12,8 @@ import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/onboarding_provider.dart';
+import '../../services/product_events.dart';
+import '../../sheets/app_areas_sheet.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../sheets/invite_household_sheet.dart';
 import '../../theme/animations.dart';
@@ -97,10 +99,10 @@ class HubQuickStart extends ConsumerWidget {
               _Step(
                 id: _StepId.list,
                 area: AppArea.lists,
-                title: l10n.hubOnboardingCreateList,
-                subtitle: l10n.hubChecklistListSub,
+                title: l10n.hubChecklistShoppingList,
+                subtitle: l10n.hubChecklistShoppingListSub,
                 done: listsAsync.value!.isNotEmpty,
-                onTap: () => createListAndOpen(context),
+                onTap: () => startShoppingList(context, ref, groupId: groupId),
               ),
               _Step(
                 id: _StepId.chore,
@@ -123,14 +125,50 @@ class HubQuickStart extends ConsumerWidget {
             prefs.intent,
           );
     // Only the parts of the app this person uses.
-    final steps = [
+    final shown = [
       for (final step in allSteps)
         if (step.area == null || areas.contains(step.area)) step,
     ];
+    // Retired: the solo invite card takes over while nobody else is in.
+    if (shown.every((s) => s.done)) return HubSoloInviteCard(groupId: groupId);
+
+    // "What will you use mitlist for?", asked here rather than in the first
+    // run (D-53): a quiet last step for a creator who never chose. It is
+    // added only to a checklist that is still open, so it never brings a
+    // finished one back.
+    final areasState = ref.watch(appAreasProvider);
+    final steps = [
+      ...shown,
+      if (!(prefs.joined && inUse) && !areasState.hasChoice)
+        _Step(
+          id: _StepId.areas,
+          title: l10n.hubChecklistAreas,
+          subtitle: l10n.hubChecklistAreasSub,
+          done: prefs.done.contains(HubQuickStartStep.areas),
+          onTap: () async {
+            await markHubQuickStartStep(groupId, HubQuickStartStep.areas);
+            ref.invalidate(hubQuickStartPrefsProvider(groupId));
+            if (!context.mounted) return;
+            await showAppAreasSheet(context);
+            final chosen = ref.read(appAreasProvider).chosen;
+            ProductEvents.instance.track(
+              ProductEventName.intentAnswered,
+              groupId: groupId,
+              props: {
+                'areas': chosen == null
+                    ? 'all'
+                    : [
+                        for (final a in AppArea.values)
+                          if (chosen.contains(a)) a.name
+                      ].join('.'),
+                'source': 'quick_start',
+              },
+            );
+          },
+        ),
+    ];
 
     final done = steps.where((s) => s.done).length;
-    // Retired: the solo invite card takes over while nobody else is in.
-    if (done == steps.length) return HubSoloInviteCard(groupId: groupId);
 
     void setCollapsed(bool collapsed) {
       unawaited(Haptics.light());
@@ -218,7 +256,17 @@ class HubQuickStart extends ConsumerWidget {
   }
 }
 
-enum _StepId { household, invite, list, chore, expense, joined, tick, balance }
+enum _StepId {
+  household,
+  invite,
+  list,
+  chore,
+  expense,
+  areas,
+  joined,
+  tick,
+  balance,
+}
 
 class _Step {
   const _Step({

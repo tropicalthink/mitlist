@@ -47,7 +47,7 @@ func TestRunner_RegisterExternalCalendarRefresh(t *testing.T) {
 	r.RegisterExternalCalendarRefresh(NewExternalCalendarRefresh(&fakeCalendarRefresher{}, logger.New("test")))
 	r.RegisterExternalCalendarRefresh(nil)
 
-	assert.Len(t, r.jobs, 11)
+	assert.Len(t, r.jobs, 12)
 	last := r.jobs[len(r.jobs)-1]
 	assert.Equal(t, "external-calendar-refresh", last.Name)
 	assert.Equal(t, "*/30 * * * *", last.Schedule)

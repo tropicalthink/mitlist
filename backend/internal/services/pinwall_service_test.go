@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/api"
@@ -80,17 +81,17 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	t.Run("empty content is rejected", func(t *testing.T) {
+	// A note can be just a photo: its photos attach after it exists.
+	t.Run("a note with no text is kept", func(t *testing.T) {
 		pinwallRepo := new(mocks.MockPinwallRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("CreatePost", ctx, mock.MatchedBy(func(p *models.PinwallPost) bool { return p.Content == "" })).Return(nil)
 
 		_, err := svc.CreatePost(ctx, user, groupID, "   ", nil, nil)
-		require.Error(t, err)
-		var ve *api.ValidationError
-		assert.ErrorAs(t, err, &ve)
+		require.NoError(t, err)
 	})
 }
 
@@ -272,9 +273,9 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
-		pinwallRepo.On("UpdatePost", ctx, postID, "new text", strPtr("mint"), strPtr("large")).Return(nil)
+		pinwallRepo.On("UpdatePost", ctx, postID, "new text", strPtr("mint"), strPtr("large"), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
-		post, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("  new text  "), strPtr("mint"), strPtr("large"))
+		post, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("  new text  "), strPtr("mint"), strPtr("large"), nil)
 		require.NoError(t, err)
 		require.NotNil(t, post)
 		assert.Equal(t, "new text", post.Content)
@@ -292,9 +293,9 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		existingColor := "sky"
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "keep me", Color: &existingColor}, nil)
-		pinwallRepo.On("UpdatePost", ctx, postID, "keep me", &existingColor, (*string)(nil)).Return(nil)
+		pinwallRepo.On("UpdatePost", ctx, postID, "keep me", &existingColor, (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
-		post, err := svc.UpdatePost(ctx, user, groupID, postID, nil, nil, strPtr(""))
+		post, err := svc.UpdatePost(ctx, user, groupID, postID, nil, nil, strPtr(""), nil)
 		require.NoError(t, err)
 		assert.Equal(t, "keep me", post.Content)
 		require.NotNil(t, post.Color)
@@ -310,25 +311,26 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		existingColor := "blush"
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "note", Color: &existingColor}, nil)
-		pinwallRepo.On("UpdatePost", ctx, postID, "note", (*string)(nil), (*string)(nil)).Return(nil)
+		pinwallRepo.On("UpdatePost", ctx, postID, "note", (*string)(nil), (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
-		post, err := svc.UpdatePost(ctx, user, groupID, postID, nil, strPtr(""), nil)
+		post, err := svc.UpdatePost(ctx, user, groupID, postID, nil, strPtr(""), nil, nil)
 		require.NoError(t, err)
 		assert.Nil(t, post.Color)
 	})
 
-	t.Run("blank content rejected", func(t *testing.T) {
+	// A photo note's words can be removed, leaving the photo.
+	t.Run("blank content clears the text", func(t *testing.T) {
 		pinwallRepo := new(mocks.MockPinwallRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
+		pinwallRepo.On("UpdatePost", ctx, postID, "", (*string)(nil), (*string)(nil), (*models.PinwallReminderEdit)(nil)).Return(nil)
 
-		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("   "), nil, nil)
-		require.Error(t, err)
-		var ve *api.ValidationError
-		assert.ErrorAs(t, err, &ve)
+		post, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("   "), nil, nil, nil)
+		require.NoError(t, err)
+		assert.Equal(t, "", post.Content)
 	})
 
 	t.Run("unknown color rejected", func(t *testing.T) {
@@ -339,7 +341,7 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
 
-		_, err := svc.UpdatePost(ctx, user, groupID, postID, nil, strPtr("chartreuse"), nil)
+		_, err := svc.UpdatePost(ctx, user, groupID, postID, nil, strPtr("chartreuse"), nil, nil)
 		require.Error(t, err)
 		var ve *api.ValidationError
 		assert.ErrorAs(t, err, &ve)
@@ -353,7 +355,7 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID, Content: "old"}, nil)
 
-		_, err := svc.UpdatePost(ctx, user, groupID, postID, nil, nil, strPtr("huge"))
+		_, err := svc.UpdatePost(ctx, user, groupID, postID, nil, nil, strPtr("huge"), nil)
 		require.Error(t, err)
 		var ve *api.ValidationError
 		assert.ErrorAs(t, err, &ve)
@@ -368,7 +370,7 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: otherGroupID, Content: "old"}, nil)
 
-		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("new"), nil, nil)
+		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("new"), nil, nil, nil)
 		require.Error(t, err)
 		var pe *api.PermissionDeniedError
 		assert.ErrorAs(t, err, &pe)
@@ -381,7 +383,7 @@ func TestPinwallService_UpdatePost(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 
-		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("new"), nil, nil)
+		_, err := svc.UpdatePost(ctx, user, groupID, postID, strPtr("new"), nil, nil, nil)
 		require.Error(t, err)
 	})
 }

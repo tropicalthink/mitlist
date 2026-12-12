@@ -1,0 +1,117 @@
+{
+  "id": "cap-en-4",
+  "is_recipe": true,
+  "title": "Pasta",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "olive oil",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "olive oil",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "pasta noodles (your choice)",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "pasta noodles",
+      "note": "your choice",
+      "section": ""
+    },
+    {
+      "raw": "1 lb of ground beef",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "ground beef",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "half of a yellow onion, chopped",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "yellow onion",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "chopped cherry tomatoes or tomato paste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "cherry tomatoes or tomato paste",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "half a cup of heavy whipping cream",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "heavy whipping cream",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Garlic powder",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Garlic powder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Garlic salt",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Garlic salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Chili powder",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Chili powder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pepper",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Parsley",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Parsley",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Start by sautéing your onions in a pan with olive oil until translucent",
+    "Add your ground beef and cook until meat is brown. Drain or blot your ground beef to get most of the grease out",
+    "Add in your tomatoes or tomato paste, heavy whipping cream, chili powder and red peppers",
+    "Serve with parsley or cheese of your choice and enjoy"
+  ]
+}

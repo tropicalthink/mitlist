@@ -63,6 +63,7 @@ var personalSections = []exportSection{
 		"integration_credentials c WHERE c.user_id = $1", "c.created_at, c.id")},
 	{"notification_preferences", arrayOf("to_jsonb(p) - 'user_id'", "notification_preferences p WHERE p.user_id = $1", "p.created_at, p.id")},
 	{"notifications", arrayOf("to_jsonb(n) - 'user_id'", "notifications n WHERE n.user_id = $1", "n.created_at, n.id")},
+	{"list_notification_follows", arrayOf("to_jsonb(f) - 'user_id'", "list_notification_follows f WHERE f.user_id = $1", "f.list_id")},
 	{"calendar_connections", arrayOf("to_jsonb(c) - ARRAY['user_id', 'ics_url_encrypted', 'http_etag', 'http_last_modified', 'content_hash']",
 		"calendar_connections c WHERE c.user_id = $1", "c.created_at, c.id")},
 	{"calendars", arrayOf("to_jsonb(c) - 'user_id'", "external_calendars c WHERE c.user_id = $1", "c.created_at, c.id")},
@@ -74,6 +75,7 @@ var personalSections = []exportSection{
 	{"cookbooks", arrayOf(`(to_jsonb(c) - 'user_id') || jsonb_build_object('recipe_ids', `+
 		nested("cr.recipe_id", "collection_recipes cr WHERE cr.collection_id = c.id", "cr.added_at, cr.recipe_id")+")",
 		"collections c WHERE c.user_id = $1", "c.created_at, c.id")},
+	{"cooked", arrayOf("to_jsonb(c) - 'user_id'", "recipe_cooks c WHERE c.user_id = $1", "c.cooked_at, c.id")},
 	{"usage_events", arrayOf("to_jsonb(e) - 'user_id'", "product_events e WHERE e.user_id = $1", "e.occurred_at, e.id")},
 	{"subscriptions", arrayOf("to_jsonb(b) - 'user_id'", "billing_subscriptions b WHERE b.user_id = $1", "b.created_at, b.id")},
 	{"supporter_purchases", arrayOf("to_jsonb(b) - 'user_id'", "billing_supporter_purchases b WHERE b.user_id = $1", "b.created_at, b.id")},

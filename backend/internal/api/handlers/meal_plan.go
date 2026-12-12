@@ -31,13 +31,18 @@ func (h *MealPlanHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/meal-plans/generate-shopping-list", h.GenerateShoppingList)
 }
 
+// createMealPlanRequest: an app that predates kinds sends only recipe_id, a
+// recipe meal. kind and note are new; an older server refuses them, so the
+// app sends them only where /oauth/providers reports meal_plan_entries.
 type createMealPlanRequest struct {
-	GroupID    uuid.UUID  `json:"group_id"`
-	Date       string     `json:"date"`
-	Slot       string     `json:"slot"`
-	RecipeID   uuid.UUID  `json:"recipe_id"`
-	Servings   int        `json:"servings"`
-	CookUserID *uuid.UUID `json:"cook_user_id"`
+	GroupID    uuid.UUID       `json:"group_id"`
+	Date       string          `json:"date"`
+	Slot       string          `json:"slot"`
+	Kind       models.MealKind `json:"kind"`
+	RecipeID   *uuid.UUID      `json:"recipe_id"`
+	Note       *string         `json:"note"`
+	Servings   int             `json:"servings"`
+	CookUserID *uuid.UUID      `json:"cook_user_id"`
 }
 
 func (h *MealPlanHandler) CreateMealPlan(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +68,9 @@ func (h *MealPlanHandler) CreateMealPlan(w http.ResponseWriter, r *http.Request)
 		GroupID:    req.GroupID,
 		Date:       date,
 		Slot:       req.Slot,
+		Kind:       req.Kind,
 		RecipeID:   req.RecipeID,
+		Note:       req.Note,
 		Servings:   req.Servings,
 		CookUserID: req.CookUserID,
 	}
@@ -112,6 +119,9 @@ func (h *MealPlanHandler) ListMealPlans(w http.ResponseWriter, r *http.Request) 
 		api.RespondError(w, err)
 		return
 	}
+	if !wantsInclude(r, includeMealEntries) {
+		plans = models.RecipeMealsOnly(plans)
+	}
 
 	api.RespondJSON(w, http.StatusOK, plans)
 }
@@ -134,16 +144,26 @@ func (h *MealPlanHandler) GetMealPlan(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
+	if !mp.IsRecipeMeal() && !wantsInclude(r, includeMealEntries) {
+		api.RespondError(w, api.ErrNotFound)
+		return
+	}
 
 	api.RespondJSON(w, http.StatusOK, mp)
 }
 
+// updateMealPlanRequest: with kind, the patch sets what the meal is as a
+// whole (kind, recipe_id and note together; one left out is cleared).
+// Without it, recipe_id and note change only when sent (an empty note
+// clears it).
 type updateMealPlanRequest struct {
-	Date       *string    `json:"date,omitempty"`
-	Slot       *string    `json:"slot,omitempty"`
-	RecipeID   *uuid.UUID `json:"recipe_id,omitempty"`
-	Servings   *int       `json:"servings,omitempty"`
-	CookUserID *uuid.UUID `json:"cook_user_id,omitempty"`
+	Date       *string          `json:"date,omitempty"`
+	Slot       *string          `json:"slot,omitempty"`
+	Kind       *models.MealKind `json:"kind,omitempty"`
+	RecipeID   *uuid.UUID       `json:"recipe_id,omitempty"`
+	Note       *string          `json:"note,omitempty"`
+	Servings   *int             `json:"servings,omitempty"`
+	CookUserID *uuid.UUID       `json:"cook_user_id,omitempty"`
 }
 
 func (h *MealPlanHandler) UpdateMealPlan(w http.ResponseWriter, r *http.Request) {
@@ -182,8 +202,18 @@ func (h *MealPlanHandler) UpdateMealPlan(w http.ResponseWriter, r *http.Request)
 	if req.Slot != nil {
 		existing.Slot = *req.Slot
 	}
-	if req.RecipeID != nil {
-		existing.RecipeID = *req.RecipeID
+	switch {
+	case req.Kind != nil:
+		existing.Kind = *req.Kind
+		existing.RecipeID = req.RecipeID
+		existing.Note = req.Note
+	default:
+		if req.RecipeID != nil {
+			existing.RecipeID = req.RecipeID
+		}
+		if req.Note != nil {
+			existing.Note = req.Note
+		}
 	}
 	if req.Servings != nil {
 		existing.Servings = *req.Servings

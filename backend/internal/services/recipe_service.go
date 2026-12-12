@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
@@ -13,6 +14,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/sse"
 )
 
 // RecipeService implements business logic for recipes and cookbooks.
@@ -25,6 +27,7 @@ type RecipeService struct {
 	recipeRepo repositories.RecipeRepoIface
 	groupRepo  GroupMembershipChecker
 	userRepo   UserLookup
+	hub        *sse.Hub
 }
 
 // UserLookup is the minimal user read a service needs to confirm someone
@@ -37,6 +40,9 @@ type UserLookup interface {
 func NewRecipeService(recipeRepo repositories.RecipeRepoIface, groupRepo GroupMembershipChecker, userRepo UserLookup) *RecipeService {
 	return &RecipeService{recipeRepo: recipeRepo, groupRepo: groupRepo, userRepo: userRepo}
 }
+
+// SetHub injects the SSE hub for the meals a recipe deletion takes with it.
+func (s *RecipeService) SetHub(h *sse.Hub) { s.hub = h }
 
 func (s *RecipeService) requireMembership(ctx context.Context, userID, groupID uuid.UUID) error {
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
@@ -113,7 +119,59 @@ func (s *RecipeService) CreateRecipeWithContent(ctx context.Context, userID uuid
 	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
 		return err
 	}
+	for i := range ingredients {
+		readTypedIngredient(&ingredients[i])
+	}
 	return s.recipeRepo.CreateRecipeWithContent(ctx, recipe, ingredients, steps)
+}
+
+// readTypedIngredient reads an ingredient sent as its words alone ("2 red
+// onions", typed into the recipe form) with ParseIngredient, the reader
+// imports use, so a typed line and an imported one come out alike. An
+// ingredient sent with a name is kept as sent.
+func readTypedIngredient(ing *models.RecipeIngredient) {
+	if strings.TrimSpace(ing.Name) != "" || strings.TrimSpace(ing.RawText) == "" {
+		return
+	}
+	read := ParseIngredient(ing.RawText)
+	ing.Name = read.Name
+	if ing.Quantity == "" && read.Quantity > 0 {
+		ing.Quantity = amountText(read.Quantity)
+	}
+	if ing.Unit == "" {
+		ing.Unit = read.Unit
+	}
+	if ing.Note == "" {
+		ing.Note = read.Note
+	}
+}
+
+// amountText writes an amount the way quantity columns hold it: "2", "0.5".
+func amountText(v float64) string {
+	return strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64)
+}
+
+// withRanges fills each ingredient's QuantityMax from the words it was
+// written with ("2-3 tbsp vinegar" is 2 to 3), read with ParseIngredient
+// whenever ingredients are sent. The range is not stored, so recipes saved
+// before the app showed ranges have them too. An ingredient whose amount
+// or unit was changed since (no longer the line's low end) keeps one
+// amount.
+func withRanges(ings []models.RecipeIngredient) []models.RecipeIngredient {
+	for i := range ings {
+		ing := &ings[i]
+		low, err := strconv.ParseFloat(ing.Quantity, 64)
+		if err != nil || ing.RawText == "" {
+			continue
+		}
+		read := ParseIngredient(ing.RawText)
+		if read.QuantityMax <= read.Quantity || math.Abs(low-read.Quantity) > 0.005 ||
+			!strings.EqualFold(strings.TrimSpace(ing.Unit), read.Unit) {
+			continue
+		}
+		ing.QuantityMax = amountText(read.QuantityMax)
+	}
+	return ings
 }
 
 func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
@@ -264,6 +322,7 @@ func (s *RecipeService) ListTags(ctx context.Context, userID uuid.UUID, groupID 
 
 // CreateIngredient adds an ingredient to an existing recipe.
 func (s *RecipeService) CreateIngredient(ctx context.Context, ing *models.RecipeIngredient) error {
+	readTypedIngredient(ing)
 	return s.recipeRepo.CreateIngredient(ctx, ing)
 }
 
@@ -276,7 +335,8 @@ func (s *RecipeService) ListIngredientsForRecipe(ctx context.Context, userID, re
 	if _, err := s.GetRecipe(ctx, userID, recipeID); err != nil {
 		return nil, err
 	}
-	return s.recipeRepo.ListIngredients(ctx, recipeID)
+	ings, err := s.recipeRepo.ListIngredients(ctx, recipeID)
+	return withRanges(ings), err
 }
 
 func (s *RecipeService) ListStepsForRecipe(ctx context.Context, userID, recipeID uuid.UUID) ([]models.RecipeStep, error) {
@@ -288,6 +348,13 @@ func (s *RecipeService) ListStepsForRecipe(ctx context.Context, userID, recipeID
 
 // UpdateRecipe updates a recipe (owner only).
 func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
+	return s.UpdateRecipeWithContent(ctx, userID, recipe, nil, nil)
+}
+
+// UpdateRecipeWithContent updates a recipe (owner only) and, for each of
+// ingredients and steps that is not nil, replaces the recipe's own with it,
+// in one transaction.
+func (s *RecipeService) UpdateRecipeWithContent(ctx context.Context, userID uuid.UUID, recipe *models.Recipe, ingredients *[]models.RecipeIngredient, steps *[]models.RecipeStep) error {
 	existing, err := s.recipeRepo.GetRecipeByID(ctx, recipe.ID)
 	if err != nil {
 		if err.Error() == "recipe not found" {
@@ -306,7 +373,15 @@ func (s *RecipeService) UpdateRecipe(ctx context.Context, userID uuid.UUID, reci
 		return err
 	}
 	recipe.UserID = existing.UserID
-	return s.recipeRepo.UpdateRecipe(ctx, recipe)
+	if ingredients != nil {
+		for i := range *ingredients {
+			readTypedIngredient(&(*ingredients)[i])
+		}
+	}
+	if ingredients == nil && steps == nil {
+		return s.recipeRepo.UpdateRecipe(ctx, recipe)
+	}
+	return s.recipeRepo.UpdateRecipeWithContent(ctx, recipe, ingredients, steps)
 }
 
 // DeleteRecipe removes a recipe (owner only).
@@ -321,7 +396,15 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 	if err := s.requireOwner(ctx, existing, userID); err != nil {
 		return err
 	}
-	return s.recipeRepo.DeleteRecipe(ctx, recipeID)
+	plans, err := s.recipeRepo.DeleteRecipe(ctx, recipeID)
+	if err != nil {
+		return err
+	}
+	// Its planned meals went with it; housemates' apps and widgets drop them.
+	for _, p := range plans {
+		publishDomainEvent(s.hub, "meal_plan:deleted", p.GroupID, map[string]string{"meal_plan_id": p.ID.String()})
+	}
+	return nil
 }
 
 // ShareRecipe shares a recipe with another user (owner only).

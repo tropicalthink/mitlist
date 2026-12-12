@@ -18,6 +18,7 @@ import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/screens/pinwall/pinwall_board_controls.dart';
 import 'package:mitlist/screens/pinwall/pinwall_board_screen.dart';
 import 'package:mitlist/widgets/pinwall/pinwall_note_card.dart';
 
@@ -249,6 +250,31 @@ void main() {
     expect(older.top, greaterThanOrEqualTo(newest.bottom));
     expect(tester.takeException(), isNull);
 
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  // On a phone the board fills the screen and was opened from Pinwall, so a
+  // "Pinwall" chip only repeats where you are.
+  testWidgets('a phone board does not label itself', (tester) async {
+    await pumpBoard(tester, surface: const Size(390, 844));
+    expect(find.text('Pinwall'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  // Without the chip, the add button stays with the close button at the
+  // right instead of drifting into the middle of the top row.
+  testWidgets('a phone board keeps add and close together at the right',
+      (tester) async {
+    await pumpBoard(tester, surface: const Size(390, 844));
+    final add = tester.getRect(find.byType(BoardAddNoteButton));
+    final close = tester.getRect(find.byType(BoardCloseButton));
+    expect(close.left - add.right, closeTo(8, 0.5));
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('a tablet board keeps its label', (tester) async {
+    await pumpBoard(tester, surface: const Size(834, 1112));
+    expect(find.text('Pinwall'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
   });
 

@@ -2,7 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Everything the app offers on its own, unasked: a sheet, a tour, a system
 /// permission ask. Add a kind here before adding a new one.
-enum AppPrompt { pushPermission, widgetPromo, calendarTour }
+enum AppPrompt {
+  pushPermission,
+  widgetPromo,
+  calendarTour,
+
+  /// The phone's notification ask when a cook-mode timer starts.
+  cookTimerAlarms,
+}
 
 /// The app's allowance of unasked prompts: at most one per session (one run
 /// of the app), and none in the session where the person signed up, set up a

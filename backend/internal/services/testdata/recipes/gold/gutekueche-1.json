@@ -1,0 +1,106 @@
+{
+  "id": "gutekueche-1",
+  "is_recipe": true,
+  "title": "Klosterkipferl",
+  "servings": 5,
+  "yield_text": "5 Portionen",
+  "prep_minutes": 15,
+  "cook_minutes": 40,
+  "total_minutes": 55,
+  "ingredients": [
+    {
+      "raw": "40 g Zartbitterschokolade (dunkel, 50-60% Kakaoanteil)",
+      "amount": 40,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zartbitterschokolade",
+      "note": "dunkel, 50-60% Kakaoanteil",
+      "section": "Zutaten für den Teig"
+    },
+    {
+      "raw": "170 g Weizenmehl (glatt, W480)",
+      "amount": 170,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Weizenmehl",
+      "note": "glatt, W480",
+      "section": "Zutaten für den Teig"
+    },
+    {
+      "raw": "120 g Butter (kalt)",
+      "amount": 120,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "kalt",
+      "section": "Zutaten für den Teig"
+    },
+    {
+      "raw": "50 g Staubzucker",
+      "amount": 50,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Staubzucker",
+      "note": "",
+      "section": "Zutaten für den Teig"
+    },
+    {
+      "raw": "80 g Haselnüsse (fein gemahlen oder Mandeln)",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Haselnüsse",
+      "note": "fein gemahlen oder Mandeln",
+      "section": "Zutaten für den Teig"
+    },
+    {
+      "raw": "1 Stk Eidotter",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Eidotter",
+      "note": "",
+      "section": "Zutaten für den Teig"
+    },
+    {
+      "raw": "1 Pk Vanillezucker",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Vanillezucker",
+      "note": "",
+      "section": "Zutaten für den Teig"
+    },
+    {
+      "raw": "80 g Zartbitterkuvertüre (50-60% Kakaoanteil)",
+      "amount": 80,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Zartbitterkuvertüre",
+      "note": "50-60% Kakaoanteil",
+      "section": "Zutaten zum Verzieren"
+    },
+    {
+      "raw": "20 g Butter (oder Kokosfett)",
+      "amount": 20,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Butter",
+      "note": "oder Kokosfett",
+      "section": "Zutaten zum Verzieren"
+    }
+  ],
+  "steps": [
+    "Für die Klosterkipferl zuerst die Schokolade für den Teig fein reiben. Das Mehl mit der kalten, in kleine Stücke geschnittenen Butter in einer Schüssel abbröseln.",
+    "Den Staubzucker, die gemahlenen Haselnüsse, die Dotter, die geriebene Schokolade und den Vanillezucker hinzufügen und alles rasch zu einem glatten Mürbteig verkneten.",
+    "Den Teig in Frischhaltefolie wickeln und etwa 30-60 Minuten im Kühlschrank rasten lassen.",
+    "Anschließend den Teig in mehrere Portionen teilen und auf einer leicht bemehlten Arbeitsfläche zu etwa 3 cm dicken Rollen formen. Davon etwa 1-2 cm breite Stücke abschneiden, diese zu kleinen Kipferln formen und auf ein mit Backpapier ausgelegtes Backblech legen.",
+    "Die Kipferl im vorgeheizten Backrohr bei 175 °C Ober-Unterhitze etwa 10-15 Minuten backen und anschließend vollständig auskühlen lassen.",
+    "Zum Verzieren die Schokolade mit etwas Butter über einem Wasserbad schmelzen. Die Enden der ausgekühlten Kipferl in die Schokoladenglasur tauchen, auf Backpapier oder auf einem Kuchengitter legen und die Glasur fest werden lassen."
+  ],
+  "images": [
+    "https://www.gutekueche.at/storage/media/recipe/106028/conv/klosterkipferl-default.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/106029/1200.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/106104/900.jpg"
+  ]
+}

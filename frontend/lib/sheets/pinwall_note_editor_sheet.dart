@@ -6,18 +6,22 @@ import 'package:image_picker/image_picker.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/pinwall_models.dart';
+import '../providers/oauth_provider.dart';
 import '../providers/pinwall_provider.dart';
 import '../screens/pinwall/pinwall_board_layout.dart';
 import '../services/background_uploads.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import '../utils/haptics.dart';
+import '../utils/reminder_picker.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/chip.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/pinwall/pinwall_note_card.dart' show pinwallReminderLabel;
 import '../widgets/pinwall/pinwall_photo_upload.dart';
 
 /// Asks before deleting a note, then deletes it offline-first: it leaves the
@@ -61,8 +65,8 @@ Future<bool> confirmDeletePinwallNote(
 }
 
 /// Bottom-sheet editor for an existing pinwall note: rewrite the text, pick a
-/// sticky-note color, add photos and, on the free board, choose the card
-/// size. A note's one way to its actions, on Home as on the board. Saves
+/// sticky-note color, set, move or clear its reminder (on a server that
+/// takes it), add photos and, on the free board, choose the card size. A note's one way to its actions, on Home as on the board. Saves
 /// offline-first through [PinwallRepository.updatePostOfflineFirst]; other
 /// members see the change via the pinwall:post_updated broadcast.
 Future<void> showPinwallNoteEditorSheet(
@@ -70,6 +74,8 @@ Future<void> showPinwallNoteEditorSheet(
   required String groupId,
   required PinwallPost post,
   Future<List<XFile>> Function()? pickImages,
+  Future<DateTime?> Function(BuildContext context, DateTime? initial)?
+      pickReminder,
 }) {
   final l10n = AppLocalizations.of(context)!;
   return showAppBottomSheet<void>(
@@ -79,6 +85,7 @@ Future<void> showPinwallNoteEditorSheet(
       groupId: groupId,
       post: post,
       pickImages: pickImages,
+      pickReminder: pickReminder,
     ),
   );
 }
@@ -88,10 +95,15 @@ class _PinwallNoteEditorBody extends ConsumerStatefulWidget {
     required this.groupId,
     required this.post,
     this.pickImages,
+    this.pickReminder,
   });
 
   final String groupId;
   final PinwallPost post;
+
+  /// Picks a reminder time; the date and time pickers by default.
+  final Future<DateTime?> Function(BuildContext context, DateTime? initial)?
+      pickReminder;
 
   /// Picks photos for the note; the gallery's multi-picker by default.
   final Future<List<XFile>> Function()? pickImages;
@@ -108,6 +120,9 @@ class _PinwallNoteEditorBodyState
   late String _size;
   bool _isSaving = false;
 
+  /// The note's reminder as this edit leaves it; null for none.
+  DateTime? _remindAt;
+
   /// Photos added from this editor, uploading behind it.
   int _photosAdded = 0;
 
@@ -118,6 +133,38 @@ class _PinwallNoteEditorBodyState
     _controller.addListener(_onTextChanged);
     _color = widget.post.color;
     _size = widget.post.size ?? 'medium';
+    _remindAt = widget.post.remindAt;
+  }
+
+  /// Whether this server takes a note's reminder on an edit. An older one
+  /// refuses the field and with it the whole edit, so there the editor
+  /// neither shows nor sends it.
+  bool get _reminderEditable =>
+      ref.watch(serverFeaturesProvider).valueOrNull?.pinwallReminderEdit ??
+      false;
+
+  /// The note's reminder already went out and this edit has not moved it.
+  bool get _reminderSent {
+    final at = _remindAt;
+    final original = widget.post.remindAt;
+    return widget.post.reminderSentAt != null &&
+        at != null &&
+        original != null &&
+        at.isAtSameMomentAs(original);
+  }
+
+  Future<void> _pickReminder() async {
+    unawaited(Haptics.light());
+    final pick = widget.pickReminder ??
+        (context, initial) => pickReminderDateTime(context, initial: initial);
+    final picked = await pick(context, _remindAt);
+    if (!mounted || picked == null) return;
+    setState(() => _remindAt = picked);
+  }
+
+  void _clearReminder() {
+    unawaited(Haptics.light());
+    setState(() => _remindAt = null);
   }
 
   @override
@@ -149,10 +196,15 @@ class _PinwallNoteEditorBodyState
     };
   }
 
+  /// A note keeps text or photos: with photos its text can be cleared.
+  bool get _canSave =>
+      _controller.text.trim().isNotEmpty ||
+      (widget.post.media?.isNotEmpty ?? false);
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     final content = _controller.text.trim();
-    if (content.isEmpty || _isSaving) return;
+    if (!_canSave || _isSaving) return;
     unawaited(Haptics.light());
     setState(() => _isSaving = true);
     try {
@@ -165,6 +217,13 @@ class _PinwallNoteEditorBodyState
         // A medium pick maps to the server default, so store it as "no
         // explicit choice" rather than pinning the note to medium forever.
         size: _size == 'medium' ? '' : _size,
+        // The whole reminder goes back with every save; the same time keeps
+        // its delivery, so an unchanged one is not sent again.
+        reminder:
+            ref.read(serverFeaturesProvider).valueOrNull?.pinwallReminderEdit ==
+                    true
+                ? (at: _remindAt)
+                : null,
       );
       repo.noteLocalWrite();
       if (mounted) Navigator.of(context).pop();
@@ -200,6 +259,39 @@ class _PinwallNoteEditorBodyState
     if (mounted) setState(() => _photosAdded += photos.length);
   }
 
+  /// The reminder's button (add one, or the time it is set for, which a tap
+  /// changes) and, once there is one, a way to clear it.
+  List<Widget> _reminderControls(AppLocalizations l10n) {
+    final at = _remindAt;
+    final sent = _reminderSent;
+    final label = at == null ? null : pinwallReminderLabel(at, l10n);
+    return [
+      AppButton(
+        text: label == null
+            ? l10n.pinwallAddReminder
+            : sent
+                ? l10n.pinwallRemindedLabel(label)
+                : l10n.pinwallReminderLabel(label),
+        icon: Icon(
+          at == null
+              ? Icons.alarm_add_outlined
+              : sent
+                  ? Icons.check_circle_outline
+                  : Icons.alarm_on_outlined,
+        ),
+        variant: AppButtonVariant.ghost,
+        size: AppButtonSize.sm,
+        onPressed: _isSaving ? null : _pickReminder,
+      ),
+      if (at != null)
+        IconButton(
+          tooltip: l10n.pinwallClearReminder,
+          icon: const Icon(Icons.close),
+          onPressed: _isSaving ? null : _clearReminder,
+        ),
+    ];
+  }
+
   Future<void> _delete() async {
     final deleted = await confirmDeletePinwallNote(
       context,
@@ -219,7 +311,7 @@ class _PinwallNoteEditorBodyState
     final paletteByName = dark
         ? MitlistColors.notePaletteByNameDark
         : MitlistColors.notePaletteByName;
-    final canSave = _controller.text.trim().isNotEmpty && !_isSaving;
+    final canSave = _canSave && !_isSaving;
     // Size only changes a note's footprint on the free board; a phone shows
     // every note at full width.
     final showSize = MediaQuery.sizeOf(context).shortestSide >=
@@ -295,19 +387,24 @@ class _PinwallNoteEditorBodyState
           ),
         ],
         const SizedBox(height: MitlistSpacing.md),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: AppButton(
-            text: _photosAdded == 0
-                ? l10n.pinwallAddPhotoMenu
-                : l10n.pinwallPhotosAdded(_photosAdded),
-            icon: Icon(
-              _photosAdded == 0 ? Icons.photo_outlined : Icons.check,
+        Wrap(
+          spacing: MitlistSpacing.xs,
+          runSpacing: MitlistSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (_reminderEditable) ..._reminderControls(l10n),
+            AppButton(
+              text: _photosAdded == 0
+                  ? l10n.pinwallAddPhotoMenu
+                  : l10n.pinwallPhotosAdded(_photosAdded),
+              icon: Icon(
+                _photosAdded == 0 ? Icons.photo_outlined : Icons.check,
+              ),
+              variant: AppButtonVariant.ghost,
+              size: AppButtonSize.sm,
+              onPressed: _isSaving ? null : _addPhotos,
             ),
-            variant: AppButtonVariant.ghost,
-            size: AppButtonSize.sm,
-            onPressed: _isSaving ? null : _addPhotos,
-          ),
+          ],
         ),
         const SizedBox(height: MitlistSpacing.lg),
         AppButton(
@@ -369,7 +466,8 @@ class _ColorSwatch extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? Icon(Icons.check, size: 16, color: scheme.primary)
+                  ? Icon(Icons.check,
+                      size: 16, color: MitlistTones.of(context).primaryText)
                   : null,
             ),
           ),

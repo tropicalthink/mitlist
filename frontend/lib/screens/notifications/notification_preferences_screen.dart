@@ -8,11 +8,13 @@ import '../../models/notification_models.dart';
 import '../../providers/account_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/notification_provider.dart';
+import '../../providers/oauth_provider.dart';
 import '../../services/api_client.dart' show dioProvider;
 import '../../services/push_permission.dart';
 import '../../services/push_prompt_gate.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -94,7 +96,7 @@ class _NotificationPreferencesScreenState
                 AppIcon(
                   name: 'bellOutline',
                   size: 22,
-                  color: theme.colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
@@ -226,7 +228,8 @@ class _NotificationPreferencesScreenState
         id: pref.id,
         userId: pref.userId,
         groupId: pref.groupId,
-        choreDue: field == 'chore_due' ? value : pref.choreDue,
+        // No switch: the server no longer sends Chore due soon (D-59).
+        choreDue: pref.choreDue,
         choreDueDayOf: field == 'chore_due_day_of' ? value : pref.choreDueDayOf,
         listItemAdded: field == 'list_item_added' ? value : pref.listItemAdded,
         expenseCreated:
@@ -258,6 +261,11 @@ class _NotificationPreferencesScreenState
     final groupName = _groupNames[pref.groupId] ?? l10n.notifPrefGroupName;
     final cardSaving =
         _savingKeys.keys.any((key) => key.startsWith('${pref.groupId}:'));
+    // A server with no email provider (a self-host without mail) sends no
+    // email, so its switch would do nothing. An older server that does not
+    // say keeps it, as before.
+    final emailOn =
+        ref.watch(serverFeaturesProvider).valueOrNull?.email ?? true;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
@@ -287,30 +295,23 @@ class _NotificationPreferencesScreenState
                   ? null
                   : (v) => _toggle(pref.groupId, 'push_enabled', v),
             ),
-            _ToggleRow(
-              label: l10n.notifPrefEmailNotifications,
-              subtitle: l10n.notifPrefEmailNotificationsDesc,
-              value: pref.emailEnabled,
-              saving: _savingKeys['${pref.groupId}:email_enabled'] == true,
-              onChanged: cardSaving
-                  ? null
-                  : (v) => _toggle(pref.groupId, 'email_enabled', v),
-            ),
+            if (emailOn)
+              _ToggleRow(
+                label: l10n.notifPrefEmailNotifications,
+                subtitle: l10n.notifPrefEmailNotificationsDesc,
+                value: pref.emailEnabled,
+                saving: _savingKeys['${pref.groupId}:email_enabled'] == true,
+                onChanged: cardSaving
+                    ? null
+                    : (v) => _toggle(pref.groupId, 'email_enabled', v),
+              ),
             // With no way to reach the person, what about is moot: it
             // waits until push or email is on.
-            if (pref.pushEnabled || pref.emailEnabled) ...[
+            if (pref.pushEnabled || (emailOn && pref.emailEnabled)) ...[
               const SizedBox(height: MitlistSpacing.sm),
               Divider(color: Theme.of(context).colorScheme.outlineVariant),
               const SizedBox(height: MitlistSpacing.sm),
               _PrefGroupLabel(l10n.notifPrefSectionWhat),
-              _ToggleRow(
-                label: l10n.notifPrefChoreDueReminders,
-                value: pref.choreDue,
-                saving: _savingKeys['${pref.groupId}:chore_due'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'chore_due', v),
-              ),
               _ToggleRow(
                 label: l10n.notifPrefChoreDueDayOf,
                 value: pref.choreDueDayOf,

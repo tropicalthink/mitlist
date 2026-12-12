@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -41,7 +43,11 @@ type pinwallReminderRepo interface {
 	GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
 	GetPreferencesByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]*models.NotificationPreference, error)
 	CreateNotificationsBatch(ctx context.Context, notifications []models.Notification) error
-	MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error)
+	// MarkReminderSent records the reminder for remindAt as delivered. It
+	// marks nothing when the note's reminder has since moved or been
+	// cleared: the new time is still to be sent.
+	MarkReminderSent(ctx context.Context, postID uuid.UUID, remindAt, sentAt time.Time) (bool, error)
+	RenewClaim(ctx context.Context, postID uuid.UUID, claimedAt, now time.Time) (bool, error)
 }
 
 type groupReminderCache struct {
@@ -51,7 +57,8 @@ type groupReminderCache struct {
 
 func (r *PinwallReminder) Run() {
 	ctx := context.Background()
-	now := time.Now().UTC()
+	// Microseconds, as Postgres keeps it: this run's claim is this time.
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	r.log.Info().Time("now", now).Msg("pinwall reminder job started")
 
 	posts, err := r.repo.ListDueReminders(ctx, now, 200)
@@ -80,6 +87,11 @@ func (r *PinwallReminder) Run() {
 			cache = &groupReminderCache{members: members, prefs: prefs}
 			groupCache[p.GroupID] = cache
 		}
+		// A slow batch can outlast its lease and another server claim the
+		// rest: send only what is still this run's.
+		if mine, err := r.repo.RenewClaim(ctx, p.ID, now, time.Now().UTC().Truncate(time.Microsecond)); err != nil || !mine {
+			continue
+		}
 		if err := r.sendForPost(ctx, p, cache); err != nil {
 			r.log.Warn().Err(err).Str("post_id", p.ID.String()).Msg("failed to process pinwall reminder")
 		}
@@ -93,14 +105,18 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 	}
 
 	sentAt := time.Now().UTC()
+	body := pinwallReminderBody(post.Content)
 
 	notifPayload := models.NotificationPayload{
 		Screen:     models.ScreenHouseholdHub,
 		EntityType: models.EntityTypePinwallPost,
 		ID:         post.ID.String(),
 		GroupID:    post.GroupID.String(),
-		DedupeKey:  "pinwall-reminder:" + post.ID.String(),
+		// Per reminder time: a note moved to a new time reminds again, as a
+		// new inbox item, instead of folding into the first one.
+		DedupeKey: "pinwall-reminder:" + post.ID.String() + ":" + strconv.FormatInt(post.RemindAt.UTC().Unix(), 10),
 		Copy: models.NewNotificationCopy(models.NotificationTemplatePinwallReminder, map[string]string{
+			// Raw: the app says "Photo note" in the reader's language.
 			"content": post.Content,
 		}),
 	}
@@ -112,15 +128,19 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 		var dispatchErr error
 		if reliable, ok := r.dispatcher.(ReliableNotificationDispatcher); ok {
 			dispatchErr = reliable.DispatchToGroupAndWait(ctx, post.GroupID, uuid.Nil, models.NotificationTypePinwallReminder,
-				"Reminder", post.Content, notifPayload)
+				"Reminder", body, notifPayload)
 		} else {
 			dispatchErr = r.dispatcher.DispatchToGroup(ctx, post.GroupID, uuid.Nil, models.NotificationTypePinwallReminder,
-				"Reminder", post.Content, notifPayload)
+				"Reminder", body, notifPayload)
 		}
-		if dispatchErr != nil {
+		if dispatchErr != nil && (!errors.Is(dispatchErr, models.ErrPushUndelivered) || !reminderOverdueForRetry(*post.RemindAt, sentAt)) {
 			return fmt.Errorf("dispatch pinwall reminder: %w", dispatchErr)
 		}
-		ok, err := r.repo.MarkReminderSent(ctx, post.ID, sentAt)
+		if dispatchErr != nil {
+			r.log.Warn().Err(dispatchErr).Str("post_id", post.ID.String()).
+				Msg("pinwall reminder push undeliverable; left to the inbox")
+		}
+		ok, err := r.repo.MarkReminderSent(ctx, post.ID, *post.RemindAt, sentAt)
 		if err != nil {
 			return fmt.Errorf("mark reminder sent: %w", err)
 		}
@@ -155,7 +175,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 			GroupID:   post.GroupID,
 			Type:      models.NotificationTypePinwallReminder,
 			Title:     "Reminder",
-			Body:      post.Content,
+			Body:      body,
 			Data:      data,
 			CreatedAt: sentAt,
 		})
@@ -171,7 +191,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 
 	pushPayload := map[string]interface{}{
 		"title": "Reminder",
-		"body":  post.Content,
+		"body":  body,
 		"data":  notifPayload,
 	}
 	pushBytes, _ := json.Marshal(pushPayload)
@@ -194,7 +214,7 @@ func (r *PinwallReminder) sendForPost(ctx context.Context, post models.PinwallPo
 		return nil
 	}
 
-	ok, err := r.repo.MarkReminderSent(ctx, post.ID, sentAt)
+	ok, err := r.repo.MarkReminderSent(ctx, post.ID, *post.RemindAt, sentAt)
 	if err != nil {
 		return fmt.Errorf("mark reminder sent: %w", err)
 	}
@@ -243,7 +263,7 @@ func (r *pinwallReminderRepoImpl) ListDueReminders(ctx context.Context, before t
 			LIMIT $2
 		), claimed AS (
 			UPDATE pinwall_posts AS post
-			SET reminder_claimed_at = NOW()
+			SET reminder_claimed_at = $1
 			FROM due
 			WHERE post.id = due.id
 			RETURNING post.id, post.group_id, post.user_id, post.content,
@@ -270,7 +290,7 @@ func (r *pinwallReminderRepoImpl) ListDueReminders(ctx context.Context, before t
 }
 
 func (r *pinwallReminderRepoImpl) ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
-	rows, err := r.db.Query(ctx, `SELECT user_id FROM group_memberships WHERE group_id = $1`, groupID)
+	rows, err := r.db.Query(ctx, `SELECT user_id FROM group_memberships WHERE group_id = $1 AND left_at IS NULL`, groupID)
 	if err != nil {
 		return nil, fmt.Errorf("query members: %w", err)
 	}
@@ -323,14 +343,36 @@ func (r *pinwallReminderRepoImpl) CreateNotificationsBatchIdempotent(ctx context
 	return repo.CreateNotificationsBatchIdempotent(ctx, notifications)
 }
 
-func (r *pinwallReminderRepoImpl) MarkReminderSent(ctx context.Context, postID uuid.UUID, sentAt time.Time) (bool, error) {
+// RenewClaim keeps a claimed reminder for the run that claimed it at
+// claimedAt, and reports false when another run has claimed it since.
+func (r *pinwallReminderRepoImpl) RenewClaim(ctx context.Context, postID uuid.UUID, claimedAt, now time.Time) (bool, error) {
+	ct, err := r.db.Exec(ctx, `
+		UPDATE pinwall_posts SET reminder_claimed_at = $3
+		WHERE id = $1 AND reminder_claimed_at = $2 AND reminder_sent_at IS NULL
+	`, postID, claimedAt, now)
+	if err != nil {
+		return false, err
+	}
+	return ct.RowsAffected() == 1, nil
+}
+
+func (r *pinwallReminderRepoImpl) MarkReminderSent(ctx context.Context, postID uuid.UUID, remindAt, sentAt time.Time) (bool, error) {
 	ct, err := r.db.Exec(ctx, `
 		UPDATE pinwall_posts
 		SET reminder_sent_at = $2, reminder_claimed_at = NULL
-		WHERE id = $1 AND reminder_sent_at IS NULL
-	`, postID, sentAt)
+		WHERE id = $1 AND reminder_sent_at IS NULL AND remind_at = $3
+	`, postID, sentAt, remindAt)
 	if err != nil {
 		return false, err
 	}
 	return ct.RowsAffected() > 0, nil
+}
+
+// pinwallReminderBody is what a reminder says: the note, or for a note
+// that is just a photo, that it is one.
+func pinwallReminderBody(content string) string {
+	if strings.TrimSpace(content) == "" {
+		return "Photo note"
+	}
+	return content
 }

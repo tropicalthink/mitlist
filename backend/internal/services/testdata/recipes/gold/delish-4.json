@@ -1,0 +1,142 @@
+{
+  "id": "delish-4",
+  "is_recipe": true,
+  "title": "Cocktail Meatballs",
+  "servings": 6,
+  "yield_text": "6 serving(s)",
+  "prep_minutes": 10,
+  "cook_minutes": null,
+  "total_minutes": 40,
+  "ingredients": [
+    {
+      "raw": "1 lb. ground beef",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "ground beef",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/4 medium yellow onion, finely chopped",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "",
+      "name": "yellow onion",
+      "note": "medium, finely chopped",
+      "section": ""
+    },
+    {
+      "raw": "2 large eggs",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "eggs",
+      "note": "large",
+      "section": ""
+    },
+    {
+      "raw": "1/2 cup plain breadcrumbs",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "plain breadcrumbs",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/4 cup finely chopped fresh parsley, plus more for serving",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "fresh parsley",
+      "note": "finely chopped, plus more for serving",
+      "section": ""
+    },
+    {
+      "raw": "Kosher salt",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Kosher salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Freshly ground black pepper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "black pepper",
+      "note": "Freshly ground",
+      "section": ""
+    },
+    {
+      "raw": "2 cups canned whole berry cranberry sauce",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "canned whole berry cranberry sauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cup BBQ sauce",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "BBQ sauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 cup sweet chili sauce",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "sweet chili sauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 Tbsp. apple cider vinegar",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "apple cider vinegar",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Tbsp. Worcestershire sauce",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Worcestershire sauce",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Pinch of crushed red pepper flakes",
+      "amount": null,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "crushed red pepper flakes",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "Arrange a rack in center of oven; preheat to 350º. In a large bowl, combine beef, onion, eggs, breadcrumbs, and parsley; season with 3/4 tsp. salt and a few grinds of black pepper.",
+    "Form beef mixture into 16 meatballs, 1\" to 2\" in diameter. Arrange in an even layer on a large parchment-lined baking sheet.",
+    "Bake meatballs for 10 minutes. Turn meatballs, then continue to bake until browned all over, about 10 minutes more.",
+    "Meanwhile, in a large skillet over medium heat, whisk cranberry sauce, BBQ sauce, chili sauce, vinegar, Worcestershire, and red pepper flakes until smooth; season with salt.",
+    "Add meatballs to skillet. Cook, basting with sauce, until sauce is thickened and coating meatballs, 2 to 3 minutes. Top with parsley."
+  ],
+  "images": [
+    "https://hips.hearstapps.com/hmg-prod/images/c548dfed-181f-4bde-aeaf-b654003acaaa.jpg?crop=0.75xw:1xh;center,top&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/c548dfed-181f-4bde-aeaf-b654003acaaa.jpg?crop=1xw:0.888888888889xh;center,top&resize=640:*",
+    "https://hips.hearstapps.com/hmg-prod/images/c548dfed-181f-4bde-aeaf-b654003acaaa.jpg?crop=0.5625xw:1xh;center,top&resize=1200:*",
+    "https://hips.hearstapps.com/hmg-prod/images/c548dfed-181f-4bde-aeaf-b654003acaaa.jpg?crop=1xw:1.0xh;center,top&resize=1200:*"
+  ]
+}

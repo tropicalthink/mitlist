@@ -14,6 +14,7 @@ import 'api_error_mapper.dart';
 import 'app_check_service.dart';
 import 'turnstile_service.dart';
 import 'fcm_service.dart';
+import 'pending_guest_conversion.dart';
 import 'push_subscription_service.dart';
 import 'token_store.dart';
 import 'widgets/widget_credential_provisioner.dart';
@@ -25,6 +26,31 @@ import 'token_refresh_coordinator.dart';
 /// that still holds queued writes is kept whole, for the same account to send
 /// after signing back in.
 typedef LocalDataWipe = Future<void> Function({required bool keepQueuedWrites});
+
+/// Whether the server refused a request over a field it does not know: a
+/// self-hosted server older than the field (v1.0.5 decodes bodies strictly)
+/// answers it with this 400 and applies nothing, so the caller may send the
+/// request again without the newer field.
+/// A 400 naming [field] as the one the server would not take.
+bool _refusedField(DioException e, String field) {
+  final data = e.response?.data;
+  return e.response?.statusCode == 400 && data is Map && data['field'] == field;
+}
+
+bool refusedUnknownField(DioException e) {
+  final data = e.response?.data;
+  return e.response?.statusCode == 400 &&
+      data is Map &&
+      // v1.0.5's own handlers say the first, its shared decoder the second.
+      (data['message'] == 'invalid request body' ||
+          data['message'] == 'invalid JSON body');
+}
+
+/// The server predates GET /auth/me/export (v1.0.5 and older): it cannot
+/// export everything yet, which is not something the person did wrong.
+class DataExportUnsupported implements Exception {
+  const DataExportUnsupported();
+}
 
 /// Authentication service for managing user authentication.
 ///
@@ -129,10 +155,25 @@ class AuthService {
     bool rememberMe = true,
   }) async {
     try {
-      final response = await _dio.post(
-        '/auth/register',
-        data: {...request.toJson(), ..._rememberField(rememberMe)},
-      );
+      final body = {...request.toJson(), ..._rememberField(rememberMe)};
+      // What a server from before invite-only sign-up and Remember me
+      // (v1.0.5) accepts. It lets anyone sign up, so the invite is not
+      // needed there.
+      final olderBody = RegisterRequest(
+        email: request.email,
+        password: request.password,
+        firstName: request.firstName,
+        lastName: request.lastName,
+      ).toJson();
+      Response<dynamic> response;
+      try {
+        response = await _dio.post('/auth/register', data: body);
+      } on DioException catch (e) {
+        if (body.length == olderBody.length || !refusedUnknownField(e)) {
+          rethrow;
+        }
+        response = await _dio.post('/auth/register', data: olderBody);
+      }
 
       final result = RegistrationResult.fromJson(response.data);
       final session = result.session;
@@ -151,6 +192,10 @@ class AuthService {
   /// self-hosted server answers a field it does not know with a 400.
   static Map<String, Object> _rememberField(bool rememberMe) =>
       ApiConfig.isWeb ? {'remember_me': rememberMe} : const {};
+
+  /// The answer of a server that does not know [_rememberField]'s field.
+  static bool _refusedRememberField(DioException e) =>
+      ApiConfig.isWeb && refusedUnknownField(e);
 
   /// Proves an address with an emailed code. Pass the [claim] the sign-up or
   /// sign-in answered with, so the code proves that
@@ -326,14 +371,20 @@ class AuthService {
     String newPassword, {
     bool rememberMe = true,
   }) async {
+    final body = {'token': token, 'new_password': newPassword};
     try {
-      final response = await _dio.post(
-        '/auth/password-reset/confirm',
-        data: {
-          'token': token,
-          'new_password': newPassword,
-        },
-      );
+      Response<dynamic> response;
+      try {
+        response = await _dio.post(
+          '/auth/password-reset/confirm',
+          data: {...body, ..._rememberField(rememberMe)},
+        );
+      } on DioException catch (e) {
+        // A server from before the reset took Remember me refuses the field
+        // before it reads the code, so the code is still good without it.
+        if (!_refusedRememberField(e)) rethrow;
+        response = await _dio.post('/auth/password-reset/confirm', data: body);
+      }
       final tokenPair = TokenPair.fromJson(response.data);
       await _saveTokens(tokenPair, persistSession: rememberMe);
       return tokenPair;
@@ -569,10 +620,25 @@ class AuthService {
   /// Updates the current user's profile.
   Future<User> updateMe(UpdateUserRequest request) async {
     try {
-      final response = await _dio.patch(
-        '/auth/me',
-        data: request.toJson(),
-      );
+      final body = request.toJson();
+      Response<dynamic> response;
+      while (true) {
+        try {
+          response = await _dio.patch('/auth/me', data: body);
+          break;
+        } on DioException catch (e) {
+          // A v1.0.5 server refuses the device's zone (no household time
+          // zones yet) and an empty last name (a one-word name); the rest of
+          // the change still applies there.
+          if (body.containsKey('time_zone') && refusedUnknownField(e)) {
+            body.remove('time_zone');
+          } else if (body['last_name'] == '' && _refusedField(e, 'last_name')) {
+            body.remove('last_name');
+          } else {
+            rethrow;
+          }
+        }
+      }
       _fetchedMe = null;
       return User.fromJson(response.data);
     } on DioException catch (e) {
@@ -592,6 +658,8 @@ class AuthService {
       return response.data ?? '';
     } on DioException catch (e) {
       _logFailure('Export data', e);
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405) throw const DataExportUnsupported();
       throw apiException(e);
     }
   }
@@ -785,7 +853,10 @@ class AuthService {
     // The quick start's per-household state and the old global dismiss
     // (`kHubQuickStartPrefsPrefix` in providers/onboarding_provider.dart).
     for (final key in _prefs.getKeys()) {
-      if (key.startsWith('hub_quick_start_')) await _prefs.remove(key);
+      if (key.startsWith('hub_quick_start_') ||
+          key.startsWith(PendingGuestConversion.keyPrefix)) {
+        await _prefs.remove(key);
+      }
     }
     await _prefs.remove('chores_filter_me');
     await _prefs.remove('calendar_view_mode');

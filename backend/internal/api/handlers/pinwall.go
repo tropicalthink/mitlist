@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -144,6 +145,34 @@ type updatePinwallPostRequest struct {
 	Content *string `json:"content,omitempty"`
 	Color   *string `json:"color,omitempty"`
 	Size    *string `json:"size,omitempty"`
+	// RemindAt sets the reminder (RFC 3339), and null or "" clears it.
+	// Absent leaves it as it is.
+	RemindAt json.RawMessage `json:"remind_at,omitempty"`
+}
+
+// reminderEdit reads an edit's remind_at: nil when the edit leaves the
+// reminder alone, a clear for null or "", else the time it names.
+func (req updatePinwallPostRequest) reminderEdit() (*models.PinwallReminderEdit, error) {
+	if len(req.RemindAt) == 0 {
+		return nil, nil
+	}
+	if string(req.RemindAt) == "null" {
+		return &models.PinwallReminderEdit{}, nil
+	}
+	invalid := &api.ValidationError{Field: "remind_at", Message: "invalid RFC3339 timestamp"}
+	var raw string
+	if err := json.Unmarshal(req.RemindAt, &raw); err != nil {
+		return nil, invalid
+	}
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return &models.PinwallReminderEdit{}, nil
+	}
+	at, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		return nil, invalid
+	}
+	return &models.PinwallReminderEdit{At: &at}, nil
 }
 
 func (h *PinwallHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
@@ -169,7 +198,13 @@ func (h *PinwallHandler) UpdatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	post, err := h.service.UpdatePost(r.Context(), user, req.GroupID, id, req.Content, req.Color, req.Size)
+	reminder, err := req.reminderEdit()
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+
+	post, err := h.service.UpdatePost(r.Context(), user, req.GroupID, id, req.Content, req.Color, req.Size, reminder)
 	if err != nil {
 		api.RespondError(w, err)
 		return

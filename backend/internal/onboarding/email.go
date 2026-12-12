@@ -250,10 +250,11 @@ func Render(step Step, language, firstName string, links Links) Email {
 }
 
 // UnsubscribeURL builds the link a step's footer and List-Unsubscribe header
-// carry: the public API origin plus the unsubscribe route and this person's
-// token.
-func UnsubscribeURL(publicAPIURL, apiPrefix, token string) string {
-	return fmt.Sprintf("%s/v1/email/unsubscribe?token=%s", joinURL(publicAPIURL, apiPrefix), token)
+// carry: the public API origin plus the unsubscribe route, this person's
+// token and the language the email is written in, which the page it opens
+// speaks too.
+func UnsubscribeURL(publicAPIURL, apiPrefix, token, language string) string {
+	return fmt.Sprintf("%s/v1/email/unsubscribe?token=%s&lang=%s", joinURL(publicAPIURL, apiPrefix), token, languageFor(language))
 }
 
 // HeroURL is the public, cacheable static illustration used by one series step.

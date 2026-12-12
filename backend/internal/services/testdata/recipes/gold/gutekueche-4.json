@@ -1,0 +1,122 @@
+{
+  "id": "gutekueche-4",
+  "is_recipe": true,
+  "title": "Kinder Punsch",
+  "servings": 6,
+  "yield_text": "6 Portionen",
+  "prep_minutes": 12,
+  "cook_minutes": 3,
+  "total_minutes": 15,
+  "ingredients": [
+    {
+      "raw": "1 l Apfelsaft",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "l",
+      "name": "Apfelsaft",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "5 Stk Orangenscheiben",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Orangenscheiben",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Stk Zimtstange",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Zimtstange",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "6 Stk Gewürznelken",
+      "amount": 6,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Gewürznelken",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 Stk Sternanis (für die Deko)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Sternanis",
+      "note": "für die Deko",
+      "section": ""
+    },
+    {
+      "raw": "300 ml Orangensaft",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Orangensaft",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 Stk Zitronen (Saft davon)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Zitronen",
+      "note": "Saft davon",
+      "section": ""
+    },
+    {
+      "raw": "1 EL Zucker (braun)",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Zucker braun",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "5 Schb Apfel",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "slice",
+      "name": "Apfel",
+      "note": "",
+      "section": "Zutaten für die Deko"
+    },
+    {
+      "raw": "2 Schb Orangen",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "slice",
+      "name": "Orangen",
+      "note": "",
+      "section": "Zutaten für die Deko"
+    },
+    {
+      "raw": "1 Stk Sternanis",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "piece",
+      "name": "Sternanis",
+      "note": "",
+      "section": "Zutaten für die Deko"
+    }
+  ],
+  "steps": [
+    "Für den Kinder Punsch den Apfelsaft mit der Zimtstange, Gewürznelken, Orangenscheiben und dem Sternanis in einem Topf erhitzen und anschließend 3 Minuten ziehen lassen.",
+    "Den Orangen- und Zitronensaft hinzufügen, mit Zucker abschmecken und nochmals kurz erhitzen.",
+    "Als Deko passen hervorragend mehrere Scheiben Äpfel und Orangen, die direkt ins Glas gegeben werden.",
+    "Nach Wunsch passt auch zusätzlich als Deko eine Sternanis."
+  ],
+  "images": [
+    "https://www.gutekueche.at/storage/media/recipe/134053/conv/kinder-punsch-default.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/134054/kinder-punsch.jpg",
+    "https://www.gutekueche.at/storage/media/recipe/134055/kinder-punsch.jpg"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+ "ing_amount": 0.959,
+ "ing_line_exact": 0.809,
+ "ing_line_precision": 0.97,
+ "ing_line_recall": 0.965,
+ "ing_name": 0.809,
+ "ing_name_tokens": 0.894,
+ "ing_note": 0.867,
+ "ing_note_found": 0.807,
+ "ing_range": 0.75,
+ "ing_section": 0.959,
+ "ing_unit": 0.936,
+ "non_recipe_rejected": 1,
+ "page_imported": 1,
+ "servings": 1,
+ "steps_count": 0.857,
+ "steps_text": 0.927,
+ "time_cook": 1,
+ "time_prep": 1,
+ "time_total": 1,
+ "title": 0.809
+}

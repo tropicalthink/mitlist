@@ -228,6 +228,7 @@ type resendVerificationReq struct {
 type passwordResetConfirmReq struct {
 	Token       string `json:"token"`
 	NewPassword string `json:"new_password"`
+	RememberMe  bool   `json:"remember_me"`
 }
 
 type updateMeReq struct {
@@ -401,6 +402,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		LastName:   req.LastName,
 		ClientIP:   middleware.ExtractIP(r),
 		InviteCode: req.InviteCode,
+		Language:   requestLanguage(r),
 	})
 	if err != nil {
 		// With no email provider a taken address is a 409, so the person can
@@ -454,7 +456,7 @@ func (h *AuthHandler) ResendEmailVerification(w http.ResponseWriter, r *http.Req
 		return
 	}
 	// Deliberately return the same response for every address.
-	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim, middleware.ExtractIP(r)); err != nil {
+	if err := h.userService.ResendEmailVerification(r.Context(), req.Email, req.Claim, middleware.ExtractIP(r), requestLanguage(r)); err != nil {
 		log.Error().Err(err).Msg("email verification resend failed")
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]string{"message": "if the account is pending verification, a new code has been sent"})
@@ -560,7 +562,7 @@ func (h *AuthHandler) PasswordReset(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	if err := h.userService.RequestPasswordReset(r.Context(), req.Email, middleware.ExtractIP(r)); err != nil {
+	if err := h.userService.RequestPasswordReset(r.Context(), req.Email, middleware.ExtractIP(r), requestLanguage(r)); err != nil {
 		if errors.Is(err, api.ErrEmailUnavailable) {
 			// Every address gets this on a server without email, so it
 			// reveals nothing; it beats claiming a code was sent.
@@ -591,7 +593,7 @@ func (h *AuthHandler) PasswordResetConfirm(w http.ResponseWriter, r *http.Reques
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, user, access, refresh, req.RememberMe)
 }
 
 func (h *AuthHandler) GetMe(w http.ResponseWriter, r *http.Request) {
@@ -693,7 +695,15 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, nil, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, nil, access, refresh, h.sessionRemembered(r, userID))
+}
+
+// sessionRemembered reports whether the web session making this request was
+// signed in with Remember me, which its refresh cookie carries. A session
+// that replaces it keeps the choice.
+func (h *AuthHandler) sessionRemembered(r *http.Request, userID uuid.UUID) bool {
+	claims, err := h.jwtService.ParseRefreshToken(refreshCredential(r, ""))
+	return err == nil && claims.Remember && claims.Subject == userID.String()
 }
 
 func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
@@ -766,7 +776,7 @@ func (h *AuthHandler) ConvertGuest(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	conv, err := h.guestService.ConvertGuest(r.Context(), userID, req.Email, req.Password, req.FirstName, req.LastName)
+	conv, err := h.guestService.ConvertGuest(r.Context(), userID, req.Email, req.Password, req.FirstName, req.LastName, requestLanguage(r))
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -778,10 +788,16 @@ func (h *AuthHandler) ConvertGuest(w http.ResponseWriter, r *http.Request) {
 	if isWebClient(r) {
 		refresh = ""
 	}
+	// A server with no email provider upgrades the guest at once and
+	// answers without a claim: there is no code to prove.
+	claim := ""
+	if conv.Claim != uuid.Nil {
+		claim = conv.Claim.String()
+	}
 	api.RespondJSON(w, http.StatusOK, struct {
 		tokenPairResp
-		Claim string `json:"claim"`
-	}{tokenPairResp{User: conv.User, AccessToken: conv.AccessToken, RefreshToken: refresh}, conv.Claim.String()})
+		Claim string `json:"claim,omitempty"`
+	}{tokenPairResp{User: conv.User, AccessToken: conv.AccessToken, RefreshToken: refresh}, claim})
 }
 
 // CreateOAuthLink mints the one-time token a guest hands to GET /oauth/{provider}

@@ -176,7 +176,7 @@ class _FeatureBoardDetailScreenState
                     ),
                   const SizedBox(height: MitlistSpacing.lg),
                   Text(
-                    l10n.featureBoardCommentsHeading.toUpperCase(),
+                    l10n.featureBoardCommentsHeading,
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   const SizedBox(height: MitlistSpacing.sm),
@@ -335,7 +335,7 @@ class _CommentCard extends StatelessWidget {
                 AppIcon(
                   name: 'verified',
                   size: 16,
-                  color: colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(width: MitlistSpacing.space1),
               ],
@@ -343,7 +343,9 @@ class _CommentCard extends StatelessWidget {
                 child: Text(
                   author,
                   style: theme.textTheme.labelLarge?.copyWith(
-                    color: comment.isFromTeam ? colorScheme.primary : null,
+                    color: comment.isFromTeam
+                        ? MitlistTones.of(context).primaryText
+                        : null,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

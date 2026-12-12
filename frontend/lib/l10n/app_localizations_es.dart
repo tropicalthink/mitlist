@@ -51,7 +51,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonDismiss => 'Descartar';
 
   @override
-  String get commonClear => 'Limpiar';
+  String get commonClear => 'Borrar';
 
   @override
   String get commonNext => 'Siguiente';
@@ -103,7 +103,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get commonCreateJoinHousehold =>
-      'Crea o únete a un hogar antes de añadir elementos.';
+      'Crea un hogar o únete a uno antes de añadir artículos.';
 
   @override
   String get commonGoToHouseholds => 'Ir a hogares';
@@ -112,14 +112,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonSomethingWentWrong => 'Algo salió mal';
 
   @override
-  String get commonFailedToLoad => 'Error al cargar. Inténtalo de nuevo.';
+  String get commonFailedToLoad => 'No se pudo cargar. Inténtalo de nuevo.';
 
   @override
   String get commonCheckConnection =>
       'Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
-  String get commonClearSearch => 'Limpiar búsqueda';
+  String get commonClearSearch => 'Borrar búsqueda';
 
   @override
   String commonMember(num count) {
@@ -138,7 +138,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count artículos',
-      one: '1 artículo',
+      one: '$count artículo',
     );
     return '$_temp0';
   }
@@ -234,7 +234,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get welcomeSignIn => 'Iniciar sesión';
 
   @override
-  String get welcomeGuestLoading => 'Configurando...';
+  String get welcomeGuestLoading => 'Preparando…';
 
   @override
   String get welcomeContinueAsGuest => 'Continuar como invitado';
@@ -289,10 +289,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get groupsJoinWithCode => 'Unirse con código';
 
   @override
-  String get groupsFailedLoad => 'Error al cargar los hogares';
+  String get groupsFailedLoad => 'No se pudieron cargar los hogares';
 
   @override
-  String get groupsFailedMore => 'Error al cargar más hogares';
+  String get groupsFailedMore => 'No se pudieron cargar más hogares';
 
   @override
   String get groupsEmptyTitle => 'Aún no hay hogares';
@@ -320,7 +320,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get choreNoHouseholdDesc =>
-      'Crea o únete a un hogar antes de añadir tareas.';
+      'Crea un hogar o únete a uno antes de añadir tareas.';
 
   @override
   String get choreGoToHouseholds => 'Ir a hogares';
@@ -330,7 +330,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get choreNoChoresDesc =>
-      'Haz seguimiento de las tareas recurrentes del hogar. Asígnalas a cualquiera de tu grupo.';
+      'Lleva el control de las tareas que se repiten en casa. Asígnalas a quien quieras del hogar.';
 
   @override
   String get choreAddAChore => 'Añadir una tarea';
@@ -352,7 +352,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String choreDoneSnackbar(String choreTitle) {
-    return '$choreTitle hecha';
+    return 'Hecha: $choreTitle';
   }
 
   @override
@@ -400,12 +400,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String choreSkippedSnackbar(String choreTitle) {
-    return 'Omitida: $choreTitle';
+    return 'Saltada: $choreTitle';
   }
 
   @override
   String choreSkippedNextSnackbar(String choreTitle, String name) {
-    return 'Omitida: $choreTitle. Siguiente: $name';
+    return 'Saltada: $choreTitle. Siguiente: $name';
   }
 
   @override
@@ -446,46 +446,47 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count tareas hechas',
-      one: '1 tarea hecha',
+      one: '$count tarea hecha',
     );
     return '$_temp0 en los últimos $days días';
   }
 
   @override
   String get choreFailedComplete =>
-      'Error al completar la tarea. Inténtalo de nuevo.';
+      'No se pudo completar la tarea. Inténtalo de nuevo.';
 
   @override
   String get choreFailedUndo =>
-      'Error al deshacer la tarea. Inténtalo de nuevo.';
+      'No se pudo deshacer la tarea. Inténtalo de nuevo.';
 
   @override
-  String get choreFailedSkip => 'Error al saltar la tarea. Inténtalo de nuevo.';
+  String get choreFailedSkip =>
+      'No se pudo saltar la tarea. Inténtalo de nuevo.';
 
   @override
   String get choreFailedUpdateSubtask =>
-      'Error al actualizar la subtarea. Inténtalo de nuevo.';
+      'No se pudo actualizar la subtarea. Inténtalo de nuevo.';
 
   @override
   String get choreFailedAddSubtask =>
-      'Error al añadir la subtarea. Inténtalo de nuevo.';
+      'No se pudo añadir la subtarea. Inténtalo de nuevo.';
 
   @override
-  String get choreCreateListFirst => 'Crea una lista de compras primero.';
+  String get choreCreateListFirst => 'Crea primero una lista de la compra.';
 
   @override
-  String get choreAddSuppliesToList => 'Añadir suministros a la lista';
+  String get choreAddSuppliesToList => 'Añadir productos a la lista';
 
   @override
-  String get choreSuppliesAdded => 'Suministros añadidos a la lista';
+  String get choreSuppliesAdded => 'Productos añadidos a la lista';
 
   @override
   String get choreFailedAddSupplies =>
-      'Error al añadir suministros. Inténtalo de nuevo.';
+      'No se pudieron añadir los productos. Inténtalo de nuevo.';
 
   @override
   String get choreFailedReschedule =>
-      'Error al reprogramar la tarea. Inténtalo de nuevo.';
+      'No se pudo cambiar la fecha de la tarea. Inténtalo de nuevo.';
 
   @override
   String get choreStatusDone => 'Hecha';
@@ -494,10 +495,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreStatusOverdue => 'Atrasada';
 
   @override
-  String get choreStatusDueToday => 'Vence hoy';
+  String get choreStatusDueToday => 'Toca hoy';
 
   @override
-  String get choreStatusDueSoon => 'Vence pronto';
+  String get choreStatusDueSoon => 'Toca pronto';
 
   @override
   String get choreStatusScheduled => 'Programada';
@@ -506,28 +507,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreStatusPending => 'Pendiente';
 
   @override
-  String get choreYourTurn => 'Te toca a ti';
+  String get choreYourTurn => 'Te toca';
 
   @override
   String choreSomeonesTurn(String name) {
-    return 'Turno de $name';
+    return 'Le toca a $name';
   }
 
   @override
   String get choreRefreshFailed =>
-      'No se pudo actualizar. Mostrando tareas guardadas.';
+      'No se pudo actualizar. Se muestran las tareas guardadas.';
 
   @override
   String get choreYoureClear => 'Nada pendiente ahora';
 
   @override
   String choreHeroDescSingular(num count) {
-    return '$count tarea te necesita ahora.';
+    return '$count tarea te espera ahora.';
   }
 
   @override
   String choreHeroDescPlural(num count) {
-    return '$count tareas te necesitan ahora.';
+    return '$count tareas te esperan ahora.';
   }
 
   @override
@@ -548,8 +549,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count tareas atrasadas en la casa',
-      one: '1 tarea atrasada en la casa',
+      other: '$count tareas atrasadas en casa',
+      one: '$count tarea atrasada en casa',
     );
     return '$_temp0';
   }
@@ -561,12 +562,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String choreSupplySingular(num count) {
-    return '$count suministro';
+    return '$count producto';
   }
 
   @override
   String choreSupplyPlural(num count) {
-    return '$count suministros';
+    return '$count productos';
   }
 
   @override
@@ -591,23 +592,79 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreFrequencyOneOff => 'Una sola vez';
 
   @override
-  String choreEveryInterval(num interval, String unit) {
-    return 'Cada $interval $unit';
+  String choreEveryHours(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $countString horas',
+      one: 'Cada hora',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get choreDoneToday => 'Hecha hoy';
+  String choreEveryDays(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
 
-  @override
-  String get choreDoneYesterday => 'Hecha ayer';
-
-  @override
-  String choreDoneDaysAgo(num days) {
-    return 'Hecha hace ${days}d';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $countString días',
+      one: 'Cada día',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get choreSkipped => 'Saltada';
+  String choreEveryWeeks(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $countString semanas',
+      one: 'Cada semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryMonths(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $countString meses',
+      one: 'Cada mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryYears(num count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $countString años',
+      one: 'Cada año',
+    );
+    return '$_temp0';
+  }
 
   @override
   String choreMarkNotDone(String title) {
@@ -620,11 +677,24 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get choreAllCaughtUp => 'Estás al día con todo';
+  String get choreAllCaughtUp => 'Lo tienes todo al día';
 
   @override
   String choreCarryingShare(num my, num total) {
-    return '$my de $total tareas abiertas son tuyas';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total tareas pendientes',
+      one: '$total tarea pendiente',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      my,
+      locale: localeName,
+      other: '$my de $total tareas pendientes son tuyas',
+      one: '$my de $_temp0 es tuya',
+      zero: 'Ninguna de las $total tareas pendientes es tuya',
+    );
+    return '$_temp1';
   }
 
   @override
@@ -727,11 +797,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreCreationAssignAlphabetical => 'Alfabético';
 
   @override
-  String get choreCreationAssignRandom => 'Aleatorio';
+  String get choreCreationAssignRandom => 'Al azar';
 
   @override
   String get choreCreationAssignHintTurns =>
-      'Rota a la siguiente persona cada vez.';
+      'Cada vez le toca a la siguiente persona.';
 
   @override
   String get choreCreationAssignHintAlpha =>
@@ -749,18 +819,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Queda sin asignar. Cualquiera del hogar puede hacerla.';
 
   @override
-  String get choreCreationLogWhenDone => 'Registrar al hacer, no marcar';
+  String get choreCreationLogWhenDone => 'Anotar cuándo se hace, sin tachar';
 
   @override
   String get choreCreationLogWhenDoneHelper =>
       'Registra la fecha sin marcarla como completada. Ideal para tareas de las que quieras un historial.';
 
   @override
-  String get choreCreationRollOver => 'Mover si no se hace';
+  String get choreCreationRollOver => 'Aplazar si no se hace';
 
   @override
   String get choreCreationRollOverHelper =>
-      'La desplaza a la siguiente fecha en lugar de acumularse como atrasada.';
+      'Pasa a la siguiente fecha en vez de quedarse atrasada.';
 
   @override
   String get choreCreationNotesHint =>
@@ -770,47 +840,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreCreationChoreAdded => 'Tarea añadida';
 
   @override
-  String get choreCreationJoinFirst => 'Crea o únete a un hogar primero.';
-
-  @override
-  String choreCreationEverySingular(String unit) {
-    return 'Cada $unit';
-  }
-
-  @override
-  String choreCreationEveryPlural(num n, String unit) {
-    return 'Cada $n $unit';
-  }
-
-  @override
-  String get choreCreationUnitHourSingular => 'hora';
-
-  @override
-  String get choreCreationUnitHourPlural => 'horas';
-
-  @override
-  String get choreCreationUnitDaySingular => 'día';
-
-  @override
-  String get choreCreationUnitDayPlural => 'días';
-
-  @override
-  String get choreCreationUnitWeekSingular => 'semana';
-
-  @override
-  String get choreCreationUnitWeekPlural => 'semanas';
-
-  @override
-  String get choreCreationUnitMonthSingular => 'mes';
-
-  @override
-  String get choreCreationUnitMonthPlural => 'meses';
-
-  @override
-  String get choreCreationUnitYearSingular => 'año';
-
-  @override
-  String get choreCreationUnitYearPlural => 'años';
+  String get choreCreationJoinFirst => 'Primero crea un hogar o únete a uno.';
 
   @override
   String get choreDayMon => 'Lun';
@@ -843,16 +873,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreDetailNextUp => 'Siguiente turno';
 
   @override
-  String get choreDetailDue => 'Vence';
+  String get choreDetailDue => 'Cuándo toca';
 
   @override
   String get choreDetailTracked => 'Seguimiento';
 
   @override
-  String get choreDetailLastDone => 'Última vez hecha';
+  String get choreDetailLastDone => 'Última vez';
 
   @override
-  String get choreDetailLastBy => 'Última por';
+  String get choreDetailLastBy => 'Quién la hizo';
 
   @override
   String get choreDetailAverage => 'Promedio';
@@ -864,10 +894,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreDetailNewSubtask => 'Nueva subtarea';
 
   @override
-  String get choreDetailSupplies => 'Suministros';
+  String get choreDetailSupplies => 'Productos';
 
   @override
-  String get choreDetailAddSuppliesToList => 'Añadir suministros a la lista';
+  String get choreDetailAddSuppliesToList => 'Añadir productos a la lista';
 
   @override
   String get choreDetailMarkDone => 'Marcar como hecha';
@@ -885,14 +915,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get choreDetailSkipReason => 'Motivo (opcional)';
 
   @override
-  String get choreDetailSkipReasonHint => 'ej. Fuera esta semana';
+  String get choreDetailSkipReasonHint => 'p. ej. fuera esta semana';
 
   @override
   String get choreDetailDeleteTitleDialog => 'Eliminar tarea';
 
   @override
   String get choreDetailDeleteBody =>
-      'Esto eliminará permanentemente esta tarea y su historial.';
+      'Esta tarea y su historial se eliminarán para siempre.';
 
   @override
   String get choreDetailDeleteSubtask => 'Eliminar subtarea';
@@ -908,7 +938,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String choreLoadEmpty(num days) {
-    return 'Aún no se han completado tareas en los últimos $days días. Cuando la gente empiece a marcar tareas, el reparto aparecerá aquí.';
+    return 'Aún no se ha completado ninguna tarea en los últimos $days días. Cuando se empiecen a marcar tareas, aquí verás el reparto.';
   }
 
   @override
@@ -930,6 +960,62 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeSortAZ => 'A-Z';
 
   @override
+  String get recipeSortMostCooked => 'Las más cocinadas';
+
+  @override
+  String get recipeFavourite => 'Favorita';
+
+  @override
+  String recipeCookedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cocinado $count veces',
+      one: 'Cocinado una vez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedLast(String when) {
+    return 'la última vez $when';
+  }
+
+  @override
+  String recipeCookedDaysAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'hace $days días',
+      one: 'ayer',
+      zero: 'hoy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedWeeksAgo(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'hace $weeks semanas',
+      one: 'hace una semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeCookedMonthsAgo(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: 'hace $months meses',
+      one: 'hace un mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get recipeAddRecipe => 'Añadir receta';
 
   @override
@@ -939,11 +1025,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeFailedMore => 'El resto de tus recetas no se ha cargado';
 
   @override
-  String get recipeBuildKitchen => 'Construye tu cocina';
+  String get recipeBuildKitchen => 'Monta tu cocina';
 
   @override
   String get recipeBuildKitchenDesc =>
-      'Importa recetas, agrupa libros de cocina, planifica comidas y convierte la semana en una lista de compras.';
+      'Importa recetas, agrúpalas en recetarios, planifica las comidas y convierte la semana en una lista de la compra.';
 
   @override
   String get recipeNoMatchTitle => 'Ninguna receta coincide';
@@ -956,7 +1042,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String recipeCountLabel(num visible, num total) {
-    return '$visible de $total recetas';
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total recetas',
+      one: '$total receta',
+    );
+    return '$visible de $_temp0';
   }
 
   @override
@@ -999,9 +1091,9 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count artículos que faltaban añadidos',
-      one: '1 artículo que faltaba añadido',
-      zero: 'No falta nada — ya está todo',
+      other: 'Se añadieron $count artículos que faltaban',
+      one: 'Se añadió $count artículo que faltaba',
+      zero: 'No falta nada, ya lo tienes todo',
     );
     return '$_temp0';
   }
@@ -1048,7 +1140,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shoppingLocationsEmptyDesc =>
-      'Nombra las tiendas donde compras para organizar tus recados.';
+      'Añade las tiendas donde compras para organizar tus compras.';
 
   @override
   String get shoppingLocationsAdd => 'Añadir lugar';
@@ -1113,7 +1205,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count recetas',
-      one: '1 receta',
+      one: '$count receta',
       zero: 'Sin recetas',
     );
     return '$_temp0';
@@ -1148,7 +1240,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count recetas añadidas',
-      one: '1 receta añadida',
+      one: '$count receta añadida',
     );
     return '$_temp0';
   }
@@ -1168,11 +1260,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeCreationMoreDetails => 'Más detalles';
 
   @override
-  String get recipeCreationImportURL => 'Importar desde URL';
+  String get recipeCreationImportURL => 'Pegar un enlace o una receta';
 
   @override
   String get recipeCreationImportURLDesc =>
-      'Pega un enlace de receta y extraeremos los detalles';
+      'Pega un enlace, la descripción de un vídeo o una receta que te enviaron';
 
   @override
   String get recipeCreationTypeItIn => 'Escribirla';
@@ -1204,19 +1296,19 @@ class AppLocalizationsEs extends AppLocalizations {
       ingredients,
       locale: localeName,
       other: '$ingredients ingredientes',
-      one: '1 ingrediente',
+      one: '$ingredients ingrediente',
     );
     String _temp1 = intl.Intl.pluralLogic(
       steps,
       locale: localeName,
       other: '$steps pasos',
-      one: '1 paso',
+      one: '$steps paso',
     );
     return 'Se leyeron $_temp0 y $_temp1. Revísalos antes de guardar.';
   }
 
   @override
-  String get receiptScanTitle => 'Fotografía el tique';
+  String get receiptScanTitle => 'Haz una foto del tique';
 
   @override
   String get receiptScanReading => 'Leyendo el tique…';
@@ -1238,7 +1330,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count artículos habituales',
-      one: '1 artículo habitual',
+      one: '$count artículo habitual',
     );
     return 'Contar $_temp0 como comprados, para reponer y sugerencias';
   }
@@ -1249,22 +1341,23 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count artículos',
-      one: '1 artículo',
+      one: '$count artículo',
     );
     return 'Marcar $_temp0 en tus listas';
   }
 
   @override
-  String get recipeCreationURLInput => 'URL de la receta';
+  String get recipeCreationURLInput => 'Enlace o texto de la receta';
 
   @override
-  String get recipeCreationURLHint => 'https://ejemplo.com/receta';
+  String get recipeCreationURLHint =>
+      'Pega un enlace, la descripción de un vídeo o una receta entera';
 
   @override
-  String get recipeCreationFetching => 'Obteniendo…';
+  String get recipeCreationFetching => 'Cargando…';
 
   @override
-  String get recipeCreationFetchDetails => 'Obtener detalles';
+  String get recipeCreationFetchDetails => 'Cargar datos';
 
   @override
   String get recipeCreationChooseImage => 'Elegir una imagen';
@@ -1294,13 +1387,115 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeCreationDiscard => 'Descartar';
 
   @override
-  String recipeCreationImported(String parts) {
-    return '$parts';
+  String recipeListItemNote(String title) {
+    return 'De la receta: $title';
+  }
+
+  @override
+  String cookModeUnscaled(String ingredient) {
+    return '$ingredient (sin ajustar)';
+  }
+
+  @override
+  String recipeCreationImportedCounts(int ingredients, int steps) {
+    String _temp0 = intl.Intl.pluralLogic(
+      ingredients,
+      locale: localeName,
+      other: '$ingredients ingredientes',
+      one: '$ingredients ingrediente',
+      zero: 'ningún ingrediente',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      steps,
+      locale: localeName,
+      other: '$steps pasos',
+      one: '$steps paso',
+      zero: 'ningún paso',
+    );
+    return 'Importado: $_temp0 y $_temp1';
+  }
+
+  @override
+  String get recipeImportWhenOnline => 'Importar al conectar';
+
+  @override
+  String recipeImportQueued(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count enlaces guardados. Las recetas se importarán cuando tengas conexión.',
+      one: 'Enlace guardado. La receta se importará cuando tengas conexión.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recetas importadas de enlaces guardados.',
+      one: '$count receta importada de un enlace guardado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recipeImportQueueSavedAsLinks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'No se pudieron leer $count páginas, así que se guardaron como enlaces.',
+      one: 'No se pudo leer $count página, así que se guardó como enlace.',
+    );
+    return '$_temp0';
   }
 
   @override
   String get recipeCreationCouldNotFetch =>
       'No se pudieron obtener los detalles de ese enlace.';
+
+  @override
+  String get recipeImportVideoNoRecipe =>
+      'Este vídeo no tiene la receta escrita. Copia su descripción y pégala aquí.';
+
+  @override
+  String get recipeImportPasteCaption => 'Pegar descripción';
+
+  @override
+  String get recipeImportCopyCaptionFirst =>
+      'Aún no hay nada que pegar. Copia primero la descripción del vídeo.';
+
+  @override
+  String get recipeImportTextNoRecipe =>
+      'No se encontró ninguna receta en ese texto.';
+
+  @override
+  String get recipeImportTextUnsupported =>
+      'Este servidor aún no puede leer recetas pegadas. Pega un enlace o escribe la receta.';
+
+  @override
+  String get recipeImportTextReadOnDevice =>
+      'Este servidor aún no puede leer recetas pegadas, así que la app la leyó. Revisa lo que encontró.';
+
+  @override
+  String get recipeImportTextReadOffline =>
+      'Estás sin conexión, así que la app la leyó. Revisa lo que encontró.';
+
+  @override
+  String recipeImportQueueVideos(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count vídeos no tienen la receta escrita, así que se guardaron con sus enlaces.',
+      one:
+          '$count vídeo no tiene la receta escrita, así que se guardó con su enlace.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get recipeCreationCreated => 'Receta creada';
@@ -1361,7 +1556,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeCreationAddIngredient => 'Añadir ingrediente';
 
   @override
-  String get recipeCreationIngredientHint => '2 tazas de harina';
+  String get recipeCreationIngredientHint => '200 g de harina';
 
   @override
   String get recipeCreationSteps => 'Pasos';
@@ -1381,7 +1576,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeCreationNutritionHint =>
-      '520 kcal, 24g proteína, alto en fibra';
+      '520 kcal, 24 g de proteína, rica en fibra';
 
   @override
   String get recipeCreationCreating => 'Creando…';
@@ -1390,14 +1585,67 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeCreationCreateRecipe => 'Crear receta';
 
   @override
-  String recipeCreationStepLabel(String type) {
-    return '$type';
+  String recipeCreationIngredientCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ingredientes',
+      one: '$count ingrediente',
+    );
+    return '$_temp0';
   }
 
   @override
-  String recipeCreationRemoveItem(String type, num index) {
-    return 'Quitar $type $index';
+  String recipeCreationStepCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pasos',
+      one: '$count paso',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get recipeDetailEdit => 'Editar';
+
+  @override
+  String get recipeEditTitle => 'Editar receta';
+
+  @override
+  String get recipeEditSaved => 'Receta guardada';
+
+  @override
+  String get recipeEditCouldNotSave => 'No se pudo guardar la receta.';
+
+  @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Los ingredientes y los pasos se podrán cambiar cuando este servidor se actualice.';
+
+  @override
+  String recipeCreationRemoveIngredient(int index) {
+    return 'Quitar el ingrediente $index';
+  }
+
+  @override
+  String recipeCreationRemoveStep(int index) {
+    return 'Quitar el paso $index';
+  }
+
+  @override
+  String get recipeCreationNoIngredientsYet => 'Aún no hay ingredientes.';
+
+  @override
+  String get recipeCreationNoStepsYet => 'Aún no hay pasos.';
+
+  @override
+  String get recipeCreationStepStatusCurrent => 'actual';
+
+  @override
+  String get recipeCreationStepStatusComplete => 'completado';
+
+  @override
+  String get recipeCreationStepStatusUpcoming => 'pendiente';
 
   @override
   String get recipeDetailTitle => 'Receta';
@@ -1419,7 +1667,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeDetailDeleteBody =>
-      'Esto eliminará permanentemente esta receta. No se puede deshacer.';
+      'Esta receta se eliminará para siempre. No se puede deshacer.';
 
   @override
   String get recipeDetailSharedLabel => 'Compartida';
@@ -1431,6 +1679,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String recipeDetailBy(String author) {
     return 'Por $author';
   }
+
+  @override
+  String get recipeDetailTotal => 'Total';
 
   @override
   String get recipeDetailPrep => 'Preparación';
@@ -1473,9 +1724,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeClose => 'Cerrar';
 
   @override
-  String get cookModeServings => 'Raciones';
-
-  @override
   String get cookModeDecreaseServings => 'Reducir raciones';
 
   @override
@@ -1485,10 +1733,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeStartCooking => 'Empezar a cocinar';
 
   @override
-  String get cookModeGathered => 'reunido';
+  String get cookModeGathered => 'preparado';
 
   @override
-  String get cookModeNotGathered => 'no reunido';
+  String get cookModeNotGathered => 'sin preparar';
 
   @override
   String cookModeStepOf(num step, num total) {
@@ -1511,7 +1759,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeKeepCooking => 'Seguir cocinando';
 
   @override
-  String get cookModeTimerDone => '¡Temporizador terminado!';
+  String get cookModeTimerDone => 'Temporizador terminado';
 
   @override
   String get cookModeDoneArrow => 'Siguiente paso';
@@ -1531,7 +1779,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String cookModeCurrentStep(num number) {
-    return 'Paso actual $number';
+    return 'Paso actual: $number';
   }
 
   @override
@@ -1551,7 +1799,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeIngredients => 'Ingredientes';
 
   @override
-  String get cookModeFinished => 'Terminado — buen trabajo';
+  String get cookModeFinished => 'Terminado. Buen trabajo';
+
+  @override
+  String get cookModeRecordedCooked => 'Anotado como cocinado';
 
   @override
   String get cookModeFinishCooking => 'Terminar de cocinar';
@@ -1563,10 +1814,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseAppBarTitle => 'Dinero';
 
   @override
-  String get expenseScanReceiptTooltip => 'Escanear recibo';
-
-  @override
-  String get expenseRecurringTooltip => 'Recurrentes';
+  String get expenseScanReceiptTooltip => 'Escanear tique';
 
   @override
   String get expenseAddExpense => 'Añadir gasto';
@@ -1581,7 +1829,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseYouOwe => 'Debes';
 
   @override
-  String get expenseAllSquare => 'En paz';
+  String get expenseAllSquare => 'Estás en paz';
 
   @override
   String expenseSuggestedPayments(num count) {
@@ -1612,7 +1860,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseTabTimeline => 'Historial';
 
   @override
-  String get expenseTabSettlements => 'Liquidaciones';
+  String get expenseTabSettlements => 'Pagos';
 
   @override
   String get expenseToday => 'Hoy';
@@ -1625,7 +1873,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseNoExpensesDesc =>
-      'Haz seguimiento de los gastos compartidos con tu hogar.';
+      'Lleva las cuentas de los gastos compartidos del hogar.';
 
   @override
   String get expenseAddFirstExpense => 'Añadir primer gasto';
@@ -1635,7 +1883,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron cargar los gastos. Comprueba tu conexión.';
 
   @override
-  String get expenseLoadMoreError => 'Error al cargar más gastos.';
+  String get expenseLoadMoreError => 'No se pudieron cargar más gastos.';
 
   @override
   String expensePaidBy(String payer) {
@@ -1652,14 +1900,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseDeleteBody =>
-      'Esto eliminará permanentemente este gasto y todos los recibos asociados. No se puede deshacer.';
+      'Este gasto y todos sus tiques se eliminarán para siempre. No se puede deshacer.';
 
   @override
   String get expenseSettlementRecorded =>
-      'Liquidación registrada: esperando confirmación';
+      'Pago registrado. Pendiente de confirmación';
 
   @override
-  String get expenseSettlementFailed => 'No se pudo registrar la liquidación.';
+  String get expenseSettlementFailed => 'No se pudo registrar el pago.';
 
   @override
   String get expenseSettlementNeedsYou => 'Necesita tu confirmación';
@@ -1668,7 +1916,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseSettlementWaiting => 'Esperando confirmación';
 
   @override
-  String get expenseSettlementHistory => 'Liquidaciones recientes';
+  String get expenseSettlementHistory => 'Pagos recientes';
 
   @override
   String expenseSettlementRow(String from, String to) {
@@ -1685,56 +1933,60 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseSettlementCancelAction => 'Cancelar solicitud';
 
   @override
-  String get expenseSettlementStatusConfirmed => 'Confirmada';
+  String get expenseSettlementStatusConfirmed => 'Confirmado';
 
   @override
-  String get expenseSettlementStatusDeclined => 'Rechazada';
+  String get expenseSettlementStatusDeclined => 'Rechazado';
 
   @override
   String get expenseSettlementResponseFailed =>
-      'No se pudo actualizar la liquidación.';
+      'No se pudo actualizar el pago.';
 
   @override
-  String get expenseSettlementCancelFailed =>
-      'No se pudo cancelar la liquidación.';
+  String get expenseSettlementCancelFailed => 'No se pudo cancelar el pago.';
 
   @override
   String get expenseSuggestedPaymentsTitle => 'Pagos sugeridos';
 
   @override
   String get expenseSuggestedPaymentsDesc =>
-      'Los mínimos pagos que saldan todo. Registra uno cuando esté pagado.';
+      'El menor número de pagos para saldar todas las cuentas. Registra cada uno cuando esté hecho.';
 
   @override
-  String get expenseAllSettled => '¡Todo saldado!';
+  String get expenseAllSettled => 'Todo saldado';
 
   @override
   String get expenseNoOneOwesRight => 'Nadie debe nada a nadie ahora mismo.';
 
   @override
-  String get expenseRecordHelper =>
-      'Registra esta liquidación después de hacer el pago.';
+  String get expenseRecordHelper => 'Registra este pago cuando ya esté hecho.';
 
   @override
-  String get expenseRecordSettlement => 'Registrar liquidación';
+  String get expenseRecordSettlement => 'Registrar pago';
 
   @override
   String get expenseBalances => 'Saldos';
 
   @override
   String expenseBalancesOpen(num count) {
-    return '$count pendientes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pendientes',
+      one: '$count pendiente',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get expenseExpandBalances => 'Expandir saldos';
+  String get expenseExpandBalances => 'Mostrar saldos';
 
   @override
-  String get expenseCollapseBalances => 'Contraer saldos';
+  String get expenseCollapseBalances => 'Ocultar saldos';
 
   @override
   String get expenseNoBalances =>
-      'Aún no hay saldos. Añade un gasto con reparto para iniciar el libro mayor.';
+      'Aún no hay saldos. Añade un gasto repartido para empezar las cuentas.';
 
   @override
   String get expenseIsOwed => 'le deben';
@@ -1759,7 +2011,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recurringNoRecurringDesc =>
-      'Alquiler, suscripciones, internet: añádelos una vez y aparecen en la cronología cuando toca.';
+      'Alquiler, suscripciones, la factura de internet: añádelos una vez y aparecerán en el historial cuando toque.';
 
   @override
   String get recurringPauseTooltip => 'Pausar';
@@ -1779,8 +2031,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recurringDeleteTitle => 'Eliminar gasto recurrente';
 
   @override
-  String get recurringDeleteBody =>
-      'Esto detendrá la creación de gastos futuros.';
+  String get recurringDeleteBody => 'Dejarán de crearse los próximos gastos.';
 
   @override
   String get recurringFrequencyDaily => 'Diario';
@@ -1802,22 +2053,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recurringNoHouseholdDesc =>
-      'Únete o crea un hogar para gestionar gastos recurrentes';
+      'Únete a un hogar o crea uno para gestionar los gastos recurrentes';
 
   @override
   String get listAppBarTitle => 'Listas';
 
   @override
-  String get listShoppingTripTooltip => 'Viaje de compras';
+  String get listShoppingTripTooltip => 'Ir a comprar';
 
   @override
   String get listSearchLabel => 'Buscar listas';
 
   @override
-  String get listSearchHint => 'Nombre, ej. supermercado';
+  String get listSearchHint => 'Nombre, p. ej. supermercado';
 
   @override
-  String get listScanTooltip => 'Escanear recibo o lista';
+  String get listScanTooltip => 'Escanear tique o lista';
 
   @override
   String get listSortLabel => 'Ordenar';
@@ -1844,16 +2095,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listFilterAll => 'Todas';
 
   @override
-  String get listFilterShopping => 'Compras';
+  String get listFilterShopping => 'Compra';
 
   @override
   String get listFilterTodo => 'Tareas';
 
   @override
-  String get listFilterCustom => 'Personalizada';
+  String get listFilterCustom => 'Personalizadas';
 
   @override
-  String get listEmptyShopping => 'No hay listas de compras';
+  String get listEmptyShopping => 'No hay listas de la compra';
 
   @override
   String get listEmptyTodo => 'No hay listas de tareas';
@@ -1866,21 +2117,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get listEmptyShoppingDesc =>
-      'Ideal para la compra, preparación de comidas, recados del fin de semana.';
+      'Para la compra, preparar comidas o los recados del fin de semana.';
 
   @override
   String get listEmptyTodoDesc =>
       'Tareas, quehaceres, cualquier cosa con una casilla.';
 
   @override
-  String get listEmptyCustomDesc => 'Forma libre — tu lista, tus reglas.';
+  String get listEmptyCustomDesc => 'A tu manera: tu lista, tus reglas.';
 
   @override
   String get listEmptyAllDesc =>
       'Un solo sitio para la compra y las tareas, donde todos en casa pueden añadir y tachar.';
 
   @override
-  String get listCreateShopping => 'Crear una lista de compras';
+  String get listCreateShopping => 'Crear una lista de la compra';
 
   @override
   String get listCreateTodo => 'Crear una lista de tareas';
@@ -1892,12 +2143,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listCreateFirst => 'Crear tu primera lista';
 
   @override
+  String get listStartShopping => 'Empezar una lista de la compra';
+
+  @override
+  String get listNewShoppingName => 'Lista de la compra';
+
+  @override
   String listNoMatch(String query) {
-    return 'Ninguna lista coincide con \"$query\"';
+    return 'Ninguna lista coincide con «$query»';
   }
 
   @override
-  String get listSearchDesc => 'Se buscan nombres y elementos de las listas.';
+  String get listSearchDesc =>
+      'Se busca en los nombres y en los artículos de las listas.';
 
   @override
   String get listRenameTitle => 'Renombrar lista';
@@ -1910,7 +2168,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get listDeleteBody =>
-      'Esto eliminará permanentemente esta lista y todos sus artículos.';
+      'Esta lista y todos sus artículos se eliminarán para siempre.';
 
   @override
   String get listCouldNotDelete => 'No se pudo eliminar la lista.';
@@ -1928,7 +2186,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String listSharedWith(String name) {
-    return 'Compartido con $name';
+    return 'Compartida con $name';
   }
 
   @override
@@ -1940,7 +2198,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listDetailAllCheckedOff => 'Todo hecho';
 
   @override
-  String get listDetailClearChecked => 'Limpiar marcados';
+  String get listDetailClearChecked => 'Quitar marcados';
 
   @override
   String get listDetailCheckedOff => 'Marcados';
@@ -1958,11 +2216,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get listDetailCouldNotClear =>
-      'No se pudieron limpiar los artículos. Inténtalo de nuevo.';
+      'No se pudieron quitar los artículos. Inténtalo de nuevo.';
 
   @override
   String get listDetailCouldNotReorder =>
-      'No se pudo reordenar los artículos. Inténtalo de nuevo.';
+      'No se pudieron reordenar los artículos. Inténtalo de nuevo.';
 
   @override
   String listDetailItemsAdded(num count) {
@@ -1970,7 +2228,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count artículos añadidos a la lista',
-      one: '1 artículo añadido a la lista',
+      one: '$count artículo añadido a la lista',
     );
     return '$_temp0';
   }
@@ -1983,10 +2241,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listDetailPriceInput => 'Precio';
 
   @override
-  String get listDetailPriceHint => '0.00';
+  String get listDetailPriceHint => '0,00';
 
   @override
-  String get listDetailCouldNotSetPrice => 'No se pudo establecer el precio.';
+  String get listDetailCouldNotSetPrice => 'No se pudo guardar el precio.';
 
   @override
   String get listDetailClearTitle => 'Vaciar lista';
@@ -2012,14 +2270,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listDetailArchiveBody => 'Esta lista se ocultará de tu hogar.';
 
   @override
-  String get listDetailFailedArchive => 'Error al archivar la lista.';
+  String get listDetailFailedArchive => 'No se pudo archivar la lista.';
 
   @override
   String get listDetailDeleteTitle => 'Eliminar lista';
 
   @override
   String get listDetailDeleteBody =>
-      'Esto eliminará permanentemente esta lista y todos sus artículos. No se puede deshacer.';
+      'Esta lista y todos sus artículos se eliminarán para siempre. No se puede deshacer.';
 
   @override
   String get listDetailCouldNotDelete => 'No se pudo eliminar la lista.';
@@ -2150,7 +2408,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count eventos',
-      one: '1 evento',
+      one: '$count evento',
     );
     return '$_temp0';
   }
@@ -2159,7 +2417,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calendarDayMenuHint => 'Abre las opciones del día';
 
   @override
-  String get calendarNothingPlanned => 'Nada planificado';
+  String get calendarNothingPlanned => 'Nada previsto';
 
   @override
   String get calendarNothingAhead => 'Nada por delante';
@@ -2179,6 +2437,152 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarEventMeal => 'Comida';
+
+  @override
+  String get mealPlanSuggested => 'Sugerencias';
+
+  @override
+  String get mealPlanAllRecipes => 'Todas las recetas';
+
+  @override
+  String mealSuggestionUsuallyEvery(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Suele ser cada $weeks semanas',
+      one: 'Suele ser cada semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealSuggestionNotHadInWeeks(int weeks) {
+    String _temp0 = intl.Intl.pluralLogic(
+      weeks,
+      locale: localeName,
+      other: 'Sin comerlo desde hace $weeks semanas',
+      one: 'Sin comerlo desde hace una semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealSuggestionNew => 'Nueva, aún sin planificar';
+
+  @override
+  String mealSuggestionFavourite(int count) {
+    return 'Un favorito, planificado $count veces';
+  }
+
+  @override
+  String mealSuggestionFavouriteCooked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Un favorito, cocinado $count veces',
+      one: 'Un favorito, cocinado una vez',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealPlanFillDinners => 'Completar las cenas libres';
+
+  @override
+  String mealPlanHomeCount(int home, int total) {
+    return '$home de $total en casa';
+  }
+
+  @override
+  String mealPlanHomeAway(num count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names no están',
+      one: '$names no está',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealPlanHomeNamesPair(String first, String second) {
+    return '$first y $second';
+  }
+
+  @override
+  String mealPlanOnlyHome(String name) {
+    return 'Solo $name en casa';
+  }
+
+  @override
+  String get mealPlanNobodyHome => 'Nadie en casa';
+
+  @override
+  String mealPlanMakeServings(int count) {
+    return 'Cambiar a $count';
+  }
+
+  @override
+  String mealPlanMakeServingsHint(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Planificar para las $count personas en casa',
+      one: 'Planificar para la persona en casa',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mealPlanFilledDinners(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cenas planificadas',
+      one: '1 cena planificada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mealPlanNothingToFill =>
+      'No quedan recetas que sugerir esta semana';
+
+  @override
+  String get mealEntryLeftovers => 'Sobras';
+
+  @override
+  String mealEntryLeftoversOf(String title) {
+    return 'Sobras: $title';
+  }
+
+  @override
+  String get mealEntryEatingOut => 'Comer fuera';
+
+  @override
+  String mealEntryCookedOn(String day) {
+    return 'Cocinado el $day';
+  }
+
+  @override
+  String get mealPlanChangeMeal => 'Cambiar comida';
+
+  @override
+  String get mealPlanAddNote => 'Añadir una nota';
+
+  @override
+  String get mealPlanEditNote => 'Editar nota';
+
+  @override
+  String get mealPlanNoteHint =>
+      'Por ejemplo «en casa de Mira» o «noche de pizza»';
+
+  @override
+  String get mealPlanEntriesUnsupported =>
+      'Este servidor aún no puede guardar sobras ni comidas fuera. Se queda en este dispositivo hasta que se actualice el servidor.';
+
+  @override
+  String get calendarPlanMeal => 'Planificar una comida';
 
   @override
   String get calendarEventChore => 'Tarea';
@@ -2201,14 +2605,14 @@ class AppLocalizationsEs extends AppLocalizations {
       servings,
       locale: localeName,
       other: '$servings raciones',
-      one: '1 ración',
+      one: '$servings ración',
     );
     return '$_temp0';
   }
 
   @override
   String get calendarNoHouseholdDesc =>
-      'Únete o crea un hogar para ver el calendario';
+      'Únete a un hogar o crea uno para ver el calendario';
 
   @override
   String get calendarCreateHousehold => 'Crear hogar';
@@ -2225,9 +2629,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mealPlanAppBarTitle => 'Plan de comidas';
-
-  @override
-  String get mealPlanGenerateShoppingList => 'Generar lista de compras';
 
   @override
   String get mealPlanPreviousWeek => 'Semana anterior';
@@ -2256,18 +2657,35 @@ class AppLocalizationsEs extends AppLocalizations {
       servings,
       locale: localeName,
       other: '$servings raciones',
-      one: '1 ración',
+      one: '$servings ración',
     );
     return '$_temp0';
   }
 
   @override
+  String get mealPlanCooked => 'Cocinado';
+
+  @override
+  String get mealPlanMarkCooked => 'Marcar como cocinado';
+
+  @override
+  String get mealPlanUnmarkCooked => 'Marcar como no cocinado';
+
+  @override
   String mealPlanShoppingListCreated(num count) {
-    return 'Lista de compras creada con $count artículos';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Lista de la compra creada con $count artículos',
+      one: 'Lista de la compra creada con $count artículo',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get mealPlanTrackCosts => 'Controlar gastos';
+  String mealPlanShoppingListName(String date) {
+    return 'Compra desde el $date';
+  }
 
   @override
   String get mealPlanCouldNotAdd => 'No se pudo añadir la comida.';
@@ -2296,11 +2714,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get mealPlanAddRecipesDesc => 'Añade recetas para planificar comidas';
 
   @override
-  String get mealPlanSearchRecipes => 'Buscar recetas...';
+  String get mealPlanSearchRecipes => 'Buscar recetas…';
 
   @override
   String mealPlanNoMatch(String query) {
-    return 'Ninguna receta coincide con \"$query\"';
+    return 'Ninguna receta coincide con «$query»';
   }
 
   @override
@@ -2318,14 +2736,14 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get accountAppBarTitle => 'Tú';
+  String get accountAppBarTitle => 'Perfil';
 
   @override
   String get accountFailedLoadProfile =>
-      'Error al cargar el perfil. Inténtalo de nuevo.';
+      'No se pudo cargar el perfil. Inténtalo de nuevo.';
 
   @override
-  String get accountFailedSaveName => 'Error al guardar el nombre';
+  String get accountFailedSaveName => 'No se pudo guardar el nombre';
 
   @override
   String get accountEditYourName => 'Editar tu nombre';
@@ -2360,7 +2778,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountChangePasswordButton => 'Cambiar contraseña';
 
   @override
-  String get accountTermsTitle => 'Términos del servicio';
+  String get accountTermsTitle => 'Condiciones del servicio';
 
   @override
   String get accountTermsBody =>
@@ -2371,7 +2789,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountDeleteAccountBody =>
-      'Esto eliminará permanentemente tu cuenta y todos los datos asociados. No se puede deshacer.';
+      'Tu cuenta se eliminará para siempre: se cerrarán todas las sesiones, se borrarán tus credenciales y tu historial en los hogares compartidos quedará anónimo. No se puede deshacer.';
 
   @override
   String get accountLogOut => 'Cerrar sesión';
@@ -2413,7 +2831,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountAdvancedRow => 'Avanzado';
 
   @override
-  String get accountAdvancedRowValue => 'Entrenamiento del OCR de escritura';
+  String get accountAdvancedRowValue => 'Entrenar la lectura de letra a mano';
 
   @override
   String get accountHouseholdSection => 'Hogar';
@@ -2473,13 +2891,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountAboutRow => 'Acerca de mitlist';
 
   @override
-  String get accountTermsRow => 'Términos del servicio';
+  String get accountTermsRow => 'Condiciones del servicio';
 
   @override
   String get accountOpenDataRow => 'Datos abiertos';
 
   @override
-  String get accountSupportRow => 'Apoyar mitlist';
+  String get accountSupportRow => 'Apoyar a mitlist';
 
   @override
   String get accountServerRow => 'Servidor';
@@ -2496,13 +2914,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountGuestDesc =>
-      'Crea una cuenta completa para conservar tus datos permanentemente y acceder a todas las funciones.';
+      'Crea una cuenta completa para conservar tus datos para siempre y usar todas las funciones.';
 
   @override
   String get accountCreateFullAccount => 'Crear cuenta completa';
 
   @override
   String get accountExportEverything => 'Todos mis datos (JSON)';
+
+  @override
+  String get accountExportUnsupported =>
+      'Este servidor aún no ofrece exportar todos tus datos.';
 
   @override
   String get accountExportCSV => 'Exportar gastos (CSV)';
@@ -2520,16 +2942,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountJSONCopied => 'Gastos en JSON copiados al portapapeles';
 
   @override
-  String get accountCreateAccountTitle => 'Crear tu cuenta';
+  String get accountCreateAccountTitle => 'Crea tu cuenta';
 
   @override
-  String get accountFillAllFields => 'Por favor, rellena todos los campos.';
+  String get accountFillAllFields => 'Rellena todos los campos.';
 
   @override
   String get accountYourName => 'Tu nombre';
 
   @override
-  String get accountYourNameHint => 'ej. Alejandro García';
+  String get accountYourNameHint => 'p. ej. Alejandro García';
 
   @override
   String get accountEmail => 'Correo electrónico';
@@ -2547,13 +2969,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountCreateAccount => 'Crear cuenta';
 
   @override
-  String get accountCreatedWelcome => 'Cuenta creada. ¡Bienvenido!';
+  String get accountCreatedWelcome => 'Cuenta creada. Te damos la bienvenida.';
 
   @override
   String get notificationsAppBarTitle => 'Notificaciones';
 
   @override
-  String get notificationsMarkAllRead => 'Marcar todo como leído';
+  String get notificationsMarkAllRead => 'Marcar como leídas';
 
   @override
   String get notificationsFailedLoad =>
@@ -2568,11 +2990,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron marcar como leídas. Inténtalo de nuevo en un momento.';
 
   @override
-  String get notificationsFailedMarkRead => 'Error al marcar como leído.';
+  String get notificationsFailedMarkRead => 'No se pudo marcar como leída.';
 
   @override
   String get notificationsNoHouseholdDesc =>
-      'Crea o únete a un hogar para recibir notificaciones.';
+      'Crea un hogar o únete a uno para recibir notificaciones.';
 
   @override
   String get notificationsNoNotifications => 'Aún no hay notificaciones';
@@ -2614,11 +3036,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get notifPrefAppBarTitle => 'Preferencias de notificaciones';
+  String get notifPrefAppBarTitle => 'Preferencias de avisos';
 
   @override
   String get notifPrefFailedLoad =>
-      'Error al cargar las preferencias de notificaciones.';
+      'No se pudieron cargar las preferencias de notificaciones.';
 
   @override
   String get notifPrefFailedSave =>
@@ -2626,7 +3048,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notifPrefNoHouseholdDesc =>
-      'Únete o crea un hogar para configurar las preferencias de notificaciones.';
+      'Únete a un hogar o crea uno para configurar las notificaciones.';
 
   @override
   String get notifPrefNoPreferences => 'Aún no hay preferencias';
@@ -2639,10 +3061,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notifPrefGroupName => 'Notificaciones';
 
   @override
-  String get notifPrefChoreDueReminders => 'Recordatorios de tareas pendientes';
-
-  @override
-  String get notifPrefChoreDueDayOf => 'Tarea pendiente el mismo día';
+  String get notifPrefChoreDueDayOf =>
+      'Mis tareas, la mañana del día que tocan';
 
   @override
   String get notifPrefListItemAdded => 'Artículo añadido a la lista';
@@ -2652,7 +3072,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notifPrefExpenseCreatedDesc =>
-      'Gastos, cargos recurrentes y liquidaciones';
+      'Gastos, cargos recurrentes y pagos';
 
   @override
   String get notifPrefMealPlanChanged => 'Plan de comidas modificado';
@@ -2665,7 +3085,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notifPrefPinwallRemindersDesc =>
-      'Cuando vence una nota del Pinwall o un recordatorio de lista';
+      'Cuando vence una nota del tablón o un recordatorio de lista';
 
   @override
   String get notifPrefPushNotifications => 'Notificaciones push';
@@ -2688,7 +3108,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shoppingTripNoListsDesc =>
-      'Crea una lista de compras para empezar un viaje';
+      'Crea una lista de la compra para empezar a comprar';
 
   @override
   String get shoppingTripAllCaughtUp => 'Todo al día';
@@ -2753,7 +3173,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get smartCaptureOriginal => 'Original';
 
   @override
-  String get smartCaptureUseAnyway => 'Usar de todos modos';
+  String get smartCaptureUseAnyway => 'Usar igualmente';
 
   @override
   String get smartCaptureUseScan => 'Usar escaneo';
@@ -2765,7 +3185,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get smartCaptureReady => 'Listo';
 
   @override
-  String get smartCaptureUsable => 'Utilizable';
+  String get smartCaptureUsable => 'Aceptable';
 
   @override
   String get smartCaptureRetakeSuggested => 'Se sugiere repetir';
@@ -2778,6 +3198,121 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get liveSmartCaptureFrameList => 'Encuadra la lista';
+
+  @override
+  String get captureHintFindEdges => 'Encuadra los bordes de la lista';
+
+  @override
+  String get captureHintMoveCloser => 'Acércate más';
+
+  @override
+  String get captureHintReady => 'Listo para escanear';
+
+  @override
+  String get captureHintUsable => 'Parece legible';
+
+  @override
+  String get captureHintEdgesFound => 'Bordes detectados';
+
+  @override
+  String get captureHintLeaveRoom => 'Deja algo de margen alrededor';
+
+  @override
+  String choreEveryHour(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count horas',
+      one: 'Cada hora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count días',
+      one: 'Cada día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count semanas',
+      one: 'Cada semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count meses',
+      one: 'Cada mes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreEveryYear(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cada $count años',
+      one: 'Cada año',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get guestCheckNotConfigured =>
+      'El acceso como invitado no está disponible en esta versión de la app. Crea una cuenta.';
+
+  @override
+  String get guestCheckBlocked =>
+      'La comprobación de registro no se pudo cargar. Revisa si hay un bloqueador y vuelve a intentarlo.';
+
+  @override
+  String get guestCheckFailed =>
+      'No se pudo verificar el acceso como invitado. Vuelve a intentarlo.';
+
+  @override
+  String get tourSampleItemBinBags => 'Bolsas de basura';
+
+  @override
+  String get tourSampleItemWashingPowder => 'Detergente en polvo';
+
+  @override
+  String get tourSampleChoreBigShop => 'Hacer la compra grande';
+
+  @override
+  String get inviteScanTorchTooltip => 'Encender o apagar la linterna';
+
+  @override
+  String get captureHintHoldSteady => 'No te muevas';
+
+  @override
+  String get captureHintClearerPhoto => 'Prueba con una foto más nítida';
+
+  @override
+  String get captureHintMoreLight => 'Busca más luz';
+
+  @override
+  String get captureHintReduceGlare => 'Evita los reflejos';
+
+  @override
+  String get captureHintReadyToScan => 'Listo para escanear';
+
+  @override
+  String get captureHintLooksUsable => 'Parece que sirve';
 
   @override
   String get liveSmartCaptureCameraUnavailable => 'Cámara no disponible';
@@ -2806,7 +3341,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get scanReviewYouMightNeed => 'También podrías necesitar';
 
   @override
-  String get scanReviewIgnored => 'Descartado';
+  String get scanReviewIgnored => 'Descartados';
 
   @override
   String get scanReviewNewList => 'Nueva lista';
@@ -2853,7 +3388,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String scanReviewBestGuess(String name) {
-    return 'Suposición: $name';
+    return 'Quizá: $name';
   }
 
   @override
@@ -2861,6 +3396,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shareTargetSharedText => 'Texto compartido';
+
+  @override
+  String get shareTargetSharedLinkTitle => 'Enlace compartido';
+
+  @override
+  String get shareTargetSharedItemsTitle => 'Artículos compartidos';
+
+  @override
+  String shareTargetRecipeSource(String url) {
+    return 'Fuente: $url';
+  }
 
   @override
   String get shareTargetPasteHint => 'Pega o escribe el texto compartido aquí…';
@@ -2874,7 +3420,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count fotos añadidas',
-      one: '1 foto añadida',
+      one: '$count foto añadida',
     );
     return '$_temp0';
   }
@@ -2888,20 +3434,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shareTargetDestListsDesc =>
-      'Guardar en una lista de compras o tareas';
+      'Guardar en una lista de la compra o de tareas';
 
   @override
-  String get shareTargetDestPinwall => 'Pinwall';
+  String get shareTargetDestPinwall => 'Tablón';
 
   @override
   String get shareTargetDestPinwallDesc =>
-      'Publicar una nota (y fotos opcionales) en tu hogar';
+      'Publicar una nota (con fotos, si quieres) para tu hogar';
 
   @override
   String get shareTargetDestRecipes => 'Recetas';
 
   @override
-  String get shareTargetDestRecipesDesc => 'Añadir a recetas guardadas';
+  String get shareTargetDestRecipesDesc => 'Añadir a las recetas guardadas';
 
   @override
   String get shareTargetSelectHousehold => 'Seleccionar hogar';
@@ -2910,7 +3456,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get shareTargetSaved => 'Guardado';
 
   @override
-  String get shareTargetFailedSave => 'Error al guardar. Inténtalo de nuevo.';
+  String get shareTargetFailedSave => 'No se pudo guardar. Inténtalo de nuevo.';
 
   @override
   String get shareTargetValidationText => 'Pega o escribe algo para guardar.';
@@ -2920,7 +3466,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shareTargetValidationHousehold =>
-      'Crea o únete a un hogar primero.';
+      'Primero crea un hogar o únete a uno.';
 
   @override
   String get expenseCreationTitle => 'Añadir gasto';
@@ -2934,7 +3480,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get expenseCreationWhatsItFor => '¿Para qué es esto?';
+  String get expenseCreationWhatsItFor => '¿Para qué es?';
 
   @override
   String get expenseCreationCategoryLabel => 'Categoría';
@@ -3054,15 +3600,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseCreationSplitHintPercent =>
-      'Introduce la parte de cada persona; debe sumar 100%.';
+      'Introduce la parte de cada persona; entre todas deben sumar el 100 %.';
 
   @override
   String get expenseCreationSplitHintShares =>
-      'Repartir por partes, ej. 2 partes paga el doble.';
+      'Reparte por partes: con 2 partes se paga el doble.';
 
   @override
   String get expenseCreationSplitHintEqual =>
-      'Dividir el total a partes iguales entre los miembros seleccionados.';
+      'Reparte el total a partes iguales entre los miembros elegidos.';
 
   @override
   String get expenseCreationSplitSharesLabel => 'Partes';
@@ -3085,7 +3631,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseCreationEnterAmount =>
-      'Introduce un importe arriba para previsualizar cada parte.';
+      'Introduce un importe arriba para ver cuánto le toca a cada uno.';
 
   @override
   String get expenseCreationValidationAmount =>
@@ -3102,14 +3648,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseCreationRateAutoFilled =>
-      'Tasa rellenada automáticamente — puedes editarla.';
+      'Tasa rellenada automáticamente. Puedes cambiarla.';
 
   @override
   String get expenseCreationExpenseAdded => 'Gasto añadido';
 
   @override
   String expenseCreationSummaryPaidBySplit(String payer, String how) {
-    return 'Pagado por $payer · dividido $how';
+    return 'Pagado por $payer · repartido $how';
   }
 
   @override
@@ -3129,10 +3675,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseCreationEditSplitSemantic =>
-      'Editar quién pagó y cómo se divide';
+      'Editar quién pagó y cómo se reparte';
 
   @override
-  String get pinwallBoardLabel => 'Pinwall';
+  String get pinwallBoardLabel => 'Tablón';
 
   @override
   String get pinwallDragHint =>
@@ -3143,15 +3689,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String pinwallPresenceHere(String names) {
-    return '$names aquí ahora';
+    return 'Ahora aquí: $names';
   }
 
   @override
-  String get pinwallCloseBoard => 'Cerrar tablero';
+  String get pinwallCloseBoard => 'Cerrar el tablón';
 
   @override
   String get pinwallEmptyBoard =>
-      'Aún no hay nada fijado.\nDeja una nota para la casa: la clave del WiFi, un recordatorio, un gracias.';
+      'Aún no hay nada fijado.\nDeja una nota para la casa: la clave del wifi, un recordatorio, un agradecimiento.';
 
   @override
   String pinwallNoteSemantics(String user, String content) {
@@ -3165,7 +3711,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String pinwallRemindedLabel(String text) {
-    return 'Recordado · $text';
+    return 'Avisado · $text';
   }
 
   @override
@@ -3181,7 +3727,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pinwallRemoveLink => 'Quitar vínculo';
 
   @override
-  String get pinwallOpenBoard => 'Abrir panel de pinwall';
+  String get pinwallOpenBoard => 'Abrir el tablón';
 
   @override
   String get pinwallLinkToChore => 'Vincular a una tarea, lista…';
@@ -3193,7 +3739,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pinwallAllNotes => 'Todas las notas';
 
   @override
-  String get pinwallPostHint => 'Publicar una nota para el hogar…';
+  String get pinwallPostHint => 'Deja una nota para la casa…';
 
   @override
   String get pinwallAddReminder => 'Añadir recordatorio';
@@ -3204,7 +3750,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get pinwallClearReminder => 'Eliminar recordatorio';
+  String get pinwallClearReminder => 'Quitar recordatorio';
 
   @override
   String get pinwallAttachPhoto => 'Adjuntar foto';
@@ -3216,7 +3762,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pinwallCouldNotLoadImage => 'No se pudo cargar la imagen.';
 
   @override
-  String get pinwallRemoveFromPost => 'Quitar de la publicación';
+  String get pinwallRemoveFromPost => 'Quitar de la nota';
 
   @override
   String get pinwallCouldNotRemovePhoto => 'No se pudo quitar la foto.';
@@ -3273,6 +3819,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetFailedChangesOpUpdatePinwallPost => 'Editar nota del tablón';
 
   @override
+  String get pinwallPhotoNote => 'Nota con foto';
+
+  @override
   String get pinwallAddPhotoMenu => 'Añadir foto';
 
   @override
@@ -3312,7 +3861,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get offlineBannerStatusPending => 'Pendiente';
 
   @override
-  String get offlineBannerStatusFailed => 'Falló';
+  String get offlineBannerStatusFailed => 'Error';
 
   @override
   String get offlineBannerRetryHint =>
@@ -3324,19 +3873,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get offlineBannerBarOffline =>
-      'Sin conexión — los cambios se sincronizarán al reconectar';
+      'Sin conexión. Los cambios se sincronizarán al volver a conectarte';
 
   @override
   String offlineBannerSyncingCount(num count) {
-    return 'Sincronizando $count cambios…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sincronizando $count cambios…',
+      one: 'Sincronizando $count cambio…',
+    );
+    return '$_temp0';
   }
 
   @override
   String get initialSyncRefreshing => 'Actualizando…';
 
   @override
-  String get initialSyncFailed =>
-      'No se pudo actualizar — toca para reintentar';
+  String get initialSyncFailed => 'No se pudo actualizar. Toca para reintentar';
 
   @override
   String syncLastUpdated(String when) {
@@ -3353,7 +3907,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String offlineBannerFailedCount(num count) {
-    return 'No se pudieron sincronizar $count cambios';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron sincronizar $count cambios',
+      one: 'No se pudo sincronizar $count cambio',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -3361,11 +3921,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String offlineBannerConflictCount(int count) {
-    return '$count cambios necesitan tu revisión';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tienes $count cambios por revisar',
+      one: 'Tienes $count cambio por revisar',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get offlineBannerConflictOne => 'Un cambio necesita tu revisión';
+  String get offlineBannerConflictOne => 'Tienes un cambio por revisar';
 
   @override
   String get offlineBannerRetry => 'Reintentar';
@@ -3374,13 +3940,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get composerScanList => 'Escanear lista';
 
   @override
-  String get composerAddItem => 'Agregar artículo';
+  String get composerAddItem => 'Añadir artículo';
 
   @override
   String get listItemViewPhoto => 'Ver foto';
 
   @override
-  String get listItemAddPhoto => 'Agregar foto';
+  String get listItemAddPhoto => 'Añadir foto';
 
   @override
   String get listItemRemovePhoto => 'Quitar foto';
@@ -3402,7 +3968,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Quedan $count',
-      one: 'Queda 1',
+      one: 'Queda $count',
       zero: 'Todo hecho',
     );
     return '$_temp0';
@@ -3418,12 +3984,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String listItemMarkUnchecked(String name) {
-    return 'Marcar $name como no completado';
+    return 'Desmarcar $name';
   }
 
   @override
   String listItemMarkChecked(String name) {
-    return 'Marcar $name como completado';
+    return 'Marcar $name';
   }
 
   @override
@@ -3438,7 +4004,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get listItemFailedSave =>
-      'Error al guardar — toca la barra de sincronización para reintentar';
+      'No se pudo guardar. Toca la barra de sincronización para reintentar';
 
   @override
   String get listItemUnit => 'Unidad';
@@ -3521,10 +4087,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo procesar la imagen. Inténtalo de nuevo.';
 
   @override
-  String get scanSnapYourList => 'Fotografiar tu lista';
+  String get scanSnapYourList => 'Haz una foto de tu lista';
 
   @override
-  String get scanTakePhoto => 'Tomar una foto';
+  String get scanTakePhoto => 'Hacer una foto';
 
   @override
   String get scanChooseFromGallery => 'Elegir de la galería';
@@ -3563,7 +4129,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calendarTomorrow => 'Mañana';
 
   @override
-  String get scannerCheckGrocery => 'Revisar lista de compras';
+  String get scannerCheckGrocery => 'Revisar lista de la compra';
 
   @override
   String get authLoginEmail => 'Correo electrónico';
@@ -3585,10 +4151,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authLoginPasswordRequired => 'La contraseña es obligatoria.';
-
-  @override
-  String get authLoginGenericError =>
-      'No se pudo iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
   String get authLoginRememberMe => 'Recordarme';
@@ -3614,6 +4176,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authSignupWithEmailButton => 'Registrarse con correo';
+
+  @override
+  String get authSignupGuestPrompt => '¿Solo quieres mirar?';
 
   @override
   String get authVerifyTitle => 'Verifica tu correo';
@@ -3661,6 +4226,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountVerifyEnterCode => 'Introducir código';
 
   @override
+  String get accountVerifyUseDifferentAddress => 'Usar otra dirección';
+
+  @override
   String get accountVerifyLater =>
       'Puedes introducir el código en cualquier momento desde tu página de cuenta.';
 
@@ -3682,7 +4250,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authLoginSendResetCode => 'Enviar código';
 
   @override
-  String get authLoginResetCodeLabel => 'Código de restablecimiento';
+  String get authLoginResetCodeLabel => 'Código de recuperación';
 
   @override
   String get authLoginResetCodeHint => 'Pega el código de tu correo';
@@ -3698,7 +4266,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authServerSheetBody =>
-      'mitlist es de código abierto y auto-alojable. Conecta la app a tu propio servidor o deja el campo vacío para usar el servidor predeterminado.';
+      'mitlist es de código abierto y puedes alojarlo en tu propio servidor. Conecta la app a tu servidor o deja el campo vacío para usar el predeterminado.';
 
   @override
   String get authServerUrlLabel => 'URL del servidor';
@@ -3734,7 +4302,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authSignupEmailTaken =>
-      'Ya existe una cuenta con este correo. Inicia sesión en su lugar.';
+      'Ya existe una cuenta con este correo. Inicia sesión.';
 
   @override
   String get authLoginResetFillAllFields =>
@@ -3765,7 +4333,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authVerifyLinkVerifying => 'Verificando tu correo…';
 
   @override
-  String get authVerifyLinkSuccess => 'Correo verificado. ¡Ya estás dentro!';
+  String get authVerifyLinkSuccess => 'Correo verificado. Ya estás dentro.';
 
   @override
   String get authResetTitle => 'Elige una nueva contraseña';
@@ -3779,7 +4347,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authResetInvalidCode =>
-      'Ese código es inválido o ha caducado. Solicita uno nuevo desde la pantalla de inicio de sesión.';
+      'Ese código no es válido o ha caducado. Pide uno nuevo desde la pantalla de inicio de sesión.';
 
   @override
   String get authSignupEmail => 'Correo electrónico';
@@ -3822,6 +4390,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'La contraseña debe tener al menos 10 caracteres.';
 
   @override
+  String get authPasswordTooLong =>
+      'La contraseña es demasiado larga. Usa como máximo 72 caracteres, menos si lleva acentos o emojis.';
+
+  @override
+  String get authEmailInvalid => 'Escribe un correo electrónico válido.';
+
+  @override
   String get authSignupNameRequired => 'El nombre es obligatorio.';
 
   @override
@@ -3832,10 +4407,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get passwordRequirementLength => 'Al menos 10 caracteres';
-
-  @override
-  String get authSignupGenericError =>
-      'No se pudo crear la cuenta. Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
   String get authSignupNameHint => 'Tu nombre';
@@ -3869,7 +4440,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authSignupPrivacyP1 =>
-      'mitlist almacena los datos de la cuenta y el contenido del hogar necesarios para operar la app.';
+      'mitlist guarda los datos de la cuenta y el contenido del hogar necesarios para que la app funcione.';
 
   @override
   String get authSignupPrivacyP2 =>
@@ -3877,7 +4448,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authSignupPrivacyP3 =>
-      'Solo proporciona información que te sientas cómodo compartiendo en un espacio de hogar compartido.';
+      'Comparte solo la información que no te importe tener en un espacio compartido del hogar.';
 
   @override
   String get authJoinInvitedTo => 'Te han invitado a unirte a';
@@ -3888,7 +4459,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count miembros',
-      one: '1 miembro',
+      one: '$count miembro',
     );
     return '$_temp0';
   }
@@ -3917,14 +4488,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authJoinSignInToJoin => 'Inicia sesión para unirte';
 
   @override
-  String get authJoinCreateToJoin => 'Crear cuenta para unirse';
+  String get authJoinCreateToJoin => 'Crea una cuenta para unirte';
 
   @override
   String get authJoinCouldNotLoad =>
       'No se pudieron cargar los detalles de la invitación.';
 
   @override
-  String get authJoinJoining => 'Uniéndose…';
+  String get authJoinJoining => 'Uniéndote…';
 
   @override
   String get authJoinYoureIn => 'Ya estás dentro.';
@@ -3947,7 +4518,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authOnboardingCreateOrJoin =>
-      'Crea o únete a un hogar para empezar a compartir con tus compañeros.';
+      'Crea un hogar o únete a uno para empezar a compartir con la gente con la que vives.';
 
   @override
   String get authOnboardingCreateHousehold => 'Crear un hogar';
@@ -3957,7 +4528,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authOnboardingCreateDesc =>
-      'Empieza de cero: ponle nombre, invita a tus compañeros y comparte todo en un solo lugar.';
+      'Empieza de cero: ponle nombre, invita a los demás y comparte todo en un solo lugar.';
 
   @override
   String get authOnboardingNameTitle => 'Ponle nombre a tu hogar';
@@ -3969,7 +4540,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authOnboardingPinIt => 'Crear hogar';
 
   @override
-  String get authOnboardingInviteTitle => 'Trae a tus compañeros';
+  String get authOnboardingInviteTitle => 'Invita a tu gente';
 
   @override
   String get authOnboardingInviteBody =>
@@ -4000,10 +4571,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hubStatsReminders => 'Recordatorios';
 
   @override
-  String get hubStatsPinwallReminder => 'recordatorio del pinwall';
+  String get hubStatsPinwallReminder => 'recordatorio del tablón';
 
   @override
-  String get hubStatsPinwallReminders => 'recordatorios del pinwall';
+  String get hubStatsPinwallReminders => 'recordatorios del tablón';
 
   @override
   String get hubQuickAddTitle => 'Añadir rápido';
@@ -4025,7 +4596,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hubActivityEmpty =>
-      'Todavía no pasa nada.\nLa actividad de tu hogar aparecerá aquí.';
+      'Aún no hay actividad.\nAquí aparecerá lo que pase en tu hogar.';
 
   @override
   String get hubActivityError =>
@@ -4039,7 +4610,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get storePickerNoStoreDesc =>
-      'Ordenar por categoría en lugar de por disposición de tienda';
+      'Ordenar por categoría, no por la distribución de una tienda';
 
   @override
   String get storePickerLoadError => 'No se pudieron cargar las tiendas.';
@@ -4051,7 +4622,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hubQuickAddToList => 'Añadir a una lista';
 
   @override
-  String get hubQuickAddShoppingTrip => 'Iniciar compra';
+  String get hubQuickAddShoppingTrip => 'Ir a comprar';
 
   @override
   String get hubOnboardingCreateList => 'Crear una lista';
@@ -4080,10 +4651,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetExpenseDetailTitle => 'Detalles del gasto';
 
   @override
-  String get sheetExpenseDetailSplits => 'Repartos';
+  String get sheetExpenseDetailSplits => 'Reparto';
 
   @override
-  String get sheetSettlementTitle => 'Registrar liquidación';
+  String get sheetSettlementTitle => 'Registrar pago';
 
   @override
   String get sheetGroupSettingsTitle => 'Ajustes del hogar';
@@ -4103,7 +4674,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sheetGroupSettingsTimeZoneDesc =>
-      'Las tareas vencen y los gastos recurrentes caen según los días de esta zona horaria.';
+      'Los días de las tareas y de los gastos recurrentes se cuentan en esta zona horaria.';
 
   @override
   String sheetGroupSettingsUseDeviceTimeZone(String zone) {
@@ -4116,23 +4687,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
-    return '$expense se ha pausado: alguien incluido en él ha dejado el hogar. Un admin puede corregirlo y reanudarlo.';
+    return '$expense se ha pausado: la persona que lo paga ha dejado el hogar. Quien administra el hogar puede elegir quién lo paga ahora y reanudarlo.';
   }
 
   @override
   String notificationRecurringExpensePausedCurrency(String expense) {
-    return '$expense se ha pausado: no está en la moneda del hogar. Un admin puede corregirlo y reanudarlo.';
+    return '$expense se ha pausado: no está en la moneda del hogar. Quien administra el hogar puede corregirlo y reanudarlo.';
   }
 
   @override
-  String get sheetGroupSettingsLeave => 'Abandonar hogar';
+  String get sheetGroupSettingsLeave => 'Salir del hogar';
 
   @override
   String get sheetGroupSettingsLeaveConfirm =>
-      '¿Seguro que quieres abandonar este hogar? Todos tus datos permanecerán en el hogar.';
+      '¿Seguro que quieres salir de este hogar? Todo lo que has añadido se queda en el hogar.';
 
   @override
-  String get sheetGroupSettingsLeaveAction => 'Abandonar';
+  String get sheetGroupSettingsLeaveAction => 'Salir';
 
   @override
   String sheetGroupSettingsLeftHousehold(String name) {
@@ -4140,11 +4711,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String householdGoneNotice(String name) {
+    return 'Ya no estás en $name';
+  }
+
+  @override
   String get sheetGroupSettingsDelete => 'Eliminar hogar';
 
   @override
   String get sheetGroupSettingsDeleteConfirm =>
-      'Esto eliminará permanentemente este hogar y todos los datos asociados. No se puede deshacer.';
+      'Este hogar y todos sus datos se eliminarán para siempre. No se puede deshacer.';
 
   @override
   String get sheetRecipeAddToListTitle => 'Añadir a la lista';
@@ -4155,7 +4731,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count artículos añadidos',
-      one: '1 artículo añadido',
+      one: '$count artículo añadido',
     );
     return '$_temp0';
   }
@@ -4245,6 +4821,39 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetConflictTitle => 'Conflicto de sincronización';
 
   @override
+  String get sheetConflictNone => 'No hay nada que resolver.';
+
+  @override
+  String sheetConflictItemTitle(String name) {
+    return 'Artículo: $name';
+  }
+
+  @override
+  String get sheetConflictItemChanged => 'Un artículo ha cambiado';
+
+  @override
+  String sheetConflictExpenseTitle(String name) {
+    return 'Gasto: $name';
+  }
+
+  @override
+  String get sheetConflictExpenseChanged => 'Un gasto ha cambiado';
+
+  @override
+  String sheetConflictField(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String get sheetConflictNothingShown => 'Sin cambios visibles';
+
+  @override
+  String get sheetConflictBought => 'Comprado';
+
+  @override
+  String get sheetConflictNotBought => 'No comprado';
+
+  @override
   String get sheetConflictDescription =>
       'Este artículo se modificó en otro dispositivo mientras lo editabas. Elige qué versión conservar.';
 
@@ -4255,17 +4864,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetConflictServer => 'Versión del servidor';
 
   @override
-  String get sheetConflictKeepLocal => 'Conservar la tuya';
+  String get sheetConflictKeepLocal => 'Usar la tuya';
 
   @override
-  String get sheetConflictKeepServer => 'Conservar del servidor';
+  String get sheetConflictKeepServer => 'Usar la del servidor';
 
   @override
-  String get sheetFailedChangesTitle => 'Cambios fallidos';
+  String get sheetFailedChangesTitle => 'Cambios no guardados';
 
   @override
   String get sheetFailedChangesDescription =>
-      'Estos cambios no se pudieron guardar. Puedes reintentar o descartarlos.';
+      'Estos cambios no se pudieron guardar. Puedes volver a intentarlo o descartarlos.';
 
   @override
   String get sheetFailedChangesRetryAll => 'Reintentar todo';
@@ -4278,7 +4887,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sheetFailedChangesEmpty =>
-      'No hay cambios fallidos. Todo está sincronizado o esperando reintento.';
+      'No hay cambios sin guardar. Todo está sincronizado o a la espera de reintentarse.';
 
   @override
   String get sheetFailedChangesOpAddItem => 'Añadir artículo';
@@ -4314,7 +4923,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetFailedChangesOpCompleteChore => 'Completar tarea';
 
   @override
-  String get sheetFailedChangesOpSkipChore => 'Omitir tarea';
+  String get sheetFailedChangesOpSkipChore => 'Saltar tarea';
 
   @override
   String get sheetFailedChangesOpRescheduleChore => 'Reprogramar tarea';
@@ -4323,11 +4932,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetFailedChangesOpUndoChore => 'Deshacer tarea';
 
   @override
-  String get sheetFailedChangesOpCreatePinwallPost => 'Publicar en pinwall';
+  String get sheetFailedChangesOpCreatePinwallPost => 'Publicar en el tablón';
 
   @override
   String get sheetFailedChangesOpDeletePinwallPost =>
-      'Eliminar publicación del pinwall';
+      'Eliminar nota del tablón';
 
   @override
   String get sheetFailedChangesOpChange => 'Cambio';
@@ -4337,16 +4946,16 @@ class AppLocalizationsEs extends AppLocalizations {
       'Zonas de tareas actualizadas';
 
   @override
-  String get sheetGroupSettingsRemoveMember => 'Eliminar miembro';
+  String get sheetGroupSettingsRemoveMember => 'Quitar miembro';
 
   @override
   String sheetGroupSettingsRemoveMemberConfirm(String name) {
-    return '¿Eliminar a $name de este hogar?';
+    return '¿Quitar a $name de este hogar?';
   }
 
   @override
   String sheetGroupSettingsMemberRemoved(String name) {
-    return '$name eliminado';
+    return '$name ya no está en el hogar';
   }
 
   @override
@@ -4382,11 +4991,62 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetGroupSettingsFormerMember => 'Ya no forma parte del hogar';
 
   @override
+  String sheetGroupSettingsVeryBigNote(int count) {
+    return 'Aquí viven $count personas. mitlist está pensado para hogares de hasta unas 300, así que algunas pantallas pueden tardar un poco más.';
+  }
+
+  @override
+  String get listSectionMenu => 'Sección';
+
+  @override
+  String get listSectionPickTitle => 'De quién es esta lista?';
+
+  @override
+  String get listSectionWholeHousehold => 'Todo el hogar';
+
+  @override
+  String get sectionsTitle => 'Secciones';
+
+  @override
+  String get sectionsHint =>
+      'Plantas o cocinas de un hogar grande. Las listas y los repartos pueden ser de una sección.';
+
+  @override
+  String get sectionsAdd => 'Añadir una sección';
+
+  @override
+  String get sectionsJoin => 'Unirme';
+
+  @override
+  String get sectionsLeave => 'Salir';
+
+  @override
+  String get sectionsChange => 'Cambiar sección';
+
+  @override
+  String get sectionsDelete => 'Eliminar sección';
+
+  @override
+  String get sectionsNameHint => 'Cocina 2';
+
+  @override
+  String sectionsPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas',
+      one: '1 persona',
+      zero: 'Nadie todavía',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sheetGroupSettingsInvite => 'Invitar';
 
   @override
   String sheetGroupSettingsRemoveMemberTooltip(String name) {
-    return 'Eliminar $name';
+    return 'Quitar a $name';
   }
 
   @override
@@ -4399,10 +5059,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tonightCook => 'Cocinar';
 
   @override
-  String get tonightNothingPlanned => 'Nada planificado para esta noche';
+  String get tonightNothingPlanned => 'Nada previsto para esta noche';
 
   @override
-  String get tonightPlanDinner => 'Planificar cena';
+  String get tonightPlanDinner => 'Planificar la cena';
 
   @override
   String activityAddedToList(String name, String when) {
@@ -4411,7 +5071,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String activityAddedToNamedList(String name, String list, String when) {
-    return '$name añadido a $list · $when';
+    return 'Añadió $name a $list · $when';
   }
 
   @override
@@ -4483,7 +5143,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String inviteLinkShareText(String link, String code) {
-    return '¡Únete a mi hogar en mitlist!\nToca: $link\nO abre mitlist e introduce el código: $code';
+    return 'Únete a mi hogar en mitlist.\nAbre este enlace: $link\nO abre mitlist e introduce el código: $code';
   }
 
   @override
@@ -4502,11 +5162,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeAddToListCreateListFirst =>
-      'Crea una lista primero para añadir ingredientes';
+      'Crea primero una lista para añadir ingredientes';
 
   @override
   String get costSummaryNoPrices =>
-      'Ningún artículo tiene precio aún. Abre las opciones del artículo (⋯) y elige Establecer precio para ver el resumen de costes.';
+      'Aún no hay precios. Toca un artículo y añade su precio para ver cuánto cuesta la compra.';
 
   @override
   String get costSummaryNotAvailable => 'N/D';
@@ -4555,7 +5215,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get inviteQrHint =>
-      'Escanea con la cámara del móvil para unirte, o comparte el código de abajo.';
+      'Escanea el código con la cámara del teléfono para unirte o comparte el código de abajo.';
 
   @override
   String get inviteGenerating => 'Generando…';
@@ -4570,8 +5230,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get createHouseholdDescriptionOptional => 'Descripción (opcional)';
 
   @override
-  String get oauthMissingParams =>
-      'Faltan parámetros de la devolución de OAuth.';
+  String get oauthMissingParams => 'Faltan datos en la respuesta de OAuth.';
 
   @override
   String get oauthSigningYouIn => 'Iniciando sesión';
@@ -4579,6 +5238,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get expenseCreationSharesNegative =>
       'Las partes no pueden ser negativas.';
+
+  @override
+  String get expenseCreationSharesWhole =>
+      'Las partes son números enteros, como 1 o 2.';
 
   @override
   String get expenseCreationAssignShare => 'Asigna al menos una parte.';
@@ -4589,13 +5252,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseCreationJoinHouseholdSplit =>
-      'Únete o crea un hogar para repartir este gasto.';
+      'Únete a un hogar o crea uno para repartir este gasto.';
 
   @override
-  String get expenseDetailFailedLoadReceipt => 'No se pudo cargar el recibo';
+  String get expenseDetailFailedLoadReceipt => 'No se pudo cargar el tique';
 
   @override
-  String get expenseDetailReceipt => 'Recibo';
+  String get expenseDetailReceipt => 'Tique';
 
   @override
   String get expenseDetailView => 'Ver';
@@ -4605,7 +5268,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseDetailNoReceipts =>
-      'No hay recibos adjuntos. Añade uno al editar el gasto.';
+      'No hay tiques adjuntos. Añade uno al editar el gasto.';
 
   @override
   String pinwallLinkedTo(String entity) {
@@ -4622,7 +5285,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notificationsOpenChore => 'Abrir tarea';
 
   @override
-  String get notificationsOpenMoney => 'Abrir finanzas';
+  String get notificationsOpenMoney => 'Ver gastos';
 
   @override
   String get notificationsOpenRecipes => 'Abrir recetas';
@@ -4631,11 +5294,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notificationsOpenHousehold => 'Abrir hogar';
 
   @override
-  String get notificationChoreDueSoonTitle => 'Tarea próxima';
+  String get notificationChoreDueSoonTitle => 'Una tarea toca pronto';
 
   @override
   String notificationChoreDueSoonBody(String choreName) {
-    return '$choreName vence pronto';
+    return '$choreName toca pronto';
   }
 
   @override
@@ -4643,7 +5306,15 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationChoreDueTodayBody(String choreName) {
-    return '$choreName vence hoy';
+    return '$choreName toca hoy';
+  }
+
+  @override
+  String get notificationChoreOverdueTitle => 'Tarea atrasada';
+
+  @override
+  String notificationChoreOverdueBody(String choreName) {
+    return '$choreName va con retraso';
   }
 
   @override
@@ -4702,6 +5373,12 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String notificationSettlementMemberLeftBody(
+      String actorName, String otherName, String amount, String groupName) {
+    return '$actorName dice que pagó $amount a $otherName en $groupName. $otherName se ha ido, así que lo confirma un administrador.';
+  }
+
+  @override
   String get notificationSettlementConfirmedTitle => 'Pago confirmado';
 
   @override
@@ -4724,19 +5401,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String notificationMealPlanBody(String actorName, String groupName) {
-    return '$actorName actualizó el plan de comidas en $groupName.';
+    return '$actorName actualizó el plan de comidas de $groupName.';
   }
 
   @override
   String notificationMealPlanDigestBody(
       String actorName, num count, String groupName) {
-    return '$actorName hizo $count cambios en el plan de comidas en $groupName.';
+    return '$actorName hizo $count cambios en el plan de comidas de $groupName.';
   }
 
   @override
   String notificationMealPlanDigestNamesBody(
       String actorName, num count, String groupName, String itemNames) {
-    return '$actorName hizo $count cambios en el plan de comidas en $groupName: $itemNames';
+    return '$actorName hizo $count cambios en el plan de comidas de $groupName: $itemNames';
   }
 
   @override
@@ -4763,8 +5440,20 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Tu hogar tuvo $count actividades esta semana',
-      one: 'Tu hogar tuvo 1 actividad esta semana',
+      one: 'Tu hogar tuvo $count actividad esta semana',
       zero: 'No hubo actividad en el hogar esta semana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notificationWeeklyDigestGroupBody(String groupName, num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$groupName tuvo $count actividades esta semana',
+      one: '$groupName tuvo 1 actividad esta semana',
+      zero: 'No hubo actividad en $groupName esta semana',
     );
     return '$_temp0';
   }
@@ -4781,7 +5470,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$listName · $count artículos pendientes',
-      one: '$listName · 1 artículo pendiente',
+      one: '$listName · $count artículo pendiente',
       zero: '$listName',
     );
     return '$_temp0';
@@ -4812,13 +5501,43 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonPhoto => 'Foto';
 
   @override
+  String cookModeTimerSeconds(String seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String cookModeTimerMinutes(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String cookModeTimerHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String cookModeTimerHoursMinutes(String hours, String minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String cookModeTimerRange(String low, String high) {
+    return '$low–$high';
+  }
+
+  @override
+  String cookModeTimerGlance(int step, String time) {
+    return 'P$step · $time';
+  }
+
+  @override
   String cookModeTimerStart(String label) {
     return 'Temporizador: $label. Toca para iniciar';
   }
 
   @override
   String get errorServerHiccup =>
-      'Problema del servidor — inténtalo en un momento.';
+      'Fallo del servidor. Inténtalo de nuevo en un momento.';
 
   @override
   String get errorWifiSignIn =>
@@ -4826,19 +5545,89 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorConflict =>
-      'Alguien más lo ha cambiado. Actualiza e inténtalo de nuevo.';
+      'Otra persona lo ha cambiado. Actualiza e inténtalo de nuevo.';
 
   @override
-  String get errorNotFound => 'No encontrado. Puede que se haya eliminado.';
+  String get errorNotFound => 'No se encuentra. Puede que se haya eliminado.';
 
   @override
   String get errorNoPermission => 'No tienes permiso para esto.';
+
+  @override
+  String get errorInviteCodeInvalid =>
+      'Ese código de invitación no funciona. Revísalo y vuelve a intentarlo.';
 
   @override
   String get errorSignInAgain => 'Inicia sesión de nuevo.';
 
   @override
   String get errorGenericRetry => 'Algo salió mal. Inténtalo de nuevo.';
+
+  @override
+  String get syncErrorRejected => 'El servidor no aceptó este cambio.';
+
+  @override
+  String commonNamesAnd(String names, String last) {
+    return '$names y $last';
+  }
+
+  @override
+  String get errorCheckInput =>
+      'Algo no está bien. Revísalo y vuelve a intentarlo.';
+
+  @override
+  String get errorTooManyTries =>
+      'Demasiados intentos. Espera un momento y vuelve a intentarlo.';
+
+  @override
+  String get errorWrongEmailOrPassword =>
+      'El correo y la contraseña no coinciden.';
+
+  @override
+  String get errorEmailInvalid => 'Esa dirección de correo no parece correcta.';
+
+  @override
+  String get errorCurrentPasswordWrong =>
+      'Tu contraseña actual no es correcta.';
+
+  @override
+  String get errorInviteInvalid =>
+      'Ese código de invitación no funciona. Revísalo o pide uno nuevo.';
+
+  @override
+  String get errorAlreadyMember => 'Ya formas parte de este hogar.';
+
+  @override
+  String get errorHouseholdFull =>
+      'Este hogar está completo. Cuando alguien del hogar tenga Premium, podrán unirse más personas.';
+
+  @override
+  String get householdRoleAdmin => 'Administrador';
+
+  @override
+  String get householdRoleMember => 'Miembro';
+
+  @override
+  String get errorLeaveLastMember =>
+      'No hay nadie más en este hogar. Bórralo en lugar de salir.';
+
+  @override
+  String get errorLastAdmin => 'Un hogar necesita al menos un admin.';
+
+  @override
+  String get errorCurrencyLocked =>
+      'La moneda solo puede cambiar antes del primer gasto o pago.';
+
+  @override
+  String get errorAccountInactive => 'Esta cuenta ya no está activa.';
+
+  @override
+  String get errorGuestsDisabled =>
+      'Este servidor no permite cuentas de invitado.';
+
+  @override
+  String get errorPasswordSignInDisabled =>
+      'Este servidor no permite iniciar sesión con correo y contraseña.';
 
   @override
   String get createListTodoDesc =>
@@ -4865,8 +5654,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count miembros ya dentro',
-      one: '1 miembro ya dentro',
+      other: 'Ya hay $count miembros',
+      one: 'Ya hay $count miembro',
     );
     return '$_temp0';
   }
@@ -4891,7 +5680,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get expenseCreationSplitTooSmall =>
-      'Demasiado poco para dividirlo entre estas personas';
+      'Demasiado poco para repartirlo entre estas personas';
 
   @override
   String expenseCreationSplitOver(String assigned, String over) {
@@ -4900,17 +5689,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String expenseCreationSplitPercentRange(String sum) {
-    return '$sum% asignado · cada parte debe ser 0–100%';
+    return '$sum % asignado · cada parte debe estar entre 0 y 100 %';
   }
 
   @override
   String expenseCreationSplitPercentOf100(String sum) {
-    return '$sum% de 100%';
+    return '$sum % de 100 %';
   }
 
   @override
   String expenseCreationSplitSharesPerShare(num count, String perShare) {
-    return '$count partes · $perShare por parte';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count partes · $perShare por parte',
+      one: '$count parte · $perShare por parte',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4934,19 +5729,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get expenseDetailCouldNotLoadSplits =>
-      'No se pudieron cargar los repartos.';
+  String get expenseDetailCouldNotLoadSplits => 'No se pudo cargar el reparto.';
 
   @override
   String get expenseDetailCouldNotLoadReceipts =>
-      'No se pudieron cargar los recibos.';
+      'No se pudieron cargar los tiques.';
 
   @override
   String get expenseDetailCouldNotRemoveReceipt =>
-      'No se pudo eliminar el recibo.';
+      'No se pudo quitar el tique.';
 
   @override
-  String get expenseDetailRemoving => 'Eliminando…';
+  String get expenseDetailRemoving => 'Quitando…';
 
   @override
   String get recipeAddToListTargetList => 'Lista de destino';
@@ -4956,7 +5750,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeAddToListNoIngredientsDesc =>
-      'Esta receta no tiene ingredientes analizados';
+      'Esta receta no tiene ingredientes reconocidos';
+
+  @override
+  String recipeAddToListNoteFrom(String title) {
+    return 'De la receta: $title';
+  }
 
   @override
   String recipeAddToListRemoveFromSelection(String name) {
@@ -4969,14 +5768,14 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get pinwallCouldNotLoad => 'No se pudo cargar el pinwall.';
+  String get pinwallCouldNotLoad => 'No se pudo cargar el tablón.';
 
   @override
   String get aisleOther => 'Otros';
 
   @override
   String hubHouseholdsCurrent(String name) {
-    return 'Hogares, actual $name';
+    return 'Hogares, actual: $name';
   }
 
   @override
@@ -4985,7 +5784,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count pasos',
-      one: '1 paso',
+      one: '$count paso',
     );
     return '$_temp0';
   }
@@ -5031,7 +5830,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String runningLowDaysAgo(num days) {
-    return 'hace ${days}d';
+    return 'hace $days d';
   }
 
   @override
@@ -5058,7 +5857,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String householdStoragePending(String pending) {
-    return '$pending están reservados para cargas en curso.';
+    return 'Hay $pending reservados para subidas en curso.';
   }
 
   @override
@@ -5072,7 +5871,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get feedbackSheetIntro =>
-      'Pide una función, informa de un error o dinos qué podría funcionar mejor — leemos todos los mensajes.';
+      'Pide una función, informa de un error o dinos qué podría funcionar mejor. Leemos todos los mensajes.';
 
   @override
   String get feedbackFieldLabel => 'Tu mensaje';
@@ -5087,7 +5886,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get feedbackSending => 'Enviando…';
 
   @override
-  String get feedbackSent => '¡Gracias! Tu solicitud ha sido enviada.';
+  String get feedbackSent => 'Gracias. Tu mensaje se ha enviado.';
 
   @override
   String get feedbackEmpty => 'Escribe primero un mensaje breve.';
@@ -5105,7 +5904,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountOcrTrainingTitle =>
-      'Mejorar el OCR manuscrito sin conexión';
+      'Mejorar la lectura de letra a mano sin conexión';
 
   @override
   String get accountOcrTrainingDescription =>
@@ -5120,7 +5919,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count líneas corregidas',
-      one: '1 línea corregida',
+      one: '$count línea corregida',
       zero: 'Ninguna línea corregida',
     );
     return '$_temp0';
@@ -5139,36 +5938,36 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountOcrTrainingClearBody =>
-      'Esto elimina permanentemente todos los recortes de líneas guardados en este dispositivo.';
+      'Se eliminarán para siempre todos los recortes de líneas guardados en este dispositivo.';
 
   @override
   String get billingCoversOneHousehold =>
-      'Premium se aplica a una casa a la vez. Tú eliges cuál y puedes cambiarla cuando quieras.';
+      'Premium se aplica a un solo hogar. Tú eliges cuál y puedes cambiarlo cuando quieras.';
 
   @override
   String billingCoveredBy(String name) {
-    return 'Premium en esta casa, pagado por $name.';
+    return 'Premium en este hogar, pagado por $name.';
   }
 
   @override
   String get billingPremiumActive => 'Premium está activo aquí';
 
   @override
-  String get billingMoveHereTitle => 'Mueve tu premium aquí';
+  String get billingMoveHereTitle => 'Pasa tu premium a este hogar';
 
   @override
   String get billingMoveHereBody =>
-      'Ya tienes premium en otra casa. Muévelo aquí en lugar de pagar dos veces: la otra casa conserva a todos sus miembros, pero no podrá añadir más.';
+      'Ya tienes premium en otro hogar. Pásalo aquí en vez de pagar dos veces: el otro hogar conserva a todos sus miembros, pero no podrá añadir más.';
 
   @override
-  String get billingMoveHereAction => 'Mover premium aquí';
+  String get billingMoveHereAction => 'Pasar premium aquí';
 
   @override
-  String get billingMoved => 'Premium ya cubre esta casa.';
+  String get billingMoved => 'Premium ya cubre este hogar.';
 
   @override
   String get billingMoveFailed =>
-      'No se pudo mover tu premium. Inténtalo de nuevo.';
+      'No se pudo pasar tu premium a este hogar. Inténtalo de nuevo.';
 
   @override
   String get billingMonthly => 'Mensual';
@@ -5180,10 +5979,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get billingYearlyBadge => 'Mejor precio';
 
   @override
-  String get billingSubscribe => 'Obtener premium';
+  String get billingSubscribe => 'Hazte premium';
 
   @override
-  String get billingOpeningCheckout => 'Abriendo el pago...';
+  String get billingOpeningCheckout => 'Abriendo el pago…';
 
   @override
   String get premiumCannotBuyHere =>
@@ -5209,7 +6008,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Termina en el navegador y vuelve: premium se activa automáticamente.';
 
   @override
-  String get billingProcessing => 'Procesando tu compra...';
+  String get billingProcessing => 'Procesando tu compra…';
 
   @override
   String get billingRestore => 'Restaurar compras';
@@ -5219,14 +6018,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'El pago se carga a tu cuenta de la tienda. La suscripción se renueva automáticamente salvo que se cancele al menos 24 horas antes de que termine el periodo actual. Gestiónala o cancélala en tu cuenta de App Store o Google Play.';
 
   @override
-  String get billingPurchased => 'Premium está activo. ¡Gracias!';
+  String get billingPurchased => 'Premium está activo. Gracias.';
 
   @override
   String get billingAccountCardTitle => 'Premium';
 
   @override
   String billingAccountCardFree(num limit) {
-    return 'Estás en el plan gratuito. Las casas de hasta $limit personas son gratuitas.';
+    return 'Estás en el plan gratuito. Los hogares de hasta $limit personas son gratis.';
   }
 
   @override
@@ -5236,7 +6035,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get billingAccountCardUnassigned =>
-      'Premium está activo pero aún no está asignado a ninguna casa.';
+      'Premium está activo, pero aún no está asignado a ningún hogar.';
 
   @override
   String billingRenewsOn(String date) {
@@ -5257,14 +6056,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get billingUnlimitedMembers => 'Miembros ilimitados';
 
   @override
-  String get premiumSeatsEyebrow => 'Tu casa';
+  String get premiumSeatsEyebrow => 'Tu hogar';
 
   @override
   String get premiumSeatsHeadline => 'Sitio para una persona más';
 
   @override
   String premiumSeatsBody(int limit) {
-    return 'Las casas de hasta $limit personas son gratuitas. Premium abre el siguiente sitio y todos los que vengan después, y cubre a todos los de aquí, no solo a quien paga.';
+    return 'Los hogares de hasta $limit personas son gratis. Premium abre el siguiente sitio y todos los que vengan después, y cubre a todos los de aquí, no solo a quien paga.';
   }
 
   @override
@@ -5278,7 +6077,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get premiumListsBody =>
-      'Una lista, todas las manos. Marcas algo y queda hecho para toda la casa a la vez, incluida la persona que intentas añadir.';
+      'Una lista para todos. Marcas algo y queda hecho para todo el hogar a la vez, también para la persona que quieres añadir.';
 
   @override
   String get premiumMoneyEyebrow => 'Dinero';
@@ -5306,19 +6105,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String premiumChoresBody(int count) {
-    return 'Un turno se reparte entre tantas personas como seáis. Marca una tarea para pasarla: entre $count, tu nombre queda a $count turnos.';
+    return 'Los turnos se reparten entre todos los que seáis. Marca una tarea para pasarla: con $count personas, tu nombre queda a $count turnos.';
   }
 
   @override
   String premiumChoresTurnEvery(int count) {
-    return 'Vuelve a ti en $count turnos';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vuelve a ti en $count turnos',
+      one: 'Vuelve a ti en $count turno',
+    );
+    return '$_temp0';
   }
 
   @override
   String get premiumPlanEyebrow => 'Premium';
 
   @override
-  String get premiumPlanHeadline => 'Abre la casa';
+  String get premiumPlanHeadline => 'Abre tu hogar a más gente';
 
   @override
   String get premiumSeeThePlan => 'Ver el plan';
@@ -5331,6 +6136,17 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String listDetailItemAlreadyOnList(String name) {
     return '$name ya está en la lista';
+  }
+
+  @override
+  String scanAllAlreadyOnList(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Los $count artículos ya están en la lista',
+      one: 'Ese artículo ya está en la lista',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5388,7 +6204,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get featureBoardTitleHint =>
-      'Plantillas de listas de compra compartidas';
+      'Plantillas de listas de la compra compartidas';
 
   @override
   String get featureBoardDescriptionLabel => '¿Por qué sería útil? (opcional)';
@@ -5416,7 +6232,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get featureBoardInProgress => 'En curso';
 
   @override
-  String get featureBoardShipped => 'Publicado';
+  String get featureBoardShipped => 'Disponible';
 
   @override
   String get featureBoardUpvote => 'Votar función';
@@ -5430,7 +6246,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count votos',
-      one: '1 voto',
+      one: '$count voto',
     );
     return '$_temp0';
   }
@@ -5448,26 +6264,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get featureBoardFilterBugs => 'Errores';
 
   @override
-  String get featureBoardSortTop => 'Top';
+  String get featureBoardSortTop => 'Populares';
 
   @override
-  String get featureBoardSortNew => 'Nuevo';
+  String get featureBoardSortNew => 'Recientes';
 
   @override
-  String get featureBoardAllShippedTitle => 'Todo lo de aquí ya está publicado';
+  String get featureBoardAllShippedTitle =>
+      'Todo lo de aquí ya está disponible';
 
   @override
   String get featureBoardAllShippedBody =>
       'Ahora mismo no hay nada abierto. Mira lo que ya está disponible o sugiere algo nuevo.';
 
   @override
-  String get featureBoardShowShipped => 'Mostrar publicados';
+  String get featureBoardShowShipped => 'Mostrar disponibles';
 
   @override
   String get featureBoardKindLabel => '¿Qué es?';
 
   @override
-  String get featureBoardKindFeature => 'Petición de función';
+  String get featureBoardKindFeature => 'Propuesta de función';
 
   @override
   String get featureBoardKindBug => 'Informe de error';
@@ -5484,7 +6301,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get featureBoardBugTitleHint =>
-      'Los totales no cuadran tras dividir un gasto';
+      'Los totales no cuadran tras repartir un gasto';
 
   @override
   String get featureBoardBugDescriptionLabel =>
@@ -5507,7 +6324,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count comentarios',
-      one: '1 comentario',
+      one: '$count comentario',
       zero: 'Sin comentarios',
     );
     return '$_temp0';
@@ -5551,7 +6368,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'hace $count min',
-      one: 'hace 1 min',
+      one: 'hace $count min',
     );
     return '$_temp0';
   }
@@ -5562,7 +6379,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'hace $count horas',
-      one: 'hace 1 hora',
+      one: 'hace $count hora',
     );
     return '$_temp0';
   }
@@ -5592,95 +6409,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get weeklySummaryTitle => 'Resumen de la semana';
-
-  @override
-  String weeklySummaryActivities(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'actividades',
-      one: 'actividad',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklySummaryPercentVsLastWeek(int percent) {
-    return '$percent% respecto a la semana pasada';
-  }
-
-  @override
-  String get weeklySummarySameAsLastWeek => 'Igual que la semana pasada';
-
-  @override
-  String get weeklySummaryFirstWeek => 'Tu primera semana de actividad';
-
-  @override
-  String get weeklySummaryYourShareTitle => 'Tu parte';
-
-  @override
-  String weeklySummaryYourShareBody(int mine, int total) {
-    return 'Has aportado $mine de $total.';
-  }
-
-  @override
-  String weeklySummaryPersonalUp(int count) {
-    return '$count más que la semana pasada. Buen trabajo.';
-  }
-
-  @override
-  String weeklySummaryPersonalDown(int count) {
-    return '$count menos que la semana pasada.';
-  }
-
-  @override
-  String get weeklySummaryPersonalSame =>
-      'Exactamente las mismas que la semana pasada.';
-
-  @override
-  String weeklySummaryActiveMembers(int active, int total) {
-    return '$active de $total compañeros han colaborado.';
-  }
-
-  @override
-  String get weeklySummaryBreakdownTitle => 'Dónde ocurrió';
-
-  @override
-  String get weeklySummaryCategoryLists => 'Artículos añadidos';
-
-  @override
-  String get weeklySummaryCategoryExpenses => 'Gastos registrados';
-
-  @override
-  String get weeklySummaryCategoryChores => 'Tareas completadas';
-
-  @override
-  String get weeklySummaryCategoryMeals => 'Comidas planificadas';
-
-  @override
-  String get weeklySummaryCategoryRecipes => 'Recetas añadidas';
-
-  @override
-  String get weeklySummaryNudgeRollTitle => 'Vais a buen ritmo';
-
-  @override
-  String weeklySummaryNudgeRollBody(int total) {
-    return 'Se han resuelto $total cosas esta semana, más que la semana pasada. Seguid así.';
-  }
-
-  @override
-  String get weeklySummaryNudgeSlipTitle => 'Una semana más tranquila';
-
-  @override
-  String get weeklySummaryNudgeSlipBody =>
-      'El ritmo ha bajado un poco. Con un artículo de la lista o una tarea basta para darle la vuelta.';
-
-  @override
-  String get weeklySummaryNudgeJoinTitle => 'Únete esta semana';
-
-  @override
-  String get weeklySummaryNudgeJoinBody =>
-      'Tus compañeros han mantenido el ritmo. Añade un artículo, registra un gasto o marca una tarea.';
 
   @override
   String get weeklySummaryOpenHousehold => 'Abrir hogar';
@@ -5713,7 +6441,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String recipeShareText(String title, String url) {
-    return '$title — cocínala conmigo en Mitlist: $url';
+    return 'Cocina $title conmigo en mitlist: $url';
   }
 
   @override
@@ -5744,14 +6472,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedRecipeNotFoundBody =>
-      'Quien lo compartió puede haberlo desactivado. Pídele uno nuevo.';
+      'Puede que quien lo compartió haya desactivado el enlace. Pídele uno nuevo.';
 
   @override
-  String get sharedRecipeGetAppTitle => 'Cocina esto en Mitlist';
+  String get sharedRecipeGetAppTitle => 'Cocina esto en mitlist';
 
   @override
   String get sharedRecipeGetAppBody =>
-      'Consigue la app para guardar recetas, planificar comidas y hacer la compra con tu hogar.';
+      'Descarga la app para guardar recetas, planificar comidas y preparar la lista de la compra con tu hogar.';
 
   @override
   String get recipeQuickCookbooks => 'Recetarios';
@@ -5762,7 +6490,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count recetarios',
-      one: '1 recetario',
+      one: '$count recetario',
       zero: 'Agrupa tus recetas',
     );
     return '$_temp0';
@@ -5777,7 +6505,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count comidas esta semana',
-      one: '1 comida esta semana',
+      one: '$count comida esta semana',
       zero: 'Planifica la semana',
     );
     return '$_temp0';
@@ -5796,7 +6524,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String cookbooksShareWithHouseholdDesc(String name) {
-    return 'Todos en $name pueden ver y añadir a este recetario.';
+    return 'Todos en $name pueden ver este recetario y añadirle recetas.';
   }
 
   @override
@@ -5822,7 +6550,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Añadir $count recetas',
-      one: 'Añadir 1 receta',
+      one: 'Añadir $count receta',
       zero: 'Selecciona recetas',
     );
     return '$_temp0';
@@ -5838,7 +6566,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookbookDetailPersonal => 'Recetario personal';
 
   @override
-  String get recipeDetailAddToCookbook => 'Añadir a recetario';
+  String get recipeDetailAddToCookbook => 'Añadir a un recetario';
 
   @override
   String get recipeAddToCookbookEmptyTitle => 'Aún no hay recetarios';
@@ -5852,21 +6580,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String recipeAddedToCookbook(String name) {
-    return 'Añadido a $name';
+    return 'Añadida a $name';
   }
 
   @override
   String get recipeAddToCookbookFailed => 'No se pudo añadir al recetario';
 
   @override
-  String get sharedRecipeOpenInApp => 'Abrir en Mitlist';
+  String get sharedRecipeOpenInApp => 'Abrir en mitlist';
 
   @override
-  String get openInAppButton => 'Abrir en Mitlist';
+  String get openInAppButton => 'Abrir en mitlist';
 
   @override
   String recipeShareSubject(String title) {
-    return '$title en Mitlist';
+    return '$title en mitlist';
   }
 
   @override
@@ -5874,6 +6602,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get welcomeHaveAccount => 'Ya tengo una cuenta';
+
+  @override
+  String get welcomeSeeHowItWorks => 'Ver cómo funciona';
 
   @override
   String get tourSkip => 'Saltar';
@@ -5916,7 +6647,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tourMoneyHeadline =>
-      'Divide la pizza. Deja de hacer cuentas mentales.';
+      'Reparte la pizza. Olvídate de hacer cuentas de cabeza.';
 
   @override
   String get tourMoneyBody =>
@@ -5937,7 +6668,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get tourMoneySplitBetween => 'Dividido entre';
+  String get tourMoneySplitBetween => 'Repartido entre';
 
   @override
   String tourMoneyOwesYou(String name, String amount) {
@@ -5945,7 +6676,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get tourMoneyJustYou => 'Solo tú. Nada que dividir.';
+  String get tourMoneyJustYou => 'Solo tú. Nada que repartir.';
 
   @override
   String tourMoneyOverallOwed(String amount) {
@@ -5958,14 +6689,14 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get tourMoneyOverallSquare => 'En total, en paz';
+  String get tourMoneyOverallSquare => 'En total, estás en paz';
 
   @override
   String get tourChoresEyebrow => 'Tareas';
 
   @override
   String get tourChoresHeadline =>
-      'La basura sale el jueves. Le toca a Ines, y lo sabe.';
+      'La basura se saca el jueves. Le toca a Inés, y lo sabe.';
 
   @override
   String get tourChoresBody =>
@@ -5975,15 +6706,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tourChoresOverdue => 'Atrasada';
 
   @override
-  String get tourChoresDueToday => 'Vence hoy';
+  String get tourChoresDueToday => 'Toca hoy';
 
   @override
   String tourChoresDueIn(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'Vence en $days días',
-      one: 'Vence mañana',
+      other: 'Toca en $days días',
+      one: 'Toca mañana',
     );
     return '$_temp0';
   }
@@ -6049,6 +6780,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tourSampleChorePlants => 'Regar las plantas';
 
   @override
+  String get premiumSampleItemBinBags => 'Bolsas de basura';
+
+  @override
+  String get premiumSampleItemWashingPowder => 'Detergente';
+
+  @override
+  String get premiumSampleChoreShop => 'Hacer la compra grande';
+
+  @override
   String get supporterTitle => 'Pack de apoyo';
 
   @override
@@ -6056,18 +6796,18 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get supporterCardBody =>
-      'mitlist es gratis y lo seguirá siendo. Una contribución única ayuda a pagar los servidores, y recibes un par de pequeños agradecimientos.';
+      'mitlist es gratis y lo seguirá siendo. Una aportación única ayuda a pagar los servidores, y a cambio te llevas un par de detalles.';
 
   @override
   String get supporterCardActiveBody =>
       'Apoyas a mitlist. Gracias por mantenerlo en marcha.';
 
   @override
-  String get supporterBuy => 'Apoyar mitlist';
+  String get supporterBuy => 'Apoyar a mitlist';
 
   @override
   String supporterBuyWithPrice(String price) {
-    return 'Apoyar mitlist · $price';
+    return 'Apoyar a mitlist · $price';
   }
 
   @override
@@ -6085,10 +6825,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Paga los servidores en los que funciona el servicio alojado';
 
   @override
-  String get supporterBadgeLabel => 'Apoyo';
+  String get supporterBadgeLabel => 'Apoya a mitlist';
 
   @override
-  String get supporterPurchased => 'Ya apoyas a mitlist. ¡Gracias!';
+  String get supporterPurchased => 'Ya apoyas a mitlist. Gracias.';
 
   @override
   String get supporterSheetHeadline => 'Mantén mitlist en marcha';
@@ -6123,7 +6863,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pushPromptBody =>
-      'Recibe un aviso cuando alguien añada algo a una lista, una tarea esté por vencer o haya un gasto por saldar. Tú eliges de qué quieres enterarte y puedes cambiarlo en cualquier momento.';
+      'Recibe un aviso cuando alguien añada algo a una lista, toque una tarea o haya un gasto por saldar. Tú eliges de qué enterarte y puedes cambiarlo cuando quieras.';
 
   @override
   String get pushPromptEnable => 'Activar notificaciones';
@@ -6158,13 +6898,13 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get choreZoneEmptyDesc => 'No hay tareas abiertas en esta zona.';
+  String get choreZoneEmptyDesc => 'No hay tareas pendientes en esta zona.';
 
   @override
   String get choreZoneShowAll => 'Mostrar todas las zonas';
 
   @override
-  String get outboxOpAddItemAmount => 'Añadir cantidad';
+  String get outboxOpAddItemAmount => 'Añadir más';
 
   @override
   String get outboxOpClearItems => 'Vaciar lista';
@@ -6179,7 +6919,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get outboxOpCreateChore => 'Añadir tarea';
 
   @override
-  String get outboxOpCreateSettlement => 'Registrar liquidación';
+  String get outboxOpCreateSettlement => 'Registrar pago';
 
   @override
   String get outboxOpMovePinwallPost => 'Mover nota del tablón';
@@ -6206,7 +6946,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get outboxOpDeleteList => 'Eliminar lista';
 
   @override
-  String get outboxOpSetListReminder => 'Fijar recordatorio de lista';
+  String get outboxOpSetListReminder => 'Poner recordatorio de lista';
 
   @override
   String get outboxOpAddProduct => 'Añadir producto';
@@ -6239,7 +6979,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get outboxOpDeleteRecurringExpense => 'Eliminar gasto recurrente';
 
   @override
-  String get outboxOpCancelSettlement => 'Cancelar liquidación';
+  String get outboxOpCancelSettlement => 'Cancelar pago';
 
   @override
   String get outboxOpConfirmSettlement => 'Confirmar pago';
@@ -6255,6 +6995,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get outboxOpRemoveMeal => 'Quitar comida';
+
+  @override
+  String get outboxOpRecordCook => 'Marcar como cocinado';
+
+  @override
+  String get outboxOpUndoCook => 'Marcar como no cocinado';
 
   @override
   String get outboxOpCreateCookbook => 'Crear recetario';
@@ -6320,11 +7066,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String hubStatsOverdueCount(int count) {
-    return '$count atrasadas';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count atrasadas',
+      one: '$count atrasada',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get hubStatsNothingOnYou => 'Nada para ti';
+  String get hubStatsNothingOnYou => 'Nada pendiente';
 
   @override
   String hubBalanceYouOwe(String amount) {
@@ -6349,7 +7101,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Quedan $count artículos',
-      one: 'Queda 1 artículo',
+      one: 'Queda $count artículo',
     );
     return '$_temp0';
   }
@@ -6380,7 +7132,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listItemClaimed => 'reservado';
 
   @override
-  String get hubQuickAddScan => 'Escanear un ticket o una lista';
+  String get hubQuickAddScan => 'Escanear un tique o una lista';
 
   @override
   String get shoppingTripCreateList => 'Crear una lista de la compra';
@@ -6399,19 +7151,117 @@ class AppLocalizationsEs extends AppLocalizations {
   String get emptyStateSuggestionsTitle => 'O empieza con una de estas';
 
   @override
-  String get choreSuggestionBins => 'Sacar la basura';
+  String choreLedgerDoneFor(String who, String name, String when) {
+    return '$who · por $name · $when';
+  }
 
   @override
-  String get choreSuggestionBathroom => 'Limpiar el baño';
+  String choreLedgerDoneForYou(String who, String when) {
+    return '$who · por ti · $when';
+  }
 
   @override
-  String get choreSuggestionVacuum => 'Pasar la aspiradora';
+  String choreGuessedFromName(String what) {
+    return 'Por el nombre: $what';
+  }
+
+  @override
+  String choreSplitLine(String people) {
+    return 'Últimos 30 días: $people';
+  }
+
+  @override
+  String get choreEffortLabel => 'Esfuerzo';
+
+  @override
+  String get choreEffortQuick => 'Rápida';
+
+  @override
+  String get choreEffortMedium => 'Media';
+
+  @override
+  String get choreEffortBig => 'Grande';
+
+  @override
+  String choreSplitLinePoints(String people) {
+    return 'Últimos 30 días, en puntos: $people';
+  }
+
+  @override
+  String choreMorePeople(int count) {
+    return '$count más';
+  }
+
+  @override
+  String choreLoadPoints(int points) {
+    String _temp0 = intl.Intl.pluralLogic(
+      points,
+      locale: localeName,
+      other: '$points puntos',
+      one: '1 punto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreLoadChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tareas',
+      one: '1 tarea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get choreLoadPointsExplained =>
+      'Los puntos pesan cada tarea según su esfuerzo: rápida 1, media 2, grande 3.';
+
+  @override
+  String get choreAwayMenu => 'Estaré fuera…';
+
+  @override
+  String get choreAwayPickerTitle => '¿Cuándo estarás fuera?';
+
+  @override
+  String get choreAwaySaved =>
+      'Tus turnos mientras estés fuera pasan a los demás';
+
+  @override
+  String get choreAwayEnded => 'Tus turnos vuelven';
+
+  @override
+  String get choreAwayOffline => 'Conéctate a internet para guardarlo';
+
+  @override
+  String choreAwayYouUntil(String date) {
+    return 'Estás fuera hasta el $date';
+  }
+
+  @override
+  String choreAwayYouFrom(String start, String end) {
+    return 'Estarás fuera del $start al $end';
+  }
+
+  @override
+  String get choreAwayBack => 'Ya volví';
+
+  @override
+  String choreAwayOne(String name, String date) {
+    return '$name está fuera hasta el $date';
+  }
+
+  @override
+  String choreAwayMany(String names) {
+    return 'Fuera: $names';
+  }
 
   @override
   String get listSuggestionGroceries => 'Compra';
 
   @override
-  String get listSuggestionSupplies => 'Artículos del hogar';
+  String get listSuggestionSupplies => 'Cosas de casa';
 
   @override
   String get listSuggestionTodo => 'Pendientes';
@@ -6432,7 +7282,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get needsYouKindReminder => 'Recordatorio';
 
   @override
-  String get needsYouDueToday => 'Para hoy';
+  String get needsYouDueToday => 'Toca hoy';
 
   @override
   String needsYouOverdueDays(num days) {
@@ -6440,7 +7290,7 @@ class AppLocalizationsEs extends AppLocalizations {
       days,
       locale: localeName,
       other: '$days días de retraso',
-      one: '1 día de retraso',
+      one: '$days día de retraso',
     );
     return '$_temp0';
   }
@@ -6481,6 +7331,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Comparte un enlace o un código con quienes viven contigo';
 
   @override
+  String get hubChecklistShoppingList => 'Empezar una lista de la compra';
+
+  @override
+  String get hubChecklistShoppingListSub => 'Un toque y añade lo que necesitas';
+
+  @override
+  String get hubChecklistAreas => 'Elige lo que usas';
+
+  @override
+  String get hubChecklistAreasSub =>
+      'Oculta lo que no vas a usar; puedes cambiarlo cuando quieras';
+
+  @override
   String get hubChecklistListSub =>
       'La compra, tareas, cualquier cosa que tachar';
 
@@ -6488,7 +7351,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hubChecklistChoreSub => 'Se turna entre todos';
 
   @override
-  String get hubChecklistExpenseSub => 'Divídelo y mira quién debe qué';
+  String get hubChecklistExpenseSub => 'Repártelo y mira quién debe qué';
 
   @override
   String hubChecklistCollapsedBar(int done, int total) {
@@ -6520,6 +7383,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String authOnboardingNameSuggestion(String name) {
+    return 'Casa de $name';
+  }
+
+  @override
   String get authOnboardingCurrencyChange => 'Cambiar';
 
   @override
@@ -6529,7 +7397,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authOnboardingIntentLists => 'Listas de la compra';
 
   @override
-  String get authOnboardingIntentMoney => 'Dividir gastos';
+  String get authOnboardingIntentMoney => 'Repartir gastos';
 
   @override
   String get authOnboardingIntentChores => 'Tareas de casa';
@@ -6556,7 +7424,7 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Comprado o hecho? Táchalo para que todos lo sepan';
 
   @override
-  String get hubChecklistDoChore => 'Asume o completa una tarea';
+  String get hubChecklistDoChore => 'Apúntate a una tarea o complétala';
 
   @override
   String get hubChecklistDoChoreSub => 'Táchala cuando te toque';
@@ -6571,7 +7439,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get needsYouNothingYet => 'Aún no tienes nada pendiente';
 
   @override
-  String get needsYouNothingYetDesc => 'Esto es en lo que está la casa.';
+  String get needsYouNothingYetDesc => 'Esto es lo que hay pendiente en casa.';
 
   @override
   String joinLandingOpen(String name) {
@@ -6589,7 +7457,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'a $household · $count personas',
-      one: 'a $household · 1 persona',
+      one: 'a $household · $count persona',
     );
     return '$_temp0';
   }
@@ -6607,8 +7475,38 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pide a quien te la envió un enlace nuevo.';
 
   @override
+  String get inviteJoinNameLabel => 'Tu nombre';
+
+  @override
+  String get inviteJoinNameHint => 'Como te llaman en casa';
+
+  @override
+  String inviteJoinHousehold(String household) {
+    return 'Unirse a $household';
+  }
+
+  @override
+  String get inviteJoinGuestNote =>
+      'Sin correo ni contraseña. Puedes añadirlos más tarde.';
+
+  @override
   String activityMemberJoined(String name, String when) {
     return '$name se unió · $when';
+  }
+
+  @override
+  String activityMemberRejoined(String name, String when) {
+    return '$name ha vuelto · $when';
+  }
+
+  @override
+  String activityYouRejoined(String when) {
+    return 'Has vuelto · $when';
+  }
+
+  @override
+  String activityMemberLeft(String name, String when) {
+    return '$name se ha ido · $when';
   }
 
   @override
@@ -6621,7 +7519,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authOnboardingAreasBody =>
-      'Elige tantas como quieras. Solo verás esas; activa el resto cuando quieras en Tú.';
+      'Elige tantas como quieras. Solo verás esas; activa el resto cuando quieras en Perfil.';
 
   @override
   String get authOnboardingAreasKitchen => 'Recetas y comidas';
@@ -6765,7 +7663,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String widgetsPageSampleDue(int count) {
-    return '$count pendientes';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pendientes',
+      one: '$count pendiente',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6805,7 +7709,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count artículos restaurados',
-      one: '1 artículo restaurado',
+      one: '$count artículo restaurado',
     );
     return '$_temp0';
   }
@@ -6953,7 +7857,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sharedCalendarsShareDetails => 'Con títulos';
 
   @override
-  String get sharedCalendarsShareNone => 'No compartido';
+  String get sharedCalendarsShareNone => 'Sin compartir';
 
   @override
   String sharedCalendarsExplainBusy(String household) {
@@ -7060,7 +7964,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedCalendarsOverrideCalendarDesc =>
-      'Como está compartido el calendario con cada hogar.';
+      'Se muestra según cómo compartas este calendario con cada hogar.';
 
   @override
   String get sharedCalendarsOverrideHiddenDesc => 'Ningún hogar lo ve.';
@@ -7108,7 +8012,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calendarLinkAddAction => 'Enlace de calendario';
 
   @override
-  String get calendarLinkNameHint => 'Opcional, p. ej., Trabajo';
+  String get calendarLinkNameHint => 'Opcional, p. ej. Trabajo';
 
   @override
   String get calendarLinkUrlLabel => 'Enlace iCal privado';
@@ -7140,21 +8044,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarLinkStepsGoogle =>
-      'En un ordenador, abre Configuración, elige tu calendario en \"Configuración de mis calendarios\" y copia la \"Dirección secreta en formato iCal\" en Integrar el calendario.';
+      'En un ordenador, abre Configuración, elige tu calendario en «Configuración de mis calendarios» y copia la «Dirección secreta en formato iCal» en Integrar el calendario.';
 
   @override
   String get calendarLinkStepsAppleTitle => 'Calendario de Apple iCloud';
 
   @override
   String get calendarLinkStepsApple =>
-      'En la app Calendario, toca Calendarios y luego el botón de información junto al calendario. Activa Calendario público y copia el enlace. Cualquiera con el enlace puede verlo; en este teléfono, \"Calendarios de este teléfono\" es más privado.';
+      'En la app Calendario, toca Calendarios y luego el botón de información junto al calendario. Activa Calendario público y copia el enlace. Cualquiera con el enlace puede verlo; en este teléfono, «Calendarios de este teléfono» es más privado.';
 
   @override
   String get calendarLinkStepsOutlookTitle => 'Outlook';
 
   @override
   String get calendarLinkStepsOutlook =>
-      'En Outlook en la web, abre Configuración > Calendario > Calendarios compartidos, publica el calendario (\"Puede ver todos los detalles\" o \"Puede ver cuándo estoy ocupado\") y copia el enlace ICS.';
+      'En Outlook en la web, abre Configuración > Calendario > Calendarios compartidos, publica el calendario («Puede ver todos los detalles» o «Puede ver cuándo estoy ocupado») y copia el enlace ICS.';
 
   @override
   String get sharedCalendarsLimitReached =>
@@ -7242,7 +8146,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get coachMarkNext => 'Siguiente';
 
   @override
-  String get coachMarkSkip => 'Omitir';
+  String get coachMarkSkip => 'Saltar';
 
   @override
   String get coachMarkDone => 'Entendido';
@@ -7335,10 +8239,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La foto no se subió. Toca para reintentar.';
 
   @override
-  String get expenseReceiptUploading => 'Subiendo recibo…';
+  String get expenseReceiptUploading => 'Subiendo tique…';
 
   @override
-  String get expenseReceiptUploadFailed => 'El recibo no se subió';
+  String get expenseReceiptUploadFailed => 'El tique no se subió';
 
   @override
   String needsYouPaidYou(String name, String amount) {
@@ -7359,7 +8263,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Compra hecha, $count artículos',
-      one: 'Compra hecha, 1 artículo',
+      one: 'Compra hecha, $count artículo',
     );
     return '$_temp0';
   }
@@ -7370,7 +8274,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Añadir $count artículos',
-      one: 'Añadir 1 artículo',
+      one: 'Añadir $count artículo',
     );
     return '$_temp0';
   }
@@ -7381,7 +8285,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Añadir $count artículos a una lista',
-      one: 'Añadir 1 artículo a una lista',
+      one: 'Añadir $count artículo a una lista',
     );
     return '$_temp0';
   }
@@ -7395,6 +8299,42 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algunos cambios aún no se han sincronizado. Conéctate a internet, deja que se sincronicen y luego cierra sesión.';
 
   @override
+  String accountFailedChangesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron guardar $count cambios',
+      one: 'No se pudo guardar 1 cambio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountLogoutFailedChangesBody =>
+      'Si cierras sesión ahora, perderás lo que no se pudo guardar. Revísalo para reintentarlo o descartarlo.';
+
+  @override
+  String get accountDeleteFailedChangesBody =>
+      'Si eliminas tu cuenta ahora, perderás lo que no se pudo guardar. Revísalo para reintentarlo o descartarlo.';
+
+  @override
+  String get accountReviewFailedChanges => 'Revisar cambios';
+
+  @override
+  String get accountLogOutAnyway => 'Cerrar sesión igualmente';
+
+  @override
+  String get accountGuestLogoutTitle =>
+      '¿Cerrar sesión en la cuenta de invitado?';
+
+  @override
+  String get accountGuestLogoutBody =>
+      'No podrás volver a entrar en una cuenta de invitado. Crea una cuenta antes para conservar tus hogares y todo lo que hay en ellos.';
+
+  @override
+  String get accountDeleteAnyway => 'Eliminar igualmente';
+
+  @override
   String get pinwallCouldNotMoveNote => 'No se pudo mover la nota.';
 
   @override
@@ -7406,17 +8346,17 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count fotos añadidas',
-      one: '1 foto añadida',
+      one: '$count foto añadida',
     );
     return '$_temp0';
   }
 
   @override
   String get welcomePillarLists =>
-      'Todos añaden, quien está en la tienda compra.';
+      'Todos añaden, quien esté en la tienda compra.';
 
   @override
-  String get welcomePillarMoney => 'Divide los gastos y mira quién debe qué.';
+  String get welcomePillarMoney => 'Reparte los gastos y mira quién debe qué.';
 
   @override
   String get welcomePillarChores =>
@@ -7458,7 +8398,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Añadir $count artículos a $list',
-      one: 'Añadir 1 artículo a $list',
+      one: 'Añadir $count artículo a $list',
     );
     return '$_temp0';
   }
@@ -7512,7 +8452,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count ingredientes',
-      one: '1 ingrediente',
+      one: '$count ingrediente',
     );
     return '$_temp0';
   }
@@ -7537,13 +8477,41 @@ class AppLocalizationsEs extends AppLocalizations {
   String get loadErrorCalendar => 'No se pudo cargar el calendario';
 
   @override
+  String get authLoginWrongCredentials => 'Correo o contraseña incorrectos.';
+
+  @override
+  String get authTooManyAttempts =>
+      'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.';
+
+  @override
+  String get oauthCancelled => 'Se canceló el inicio de sesión.';
+
+  @override
+  String oauthFailed(String provider) {
+    return 'No se pudo iniciar sesión con $provider. Vuelve a intentarlo o inicia sesión de otra forma.';
+  }
+
+  @override
+  String get oauthEmailUnconfirmed =>
+      'Ya existe una cuenta con este correo, pero la dirección nunca se confirmó. Inicia sesión con su correo y contraseña.';
+
+  @override
+  String oauthAccountTaken(String provider) {
+    return 'Esa cuenta de $provider ya pertenece a otra cuenta de mitlist. Prueba con otra cuenta de $provider.';
+  }
+
+  @override
+  String get sharedCalendarsUnsupported =>
+      'Este servidor aún no ofrece calendarios compartidos.';
+
+  @override
   String listItemCheckedToast(String name) {
-    return '$name marcado';
+    return 'Marcado: $name';
   }
 
   @override
   String listItemRemovedToast(String name) {
-    return '$name eliminado';
+    return 'Quitado: $name';
   }
 
   @override
@@ -7552,7 +8520,7 @@ class AppLocalizationsEs extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count cosas se están acabando',
-      one: '1 cosa se está acabando',
+      one: '$count cosa se está acabando',
     );
     return '$_temp0';
   }
@@ -7570,4 +8538,710 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notificationsRemoved => 'Notificación eliminada';
+
+  @override
+  String get choreStarterOpen => 'Elegir entre tareas comunes';
+
+  @override
+  String get choreStarterTitle => 'Tareas de casa';
+
+  @override
+  String get choreStarterIntro =>
+      'Marca lo que necesita tu casa. Os turnáis entre todos, repartido en la semana, y puedes cambiarlo todo después.';
+
+  @override
+  String choreStarterAdd(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadir $countString tareas',
+      one: 'Añadir 1 tarea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String choreStarterAdded(num count) {
+    final intl.NumberFormat countNumberFormat = intl.NumberFormat.compact(
+      locale: localeName,
+    );
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString tareas añadidas',
+      one: '1 tarea añadida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expenseEditTitle => 'Editar gasto';
+
+  @override
+  String get expenseEditAction => 'Editar';
+
+  @override
+  String get expenseEditSaved => 'Gasto actualizado';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'El reparto se podrá cambiar cuando este servidor se actualice.';
+
+  @override
+  String get balanceExplainTitle => 'Cómo se forma tu saldo';
+
+  @override
+  String get balanceExplainLink => 'Ver el detalle';
+
+  @override
+  String get balanceExplainEarlier => 'Gastos y pagos anteriores';
+
+  @override
+  String get balanceExplainWaiting => 'Cuenta cuando se sincronice';
+
+  @override
+  String balanceExplainYouPaidOn(String date) {
+    return 'Pagaste tú · $date';
+  }
+
+  @override
+  String balanceExplainPaidOn(String name, String date) {
+    return 'Pagó $name · $date';
+  }
+
+  @override
+  String get balanceExplainEmpty => 'Todavía nada ha cambiado tu saldo.';
+
+  @override
+  String get balanceExplainPooled =>
+      'Los saldos se suman en el hogar, así que los mínimos pagos pueden mandar tu dinero a alguien con quien nunca compartiste un gasto. Al final todos quedan en paz.';
+
+  @override
+  String get expenseCreationSplitLikeLastTime => 'Repartido como la última vez';
+
+  @override
+  String get splitByItemTitle => 'Repartir por artículo';
+
+  @override
+  String splitByItemLine(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artículos',
+      one: '1 artículo',
+    );
+    return 'Repartir por artículo · $_temp0';
+  }
+
+  @override
+  String splitByItemLineParts(String parts) {
+    return 'Por artículo · $parts';
+  }
+
+  @override
+  String get splitByItemHint =>
+      'Toca los nombres para decir de quién es cada artículo. Un artículo es de todos hasta que lo cambies.';
+
+  @override
+  String get monthSpendingTitle => 'Gastos';
+
+  @override
+  String monthSpendingLink(String amount) {
+    return 'Gastado este mes · $amount';
+  }
+
+  @override
+  String get monthSpendingLinkPlain => 'Gastos de este mes';
+
+  @override
+  String monthSpendingLastMonth(String amount) {
+    return '$amount el mes anterior';
+  }
+
+  @override
+  String monthSpendingNothing(String month) {
+    return 'Nada gastado en $month';
+  }
+
+  @override
+  String get monthSpendingPrevious => 'Mes anterior';
+
+  @override
+  String get monthSpendingNext => 'Mes siguiente';
+
+  @override
+  String repeatingRow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Recurrente · $count facturas',
+      one: 'Recurrente · 1 factura',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get splitByItemEveryone => 'Todos';
+
+  @override
+  String splitByItemSomeMore(String names, int more) {
+    return '$names +$more';
+  }
+
+  @override
+  String get repeatOfferMonthly => 'Añadido cada mes últimamente';
+
+  @override
+  String get repeatOfferWeekly => 'Añadido cada semana últimamente';
+
+  @override
+  String get repeatOfferAction => 'Repetir';
+
+  @override
+  String get repeatOfferDismiss => 'No sugerir para esto';
+
+  @override
+  String repeatOfferDoneMonthly(String date) {
+    return 'Se repite cada mes desde el $date';
+  }
+
+  @override
+  String repeatOfferDoneWeekly(String date) {
+    return 'Se repite cada semana desde el $date';
+  }
+
+  @override
+  String get splitByItemHintMany =>
+      'Toca un artículo para elegir de quién es. Un artículo es de todos hasta que lo cambies.';
+
+  @override
+  String get listDetailStartShopping => 'Ir a comprar';
+
+  @override
+  String listShoppingNow(String name) {
+    return '$name está haciendo la compra';
+  }
+
+  @override
+  String listShoppingNowMore(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas más',
+      one: '1 persona más',
+    );
+    return '$name y $_temp0 están haciendo la compra';
+  }
+
+  @override
+  String get groceryCategoryPantry => 'Despensa';
+
+  @override
+  String get groceryCategoryMeat => 'Carne';
+
+  @override
+  String get groceryCategoryDairy => 'Lácteos';
+
+  @override
+  String get groceryCategoryBeverages => 'Bebidas';
+
+  @override
+  String get groceryCategoryInternational => 'Internacional';
+
+  @override
+  String get groceryCategoryBakery => 'Panadería';
+
+  @override
+  String get groceryCategoryProduce => 'Frutas y verduras';
+
+  @override
+  String get groceryCategorySpreads => 'Para untar';
+
+  @override
+  String get groceryCategoryHealth => 'Salud';
+
+  @override
+  String get groceryCategoryFlowers => 'Flores';
+
+  @override
+  String get groceryCategoryPersonalCare => 'Cuidado personal';
+
+  @override
+  String get groceryCategoryFrozen => 'Congelados';
+
+  @override
+  String get groceryCategoryBaby => 'Bebé';
+
+  @override
+  String get groceryCategoryHousehold => 'Hogar';
+
+  @override
+  String get groceryCategoryFish => 'Pescado';
+
+  @override
+  String get groceryCategorySnacks => 'Aperitivos';
+
+  @override
+  String get groceryCategoryPet => 'Mascotas';
+
+  @override
+  String get mealPlanShopForWeek => 'Comprar para esta semana';
+
+  @override
+  String get mealPlanNewListName => 'Compra';
+
+  @override
+  String listPlanItemsInto(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artículos en $list',
+      one: '1 artículo en $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAlreadyOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ya están',
+      one: '1 ya está',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listPlanProbablyHave => 'Probablemente en casa';
+
+  @override
+  String get listPlanBoughtToday => 'Comprado hoy';
+
+  @override
+  String get listPlanBoughtYesterday => 'Comprado ayer';
+
+  @override
+  String listPlanBoughtOn(String weekday) {
+    return 'Comprado el $weekday';
+  }
+
+  @override
+  String get listPlanStaple => 'Suele estar en la despensa';
+
+  @override
+  String listPlanSkipped(String recipes) {
+    return 'No leídas en este dispositivo, se omiten: $recipes';
+  }
+
+  @override
+  String listPlanAddButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Añadir $count artículos',
+      one: 'Añadir 1 artículo',
+      zero: 'Nada que añadir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAdded(int count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count añadidos a $list',
+      one: '1 añadido a $list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAddedAlready(int count, String list, int already) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count añadidos a $list, $already ya estaban',
+      one: '1 añadido a $list, $already ya estaban',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listPlanAllThere(String list) {
+    return 'Todo ya está en $list';
+  }
+
+  @override
+  String get commonOpen => 'Abrir';
+
+  @override
+  String listPlanAddAnyway(String item) {
+    return 'Añadir $item de todos modos';
+  }
+
+  @override
+  String listPlanLeaveOff(String item) {
+    return 'Dejar fuera $item';
+  }
+
+  @override
+  String recipeAddToListFromRecipe(String title) {
+    return 'De la receta: $title';
+  }
+
+  @override
+  String get recipePlanForDinner => 'Planificar para la cena';
+
+  @override
+  String recipePlanOn(String day) {
+    return 'Planificar para $day';
+  }
+
+  @override
+  String get recipePlanDinnerPlanned => 'Cena planificada';
+
+  @override
+  String recipePlannedFor(String day) {
+    return 'Planificado para $day';
+  }
+
+  @override
+  String get cookModeTimerAlarmChannel => 'Temporizadores del modo cocina';
+
+  @override
+  String cookModeTimerDoneStep(int step, String time) {
+    return 'Paso $step: temporizador de $time terminado';
+  }
+
+  @override
+  String recipeSuggestedTagsFrom(String words) {
+    return 'Sugeridas a partir de $words';
+  }
+
+  @override
+  String recipeSuggestedTagSemantics(String tag, String words) {
+    return 'Etiqueta sugerida $tag, a partir de $words';
+  }
+
+  @override
+  String get recipeSuggestedTagRemove => 'Quitar';
+
+  @override
+  String recipeDuplicateFound(String title) {
+    return '«$title» ya está en tus recetas.';
+  }
+
+  @override
+  String get recipeDuplicateOpen => 'Abrirla';
+
+  @override
+  String get needsYouDueTomorrow => 'Para mañana';
+
+  @override
+  String get needsYouTomorrow => 'Mañana';
+
+  @override
+  String get needsYouKindBill => 'Factura';
+
+  @override
+  String needsYouBillDueToday(String amount) {
+    return '$amount · vence hoy';
+  }
+
+  @override
+  String needsYouBillDueTomorrow(String amount) {
+    return '$amount · vence mañana';
+  }
+
+  @override
+  String needsYouBillDueOn(String amount, String weekday) {
+    return '$amount · vence el $weekday';
+  }
+
+  @override
+  String get notificationChoresTodayTitle => 'Tus tareas de hoy';
+
+  @override
+  String notificationChoresTodayBody(String chores) {
+    return '$chores';
+  }
+
+  @override
+  String get aisleVegetables => 'Verduras';
+
+  @override
+  String get aisleFruit => 'Fruta';
+
+  @override
+  String get aisleHerbs => 'Hierbas aromáticas';
+
+  @override
+  String get aisleMeatAndFish => 'Carne y pescado';
+
+  @override
+  String get memberSearchHint => 'Buscar a alguien';
+
+  @override
+  String get memberSearchNoMatch => 'Nadie con ese nombre';
+
+  @override
+  String memberListShowAll(int count) {
+    return 'Mostrar los $count';
+  }
+
+  @override
+  String get memberListShowFewer => 'Mostrar menos';
+
+  @override
+  String sheetGroupSettingsFormerMembersCount(int count) {
+    return 'Antiguos miembros ($count)';
+  }
+
+  @override
+  String get expenseCreationSplitEveryone => 'Todos';
+
+  @override
+  String get expenseCreationSplitNoOne => 'Nadie';
+
+  @override
+  String calendarWhosAroundOthersNotSharing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count más no comparten calendario',
+      one: '1 más no comparte calendario',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weekStoryTitle => 'Tu semana en casa';
+
+  @override
+  String weekStoryLastWeek(String parts) {
+    return 'La semana pasada: $parts.';
+  }
+
+  @override
+  String weekStoryThisWeek(String parts) {
+    return 'Esta semana: $parts.';
+  }
+
+  @override
+  String weekStoryChoresDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tareas hechas',
+      one: '1 tarea hecha',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryItemsBought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cosas compradas',
+      one: '1 cosa comprada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryMealsHad(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comidas en el plan',
+      one: '1 comida en el plan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryBillToday(String name) {
+    return '$name vence hoy';
+  }
+
+  @override
+  String weekStoryBillTomorrow(String name) {
+    return '$name vence mañana';
+  }
+
+  @override
+  String weekStoryBillOn(String name, String day) {
+    return '$name vence el $day';
+  }
+
+  @override
+  String weekStoryChoresAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tareas pendientes',
+      one: '1 tarea pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryMealsAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comidas planificadas',
+      one: '1 comida planificada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weekStoryLastWeekHeader => 'La semana pasada';
+
+  @override
+  String get weekStoryThisWeekHeader => 'Esta semana';
+
+  @override
+  String get weekStoryQuietWeek => 'Una semana tranquila.';
+
+  @override
+  String get weekStoryNothingAhead => 'Aún no hay nada planeado.';
+
+  @override
+  String get listNotifyMe => 'Avisarme';
+
+  @override
+  String listNotifyMeOn(String listName) {
+    return 'Te avisaremos cuando alguien añada algo a $listName';
+  }
+
+  @override
+  String listNotifyMeOff(String listName) {
+    return 'Ya no recibirás avisos de $listName';
+  }
+
+  @override
+  String get listNotifyMeFailed => 'No se pudo cambiar. Inténtalo de nuevo.';
+
+  @override
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others personas más',
+      one: 'otra persona',
+    );
+    return '$actorName y $_temp0 añadieron $count artículos a $listName en $groupName.';
+  }
+
+  @override
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others personas más',
+      one: 'otra persona',
+    );
+    return '$actorName y $_temp0 añadieron $count artículos a $listName en $groupName: $itemNames';
+  }
+
+  @override
+  String weekStoryGroupTitle(String groupName) {
+    return 'Tu semana en $groupName';
+  }
+
+  @override
+  String memberStayTooltip(String name) {
+    return 'Cuándo se va $name';
+  }
+
+  @override
+  String get memberStayTitle => 'Se queda hasta';
+
+  @override
+  String get memberStayExplain =>
+      'Para un invitado o alguien que subalquila. Después de su último día deja el hogar como cualquiera que se va: lo que debe o le deben se mantiene y se puede saldar, y sus tareas pasan a los demás.';
+
+  @override
+  String get memberStayPick => 'Elegir un día';
+
+  @override
+  String get memberStayChange => 'Cambiar el día';
+
+  @override
+  String get memberStayKeep => 'Ya no se va';
+
+  @override
+  String memberLeavesOn(String date) {
+    return 'Se va el $date';
+  }
+
+  @override
+  String memberStaySet(String name, String date) {
+    return '$name se va el $date';
+  }
+
+  @override
+  String memberStaySetYou(String date) {
+    return 'Te vas el $date';
+  }
+
+  @override
+  String memberStayCleared(String name) {
+    return '$name se queda';
+  }
+
+  @override
+  String get memberStayClearedYou => 'Te quedas';
+
+  @override
+  String memberStayMany(String names) {
+    return 'Se van pronto: $names';
+  }
+
+  @override
+  String moneyStaySettleYou(String date) {
+    return 'Te vas el $date. Salda lo pendiente antes de irte.';
+  }
+
+  @override
+  String moneyStaySettleOne(String name, String date) {
+    return '$name se va el $date. Saldad lo pendiente antes de que se vaya.';
+  }
+
+  @override
+  String get notificationStayEndingYouTitle => 'Salda antes de irte';
+
+  @override
+  String notificationStayEndingYouBody(String groupName) {
+    return 'Tu estancia en $groupName termina pronto. Revisa tu saldo y salda lo pendiente.';
+  }
+
+  @override
+  String notificationStayEndingHousemateTitle(String actorName) {
+    return 'Saldar con $actorName';
+  }
+
+  @override
+  String notificationStayEndingHousemateBody(
+      String actorName, String groupName) {
+    return '$actorName deja $groupName pronto. Saldad lo pendiente antes de que se vaya.';
+  }
+
+  @override
+  String get recurringSplitEveryone =>
+      'Dividido entre todos los que viven aquí';
 }

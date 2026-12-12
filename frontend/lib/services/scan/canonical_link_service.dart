@@ -51,6 +51,35 @@ class CanonicalLinkService {
     return acceptedCanonicalId(result) == null ? null : result;
   }
 
+  /// Links the names of one batch (a recipe's ingredients, a week of
+  /// meals) with one household context built up front: purchase history and
+  /// [listContext], the canonical ids already on the list. A name that
+  /// cannot be linked confidently, or fails, stays unlinked.
+  Future<Future<String?> Function(String name)> batchLinker(
+    String groupId, {
+    List<String> listContext = const [],
+  }) async {
+    ResolutionContext? context;
+    try {
+      context = await prepareContext(groupId, listContext: listContext);
+    } catch (_) {
+      // Each name is then resolved without the shared context.
+    }
+    return (name) async {
+      if (name.trim().isEmpty) return null;
+      try {
+        return await resolveHighConfidence(
+          name,
+          groupId,
+          listContext: listContext,
+          context: context,
+        );
+      } catch (_) {
+        return null;
+      }
+    };
+  }
+
   @visibleForTesting
   static String? acceptedCanonicalId(ResolveResult result) {
     final id = result.canonicalItemId;

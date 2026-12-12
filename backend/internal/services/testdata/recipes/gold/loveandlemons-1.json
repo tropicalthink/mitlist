@@ -1,0 +1,115 @@
+{
+  "id": "loveandlemons-1",
+  "is_recipe": true,
+  "title": "Spicy Jalapeño Margaritas",
+  "servings": null,
+  "yield_text": "",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "3 cups good plain tequila",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "plain tequila",
+      "note": "good",
+      "section": ""
+    },
+    {
+      "raw": "1 cup Grand Marnier",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Grand Marnier",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1.5 cups fresh lime juice",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "fresh lime juice",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 cup simple syrup, or sub agave syrup to taste",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "simple syrup",
+      "note": "or sub agave syrup to taste",
+      "section": ""
+    },
+    {
+      "raw": "ice",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "ice",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "lime slices, for garnish",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "lime slices",
+      "note": "for garnish",
+      "section": ""
+    },
+    {
+      "raw": "jalapeño slices, for garnish",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "jalapeño slices",
+      "note": "for garnish",
+      "section": ""
+    },
+    {
+      "raw": "salt, for the glasses, optional",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "salt",
+      "note": "for the glasses, optional",
+      "section": ""
+    },
+    {
+      "raw": "1 cup tequila",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "tequila",
+      "note": "",
+      "section": "jalapeño infused tequila"
+    },
+    {
+      "raw": "1/2 jalapeño, sliced",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "jalapeño",
+      "note": "sliced",
+      "section": "jalapeño infused tequila"
+    }
+  ],
+  "steps": [
+    "Make the jalapeño tequila. Add the jalapeño to the tequila and let it sit at room temp for a few hours or up to a day.",
+    "Remove jalapeños and pour into a small serving glass. Serve on the side so guests can add as much or little spice as they like.",
+    "Mix together the margarita ingredients.",
+    "Add a few drops of the spicy tequila, to taste, to finished margaritas. (it's very spicy - start with less, you can always add more)"
+  ],
+  "images": [
+    "https://cdn.loveandlemons.com/wp-content/uploads/opengraph/2013/09/11.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2013/09/11-500x500.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2013/09/11-500x375.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2013/09/11-480x270.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2013/09/11.jpg"
+  ]
+}

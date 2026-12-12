@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -25,6 +26,13 @@ DioException _offline(String path) => DioException(
       type: DioExceptionType.connectionError,
     );
 
+DioException _notFound(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 404),
+      type: DioExceptionType.badResponse,
+    );
+
 /// [FakeListService] plus the list-level endpoints, recording every call.
 class _ListsFake extends FakeListService {
   final List<CreateListRequest> createListCalls = [];
@@ -40,11 +48,36 @@ class _ListsFake extends FakeListService {
   bool offline = false;
   int _listCounter = 0;
 
+  /// When set, the next create reaches the server and its answer is lost.
+  bool replyLost = false;
+  final Map<String, ItemList> _createdByKey = {};
+
   @override
   Future<ItemList> createList(CreateListRequest req,
       {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists');
     createListCalls.add(req);
+    // A retry of the same key gets the first answer, as from the API.
+    final replay = _createdByKey[idempotencyKey];
+    if (replay != null) return replay;
+    if (replyLost) {
+      replyLost = false;
+      _listCounter++;
+      final list = ItemList(
+        id: 'server-list-$_listCounter',
+        groupId: req.groupId,
+        name: req.name,
+        type: req.type,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      );
+      _createdByKey[idempotencyKey ?? ''] = list;
+      serverLists.add(list);
+      throw DioException(
+        requestOptions: RequestOptions(path: '/lists'),
+        type: DioExceptionType.receiveTimeout,
+      );
+    }
     _listCounter++;
     final list = ItemList(
       id: 'server-list-$_listCounter',
@@ -70,6 +103,7 @@ class _ListsFake extends FakeListService {
   Future<ItemList> updateList(String id, UpdateListRequest req,
       {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists/$id');
+    _checkExists(id);
     updateListCalls.add((id: id, req: req));
     return serverLists.firstWhere((l) => l.id == id);
   }
@@ -84,13 +118,27 @@ class _ListsFake extends FakeListService {
   @override
   Future<void> archiveList(String id, {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists/$id/archive');
+    _checkExists(id);
     archiveListCalls.add(id);
+  }
+
+  @override
+  Future<ItemList> getList(String id) async {
+    if (offline) throw _offline('/lists/$id');
+    _checkExists(id);
+    return serverLists.firstWhere((l) => l.id == id);
+  }
+
+  /// A list a housemate deleted answers 404, as the server does.
+  void _checkExists(String id) {
+    if (!serverLists.any((l) => l.id == id)) throw _notFound('/lists/$id');
   }
 
   @override
   Future<ItemList> setListReminder(String id, DateTime? remindAt,
       {String? idempotencyKey}) async {
     if (offline) throw _offline('/lists/$id/reminder');
+    _checkExists(id);
     reminderCalls.add((id: id, remindAt: remindAt));
     return serverLists.firstWhere((l) => l.id == id);
   }
@@ -285,6 +333,32 @@ void main() {
     expect((await repo.getListOnce('server-list-1'))?.name, 'New');
   });
 
+  test('a rename after the create went out unanswered follows it as an update',
+      () async {
+    final local = await repo.createListOfflineFirst(
+      const CreateListRequest(groupId: _groupId, name: 'Old'),
+    );
+    remote.replyLost = true;
+    await repo.drainOutboxOnce();
+
+    await repo.updateListOfflineFirst(
+        local.id, const UpdateListRequest(name: 'New'));
+    expect((await repo.getListOnce(local.id))?.name, 'New');
+
+    await withClock(
+        Clock.fixed(DateTime.now().add(const Duration(minutes: 10))),
+        () => repo.drainOutboxOnce());
+
+    // The retry sends what the first try sent, so the server answers it
+    // instead of refusing the key; the rename goes after it.
+    expect(remote.createListCalls.map((c) => c.name), ['Old', 'Old']);
+    expect(remote.updateListCalls.single.id, 'server-list-1');
+    expect(remote.updateListCalls.single.req.name, 'New');
+    expect((await repo.getListOnce('server-list-1'))?.name, 'New');
+    expect([for (final op in await db.select(db.outboxOps).get()) op.type],
+        isEmpty);
+  });
+
   test('deleting a list before it synced never contacts the server', () async {
     final local = await repo.createListOfflineFirst(
       const CreateListRequest(groupId: _groupId, name: 'Oops'),
@@ -344,6 +418,24 @@ void main() {
     expect(remote.updateListCalls.single.req.name, 'Food');
     expect(remote.deleteListCalls, ['list-b']);
     expect(await db.outboxCount(), 0);
+  });
+
+  test(
+      'a rename, reminder or archive of a list a housemate deleted is '
+      'dropped, not failed', () async {
+    await _insertServerList(db, remote, 'list-a', 'Groceries');
+    await _insertServerList(db, remote, 'list-b', 'Hardware');
+    await repo.updateListOfflineFirst(
+        'list-a', const UpdateListRequest(name: 'Food'));
+    await repo.setListReminderOfflineFirst('list-a', DateTime(2030));
+    await repo.archiveListOfflineFirst('list-b');
+
+    // A housemate deletes both lists before this device syncs.
+    remote.serverLists.clear();
+    await repo.drainOutboxOnce();
+
+    expect(await db.outboxCount(), 0);
+    expect(await repo.getListsByGroupOnce(_groupId), isEmpty);
   });
 
   test('consecutive renames sync as one edit', () async {

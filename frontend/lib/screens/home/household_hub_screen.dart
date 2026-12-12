@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,7 @@ import '../../utils/haptics.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
+import '../../widgets/fitting_title.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -80,6 +82,10 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   /// The calendar button: the shared calendars tour starts there.
   final _calendarButtonKey = GlobalKey(debugLabel: 'hub-calendar-button');
   bool _isLoading = true;
+
+  /// How tall the top bar must be for the household's name (see
+  /// FittingTitle); null until the title has measured itself.
+  double? _titleBarHeight;
   Object? _error;
   Group? _data;
   List<Group> _households = [];
@@ -314,6 +320,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       unawaited(
           ref.read(currentGroupIdProvider.notifier).set(_resolvedGroupId!));
       unawaited(_fetchUnsyncedListItems(_resolvedGroupId!));
+      unawaited(_followListsLive(_resolvedGroupId!));
 
       await _groupSub?.cancel();
       _groupSub = repo.watchGroup(_resolvedGroupId!).listen((g) {
@@ -413,6 +420,15 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         } catch (_) {}
       }());
     });
+  }
+
+  /// A housemate's new, renamed, archived or deleted list reaches Home's
+  /// cards live (the pinwall section connects the stream for the household).
+  Future<void> _followListsLive(String groupId) async {
+    try {
+      final repo = await ref.read(listRepositoryProvider.future);
+      if (mounted) repo.attachSse(ref.read(sseServiceProvider), groupId);
+    } catch (_) {}
   }
 
   /// Needs you counts unchecked items across lists from the local cache; a
@@ -752,11 +768,19 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: titleTextStyle,
+                  child: ExcludeSemantics(
+                    child: FittingTitle(
+                      name,
+                      style: titleTextStyle,
+                      onHeight: (height) {
+                        final needed = height + 2 * MitlistSpacing.sm;
+                        if (!mounted ||
+                            (needed - (_titleBarHeight ?? 0)).abs() < 0.5) {
+                          return;
+                        }
+                        setState(() => _titleBarHeight = needed);
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(width: MitlistSpacing.xs),
@@ -858,6 +882,10 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                               backgroundColor:
                                   Theme.of(context).colorScheme.surface,
                               leading: null,
+                              // A long name wraps (FittingTitle); the bar
+                              // grows with it instead of cutting it.
+                              toolbarHeight: math.max(
+                                  kToolbarHeight, _titleBarHeight ?? 0),
                               title: _buildAppBarTitle(context),
                               actions: [
                                 IconButton(
@@ -909,8 +937,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   ],
                                   // Clear the Quick add FAB so it never sits
                                   // on the last activity row.
-                                  const SizedBox(
-                                    height: MitlistSpacing.fabClearance,
+                                  SizedBox(
+                                    height:
+                                        MitlistSpacing.fabClearanceOf(context),
                                   ),
                                 ]),
                               ),

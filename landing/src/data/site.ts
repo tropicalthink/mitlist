@@ -14,12 +14,12 @@ export const site = {
   origin: "https://mitlist.me",
   appUrl: "https://app.mitlist.me",
   apiUrl: "https://api.mitlist.me/api/v1",
-  mobileBetaPath: "/mobile-beta",
+  mobileBetaPath: "/mobile-beta/",
   playStoreUrl: "https://play.google.com/store/apps/details?id=me.mitlist",
-  docsUrl: "https://docs.mitlist.me",
   statusUrl: "https://status.mitlist.me",
   feedbackUrl: "https://feedback.mitlist.me",
   repositoryUrl: "https://github.com/tropicalthink/mitlist",
+  selfHostingGuideUrl: "https://github.com/tropicalthink/mitlist/blob/HEAD/docs/SELF_HOSTING.md",
   price: {
     freeMembers: 4,
     monthlyEuro: "3.99",
@@ -37,7 +37,25 @@ export const site = {
   },
 } as const;
 
+/** Privacy policy and terms exist in English and German (binding); other languages link the English text. */
+export const privacyPath = (language: SiteLanguage) => (language === "de" ? "/datenschutz/" : "/privacy/");
+export const termsPath = (language: SiteLanguage) => (language === "de" ? "/agb/" : "/terms/");
+
+/** Open Graph locale per page language. */
+export const ogLocale: Record<SiteLanguage, string> = {
+  en: "en_US",
+  de: "de_DE",
+  es: "es_ES",
+  fr: "fr_FR",
+  nl: "nl_NL",
+};
+
+/** The localized pages at [path] in every language, for hreflang. */
+export function localizedAlternates(path = "") {
+  return supportedLanguages.map((language) => ({ language, path: localizedPath(language, path) }));
+}
+
 export function localizedPath(language: SiteLanguage, path = "") {
   const suffix = path && !path.startsWith("/") ? `/${path}` : path;
-  return `/${language}${suffix || "/"}`;
+  return suffix ? `/${language}${suffix.replace(/\/?$/, "/")}` : `/${language}/`;
 }

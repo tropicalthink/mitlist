@@ -42,6 +42,12 @@ type PinwallLink struct {
 	ID   uuid.UUID
 }
 
+// PinwallReminderEdit is the reminder an edit gives a note: At is the new
+// time, nil to clear it. An edit that leaves the reminder alone carries none.
+type PinwallReminderEdit struct {
+	At *time.Time
+}
+
 // PinwallPostMedia is one photo on a note, with a URL signed for this
 // response.
 type PinwallPostMedia struct {

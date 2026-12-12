@@ -135,7 +135,7 @@ func (r *TemplateRepository) DeleteChoreTemplate(ctx context.Context, id uuid.UU
 		return fmt.Errorf("failed to delete chore template: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("chore template not found")
+		return notFound("chore template")
 	}
 	return nil
 }

@@ -1,0 +1,115 @@
+{
+  "id": "culy-2",
+  "is_recipe": true,
+  "title": "Panini maken met kip & chipotlemayonaise",
+  "servings": 2,
+  "yield_text": "Voor 2 panini",
+  "prep_minutes": 5,
+  "cook_minutes": 15,
+  "total_minutes": null,
+  "ingredients": [
+    {
+      "raw": "100 gram kipfilet",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "kipfilet",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 theelepel kipkruiden",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kipkruiden",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 theelepel gerookt paprikapoeder",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "gerookt paprikapoeder",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 eetlepel zonnebloemolie",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "zonnebloemolie",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 ciabattas (of ander een broodje)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "ciabattas",
+      "note": "of ander een broodje",
+      "section": ""
+    },
+    {
+      "raw": "Chipotlemayonaise",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Chipotlemayonaise",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 handjes rucola",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "handful",
+      "name": "rucola",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1 tomaat, in plakjes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "tomaat",
+      "note": "in plakjes",
+      "section": ""
+    },
+    {
+      "raw": "1 bol mozzarella, in plakjes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "ball",
+      "name": "mozzarella",
+      "note": "in plakjes",
+      "section": ""
+    },
+    {
+      "raw": "Een paar blaadjes basilicum",
+      "amount": null,
+      "amount_max": null,
+      "unit": "leaf",
+      "name": "basilicum",
+      "note": "een paar",
+      "section": ""
+    },
+    {
+      "raw": "Zwarte peper",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Zwarte peper",
+      "note": "",
+      "section": ""
+    }
+  ],
+  "steps": [],
+  "images": [
+    "https://img.culy.nl/images/RqYlwjRe6O2_C7ml5f2wTPWlzRI=/0x0/filters:quality(80):format(jpeg):background_color(fff)/https%3A%2F%2Fwww.culy.nl%2Fwp-content%2Fuploads%2F2024%2F01%2FKip_panini_2.jpg"
+  ]
+}

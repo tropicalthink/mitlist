@@ -55,6 +55,16 @@ func (r *NotificationRepository) GetNotificationByID(ctx context.Context, id uui
 	return &n, nil
 }
 
+// inCurrentHousehold keeps a notification of the reader ($1) when it belongs
+// to no household or to one they still live in: a household they left is no
+// longer theirs to open. A household deleted before its notifications went
+// with it (DeleteGroup) left them with no group_id, still named in data.
+const inCurrentHousehold = `(CASE WHEN notifications.group_id IS NULL
+			THEN COALESCE(notifications.data->>'group_id', '') IN ('', '00000000-0000-0000-0000-000000000000')
+			ELSE EXISTS (
+				SELECT 1 FROM group_memberships gm
+				WHERE gm.group_id = notifications.group_id AND gm.user_id = $1 AND gm.left_at IS NULL) END)`
+
 // ListNotificationsByUser lists notifications for a user, newest first.
 func (r *NotificationRepository) ListNotificationsByUser(ctx context.Context, userID uuid.UUID, limit, offset int) ([]models.Notification, error) {
 	if limit <= 0 {
@@ -66,7 +76,7 @@ func (r *NotificationRepository) ListNotificationsByUser(ctx context.Context, us
 	query := `
 		SELECT id, user_id, COALESCE(group_id, '00000000-0000-0000-0000-000000000000'::uuid), type, title, body, data, is_read, read_at, created_at
 		FROM notifications
-		WHERE user_id = $1
+		WHERE user_id = $1 AND ` + inCurrentHousehold + `
 		ORDER BY created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`
@@ -138,7 +148,7 @@ func (r *NotificationRepository) ListNotificationsByUserBefore(ctx context.Conte
 	rows, err := r.db.Query(ctx, `
 		SELECT id, user_id, COALESCE(group_id, '00000000-0000-0000-0000-000000000000'::uuid), type, title, body, data, is_read, read_at, created_at
 		FROM notifications
-		WHERE user_id = $1 AND (created_at, id) < ($2, $3)
+		WHERE user_id = $1 AND (created_at, id) < ($2, $3) AND `+inCurrentHousehold+`
 		ORDER BY created_at DESC, id DESC
 		LIMIT $4
 	`, userID, before, beforeID, limit)
@@ -198,7 +208,7 @@ func (r *NotificationRepository) CountUnreadNotifications(ctx context.Context, u
 	err := r.db.QueryRow(ctx, `
 		SELECT COUNT(*)
 		FROM notifications
-		WHERE user_id = $1 AND is_read = false
+		WHERE user_id = $1 AND is_read = false AND `+inCurrentHousehold+`
 	`, userID).Scan(&count)
 	return count, err
 }
@@ -225,7 +235,7 @@ func (r *NotificationRepository) MarkAsRead(ctx context.Context, id uuid.UUID) e
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("notification not found")
+		return notFound("notification")
 	}
 	return nil
 }
@@ -261,7 +271,7 @@ func (r *NotificationRepository) DeleteNotification(ctx context.Context, id uuid
 		return err
 	}
 	if cmd.RowsAffected() == 0 {
-		return fmt.Errorf("notification not found")
+		return notFound("notification")
 	}
 	return nil
 }
@@ -436,7 +446,14 @@ func (r *NotificationRepository) CreateNotificationsBatchIdempotent(ctx context.
 		)
 		ON CONFLICT (user_id, type, (data->>'dedupe_key'))
 			WHERE data->>'dedupe_key' IS NOT NULL
-		DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, data = EXCLUDED.data
+		-- A retry within the hour is the same notification; sent again later
+		-- (a turn handed away and back) it is new again.
+		DO UPDATE SET title = EXCLUDED.title, body = EXCLUDED.body, data = EXCLUDED.data,
+			is_read = notifications.is_read AND notifications.created_at > EXCLUDED.created_at - interval '1 hour',
+			read_at = CASE WHEN notifications.created_at > EXCLUDED.created_at - interval '1 hour'
+				THEN notifications.read_at END,
+			created_at = CASE WHEN notifications.created_at > EXCLUDED.created_at - interval '1 hour'
+				THEN notifications.created_at ELSE EXCLUDED.created_at END
 		RETURNING id, user_id
 	`, ids, userIDs, groupIDs, types, titles, bodies, data, isRead, createdAt)
 	if err != nil {
@@ -473,7 +490,13 @@ const listNotificationBatchMaxNames = 8
 // and a thirty-minute cap guarantees delivery: that sliding window is only the
 // fallback for sessions that never end cleanly (app killed, offline sync).
 func (r *NotificationRepository) QueueListItemNotification(ctx context.Context, groupID, actorID, listID uuid.UUID, actorName, listName, itemName string) error {
+	// Adding to a list follows it, for a big household's digests (000111).
 	_, err := r.db.Exec(ctx, `
+		WITH follow AS (
+			INSERT INTO list_notification_follows (list_id, user_id, opened_at)
+			SELECT l.id, $2, NOW() FROM lists l WHERE l.id = $3
+			ON CONFLICT (list_id, user_id) DO UPDATE SET opened_at = EXCLUDED.opened_at
+		)
 		INSERT INTO list_notification_batches (
 			group_id, actor_id, list_id, actor_name, list_name, last_item_name, item_names
 		) VALUES ($1, $2, $3, $4, $5, $6, ARRAY[$6::TEXT])
@@ -550,13 +573,18 @@ func (r *NotificationRepository) QueueActivityNotification(ctx context.Context, 
 	_, err := r.db.Exec(ctx, `
 		INSERT INTO activity_notification_batches (
 			group_id, actor_id, n_type, scope_key, actor_name, last_item_name, item_names,
-			title, body, payload, deliver_after
+			title, body, payload, deliver_after, recipient_ids
 		) VALUES (
 			$1, $2, $3, $4, $5, $6,
 			CASE WHEN $6 = '' THEN '{}'::TEXT[] ELSE ARRAY[$6::TEXT] END,
-			$7, $8, $9, NOW() + INTERVAL '10 minutes'
+			$7, $8, $9, NOW() + INTERVAL '10 minutes', $11
 		)
 		ON CONFLICT (group_id, actor_id, n_type, scope_key) DO UPDATE SET
+			recipient_ids = CASE
+				WHEN activity_notification_batches.claimed_at IS NOT NULL THEN EXCLUDED.recipient_ids
+				WHEN activity_notification_batches.recipient_ids IS NULL OR EXCLUDED.recipient_ids IS NULL THEN NULL
+				ELSE ARRAY(SELECT DISTINCT unnest(activity_notification_batches.recipient_ids || EXCLUDED.recipient_ids))
+			END,
 			actor_name = EXCLUDED.actor_name,
 			last_item_name = EXCLUDED.last_item_name,
 			title = EXCLUDED.title,
@@ -586,7 +614,7 @@ func (r *NotificationRepository) QueueActivityNotification(ctx context.Context, 
 			END,
 			claimed_at = NULL
 	`, batch.GroupID, batch.ActorID, batch.Type, batch.ScopeKey, batch.ActorName, batch.ItemName,
-		batch.Title, batch.Body, payload, activityNotificationBatchMaxNames)
+		batch.Title, batch.Body, payload, activityNotificationBatchMaxNames, batch.RecipientIDs)
 	if err != nil {
 		return fmt.Errorf("queue activity notification: %w", err)
 	}

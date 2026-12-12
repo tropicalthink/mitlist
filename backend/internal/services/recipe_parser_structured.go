@@ -17,18 +17,18 @@ import (
 
 var stepNumberPrefixRe = regexp.MustCompile(`(?i)^(?:step\s*\d+\s*[:.)-]?|\d+\s*[.)])\s+`)
 
+// cleanInstructionStep makes one step one line: a step's own line breaks
+// would read as several steps once the method is split into lines.
 func cleanInstructionStep(s string) string {
-	s = strings.TrimSpace(s)
+	s = strings.Join(strings.Fields(s), " ")
 	return strings.TrimSpace(stepNumberPrefixRe.ReplaceAllString(s, ""))
 }
 
 func convertStructuredData(data map[string]any, pageURL string) RecipeClipResponse {
+	data, _ = plainTextTree(data).(map[string]any)
 	title := strings.TrimSpace(getString(data["name"]))
 	if title == "" {
 		title = strings.TrimSpace(getString(data["headline"]))
-	}
-	if title == "" {
-		title = "Untitled Recipe"
 	}
 
 	ings := make([]RecipeClipIngredient, 0, 16)
@@ -53,6 +53,13 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 				}
 			}
 		case map[string]any:
+			if il, ok := vv["itemListElement"]; ok {
+				// A HowToSection: its name is a heading, not a step.
+				for _, sub := range asAnySlice(il) {
+					collectInstruction(sub)
+				}
+				return
+			}
 			t := strings.TrimSpace(getString(vv["text"]))
 			if t == "" {
 				t = strings.TrimSpace(getString(vv["name"]))
@@ -63,11 +70,6 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 			if t != "" {
 				if c := cleanInstructionStep(t); c != "" {
 					instructionsParts = append(instructionsParts, c)
-				}
-			}
-			if il, ok := vv["itemListElement"]; ok {
-				for _, sub := range asAnySlice(il) {
-					collectInstruction(sub)
 				}
 			}
 		case []any:
@@ -87,12 +89,6 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 		cook = perform
 	}
 	total := parseDurationMinutes(getString(data["totalTime"]))
-	if total != nil && prep == nil && cook == nil {
-		p := max(5, *total/4)
-		c := *total - p
-		prep = &p
-		cook = &c
-	}
 
 	var servings *string
 	if y := data["recipeYield"]; y != nil {
@@ -130,6 +126,7 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 		InstructionsMD:  strings.Join(dedupeStrings(instructionsParts), "\n\n"),
 		PrepTimeMinutes: prep,
 		CookTimeMinutes: cook,
+		TotalMinutes:    total,
 		Servings:        servings,
 		Ingredients:     dedupeIngredients(ings),
 		ImageURL:        imageURL,

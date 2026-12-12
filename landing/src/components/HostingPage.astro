@@ -1,0 +1,35 @@
+---
+import InfoPage from "./InfoPage.astro";
+import { hostingCopy } from "../data/hosting";
+import { localizedPath, privacyPath, site, termsPath, type SiteLanguage } from "../data/site";
+
+interface Props { language?: SiteLanguage; detectLanguage?: boolean; }
+const { language = "en", detectLanguage = false } = Astro.props;
+const copy = hostingCopy[language];
+const legalLanguage = language === "de" ? "de" : "en";
+---
+
+<InfoPage language={language} slug="hosting" detectLanguage={detectLanguage} title={copy.title} description={copy.description} eyebrow={copy.eyebrow} heading={copy.heading} intro={copy.intro}>
+  <section class="info-card">
+    <h2>{copy.official}</h2>
+    <div>
+      <h3>{copy.officialTitle}</h3>
+      <p>{copy.officialBody}</p>
+      <ul>{copy.officialList.map((item) => <li>{item}</li>)}</ul>
+      <p class="legal-links">
+        <a href={termsPath(language)} hreflang={legalLanguage}>{copy.terms}</a> · <a href={privacyPath(language)} hreflang={legalLanguage}>{copy.privacy}</a>{copy.inEnglish && <span> {copy.inEnglish}</span>} · <a href={localizedPath(language, "transparency")}>{copy.transparency}</a>
+      </p>
+      <div class="info-actions"><a class="btn btn--primary" href={site.appUrl}>{copy.officialCta}</a></div>
+    </div>
+  </section>
+
+  <section class="info-card">
+    <h2>{copy.own}</h2>
+    <div>
+      <h3>{copy.ownTitle}</h3>
+      <p>{copy.ownBody}</p>
+      <ul>{copy.ownList.map((item) => <li>{item}</li>)}</ul>
+      <div class="info-actions"><a class="btn" href={site.selfHostingGuideUrl} rel="noopener" hreflang="en">{copy.ownCta}</a></div>
+    </div>
+  </section>
+</InfoPage>

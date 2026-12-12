@@ -21,6 +21,7 @@ void main() {
     for (final template in templates) {
       expect(
           worker.contains(RegExp('\\b$template\\s*:')) ||
+              worker.contains("case '$template':") ||
               worker.contains("copy.template === '$template'"),
           isTrue,
           reason: '$template has no copy in service_worker.js');

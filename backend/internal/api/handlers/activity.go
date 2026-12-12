@@ -2,12 +2,15 @@ package handlers
 
 import (
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -55,5 +58,8 @@ func (h *ActivityHandler) ListActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !slices.Contains(strings.Split(r.URL.Query().Get("include"), ","), string(models.ActivityTypeMemberLeft)) {
+		events = models.WithoutMemberLeft(events)
+	}
 	api.RespondJSON(w, http.StatusOK, map[string]any{"events": events})
 }

@@ -1,3 +1,5 @@
+import 'meal_plan_models.dart';
+
 enum CalendarEventType {
   mealPlan,
   chore,
@@ -63,7 +65,9 @@ class CalendarEvent {
       id: json['id'] as String,
       type: type,
       title: title,
-      date: DateTime.parse(json['date'] as String),
+      date: type == CalendarEventType.mealPlan
+          ? _calendarDay(DateTime.parse(json['date'] as String))
+          : DateTime.parse(json['date'] as String),
       groupId: json['group_id'] as String,
       mealPlan: json['meal_plan'] != null
           ? CalendarMealPlan.fromJson(
@@ -181,14 +185,17 @@ class CalendarExternalEvent {
 class CalendarMealPlan {
   final String mealPlanId;
   final String slot;
-  final String recipeId;
+
+  /// What the meal is; null for a kind this app does not know, which then
+  /// shows under the server's title.
+  final MealEntry? entry;
   final int servings;
   final String? cookUserId;
 
   const CalendarMealPlan({
     required this.mealPlanId,
     required this.slot,
-    required this.recipeId,
+    required this.entry,
     required this.servings,
     this.cookUserId,
   });
@@ -197,10 +204,18 @@ class CalendarMealPlan {
       CalendarMealPlan(
         mealPlanId: json['meal_plan_id'] as String,
         slot: json['slot'] as String,
-        recipeId: json['recipe_id'] as String,
+        entry: _entryOrNull(json),
         servings: json['servings'] as int? ?? 1,
         cookUserId: json['cook_user_id'] as String?,
       );
+
+  static MealEntry? _entryOrNull(Map<String, dynamic> json) {
+    try {
+      return MealEntry.fromJson(json);
+    } on FormatException {
+      return null;
+    }
+  }
 }
 
 class CalendarChore {
@@ -319,3 +334,8 @@ class CalendarExpense {
         category: json['category'] as String? ?? '',
       );
 }
+
+/// A meal is planned for a day, not an instant: the server sends it as that
+/// day's UTC midnight, which read as an instant falls on the day before
+/// west of UTC. Kept as the same day's local midnight.
+DateTime _calendarDay(DateTime d) => DateTime(d.year, d.month, d.day);

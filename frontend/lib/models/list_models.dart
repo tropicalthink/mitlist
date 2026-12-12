@@ -1,5 +1,20 @@
 import '../utils/uuid_validation.dart';
 
+/// The reader's "Notify me" for one list (plans/067, D-59). Only a household
+/// of more than eight sends list notifications to followers alone, so the
+/// app offers the switch only when [bigHousehold] is true.
+class ListFollow {
+  const ListFollow({required this.notify, required this.bigHousehold});
+
+  factory ListFollow.fromJson(Map<String, dynamic> json) => ListFollow(
+        notify: json['notify'] == true,
+        bigHousehold: json['big_household'] == true,
+      );
+
+  final bool notify;
+  final bool bigHousehold;
+}
+
 class ItemList {
   final String id;
   final String groupId;
@@ -50,6 +65,9 @@ class ItemList {
       id: json['id'] as String,
       groupId: json['group_id'] as String,
       name: json['name'] as String,
+      // "" is a list an older server's rename left without a kind; a newer
+      // server types it from its items when it starts. The app does not
+      // guess one (D-51): it is no shopping list until then.
       type: json['type'] as String? ?? 'shopping',
       itemCount: json['item_count'] as int?,
       isArchived: json['archived_at'] != null,
@@ -304,12 +322,14 @@ class AddListItemAmountRequest {
   final double amount;
   final String unit;
   final String note;
+  final String? canonicalItemId;
 
   const AddListItemAmountRequest({
     required this.name,
     this.amount = 1,
     this.unit = '',
     this.note = '',
+    this.canonicalItemId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -317,6 +337,7 @@ class AddListItemAmountRequest {
         'amount': amount,
         'unit': unit,
         if (note.isNotEmpty) 'note': note,
+        if (isApiUuid(canonicalItemId)) 'canonical_item_id': canonicalItemId,
       };
 }
 

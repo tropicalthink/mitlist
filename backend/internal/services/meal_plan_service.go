@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -69,8 +70,11 @@ func (s *MealPlanService) notifyChanged(ctx context.Context, userID uuid.UUID, m
 	// The recipe name is what the household digest lists when several changes
 	// are batched into one notification ("Pasta, Curry, Tacos"). Every member
 	// gets this, so it names only a recipe shared with the household.
-	if recipe, err := s.recipeRepo.GetRecipeByID(ctx, mp.RecipeID); err == nil && recipe.SharedWithHousehold() && *recipe.GroupID == mp.GroupID {
-		payload.ItemName = strings.TrimSpace(recipe.Title)
+	// Leftovers and eating out name no dish of their own.
+	if id := mp.CookedRecipeID(); id != nil {
+		if recipe, err := s.recipeRepo.GetRecipeByID(ctx, *id); err == nil && recipe.SharedWithHousehold() && *recipe.GroupID == mp.GroupID {
+			payload.ItemName = strings.TrimSpace(recipe.Title)
+		}
 	}
 	payload.Copy = models.NewNotificationCopy(models.NotificationTemplateMealPlanChanged, map[string]string{
 		"actor_name": actorName,
@@ -120,8 +124,13 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 	if err := s.requireMembership(ctx, user.ID, mp.GroupID); err != nil {
 		return err
 	}
-	if _, err := s.readableRecipe(ctx, user.ID, mp.RecipeID); err != nil {
+	if err := validateMealEntry(mp); err != nil {
 		return err
+	}
+	if mp.RecipeID != nil {
+		if _, err := s.readableRecipe(ctx, user.ID, *mp.RecipeID); err != nil {
+			return err
+		}
 	}
 	if mp.Slot == "" {
 		mp.Slot = "dinner"
@@ -146,6 +155,41 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 // maxPlanServings is the most people one planned meal (or one recipe added to
 // a list) serves: a large party, far inside the INTEGER column.
 const maxPlanServings = 1000
+
+// validateMealEntry checks a meal's kind against its recipe and note: a
+// recipe meal names its recipe, eating out names none, leftovers may name
+// the recipe they reuse. A blank note is no note.
+func validateMealEntry(mp *models.MealPlan) error {
+	switch mp.Kind {
+	case "", models.MealKindRecipe:
+		mp.Kind = models.MealKindRecipe
+		if mp.RecipeID == nil || *mp.RecipeID == uuid.Nil {
+			return &api.ValidationError{Field: "recipe_id", Message: "a recipe meal needs a recipe"}
+		}
+	case models.MealKindLeftovers:
+		if mp.RecipeID != nil && *mp.RecipeID == uuid.Nil {
+			mp.RecipeID = nil
+		}
+	case models.MealKindOut:
+		if mp.RecipeID != nil && *mp.RecipeID != uuid.Nil {
+			return &api.ValidationError{Field: "recipe_id", Message: "eating out has no recipe"}
+		}
+		mp.RecipeID = nil
+	default:
+		return &api.ValidationError{Field: "kind", Message: "kind must be recipe, leftovers or out"}
+	}
+	if mp.Note != nil {
+		note := strings.TrimSpace(*mp.Note)
+		if utf8.RuneCountInString(note) > models.MaxMealNoteLength {
+			return &api.ValidationError{Field: "note", Message: fmt.Sprintf("note must be at most %d characters", models.MaxMealNoteLength)}
+		}
+		mp.Note = &note
+		if note == "" {
+			mp.Note = nil
+		}
+	}
+	return nil
+}
 
 func (s *MealPlanService) validatePlan(ctx context.Context, mp *models.MealPlan) error {
 	if mp.Servings <= 0 || mp.Servings > maxPlanServings {
@@ -209,8 +253,11 @@ func (s *MealPlanService) UpdateMealPlan(ctx context.Context, user *models.User,
 	if mp.GroupID != existing.GroupID {
 		return &api.ValidationError{Field: "group_id", Message: "group cannot be changed"}
 	}
-	if mp.RecipeID != existing.RecipeID {
-		if _, err := s.readableRecipe(ctx, user.ID, mp.RecipeID); err != nil {
+	if err := validateMealEntry(mp); err != nil {
+		return err
+	}
+	if mp.RecipeID != nil && (existing.RecipeID == nil || *mp.RecipeID != *existing.RecipeID) {
+		if _, err := s.readableRecipe(ctx, user.ID, *mp.RecipeID); err != nil {
 			return err
 		}
 	}
@@ -257,6 +304,9 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to list meal plans: %w", err)
 	}
+	// Leftovers and eating out are not cooked: they add nothing to a list,
+	// even leftovers that name the recipe they reuse.
+	plans = models.RecipeMealsOnly(plans)
 	if len(plans) == 0 {
 		return nil, nil, &api.ValidationError{Message: "no meal plans in selected date range"}
 	}
@@ -278,19 +328,20 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	recipes := make(map[uuid.UUID]*models.Recipe, len(plans))
 	seenRecipes := make(map[uuid.UUID]struct{}, len(plans))
 	for _, plan := range plans {
-		if _, ok := seenRecipes[plan.RecipeID]; ok {
+		id := *plan.RecipeID
+		if _, ok := seenRecipes[id]; ok {
 			continue
 		}
-		seenRecipes[plan.RecipeID] = struct{}{}
-		recipe, err := s.readableRecipe(ctx, user.ID, plan.RecipeID)
+		seenRecipes[id] = struct{}{}
+		recipe, err := s.readableRecipe(ctx, user.ID, id)
 		if errors.Is(err, api.ErrPermissionDenied) {
 			continue
 		}
 		if err != nil {
 			return nil, nil, err
 		}
-		recipes[plan.RecipeID] = recipe
-		recipeIDs = append(recipeIDs, plan.RecipeID)
+		recipes[id] = recipe
+		recipeIDs = append(recipeIDs, id)
 	}
 	ingredientsByRecipe, err := s.recipeRepo.ListIngredientsByRecipeIDs(ctx, recipeIDs)
 	if err != nil {
@@ -298,11 +349,11 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	}
 
 	for _, plan := range plans {
-		recipe, ok := recipes[plan.RecipeID]
+		recipe, ok := recipes[*plan.RecipeID]
 		if !ok || recipe == nil {
 			continue
 		}
-		ingredients := ingredientsByRecipe[plan.RecipeID]
+		ingredients := ingredientsByRecipe[*plan.RecipeID]
 
 		scale := 1.0
 		if recipe.Servings > 0 && plan.Servings > 0 {

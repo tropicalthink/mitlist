@@ -29,6 +29,7 @@ import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/list_line_match.dart';
 import 'package:mitlist/widgets/attachment_image.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -207,11 +208,18 @@ class _ControlledListRepository implements ListRepository {
     String? addedBy,
   }) async {
     amountAdds.add(name);
+    // Like the real repository: an open line of the same words and unit is
+    // topped up in place; a ticked one takes no amount.
+    final line = matchingLine(
+      cachedItems.where((item) => !item.checked),
+      name,
+      unit: unit,
+    );
     return ListItem(
-      id: 'amount-${amountAdds.length}',
+      id: line?.id ?? 'amount-${amountAdds.length}',
       listId: listId,
       name: name,
-      quantity: amount,
+      quantity: (line?.quantity ?? 0) + amount,
       unit: unit,
       checked: false,
       position: cachedItems.length,
@@ -1116,6 +1124,7 @@ void main() {
       bool checked = false,
       int position = 0,
       double quantity = 1,
+      String unit = '',
       String? canonicalItemId,
     }) =>
         ListItemsTableCompanion(
@@ -1123,7 +1132,7 @@ void main() {
           listId: const drift.Value(listId),
           name: drift.Value(name ?? 'Item $id'),
           quantity: drift.Value(quantity),
-          unit: const drift.Value(''),
+          unit: drift.Value(unit),
           checked: drift.Value(checked),
           position: drift.Value(position),
           canonicalItemId: drift.Value(canonicalItemId),
@@ -1286,7 +1295,7 @@ void main() {
     });
 
     testWidgets('a merged add takes the quantity back', (tester) async {
-      final c = await open(tester, [row('a', name: 'Milk', checked: true)]);
+      final c = await open(tester, [row('a', name: 'Milk')]);
 
       await c.addItem('2 Milk');
       var milk = (await rows())['a']!;
@@ -1296,11 +1305,60 @@ void main() {
       await c.undo();
       milk = (await rows())['a']!;
       expect(milk.quantity, 1);
-      expect(milk.checked, isTrue);
+      expect(milk.checked, isFalse);
       await c.redo();
       milk = (await rows())['a']!;
       expect(milk.quantity, 3);
       expect(milk.checked, isFalse);
+    });
+
+    testWidgets('an amount typed for a bought item is a new open line',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Milk', checked: true)]);
+
+      await c.addItem('2 Milk');
+
+      final all = await rows();
+      expect(all['a']!.checked, isTrue);
+      expect(all['a']!.quantity, 1);
+      final added = all.values.singleWhere((r) => r.id != 'a');
+      expect(added.name, 'Milk');
+      expect(added.quantity, 2);
+      expect(added.checked, isFalse);
+    });
+
+    // "2 KG rice" topped up "Rice 1 kg" in the repository, which matches
+    // units in any letters, but the controller took it for a new line, and
+    // undo deleted Rice.
+    testWidgets(
+        'undoing a top-up with the unit in other letters keeps the line',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Rice', unit: 'kg')]);
+
+      final outcome = await c.addItem('2 KG rice');
+      expect((await rows())['a']!.quantity, 3);
+
+      await c.undo();
+      final all = await rows();
+      expect(all.keys, ['a']);
+      expect(all['a']!.quantity, 1);
+      expect(outcome, AddItemOutcome.increased);
+    });
+
+    // "2 rice" with a ticked "Rice 2 kg": the repository adds a new line (an
+    // amount without a unit is not kilos of it), but the toast said Rice was
+    // restored.
+    testWidgets('an amount without the ticked line\'s unit is a new line',
+        (tester) async {
+      final c = await open(tester, [
+        row('a', name: 'Rice', unit: 'kg', quantity: 2, checked: true),
+      ]);
+
+      expect(await c.addItem('2 rice'), AddItemOutcome.created);
+      final all = await rows();
+      expect(all, hasLength(2));
+      expect(all['a']!.checked, isTrue);
+      expect(all['a']!.quantity, 2);
     });
 
     testWidgets('re-adding a ticked item undoes to ticked, in place',
@@ -1531,6 +1589,59 @@ void main() {
       expect(await db.getCanonicalItemsByIds([minted!]), isEmpty);
       expect(await count('purchase_history_table'), 0);
       expect(await queued(), isEmpty);
+    });
+
+    // Unticking on the list kept the purchase the tick recorded: it stayed in
+    // the history and went to the server. Only undo took it back.
+    testWidgets('a tick taken back on the list is not a purchase',
+        (tester) async {
+      final c = await open(tester, [
+        row('a', name: 'Milk', canonicalItemId: 'milk'),
+      ]);
+      await canonical('milk', 'Milk');
+
+      await c.toggleItem((await rows())['a']!, true, disableAnimations: true);
+      expect(await count('purchase_history_table'), 1);
+      await c.toggleItem((await rows())['a']!, false, disableAnimations: true);
+      expect((await rows())['a']!.checked, isFalse);
+      expect(await count('purchase_history_table'), 0);
+      expect(await queued(), isNot(contains('recordPurchase')));
+
+      // Undoing the untick says it was bought after all; redo takes it back.
+      await c.undo();
+      expect((await rows())['a']!.checked, isTrue);
+      expect(await count('purchase_history_table'), 1);
+      expect(await queued(), contains('recordPurchase'));
+      await c.redo();
+      expect((await rows())['a']!.checked, isFalse);
+      expect(await count('purchase_history_table'), 0);
+      expect(await queued(), isNot(contains('recordPurchase')));
+
+      await repo.drainOutboxOnce();
+      expect(remote.groceryPurchaseCalls, isEmpty);
+    });
+
+    // Tick, untick, tick, then undo twice: the item is ticked again and was
+    // bought once. The second tick forgot that the untick had taken a
+    // purchase back, so undoing the untick withdrew the one it recorded.
+    testWidgets('undoing a re-tick and the untick before it keeps one purchase',
+        (tester) async {
+      final c = await open(tester, [
+        row('a', name: 'Milk', canonicalItemId: 'milk'),
+      ]);
+      await canonical('milk', 'Milk');
+
+      for (final value in [true, false, true]) {
+        await c.toggleItem((await rows())['a']!, value,
+            disableAnimations: true);
+      }
+      await c.undo();
+      await c.undo();
+
+      expect((await rows())['a']!.checked, isTrue);
+      expect(await count('purchase_history_table'), 1);
+      expect((await queued()).where((type) => type == 'recordPurchase'),
+          hasLength(1));
     });
 
     testWidgets('an add that is undone never reaches the server',
@@ -1805,7 +1916,9 @@ void main() {
         // ignore: avoid_print
         print('F1 photo remove: gone $goneMs ms, '
             '${server.requestsAfterOpen} requests');
-        expect(goneMs, lessThan(100));
+        // Well under the server's 1 s: the line did not wait for it. A tight
+        // bound here only measured how loaded the test machine was.
+        expect(goneMs, lessThan(500));
         expect(server.detached, ['att-1']);
         expect(server.attachments.deleted, ['att-1']);
       });
@@ -1863,7 +1976,8 @@ void main() {
         // ignore: avoid_print
         print('057 photo add: shown $shownMs ms, sent $sentMs ms, '
             '${server.requestsAfterOpen} requests');
-        expect(shownMs, lessThan(100));
+        // Well under the server's 1 s (see above).
+        expect(shownMs, lessThan(500));
         expect(server.attached, ['b:att-new']);
         // The server's list (stale here) does not take it off the line.
         expect(controller.photosFor('b')?.single.attachmentId, 'att-new');

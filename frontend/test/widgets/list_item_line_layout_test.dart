@@ -52,7 +52,7 @@ Future<void> _pump(WidgetTester tester, List<ListItem> items) async {
                 ListItemLine(
                   key: ValueKey(item.id),
                   item: item,
-                  currencySymbol: '€',
+                  currency: 'EUR',
                   onToggle: (_) {},
                   onEdit: () {},
                 ),

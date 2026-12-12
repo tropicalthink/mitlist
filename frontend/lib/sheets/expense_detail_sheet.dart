@@ -23,6 +23,7 @@ import '../widgets/alert.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/attachment_image.dart';
+import '../widgets/money_text.dart';
 
 class ExpenseDetailSheet extends ConsumerStatefulWidget {
   const ExpenseDetailSheet({
@@ -35,6 +36,7 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
     required this.payer,
     required this.createdAt,
     this.onDelete,
+    this.onEdit,
     this.currency = 'USD',
     this.baseCurrency,
     this.userLabels = const {},
@@ -51,6 +53,9 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
   final String payer;
   final DateTime createdAt;
   final VoidCallback? onDelete;
+
+  /// Opens the expense in the edit form (the caller closes this sheet first).
+  final VoidCallback? onEdit;
   final String currency;
 
   /// The household base currency. Splits are denominated in it; falls back to
@@ -68,6 +73,7 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
     required String payer,
     required DateTime createdAt,
     VoidCallback? onDelete,
+    VoidCallback? onEdit,
     String currency = 'USD',
     String? baseCurrency,
     Map<String, String> userLabels = const {},
@@ -85,6 +91,7 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
         payer: payer,
         createdAt: createdAt,
         onDelete: onDelete,
+        onEdit: onEdit,
         currency: currency,
         baseCurrency: baseCurrency,
         userLabels: userLabels,
@@ -350,7 +357,7 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
         ),
         const SizedBox(height: MitlistSpacing.xs),
         // The amount is what the sheet is about: the largest thing on it.
-        Text(
+        MoneyText(
           widget.amountLabel,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -463,6 +470,19 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
               itemCount: _receipts.length,
             ),
           ),
+        if (widget.onEdit != null) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.lg,
+              icon: const AppIcon(name: 'pencil'),
+              text: l10n.expenseEditAction,
+              onPressed: _isDeleting ? null : widget.onEdit,
+            ),
+          ),
+        ],
         if (widget.onDelete != null) ...[
           const SizedBox(height: MitlistSpacing.lg),
           const AppDivider(),
@@ -544,7 +564,7 @@ class _SplitRow extends StatelessWidget {
                 color: Theme.of(context).colorScheme.tertiary,
               ),
             ),
-          Text(
+          MoneyText(
             formatCurrency(split.amount < 0 ? 0 : split.amount, currency),
             style: MitlistTypography.money(
                 color: Theme.of(context).colorScheme.onSurface),

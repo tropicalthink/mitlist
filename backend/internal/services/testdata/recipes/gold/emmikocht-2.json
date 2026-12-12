@@ -1,0 +1,131 @@
+{
+  "id": "emmikocht-2",
+  "is_recipe": true,
+  "title": "Gefüllte Käse Schinken Taschen",
+  "servings": 10,
+  "yield_text": "10 Portionen",
+  "prep_minutes": 50,
+  "cook_minutes": 10,
+  "total_minutes": 60,
+  "ingredients": [
+    {
+      "raw": "300 g Mehl - Type 405 oder Type 550",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Mehl",
+      "note": "Type 405 oder Type 550",
+      "section": "FÜR DEN TEIG"
+    },
+    {
+      "raw": "200 ml Vollmilch, lauwarm - nicht wärmer als 40 Grad sonst geht die Hefe nicht!",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Vollmilch",
+      "note": "lauwarm, nicht wärmer als 40 Grad sonst geht die Hefe nicht!",
+      "section": "FÜR DEN TEIG"
+    },
+    {
+      "raw": "21 g Frischhefe (= 1/2 Würfel)",
+      "amount": 21,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Frischhefe",
+      "note": "= 1/2 Würfel",
+      "section": "FÜR DEN TEIG"
+    },
+    {
+      "raw": "2 EL Pflanzenöl - z.B. Olivenöl, Rapsöl",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Pflanzenöl",
+      "note": "z.B. Olivenöl, Rapsöl",
+      "section": "FÜR DEN TEIG"
+    },
+    {
+      "raw": "1 TL Salz",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Salz",
+      "note": "",
+      "section": "FÜR DEN TEIG"
+    },
+    {
+      "raw": "1 Prise Zucker",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pinch",
+      "name": "Zucker",
+      "note": "",
+      "section": "FÜR DEN TEIG"
+    },
+    {
+      "raw": "200 g gekochter Schinken - in breite Streifen geschnitten",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "gekochter Schinken",
+      "note": "in breite Streifen geschnitten",
+      "section": "FÜR DIE FÜLLUNG"
+    },
+    {
+      "raw": "200 g Gouda - in breite Streifen geschnitten",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Gouda",
+      "note": "in breite Streifen geschnitten",
+      "section": "FÜR DIE FÜLLUNG"
+    },
+    {
+      "raw": "10 TL Creme Fraiche",
+      "amount": 10,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "Creme Fraiche",
+      "note": "",
+      "section": "FÜR DIE FÜLLUNG"
+    },
+    {
+      "raw": "3 El Pflanzenöl - z.B. Olivenöl, Rapsöl",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Pflanzenöl",
+      "note": "z.B. Olivenöl, Rapsöl",
+      "section": "FÜR DAS TOPPING"
+    },
+    {
+      "raw": "100 g Gouda, frisch gerieben",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Gouda",
+      "note": "frisch gerieben",
+      "section": "FÜR DAS TOPPING"
+    }
+  ],
+  "steps": [
+    "Als erstes gibst Du das Mehl in eine Schüssel und vermengst es mit dem 1 TL Salz und der Prise Zucker.",
+    "Jetzt erwärmst Du die Milch auf dem Herd oder Mikrowelle, so dass sie lauwarm, also wirklich nur ganz leicht gewärmt ist (auf keinen Fall heiß, sprich nicht wärmer als 40 Grad, sonst aktiviert die Hefe nicht!) und löst in der Milch die Hefe vollständig auf.",
+    "Danach gibst Du die Hefemilch und die 2 EL Öl zum Mehl und knetest die Masse mit dem Knethaken vom Mixer oder Küchenmaschine mindestens 5 Minuten zu einem glatten Teig.",
+    "Nun muss der Teig, am besten mit einem Küchenhandtuch abgedeckt, an einem warmen, zugfreien Ort für mindestens 30 Minuten gehen.",
+    "Wenn der Teig gegangen ist, kannst Du schon mal den Backofen auf 250 Grad Ober-/Unterhitze vorheizen. Umluft kann ich Dir nicht empfehlen.",
+    "Den Teig formst Du nun zu einer ca. 30 cm langen Rolle (Durchmesser kann zwischen 5 und 7 cm sein, wie viel ist aber letztendlich nicht so wichtig) und schneidest diese in ca. 10 einigermaßen gleichmäßig große Stücke.",
+    "Jetzt nimmst Du jedes Teilstück (Du kannst noch eine Kugel daraus formen), rollst es zu einem sehr dünnen Fladen aus (irgendwas zwischen 13 und 17 cm) und bestreichst jeden Fladen mit ca. 1 TL Creme Fraiche.",
+    "Jetzt noch den Schinken und den Käse in grobe Streifen schneiden.",
+    "Schinken- und Käse-Streifen verteilst Du so gut es eben geht gleichmäßig auf den Fladen.",
+    "Die Seiten etwas über der Füllung einschlagen, nicht so eng aufrollen (vielleicht zweimal überschlagen) und die Seiten etwas festdrücken.",
+    "Deine 10 Käse Schinken Teiglinge auf ein mit Backpapier ausgelegtes Backblech legen, jedes leicht mit Öl bestreichen und den geriebenen Gouda darüber verteilen.",
+    "Dann im vorgeheizten Backofen für ca. 10-15 Minuten auf der mittleren Schiene backen, bzw. bis sie leicht gebräunt sind. Ich wünsche Dir einen guten Appetit."
+  ],
+  "images": [
+    "https://emmikochteinfach.de/wp-content/uploads/2019/05/Gefuellte-Kaese-Schinken-Taschen-1.jpg",
+    "https://emmikochteinfach.de/wp-content/uploads/2019/05/Gefuellte-Kaese-Schinken-Taschen-1-500x500.jpg",
+    "https://emmikochteinfach.de/wp-content/uploads/2019/05/Gefuellte-Kaese-Schinken-Taschen-1-500x375.jpg",
+    "https://emmikochteinfach.de/wp-content/uploads/2019/05/Gefuellte-Kaese-Schinken-Taschen-1-480x270.jpg"
+  ]
+}

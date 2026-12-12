@@ -1,0 +1,77 @@
+{
+  "id": "minimalistbaker-3",
+  "is_recipe": true,
+  "title": "5-Ingredient Vegan Caramel Sauce",
+  "servings": 16,
+  "yield_text": "16 (2-Tbsp servings)",
+  "prep_minutes": 10,
+  "cook_minutes": 5,
+  "total_minutes": 15,
+  "ingredients": [
+    {
+      "raw": "1 Tbsp arrowroot starch or cornstarch",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "arrowroot starch or cornstarch",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 whole dates (pitted // finely chopped)",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "dates",
+      "note": "whole, pitted // finely chopped",
+      "section": ""
+    },
+    {
+      "raw": "1 1/4 cup coconut cream or full-fat coconut milk, DIVIDED",
+      "amount": 1.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "coconut cream or full-fat coconut milk",
+      "note": "DIVIDED",
+      "section": ""
+    },
+    {
+      "raw": "3/4 cup coconut sugar",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "coconut sugar",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/4 tsp sea salt",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "sea salt",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "1/2 tsp pure vanilla extract (optional)",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "pure vanilla extract",
+      "note": "optional",
+      "section": ""
+    }
+  ],
+  "steps": [
+    "To a small blender or food processor (I used the smallest container of a Magic Bullet), add the arrowroot starch, dates, and 3/4 cup (180 ml // as recipe is written // adjust if altering batch size // it will be about 2/3 the total amount) coconut cream or milk. Blend on high until creamy and smooth. If it has trouble blending, add more coconut milk or cream. If you don’t have a blender small enough, simply whisk coconut cream and arrowroot starch together, and finely chop/smash your dates and add them in.",
+    "To a small saucepan, add coconut sugar. Then pour the coconut milk mixture on top. Heat over medium heat and whisk or stir as it comes to a low simmer. As soon as the caramel is glossy and deep golden brown, it’s ready. It shouldn’t boil and only needs to cook for 2-4 minutes total.",
+    "Remove saucepan from heat and add remaining 1/2 cup (120 ml // as recipe is written // adjust if altering batch size) coconut milk or cream as well as salt and (optional) vanilla. Stir to combine.",
+    "Taste and adjust flavor as needed, adding more salt for saltiness, vanilla for vanilla flavor, or coconut cream for a lighter color and more coconut flavor.",
+    "Let cool slightly. Then transfer to clean glass jar and let cool completely before covering (see photo). Store in refrigerator for 1-2 weeks. Reheat in microwave or place jar in a saucepan with 2-3 inches simmering water until warmed through. However, sauce is also pourable and delicious directly from the refrigerator!"
+  ],
+  "images": [
+    "https://minimalistbaker.com/wp-content/uploads/2017/10/AMAZING-Vegan-Caramel-Sauce-5-ingredients-naturally-sweetened-SO-creamy-smooth-and-rich-vegan-plantbased-dessert-refinedsugarfree-recipe-glutenfree-caramel-146.jpg",
+    "https://minimalistbaker.com/wp-content/uploads/2017/10/Vegan-Caramel-Sauce-SQUARE.jpg"
+  ]
+}

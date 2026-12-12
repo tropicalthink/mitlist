@@ -19,10 +19,13 @@ AppDatabase _memoryDb() => AppDatabase(
       ),
     );
 
-Group _group(String id, String name, {String currency = 'EUR'}) => Group(
+Group _group(String id, String name,
+        {String currency = 'EUR', String? timeZone = 'Europe/Berlin'}) =>
+    Group(
       id: id,
       name: name,
       currency: currency,
+      timeZone: timeZone,
       memberCount: 2,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
@@ -37,6 +40,9 @@ class _GroupService implements GroupService {
   List<Group> groups = [];
   Object? updateError;
   final updates = <(String, UpdateGroupRequest)>[];
+
+  /// Every update the app sent, refused ones included.
+  final asked = <UpdateGroupRequest>[];
   int listCalls = 0;
 
   /// When set, [listGroups] answers only once this completes.
@@ -51,8 +57,19 @@ class _GroupService implements GroupService {
 
   @override
   Future<Group> updateGroup(String groupId, UpdateGroupRequest request) async {
+    asked.add(request);
     final error = updateError;
     if (error != null) Error.throwWithStackTrace(error, StackTrace.current);
+    if (request.name != null && request.name!.trim().isEmpty) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/groups/$groupId'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/groups/$groupId'),
+          statusCode: 400,
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
     updates.add((groupId, request));
     final current = groups.firstWhere((g) => g.id == groupId);
     final updated = Group(
@@ -60,6 +77,7 @@ class _GroupService implements GroupService {
       name: request.name ?? current.name,
       description: request.description ?? current.description,
       currency: request.currency ?? current.currency,
+      timeZone: request.timeZone ?? current.timeZone,
       memberCount: current.memberCount,
       createdAt: current.createdAt,
       updatedAt: current.updatedAt,
@@ -224,6 +242,41 @@ void main() {
         'Flat');
   });
 
+  test('an edit the server refused does not ride along with the next one',
+      () async {
+    await repo.queueGroupUpdate('g1', const UpdateGroupRequest(name: ''));
+    await repo.drainOutboxOnce();
+    expect(service.updates, isEmpty);
+
+    await repo.queueGroupUpdate(
+        'g1', const UpdateGroupRequest(description: 'Ours'));
+    await repo.drainOutboxOnce();
+
+    expect(service.updates.single.$2.name, isNull);
+    expect(service.updates.single.$2.description, 'Ours');
+  });
+
+  test(
+      'a refused rename replaced by a newer one is neither shown nor sent '
+      'again', () async {
+    await repo.queueGroupUpdate('g1', const UpdateGroupRequest(name: ''));
+    await repo.drainOutboxOnce();
+    await repo.queueGroupUpdate('g1', const UpdateGroupRequest(name: 'Flat'));
+    await repo.drainOutboxOnce();
+
+    expect((await repo.getGroupsOnce()).single.name, 'Flat');
+    expect((await hubGroup()).name, 'Flat');
+    expect(
+        (await GroupRepository.withPendingEdits(db, _group('g1', 'Flat'))).name,
+        'Flat');
+
+    // Retry in the sync sheet.
+    await db.resetFailedOutboxOps();
+    await repo.drainOutboxOnce();
+
+    expect(service.asked.map((r) => r.name), ['', 'Flat']);
+  });
+
   test('chore zone edits are not folded into admin-only detail edits',
       () async {
     offline = true;
@@ -235,6 +288,25 @@ void main() {
     expect(await db.getOutboxOpsByType(GroupRepository.updateGroupOp),
         hasLength(2));
     expect((await repo.getGroupsOnce()).single.choreZones, ['Kitchen']);
+  });
+
+  test('an edit of a household that was deleted meanwhile is dropped',
+      () async {
+    offline = true;
+    await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Flat'));
+
+    service.updateError = ApiException('not found',
+        cause: DioException(
+          requestOptions: RequestOptions(path: '/groups/g1'),
+          response: Response(
+              requestOptions: RequestOptions(path: '/groups/g1'),
+              statusCode: 404),
+          type: DioExceptionType.badResponse,
+        ));
+    await repo.drainOutboxOnce();
+
+    expect(await db.outboxCount(), 0);
   });
 
   test('the drain sends the queued patch and caches the answer', () async {
@@ -250,5 +322,35 @@ void main() {
     expect(await db.outboxCount(), 0);
     expect((await repo.getGroupsOnce()).single.name, 'Flat');
     expect((await hubGroup()).name, 'Flat');
+  });
+
+  test('offline, a time zone change is queued and the drain sends it',
+      () async {
+    offline = true;
+
+    final result = await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(timeZone: 'Asia/Tokyo'));
+
+    expect(result.queued, isTrue);
+    expect(result.group?.timeZone, 'Asia/Tokyo');
+    expect((await repo.getGroupsOnce()).single.timeZone, 'Asia/Tokyo');
+    expect((await hubGroup()).timeZone, 'Asia/Tokyo');
+
+    await repo.drainOutboxOnce();
+
+    expect(service.updates.single.$2.timeZone, 'Asia/Tokyo');
+    expect(service.groups.single.timeZone, 'Asia/Tokyo');
+    expect(await db.outboxCount(), 0);
+  });
+
+  test('an offline rename keeps the household time zone', () async {
+    offline = true;
+
+    final result = await repo.updateGroupOfflineFirst(
+        'g1', const UpdateGroupRequest(name: 'Flat'));
+
+    expect(result.group?.timeZone, 'Europe/Berlin');
+    expect((await repo.getGroupsOnce()).single.timeZone, 'Europe/Berlin');
+    expect((await hubGroup()).timeZone, 'Europe/Berlin');
   });
 }

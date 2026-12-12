@@ -415,3 +415,64 @@ func TestHubOnPublishSeesLocalEventsOnce(t *testing.T) {
 		t.Fatalf("observer saw %+v, want only the local publish", seen)
 	}
 }
+
+// TestPresenceDeltaStreamsGetWhoCameOrWent: a stream that asked for deltas
+// gets who came or went, nothing when no one did; a stream that did not
+// still gets the whole set every time.
+func TestPresenceDeltaStreamsGetWhoCameOrWent(t *testing.T) {
+	h := New()
+	whole := h.Subscribe("g", "u1")
+	delta := h.SubscribeWith("g", "u2", SubscribeOptions{PresenceDelta: true})
+	h.BroadcastPresence("g")
+	drainAll(whole)
+	drainAll(delta)
+
+	u3 := h.Subscribe("g", "u3")
+	h.BroadcastPresence("g")
+	evt := recv(t, whole, time.Second)
+	assert.Equal(t, "presence:state", evt.Type)
+	var state struct {
+		UserIDs []string `json:"user_ids"`
+	}
+	require.NoError(t, json.Unmarshal(evt.Payload, &state))
+	assert.Equal(t, toSet([]string{"u1", "u2", "u3"}), toSet(state.UserIDs))
+
+	evt = recv(t, delta, time.Second)
+	assert.Equal(t, PresenceDeltaType, evt.Type)
+	var change struct {
+		Joined []string `json:"joined"`
+		Left   []string `json:"left"`
+	}
+	require.NoError(t, json.Unmarshal(evt.Payload, &change))
+	assert.Equal(t, []string{"u3"}, change.Joined)
+	assert.Empty(t, change.Left)
+
+	// A second tab of someone already here changes nothing.
+	h.Subscribe("g", "u3")
+	h.BroadcastPresence("g")
+	recv(t, whole, time.Second)
+	select {
+	case frame := <-delta:
+		t.Fatalf("no one came or went, got %s", frame)
+	case <-time.After(50 * time.Millisecond):
+	}
+
+	h.Unsubscribe("g", u3)
+	h.BroadcastPresence("g")
+	recv(t, whole, time.Second)
+	select {
+	case frame := <-delta:
+		t.Fatalf("u3 still has a tab open, got %s", frame)
+	case <-time.After(50 * time.Millisecond):
+	}
+}
+
+func drainAll(ch chan []byte) {
+	for {
+		select {
+		case <-ch:
+		default:
+			return
+		}
+	}
+}

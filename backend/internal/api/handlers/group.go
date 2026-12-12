@@ -35,6 +35,8 @@ func (h *GroupHandler) RegisterRoutes(r chi.Router) {
 	r.Post("/groups/join", h.JoinGroup)
 	r.Delete("/groups/{id}/members/{user_id}", h.RemoveMember)
 	r.Patch("/groups/{id}/members/{user_id}", h.UpdateMemberRole)
+	r.Put("/groups/{id}/members/{user_id}/stay", h.SetMemberStay)
+	r.Delete("/groups/{id}/members/{user_id}/stay", h.SetMemberStay)
 	r.Get("/groups/{id}/pending-claims", h.GetPendingClaims)
 	r.Post("/groups/{id}/pending-claims/{claim_id}/approve", h.ApproveClaim)
 	r.Post("/groups/{id}/pending-claims/{claim_id}/reject", h.RejectClaim)
@@ -354,6 +356,45 @@ func (h *GroupHandler) UpdateMemberRole(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// SetMemberStay handles PUT /api/v1/groups/{id}/members/{user_id}/stay
+// ({"leaves_on": "YYYY-MM-DD"}: the member's last day) and DELETE on the same
+// path (they stay). Answers {"user_id", "leaves_on"}, leaves_on null when
+// cleared.
+func (h *GroupHandler) SetMemberStay(w http.ResponseWriter, r *http.Request) {
+	user, ok := api.UserFromContext(r.Context())
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	groupID, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid UUID"})
+		return
+	}
+	targetUserID, err := uuid.Parse(chi.URLParam(r, "user_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "user_id", Message: "invalid UUID"})
+		return
+	}
+	var leavesOn *string
+	if r.Method == http.MethodPut {
+		var req struct {
+			LeavesOn string `json:"leaves_on"`
+		}
+		if err := decodeJSON(r, &req); err != nil {
+			api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
+			return
+		}
+		leavesOn = &req.LeavesOn
+	}
+	saved, err := h.service.SetMemberStay(r.Context(), user.ID, groupID, targetUserID, leavesOn)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusOK, map[string]any{"user_id": targetUserID, "leaves_on": saved})
 }
 
 // GetPendingClaims handles GET /api/v1/groups/{id}/pending-claims.

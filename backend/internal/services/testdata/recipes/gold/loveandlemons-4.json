@@ -1,0 +1,206 @@
+{
+  "id": "loveandlemons-4",
+  "is_recipe": true,
+  "title": "Vegan Pasta Salad",
+  "servings": 6,
+  "yield_text": "Serves 6 to 8",
+  "prep_minutes": 15,
+  "cook_minutes": 15,
+  "total_minutes": 30,
+  "ingredients": [
+    {
+      "raw": "1 cup haricots verts, sliced in half lengthwise and cut into 1-inch pieces",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "haricots verts",
+      "note": "sliced in half lengthwise and cut into 1-inch pieces",
+      "section": ""
+    },
+    {
+      "raw": "8 ounces short curly pasta",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "short curly pasta",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "2 medium yellow squash, spiralized or very thinly sliced",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "yellow squash",
+      "note": "medium, spiralized or very thinly sliced",
+      "section": ""
+    },
+    {
+      "raw": "1 (14-ounce) can artichoke hearts, drained and sliced into quarters",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "artichoke hearts",
+      "note": "14-ounce, drained and sliced into quarters",
+      "section": ""
+    },
+    {
+      "raw": "¾ cup cooked navy beans, drained and rinsed",
+      "amount": 0.75,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "cooked navy beans",
+      "note": "drained and rinsed",
+      "section": ""
+    },
+    {
+      "raw": "1 heaping cup halved cherry tomatoes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "cherry tomatoes",
+      "note": "heaping, halved",
+      "section": ""
+    },
+    {
+      "raw": "scant ¼ cup thinly sliced red onion",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "red onion",
+      "note": "scant, thinly sliced",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup Kalamata olives, sliced in half",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Kalamata olives",
+      "note": "sliced in half",
+      "section": ""
+    },
+    {
+      "raw": "½ cup chopped parsley",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "parsley",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "½ cup chopped basil",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "basil",
+      "note": "chopped",
+      "section": ""
+    },
+    {
+      "raw": "2 tablespoons sunflower seeds",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "sunflower seeds",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ teaspoon sea salt, more to taste",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "sea salt",
+      "note": "more to taste",
+      "section": ""
+    },
+    {
+      "raw": "¼ cup tahini",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "tahini",
+      "note": "",
+      "section": "dressing"
+    },
+    {
+      "raw": "¼ cup almond milk or water",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "almond milk or water",
+      "note": "",
+      "section": "dressing"
+    },
+    {
+      "raw": "2 tablespoons lemon juice",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "lemon juice",
+      "note": "",
+      "section": "dressing"
+    },
+    {
+      "raw": "2 tablespoons apple cider vinegar",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "apple cider vinegar",
+      "note": "",
+      "section": "dressing"
+    },
+    {
+      "raw": "½ tablespoon Dijon mustard",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "Dijon mustard",
+      "note": "",
+      "section": "dressing"
+    },
+    {
+      "raw": "¼ teaspoon maple syrup",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "maple syrup",
+      "note": "",
+      "section": "dressing"
+    },
+    {
+      "raw": "½ teaspoon sea salt",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "sea salt",
+      "note": "",
+      "section": "dressing"
+    },
+    {
+      "raw": "Freshly ground black pepper, to taste",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "black pepper",
+      "note": "Freshly ground, to taste",
+      "section": "dressing"
+    }
+  ],
+  "steps": [
+    "Bring a medium pot of salted water to a boil and place a bowl of ice water nearby. Blanch the haricots verts for 1 minute, then transfer to the ice water. Drain and pat dry.",
+    "Bring a large pot of salted water to a boil. Prepare the pasta according to the instructions on the package, cooking just past al dente. Drain and rinse with cold water.",
+    "Make the dressing: In a small-medium bowl, whisk together the milk, tahini, lemon juice, apple cider vinegar, mustard, maple syrup, salt, and pepper.",
+    "In a very large bowl, combine the pasta, haricots verts, yellow squash, artichoke hearts, navy beans, cherry tomatoes, red onion, and olives. Toss with the dressing. Mix in the parsley, basil, and sunflower seeds. Season to taste with more salt (I add ½ teaspoon).",
+    "Serve at room temperature or store in the fridge for up to 2 days. Season to taste before serving."
+  ],
+  "images": [
+    "https://cdn.loveandlemons.com/wp-content/uploads/opengraph/2018/06/IMG_12515-2-cropped.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2018/06/vegan-pasta-salad-500x500.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2018/06/vegan-pasta-salad-500x375.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2018/06/vegan-pasta-salad-480x270.jpg",
+    "https://cdn.loveandlemons.com/wp-content/uploads/2018/06/vegan-pasta-salad.jpg"
+  ]
+}

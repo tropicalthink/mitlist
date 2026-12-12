@@ -84,7 +84,8 @@ func (s *HomeService) GetSnapshot(
 			snapshot.ActivityError = true
 			return
 		}
-		snapshot.Activities = events
+		// GET /home is read by apps that print an unknown type as it is.
+		snapshot.Activities = models.WithoutMemberLeft(events)
 	}()
 	go func() {
 		defer wg.Done()
@@ -105,11 +106,15 @@ func (s *HomeService) GetSnapshot(
 		recipeIDs := make([]uuid.UUID, 0, len(plans))
 		seenRecipes := make(map[uuid.UUID]struct{}, len(plans))
 		for i := range plans {
-			if _, seen := seenRecipes[plans[i].RecipeID]; seen {
+			id := plans[i].RecipeID
+			if id == nil {
 				continue
 			}
-			seenRecipes[plans[i].RecipeID] = struct{}{}
-			recipeIDs = append(recipeIDs, plans[i].RecipeID)
+			if _, seen := seenRecipes[*id]; seen {
+				continue
+			}
+			seenRecipes[*id] = struct{}{}
+			recipeIDs = append(recipeIDs, *id)
 		}
 		recipes, recipeErr := s.recipes.getRecipesForMember(ctx, user.ID, groupID, recipeIDs)
 		if recipeErr != nil {
@@ -118,7 +123,9 @@ func (s *HomeService) GetSnapshot(
 		meals := make([]models.HomeMeal, len(plans))
 		for i := range plans {
 			meals[i].Plan = plans[i]
-			meals[i].Recipe = recipes[plans[i].RecipeID]
+			if id := plans[i].RecipeID; id != nil {
+				meals[i].Recipe = recipes[*id]
+			}
 		}
 		snapshot.TodayMeals = meals
 	}()

@@ -11,6 +11,7 @@ import '../models/billing_models.dart';
 import '../providers/billing_provider.dart';
 import '../services/iap_service.dart';
 import '../theme/spacing.dart';
+import '../theme/theme.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -207,7 +208,7 @@ class _SupporterSheetBodyState extends ConsumerState<SupporterSheetBody> {
             AppIcon(
               name: 'heartSolid',
               size: 28,
-              color: theme.colorScheme.primary,
+              color: MitlistTones.of(context).primaryText,
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(
@@ -318,7 +319,8 @@ class _PerkRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppIcon(name: icon, size: 18, color: theme.colorScheme.primary),
+        AppIcon(
+            name: icon, size: 18, color: MitlistTones.of(context).primaryText),
         const SizedBox(width: MitlistSpacing.sm),
         Expanded(child: Text(text, style: theme.textTheme.bodyMedium)),
       ],

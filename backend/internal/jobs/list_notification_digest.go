@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -22,13 +23,34 @@ type listNotificationBatch struct {
 	LastItemName string
 	GroupName    string
 	ItemCount    int
-	ItemNames    []string
-	UpdatedAt    time.Time
+	// TimeZone is the household's zone.
+	TimeZone  string
+	ItemNames []string
+	UpdatedAt time.Time
+	// MemberCount is the household's current members; past models.BigHouseholdMembers
+	// the list's digests merge and go to its followers only.
+	MemberCount int
+	// DigestSentAt is when the list's last digest went out in a big house.
+	DigestSentAt *time.Time
 }
+
+// digestMaxNames caps the item names a merged digest lists, as the queue
+// caps a batch's (repositories.listNotificationBatchMaxNames).
+const digestMaxNames = 8
+
+// bigHouseDigestGap is how long a big house's list waits between digests.
+const bigHouseDigestGap = time.Hour
 
 type listNotificationBatchRepo interface {
 	ClaimDueListNotificationBatches(ctx context.Context, now time.Time, limit int) ([]listNotificationBatch, error)
 	DeleteClaimedListNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt time.Time) error
+	// DeferListNotificationBatch releases a claimed batch to be delivered at until.
+	DeferListNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error
+	// ListFollowers is who hears about a big house's list: current members
+	// who turned its "Notify me" on, or left it unset and have opened it.
+	ListFollowers(ctx context.Context, listID uuid.UUID) ([]uuid.UUID, error)
+	// MarkListDigestSent remembers when a big house's list digest went out.
+	MarkListDigestSent(ctx context.Context, listID uuid.UUID, at time.Time) error
 }
 
 type postgresListNotificationBatchRepo struct{ db repositories.DBTX }
@@ -52,9 +74,13 @@ func (r *postgresListNotificationBatchRepo) ClaimDueListNotificationBatches(ctx 
 				b.list_name, b.last_item_name, b.item_count, b.item_names, b.updated_at
 		)
 		SELECT c.id, c.group_id, c.actor_id, c.list_id, c.actor_name,
-			c.list_name, c.last_item_name, c.item_count, c.item_names, c.updated_at, g.name
+			c.list_name, c.last_item_name, c.item_count, c.item_names, c.updated_at, g.name,
+			household_time_zone(c.group_id),
+			(SELECT COUNT(*) FROM group_memberships gm WHERE gm.group_id = c.group_id AND gm.left_at IS NULL),
+			l.digest_sent_at
 		FROM claimed c
 		JOIN groups g ON g.id = c.group_id
+		LEFT JOIN lists l ON l.id = c.list_id
 		ORDER BY c.updated_at, c.id
 	`, now, limit)
 	if err != nil {
@@ -69,6 +95,7 @@ func (r *postgresListNotificationBatchRepo) ClaimDueListNotificationBatches(ctx 
 			&batch.ID, &batch.GroupID, &batch.ActorID, &batch.ListID,
 			&batch.ActorName, &batch.ListName, &batch.LastItemName,
 			&batch.ItemCount, &batch.ItemNames, &batch.UpdatedAt, &batch.GroupName,
+			&batch.TimeZone, &batch.MemberCount, &batch.DigestSentAt,
 		); err != nil {
 			return nil, err
 		}
@@ -82,6 +109,44 @@ func (r *postgresListNotificationBatchRepo) DeleteClaimedListNotificationBatch(c
 		DELETE FROM list_notification_batches
 		WHERE id = $1 AND updated_at = $2 AND claimed_at IS NOT NULL
 	`, id, updatedAt)
+	return err
+}
+
+func (r *postgresListNotificationBatchRepo) DeferListNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE list_notification_batches
+		SET deliver_after = GREATEST(deliver_after, $3), claimed_at = NULL
+		WHERE id = $1 AND updated_at = $2
+	`, id, updatedAt, until)
+	return err
+}
+
+func (r *postgresListNotificationBatchRepo) ListFollowers(ctx context.Context, listID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT gm.user_id
+		FROM lists l
+		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.left_at IS NULL
+		LEFT JOIN list_notification_follows f ON f.list_id = l.id AND f.user_id = gm.user_id
+		WHERE l.id = $1 AND COALESCE(f.notify, f.opened_at IS NOT NULL)
+		ORDER BY gm.user_id
+	`, listID)
+	if err != nil {
+		return nil, fmt.Errorf("list followers: %w", err)
+	}
+	defer rows.Close()
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+func (r *postgresListNotificationBatchRepo) MarkListDigestSent(ctx context.Context, listID uuid.UUID, at time.Time) error {
+	_, err := r.db.Exec(ctx, `UPDATE lists SET digest_sent_at = $2 WHERE id = $1`, listID, at)
 	return err
 }
 
@@ -115,47 +180,187 @@ func NewListNotificationDigest(db repositories.DBTX, dispatcher NotificationDisp
 	}
 }
 
-func (j *ListNotificationDigest) Run() {
-	batches, err := j.repo.ClaimDueListNotificationBatches(context.Background(), time.Now().UTC(), 200)
+func (j *ListNotificationDigest) Run() { j.RunAt(time.Now()) }
+
+// RunAt runs the job as if the time were now.
+func (j *ListNotificationDigest) RunAt(now time.Time) {
+	ctx := context.Background()
+	batches, err := j.repo.ClaimDueListNotificationBatches(ctx, now.UTC(), 200)
 	if err != nil {
 		j.log.Error().Err(err).Msg("failed to claim list notification batches")
 		return
 	}
-	for _, batch := range batches {
-		itemNames := joinDigestItemNames(batch.ItemNames, batch.ItemCount)
-		body := fmt.Sprintf("%s added %s to %s in %s.", batch.ActorName, batch.LastItemName, batch.ListName, batch.GroupName)
-		if batch.ItemCount > 1 {
-			body = fmt.Sprintf("%s added %d items to %s in %s.", batch.ActorName, batch.ItemCount, batch.ListName, batch.GroupName)
-			if itemNames != "" {
-				body = fmt.Sprintf("%s added %d items to %s in %s: %s", batch.ActorName, batch.ItemCount, batch.ListName, batch.GroupName, itemNames)
+	merged := map[uuid.UUID]bool{}
+	for i, batch := range batches {
+		// A housemate's evening shop reaches the others in the morning.
+		if local := now.In(householdtime.Location(batch.TimeZone)); householdtime.Quiet(local) {
+			j.deferBatch(ctx, batch, householdtime.QuietEnd(local))
+			continue
+		}
+		if batch.MemberCount > models.BigHouseholdMembers {
+			// A big house's sittings on one list go out together, once an
+			// hour at most, to the people who follow the list.
+			if merged[batch.ListID] {
+				continue
 			}
+			merged[batch.ListID] = true
+			var list []listNotificationBatch
+			for _, b := range batches[i:] {
+				if b.ListID == batch.ListID {
+					list = append(list, b)
+				}
+			}
+			j.sendToFollowers(ctx, now, list)
+			continue
 		}
-		payload := models.NotificationPayload{
-			Screen:     models.ScreenListDetail,
-			EntityType: models.EntityTypeList,
-			ID:         batch.ListID.String(),
-			GroupID:    batch.GroupID.String(),
-			ActorName:  batch.ActorName,
-			EntityName: batch.ListName,
-			ItemName:   batch.LastItemName,
-			Copy: models.NewNotificationCopy(models.NotificationTemplateListItemsAdded, map[string]string{
-				"actor_name":     batch.ActorName,
-				"item_count":     fmt.Sprintf("%d", batch.ItemCount),
-				"last_item_name": batch.LastItemName,
-				"item_names":     itemNames,
-				"list_name":      batch.ListName,
-				"group_name":     batch.GroupName,
-			}),
-		}
+		payload, body := listDigest([]listNotificationBatch{batch})
 		if err := j.dispatcher.DispatchToGroup(
-			context.Background(), batch.GroupID, batch.ActorID,
+			ctx, batch.GroupID, batch.ActorID,
 			models.NotificationTypeListItemsAddedDigest, batch.ListName+" updated", body, payload,
 		); err != nil {
 			j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to dispatch list notification digest")
 			continue
 		}
-		if err := j.repo.DeleteClaimedListNotificationBatch(context.Background(), batch.ID, batch.UpdatedAt); err != nil {
-			j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to finish list notification digest")
+		j.finish(ctx, batch)
+	}
+}
+
+// sendToFollowers delivers one big-house list's due batches as one digest to
+// the list's followers who did not add to it, unless the list had a digest
+// within the hour, when they wait for the hour to pass.
+func (j *ListNotificationDigest) sendToFollowers(ctx context.Context, now time.Time, list []listNotificationBatch) {
+	first := list[0]
+	if first.DigestSentAt != nil && now.Sub(*first.DigestSentAt) < bigHouseDigestGap {
+		for _, b := range list {
+			j.deferBatch(ctx, b, first.DigestSentAt.Add(bigHouseDigestGap))
+		}
+		return
+	}
+	followers, err := j.repo.ListFollowers(ctx, first.ListID)
+	if err != nil {
+		j.log.Error().Err(err).Str("list_id", first.ListID.String()).Msg("failed to read list followers")
+		return
+	}
+	actors := map[uuid.UUID]bool{}
+	for _, b := range list {
+		actors[b.ActorID] = true
+	}
+	// Everyone who follows the list hears of the hour once; someone who added
+	// to it too hears of the others' additions only.
+	sends := []struct {
+		to    []uuid.UUID
+		about []listNotificationBatch
+	}{{}}
+	for _, id := range followers {
+		if !actors[id] {
+			sends[0].to = append(sends[0].to, id)
+			continue
+		}
+		var others []listNotificationBatch
+		for _, b := range list {
+			if b.ActorID != id {
+				others = append(others, b)
+			}
+		}
+		if len(others) > 0 {
+			sends = append(sends, struct {
+				to    []uuid.UUID
+				about []listNotificationBatch
+			}{[]uuid.UUID{id}, others})
 		}
 	}
+	if len(sends[0].to) > 0 {
+		sends[0].about = list
+	} else {
+		sends = sends[1:]
+	}
+	for _, s := range sends {
+		payload, body := listDigest(s.about)
+		if err := j.dispatcher.DispatchToUsers(
+			ctx, s.to, first.GroupID,
+			models.NotificationTypeListItemsAddedDigest, first.ListName+" updated", body, payload,
+		); err != nil {
+			j.log.Error().Err(err).Str("list_id", first.ListID.String()).Msg("failed to dispatch list notification digest")
+			return
+		}
+	}
+	if len(sends) > 0 {
+		if err := j.repo.MarkListDigestSent(ctx, first.ListID, now.UTC()); err != nil {
+			j.log.Error().Err(err).Str("list_id", first.ListID.String()).Msg("failed to note the list digest")
+		}
+	}
+	for _, b := range list {
+		j.finish(ctx, b)
+	}
+}
+
+func (j *ListNotificationDigest) deferBatch(ctx context.Context, batch listNotificationBatch, until time.Time) {
+	if err := j.repo.DeferListNotificationBatch(ctx, batch.ID, batch.UpdatedAt, until); err != nil {
+		j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to defer list notification digest")
+	}
+}
+
+func (j *ListNotificationDigest) finish(ctx context.Context, batch listNotificationBatch) {
+	if err := j.repo.DeleteClaimedListNotificationBatch(ctx, batch.ID, batch.UpdatedAt); err != nil {
+		j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to finish list notification digest")
+	}
+}
+
+// listDigest words one list's batches (one sitting, or a big house's hour of
+// them): "Sam added 3 items to Groceries in Flat 4B: milk, eggs, bread", or
+// with several people "Sam and 2 others added 9 items to ...". other_actors
+// is new; older apps show "Sam added 9 items".
+func listDigest(list []listNotificationBatch) (models.NotificationPayload, string) {
+	first := list[0]
+	actors := map[uuid.UUID]bool{}
+	count := 0
+	var names []string
+	for _, b := range list {
+		actors[b.ActorID] = true
+		count += b.ItemCount
+		for _, n := range b.ItemNames {
+			if len(names) < digestMaxNames {
+				names = append(names, n)
+			}
+		}
+	}
+	last := list[len(list)-1].LastItemName
+	others := len(actors) - 1
+	itemNames := joinDigestItemNames(names, count)
+	who := first.ActorName
+	switch others {
+	case 0:
+	case 1:
+		who = fmt.Sprintf("%s and 1 other", first.ActorName)
+	default:
+		who = fmt.Sprintf("%s and %d others", first.ActorName, others)
+	}
+	body := fmt.Sprintf("%s added %s to %s in %s.", who, last, first.ListName, first.GroupName)
+	if count > 1 {
+		body = fmt.Sprintf("%s added %d items to %s in %s.", who, count, first.ListName, first.GroupName)
+		if itemNames != "" {
+			body = fmt.Sprintf("%s added %d items to %s in %s: %s", who, count, first.ListName, first.GroupName, itemNames)
+		}
+	}
+	params := map[string]string{
+		"actor_name":     first.ActorName,
+		"item_count":     fmt.Sprintf("%d", count),
+		"last_item_name": last,
+		"item_names":     itemNames,
+		"list_name":      first.ListName,
+		"group_name":     first.GroupName,
+	}
+	if others > 0 {
+		params["other_actors"] = fmt.Sprintf("%d", others)
+	}
+	return models.NotificationPayload{
+		Screen:     models.ScreenListDetail,
+		EntityType: models.EntityTypeList,
+		ID:         first.ListID.String(),
+		GroupID:    first.GroupID.String(),
+		ActorName:  first.ActorName,
+		EntityName: first.ListName,
+		ItemName:   last,
+		Copy:       models.NewNotificationCopy(models.NotificationTemplateListItemsAdded, params),
+	}, body
 }

@@ -1,0 +1,272 @@
+{
+  "id": "epicurious-2",
+  "is_recipe": true,
+  "title": "Cioppino Seafood Stew With Gremolata Toasts",
+  "servings": 6,
+  "yield_text": "6–8 servings",
+  "prep_minutes": null,
+  "cook_minutes": null,
+  "total_minutes": 80,
+  "ingredients": [
+    {
+      "raw": "¼ cup extra-virgin olive oil",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "extra-virgin olive oil",
+      "note": "",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 medium onion, finely chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "onion",
+      "note": "medium, finely chopped",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 small fennel bulb, thinly sliced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bulb",
+      "name": "fennel",
+      "note": "small, thinly sliced",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 celery stalk, finely chopped",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "stalk",
+      "name": "celery",
+      "note": "finely chopped",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "½ tsp. Diamond Crystal or ¼ tsp. Morton kosher salt, plus more",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "kosher salt",
+      "note": "Diamond Crystal or ¼ tsp. Morton, plus more",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "¼ tsp. freshly ground black pepper",
+      "amount": 0.25,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "black pepper",
+      "note": "freshly ground",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "2 garlic cloves, finely chopped",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "finely chopped",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "½ tsp. crushed red pepper flakes",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "crushed red pepper flakes",
+      "note": "",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "8 oz. cleaned squid, bodies sliced into ½\"-thick rings, tentacles halved lengthwise if large",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "squid",
+      "note": "cleaned, bodies sliced into ½\"-thick rings, tentacles halved lengthwise if large",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 Tbsp. tomato paste",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "tomato paste",
+      "note": "",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 tsp. dried oregano",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "dried oregano",
+      "note": "",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 cup dry white wine",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "dry white wine",
+      "note": "",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "2 bay leaves",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "",
+      "name": "bay leaves",
+      "note": "",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 (15-oz.) can crushed tomatoes",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "can",
+      "name": "crushed tomatoes",
+      "note": "15-oz.",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 (8-oz.) bottle clam juice",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "bottle",
+      "name": "clam juice",
+      "note": "8-oz.",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1½ cups Fish Stock, seafood stock, or low-sodium vegetable broth",
+      "amount": 1.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Fish Stock",
+      "note": "seafood stock, or low-sodium vegetable broth",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 lb. small clams (such as littleneck), scrubbed",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "clams",
+      "note": "small, such as littleneck, scrubbed",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "3 Tbsp. chopped parsley",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "parsley",
+      "note": "chopped",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 lb. mussels, scrubbed, debearded",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "mussels",
+      "note": "scrubbed, debearded",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "8 oz. skinless, boneless flaky white fish (such as bass, halibut, hake, or cod), cut into 1\" pieces",
+      "amount": 8,
+      "amount_max": null,
+      "unit": "oz",
+      "name": "skinless, boneless flaky white fish",
+      "note": "such as bass, halibut, hake, or cod, cut into 1\" pieces",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "1 lb. medium shrimp, peeled, deveined, tails left on",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "lb",
+      "name": "shrimp",
+      "note": "medium, peeled, deveined, tails left on",
+      "section": "Cioppino"
+    },
+    {
+      "raw": "4 Tbsp. unsalted butter, room temperature",
+      "amount": 4,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "unsalted butter",
+      "note": "room temperature",
+      "section": "Toasts"
+    },
+    {
+      "raw": "1 Tbsp. chopped parsley",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "tbsp",
+      "name": "parsley",
+      "note": "chopped",
+      "section": "Toasts"
+    },
+    {
+      "raw": "½ tsp. finely grated lemon zest",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "tsp",
+      "name": "lemon zest",
+      "note": "finely grated",
+      "section": "Toasts"
+    },
+    {
+      "raw": "Kosher salt",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Kosher salt",
+      "note": "",
+      "section": "Toasts"
+    },
+    {
+      "raw": "1 baguette, sliced",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "baguette",
+      "note": "sliced",
+      "section": "Toasts"
+    },
+    {
+      "raw": "1 garlic clove, halved",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "clove",
+      "name": "garlic",
+      "note": "halved",
+      "section": "Toasts"
+    }
+  ],
+  "steps": [
+    "Heat ¼ cup extra-virgin olive oil in a medium Dutch oven or other heavy pot over medium. Add 1 medium onion, finely chopped, 1 small fennel bulb, thinly sliced, 1 celery stalk, finely chopped, ½ tsp. Diamond Crystal or ¼ tsp. Morton kosher salt, and ¼ tsp. freshly ground black pepper. Cook, stirring occasionally, until vegetables are softened, 6–8 minutes. Add 2 garlic cloves, finely chopped, and ½ tsp. crushed red pepper flakes. Cook, stirring constantly, until garlic is golden and fragrant, 1–2 minutes.",
+    "Reduce heat to medium-low and add 8 oz. cleaned squid, bodies sliced into ½\"-thick rings, tentacles halved lengthwise if large. Cook, stirring occasionally, until squid are opaque and tender and released juices have reduced, 15–20 minutes. Add 1 Tbsp. tomato paste and 1 tsp. dried oregano and cook, stirring, 1 minute.",
+    "Pour in 1 cup dry white wine; increase heat to medium-high and bring to a simmer. Cook until liquid is reduced by half, 5–7 minutes. Add 2 bay leaves, one 15-oz. can crushed tomatoes, one 8-oz. bottle clam juice, and 1½ cups Fish Stock, seafood stock, or low-sodium vegetable broth and bring to a boil. Stir, then reduce heat so stew is at a simmer. Cover and simmer 30 minutes to let flavors come together.",
+    "Meanwhile, fill a large bowl with water and stir in a handful of kosher salt. Add 1 lb. small clams (such as littleneck), scrubbed. Let sit 15 minutes to allow them to expel any grit. Drain clams and rinse. Fill bowl with fresh water and add another handful of kosher salt; let soak 15 minutes. Drain and rinse again; set aside.",
+    "Remove bay leaves from stew and discard. Increase heat to medium. Add reserved clams, cover pot, and cook 3 minutes. Uncover and stir in 1 lb. mussels, scrubbed, debearded. Arrange 8 oz. skinless, boneless flaky white fish (such as bass, halibut, hake, or cod), cut into 1\" pieces, on top, cover pot, and simmer until clams and mussels open and fish is firm and opaque, about 4 minutes. Remove cioppino from heat. Stir in 1 lb. medium shrimp, peeled, deveined, tails left on, and 3 Tbsp. chopped parsley (shrimp will cook in residual heat).",
+    "While cioppino simmers, mix 4 Tbsp. unsalted butter, room temperature, 1 Tbsp. chopped parsley, ½ tsp. finely grated lemon zest, and a pinch of kosher salt in a small bowl. Taste gremolata butter and season with more salt if needed.",
+    "Heat broiler. Arrange 1 baguette, sliced, on a rimmed baking sheet and toast bread, turning halfway through, until light golden, about 4 minutes. Rub cut sides of 1 garlic clove, halved, over toasts.",
+    "Spread gremolata butter over toasts. Ladle cioppino into shallow bowls and serve with toasts."
+  ],
+  "images": [
+    "https://assets.epicurious.com/photos/54b87c137cbba01c0db7ff8d/16:9/w_1280,c_limit/51248830_cioppino_1x1.jpg",
+    "https://assets.epicurious.com/photos/54b87c137cbba01c0db7ff8d/16:9/w_1280,c_limit/51248830_cioppino_1x1.jpg?mbid=social_retweet",
+    "https://assets.epicurious.com/photos/54b87c137cbba01c0db7ff8d/16:9/w_2000,h_1125,c_limit/51248830_cioppino_1x1.jpg",
+    "https://assets.epicurious.com/photos/54b87c137cbba01c0db7ff8d/1:1/w_2000,h_2000,c_limit/51248830_cioppino_1x1.jpg",
+    "https://assets.epicurious.com/photos/54b87c137cbba01c0db7ff8d/4:3/w_2000,h_1500,c_limit/51248830_cioppino_1x1.jpg"
+  ]
+}

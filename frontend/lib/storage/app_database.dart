@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
 import '../models/list_models.dart';
+import '../repositories/outbox_error_classifier.dart';
 import 'grocery_reference_database.dart';
 
 part 'app_database.g.dart';
@@ -65,6 +66,12 @@ class OutboxOps extends Table {
   IntColumn get attemptCount =>
       integer().named('attempt_count').withDefault(const Constant(0))();
   TextColumn get lastError => text().named('last_error').nullable()();
+
+  /// Whether the server may hold what this op wrote: its request went out
+  /// under its idempotency key and no answer refused it. Unlike the attempt
+  /// bookkeeping above, a Retry leaves it as it is; a refusal clears it and
+  /// gives the op a fresh key.
+  BoolColumn get sent => boolean().withDefault(const Constant(false))();
 
   /// The domain entity this op mutates, e.g. 'listItem', 'expense'. Lets the
   /// failed-changes review UI label an op and the per-row flag find it.
@@ -144,6 +151,10 @@ class RecipesTable extends Table {
   TextColumn get description => text()();
   IntColumn get prepTime => integer().named('prep_time')();
   IntColumn get cookTime => integer().named('cook_time')();
+
+  /// The source's total time in minutes, 0 when unknown (schema 21).
+  IntColumn get totalTime =>
+      integer().named('total_time').withDefault(const Constant(0))();
   IntColumn get servings => integer()();
   TextColumn get imageUrl => text().named('image_url').nullable()();
 
@@ -468,7 +479,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 22;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -865,6 +876,65 @@ FROM recipes_table;
               await m.addColumn(expensesTable, expensesTable.splitsJson);
             }
           }
+          // A build of fix/060 from before it took in main's v21 numbered
+          // the outbox's sent column v21, so a v21 database may have sent and
+          // lack total_time: v21 and v22 each add their column when it is
+          // missing, whatever the version says.
+          Future<bool> hasColumn(String table, String column) async =>
+              (await customSelect(
+                'SELECT 1 FROM pragma_table_info(?) WHERE name = ?;',
+                variables: [
+                  Variable.withString(table),
+                  Variable.withString(column)
+                ],
+              ).get())
+                  .isNotEmpty;
+          if (from < 22) {
+            // v21: a recipe's total time as its source gave it. Rows cached
+            // before read 0 until the next refresh. Guarded like v19, and
+            // skipped when an earlier step here created the table whole.
+            final hasRecipes = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'recipes_table';",
+            ).get();
+            if (hasRecipes.isNotEmpty &&
+                !await hasColumn('recipes_table', 'total_time')) {
+              await m.addColumn(recipesTable, recipesTable.totalTime);
+            }
+          }
+          if (from < 22) {
+            // Whether an op's key has gone out, kept apart from the retry
+            // bookkeeping a Retry clears. An op attempted before counts as
+            // sent unless the server refused it; a refused op gets a fresh
+            // key, since its old one only answers with that refusal (or a
+            // 409 once its body has changed).
+            // Guarded like v19: migration tests build partial databases.
+            final hasOutbox = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'outbox_ops';",
+            ).get();
+            // With sent already there, the pre-merge step has done all this.
+            if (hasOutbox.isNotEmpty &&
+                !await hasColumn('outbox_ops', 'sent')) {
+              await m.addColumn(outboxOps, outboxOps.sent);
+              // Refused as the app reads an answer (isOutboxRefusalStatus).
+              final refusals = [
+                for (var status = 400; status < 500; status++)
+                  if (isOutboxRefusalStatus(status)) "'http:$status'",
+              ].join(', ');
+              await customStatement('''
+              UPDATE outbox_ops SET idempotency_key =
+                idempotency_key || ':' || lower(hex(randomblob(8)))
+              WHERE idempotency_key IS NOT NULL
+                AND last_error IN ($refusals)
+            ''');
+              await customStatement('''
+              UPDATE outbox_ops SET sent = 1
+              WHERE last_attempt_at IS NOT NULL
+                AND (last_error IS NULL OR last_error NOT IN ($refusals))
+            ''');
+            }
+          }
         },
         beforeOpen: (details) async {
           await customStatement('pragma foreign_keys = ON;');
@@ -979,6 +1049,17 @@ FROM recipes_table;
     return outboxOps.count().watchSingle();
   }
 
+  /// Drops every queued op on [entityId], whatever its type.
+  Future<void> deleteOutboxOpsForEntity(String entityId) async {
+    await (delete(outboxOps)..where((t) => t.entityId.equals(entityId))).go();
+  }
+
+  /// Queued ops whose payload names [id]: the temp id of something made
+  /// offline that another thing waits on (a meal its recipe, a note the list
+  /// it links to).
+  Future<List<OutboxOp>> getOutboxOpsNaming(String id) =>
+      (select(outboxOps)..where((t) => t.payloadJson.like('%$id%'))).get();
+
   /// Drops still-queued ops of [type] targeting [entityId]. Used to coalesce
   /// last-write-wins ops (e.g. pinwall note moves) so only the newest queued
   /// value survives.
@@ -1056,6 +1137,14 @@ FROM recipes_table;
         .get();
   }
 
+  /// All queued ops of any of [types], in the order they were made.
+  Future<List<OutboxOp>> getOutboxOpsByTypes(List<String> types) {
+    return (select(outboxOps)
+          ..where((t) => t.type.isIn(types))
+          ..orderBy(_outboxOrder))
+        .get();
+  }
+
   /// Number of queued ops of [type] already targeting [entityId]. Used to skip
   /// the optimistic-concurrency base when an edit chains onto an unsynced one
   /// (the chain is all ours, so there's no reliable server base to compare).
@@ -1065,16 +1154,6 @@ FROM recipes_table;
       variables: [Variable<String>(type), Variable<String>(entityId)],
     ).getSingle();
     return (result.data['c'] as int?) ?? 0;
-  }
-
-  /// IDs of list items with an unsynced outbox op (create/update/delete). Used
-  /// to keep a server refresh from deleting a row the user just added/edited
-  /// locally before the outbox has had a chance to sync it.
-  Future<Set<String>> getPendingListItemIds() async {
-    final rows = await (select(outboxOps)
-          ..where((t) => t.entityType.equals('listItem')))
-        .get();
-    return rows.map((r) => r.entityId).whereType<String>().toSet();
   }
 
   /// Records a failed drain attempt.
@@ -1094,6 +1173,7 @@ FROM recipes_table;
         lastAttemptAt: Value(clock.now()),
         attemptCount: const Value.absent(),
         lastError: Value(error),
+        sent: const Value(true),
       ),
     );
     if (!countsTowardFailure) return;
@@ -1104,14 +1184,54 @@ FROM recipes_table;
     );
   }
 
+  /// Fails [id] for good. [sent]: its request went out and may have
+  /// landed; otherwise whether it was sent is left as it was (an op parked
+  /// behind a failed create was never sent).
   Future<void> markOutboxPermanentFailure(String id,
-      {String? error, int threshold = 10}) async {
+      {String? error, int threshold = 10, bool sent = false}) async {
     await (update(outboxOps)..where((t) => t.id.equals(id))).write(
       OutboxOpsCompanion(
         lastAttemptAt: Value(clock.now()),
         attemptCount: Value(threshold),
         lastError: Value(error),
+        sent: sent ? const Value(true) : const Value.absent(),
       ),
+    );
+  }
+
+  /// Fails [id] for good because the server refused it: nothing it wrote
+  /// landed, and the server keeps that refusal under its key. It is retried
+  /// under [idempotencyKey] instead, so a Retry asks again rather than
+  /// replaying the refusal (or meeting a 409 once its body has changed).
+  Future<void> markOutboxRefused(String id,
+      {required String error,
+      required String? idempotencyKey,
+      int threshold = 10}) async {
+    await (update(outboxOps)..where((t) => t.id.equals(id))).write(
+      OutboxOpsCompanion(
+        lastAttemptAt: Value(clock.now()),
+        attemptCount: Value(threshold),
+        lastError: Value(error),
+        sent: const Value(false),
+        idempotencyKey: Value(idempotencyKey),
+      ),
+    );
+  }
+
+  /// Notes whether the ops [ids] have gone out: set as their request
+  /// leaves, so one still in flight counts as one the server may hold.
+  ///
+  /// Tells no stream: nothing on screen shows it, and a sync must redraw
+  /// once per request, not once more as it leaves.
+  Future<void> setOutboxSent(List<String> ids, {required bool sent}) async {
+    if (ids.isEmpty) return;
+    await customUpdate(
+      'UPDATE outbox_ops SET sent = ? '
+      'WHERE id IN (${List.filled(ids.length, '?').join(', ')})',
+      variables: [
+        Variable<bool>(sent),
+        for (final id in ids) Variable<String>(id),
+      ],
     );
   }
 
@@ -1239,6 +1359,22 @@ FROM recipes_table;
       'SELECT COUNT(*) AS c FROM outbox_ops',
     ).getSingle();
     return (result.data['c'] as int?) ?? 0;
+  }
+
+  /// Ops still to send and dead-lettered ops (attempt_count >= maxAttempts,
+  /// which only a person's retry sends again), leaving out [exceptTypes].
+  Future<({int pending, int failed})> outboxCountsExcept(
+    List<String> exceptTypes, {
+    int maxAttempts = 10,
+  }) async {
+    final rows = await (selectOnly(outboxOps)
+          ..addColumns([outboxOps.attemptCount])
+          ..where(outboxOps.type.isNotIn(exceptTypes)))
+        .get();
+    final failed = rows
+        .where((row) => row.read(outboxOps.attemptCount)! >= maxAttempts)
+        .length;
+    return (pending: rows.length - failed, failed: failed);
   }
 
   /// Queued ops, dead-lettered ops and unresolved conflicts, in one reactive
@@ -1386,11 +1522,30 @@ FROM recipes_table;
         .write(ConflictsCompanion(resolvedAt: Value(DateTime.now())));
   }
 
+  /// Points queued ops naming [oldId], a temp id, at the server id [newId]
+  /// in their payload. Every create handler calls it once its create has
+  /// landed.
+  ///
+  /// An op that waited for that create while it had failed for good
+  /// (`waitsForQueuedCreate`) failed for good with it: a change to the thing
+  /// itself (named in `entity_id`), or another thing naming it in its
+  /// payload (a meal planned with a recipe made offline, a note linked to a
+  /// list made offline). Each is re-armed here, so it goes out after a Retry
+  /// of the create alone instead of staying failed behind a create the
+  /// server has.
   Future<void> rewriteOutboxPayloadIds({
     required String oldId,
     required String newId,
   }) async {
-    // Best-effort rewrite for queued ops referencing temp ids.
+    await (update(outboxOps)
+          ..where((t) =>
+              t.attemptCount.isBiggerOrEqualValue(kOutboxMaxAttempts) &
+              (t.entityId.equals(oldId) | t.payloadJson.like('%$oldId%'))))
+        .write(const OutboxOpsCompanion(
+      attemptCount: Value(0),
+      lastAttemptAt: Value(null),
+      lastError: Value(null),
+    ));
     await customUpdate(
       'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?) WHERE payload_json LIKE ?',
       variables: [
@@ -1403,9 +1558,10 @@ FROM recipes_table;
   }
 
   /// Re-points the `entity_id` column of queued ops from a temp id to the
-  /// server id, the column-side twin of [rewriteOutboxPayloadIds]. Without it,
-  /// per-entity lookups ([pendingOpCountForEntity], "is a create still
-  /// queued?") miss follow-up ops queued against the temp id before it synced.
+  /// server id, the column-side twin of [rewriteOutboxPayloadIds], which
+  /// runs first. Without it, per-entity lookups ([pendingOpCountForEntity],
+  /// "is a create still queued?") miss follow-up ops queued against the temp
+  /// id before it synced.
   Future<void> rewriteOutboxEntityIds({
     required String oldId,
     required String newId,
@@ -1425,7 +1581,10 @@ FROM recipes_table;
     final rows = await (select(outboxOps)
           ..where((t) =>
               t.entityId.equals(entityId) &
-              t.type.isIn(const ['createItem', 'addItemAmount'])))
+              t.type.isIn(const ['createItem', 'addItemAmount']) &
+              // One that went out may have reached the server: its retry
+              // must send the same body, or the server refuses the key.
+              t.lastAttemptAt.isNull()))
         .get();
     for (final row in rows) {
       final decoded = jsonDecode(row.payloadJson);
@@ -2483,63 +2642,52 @@ INSERT INTO item_aliases_table
         .get();
   }
 
-  /// Bounded history for the household-prior scorer.
-  ///
-  /// The recent window supplies decay and weekday features. The per-item tail
-  /// retains enough older observations to estimate sparse or quarterly cadence
-  /// without loading the household's unbounded event history.
-  Future<List<PurchaseHistoryTableData>> getGroupPurchaseHistoryForPrior({
+  /// What the household-prior scorer reads of [groupId]'s purchases, one
+  /// entry per canonical item: how often it was ever bought, and the times
+  /// it uses (its newest [perItem] purchases for cadence, and every purchase
+  /// since [since] for decay and weekday). Aggregated in SQL, so a household
+  /// two years in sends a few hundred entries across, not every purchase.
+  Future<List<({String canonicalItemId, int count, List<DateTime> times})>>
+      getGroupPurchaseTimesForPrior({
     required String groupId,
     required DateTime since,
-    int recentLimit = 5000,
-    int cadencePerItemLimit = 10,
+    int perItem = 10,
   }) async {
-    final recent = await (select(purchaseHistoryTable)
-          ..where((t) =>
-              t.groupId.equals(groupId) &
-              t.canonicalItemId.isNotNull() &
-              t.purchasedAt.isBiggerOrEqualValue(since))
-          ..orderBy([
-            (t) => OrderingTerm.desc(t.purchasedAt),
-            (t) => OrderingTerm.desc(t.id),
-          ])
-          ..limit(recentLimit))
-        .get();
-
-    final cadenceRows = await customSelect(
-      '''SELECT id, group_id, canonical_item_id, list_item_id, quantity, unit,
-                version, purchased_at
+    final rows = await customSelect(
+      '''SELECT canonical_item_id, COUNT(*) AS purchase_count,
+                group_concat(CASE WHEN prior_row_number <= ?2
+                                    OR purchased_at >= ?3
+                                  THEN purchased_at END) AS times
            FROM (
-             SELECT ph.*,
+             SELECT canonical_item_id, purchased_at,
                     ROW_NUMBER() OVER (
                       PARTITION BY canonical_item_id
                       ORDER BY purchased_at DESC, id DESC
                     ) AS prior_row_number
-               FROM purchase_history_table ph
-              WHERE group_id = ? AND canonical_item_id IS NOT NULL
-           ) ranked
-          WHERE prior_row_number <= ?
-          ORDER BY purchased_at DESC, id DESC''',
+               FROM purchase_history_table
+              WHERE group_id = ?1 AND canonical_item_id IS NOT NULL
+           )
+          GROUP BY canonical_item_id''',
       variables: [
         Variable.withString(groupId),
-        Variable.withInt(cadencePerItemLimit),
+        Variable.withInt(perItem),
+        Variable.withDateTime(since),
       ],
       readsFrom: {purchaseHistoryTable},
     ).get();
-
-    final byId = <String, PurchaseHistoryTableData>{
-      for (final row in recent) row.id: row,
-    };
-    for (final row in cadenceRows) {
-      final purchase = purchaseHistoryTable.map(row.data);
-      byId.putIfAbsent(purchase.id, () => purchase);
-    }
-    final merged = byId.values.toList()
-      ..sort((a, b) {
-        final dateOrder = b.purchasedAt.compareTo(a.purchasedAt);
-        return dateOrder != 0 ? dateOrder : b.id.compareTo(a.id);
-      });
-    return merged;
+    return [
+      for (final row in rows)
+        (
+          canonicalItemId: row.read<String>('canonical_item_id'),
+          count: row.read<int>('purchase_count'),
+          times: [
+            for (final seconds
+                in (row.readNullable<String>('times') ?? '').split(','))
+              if (seconds.isNotEmpty)
+                DateTime.fromMillisecondsSinceEpoch(int.parse(seconds) * 1000),
+          ],
+        ),
+    ];
   }
 
   /// A value that changes whenever the household's purchase history does
@@ -2605,6 +2753,28 @@ INSERT INTO item_aliases_table
   /// The grocery items this household already keeps track of: bought
   /// before, linked from one of its lists, or named by its own aliases. A
   /// receipt only confirms purchases of these; it never introduces new ones.
+  /// Who put what on the household's lists: each cached list item with the
+  /// person who added it (its canonical id when it has one, and its name).
+  Future<List<({String? canonicalId, String name, String addedBy})>>
+      getListItemAdders(String groupId) async {
+    final rows = await customSelect(
+      '''SELECT li.canonical_item_id AS cid, li.name AS name, li.added_by AS by
+           FROM list_items_table li
+           JOIN lists_table l ON l.id = li.list_id
+          WHERE l.group_id = ? AND li.added_by IS NOT NULL''',
+      variables: [Variable.withString(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).get();
+    return [
+      for (final row in rows)
+        (
+          canonicalId: row.readNullable<String>('cid'),
+          name: row.read<String>('name'),
+          addedBy: row.read<String>('by'),
+        ),
+    ];
+  }
+
   Future<Set<String>> getHouseholdCanonicalIds(String groupId) async {
     final rows = await customSelect(
       '''SELECT canonical_item_id AS id FROM purchase_history_table

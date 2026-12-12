@@ -31,6 +31,8 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications (cook-mode timer alarms) uses java.time.
+        coreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -98,6 +100,8 @@ dependencies {
     // Chrome Custom Tabs: OAuth sign-in renders inside the app instead of
     // handing the user off to a separate browser app.
     implementation "androidx.browser:browser:1.8.0"
+
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"
 
     // Home screen widgets, quick add and the widget sync worker (plans/047).
     // Glance 1.2.x is the newest stable line that builds on AGP 8.13; 1.3

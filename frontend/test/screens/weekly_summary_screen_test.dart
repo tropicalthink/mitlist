@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ WeeklySummary _summary({
   List<WeeklyDayCount>? days,
   int activeMembers = 3,
   int memberCount = 4,
+  WeekStory? story,
 }) {
   final start = DateTime(2026, 8, 19);
   return WeeklySummary(
@@ -49,6 +51,7 @@ WeeklySummary _summary({
         ),
     activeMembers: activeMembers,
     memberCount: memberCount,
+    story: story,
   );
 }
 
@@ -72,69 +75,62 @@ Future<void> _pump(WidgetTester tester, WeeklySummary summary) async {
   await tester.pumpAndSettle();
 }
 
+/// A Monday morning.
+final _monday = DateTime(2027, 3, 1, 9);
+
+Future<void> _pumpOnMonday(WidgetTester tester, WeeklySummary summary) =>
+    withClock(Clock.fixed(_monday), () => _pump(tester, summary));
+
 void main() {
-  testWidgets('shows the household total, the delta, and every category',
+  testWidgets('tells the week: what got done, then what is coming',
       (tester) async {
-    await _pump(tester, _summary());
+    await _pumpOnMonday(
+      tester,
+      _summary(
+        story: WeekStory(
+          choresDone: 6,
+          itemsBought: 14,
+          mealsAhead: 4,
+          choresAhead: 1,
+          billsAhead: [
+            WeekBill(name: 'Internet', due: DateTime(2027, 3, 1)),
+            WeekBill(name: 'Rent', due: DateTime(2027, 3, 5)),
+          ],
+        ),
+      ),
+    );
 
     expect(find.text('Week in review'), findsOneWidget);
-    // 47 vs 40 is +17.5%, rounded to 18.
-    expect(find.text('18% vs last week'), findsOneWidget);
-    expect(find.text('You contributed 12 of 47.'), findsOneWidget);
-
-    for (final label in [
-      'List items added',
-      'Expenses logged',
-      'Chores completed',
-      'Meals planned',
-      'Recipes added',
-    ]) {
-      expect(find.text(label), findsOneWidget, reason: 'missing $label');
-    }
-
-    // A category that fell shows a negative delta, one that rose a positive.
-    expect(find.text('+4'), findsOneWidget); // lists 21 vs 17
-    expect(find.text('−2'), findsOneWidget); // expenses 8 vs 10
-    expect(find.text('—'), findsOneWidget); // meals 5 vs 5
-  });
-
-  testWidgets('a first week shows no percentage rather than "up 100%"',
-      (tester) async {
-    await _pump(tester, _summary(previous: 0, minePrevious: 0));
-
-    expect(find.text('Your first week of activity'), findsOneWidget);
-    expect(find.textContaining('% vs last week'), findsNothing);
-  });
-
-  testWidgets('an unchanged week reads as unchanged', (tester) async {
-    await _pump(tester, _summary(total: 40, previous: 40));
-
-    expect(find.text('Same as last week'), findsOneWidget);
-  });
-
-  testWidgets('nudges the user in when they contributed nothing',
-      (tester) async {
-    await _pump(tester, _summary(mine: 0, minePrevious: 0));
-
-    expect(find.text('Jump in this week'), findsOneWidget);
-    // Never congratulate someone who did nothing, even if the household rose.
+    expect(find.text('Last week'), findsOneWidget);
+    expect(find.text('6 chores done'), findsOneWidget);
+    expect(find.text('14 things bought'), findsOneWidget);
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('Internet due today'), findsOneWidget);
+    expect(find.text('Rent due Friday'), findsOneWidget);
+    expect(find.text('1 chore due'), findsOneWidget);
+    expect(find.text('4 meals planned'), findsOneWidget);
+    // Things, never "activities", totals, percentages or streaks.
+    expect(find.textContaining('activit'), findsNothing);
+    expect(find.textContaining('%'), findsNothing);
+    expect(find.text('47'), findsNothing);
     expect(find.text('You are on a roll'), findsNothing);
   });
 
-  testWidgets('congratulates a household that improved', (tester) async {
-    await _pump(tester, _summary());
+  testWidgets('a week with nothing coming says so, quietly', (tester) async {
+    await _pumpOnMonday(
+        tester, _summary(story: const WeekStory(choresDone: 2)));
 
-    expect(find.text('You are on a roll'), findsOneWidget);
-    expect(
-        find.text('3 more than you did last week. Nice work.'), findsOneWidget);
+    expect(find.text('2 chores done'), findsOneWidget);
+    expect(find.text('Nothing planned yet.'), findsOneWidget);
   });
 
-  testWidgets('does not congratulate a household that slowed', (tester) async {
-    await _pump(tester, _summary(total: 30, previous: 40, minePrevious: 20));
+  testWidgets('an older server: the chores done from its counts',
+      (tester) async {
+    await _pumpOnMonday(tester, _summary());
 
-    expect(find.text('A quieter week'), findsOneWidget);
-    expect(find.text('You are on a roll'), findsNothing);
-    expect(find.text('8 fewer than you did last week.'), findsOneWidget);
+    expect(find.text('11 chores done'), findsOneWidget);
+    expect(find.text('Nothing planned yet.'), findsOneWidget);
+    expect(find.textContaining('activit'), findsNothing);
   });
 
   testWidgets('renders an empty state when the week had no activity',
@@ -158,8 +154,7 @@ void main() {
         ));
 
     expect(find.text('A quiet week'), findsOneWidget);
-    // The breakdown and nudge belong to a week that actually happened.
-    expect(find.text('Where it happened'), findsNothing);
+    expect(find.text('Last week'), findsNothing);
   });
 
   testWidgets('shows a failure state with a retry when the load fails',

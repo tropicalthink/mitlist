@@ -228,10 +228,10 @@ func TestUserRepository_GetByEmail(t *testing.T) {
 
 	rows := pgxmock.NewRows([]string{
 		"id", "email", "password_hash", "first_name", "last_name", "avatar_url",
-		"is_active", "is_verified", "is_guest", "tips_emails_enabled", "created_at", "updated_at",
+		"is_active", "is_verified", "is_guest", "tips_emails_enabled", "language", "created_at", "updated_at",
 	}).AddRow(
 		fixedUUID(), "test@example.com", "hash", "Test", "User", nil,
-		true, true, false, true, fixedTime(), fixedTime(),
+		true, true, false, true, nil, fixedTime(), fixedTime(),
 	)
 
 	mock.ExpectQuery("SELECT .* FROM users WHERE email = .* AND deleted_at IS NULL").

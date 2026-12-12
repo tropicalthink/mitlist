@@ -1,0 +1,113 @@
+{
+  "id": "jdf-5",
+  "is_recipe": true,
+  "title": "Bûche de Noël : la meilleure recette",
+  "servings": 8,
+  "yield_text": "8 Personne",
+  "prep_minutes": 90,
+  "cook_minutes": 10,
+  "total_minutes": 100,
+  "ingredients": [
+    {
+      "raw": "Sucre 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sucre",
+      "note": "",
+      "section": "Pour le gâteau roulé"
+    },
+    {
+      "raw": "Farine 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Farine",
+      "note": "",
+      "section": "Pour le gâteau roulé"
+    },
+    {
+      "raw": "Oeuf 5",
+      "amount": 5,
+      "amount_max": null,
+      "unit": "",
+      "name": "Oeuf",
+      "note": "",
+      "section": "Pour le gâteau roulé"
+    },
+    {
+      "raw": "Sucre vanillé 1 sachet",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "pack",
+      "name": "Sucre vanillé",
+      "note": "",
+      "section": "Pour le gâteau roulé"
+    },
+    {
+      "raw": "Sucre 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Sucre",
+      "note": "",
+      "section": "Pour la crème"
+    },
+    {
+      "raw": "Eau 1/2 tasse",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "cup",
+      "name": "Eau",
+      "note": "",
+      "section": "Pour la crème"
+    },
+    {
+      "raw": "Jaune d'œuf 3",
+      "amount": 3,
+      "amount_max": null,
+      "unit": "",
+      "name": "Jaune d'œuf",
+      "note": "",
+      "section": "Pour la crème"
+    },
+    {
+      "raw": "Beurre mou 250 g",
+      "amount": 250,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Beurre",
+      "note": "mou",
+      "section": "Pour la crème"
+    },
+    {
+      "raw": "Chocolat noir 100 g",
+      "amount": 100,
+      "amount_max": null,
+      "unit": "g",
+      "name": "Chocolat noir",
+      "note": "",
+      "section": "Pour la crème"
+    },
+    {
+      "raw": "Extrait de café 2 ml",
+      "amount": 2,
+      "amount_max": null,
+      "unit": "ml",
+      "name": "Extrait de café",
+      "note": "",
+      "section": "Pour la crème"
+    }
+  ],
+  "steps": [
+    "Travailler ensemble 4 jaunes d’œuf avec le sucre et le sucre vanillé. Quand le mélange est crémeux, ajouter un œuf entier, et travailler quelques minutes à la spatule. Ajouter peu à peu la farine au mélange, puis les blancs battus en neige ferme d’une main légère. Appliquer un papier sulfurisé légèrement beurré sur une plaque rectangulaire. Étaler la pâte régulièrement.",
+    "Enfourner à 200 °C pendant 10 minutes. Sortir le gâteau et le retourner sur une surface froide, sans enlever le papier. Recouvrir le gâteau d’un torchon (ramolli par la vapeur, il sera plus facile à rouler.",
+    "Fondre le sucre dans l’eau sur feu doux pour obtenir un sirop épais. Verser lentement le sirop chaud sur les jaunes d’œuf sans cesser de remuer avec un fouet jusqu’au refroidissement complet. Ajouter le beurre ramolli en pommade, et mélanger afin d’obtenir une crème lisse. Partager la préparation en deux. Parfumer une moitié avec le café, l’autre avec le chocolat fondu dans un peu d’eau.",
+    "Retirer le papier sulfurisé du gâteau. Tartiner de crème au café, et rouler le tout dans le sens de la longueur. Égaliser les extrémités à l'aide d'un couteau.",
+    "Recouvrir de crème au chocolat et imiter l’écorce à l’aide d’une fourchette tirée délicatement sur la longueur. Décorer à votre guise puis réservez au frais."
+  ],
+  "images": [
+    "https://img-3.journaldesfemmes.fr/QITVAflboYSExOEVAJmLxCEdA6E=/800x600/93facbe632d8477aa3ae0377ee6e34f1/ccmcms-jdf/39808422.jpg",
+    "https://img-3.journaldesfemmes.fr/N1JIk07uBEJKvGREusMey2NOVWU=/750x500/93facbe632d8477aa3ae0377ee6e34f1/ccmcms-jdf/39808422.jpg"
+  ]
+}

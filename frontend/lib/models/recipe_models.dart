@@ -45,6 +45,11 @@ class RecipeTagCount {
 
 class Recipe {
   final String id;
+
+  /// Who owns it. Only the owner may edit, share or delete it (the server
+  /// refuses anyone else); see [canChange]. Null when unknown: a copy saved
+  /// on the device, or one made here that has not synced.
+  final String? userId;
   final String title;
   final String description;
   final String descriptionShort;
@@ -57,6 +62,10 @@ class Recipe {
   final String sourceUrl;
   final int prepTime;
   final int cookTime;
+
+  /// The whole time in minutes as the source gave it, 0 when unknown. Not
+  /// [prepTime] plus [cookTime]: many pages give only a total.
+  final int totalTime;
   final int servings;
   final String? imageUrl;
   final List<String> imageOptions;
@@ -68,8 +77,15 @@ class Recipe {
 
   /// The household this recipe is shared with, or null when private.
   final String? groupId;
+
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// How often the household cooked it and when last (plans/064). Null when
+  /// not known: an older server, a read naming no household, or a copy
+  /// read back from the device cache.
+  final int? cookCount;
+  final DateTime? lastCookedAt;
 
   /// Whether housemates can actually see this. False for a household recipe
   /// whose group was deleted, which the server reports as visibility
@@ -77,8 +93,14 @@ class Recipe {
   bool get isSharedWithHousehold =>
       visibility == RecipeVisibility.household && groupId != null;
 
+  /// Whether [personId] may edit, share or delete it. With the owner or the
+  /// person unknown it is offered, and the server has the last word.
+  bool canChange(String? personId) =>
+      userId == null || personId == null || userId == personId;
+
   const Recipe({
     required this.id,
+    this.userId,
     required this.title,
     required this.description,
     this.descriptionShort = '',
@@ -91,6 +113,7 @@ class Recipe {
     this.sourceUrl = '',
     required this.prepTime,
     required this.cookTime,
+    this.totalTime = 0,
     required this.servings,
     this.imageUrl,
     this.imageOptions = const [],
@@ -99,10 +122,16 @@ class Recipe {
     this.groupId,
     required this.createdAt,
     required this.updatedAt,
+    this.cookCount,
+    this.lastCookedAt,
   });
+
+  /// The time a person plans around: the source's total, else prep plus cook.
+  int get totalMinutes => totalTime > 0 ? totalTime : prepTime + cookTime;
 
   factory Recipe.fromJson(Map<String, dynamic> json) => Recipe(
         id: json['id'] as String,
+        userId: json['user_id'] as String?,
         title: json['title'] as String,
         description: json['description'] as String? ?? '',
         descriptionShort: json['description_short'] as String? ?? '',
@@ -115,6 +144,7 @@ class Recipe {
         sourceUrl: json['source_url'] as String? ?? '',
         prepTime: json['prep_time'] as int? ?? 0,
         cookTime: json['cook_time'] as int? ?? 0,
+        totalTime: json['total_time'] as int? ?? 0,
         servings: json['servings'] as int? ?? 1,
         imageUrl: json['image_url'] as String?,
         imageOptions: (json['image_options'] is List)
@@ -127,10 +157,14 @@ class Recipe {
         groupId: json['group_id'] as String?,
         createdAt: DateTime.parse(json['created_at'] as String),
         updatedAt: DateTime.parse(json['updated_at'] as String),
+        cookCount: json['cook_count'] as int?,
+        lastCookedAt:
+            DateTime.tryParse(json['last_cooked_at'] as String? ?? ''),
       );
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        if (userId != null) 'user_id': userId,
         'title': title,
         'description': description,
         'description_short': descriptionShort,
@@ -143,6 +177,7 @@ class Recipe {
         'source_url': sourceUrl,
         'prep_time': prepTime,
         'cook_time': cookTime,
+        'total_time': totalTime,
         'servings': servings,
         'image_url': imageUrl,
         'image_options': imageOptions,
@@ -151,6 +186,55 @@ class Recipe {
         'group_id': groupId,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
+        if (cookCount != null) 'cook_count': cookCount,
+        if (lastCookedAt != null)
+          'last_cooked_at': lastCookedAt!.toIso8601String(),
+      };
+}
+
+/// One time the household cooked a recipe (plans/064). [id] is made on the
+/// device that recorded it, so a replay of the same cook stays one cook.
+class RecipeCook {
+  final String id;
+  final String groupId;
+  final String recipeId;
+
+  /// Who cooked; null once that account is gone.
+  final String? userId;
+  final DateTime cookedAt;
+  final int? servings;
+
+  /// The planned meal this was, if any.
+  final String? mealPlanId;
+
+  const RecipeCook({
+    required this.id,
+    required this.groupId,
+    required this.recipeId,
+    this.userId,
+    required this.cookedAt,
+    this.servings,
+    this.mealPlanId,
+  });
+
+  factory RecipeCook.fromJson(Map<String, dynamic> json) => RecipeCook(
+        id: json['id'] as String,
+        groupId: json['group_id'] as String,
+        recipeId: json['recipe_id'] as String,
+        userId: json['user_id'] as String?,
+        cookedAt: DateTime.parse(json['cooked_at'] as String),
+        servings: json['servings'] as int?,
+        mealPlanId: json['meal_plan_id'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'group_id': groupId,
+        'recipe_id': recipeId,
+        if (userId != null) 'user_id': userId,
+        'cooked_at': cookedAt.toUtc().toIso8601String(),
+        if (servings != null) 'servings': servings,
+        if (mealPlanId != null) 'meal_plan_id': mealPlanId,
       };
 }
 
@@ -180,6 +264,11 @@ class RecipeStep {
 
 class RecipeCollection {
   final String id;
+
+  /// Who owns it. Only the owner may edit, share or delete it (the server
+  /// refuses anyone else); see [canChange]. Null when unknown: a copy saved
+  /// on the device, or one made here that has not synced.
+  final String? userId;
   final String name;
   final int? recipeCount;
 
@@ -189,6 +278,7 @@ class RecipeCollection {
 
   const RecipeCollection({
     required this.id,
+    this.userId,
     required this.name,
     this.recipeCount,
     this.groupId,
@@ -197,9 +287,15 @@ class RecipeCollection {
 
   bool get isSharedWithHousehold => groupId != null;
 
+  /// Whether [personId] may edit, share or delete it. With the owner or the
+  /// person unknown it is offered, and the server has the last word.
+  bool canChange(String? personId) =>
+      userId == null || personId == null || userId == personId;
+
   factory RecipeCollection.fromJson(Map<String, dynamic> json) =>
       RecipeCollection(
         id: json['id'] as String,
+        userId: json['user_id'] as String?,
         name: json['name'] as String,
         recipeCount: json['recipe_count'] as int?,
         groupId: json['group_id'] as String?,
@@ -212,17 +308,60 @@ class CreateIngredientRequest {
   final String quantity;
   final String unit;
   final String rawText;
+
+  /// The preparation or remark after the name ("finely chopped").
+  final String note;
+
+  /// The group heading the line sits under ("For the sauce").
+  final String section;
   const CreateIngredientRequest({
     this.name = '',
     this.quantity = '',
     this.unit = '',
     this.rawText = '',
+    this.note = '',
+    this.section = '',
   });
+
+  /// The line as the import read it.
+  factory CreateIngredientRequest.fromClip(RecipeClipIngredient clip) =>
+      CreateIngredientRequest(
+        name: clip.name.isNotEmpty ? clip.name : clip.rawText,
+        quantity: _formatClipQuantity(clip.quantity),
+        unit: clip.unit,
+        rawText: clip.rawText,
+        note: clip.note,
+        section: clip.section,
+      );
+
+  /// A saved ingredient as it is, for an edit that keeps it.
+  factory CreateIngredientRequest.fromSaved(RecipeIngredient saved) =>
+      CreateIngredientRequest(
+        name: saved.name,
+        quantity: _formatClipQuantity(saved.quantity),
+        unit: saved.unit,
+        rawText: saved.rawText,
+        note: saved.note,
+        section: saved.section,
+      );
+
+  static String _formatClipQuantity(double quantity) {
+    if (quantity <= 0) return '';
+    if (quantity == quantity.roundToDouble()) {
+      return quantity.toInt().toString();
+    }
+    return quantity.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+  }
+
+  /// Leaves out an empty [note] and [section], so a hand-typed recipe never
+  /// sends a field a server from before plans/062 refuses.
   Map<String, dynamic> toJson() => {
         'name': name,
         'quantity': quantity,
         'unit': unit,
         'raw_text': rawText,
+        if (note.isNotEmpty) 'note': note,
+        if (section.isNotEmpty) 'section': section,
       };
 }
 
@@ -249,6 +388,7 @@ class CreateRecipeRequest {
   final String sourceUrl;
   final int prepTime;
   final int cookTime;
+  final int totalTime;
   final int servings;
   final String? imageUrl;
   final List<String> imageOptions;
@@ -270,6 +410,7 @@ class CreateRecipeRequest {
     this.sourceUrl = '',
     this.prepTime = 0,
     this.cookTime = 0,
+    this.totalTime = 0,
     this.servings = 1,
     this.imageUrl,
     this.imageOptions = const [],
@@ -292,6 +433,7 @@ class CreateRecipeRequest {
         'source_url': sourceUrl,
         'prep_time': prepTime,
         'cook_time': cookTime,
+        if (totalTime > 0) 'total_time': totalTime,
         'servings': servings,
         'image_url': imageUrl,
         'image_options': imageOptions,
@@ -323,6 +465,11 @@ class UpdateRecipeRequest {
   final String? visibility;
   final String? groupId;
 
+  /// When set, replace the recipe's ingredients / steps, in this order (an
+  /// empty list clears them). Null leaves them as they are.
+  final List<CreateIngredientRequest>? ingredients;
+  final List<CreateStepRequest>? steps;
+
   const UpdateRecipeRequest({
     this.title,
     this.description,
@@ -342,7 +489,12 @@ class UpdateRecipeRequest {
     this.tags,
     this.visibility,
     this.groupId,
+    this.ingredients,
+    this.steps,
   });
+
+  /// Nothing to send: the edit changed nothing.
+  bool get isEmpty => toJson().isEmpty;
 
   Map<String, dynamic> toJson() {
     final m = <String, dynamic>{};
@@ -368,6 +520,10 @@ class UpdateRecipeRequest {
     if (tags != null) m['tags'] = tags;
     if (visibility != null) m['visibility'] = visibility;
     if (groupId != null) m['group_id'] = groupId;
+    if (ingredients != null) {
+      m['ingredients'] = [for (final i in ingredients!) i.toJson()];
+    }
+    if (steps != null) m['steps'] = [for (final s in steps!) s.toJson()];
     return m;
   }
 }
@@ -414,11 +570,15 @@ class RecipeClipIngredient {
   final String name;
   final double quantity;
   final String unit;
+  final String note;
+  final String section;
   const RecipeClipIngredient({
     required this.rawText,
     this.name = '',
     this.quantity = 0,
     this.unit = '',
+    this.note = '',
+    this.section = '',
   });
 
   factory RecipeClipIngredient.fromJson(Map<String, dynamic> json) =>
@@ -427,6 +587,8 @@ class RecipeClipIngredient {
         name: json['name'] as String? ?? '',
         quantity: (json['quantity'] as num?)?.toDouble() ?? 0,
         unit: json['unit'] as String? ?? '',
+        note: (json['note'] as String? ?? '').trim(),
+        section: (json['section'] as String? ?? '').trim(),
       );
 }
 
@@ -443,7 +605,14 @@ class RecipeClipResponse {
   final String instructionsMd;
   final int? prepTimeMinutes;
   final int? cookTimeMinutes;
+  final int? totalTimeMinutes;
+
+  /// The page's yield as written ("4 Portionen", "Serves 4").
   final String? servings;
+
+  /// How many servings [servings] names ("Serves 4" is 4), from the server;
+  /// null from a server older than that field. Read [servingCount].
+  final int? servingsCount;
   final List<RecipeClipIngredient> ingredients;
   final String? imageUrl;
   final List<String> imageOptions;
@@ -462,17 +631,31 @@ class RecipeClipResponse {
     required this.instructionsMd,
     required this.prepTimeMinutes,
     required this.cookTimeMinutes,
+    this.totalTimeMinutes,
     required this.servings,
+    this.servingsCount,
     required this.ingredients,
     required this.imageUrl,
     required this.imageOptions,
     required this.tags,
   });
 
+  /// The servings to save: [servingsCount], else the first whole number in
+  /// [servings] ("4 servings"); null when neither names one.
+  int? get servingCount {
+    final count = servingsCount;
+    if (count != null && count > 0) return count;
+    final match = RegExp(r'\d+').firstMatch(servings ?? '');
+    final parsed = match == null ? null : int.tryParse(match.group(0)!);
+    return parsed != null && parsed > 0 ? parsed : null;
+  }
+
   factory RecipeClipResponse.fromJson(Map<String, dynamic> json) {
     final ing = json['ingredients'];
     return RecipeClipResponse(
-      title: json['title'] as String? ?? 'Untitled Recipe',
+      // Empty for a page without one: the app names it in the reader's
+      // language.
+      title: json['title'] as String? ?? '',
       sourceUrl: json['source_url'] as String? ?? '',
       description: json['description'] as String? ?? '',
       author: json['author'] as String? ?? '',
@@ -486,7 +669,9 @@ class RecipeClipResponse {
       instructionsMd: json['instructions_md'] as String? ?? '',
       prepTimeMinutes: json['prep_time_minutes'] as int?,
       cookTimeMinutes: json['cook_time_minutes'] as int?,
+      totalTimeMinutes: json['total_time_minutes'] as int?,
       servings: json['servings'] as String?,
+      servingsCount: (json['servings_count'] as num?)?.toInt(),
       ingredients: (ing is List)
           ? ing
               .whereType<Map>()
@@ -509,9 +694,23 @@ class RecipeIngredient {
   final String id;
   final String recipeId;
   final String name;
+
+  /// The amount, or the low end of a range ("2-3 tbsp" is 2).
   final double quantity;
+
+  /// The high end of a range ("2-3 tbsp" is 3), null for one amount. Read
+  /// from the server's `quantity_max`; a server that does not send it gives
+  /// one amount.
+  final double? quantityMax;
   final String unit;
   final String rawText;
+
+  /// The preparation or remark after the name ("finely chopped"). Shown, never
+  /// added to a list or scaled.
+  final String note;
+
+  /// The group heading the line sits under ("For the sauce"), '' for none.
+  final String section;
   final int position;
 
   const RecipeIngredient({
@@ -519,21 +718,33 @@ class RecipeIngredient {
     required this.recipeId,
     required this.name,
     this.quantity = 0,
+    this.quantityMax,
     this.unit = '',
     this.rawText = '',
+    this.note = '',
+    this.section = '',
     this.position = 0,
   });
 
-  factory RecipeIngredient.fromJson(Map<String, dynamic> json) =>
-      RecipeIngredient(
-        id: json['id'] as String,
-        recipeId: json['recipe_id'] as String,
-        name: json['name'] as String? ?? '',
-        quantity: _parseQuantity(json['quantity']),
-        unit: json['unit'] as String? ?? '',
-        rawText: json['raw_text'] as String? ?? '',
-        position: json['position'] as int? ?? 0,
-      );
+  /// What goes on a shopping list: the top of a range, so there is enough.
+  double get listQuantity => quantityMax ?? quantity;
+
+  factory RecipeIngredient.fromJson(Map<String, dynamic> json) {
+    final quantity = _parseQuantity(json['quantity']);
+    final max = _parseQuantity(json['quantity_max']);
+    return RecipeIngredient(
+      id: json['id'] as String,
+      recipeId: json['recipe_id'] as String,
+      name: json['name'] as String? ?? '',
+      quantity: quantity,
+      quantityMax: quantity > 0 && max > quantity ? max : null,
+      unit: json['unit'] as String? ?? '',
+      rawText: json['raw_text'] as String? ?? '',
+      note: json['note'] as String? ?? '',
+      section: json['section'] as String? ?? '',
+      position: json['position'] as int? ?? 0,
+    );
+  }
 
   static double _parseQuantity(dynamic raw) {
     if (raw == null) return 0;

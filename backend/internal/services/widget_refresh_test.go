@@ -131,6 +131,47 @@ func TestWidgetRefreshBatchesAndPacesPerHousehold(t *testing.T) {
 	require.Equal(t, widgetRefreshBatch, (*timers)[2].delay)
 }
 
+// The widgets of someone who left or was removed still show the household
+// until they refresh, but by the time the refresh goes out the household's
+// members no longer include them.
+func TestWidgetRefreshReachesTheMemberWhoLeft(t *testing.T) {
+	for _, eventType := range []string{"member:removed", "member:left"} {
+		t.Run(eventType, func(t *testing.T) {
+			home, stays, gone := uuid.New(), uuid.New(), uuid.New()
+			pushFake := &refreshPushFake{}
+			n, _, timers := newTestRefreshNotifier(
+				refreshMembersFake{home: {stays}},
+				&refreshDevicesFake{withWidgets: map[uuid.UUID]bool{stays: true, gone: true}},
+				pushFake, nil)
+
+			n.Observe(sse.Event{Type: eventType, GroupID: home.String(),
+				Payload: []byte(`{"user_id":"` + gone.String() + `"}`)})
+			(*timers)[0].fire()
+
+			require.Len(t, pushFake.sends, 1)
+			require.ElementsMatch(t, []uuid.UUID{stays, gone}, pushFake.sends[0].users)
+		})
+	}
+}
+
+// A deleted household has no members left to look up; the event names them.
+func TestWidgetRefreshReachesTheMembersOfADeletedHousehold(t *testing.T) {
+	home, me, sam := uuid.New(), uuid.New(), uuid.New()
+	pushFake := &refreshPushFake{}
+	n, _, timers := newTestRefreshNotifier(
+		refreshMembersFake{},
+		&refreshDevicesFake{withWidgets: map[uuid.UUID]bool{me: true, sam: true}},
+		pushFake, nil)
+
+	n.Observe(sse.Event{Type: "group:deleted", GroupID: home.String(),
+		Payload: []byte(`{"group_id":"` + home.String() + `","member_ids":"` + me.String() + "," + sam.String() + `"}`)})
+	(*timers)[0].fire()
+
+	require.Len(t, pushFake.sends, 1)
+	require.Equal(t, home, pushFake.sends[0].group)
+	require.ElementsMatch(t, []uuid.UUID{me, sam}, pushFake.sends[0].users)
+}
+
 func TestWidgetRefreshSkipsHouseholdsWithoutWidgets(t *testing.T) {
 	home := uuid.New()
 	pushFake := &refreshPushFake{}

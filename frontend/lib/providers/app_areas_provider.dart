@@ -150,10 +150,4 @@ final visibleAreasProvider = Provider<Set<AppArea>>((ref) {
 });
 
 /// A chore whose current turn is the caller's and is still open.
-bool choreIsOnMe(CurrentChore c) {
-  final status = c.pendingAssignment?.status;
-  return c.assignedToMe &&
-      c.pendingAssignment != null &&
-      status != 'completed' &&
-      status != 'skipped';
-}
+bool choreIsOnMe(CurrentChore c) => c.assignedToMe && c.turnOpen;

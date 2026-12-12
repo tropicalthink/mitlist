@@ -85,7 +85,7 @@ func newScopeWorld(t *testing.T) *scopeWorld {
 	require.NoError(t, newTestFinanceRepo().CreateExpense(ctx, w.expenseB))
 	recipeB := &models.Recipe{UserID: w.user.ID, Title: "B curry", Visibility: models.RecipeVisibilityHousehold, GroupID: &w.b.ID}
 	require.NoError(t, recipeRepo.CreateRecipe(ctx, recipeB))
-	w.mealPlanB = &models.MealPlan{GroupID: w.b.ID, Date: now, Slot: "dinner", RecipeID: recipeB.ID, Servings: 2}
+	w.mealPlanB = &models.MealPlan{GroupID: w.b.ID, Date: now, Slot: "dinner", RecipeID: &recipeB.ID, Servings: 2}
 	require.NoError(t, repositories.NewMealPlanRepo(testDB).CreateMealPlan(ctx, w.mealPlanB))
 	return w
 }

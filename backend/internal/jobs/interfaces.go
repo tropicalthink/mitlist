@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/mitlist-app/mitlist/internal/choreschedule"
 	"github.com/mitlist-app/mitlist/internal/models"
 )
 
@@ -40,32 +41,48 @@ type Pusher interface {
 type choreSchedulerRepo interface {
 	ListActiveScheduledChores(ctx context.Context) ([]scheduledChore, error)
 	GetRotationState(ctx context.Context, choreID uuid.UUID) (*models.ChoreRotationState, error)
-	// CompletedTurns counts the turns of a chore each member has completed.
-	CompletedTurns(ctx context.Context, choreID uuid.UUID) (map[uuid.UUID]int, error)
+	// RotationContext reads who is away on the turn's day and, for "whoever
+	// has done least", each member's effort per day home.
+	RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error)
 	ScheduleChore(ctx context.Context, assignment *models.ChoreAssignment, stateID uuid.UUID, nextIndex int) error
 }
 
 type choreReminderRepo interface {
-	ListPendingAssignmentsDueSoon(ctx context.Context, cutoff time.Time) ([]models.ChoreAssignment, error)
-	GetChoreName(ctx context.Context, choreID uuid.UUID) (string, error)
-	// GetChoreHousehold is a chore's household and its time zone.
-	GetChoreHousehold(ctx context.Context, choreID uuid.UUID) (uuid.UUID, string, error)
+	// ListUnremindedTurns lists pending turns due by cutoff that nobody has
+	// been reminded of or is reminding now.
+	ListUnremindedTurns(ctx context.Context, cutoff time.Time) ([]choreTurn, error)
+	// ClaimTurns marks the turns as being reminded and returns those this
+	// run won.
+	ClaimTurns(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
-	MarkReminderSent(ctx context.Context, assignmentID uuid.UUID, sentAt time.Time) error
+	MarkRemindersSent(ctx context.Context, ids []uuid.UUID, sentAt time.Time) error
 }
 
 type recurringExpenseRepo interface {
 	ListDueRecurringExpenses(ctx context.Context, now time.Time) ([]dueRecurringExpense, error)
 	ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue, nextDue time.Time, anchorDay int) error
+	// ListHouseholdMembers returns who lives in the household now: the
+	// people a split can name.
+	ListHouseholdMembers(ctx context.Context, groupID uuid.UUID) ([]householdMember, error)
+}
+
+// householdMember is someone living in a household, and since when.
+type householdMember struct {
+	UserID   uuid.UUID
+	JoinedAt time.Time
 }
 
 type groupActivity struct {
-	GroupID uuid.UUID
-	Count   int
+	GroupID  uuid.UUID
+	Count    int
+	TimeZone string // the household's, household_time_zone()
+	Name     string // the household's name, for the email
 }
 
 type weeklySummaryRepo interface {
 	ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error)
 	ListGroupMembers(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error)
 	GetUserPreference(ctx context.Context, userID, groupID uuid.UUID) (*models.NotificationPreference, error)
+	// WeekStory is what the household's week comes to (repositories.LoadWeekStory).
+	WeekStory(ctx context.Context, groupID uuid.UUID, now time.Time, zone string) (models.WeekStory, error)
 }

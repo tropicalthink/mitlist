@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,12 +8,16 @@ import '../../l10n/app_localizations.dart';
 import '../../models/finance_models.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
+import '../../services/sse_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/active_group_context.dart';
+import '../../utils/calendar_days.dart';
+import '../../utils/coalesced_refresh.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/latest_request_guard.dart';
@@ -24,6 +30,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/money_text.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -40,9 +47,22 @@ class _RecurringExpensesScreenState
   bool _hasHousehold = true;
   final List<RecurringExpense> _items = [];
   Map<String, String> _userLabels = {};
+
+  /// Ids of the household's current members; null until the roster answers
+  /// (offline it may never), and then nothing is held back.
+  Set<String>? _memberIds;
+
+  /// The household's currency; null until the households are read.
+  String? _householdCurrency;
   String? _submittingId;
   String? _groupId;
   final LatestRequestGuard _loadGuard = LatestRequestGuard();
+
+  /// Housemates' rules and the job's runs arrive as SSE events carrying only
+  /// ids; a burst of them reads the list once.
+  late final CoalescedRefresh<String> _live = CoalescedRefresh((_) => _load());
+  StreamSubscription<SseEvent>? _liveSub;
+  String? _liveGroupId;
 
   @override
   void initState() {
@@ -52,8 +72,24 @@ class _RecurringExpensesScreenState
 
   @override
   void dispose() {
+    _liveSub?.cancel();
+    _live.cancel();
     _loadGuard.dispose();
     super.dispose();
+  }
+
+  void _listenLive(String groupId) {
+    if (_liveGroupId == groupId) return;
+    _liveGroupId = groupId;
+    _liveSub?.cancel();
+    final sse = ref.read(sseServiceProvider);
+    unawaited(sse.connect(groupId));
+    _liveSub = sse.events.listen((event) {
+      if (event.groupId != groupId) return;
+      if (event.type.startsWith('recurring_expense:') || event.isResync) {
+        _live.schedule(groupId);
+      }
+    });
   }
 
   /// Offline-first: the stored list (with queued local changes laid over
@@ -83,10 +119,14 @@ class _RecurringExpensesScreenState
         return;
       }
       _groupId = groupId;
+      _householdCurrency =
+          groups.where((g) => g.id == groupId).firstOrNull?.currency;
       final repo = await ref.read(financeRepositoryProvider.future);
       final labels = await _payerLabels(groupId!);
+      _listenLive(groupId);
       if (!mounted || !_loadGuard.isCurrent(request)) return;
       setState(() => _userLabels = labels);
+      unawaited(_loadMembers(groupId, request));
 
       final cached = await repo.getRecurringExpensesOnce(groupId);
       if (cached != null && mounted && _loadGuard.isCurrent(request)) {
@@ -140,6 +180,18 @@ class _RecurringExpensesScreenState
     };
   }
 
+  Future<void> _loadMembers(String groupId, int request) async {
+    try {
+      final service = await ref.read(groupServiceProviderAsync.future);
+      final members = await service.listMembers(groupId);
+      if (!mounted || !_loadGuard.isCurrent(request)) return;
+      _memberIds = {
+        for (final m in members)
+          if (m.isActive) m.userId,
+      };
+    } catch (_) {}
+  }
+
   /// Repaints from the local cache after a queued write, without waiting on
   /// the network.
   Future<void> _reloadFromCache() async {
@@ -155,6 +207,26 @@ class _RecurringExpensesScreenState
     final l10n = AppLocalizations.of(context)!;
     final groupId = _groupId;
     if (groupId == null) return;
+    // The job paused a rule whose payer left, and the server refuses to
+    // resume it until someone living here pays it. Someone in the split
+    // moving out does not stop it: the job leaves them out (D-62).
+    final members = _memberIds;
+    if (!item.isActive && members != null && !members.contains(item.payerId)) {
+      AppToast.error(context,
+          l10n.notificationRecurringExpensePausedMemberLeft(item.description));
+      return;
+    }
+    // Likewise one kept in another currency than the household's: the
+    // server refuses to resume it until it is moved to that currency.
+    final currency = _householdCurrency;
+    if (!item.isActive &&
+        currency != null &&
+        item.currency.isNotEmpty &&
+        item.currency != currency) {
+      AppToast.error(context,
+          l10n.notificationRecurringExpensePausedCurrency(item.description));
+      return;
+    }
     setState(() => _submittingId = item.id);
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
@@ -294,11 +366,11 @@ class _RecurringExpensesScreenState
     final divider = Theme.of(context).colorScheme.outlineVariant;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         MitlistSpacing.md,
         MitlistSpacing.md,
         MitlistSpacing.md,
-        MitlistSpacing.fabClearance,
+        MitlistSpacing.fabClearanceOf(context),
       ),
       children: [
         AppCard(
@@ -437,7 +509,7 @@ class _RecurringRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: MitlistSpacing.sm),
-                        Text(
+                        MoneyText(
                           formatCurrency(item.amount, item.currency),
                           maxLines: 1,
                           style: MitlistTypography.money(
@@ -453,6 +525,13 @@ class _RecurringRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(color: muted),
                     ),
+                    if (item.splitEveryone == true)
+                      Text(
+                        l10n.recurringSplitEveryone,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(color: muted),
+                      ),
                   ],
                 ),
               ),
@@ -509,7 +588,7 @@ class _RecurringRow extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final d = DateTime(date.year, date.month, date.day);
-    final diff = d.difference(today).inDays;
+    final diff = daysBetween(today, d);
     if (diff == 0) return l10n.expenseToday;
     if (diff == 1) return l10n.recurringTomorrow;
     if (diff == -1) return l10n.expenseYesterday;

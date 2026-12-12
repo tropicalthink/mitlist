@@ -28,6 +28,7 @@ class InviteSeats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const ink = MitlistColors.textPrimary;
+    final scheme = Theme.of(context).colorScheme;
     final total = members >= seats ? members + 1 : seats;
     const size = 22.0;
 
@@ -41,13 +42,10 @@ class InviteSeats extends StatelessWidget {
               height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: MitlistColors.primary500,
-                border: Border.all(
-                  color: MitlistColors.borderPrimary,
-                  width: 2,
-                ),
+                color: scheme.primary,
+                border: Border.all(color: scheme.outlineVariant),
               ),
-              child: const Icon(Icons.person, size: 13, color: Colors.white),
+              child: Icon(Icons.person, size: 13, color: scheme.onPrimary),
             )
           else
             _DashedBox(

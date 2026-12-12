@@ -1,0 +1,1196 @@
+{
+  "version": 1,
+  "about": "Notification copy (models.NotificationCopy) and the title and body every app language shows for it. The server (backend/internal/notifcopy) and the app (frontend/lib/utils/notification_copy.dart) both run these. Regenerate expected values with UPDATE_NOTIFCOPY_VECTORS=1 go test ./internal/notifcopy -run Contract after a wording change, and review the diff.",
+  "vectors": [
+    {
+      "name": "chore due soon",
+      "copy": {
+        "version": 1,
+        "template": "chore_due_soon",
+        "params": {
+          "chore_name": "Take out the bins"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Aufgabe bald fällig",
+          "body": "Take out the bins ist bald fällig"
+        },
+        "en": {
+          "title": "Chore due soon",
+          "body": "Take out the bins is due soon"
+        },
+        "es": {
+          "title": "Una tarea toca pronto",
+          "body": "Take out the bins toca pronto"
+        },
+        "fr": {
+          "title": "Tâche à faire bientôt",
+          "body": "Take out the bins arrive bientôt à échéance"
+        },
+        "nl": {
+          "title": "Klusje binnenkort",
+          "body": "Take out the bins moet binnenkort gebeuren"
+        }
+      }
+    },
+    {
+      "name": "chore due today",
+      "copy": {
+        "version": 1,
+        "template": "chore_due_today",
+        "params": {
+          "chore_name": "Water the plants"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Aufgabe heute fällig",
+          "body": "Water the plants ist heute fällig"
+        },
+        "en": {
+          "title": "Chore due today",
+          "body": "Water the plants is due today"
+        },
+        "es": {
+          "title": "Tarea para hoy",
+          "body": "Water the plants toca hoy"
+        },
+        "fr": {
+          "title": "Tâche à faire aujourd’hui",
+          "body": "Water the plants est à faire aujourd’hui"
+        },
+        "nl": {
+          "title": "Klusje voor vandaag",
+          "body": "Water the plants moet vandaag gebeuren"
+        }
+      }
+    },
+    {
+      "name": "chore overdue",
+      "copy": {
+        "version": 1,
+        "template": "chore_overdue",
+        "params": {
+          "chore_name": "Clean the bathroom"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Aufgabe überfällig",
+          "body": "Clean the bathroom ist überfällig"
+        },
+        "en": {
+          "title": "Chore overdue",
+          "body": "Clean the bathroom is overdue"
+        },
+        "es": {
+          "title": "Tarea atrasada",
+          "body": "Clean the bathroom va con retraso"
+        },
+        "fr": {
+          "title": "Tâche en retard",
+          "body": "Clean the bathroom est en retard"
+        },
+        "nl": {
+          "title": "Taak te laat",
+          "body": "Clean the bathroom is te laat"
+        }
+      }
+    },
+    {
+      "name": "chores today",
+      "copy": {
+        "version": 1,
+        "template": "chores_today",
+        "params": {
+          "chore_names": "Bins, Dishes"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Deine Aufgaben heute",
+          "body": "Bins, Dishes"
+        },
+        "en": {
+          "title": "Your chores today",
+          "body": "Bins, Dishes"
+        },
+        "es": {
+          "title": "Tus tareas de hoy",
+          "body": "Bins, Dishes"
+        },
+        "fr": {
+          "title": "Tes tâches du jour",
+          "body": "Bins, Dishes"
+        },
+        "nl": {
+          "title": "Je klusjes voor vandaag",
+          "body": "Bins, Dishes"
+        }
+      }
+    },
+    {
+      "name": "one item added",
+      "copy": {
+        "version": 1,
+        "template": "list_items_added",
+        "params": {
+          "actor_name": "Anna",
+          "group_name": "Flat 3B",
+          "item_count": "1",
+          "last_item_name": "Oat milk",
+          "list_name": "Groceries"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Groceries aktualisiert",
+          "body": "Anna hat Oat milk zu Groceries in Flat 3B hinzugefügt."
+        },
+        "en": {
+          "title": "Groceries updated",
+          "body": "Anna added Oat milk to Groceries in Flat 3B."
+        },
+        "es": {
+          "title": "Groceries actualizada",
+          "body": "Anna añadió Oat milk a Groceries en Flat 3B."
+        },
+        "fr": {
+          "title": "Groceries mise à jour",
+          "body": "Anna a ajouté Oat milk à Groceries dans Flat 3B."
+        },
+        "nl": {
+          "title": "Groceries bijgewerkt",
+          "body": "Anna voegde Oat milk toe aan Groceries in Flat 3B."
+        }
+      }
+    },
+    {
+      "name": "three items added, named",
+      "copy": {
+        "version": 1,
+        "template": "list_items_added",
+        "params": {
+          "actor_name": "Anna",
+          "group_name": "Flat 3B",
+          "item_count": "3",
+          "item_names": "Eggs, Bread, Oat milk",
+          "last_item_name": "Oat milk",
+          "list_name": "Groceries"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Groceries aktualisiert",
+          "body": "Anna hat 3 Einträge zu Groceries in Flat 3B hinzugefügt: Eggs, Bread, Oat milk"
+        },
+        "en": {
+          "title": "Groceries updated",
+          "body": "Anna added 3 items to Groceries in Flat 3B: Eggs, Bread, Oat milk"
+        },
+        "es": {
+          "title": "Groceries actualizada",
+          "body": "Anna añadió 3 artículos a Groceries en Flat 3B: Eggs, Bread, Oat milk"
+        },
+        "fr": {
+          "title": "Groceries mise à jour",
+          "body": "Anna a ajouté 3 éléments à Groceries dans Flat 3B : Eggs, Bread, Oat milk"
+        },
+        "nl": {
+          "title": "Groceries bijgewerkt",
+          "body": "Anna voegde 3 items toe aan Groceries in Flat 3B: Eggs, Bread, Oat milk"
+        }
+      }
+    },
+    {
+      "name": "twelve items added, unnamed",
+      "copy": {
+        "version": 1,
+        "template": "list_items_added",
+        "params": {
+          "actor_name": "Anna",
+          "group_name": "Flat 3B",
+          "item_count": "12",
+          "last_item_name": "Rice",
+          "list_name": "Groceries"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Groceries aktualisiert",
+          "body": "Anna hat 12 Einträge zu Groceries in Flat 3B hinzugefügt."
+        },
+        "en": {
+          "title": "Groceries updated",
+          "body": "Anna added 12 items to Groceries in Flat 3B."
+        },
+        "es": {
+          "title": "Groceries actualizada",
+          "body": "Anna añadió 12 artículos a Groceries en Flat 3B."
+        },
+        "fr": {
+          "title": "Groceries mise à jour",
+          "body": "Anna a ajouté 12 éléments à Groceries dans Flat 3B."
+        },
+        "nl": {
+          "title": "Groceries bijgewerkt",
+          "body": "Anna voegde 12 items toe aan Groceries in Flat 3B."
+        }
+      }
+    },
+    {
+      "name": "expense added",
+      "copy": {
+        "version": 1,
+        "template": "expense_created",
+        "params": {
+          "actor_name": "Ben",
+          "expense_name": "Electricity",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgabe hinzugefügt",
+          "body": "Ben hat Electricity in Flat 3B hinzugefügt."
+        },
+        "en": {
+          "title": "Expense added",
+          "body": "Ben added Electricity in Flat 3B."
+        },
+        "es": {
+          "title": "Gasto añadido",
+          "body": "Ben añadió Electricity en Flat 3B."
+        },
+        "fr": {
+          "title": "Dépense ajoutée",
+          "body": "Ben a ajouté Electricity dans Flat 3B."
+        },
+        "nl": {
+          "title": "Uitgave toegevoegd",
+          "body": "Ben voegde Electricity toe in Flat 3B."
+        }
+      }
+    },
+    {
+      "name": "recurring expense added",
+      "copy": {
+        "version": 1,
+        "template": "recurring_expense_created",
+        "params": {
+          "expense_name": "Rent"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Wiederkehrende Ausgabe hinzugefügt",
+          "body": "Rent wurde hinzugefügt."
+        },
+        "en": {
+          "title": "Recurring expense added",
+          "body": "Rent was added."
+        },
+        "es": {
+          "title": "Gasto recurrente añadido",
+          "body": "Se añadió Rent."
+        },
+        "fr": {
+          "title": "Dépense récurrente ajoutée",
+          "body": "Dépense ajoutée : Rent."
+        },
+        "nl": {
+          "title": "Terugkerende uitgave toegevoegd",
+          "body": "Rent is toegevoegd."
+        }
+      }
+    },
+    {
+      "name": "recurring expense paused, currency",
+      "copy": {
+        "version": 1,
+        "template": "recurring_expense_paused",
+        "params": {
+          "expense_name": "Internet",
+          "reason": "currency"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Wiederkehrende Ausgabe pausiert",
+          "body": "Internet wurde pausiert, weil der Betrag nicht in der Währung des Haushalts ist. Ein Admin kann die Ausgabe anpassen und fortsetzen."
+        },
+        "en": {
+          "title": "Recurring expense paused",
+          "body": "Internet was paused: it is not in the household's currency. An admin can fix it and resume it."
+        },
+        "es": {
+          "title": "Gasto recurrente en pausa",
+          "body": "Internet se ha pausado: no está en la moneda del hogar. Quien administra el hogar puede corregirlo y reanudarlo."
+        },
+        "fr": {
+          "title": "Dépense récurrente en pause",
+          "body": "Dépense mise en pause : Internet. Elle n'est pas dans la devise du foyer. Un admin peut la corriger et la reprendre."
+        },
+        "nl": {
+          "title": "Terugkerende uitgave gepauzeerd",
+          "body": "Internet is gepauzeerd: het staat niet in de valuta van het huishouden. Een beheerder kan het aanpassen en hervatten."
+        }
+      }
+    },
+    {
+      "name": "recurring expense paused, member left",
+      "copy": {
+        "version": 1,
+        "template": "recurring_expense_paused",
+        "params": {
+          "expense_name": "Internet",
+          "reason": "member_left"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Wiederkehrende Ausgabe pausiert",
+          "body": "Internet wurde pausiert: Die Person, die sie bezahlt, hat den Haushalt verlassen. Ein Admin kann festlegen, wer jetzt bezahlt, und die Ausgabe fortsetzen."
+        },
+        "en": {
+          "title": "Recurring expense paused",
+          "body": "Internet was paused: the person who pays it has left the household. An admin can choose who pays now and resume it."
+        },
+        "es": {
+          "title": "Gasto recurrente en pausa",
+          "body": "Internet se ha pausado: la persona que lo paga ha dejado el hogar. Quien administra el hogar puede elegir quién lo paga ahora y reanudarlo."
+        },
+        "fr": {
+          "title": "Dépense récurrente en pause",
+          "body": "Dépense mise en pause : Internet. La personne qui la paie a quitté le foyer. Un admin peut choisir qui la paie désormais et la reprendre."
+        },
+        "nl": {
+          "title": "Terugkerende uitgave gepauzeerd",
+          "body": "Internet is gepauzeerd: de persoon die het betaalt heeft het huishouden verlaten. Een beheerder kan kiezen wie het nu betaalt en het hervatten."
+        }
+      }
+    },
+    {
+      "name": "they paid you",
+      "copy": {
+        "version": 1,
+        "template": "settlement_requested_paid_you",
+        "params": {
+          "actor_name": "Chloé",
+          "amount": "€20.00",
+          "amount_minor": "2000",
+          "currency": "EUR",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgleich bestätigen",
+          "body": "Chloé hat in Flat 3B eine Zahlung über 20,00 € an dich eingetragen. Bestätige, um die Salden zu aktualisieren."
+        },
+        "en": {
+          "title": "Settlement to confirm",
+          "body": "Chloé says they paid you €20.00 in Flat 3B. Confirm to update balances."
+        },
+        "es": {
+          "title": "Pago por confirmar",
+          "body": "Chloé dice que te pagó 20,00 € en Flat 3B. Confirma para actualizar los saldos."
+        },
+        "fr": {
+          "title": "Règlement à confirmer",
+          "body": "Chloé indique t’avoir payé 20,00 € dans Flat 3B. Confirme pour actualiser les soldes."
+        },
+        "nl": {
+          "title": "Betaling bevestigen",
+          "body": "Chloé zegt dat die je € 20,00 heeft betaald in Flat 3B. Bevestig om de saldi bij te werken."
+        }
+      }
+    },
+    {
+      "name": "you paid them, thousands",
+      "copy": {
+        "version": 1,
+        "template": "settlement_requested_you_paid",
+        "params": {
+          "actor_name": "Chloé",
+          "amount": "€1,234.56",
+          "amount_minor": "123456",
+          "currency": "EUR",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgleich bestätigen",
+          "body": "Chloé hat in Flat 3B eine Zahlung über 1.234,56 € von dir eingetragen. Bestätige, um die Salden zu aktualisieren."
+        },
+        "en": {
+          "title": "Settlement to confirm",
+          "body": "Chloé says you paid them €1,234.56 in Flat 3B. Confirm to update balances."
+        },
+        "es": {
+          "title": "Pago por confirmar",
+          "body": "Chloé dice que le pagaste 1.234,56 € en Flat 3B. Confirma para actualizar los saldos."
+        },
+        "fr": {
+          "title": "Règlement à confirmer",
+          "body": "Chloé indique que tu lui as versé 1 234,56 € dans Flat 3B. Confirme pour actualiser les soldes."
+        },
+        "nl": {
+          "title": "Betaling bevestigen",
+          "body": "Chloé zegt dat je € 1.234,56 hebt betaald in Flat 3B. Bevestig om de saldi bij te werken."
+        }
+      }
+    },
+    {
+      "name": "confirmed, from an older server",
+      "copy": {
+        "version": 1,
+        "template": "settlement_confirmed",
+        "params": {
+          "actor_name": "Ben",
+          "amount": "20.00 EUR",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgleich bestätigt",
+          "body": "Ben hat deinen Ausgleich über 20,00 € in Flat 3B bestätigt."
+        },
+        "en": {
+          "title": "Settlement confirmed",
+          "body": "Ben confirmed your settlement of €20.00 in Flat 3B."
+        },
+        "es": {
+          "title": "Pago confirmado",
+          "body": "Ben confirmó tu pago de 20,00 € en Flat 3B."
+        },
+        "fr": {
+          "title": "Règlement confirmé",
+          "body": "Ben a confirmé ton règlement de 20,00 € dans Flat 3B."
+        },
+        "nl": {
+          "title": "Betaling bevestigd",
+          "body": "Ben bevestigde je betaling van € 20,00 in Flat 3B."
+        }
+      }
+    },
+    {
+      "name": "declined, pounds",
+      "copy": {
+        "version": 1,
+        "template": "settlement_declined",
+        "params": {
+          "actor_name": "Ben",
+          "amount": "£42.50",
+          "amount_minor": "4250",
+          "currency": "GBP",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgleich abgelehnt",
+          "body": "Ben hat deinen Ausgleich über 42,50 £ in Flat 3B abgelehnt."
+        },
+        "en": {
+          "title": "Settlement declined",
+          "body": "Ben declined your settlement of £42.50 in Flat 3B."
+        },
+        "es": {
+          "title": "Pago rechazado",
+          "body": "Ben rechazó tu pago de 42,50 £ en Flat 3B."
+        },
+        "fr": {
+          "title": "Règlement refusé",
+          "body": "Ben a refusé ton règlement de 42,50 £ dans Flat 3B."
+        },
+        "nl": {
+          "title": "Betaling afgewezen",
+          "body": "Ben wees je betaling van £ 42,50 in Flat 3B af."
+        }
+      }
+    },
+    {
+      "name": "paid a former member",
+      "copy": {
+        "version": 1,
+        "template": "settlement_counterparty_left",
+        "params": {
+          "actor_name": "Dana",
+          "amount": "€15.00",
+          "amount_minor": "1500",
+          "currency": "EUR",
+          "group_name": "Flat 3B",
+          "other_name": "Eli"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgleich bestätigen",
+          "body": "Dana sagt, Eli 15,00 € in Flat 3B gezahlt zu haben. Eli ist ausgezogen, daher bestätigt ein Admin."
+        },
+        "en": {
+          "title": "Settlement to confirm",
+          "body": "Dana says they paid Eli €15.00 in Flat 3B. Eli has left, so an admin confirms it."
+        },
+        "es": {
+          "title": "Pago por confirmar",
+          "body": "Dana dice que pagó 15,00 € a Eli en Flat 3B. Eli se ha ido, así que lo confirma un administrador."
+        },
+        "fr": {
+          "title": "Règlement à confirmer",
+          "body": "Dana indique avoir payé 15,00 € à Eli dans Flat 3B. Eli a quitté le foyer, un admin le confirme donc."
+        },
+        "nl": {
+          "title": "Betaling bevestigen",
+          "body": "Dana zegt Eli € 15,00 betaald te hebben in Flat 3B. Eli is vertrokken, dus een beheerder bevestigt het."
+        }
+      }
+    },
+    {
+      "name": "meal plan changed",
+      "copy": {
+        "version": 1,
+        "template": "meal_plan_changed",
+        "params": {
+          "actor_name": "Ben",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Essensplan aktualisiert",
+          "body": "Ben hat den Essensplan in Flat 3B aktualisiert."
+        },
+        "en": {
+          "title": "Meal plan updated",
+          "body": "Ben updated the meal plan in Flat 3B."
+        },
+        "es": {
+          "title": "Plan de comidas actualizado",
+          "body": "Ben actualizó el plan de comidas de Flat 3B."
+        },
+        "fr": {
+          "title": "Menu mis à jour",
+          "body": "Ben a mis à jour le menu dans Flat 3B."
+        },
+        "nl": {
+          "title": "Maaltijdplanning bijgewerkt",
+          "body": "Ben heeft de maaltijdplanning in Flat 3B bijgewerkt."
+        }
+      }
+    },
+    {
+      "name": "meal plan changes, named",
+      "copy": {
+        "version": 1,
+        "template": "meal_plan_changed_digest",
+        "params": {
+          "actor_name": "Ben",
+          "change_count": "3",
+          "group_name": "Flat 3B",
+          "item_names": "Lasagne, Curry, Soup"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Essensplan aktualisiert",
+          "body": "Ben hat 3 Änderungen am Essensplan in Flat 3B vorgenommen: Lasagne, Curry, Soup"
+        },
+        "en": {
+          "title": "Meal plan updated",
+          "body": "Ben made 3 changes to the meal plan in Flat 3B: Lasagne, Curry, Soup"
+        },
+        "es": {
+          "title": "Plan de comidas actualizado",
+          "body": "Ben hizo 3 cambios en el plan de comidas de Flat 3B: Lasagne, Curry, Soup"
+        },
+        "fr": {
+          "title": "Menu mis à jour",
+          "body": "Ben a apporté 3 modifications au menu dans Flat 3B : Lasagne, Curry, Soup"
+        },
+        "nl": {
+          "title": "Maaltijdplanning bijgewerkt",
+          "body": "Ben heeft 3 wijzigingen gemaakt in de maaltijdplanning van Flat 3B: Lasagne, Curry, Soup"
+        }
+      }
+    },
+    {
+      "name": "meal plan changes, unnamed",
+      "copy": {
+        "version": 1,
+        "template": "meal_plan_changed_digest",
+        "params": {
+          "actor_name": "Ben",
+          "change_count": "4",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Essensplan aktualisiert",
+          "body": "Ben hat 4 Änderungen am Essensplan in Flat 3B vorgenommen."
+        },
+        "en": {
+          "title": "Meal plan updated",
+          "body": "Ben made 4 changes to the meal plan in Flat 3B."
+        },
+        "es": {
+          "title": "Plan de comidas actualizado",
+          "body": "Ben hizo 4 cambios en el plan de comidas de Flat 3B."
+        },
+        "fr": {
+          "title": "Menu mis à jour",
+          "body": "Ben a apporté 4 modifications au menu dans Flat 3B."
+        },
+        "nl": {
+          "title": "Maaltijdplanning bijgewerkt",
+          "body": "Ben heeft 4 wijzigingen gemaakt in de maaltijdplanning van Flat 3B."
+        }
+      }
+    },
+    {
+      "name": "expenses added, named",
+      "copy": {
+        "version": 1,
+        "template": "expenses_created_digest",
+        "params": {
+          "actor_name": "Anna",
+          "expense_count": "2",
+          "expense_names": "Rent, Power",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgaben hinzugefügt",
+          "body": "Anna hat 2 Ausgaben in Flat 3B hinzugefügt: Rent, Power"
+        },
+        "en": {
+          "title": "Expenses added",
+          "body": "Anna added 2 expenses in Flat 3B: Rent, Power"
+        },
+        "es": {
+          "title": "Gastos añadidos",
+          "body": "Anna añadió 2 gastos en Flat 3B: Rent, Power"
+        },
+        "fr": {
+          "title": "Dépenses ajoutées",
+          "body": "Anna a ajouté 2 dépenses dans Flat 3B : Rent, Power"
+        },
+        "nl": {
+          "title": "Uitgaven toegevoegd",
+          "body": "Anna voegde 2 uitgaven toe in Flat 3B: Rent, Power"
+        }
+      }
+    },
+    {
+      "name": "expenses added, unnamed",
+      "copy": {
+        "version": 1,
+        "template": "expenses_created_digest",
+        "params": {
+          "actor_name": "Anna",
+          "expense_count": "5",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Ausgaben hinzugefügt",
+          "body": "Anna hat 5 Ausgaben in Flat 3B hinzugefügt."
+        },
+        "en": {
+          "title": "Expenses added",
+          "body": "Anna added 5 expenses in Flat 3B."
+        },
+        "es": {
+          "title": "Gastos añadidos",
+          "body": "Anna añadió 5 gastos en Flat 3B."
+        },
+        "fr": {
+          "title": "Dépenses ajoutées",
+          "body": "Anna a ajouté 5 dépenses dans Flat 3B."
+        },
+        "nl": {
+          "title": "Uitgaven toegevoegd",
+          "body": "Anna voegde 5 uitgaven toe in Flat 3B."
+        }
+      }
+    },
+    {
+      "name": "quiet week",
+      "copy": {
+        "version": 1,
+        "template": "weekly_digest",
+        "params": {
+          "activity_count": "0"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Wochenübersicht",
+          "body": "Diese Woche gab es keine Haushaltsaktivität"
+        },
+        "en": {
+          "title": "Weekly summary",
+          "body": "No household activity this week"
+        },
+        "es": {
+          "title": "Resumen semanal",
+          "body": "No hubo actividad en el hogar esta semana"
+        },
+        "fr": {
+          "title": "Résumé de la semaine",
+          "body": "Aucune activité dans le foyer cette semaine"
+        },
+        "nl": {
+          "title": "Weekoverzicht",
+          "body": "Deze week gebeurde er niets in je huishouden"
+        }
+      }
+    },
+    {
+      "name": "one activity",
+      "copy": {
+        "version": 1,
+        "template": "weekly_digest",
+        "params": {
+          "activity_count": "1"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Wochenübersicht",
+          "body": "Dein Haushalt hatte diese Woche 1 Aktivität"
+        },
+        "en": {
+          "title": "Weekly summary",
+          "body": "Your household had 1 activity this week"
+        },
+        "es": {
+          "title": "Resumen semanal",
+          "body": "Tu hogar tuvo 1 actividad esta semana"
+        },
+        "fr": {
+          "title": "Résumé de la semaine",
+          "body": "1 activité dans ton foyer cette semaine"
+        },
+        "nl": {
+          "title": "Weekoverzicht",
+          "body": "Je huishouden had deze week 1 activiteit"
+        }
+      }
+    },
+    {
+      "name": "busy week",
+      "copy": {
+        "version": 1,
+        "template": "weekly_digest",
+        "params": {
+          "activity_count": "7"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Wochenübersicht",
+          "body": "Dein Haushalt hatte diese Woche 7 Aktivitäten"
+        },
+        "en": {
+          "title": "Weekly summary",
+          "body": "Your household had 7 activities this week"
+        },
+        "es": {
+          "title": "Resumen semanal",
+          "body": "Tu hogar tuvo 7 actividades esta semana"
+        },
+        "fr": {
+          "title": "Résumé de la semaine",
+          "body": "7 activités dans ton foyer cette semaine"
+        },
+        "nl": {
+          "title": "Weekoverzicht",
+          "body": "Je huishouden had deze week 7 activiteiten"
+        }
+      }
+    },
+    {
+      "name": "note reminder",
+      "copy": {
+        "version": 1,
+        "template": "pinwall_reminder",
+        "params": {
+          "content": "Call the plumber"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Erinnerung",
+          "body": "Call the plumber"
+        },
+        "en": {
+          "title": "Reminder",
+          "body": "Call the plumber"
+        },
+        "es": {
+          "title": "Recordatorio",
+          "body": "Call the plumber"
+        },
+        "fr": {
+          "title": "Rappel",
+          "body": "Call the plumber"
+        },
+        "nl": {
+          "title": "Herinnering",
+          "body": "Call the plumber"
+        }
+      }
+    },
+    {
+      "name": "photo note reminder",
+      "copy": {
+        "version": 1,
+        "template": "pinwall_reminder"
+      },
+      "expected": {
+        "de": {
+          "title": "Erinnerung",
+          "body": "Fotonotiz"
+        },
+        "en": {
+          "title": "Reminder",
+          "body": "Photo note"
+        },
+        "es": {
+          "title": "Recordatorio",
+          "body": "Nota con foto"
+        },
+        "fr": {
+          "title": "Rappel",
+          "body": "Note photo"
+        },
+        "nl": {
+          "title": "Herinnering",
+          "body": "Fotonotitie"
+        }
+      }
+    },
+    {
+      "name": "list reminder, nothing left",
+      "copy": {
+        "version": 1,
+        "template": "list_reminder",
+        "params": {
+          "item_count": "0",
+          "list_name": "Groceries"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Listenerinnerung",
+          "body": "Groceries"
+        },
+        "en": {
+          "title": "List reminder",
+          "body": "Groceries"
+        },
+        "es": {
+          "title": "Recordatorio de lista",
+          "body": "Groceries"
+        },
+        "fr": {
+          "title": "Rappel de liste",
+          "body": "Groceries"
+        },
+        "nl": {
+          "title": "Lijstherinnering",
+          "body": "Groceries"
+        }
+      }
+    },
+    {
+      "name": "list reminder, one left",
+      "copy": {
+        "version": 1,
+        "template": "list_reminder",
+        "params": {
+          "item_count": "1",
+          "list_name": "Groceries"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Listenerinnerung",
+          "body": "Groceries · 1 Eintrag offen"
+        },
+        "en": {
+          "title": "List reminder",
+          "body": "Groceries · 1 item left"
+        },
+        "es": {
+          "title": "Recordatorio de lista",
+          "body": "Groceries · 1 artículo pendiente"
+        },
+        "fr": {
+          "title": "Rappel de liste",
+          "body": "Groceries · 1 élément restant"
+        },
+        "nl": {
+          "title": "Lijstherinnering",
+          "body": "Groceries · 1 item open"
+        }
+      }
+    },
+    {
+      "name": "list reminder, four left",
+      "copy": {
+        "version": 1,
+        "template": "list_reminder",
+        "params": {
+          "item_count": "4",
+          "list_name": "Groceries"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Listenerinnerung",
+          "body": "Groceries · 4 Einträge offen"
+        },
+        "en": {
+          "title": "List reminder",
+          "body": "Groceries · 4 items left"
+        },
+        "es": {
+          "title": "Recordatorio de lista",
+          "body": "Groceries · 4 artículos pendientes"
+        },
+        "fr": {
+          "title": "Rappel de liste",
+          "body": "Groceries · 4 éléments restants"
+        },
+        "nl": {
+          "title": "Lijstherinnering",
+          "body": "Groceries · 4 items open"
+        }
+      }
+    },
+    {
+      "name": "list items added by several people",
+      "copy": {
+        "version": 1,
+        "template": "list_items_added",
+        "params": {
+          "actor_name": "Mina",
+          "group_name": "Hall",
+          "item_count": "9",
+          "item_names": "Milk, Eggs, Rice, …",
+          "last_item_name": "Rice",
+          "list_name": "Groceries",
+          "other_actors": "2"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Groceries aktualisiert",
+          "body": "Mina und 2 weitere haben 9 Einträge zu Groceries in Hall hinzugefügt: Milk, Eggs, Rice, …"
+        },
+        "en": {
+          "title": "Groceries updated",
+          "body": "Mina and 2 others added 9 items to Groceries in Hall: Milk, Eggs, Rice, …"
+        },
+        "es": {
+          "title": "Groceries actualizada",
+          "body": "Mina y 2 personas más añadieron 9 artículos a Groceries en Hall: Milk, Eggs, Rice, …"
+        },
+        "fr": {
+          "title": "Groceries mise à jour",
+          "body": "Mina et 2 autres personnes ont ajouté 9 éléments à Groceries dans Hall : Milk, Eggs, Rice, …"
+        },
+        "nl": {
+          "title": "Groceries bijgewerkt",
+          "body": "Mina en 2 anderen voegden 9 items toe aan Groceries in Hall: Milk, Eggs, Rice, …"
+        }
+      }
+    },
+    {
+      "name": "list items added by two people",
+      "copy": {
+        "version": 1,
+        "template": "list_items_added",
+        "params": {
+          "actor_name": "Mina",
+          "group_name": "Hall",
+          "item_count": "3",
+          "last_item_name": "Rice",
+          "list_name": "Groceries",
+          "other_actors": "1"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Groceries aktualisiert",
+          "body": "Mina und eine weitere Person haben 3 Einträge zu Groceries in Hall hinzugefügt."
+        },
+        "en": {
+          "title": "Groceries updated",
+          "body": "Mina and 1 other added 3 items to Groceries in Hall."
+        },
+        "es": {
+          "title": "Groceries actualizada",
+          "body": "Mina y otra persona añadieron 3 artículos a Groceries en Hall."
+        },
+        "fr": {
+          "title": "Groceries mise à jour",
+          "body": "Mina et une autre personne ont ajouté 3 éléments à Groceries dans Hall."
+        },
+        "nl": {
+          "title": "Groceries bijgewerkt",
+          "body": "Mina en nog iemand voegden 3 items toe aan Groceries in Hall."
+        }
+      }
+    },
+    {
+      "name": "weekly week",
+      "copy": {
+        "version": 1,
+        "template": "weekly_week",
+        "params": {
+          "bills": "[{\"name\":\"Rent\",\"due\":\"2026-03-05\"},{\"name\":\"Internet\",\"due\":\"2026-03-01\"}]",
+          "chores_ahead": "5",
+          "chores_done": "6",
+          "group_name": "Flat 4B",
+          "items_bought": "14",
+          "meals_ahead": "4",
+          "meals_had": "1"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Deine Woche in Flat 4B",
+          "body": "Letzte Woche: 6 Aufgaben erledigt, 14 Sachen gekauft, 1 Essen auf dem Plan. Diese Woche: Rent fällig am Donnerstag, Internet fällig am Sonntag, 5 Aufgaben fällig, 4 Essen geplant."
+        },
+        "en": {
+          "title": "Your week in Flat 4B",
+          "body": "Last week: 6 chores done, 14 things bought, 1 meal on the plan. This week: Rent due Thursday, Internet due Sunday, 5 chores due, 4 meals planned."
+        },
+        "es": {
+          "title": "Tu semana en Flat 4B",
+          "body": "La semana pasada: 6 tareas hechas, 14 cosas compradas, 1 comida en el plan. Esta semana: Rent vence el jueves, Internet vence el domingo, 5 tareas pendientes, 4 comidas planificadas."
+        },
+        "fr": {
+          "title": "Ta semaine dans Flat 4B",
+          "body": "La semaine dernière : 6 tâches faites, 14 articles achetés, 1 repas au menu. Cette semaine : Rent à payer jeudi, Internet à payer dimanche, 5 tâches prévues, 4 repas prévus."
+        },
+        "nl": {
+          "title": "Je week in Flat 4B",
+          "body": "Vorige week: 6 klusjes gedaan, 14 dingen gekocht, 1 maaltijd op het plan. Deze week: Rent te betalen op donderdag, Internet te betalen op zondag, 5 klusjes te doen, 4 maaltijden gepland."
+        }
+      }
+    },
+    {
+      "name": "weekly week, nothing ahead, no household name",
+      "copy": {
+        "version": 1,
+        "template": "weekly_week",
+        "params": {
+          "bills": "[]",
+          "chores_ahead": "0",
+          "chores_done": "1",
+          "items_bought": "0",
+          "meals_ahead": "0",
+          "meals_had": "0"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Deine Woche zu Hause",
+          "body": "Letzte Woche: 1 Aufgabe erledigt."
+        },
+        "en": {
+          "title": "Your week at home",
+          "body": "Last week: 1 chore done."
+        },
+        "es": {
+          "title": "Tu semana en casa",
+          "body": "La semana pasada: 1 tarea hecha."
+        },
+        "fr": {
+          "title": "Ta semaine à la maison",
+          "body": "La semaine dernière : 1 tâche faite."
+        },
+        "nl": {
+          "title": "Je week thuis",
+          "body": "Vorige week: 1 klusje gedaan."
+        }
+      }
+    },
+    {
+      "name": "stay ending, the one leaving",
+      "copy": {
+        "version": 1,
+        "template": "stay_ending_you",
+        "params": {
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Vor dem Gehen ausgleichen",
+          "body": "Dein Aufenthalt in Flat 3B endet bald. Sieh dir deinen Saldo an und gleich aus."
+        },
+        "en": {
+          "title": "Settle up before you go",
+          "body": "Your stay in Flat 3B ends soon. Check your balance and settle up."
+        },
+        "es": {
+          "title": "Salda antes de irte",
+          "body": "Tu estancia en Flat 3B termina pronto. Revisa tu saldo y salda lo pendiente."
+        },
+        "fr": {
+          "title": "Règle tout avant de partir",
+          "body": "Ton séjour dans Flat 3B se termine bientôt. Vérifie ton solde et règle ce qui reste."
+        },
+        "nl": {
+          "title": "Verreken voor je gaat",
+          "body": "Je verblijf in Flat 3B eindigt binnenkort. Bekijk je saldo en verreken."
+        }
+      }
+    },
+    {
+      "name": "stay ending, a housemate they settle with",
+      "copy": {
+        "version": 1,
+        "template": "stay_ending_housemate",
+        "params": {
+          "actor_name": "Lea",
+          "group_name": "Flat 3B"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Mit Lea ausgleichen",
+          "body": "Lea verlässt Flat 3B bald. Gleicht vorher aus, was offen ist."
+        },
+        "en": {
+          "title": "Settle up with Lea",
+          "body": "Lea leaves Flat 3B soon. Settle up before they go."
+        },
+        "es": {
+          "title": "Saldar con Lea",
+          "body": "Lea deja Flat 3B pronto. Saldad lo pendiente antes de que se vaya."
+        },
+        "fr": {
+          "title": "Régler avec Lea",
+          "body": "Lea quitte Flat 3B bientôt. Réglez ce qui reste avant son départ."
+        },
+        "nl": {
+          "title": "Verrekenen met Lea",
+          "body": "Lea verlaat Flat 3B binnenkort. Verreken alles voor die gaat."
+        }
+      }
+    }
+  ]
+}

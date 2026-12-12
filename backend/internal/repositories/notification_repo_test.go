@@ -80,7 +80,7 @@ func TestNotificationRepository_QueueActivityNotification(t *testing.T) {
 
 	mockDB.ExpectExec("INSERT INTO activity_notification_batches").
 		WithArgs(groupID, actorID, models.NotificationTypeMealPlanChanged, groupID.String(), "Mina", "Tacos",
-			"Meal plan updated", "Mina updated the meal plan.", payload, activityNotificationBatchMaxNames).
+			"Meal plan updated", "Mina updated the meal plan.", payload, activityNotificationBatchMaxNames, []uuid.UUID(nil)).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
 	err := repo.QueueActivityNotification(context.Background(), models.ActivityNotificationBatch{

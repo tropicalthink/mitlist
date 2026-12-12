@@ -35,6 +35,11 @@ class SseEvent {
   /// copy of the household refetches it once.
   static const resyncType = 'sse:resync';
 
+  /// Sent by [SseService] itself when the server refused the stream for
+  /// [groupId] because this person is no longer a member: the household was
+  /// deleted, or they were removed or left, while the app was not listening.
+  static const notAMemberType = 'sse:not_a_member';
+
   bool get isResync => type == resyncType;
 }
 
@@ -65,6 +70,11 @@ final class _CursorRefused extends _Attempt {
 
 final class _Unauthorized extends _Attempt {
   const _Unauthorized();
+}
+
+/// Our server refused the household: the person left it or was removed.
+final class _NotAMember extends _Attempt {
+  const _NotAMember();
 }
 
 final class _SignedOut extends _Attempt {
@@ -146,6 +156,7 @@ class SseService {
   // an event was emitted (e.g. a presence snapshot delivered at connect time)
   // can seed itself instead of waiting for the next change.
   final Map<String, SseEvent> _lastEventByKey = {};
+  final Map<String, DateTime> _lastEventAtByKey = {};
 
   /// [isKnownOffline] is the connectivity verdict; while it holds, the
   /// service makes no attempts until [wake] or [reconnect].
@@ -168,6 +179,10 @@ class SseService {
   /// has arrived yet. Lets late subscribers seed from the last known state.
   SseEvent? lastEvent(String type, String groupId) =>
       _lastEventByKey['$type|$groupId'];
+
+  /// When [lastEvent] arrived, for events that age (who is shopping).
+  DateTime? lastEventAt(String type, String groupId) =>
+      _lastEventAtByKey['$type|$groupId'];
 
   /// Connect (or reconnect) to the SSE stream for [groupId].
   ///
@@ -218,6 +233,14 @@ class SseService {
                 : _backoff(failures);
           case _SignedOut():
             delay = null; // until a signed-in screen connects
+          case _NotAMember():
+            // Asking again cannot help (it only costs battery); the app moves
+            // off the household, and a screen connecting tries again.
+            _emit(SseEvent(
+                type: SseEvent.notAMemberType,
+                groupId: groupId,
+                payload: const {}));
+            delay = null;
           case _Unauthorized():
             failures++;
             _log.i('SSE got 401 — attempting token refresh');
@@ -279,7 +302,10 @@ class SseService {
     if (!_isCurrent(gen)) return const _Streamed();
 
     final uri = Uri.parse(
-      '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}/events?group_id=$groupId',
+      // presence=delta: a server that knows it sends who came or went
+      // instead of everyone online on every change; an older one ignores it.
+      '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}/events?group_id=$groupId'
+      '&presence=delta',
     );
     final cursor = _cursors[groupId];
     final client = HttpClient()..connectionTimeout = _connectTimeout;
@@ -295,6 +321,10 @@ class SseService {
       final response = await request.close().timeout(_responseTimeout);
       final status = response.statusCode;
       if (status == HttpStatus.unauthorized) return const _Unauthorized();
+      if (status == HttpStatus.forbidden &&
+          response.headers.contentType?.mimeType == 'application/json') {
+        return const _NotAMember();
+      }
       if (cursor != null &&
           (status == HttpStatus.conflict || status == HttpStatus.badRequest)) {
         // cursor_expired (or a cursor this server cannot read): start over
@@ -385,8 +415,32 @@ class SseService {
   }
 
   void _emit(SseEvent event) {
+    if (event.type == presenceDeltaType) {
+      event = _applyPresenceDelta(event);
+    }
     _lastEventByKey['${event.type}|${event.groupId}'] = event;
+    _lastEventAtByKey['${event.type}|${event.groupId}'] = DateTime.now();
     if (!_controller.isClosed) _controller.add(event);
+  }
+
+  /// Who came or went since the last presence: applied to the last full set,
+  /// so everything downstream keeps reading `presence:state`.
+  static const presenceDeltaType = 'presence:delta';
+
+  SseEvent _applyPresenceDelta(SseEvent delta) {
+    final last = _lastEventByKey['presence:state|${delta.groupId}'];
+    final online = <String>{
+      ...((last?.payload['user_ids'] as List?) ?? const []).whereType<String>(),
+    };
+    final joined = delta.payload['joined'];
+    final left = delta.payload['left'];
+    if (left is List) online.removeAll(left.whereType<String>());
+    if (joined is List) online.addAll(joined.whereType<String>());
+    return SseEvent(
+      type: 'presence:state',
+      groupId: delta.groupId,
+      payload: {'user_ids': online.toList()},
+    );
   }
 
   /// Call on app resume. After [suspend] this opens the stream again, and

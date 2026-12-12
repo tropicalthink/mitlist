@@ -628,3 +628,30 @@ func TestExternalCalendars_EndingMembershipDropsSharesWithThatHousehold(t *testi
 	assert.Equal(t, []string{"busy:"}, titles(env.externalEvents(t, home, adminTok)))
 	assert.ElementsMatch(t, []string{"Sam's gig", "Alex's match"}, titles(env.externalEvents(t, other, adminTok)))
 }
+
+// With two API nodes, both run the feed refresh at :00 and :30. A due feed
+// goes to one of them only: a second fetch doubles the requests to the
+// calendar provider (more 429s, so more "could not refresh") and its write
+// fails on the first one's events.
+func TestExternalCalendars_TwoNodesNeverRefreshOneFeedTwice(t *testing.T) {
+	u, _ := uniqueUser(t, "ics-claim")
+	ctx := context.Background()
+	conn := uuid.New()
+	_, err := testDB.Exec(ctx, `INSERT INTO calendar_connections (id, user_id, kind, name, ics_url_encrypted, next_attempt_at)
+		VALUES ($1, $2, 'ics', 'Feed', $3, now() - interval '1 minute')`, conn, u.ID, []byte("sealed"))
+	require.NoError(t, err)
+
+	repo := repositories.NewExternalCalendarRepository(testDB)
+	now := time.Now().UTC()
+	taken := 0
+	for node := 0; node < 2; node++ {
+		due, err := repo.ListDueICSConnections(ctx, now, 1000)
+		require.NoError(t, err)
+		for _, c := range due {
+			if c.ID == conn {
+				taken++
+			}
+		}
+	}
+	assert.Equal(t, 1, taken, "both nodes took the same due feed")
+}

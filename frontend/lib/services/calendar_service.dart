@@ -38,19 +38,41 @@ class CalendarService {
     DateTime from,
     DateTime to,
   ) async {
-    try {
-      // The reader's own midnights, with their UTC offset: the server then
-      // returns the events of the days shown here, not of UTC's days.
+    final end = addDays(to, 1);
+    Future<List<dynamic>> read(String fromBound, String toBound) async {
       final r = await _dio.get('/calendar', queryParameters: {
         'group_id': groupId,
-        'from': localMidnightRfc3339(from),
-        'to': localMidnightRfc3339(addDays(to, 1)),
-        // Housemates' shared calendars. Opt-in on the server because older
-        // builds read unknown event types as meal plans.
-        'include': 'external',
+        'from': fromBound,
+        'to': toBound,
+        // Housemates' shared calendars, and meals that are not a recipe
+        // (leftovers, eating out). Opt-in on the server because older
+        // builds read unknown event types as meal plans and every meal as a
+        // recipe.
+        'include': 'external,entries',
       });
       final data = r.data as Map<String, dynamic>;
       return data['events'] as List<dynamic>? ?? [];
+    }
+
+    try {
+      try {
+        // The reader's own midnights, with their UTC offset: the server then
+        // returns the events of the days shown here, not of UTC's days.
+        return await read(
+            localMidnightRfc3339(from), localMidnightRfc3339(end));
+      } on DioException catch (e) {
+        if (!_refusedRfc3339Bounds(e)) rethrow;
+      }
+      // A server before v1.1 reads bare dates only, meal plans and chores up
+      // to `to` inclusive and the rest before it: ask through the day after
+      // and drop what falls on it.
+      final raw = await read(_formatDate(from), _formatDate(end));
+      final start = DateTime(from.year, from.month, from.day);
+      final stop = DateTime(end.year, end.month, end.day);
+      return [
+        for (final e in raw)
+          if (e is! Map || _onDays(e, start, stop)) e,
+      ];
     } on DioException catch (e) {
       _logger.e('Get calendar failed: ${e.response?.data}');
       throw apiException(e);
@@ -90,6 +112,20 @@ class CalendarService {
       _logger.e('Export calendar iCal failed: ${e.response?.data}');
       throw apiException(e);
     }
+  }
+
+  /// v1.0.5 and older answer RFC 3339 bounds with this 400.
+  static bool _refusedRfc3339Bounds(DioException e) {
+    final data = e.response?.data;
+    return e.response?.statusCode == 400 &&
+        data is Map &&
+        '${data['message']}'.contains('invalid date format');
+  }
+
+  /// Whether [raw] falls in [start, end), on the day the calendar shows it.
+  static bool _onDays(Map raw, DateTime start, DateTime end) {
+    final date = CalendarEvent.fromJson(raw.cast<String, dynamic>()).date;
+    return !date.isBefore(start) && date.isBefore(end);
   }
 
   static String _formatDate(DateTime d) {

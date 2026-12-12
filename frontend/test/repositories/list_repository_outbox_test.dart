@@ -182,6 +182,76 @@ void main() {
       expect(renamed.single.canonicalItemId, isNull);
     });
 
+    // After a rename the phone looks up the new grocery link itself; the
+    // server's answer to the rename has none (it dropped the old one) and
+    // must not erase the new one.
+    test('a renamed item keeps the link the phone found for it', () async {
+      const listId = 'list-canonical-relink';
+      const itemId = 'item-milk-2';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value(itemId),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Milk'),
+          quantity: const drift.Value(1),
+          unit: const drift.Value(''),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          canonicalItemId: const drift.Value('milk'),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 5)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 5)),
+        ),
+      ]);
+      await repo.updateItemOfflineFirst(
+        listId,
+        itemId,
+        const UpdateListItemRequest(name: 'Oat drink'),
+      );
+      await repo.setCanonicalItemIdLocal(listId, itemId, 'oat-drink');
+
+      await repo.drainOutboxOnce();
+
+      final synced = await repo.getItemsByListOnce(listId);
+      expect(synced.single.name, 'Oat drink');
+      expect(synced.single.canonicalItemId, 'oat-drink');
+    });
+
+    // The answer to my tick carries a housemate's rename (and no link):
+    // the old link is for the old words and goes.
+    test("an answer carrying a housemate's rename drops the old link",
+        () async {
+      const listId = 'list-canonical-their-rename';
+      const itemId = 'item-milk-3';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value(itemId),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Milk'),
+          quantity: const drift.Value(1),
+          unit: const drift.Value(''),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          canonicalItemId: const drift.Value('milk'),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 5)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 5)),
+        ),
+      ]);
+      await repo.updateItemOfflineFirst(
+        listId,
+        itemId,
+        const UpdateListItemRequest(checked: true),
+      );
+
+      // The fake server answers with its own name ('Updated'): renamed.
+      await repo.drainOutboxOnce();
+
+      final synced = await repo.getItemsByListOnce(listId);
+      expect(synced.single.name, 'Updated');
+      expect(synced.single.canonicalItemId, isNull);
+    });
+
     test('server refresh preserves a local canonical enrichment', () async {
       const listId = 'list-canonical-refresh';
       const itemId = 'server-item-1';
@@ -219,6 +289,80 @@ void main() {
 
       final refreshed = await repo.getItemsByListOnce(listId);
       expect(refreshed.single.canonicalItemId, 'milk');
+    });
+
+    // A rename drops the old words' link on the server (6cabd8b9), so a row
+    // with other words and no link must not keep the link this phone had:
+    // a housemate's "Milk" renamed "Soy milk" stayed linked to milk here.
+    // The same words in another case or spacing keep it.
+    ListItemsTableCompanion linkedRow(
+            String listId, String id, String name, String canonicalId) =>
+        ListItemsTableCompanion(
+          id: drift.Value(id),
+          listId: drift.Value(listId),
+          name: drift.Value(name),
+          quantity: const drift.Value(1),
+          unit: const drift.Value(''),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          canonicalItemId: drift.Value(canonicalId),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 5)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 5)),
+        );
+    ListItem serverRow(String listId, String id, String name,
+            {double quantity = 1, int position = 0}) =>
+        ListItem(
+          id: id,
+          listId: listId,
+          name: name,
+          quantity: quantity,
+          unit: '',
+          checked: false,
+          position: position,
+          createdAt: DateTime.utc(2026, 1, 5),
+          updatedAt: DateTime.utc(2026, 1, 6),
+        );
+
+    test("a refresh after a housemate's rename drops the old grocery link",
+        () async {
+      const listId = 'list-canonical-renamed';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        linkedRow(listId, 'item-renamed', 'Milk', 'milk'),
+        linkedRow(listId, 'item-recased', 'Oat drink', 'oat-drink'),
+      ]);
+      remote.itemsToReturn = [
+        serverRow(listId, 'item-renamed', 'Soy milk'),
+        serverRow(listId, 'item-recased', ' oat  Drink', position: 1),
+      ];
+
+      await repo.refreshItems(listId);
+
+      final links = {
+        for (final item in await repo.getItemsByListOnce(listId))
+          item.name: item.canonicalItemId,
+      };
+      expect(links, {'Soy milk': null, ' oat  Drink': 'oat-drink'});
+    });
+
+    test("a housemate's rename drops the old link while my edit is queued",
+        () async {
+      const listId = 'list-canonical-renamed-queued';
+      const itemId = 'item-renamed-queued';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([linkedRow(listId, itemId, 'Milk', 'milk')]);
+      await repo.updateItemOfflineFirst(
+        listId,
+        itemId,
+        const UpdateListItemRequest(quantity: 3),
+      );
+      remote.itemsToReturn = [serverRow(listId, itemId, 'Soy milk')];
+
+      await repo.refreshItems(listId);
+
+      final item = (await repo.getItemsByListOnce(listId)).single;
+      expect((item.name, item.quantity, item.canonicalItemId),
+          ('Soy milk', 3, null));
     });
 
     test('checking a canonical item queues and uploads a purchase event',
@@ -672,7 +816,7 @@ void main() {
           name: const drift.Value('Milk'),
           quantity: const drift.Value(1.0),
           unit: const drift.Value('L'),
-          checked: const drift.Value(true),
+          checked: const drift.Value(false),
           position: const drift.Value(3),
           createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
           updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
@@ -686,7 +830,7 @@ void main() {
         unit: 'L',
       );
 
-      // No new row; the existing row is incremented and un-checked.
+      // No new row; the existing open row is incremented.
       expect(local.id, equals(existingId));
       final after = await db.getItemsByListOnce(listId);
       expect(after.length, equals(1));
@@ -705,6 +849,141 @@ void main() {
       expect(synced.first.id, equals(existingId));
       expect(synced.first.quantity, equals(3.0));
       expect(await db.outboxCount(), equals(0));
+    });
+
+    // Bought last time (ticked off), the item added again is a fresh need,
+    // as the server counts it: a new open line of the amount added, not the
+    // amount on top of what was bought, and the bought line stays ticked.
+    test('addItemAmountOfflineFirst: a ticked line takes no amount', () async {
+      const listId = 'list-009b';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value('item-ticked-1'),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Milk'),
+          quantity: const drift.Value(2.0),
+          unit: const drift.Value('L'),
+          checked: const drift.Value(true),
+          position: const drift.Value(0),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+        ),
+      ]);
+
+      await repo.addItemAmountOfflineFirst(listId,
+          name: 'Milk', amount: 2, unit: 'L');
+
+      final after = await db.getItemsByListOnce(listId);
+      expect(after, hasLength(2));
+      final ticked = after.singleWhere((r) => r.id == 'item-ticked-1');
+      expect((ticked.quantity, ticked.checked), (2.0, true));
+      final added = after.singleWhere((r) => r.id != 'item-ticked-1');
+      expect((added.name, added.quantity, added.checked), ('Milk', 2.0, false));
+    });
+
+    // With an open Milk and a ticked Milk above it, the add tops up the open
+    // line rather than reopening the bought one beside it.
+    test('addItemAmountOfflineFirst: tops up the open line', () async {
+      const listId = 'list-009c';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        for (final (id, checked, pos) in [
+          ('milk-ticked', true, 0),
+          ('milk-open', false, 1),
+        ])
+          ListItemsTableCompanion(
+            id: drift.Value(id),
+            listId: const drift.Value(listId),
+            name: const drift.Value('Milk'),
+            quantity: const drift.Value(1.0),
+            unit: const drift.Value('L'),
+            checked: drift.Value(checked),
+            position: drift.Value(pos),
+            createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+            updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          ),
+      ]);
+
+      final added = await repo.addItemAmountOfflineFirst(listId,
+          name: 'Milk', amount: 2, unit: 'L');
+
+      expect(added.id, 'milk-open');
+      expect(added.quantity, 3.0);
+    });
+
+    // A recipe's "eggs" is the "Eggs" already on the list: it tops that line
+    // up, and the add goes out under the line's own spelling, so an older
+    // server, which matches names exactly, tops it up too.
+    test('addItemAmountOfflineFirst: tops up a line written another way',
+        () async {
+      const listId = 'list-009d';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        ListItemsTableCompanion(
+          id: const drift.Value('eggs'),
+          listId: const drift.Value(listId),
+          name: const drift.Value('Eggs'),
+          quantity: const drift.Value(1.0),
+          unit: const drift.Value('Pack'),
+          checked: const drift.Value(false),
+          position: const drift.Value(0),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+        ),
+      ]);
+
+      final added = await repo.addItemAmountOfflineFirst(listId,
+          name: 'eggs', amount: 2, unit: 'pack');
+
+      expect(added.id, 'eggs');
+      final after = (await db.getItemsByListOnce(listId)).single;
+      expect((after.name, after.quantity, after.unit), ('Eggs', 3.0, 'Pack'));
+      await repo.drainOutboxOnce();
+      final sent = remote.addItemAmountCalls.single.req;
+      expect((sent.name, sent.unit), ('Eggs', 'Pack'));
+    });
+
+    // Adding a recipe tops up an item someone wrote a note on: the note
+    // stays, and the add carries no note, so an older server keeps it too.
+    // A line with no note takes the recipe's.
+    test('addItemAmountOfflineFirst: keeps a note someone wrote', () async {
+      const listId = 'list-009e';
+      await _insertList(db, listId);
+      await db.upsertListItemsRows([
+        for (final (id, note, pos) in [
+          ('Milk', 'the oat one', 0),
+          ('Eggs', '', 1),
+        ])
+          ListItemsTableCompanion(
+            id: drift.Value(id),
+            listId: const drift.Value(listId),
+            name: drift.Value(id),
+            quantity: const drift.Value(1.0),
+            unit: const drift.Value(''),
+            note: drift.Value(note),
+            checked: const drift.Value(false),
+            position: drift.Value(pos),
+            createdAt: drift.Value(DateTime.utc(2026, 1, 2)),
+            updatedAt: drift.Value(DateTime.utc(2026, 1, 2)),
+          ),
+      ]);
+
+      for (final name in ['Milk', 'Eggs']) {
+        await repo.addItemAmountOfflineFirst(listId,
+            name: name, amount: 1, note: 'From the recipe: Pancakes');
+      }
+
+      expect({
+        for (final row in await db.getItemsByListOnce(listId))
+          row.name: row.note,
+      }, {
+        'Milk': 'the oat one',
+        'Eggs': 'From the recipe: Pancakes',
+      });
+      await repo.drainOutboxOnce();
+      expect([for (final call in remote.addItemAmountCalls) call.req.note],
+          ['', 'From the recipe: Pancakes']);
     });
 
     // -------------------------------------------------------------------------

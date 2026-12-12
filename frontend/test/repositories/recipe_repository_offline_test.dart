@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/services/recipe_service.dart';
+import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 AppDatabase _memoryDb() => AppDatabase(
@@ -35,8 +36,18 @@ Recipe _recipe(String id, String title, {String? groupId}) => Recipe(
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
+DioException _notFound(String path) => DioException(
+      requestOptions: RequestOptions(path: path),
+      response:
+          Response(requestOptions: RequestOptions(path: path), statusCode: 404),
+      type: DioExceptionType.badResponse,
+    );
+
 class _FakeRecipeService implements RecipeService {
   bool offline = false;
+
+  /// Cookbooks a housemate deleted: the server answers 404.
+  final Set<String> goneCollections = {};
   List<Recipe> recipes = [];
   List<RecipeCollection> collections = [];
   final List<({Map<String, dynamic> body, String? key})> creates = [];
@@ -65,6 +76,26 @@ class _FakeRecipeService implements RecipeService {
   Future<Recipe> getRecipe(String id) async {
     _check();
     return recipes.firstWhere((r) => r.id == id);
+  }
+
+  /// Ingredient names by recipe id, as the response cache saved them when
+  /// the recipe was opened online.
+  Map<String, List<String>> savedIngredients = {};
+
+  @override
+  Future<List<RecipeIngredient>> getRecipeIngredients(String recipeId) async {
+    if (!ResponseCacheInterceptor.inSavedOnly) _check();
+    final names = savedIngredients[recipeId];
+    if (names == null) throw _offline();
+    return [
+      for (final (i, name) in names.indexed)
+        RecipeIngredient.fromJson({
+          'id': '$recipeId-$i',
+          'recipe_id': recipeId,
+          'name': name,
+          'position': i,
+        }),
+    ];
   }
 
   @override
@@ -107,7 +138,17 @@ class _FakeRecipeService implements RecipeService {
   Future<void> addRecipeToCollectionRaw(String collectionId, String recipeId,
       {String? idempotencyKey}) async {
     _check();
+    if (goneCollections.contains(collectionId)) {
+      throw _notFound('/collections/$collectionId/recipes');
+    }
     filings.add((collectionId: collectionId, recipeId: recipeId));
+  }
+
+  @override
+  Future<void> updateCollectionRaw(String id, Map<String, dynamic> body,
+      {String? idempotencyKey}) async {
+    _check();
+    if (goneCollections.contains(id)) throw _notFound('/collections/$id');
   }
 
   @override
@@ -223,12 +264,41 @@ void main() {
       expect(page.recipes.map((r) => r.id), ['mine']);
     });
 
+    test('offline, a search finds a recipe by its title or a saved ingredient',
+        () async {
+      remote.recipes = [
+        _recipe('a', "Grandma's stew"),
+        _recipe('b', 'Lemon tart'),
+      ];
+      remote.savedIngredients = {
+        'a': ['smoked paprika', 'beef'],
+      };
+      await repo.loadRecipesPage();
+      remote.offline = true;
+      await repo.createRecipeOfflineFirst(const CreateRecipeRequest(
+        title: 'Saturday rice',
+        ingredients: [CreateIngredientRequest(name: 'Saffron')],
+      ));
+
+      Future<List<String>> titles(String search) async =>
+          (await repo.loadRecipesPage(search: search))
+              .recipes
+              .map((r) => r.title)
+              .toList();
+
+      expect(await titles('PAPRIKA'), ["Grandma's stew"]);
+      expect(await titles('tart'), ['Lemon tart']);
+      expect(await titles('saffron'), ['Saturday rice'],
+          reason: 'a recipe made offline answers from its queued ingredients');
+      expect(await titles('crème'), isEmpty);
+    });
+
     test('an empty cache offline is an error, not an empty kitchen', () async {
       remote.offline = true;
       expect(() => repo.loadRecipesPage(), throwsA(isA<DioException>()));
     });
 
-    test('deleting a recipe that never synced does not resurrect it', () async {
+    test('deleting a recipe that never synced sends nothing', () async {
       remote.offline = true;
       final local = await repo
           .createRecipeOfflineFirst(const CreateRecipeRequest(title: 'Oops'));
@@ -236,14 +306,39 @@ void main() {
 
       await drainOnline();
 
-      expect(remote.creates, hasLength(1));
-      expect(remote.deletes, ['server-0']);
+      expect(remote.creates, isEmpty);
+      expect(remote.deletes, isEmpty);
       expect(await repo.getRecipesOnce(), isEmpty);
       expect(await db.outboxCount(), 0);
     });
   });
 
   group('RecipeRepository cookbooks offline —', () {
+    test('filing into or renaming a cookbook a housemate deleted is dropped',
+        () async {
+      remote.recipes = [_recipe('a', 'Soup')];
+      remote.collections = [
+        RecipeCollection(
+            id: 'winter',
+            name: 'Winter',
+            recipeCount: 0,
+            createdAt: DateTime.utc(2026, 1, 1)),
+      ];
+      await repo.loadRecipesPage();
+      await repo.loadCollections();
+      remote.offline = true;
+      await repo.addRecipeToCollectionOfflineFirst('winter', 'a');
+      await repo.updateCollectionOfflineFirst(
+          'winter', const UpdateCollectionRequest(name: 'Cold days'));
+
+      // Its owner deletes the cookbook before this device syncs.
+      remote.collections = [];
+      remote.goneCollections.add('winter');
+      await drainOnline();
+
+      expect(await db.outboxCount(), 0);
+    });
+
     test('a cookbook made offline lists, counts and holds its recipe',
         () async {
       remote.recipes = [_recipe('a', 'Soup')];

@@ -11,6 +11,8 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -53,12 +55,15 @@ func (h *CalendarHandler) GetCalendar(w http.ResponseWriter, r *http.Request) {
 	// builds read unknown types as meal plans) and only interactive
 	// sessions: never a widget or integration credential.
 	opts := services.CalendarOptions{
-		IncludeExternal: wantsExternal(r) && !middleware.IsIntegrationCredential(r.Context()),
+		IncludeExternal: wantsInclude(r, includeExternal) && !middleware.IsIntegrationCredential(r.Context()),
 	}
 	events, err := h.service.GetCalendarWithOptions(r.Context(), user, groupID, rng, opts)
 	if err != nil {
 		api.RespondError(w, err)
 		return
+	}
+	if !wantsInclude(r, includeMealEntries) {
+		events = models.WithoutMealEntries(events)
 	}
 
 	api.RespondJSON(w, http.StatusOK, map[string]any{"events": events})
@@ -100,6 +105,24 @@ func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	w.Header().Set("Content-Disposition", "attachment; filename=mitlist.ics")
+	w.WriteHeader(http.StatusOK)
+	language := ""
+	if user.Language != nil {
+		language = *user.Language
+	}
+	w.Write([]byte(writeICal(events, language, time.Now())))
+}
+
+// writeICal writes events as an iCalendar file for a reader of language. A
+// meal plan is a day (stored as that date's UTC midnight), so it is an
+// all-day event: as a UTC time it showed on the day before west of UTC. Every
+// event carries the DTSTAMP RFC 5545 requires. An event with no name of its
+// own is named as the app names its kind, in the reader's language; no
+// line carries the code's name for a kind.
+func writeICal(events []models.CalendarEvent, language string, now time.Time) string {
+	stamp := now.UTC().Format("20060102T150405Z")
 	var b strings.Builder
 	b.WriteString("BEGIN:VCALENDAR\r\n")
 	b.WriteString("VERSION:2.0\r\n")
@@ -108,26 +131,24 @@ func (h *CalendarHandler) ExportICal(w http.ResponseWriter, r *http.Request) {
 	b.WriteString("METHOD:PUBLISH\r\n")
 
 	for _, e := range events {
-		uid := fmt.Sprintf("%s@mitlist", e.ID)
-		start := e.Date.UTC().Format("20060102T150405Z")
 		summary := e.Title
 		if summary == "" {
-			summary = string(e.Type)
+			summary = notifcopy.CalendarEventName(language, e.Type)
 		}
 		b.WriteString("BEGIN:VEVENT\r\n")
-		b.WriteString(fmt.Sprintf("UID:%s\r\n", uid))
-		b.WriteString(fmt.Sprintf("DTSTART:%s\r\n", start))
+		b.WriteString(fmt.Sprintf("UID:%s@mitlist\r\n", e.ID))
+		b.WriteString(fmt.Sprintf("DTSTAMP:%s\r\n", stamp))
+		if e.Type == models.EventTypeMealPlan {
+			b.WriteString(fmt.Sprintf("DTSTART;VALUE=DATE:%s\r\n", e.Date.UTC().Format("20060102")))
+		} else {
+			b.WriteString(fmt.Sprintf("DTSTART:%s\r\n", e.Date.UTC().Format("20060102T150405Z")))
+		}
 		b.WriteString(fmt.Sprintf("SUMMARY:%s\r\n", icalEscape(summary)))
-		b.WriteString(fmt.Sprintf("DESCRIPTION:%s\r\n", icalEscape(string(e.Type))))
 		b.WriteString("END:VEVENT\r\n")
 	}
 
 	b.WriteString("END:VCALENDAR\r\n")
-
-	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
-	w.Header().Set("Content-Disposition", "attachment; filename=mitlist.ics")
-	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(b.String()))
+	return b.String()
 }
 
 // calendarRange reads from and to: either the reader's local midnights as
@@ -163,11 +184,22 @@ func (h *CalendarHandler) calendarRange(r *http.Request, groupID uuid.UUID) (ser
 	return h.service.DayRange(r.Context(), groupID, from, to)
 }
 
-// wantsExternal reports include=external (also within a comma list).
-func wantsExternal(r *http.Request) bool {
+// Optional parts a client asks for with include= (several as a comma list,
+// or include= repeated): an older client never asks, so it never gets them.
+const (
+	// includeExternal: housemates' synced calendar events.
+	includeExternal = "external"
+	// includeMealEntries: planned meals that are not a recipe (leftovers,
+	// eating out). A client that predates them reads every meal as a recipe
+	// to cook.
+	includeMealEntries = "entries"
+)
+
+// wantsInclude reports whether the request asks for the optional part.
+func wantsInclude(r *http.Request, part string) bool {
 	for _, v := range r.URL.Query()["include"] {
-		for _, part := range strings.Split(v, ",") {
-			if strings.TrimSpace(part) == "external" {
+		for _, p := range strings.Split(v, ",") {
+			if strings.TrimSpace(p) == part {
 				return true
 			}
 		}

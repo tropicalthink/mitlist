@@ -8,8 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
+import '../../models/section_models.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../providers/group_provider.dart';
+import '../../providers/section_provider.dart';
 import '../../providers/list_provider.dart';
+import '../../providers/shopping_presence_provider.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../sheets/create_list_sheet.dart';
@@ -31,9 +36,13 @@ import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/empty_state_suggestions.dart';
 import '../../widgets/hub/hub_create_actions.dart';
+import '../../widgets/list/list_composer_bar.dart'
+    show RuneLimitFormatter, kMaxListNameRunes;
 import '../../widgets/skeleton.dart';
+import '../../widgets/list/shopping_now_line.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/masonry_flow.dart';
+import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../widgets/mitlist_app_bar.dart';
 import 'list_detail_screen.dart';
 
@@ -76,6 +85,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   String? _error;
   String? _loadMoreError;
   final List<ItemList> _lists = [];
+
+  /// The section chip chosen (plans/064), null for every list.
+  String? _sectionId;
   StreamSubscription<List<ItemList>>? _listsSub;
   final ScrollController _scrollController = ScrollController();
   bool _isGrid = true;
@@ -189,6 +201,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         });
         return;
       }
+
+      // A housemate's new, renamed, archived or deleted list lands live.
+      repo.attachSse(ref.read(sseServiceProvider), effectiveGroupId);
 
       // Subscribe to cached DB stream for instant paint.
       await _listsSub?.cancel();
@@ -305,8 +320,41 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
   bool get _hasAnyList => _lists.any((l) => !l.isArchived);
 
+  /// The sections the person is in that have lists (plans/064): a chip
+  /// each on the bar. None in a household without sections.
+  /// The chip bar watches them (in build); filtering only reads.
+  List<HouseholdSection> _mySections({bool watch = true}) {
+    T get<T>(ProviderListenable<T> p) => watch ? ref.watch(p) : ref.read(p);
+    final explicit = widget.groupId;
+    final groupId =
+        isValidGroupId(explicit) ? explicit : get(currentGroupIdProvider);
+    final me = get(currentUserIdProvider).valueOrNull;
+    if (groupId == null || me == null) return const [];
+    final groups = get(cachedGroupsProvider).valueOrNull ?? const [];
+    final count =
+        groups.where((g) => g.id == groupId).firstOrNull?.memberCount ?? 0;
+    // A small household never asks for sections (plans/064).
+    if (!isBigHousehold(count)) return const [];
+    final sections =
+        get(householdSectionsProvider(groupId)).valueOrNull ?? const [];
+    return [
+      for (final s in sections)
+        if (s.memberIds.contains(me) && s.listIds.isNotEmpty) s,
+    ];
+  }
+
   List<ItemList> get _filteredLists {
     var result = List<ItemList>.from(_lists.where((l) => !l.isArchived));
+
+    final sectionId = _sectionId;
+    if (sectionId != null) {
+      final section =
+          _mySections(watch: false).where((s) => s.id == sectionId).firstOrNull;
+      if (section != null) {
+        final ids = section.listIds.toSet();
+        result = result.where((l) => ids.contains(l.id)).toList();
+      }
+    }
 
     if (_filter != _FilterOption.all) {
       final wanted = switch (_filter) {
@@ -382,6 +430,16 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     if (mounted) await _loadLists();
   }
 
+  /// No list yet: the household's first shopping list in one tap.
+  Future<void> _startShoppingList() async {
+    unawaited(Haptics.light());
+    final groupId = await _resolveGroupId();
+    if (!mounted) return;
+    if (groupId == null) return _showCreateSheet();
+    await startShoppingList(context, ref, groupId: groupId);
+    if (mounted) await _loadLists();
+  }
+
   Future<void> _showCreateSheet() async {
     unawaited(Haptics.light());
     final created = await CreateListSheet.show(
@@ -422,6 +480,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         centerTitle: false,
+        showHousehold: !_showSearch,
         leading: _showSearch
             ? IconButton(
                 icon: const AppIcon(name: 'arrowLeft'),
@@ -710,9 +769,13 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
             _FilterOption.custom => kinds.contains('custom'),
           };
       labelMap.removeWhere((option, _) => !offered(option));
-      if (labelMap.length <= 2 && _filter == _FilterOption.all) {
-        return const SizedBox.shrink();
-      }
+    }
+    final sections = _mySections();
+    if (!_isLoading &&
+        sections.isEmpty &&
+        labelMap.length <= 2 &&
+        _filter == _FilterOption.all) {
+      return const SizedBox.shrink();
     }
 
     return SingleChildScrollView(
@@ -722,24 +785,46 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         vertical: MitlistSpacing.sm,
       ),
       child: Row(
-        children: labelMap.entries.map((entry) {
-          final option = entry.key;
-          final label = _chipLabel(option, entry.value);
-          return Padding(
-            padding: const EdgeInsets.only(right: MitlistSpacing.sm),
-            child: AppChip(
-              label: label,
-              selected: _filter == option,
-              onSelected: (_) {
-                setState(() => _filter = option);
-                SharedPreferences.getInstance()
-                    .then((p) => p.setInt('lists_filter', _filter.index));
-              },
-            ),
-          );
-        }).toList(),
+        children: _withSectionChips(
+            labelMap.entries.map((entry) {
+              final option = entry.key;
+              final label = _chipLabel(option, entry.value);
+              return Padding(
+                padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+                child: AppChip(
+                  label: label,
+                  selected: _filter == option,
+                  onSelected: (_) {
+                    setState(() => _filter = option);
+                    SharedPreferences.getInstance()
+                        .then((p) => p.setInt('lists_filter', _filter.index));
+                  },
+                ),
+              );
+            }).toList(),
+            sections),
       ),
     );
+  }
+
+  /// A chip per section of the person's (plans/064), right after All, where
+  /// a hall member looks first; tapped again, every list.
+  List<Widget> _withSectionChips(
+      List<Widget> kinds, List<HouseholdSection> sections) {
+    final chips = [
+      for (final section in sections)
+        Padding(
+          padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+          child: AppChip(
+            label: section.name,
+            selected: _sectionId == section.id,
+            onSelected: (_) => setState(() =>
+                _sectionId = _sectionId == section.id ? null : section.id),
+          ),
+        ),
+    ];
+    if (chips.isEmpty) return kinds;
+    return [...kinds.take(1), ...chips, ...kinds.skip(1)];
   }
 
   // Shared grid geometry so the skeleton and the loaded grid agree on column
@@ -748,12 +833,13 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   static const double _minTileWidth = 190.0;
 
   /// The bottom inset keeps the floating "New list" button off the last row.
-  static const EdgeInsets _contentPadding = EdgeInsets.fromLTRB(
-    MitlistSpacing.md,
-    MitlistSpacing.md,
-    MitlistSpacing.md,
-    MitlistSpacing.fabClearance,
-  );
+  static EdgeInsets _contentPadding(BuildContext context) =>
+      EdgeInsets.fromLTRB(
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.md,
+        MitlistSpacing.fabClearanceOf(context),
+      );
 
   static int _gridColumns(double maxWidth) =>
       (maxWidth / _minTileWidth).floor().clamp(2, 5);
@@ -771,17 +857,24 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       builder: (context, constraints) {
         final columns = _gridColumns(constraints.maxWidth);
         final columnWidth = (constraints.maxWidth -
-                _contentPadding.horizontal -
+                _contentPadding(context).horizontal -
                 MitlistSpacing.md * (columns - 1)) /
             columns;
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final groups = ref.watch(cachedGroupsProvider).valueOrNull ?? const [];
         final showsGroupLine = groups.length > 1;
+        final shopped = {
+          for (final l in lists)
+            if (ref
+                .watch(listShoppersProvider((groupId: l.groupId, listId: l.id)))
+                .isNotEmpty)
+              l.id,
+        };
 
         return SingleChildScrollView(
           controller: _scrollController,
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: _contentPadding,
+          padding: _contentPadding(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -794,6 +887,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                   columnWidth: columnWidth,
                   textScale: textScale,
                   showsGroupLine: showsGroupLine,
+                  showsShopperLine: shopped.contains(lists[i].id),
                 ),
                 itemBuilder: (context, index) => ListEntrance(
                   index: index,
@@ -823,7 +917,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     return ListView.separated(
       controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: _contentPadding,
+      padding: _contentPadding(context),
       itemCount:
           lists.length + (_isLoadingMore || _loadMoreError != null ? 1 : 0),
       separatorBuilder: (_, __) => const SizedBox(height: MitlistSpacing.md),
@@ -892,6 +986,10 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       _FilterOption.custom => l10n.listCreateCustom,
       _FilterOption.all => l10n.listCreateFirst,
     };
+    // The household has no list at all: its first is a shopping list, made in
+    // one tap; the other kinds are the suggestions under it.
+    final firstShopping = _lists.isEmpty &&
+        (_filter == _FilterOption.all || _filter == _FilterOption.shopping);
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -906,22 +1004,29 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                     : AppEmptyState(
                         title: emptyTitle,
                         description: emptyDesc,
-                        action: AppButton(
-                          text: actionLabel,
-                          icon: const AppIcon(name: 'plus'),
-                          onPressed: _showCreateSheet,
-                        ),
+                        action: firstShopping
+                            ? AppButton(
+                                text: l10n.listStartShopping,
+                                icon: const AppIcon(name: 'plus'),
+                                onPressed: _startShoppingList,
+                              )
+                            : AppButton(
+                                text: actionLabel,
+                                icon: const AppIcon(name: 'plus'),
+                                onPressed: _showCreateSheet,
+                              ),
                         footer: _lists.isEmpty
                             ? SizedBox(
                                 width: double.infinity,
                                 child: EmptyStateSuggestions(
                                   suggestions: [
-                                    (
-                                      label: l10n.listSuggestionGroceries,
-                                      onTap: () => _createSuggestedList(
-                                          l10n.listSuggestionGroceries,
-                                          'shopping'),
-                                    ),
+                                    if (!firstShopping)
+                                      (
+                                        label: l10n.listSuggestionGroceries,
+                                        onTap: () => _createSuggestedList(
+                                            l10n.listSuggestionGroceries,
+                                            'shopping'),
+                                      ),
                                     (
                                       label: l10n.listSuggestionSupplies,
                                       onTap: () => _createSuggestedList(
@@ -933,6 +1038,11 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                                       onTap: () => _createSuggestedList(
                                           l10n.listSuggestionTodo, 'todo'),
                                     ),
+                                    if (firstShopping)
+                                      (
+                                        label: l10n.listNewList,
+                                        onTap: _showCreateSheet,
+                                      ),
                                   ],
                                 ),
                               )
@@ -1013,6 +1123,7 @@ double _estimateCardExtent(
   required double columnWidth,
   required double textScale,
   required bool showsGroupLine,
+  bool showsShopperLine = false,
 }) {
   const cardPadding = MitlistSpacing.md * 2;
   const titleLineHeight = 19.2; // titleMedium 16 × 1.2
@@ -1040,6 +1151,8 @@ double _estimateCardExtent(
   }
   height += MitlistSpacing.sm;
   if (showsGroupLine) height += 14 + MitlistSpacing.xs;
+  // "Sam is shopping now": a 16px badge beside one label line.
+  if (showsShopperLine) height += MitlistSpacing.space4 + MitlistSpacing.sm;
   height += actionRowHeight;
 
   return math.max(
@@ -1110,7 +1223,8 @@ class _ListCard extends ConsumerWidget {
       body: AppInput(
         label: l10n.commonListName,
         controller: controller,
-        maxLength: 100,
+        maxLength: kMaxListNameRunes,
+        inputFormatters: const [RuneLimitFormatter(kMaxListNameRunes)],
         textInputAction: TextInputAction.done,
       ),
       actions: [
@@ -1304,6 +1418,12 @@ class _ListCard extends ConsumerWidget {
               ],
             ),
           ],
+          ShoppingNowLine(
+            groupId: list.groupId,
+            listId: list.id,
+            compact: true,
+            color: snippetColor,
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           Row(
             children: [

@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"sync"
@@ -61,6 +62,9 @@ type WidgetRefreshNotifier struct {
 	mu       sync.Mutex
 	pending  map[uuid.UUID]bool
 	lastSent map[uuid.UUID]time.Time
+	// former holds, per household with a refresh pending, the people its
+	// events took out of it: the member lookup at send time misses them.
+	former map[uuid.UUID]map[uuid.UUID]bool
 }
 
 // NewWidgetRefreshNotifier wires the notifier. apns may be nil when
@@ -73,6 +77,7 @@ func NewWidgetRefreshNotifier(members widgetRefreshMembers, devices widgetRefres
 		afterFunc: func(d time.Duration, f func()) { time.AfterFunc(d, f) },
 		pending:   map[uuid.UUID]bool{},
 		lastSent:  map[uuid.UUID]time.Time{},
+		former:    map[uuid.UUID]map[uuid.UUID]bool{},
 	}
 }
 
@@ -85,7 +90,34 @@ func (n *WidgetRefreshNotifier) Observe(event sse.Event) {
 	if err != nil {
 		return
 	}
-	n.schedule(groupID)
+	n.schedule(groupID, formerMembers(event))
+}
+
+// formerMembers names the people an event takes out of the household (the
+// one who left or was removed, everyone in a deleted household): their
+// widgets still show it, but by the time the refresh goes out the household's
+// members no longer include them.
+func formerMembers(event sse.Event) []uuid.UUID {
+	var payload struct {
+		UserID    string `json:"user_id"`
+		MemberIDs string `json:"member_ids"`
+	}
+	var raw []string
+	switch event.Type {
+	case "member:removed", "member:left":
+		_ = json.Unmarshal(event.Payload, &payload)
+		raw = []string{payload.UserID}
+	case "group:deleted":
+		_ = json.Unmarshal(event.Payload, &payload)
+		raw = strings.Split(payload.MemberIDs, ",")
+	}
+	var ids []uuid.UUID
+	for _, s := range raw {
+		if id, err := uuid.Parse(s); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 // widgetRelevantEvent reports whether an event changes something a widget
@@ -107,9 +139,17 @@ func widgetRelevantEvent(eventType string) bool {
 	return false
 }
 
-func (n *WidgetRefreshNotifier) schedule(groupID uuid.UUID) {
+func (n *WidgetRefreshNotifier) schedule(groupID uuid.UUID, former []uuid.UUID) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	if len(former) > 0 {
+		if n.former[groupID] == nil {
+			n.former[groupID] = map[uuid.UUID]bool{}
+		}
+		for _, id := range former {
+			n.former[groupID][id] = true
+		}
+	}
 	if n.pending[groupID] {
 		return
 	}
@@ -127,6 +167,8 @@ func (n *WidgetRefreshNotifier) fire(groupID uuid.UUID) {
 	n.mu.Lock()
 	now := n.now()
 	delete(n.pending, groupID)
+	former := n.former[groupID]
+	delete(n.former, groupID)
 	n.lastSent[groupID] = now
 	// Forget households that have been quiet for a whole interval, so the
 	// map stays as small as the set of recently active households.
@@ -139,18 +181,23 @@ func (n *WidgetRefreshNotifier) fire(groupID uuid.UUID) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), widgetRefreshTimeout)
 	defer cancel()
-	n.send(ctx, groupID)
+	n.send(ctx, groupID, former)
 }
 
-func (n *WidgetRefreshNotifier) send(ctx context.Context, groupID uuid.UUID) {
+func (n *WidgetRefreshNotifier) send(ctx context.Context, groupID uuid.UUID, former map[uuid.UUID]bool) {
 	memberships, err := n.members.ListMembershipsByGroup(ctx, groupID)
 	if err != nil {
 		n.warn(err, "widget refresh: failed to list members")
 		return
 	}
-	userIDs := make([]uuid.UUID, 0, len(memberships))
+	userIDs := make([]uuid.UUID, 0, len(memberships)+len(former))
 	for _, m := range memberships {
-		userIDs = append(userIDs, m.UserID)
+		if !former[m.UserID] {
+			userIDs = append(userIDs, m.UserID)
+		}
+	}
+	for id := range former {
+		userIDs = append(userIDs, id)
 	}
 	withWidgets, err := n.devices.ListUsersWithWidgets(ctx, userIDs)
 	if err != nil {

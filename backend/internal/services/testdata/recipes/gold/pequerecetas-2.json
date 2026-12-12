@@ -1,0 +1,172 @@
+{
+  "id": "pequerecetas-2",
+  "is_recipe": true,
+  "title": "Croquetas de berenjena",
+  "servings": 8,
+  "yield_text": "8 rac.",
+  "prep_minutes": 30,
+  "cook_minutes": 30,
+  "total_minutes": 60,
+  "ingredients": [
+    {
+      "raw": "1 berenjena grande",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "berenjena",
+      "note": "grande",
+      "section": ""
+    },
+    {
+      "raw": "1 limón",
+      "amount": 1,
+      "amount_max": null,
+      "unit": "",
+      "name": "limón",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "½ cebolla",
+      "amount": 0.5,
+      "amount_max": null,
+      "unit": "",
+      "name": "cebolla",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "300 g de leche",
+      "amount": 300,
+      "amount_max": null,
+      "unit": "g",
+      "name": "leche",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "200 g de nata o crema de leche",
+      "amount": 200,
+      "amount_max": null,
+      "unit": "g",
+      "name": "nata o crema de leche",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "55 g de mantequilla",
+      "amount": 55,
+      "amount_max": null,
+      "unit": "g",
+      "name": "mantequilla",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "55 g de harina de trigo",
+      "amount": 55,
+      "amount_max": null,
+      "unit": "g",
+      "name": "harina de trigo",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Aceite de oliva virgen extra",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Aceite de oliva virgen extra",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Sal",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Sal",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Pimienta",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pimienta",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Nuez moscada",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Nuez moscada",
+      "note": "",
+      "section": ""
+    },
+    {
+      "raw": "Harina",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Harina",
+      "note": "",
+      "section": "Para empanar"
+    },
+    {
+      "raw": "Pan rallado",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Pan rallado",
+      "note": "",
+      "section": "Para empanar"
+    },
+    {
+      "raw": "Aceite para freír",
+      "amount": null,
+      "amount_max": null,
+      "unit": "",
+      "name": "Aceite",
+      "note": "para freír",
+      "section": "Para empanar"
+    }
+  ],
+  "steps": [
+    "Pelamos la berenjena",
+    "La cortamos en daditos pequeños",
+    "Lo ponemos en un bol con una pizca de sal gruesa",
+    "Cubrimos con agua y un chorrito de zumo de limón",
+    "Cortamos la ½ cebolla también en cuadraditos pequeños (brunoise)",
+    "Ponemos una sartén con un fondo de aceite de oliva y cuando esté caliente añadimos la cebolla picada",
+    "Dejamos que se haga a fuego medio hasta que esté transparente",
+    "Colamos la berenjena y la añadimos a la sartén con la cebolla una vez esté pochada",
+    "Mantenemos a fuego medio hasta que esté dorada y blanda",
+    "Salamos al gusto",
+    "Reservamos",
+    "En un cazo añadimos la nata y la leche y lo ponemos a calentar",
+    "En una sartén aparte ponemos mantequilla a calentar junto a un chorrito de aceite de oliva",
+    "Una vez se derrita la mantequilla añadimos la harina y cocinamos para que no sepa a cruda. Mantenemos al fuego medio-bajo durante un par de minutos",
+    "Añadimos toda la leche y nata caliente a la sartén con la harina",
+    "Removemos con la espátula o unas varillas durante unos minutos hasta que vaya espesando",
+    "Cuando tengamos lista la bechamel añadimos la berenjena con la cebolla y mezclamos bien con la bechamel.",
+    "Salpimentamos al gusto y añadimos también nuez moscada. Probamos para estar seguros de que está a nuestro gusto.",
+    "Una vez mezclada retiramos del fuego",
+    "Lo llevamos a un recipiente plano para que se enfríe",
+    "Lo tapamos con papel film pero en contacto con la masa para que no haga costra",
+    "Llevamos al frigorífico hasta que se enfríe, al menos durante ½ hora (se puede incluso hacer el día anterior y dejarla en el frigorífico hasta el momento de formar las croquetas",
+    "Preparamos un recipiente con harina, otro con huevo batido y un tercero con pan rallado",
+    "Nos engrasamos las manos con un poco de aceite",
+    "Ayudándonos de una cuchara cogemos una porción del tamaño que queramos las croquetas y le damos forma con las manos",
+    "Primero la pasamos por harina quitando el exceso, luego por huevo, y finalmente por pan rallado",
+    "Hacemos el mismo proceso hasta que se acabe la masa.",
+    "Ponemos abundante aceite en una sartén a fuego medio alto, y echamos un poquito de la masa que nos haya sobrado para controlar la temperatura del aceite. Cuando veamos que burbujea y sube a la superficie es el momento de echar las croquetas",
+    "Las vamos friendo por tandas, y cuando estén doradas por todas partes las sacamos a un plato con papel absorbente para quitar el exceso de aceite."
+  ],
+  "images": [
+    "https://www.pequerecetas.com/wp-content/uploads/2022/10/croquetas-de-berenjenas.jpg"
+  ]
+}

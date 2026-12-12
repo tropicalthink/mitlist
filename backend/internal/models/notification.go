@@ -2,10 +2,20 @@ package models
 
 import (
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+// BigHouseholdMembers is the household size past which a list's notification
+// digests merge into one an hour and reach only the members who follow the
+// list (plans/067, D-59); smaller households keep notifying everyone.
+const BigHouseholdMembers = 8
+
+// ErrPushUndelivered means the inbox entry was saved but its push reached nobody
+// (the push service down, or every recipient's phone refusing it).
+var ErrPushUndelivered = errors.New("push reached nobody")
 
 const (
 	NotificationTypeChoreDue                = "chore_due"
@@ -22,6 +32,9 @@ const (
 	NotificationTypeWeeklyDigest            = "weekly_digest"
 	NotificationTypePinwallReminder         = "pinwall_reminder"
 	NotificationTypeListReminder            = "list_reminder"
+	// NotificationTypeStayEnding reminds a temporary member, and those they
+	// would settle with, to settle up before their last day (D-62).
+	NotificationTypeStayEnding = "stay_ending"
 )
 
 // ActivityNotificationBatch is one interactive event queued for coalescing.
@@ -40,6 +53,9 @@ type ActivityNotificationBatch struct {
 	Title     string
 	Body      string
 	Payload   json.RawMessage
+	// RecipientIDs narrows the digest to these members; nil is the whole
+	// household.
+	RecipientIDs []uuid.UUID
 }
 
 type Notification struct {

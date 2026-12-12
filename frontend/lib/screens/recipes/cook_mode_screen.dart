@@ -1,24 +1,35 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
+import '../../services/cook_timer_alarms.dart';
+import '../../services/prompt_budget.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../theme/theme.dart' show MitlistTheme, MitlistTones;
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
+import '../../utils/recipe_ingredient_sections.dart';
+import '../../utils/recipe_quantity.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/item_icon.dart';
+import '../../widgets/recipe_ingredient_rows.dart';
+import '../../widgets/servings_stepper.dart';
 
 import '../../widgets/app_toast.dart';
 // ---------------------------------------------------------------------------
@@ -35,6 +46,10 @@ class CookModeScreen extends ConsumerStatefulWidget {
   /// own when null.
   final int? servings;
 
+  /// The planned meal being cooked, when opened from one: finishing records
+  /// that meal as cooked.
+  final String? mealPlanId;
+
   const CookModeScreen({
     super.key,
     required this.recipeId,
@@ -42,6 +57,7 @@ class CookModeScreen extends ConsumerStatefulWidget {
     this.ingredients,
     this.steps,
     this.servings,
+    this.mealPlanId,
   });
 
   @override
@@ -66,9 +82,18 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   bool _cookStarted = false;
   int _currentStepIndex = 0;
 
+  /// This cooking's id in the household's cooked history: finishing twice
+  /// (back a step, then Finish again) is still one cook.
+  final String _cookId = const Uuid().v4();
+
   // Timers: map of stepIndex -> list of timers (one per parsed duration)
   final Map<int, List<_StepTimer>> _timers = {};
   Timer? _ticker;
+
+  // Alarms that ring while the app is away; leaving takes each back.
+  late final CookTimerAlarms _alarms = ref.read(cookTimerAlarmsProvider);
+  final Set<int> _alarmIds = {};
+  Future<bool>? _mayRing;
 
   // Scroll
   final ScrollController _scrollController = ScrollController();
@@ -98,6 +123,9 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   void dispose() {
     WakelockPlus.disable();
     _ticker?.cancel();
+    for (final id in _alarmIds) {
+      unawaited(_alarms.cancel(id));
+    }
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -202,17 +230,17 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
   String _scaledLabel(RecipeIngredient ing) {
     if (ing.quantity > 0) {
-      final qty = formatScaledQuantity(ing.quantity, _scale);
-      final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
-      return '$qty$unit ${ing.name}'.trim();
-    } else {
-      // rawText only
-      if (_scale == 1.0) {
-        return ing.rawText.isNotEmpty ? ing.rawText : ing.name;
-      }
-      final base = ing.rawText.isNotEmpty ? ing.rawText : ing.name;
-      return '$base (unscaled)';
+      final amount = formatAmount(ing.quantity, ing.unit,
+          quantityMax: ing.quantityMax,
+          scale: _scale,
+          locale: AppLocalizations.of(context)!.localeName);
+      return '$amount ${ing.name}'.trim();
     }
+    // No amount ("salt to taste"): the line as written at any servings, or
+    // the name when the note is shown apart (see noteBesideName).
+    return noteBesideName(ing).isNotEmpty || ing.rawText.isEmpty
+        ? ing.name
+        : ing.rawText;
   }
 
   // ---------------------------------------------------------------------------
@@ -228,48 +256,101 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     });
   }
 
+  bool get _inFront {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == null || state == AppLifecycleState.resumed;
+  }
+
+  int _alarmId(int step, int timer) =>
+      cookTimerAlarmId(widget.recipeId, step, timer);
+
+  /// Takes back a timer's alarm: it ends in front, where the app's own toast
+  /// says so, or it stopped while its alarm was being set.
+  void _dropAlarm(int step, int timer) {
+    if (_alarmIds.remove(_alarmId(step, timer))) {
+      unawaited(_alarms.cancel(_alarmId(step, timer)));
+    }
+  }
+
   void _checkTimerCompletion() {
-    final now = DateTime.now();
+    final now = clock.now();
+    final inFront = _inFront;
+    final finished = <({int step, int timer})>[];
     for (final entry in _timers.entries) {
-      for (final t in entry.value) {
+      for (final (i, t) in entry.value.indexed) {
         if (t.running && !t.completed && t.endTime != null) {
           if (now.isAfter(t.endTime!)) {
             t.completed = true;
             t.running = false;
-            _fireTimerComplete();
+            finished.add((step: entry.key, timer: i));
+            if (inFront) _dropAlarm(entry.key, i);
+          } else if (inFront && t.endTime!.difference(now) <= _alarmFrontLead) {
+            _dropAlarm(entry.key, i);
           }
         }
       }
     }
+    // Timers that end on the same tick are one moment: one buzz.
+    if (finished.isNotEmpty) _fireTimerComplete(finished);
   }
 
-  void _fireTimerComplete() {
+  /// One buzz: while the app is in front the success toast naming the
+  /// step's timer plays it. Away, the phone's alarm rings for a timer that
+  /// has one, else a buzz alone. The chip itself turns done.
+  void _fireTimerComplete(List<({int step, int timer})> finished) {
     final l10n = AppLocalizations.of(context)!;
-    unawaited(Haptics.success());
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
-    if (disableAnimations) {
-      AppToast.info(context, l10n.cookModeTimerDone);
-    } else {
-      _flashScreen();
+    if (!_inFront) {
+      if (finished.any((f) => !_alarmIds.contains(_alarmId(f.step, f.timer)))) {
+        unawaited(Haptics.success());
+      }
+      return;
     }
+    final message = finished.length == 1
+        ? _timerDoneMessage(l10n, finished.single.step, finished.single.timer)
+        : l10n.cookModeTimerDone;
+    AppToast.success(context, message);
   }
 
-  void _flashScreen() {
+  String _timerDoneMessage(AppLocalizations l10n, int step, int timer) {
+    if (step < _steps.length) {
+      final s = _steps[step];
+      final waits =
+          parseStepDurations(s.description.isNotEmpty ? s.description : s.name);
+      if (timer < waits.length) {
+        return l10n.cookModeTimerDoneStep(
+            step + 1, formatStepDuration(waits[timer], l10n));
+      }
+    }
+    return l10n.cookModeTimerDone;
+  }
+
+  /// Sets the timer's alarm, so it reaches the cook with the phone locked or
+  /// another app open. Without permission, or where there are no alarms
+  /// (web), the timer works in front as before and nothing more is said.
+  Future<void> _setAlarm(int step, int timer, DateTime endTime) async {
     final l10n = AppLocalizations.of(context)!;
-    // Full-screen 300ms primary-color flash via overlay.
-    final overlay = Overlay.of(context);
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (ctx) => _TimerFlash(
-        onDone: () {
-          entry.remove();
-          if (mounted) {
-            AppToast.info(context, l10n.cookModeTimerDone);
-          }
-        },
-      ),
+    final alarm = CookTimerAlarm(
+      id: _alarmId(step, timer),
+      at: endTime,
+      title: _recipe!.title,
+      body: _timerDoneMessage(l10n, step, timer),
+      channel: l10n.cookModeTimerAlarmChannel,
     );
-    overlay.insert(entry);
+    _mayRing ??= mayRingCookTimers(_alarms, ref.read(promptBudgetProvider));
+    if (!await _mayRing! || !_stillRunning(step, timer, endTime)) return;
+    _alarmIds.add(alarm.id);
+    await _alarms.schedule(alarm);
+    // Cook mode closed or the timer ended while the alarm was being set.
+    if (!_stillRunning(step, timer, endTime)) _dropAlarm(step, timer);
+  }
+
+  bool _stillRunning(int step, int timer, DateTime endTime) {
+    final t = _timers[step]?.elementAtOrNull(timer);
+    return mounted &&
+        t != null &&
+        t.running &&
+        t.endTime == endTime &&
+        endTime.difference(clock.now()) > _alarmFrontLead;
   }
 
   void _startTimer(int stepIndex, int timerIndex, Duration duration) {
@@ -281,34 +362,25 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     if (t.running) return;
     t.running = true;
     t.completed = false;
-    t.endTime = DateTime.now().add(duration);
+    t.endTime = clock.now().add(duration);
     if (_ticker == null || !(_ticker?.isActive ?? false)) {
       _startTicker();
     }
     setState(() {});
+    unawaited(_setAlarm(stepIndex, timerIndex, t.endTime!));
   }
 
-  String _timerLabel(int stepIndex, int timerIndex, Duration baseDuration) {
+  String _timerLabel(int stepIndex, int timerIndex, StepDuration wait) {
     final l10n = AppLocalizations.of(context)!;
     if ((_timers[stepIndex]?.length ?? 0) <= timerIndex) {
-      return _durationLabel(baseDuration);
+      return formatStepDuration(wait, l10n);
     }
     final t = _timers[stepIndex]![timerIndex];
     if (t.completed) return l10n.commonDone;
-    if (!t.running) return _durationLabel(baseDuration);
-    final remaining = t.endTime!.difference(DateTime.now());
-    return _durationLabel(
+    if (!t.running) return formatStepDuration(wait, l10n);
+    final remaining = t.endTime!.difference(clock.now());
+    return formatCountdown(
         remaining < Duration.zero ? Duration.zero : remaining);
-  }
-
-  static String _durationLabel(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) {
-      return '${h}h ${m.toString().padLeft(2, '0')}m';
-    }
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   // Active timers for glance bar.
@@ -318,7 +390,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       for (int ti = 0; ti < entry.value.length; ti++) {
         final t = entry.value[ti];
         if (t.running && !t.completed && t.endTime != null) {
-          final rem = t.endTime!.difference(DateTime.now());
+          final rem = t.endTime!.difference(clock.now());
           result.add((
             step: entry.key + 1,
             timer: ti,
@@ -345,16 +417,15 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _currentStepIndex++;
       _currentStepOffscreen = false;
     });
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final duration =
+        MitlistAnimations.resolve(context, MitlistAnimations.medium);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final key = _stepKeys[_currentStepIndex];
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
-          duration: disableAnimations
-              ? Duration.zero
-              : const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
+          duration: duration,
+          curve: MitlistAnimations.easeMove,
           alignment: 0.15,
         );
       }
@@ -366,16 +437,15 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _currentStepIndex = index;
       _currentStepOffscreen = false;
     });
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final duration =
+        MitlistAnimations.resolve(context, MitlistAnimations.medium);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final key = _stepKeys[index];
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
-          duration: disableAnimations
-              ? Duration.zero
-              : const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
+          duration: duration,
+          curve: MitlistAnimations.easeMove,
           alignment: 0.15,
         );
       }
@@ -383,15 +453,14 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   }
 
   void _scrollToCurrentStep() {
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final duration =
+        MitlistAnimations.resolve(context, MitlistAnimations.medium);
     final key = _stepKeys[_currentStepIndex];
     if (key?.currentContext != null) {
       Scrollable.ensureVisible(
         key!.currentContext!,
-        duration: disableAnimations
-            ? Duration.zero
-            : const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
+        duration: duration,
+        curve: MitlistAnimations.easeMove,
         alignment: 0.15,
       );
     }
@@ -496,7 +565,13 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
     // Phase B: finished?
     if (_currentStepIndex >= _steps.length) {
-      return _FinishedView(onExit: () => Navigator.of(context).maybePop());
+      return _FinishedView(
+        cookId: _cookId,
+        recipeId: widget.recipeId,
+        servings: _selectedServings,
+        mealPlanId: widget.mealPlanId,
+        onExit: () => Navigator.of(context).maybePop(),
+      );
     }
 
     return _CookFlowView(
@@ -586,77 +661,14 @@ class _MiseEnPlaceView extends StatelessWidget {
                 ],
               ),
             ),
-            // Servings stepper
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: MitlistSpacing.md,
                 vertical: MitlistSpacing.sm,
               ),
-              child: Row(
-                children: [
-                  Text(
-                    l10n.cookModeServings,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const Spacer(),
-                  Semantics(
-                    label: l10n.cookModeDecreaseServings,
-                    button: true,
-                    child: GestureDetector(
-                      onTap: selectedServings > 1
-                          ? () => onServingsChanged(selectedServings - 1)
-                          : null,
-                      child: Container(
-                        width: MitlistSpacing.space11,
-                        height: MitlistSpacing.space11,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: colorScheme.outline),
-                          borderRadius: BorderRadius.zero,
-                        ),
-                        child: Center(
-                          child: AppIcon(
-                            name: 'minus',
-                            color: selectedServings > 1
-                                ? colorScheme.onSurface
-                                : colorScheme.onSurface.withValues(alpha: 0.3),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: MitlistSpacing.space12,
-                    child: Center(
-                      child: Text(
-                        '$selectedServings',
-                        style: MitlistTypography.figure(
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Semantics(
-                    label: l10n.cookModeIncreaseServings,
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () => onServingsChanged(selectedServings + 1),
-                      child: Container(
-                        width: MitlistSpacing.space11,
-                        height: MitlistSpacing.space11,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: colorScheme.outline),
-                          borderRadius: BorderRadius.zero,
-                        ),
-                        child: Center(
-                          child: AppIcon(
-                            name: 'plus',
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              child: ServingsStepper(
+                servings: selectedServings,
+                onChanged: onServingsChanged,
               ),
             ),
             // Equipment chips
@@ -681,20 +693,29 @@ class _MiseEnPlaceView extends StatelessWidget {
             const Divider(height: 1, thickness: 1),
             // Ingredient gather list
             Expanded(
-              child: ListView.builder(
+              child: ListView(
                 padding: const EdgeInsets.only(
                   bottom: MitlistSpacing.md,
                 ),
-                itemCount: ingredients.length,
-                itemBuilder: (context, index) {
-                  final ing = ingredients[index];
-                  final isGathered = gathered.contains(ing.id);
-                  return _GatherRow(
-                    label: scaledLabel(ing),
-                    isGathered: isGathered,
-                    onTap: () => onGatherToggle(ing.id),
-                  );
-                },
+                children: [
+                  for (final group in groupIngredients(ingredients)) ...[
+                    if (group.heading.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.md,
+                        ),
+                        child: RecipeIngredientGroupHeading(group.heading),
+                      ),
+                    for (final ing in group.items)
+                      _GatherRow(
+                        label: scaledLabel(ing),
+                        name: ing.name.isNotEmpty ? ing.name : ing.rawText,
+                        note: noteBesideName(ing),
+                        isGathered: gathered.contains(ing.id),
+                        onTap: () => onGatherToggle(ing.id),
+                      ),
+                  ],
+                ],
               ),
             ),
             // Start cooking button
@@ -728,11 +749,17 @@ class _MiseEnPlaceView extends StatelessWidget {
 
 class _GatherRow extends StatelessWidget {
   final String label;
+
+  /// What the ingredient is, for its picture.
+  final String name;
+  final String note;
   final bool isGathered;
   final VoidCallback onTap;
 
   const _GatherRow({
     required this.label,
+    required this.name,
+    this.note = '',
     required this.isGathered,
     required this.onTap,
   });
@@ -741,10 +768,9 @@ class _GatherRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
     return Semantics(
       label:
-          '$label, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
+          '${note.isEmpty ? label : '$label, $note'}, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
       button: true,
       child: InkWell(
         onTap: onTap,
@@ -757,9 +783,8 @@ class _GatherRow extends StatelessWidget {
           child: Row(
             children: [
               AnimatedContainer(
-                duration: disableAnimations
-                    ? Duration.zero
-                    : const Duration(milliseconds: 150),
+                duration: MitlistAnimations.resolve(
+                    context, MitlistAnimations.checkToggle),
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
@@ -779,10 +804,13 @@ class _GatherRow extends StatelessWidget {
                       )
                     : null,
               ),
-              const SizedBox(width: MitlistSpacing.md),
+              const SizedBox(width: MitlistSpacing.sm),
+              ItemIcon(name: name, dimmed: isGathered),
+              const SizedBox(width: MitlistSpacing.xs),
               Expanded(
-                child: Text(
+                child: RecipeIngredientLabel(
                   label,
+                  note: note,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         decoration:
                             isGathered ? TextDecoration.lineThrough : null,
@@ -818,7 +846,7 @@ class _CookFlowView extends StatelessWidget {
   final ValueChanged<int> onJumpToStep;
   final VoidCallback onScrollToCurrentStep;
   final void Function(int stepIndex, int timerIndex, Duration) onStartTimer;
-  final String Function(int stepIndex, int timerIndex, Duration) timerLabel;
+  final String Function(int stepIndex, int timerIndex, StepDuration) timerLabel;
 
   const _CookFlowView({
     required this.recipe,
@@ -1009,7 +1037,8 @@ class _GlanceBar extends StatelessWidget {
                           borderRadius: BorderRadius.zero,
                         ),
                         child: Text(
-                          'S${t.step} · ${_durationLabel(t.remaining)}',
+                          l10n.cookModeTimerGlance(
+                              t.step, formatCountdown(t.remaining)),
                           style: MitlistTypography.figure(
                             color: colorScheme.onPrimaryContainer,
                           ).copyWith(fontSize: 11),
@@ -1031,14 +1060,6 @@ class _GlanceBar extends StatelessWidget {
       ),
     );
   }
-
-  static String _durationLabel(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) return '${h}h ${m.toString().padLeft(2, '0')}m';
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1057,7 +1078,7 @@ class _StepRow extends StatelessWidget {
   final Map<int, List<_StepTimer>> timers;
   final VoidCallback onJump;
   final void Function(int stepIndex, int timerIndex, Duration) onStartTimer;
-  final String Function(int stepIndex, int timerIndex, Duration) timerLabel;
+  final String Function(int stepIndex, int timerIndex, StepDuration) timerLabel;
   final ColorScheme colorScheme;
   final ThemeData theme;
 
@@ -1098,7 +1119,7 @@ class _StepRow extends StatelessWidget {
                 AppIcon(
                     name: 'checkCircleOutline',
                     size: 16,
-                    color: colorScheme.primary),
+                    color: MitlistTones.of(context).primaryText),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   child: Text(
@@ -1142,7 +1163,7 @@ class _StepRow extends StatelessWidget {
                 Text(
                   l10n.cookModeStepLabel(stepNumber),
                   style: MitlistTypography.figure(
-                    color: colorScheme.primary,
+                    color: MitlistTones.of(context).primaryText,
                   ),
                 ),
                 const SizedBox(height: MitlistSpacing.sm),
@@ -1155,61 +1176,16 @@ class _StepRow extends StatelessWidget {
                     runSpacing: MitlistSpacing.sm,
                     children: List.generate(durations.length, (ti) {
                       final dur = durations[ti];
-                      final label = timerLabel(stepIndex, ti, dur);
-                      final isRunning = (timers[stepIndex]?.length ?? 0) > ti &&
-                          timers[stepIndex]![ti].running;
-                      final isDoneTimer = label == l10n.commonDone;
-                      return Semantics(
-                        label: l10n.cookModeTimerStart(label),
-                        button: true,
-                        child: GestureDetector(
-                          onTap: isRunning || isDoneTimer
-                              ? null
-                              : () => onStartTimer(stepIndex, ti, dur),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: MitlistSpacing.md,
-                              vertical: MitlistSpacing.sm,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isDoneTimer
-                                  ? colorScheme.primaryContainer
-                                  : isRunning
-                                      ? colorScheme.primary
-                                      : colorScheme.surface,
-                              border: Border.all(
-                                color: colorScheme.primary,
-                                width: 2,
-                              ),
-                              borderRadius: BorderRadius.zero,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                AppIcon(
-                                  name: 'clockOutline',
-                                  size: 14,
-                                  color: isDoneTimer
-                                      ? colorScheme.onPrimaryContainer
-                                      : isRunning
-                                          ? colorScheme.onPrimary
-                                          : colorScheme.primary,
-                                ),
-                                const SizedBox(width: MitlistSpacing.xs),
-                                Text(
-                                  label,
-                                  style: MitlistTypography.figure(
-                                    color: isDoneTimer
-                                        ? colorScheme.onPrimaryContainer
-                                        : isRunning
-                                            ? colorScheme.onPrimary
-                                            : colorScheme.primary,
-                                  ).copyWith(fontSize: 13),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      final started = (timers[stepIndex]?.length ?? 0) > ti;
+                      final isRunning =
+                          started && timers[stepIndex]![ti].running;
+                      final isDoneTimer =
+                          started && timers[stepIndex]![ti].completed;
+                      return _TimerChip(
+                        label: timerLabel(stepIndex, ti, dur),
+                        running: isRunning,
+                        done: isDoneTimer,
+                        onStart: () => onStartTimer(stepIndex, ti, dur.low),
                       );
                     }),
                   ),
@@ -1287,15 +1263,22 @@ class _StepRow extends StatelessWidget {
       // How much, in brackets after the name: "the onion (1)" reads as a
       // note, where " · 1" in orange read like a stray mark.
       if (ing.quantity > 0) {
-        final qty = formatScaledQuantity(ing.quantity, scale);
-        final unit = ing.unit.isNotEmpty ? ' ${ing.unit}' : '';
-        spans.add(TextSpan(
-          text: ' ($qty$unit)',
-          style: TextStyle(
-            color: colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w400,
+        final amount = formatAmount(
+          ing.quantity,
+          ing.unit,
+          quantityMax: ing.quantityMax,
+          scale: scale,
+          locale: AppLocalizations.of(context)!.localeName,
+        );
+        spans.add(
+          TextSpan(
+            text: ' ($amount)',
+            style: TextStyle(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w400,
+            ),
           ),
-        ));
+        );
       }
       cursor = m.end;
     }
@@ -1303,14 +1286,90 @@ class _StepRow extends StatelessWidget {
       spans.add(TextSpan(text: text.substring(cursor)));
     }
 
-    return RichText(
-      text: TextSpan(
-        style: theme.textTheme.headlineSmall?.copyWith(
-          fontSize: 28,
-          height: 1.35,
-          color: colorScheme.onSurface,
+    // Text.rich, not RichText: it follows the system text size like the
+    // plain steps do.
+    return Text.rich(
+      TextSpan(children: spans),
+      style: theme.textTheme.headlineSmall?.copyWith(
+        fontSize: 28,
+        height: 1.35,
+        color: colorScheme.onSurface,
+      ),
+    );
+  }
+}
+
+/// One of a step's timers: its length to tap, the countdown while it runs,
+/// and a calm done state (green, a check) when it has finished.
+class _TimerChip extends StatelessWidget {
+  const _TimerChip({
+    required this.label,
+    required this.running,
+    required this.done,
+    required this.onStart,
+  });
+
+  final String label;
+  final bool running;
+  final bool done;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final (fill, ink, edge) = done
+        ? (
+            scheme.tertiaryContainer,
+            scheme.onTertiaryContainer,
+            scheme.tertiary,
+          )
+        // Tonal while it runs: Next step is the screen's one solid.
+        : running
+            ? (
+                scheme.primaryContainer,
+                scheme.onPrimaryContainer,
+                scheme.primary
+              )
+            : (
+                scheme.surface,
+                MitlistTones.of(context).primaryText,
+                scheme.primary,
+              );
+    return Semantics(
+      label: done ? l10n.cookModeTimerDone : l10n.cookModeTimerStart(label),
+      button: !done && !running,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: running || done ? null : onStart,
+        child: AnimatedContainer(
+          duration:
+              MitlistAnimations.resolve(context, MitlistAnimations.checkToggle),
+          curve: MitlistAnimations.easeMove,
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+          decoration: BoxDecoration(
+            color: fill,
+            // A chip, like AppChip: rounded, with a hairline-weight edge (the
+            // 2px edge belongs to solid buttons).
+            border: Border.all(color: edge),
+            borderRadius: const BorderRadius.all(
+                Radius.circular(MitlistTheme.radiusFull)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIcon(
+                  name: done ? 'check' : 'clockOutline', size: 14, color: ink),
+              const SizedBox(width: MitlistSpacing.xs),
+              Text(
+                label,
+                style:
+                    MitlistTypography.figure(color: ink).copyWith(fontSize: 13),
+              ),
+            ],
+          ),
         ),
-        children: spans,
       ),
     );
   }
@@ -1421,15 +1480,32 @@ class _IngredientsHandle extends StatelessWidget {
           title: l10n.cookModeIngredients,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: ingredients.map((ing) {
-              return Padding(
-                padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                child: Text(
-                  scaledLabel(ing),
-                  style: theme.textTheme.bodyMedium,
-                ),
-              );
-            }).toList(),
+            children: [
+              for (final group in groupIngredients(ingredients)) ...[
+                if (group.heading.isNotEmpty)
+                  RecipeIngredientGroupHeading(group.heading),
+                for (final ing in group.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+                    child: Row(
+                      children: [
+                        ItemIcon(
+                          name: ing.name.isNotEmpty ? ing.name : ing.rawText,
+                          size: 16,
+                        ),
+                        const SizedBox(width: MitlistSpacing.xs),
+                        Expanded(
+                          child: RecipeIngredientLabel(
+                            scaledLabel(ing),
+                            note: noteBesideName(ing),
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
           ),
         ),
         child: Container(
@@ -1443,12 +1519,14 @@ class _IngredientsHandle extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AppIcon(name: 'listBullet', color: colorScheme.primary),
+              AppIcon(
+                  name: 'listBullet',
+                  color: MitlistTones.of(context).primaryText),
               const SizedBox(height: MitlistSpacing.xs),
               Text(
                 l10n.cookModeIngredients,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
               ),
             ],
@@ -1463,16 +1541,69 @@ class _IngredientsHandle extends StatelessWidget {
 // Finished state
 // ---------------------------------------------------------------------------
 
-class _FinishedView extends StatelessWidget {
+/// The end of cooking. Arriving here records the cook in the household's
+/// cooked history (plans/064), once per cooking, and says so in one toast
+/// with Undo.
+class _FinishedView extends ConsumerStatefulWidget {
+  final String cookId;
+  final String recipeId;
+  final int servings;
+  final String? mealPlanId;
   final VoidCallback onExit;
 
-  const _FinishedView({required this.onExit});
+  const _FinishedView({
+    required this.cookId,
+    required this.recipeId,
+    required this.servings,
+    required this.mealPlanId,
+    required this.onExit,
+  });
+
+  @override
+  ConsumerState<_FinishedView> createState() => _FinishedViewState();
+}
+
+class _FinishedViewState extends ConsumerState<_FinishedView> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_record());
+  }
+
+  Future<void> _record() async {
+    // The toast's Undo can come after this page has closed.
+    final container = ProviderScope.containerOf(context, listen: false);
+    try {
+      final groupId = await container.read(cookHouseholdProvider.future);
+      if (groupId == null || groupId.isEmpty || !mounted) return;
+      final repo = await container.read(recipeRepositoryProvider.future);
+      final cook = await repo.recordCookOfflineFirst(
+        groupId: groupId,
+        recipeId: widget.recipeId,
+        id: widget.cookId,
+        servings: widget.servings,
+        mealPlanId: widget.mealPlanId,
+      );
+      container.invalidate(householdCooksProvider(groupId));
+      if (!mounted) return;
+      AppToast.undo(
+        context,
+        message: AppLocalizations.of(context)!.cookModeRecordedCooked,
+        onUndo: () async {
+          await repo.undoCookOfflineFirst(cook);
+          container.invalidate(householdCooksProvider(groupId));
+        },
+      );
+    } catch (_) {
+      // Not recorded; cooking still finished.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final onExit = widget.onExit;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -1484,7 +1615,7 @@ class _FinishedView extends StatelessWidget {
                 AppIcon(
                   name: 'checkCircle',
                   size: 64,
-                  color: colorScheme.primary,
+                  color: MitlistTones.of(context).primaryText,
                 ),
                 const SizedBox(height: MitlistSpacing.lg),
                 Text(
@@ -1523,62 +1654,12 @@ class _LoadingView extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Timer flash overlay
-// ---------------------------------------------------------------------------
-
-class _TimerFlash extends StatefulWidget {
-  final VoidCallback onDone;
-
-  const _TimerFlash({required this.onDone});
-
-  @override
-  State<_TimerFlash> createState() => _TimerFlashState();
-}
-
-class _TimerFlashState extends State<_TimerFlash>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _controller.forward().then((_) {
-      _controller.reverse().then((_) {
-        widget.onDone();
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        return IgnorePointer(
-          child: Container(
-            color:
-                colorScheme.primary.withValues(alpha: _controller.value * 0.6),
-          ),
-        );
-      },
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Timer data
 // ---------------------------------------------------------------------------
+
+/// How long before a timer ends in front cook mode takes its alarm back:
+/// longer than a tick, so an exact alarm never rings over the toast.
+const _alarmFrontLead = Duration(seconds: 2);
 
 class _StepTimer {
   bool running = false;

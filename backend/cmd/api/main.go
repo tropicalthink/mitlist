@@ -89,6 +89,7 @@ func main() {
 	{
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		db.BackfillSplitsGroupID(ctx, pool, log)
+		db.BackfillUntypedLists(ctx, pool, log)
 		cancel()
 	}
 
@@ -304,10 +305,17 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			// Notifications
 			notificationHandler := handlers.NewNotificationHandler(cnt.NotificationService())
 			notificationHandler.RegisterRoutes(r)
+			// A list's "Notify me" in big households (plans/067).
+			handlers.NewListFollowHandler(repositories.NewListFollowRepository(cnt.DB())).RegisterRoutes(r)
 
 			// Activity logs
 			activityHandler := handlers.NewActivityHandler(cnt.ActivityService())
 			activityHandler.RegisterRoutes(r)
+
+			// Sections of a big household: floors, kitchens (plans/064)
+			handlers.NewSectionHandler(services.NewSectionService(
+				repositories.NewSectionRepository(cnt.DB()), cnt.GroupRepo(), cnt.SSEHub(),
+			)).RegisterRoutes(r)
 
 			// Initial Home payload (group, activity, pinwall, and today's meals)
 			homeHandler := handlers.NewHomeHandler(cnt.HomeService())
@@ -346,6 +354,8 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			listItemPhotoHandler := handlers.NewListItemPhotoHandler(cnt.ListItemPhotoService())
 			listHandler.RegisterRoutes(r)
 			handlers.NewListOpsHandler(listHandler, cfg.APIPrefix+"/v1", middleware.Idempotency(cnt.DB())).RegisterRoutes(r)
+			// "Sam is shopping now": held in the SSE hub's memory, never stored
+			handlers.NewShoppingPresenceHandler(services.NewShoppingPresenceService(cnt.ListRepo(), cnt.GroupRepo(), cnt.SSEHub())).RegisterRoutes(r)
 			listItemPhotoHandler.RegisterRoutes(r)
 
 			// Chore templates
@@ -370,6 +380,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			recipeScrapeSvc := services.NewRecipeScrapingService()
 			recipeHandler := handlers.NewRecipeHandler(cnt.RecipeService(), recipeScrapeSvc, cnt.ListService())
 			recipeHandler.SetGroceryService(cnt.GroceryService())
+			recipeHandler.SetCookService(cnt.RecipeCookService())
 			recipeHandler.RegisterRoutes(r)
 
 			// Meal Plans

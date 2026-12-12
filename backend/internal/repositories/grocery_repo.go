@@ -402,37 +402,128 @@ func (r *GroceryRepository) UpsertCanonicalItem(
 	return err
 }
 
-// InsertPurchase appends one purchase event. The boolean is false on replay.
-func (r *GroceryRepository) InsertPurchase(ctx context.Context, purchase *models.PurchaseHistory, version int64) (bool, error) {
-	when := purchase.PurchasedAt
-	if when.IsZero() {
-		when = time.Now().UTC()
-	}
-	result, err := r.pool.Exec(ctx, `
-		INSERT INTO purchase_history
-			(id, group_id, canonical_item_id, list_item_id, quantity, unit, version, purchased_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-		ON CONFLICT (id) DO NOTHING`,
-		purchase.ID, purchase.GroupID, purchase.CanonicalItemID, purchase.ListItemID,
-		purchase.Quantity, purchase.Unit, version, when)
-	if err != nil {
-		return false, err
-	}
-	return result.RowsAffected() == 1, nil
+// CanonicalItemRow is one canonical item a write names, for
+// UpsertCanonicalItems.
+type CanonicalItemRow struct {
+	ID          uuid.UUID
+	NameDe      string
+	NameEn      string
+	Category    string
+	DefaultUnit string
 }
 
-func (r *GroceryRepository) IncrementCooccurrence(ctx context.Context, groupID, itemAID, itemBID uuid.UUID, version int64) error {
-	if itemBID.String() < itemAID.String() {
-		itemAID, itemBID = itemBID, itemAID
+// UpsertCanonicalItems is UpsertCanonicalItem for many items in one
+// statement. Each id must appear once.
+func (r *GroceryRepository) UpsertCanonicalItems(ctx context.Context, groupID uuid.UUID, items []CanonicalItemRow, version int64) error {
+	if len(items) == 0 {
+		return nil
+	}
+	ids := make([]uuid.UUID, len(items))
+	de := make([]string, len(items))
+	en := make([]string, len(items))
+	category := make([]string, len(items))
+	unit := make([]string, len(items))
+	for i, item := range items {
+		ids[i], de[i], en[i], category[i], unit[i] = item.ID, item.NameDe, item.NameEn, item.Category, item.DefaultUnit
+	}
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO canonical_items
+			(id, group_id, name_de, name_en, category, default_unit, is_global, version, created_at, updated_at)
+		SELECT u.id, $1, u.name_de, u.name_en, u.category, u.default_unit, false, $7, $8, $8
+		FROM unnest($2::uuid[], $3::text[], $4::text[], $5::text[], $6::text[])
+			AS u(id, name_de, name_en, category, default_unit)
+		ON CONFLICT (group_id, id) DO UPDATE
+			SET name_de      = EXCLUDED.name_de,
+			    name_en      = EXCLUDED.name_en,
+			    category     = EXCLUDED.category,
+			    default_unit = EXCLUDED.default_unit,
+			    version      = EXCLUDED.version,
+			    updated_at   = EXCLUDED.updated_at
+			WHERE canonical_items.name_de = '' AND canonical_items.name_en = ''
+			  AND (EXCLUDED.name_de <> '' OR EXCLUDED.name_en <> '')`,
+		groupID, ids, de, en, category, unit, version, time.Now().UTC())
+	return err
+}
+
+// PurchaseRow is one purchase event for InsertPurchases.
+type PurchaseRow struct {
+	ID              uuid.UUID
+	CanonicalItemID uuid.UUID
+	Quantity        float64
+	Unit            string
+	PurchasedAt     time.Time
+}
+
+// InsertPurchases appends purchase events in one statement and returns the
+// ids it inserted: an id already recorded (a replay) is left out.
+func (r *GroceryRepository) InsertPurchases(ctx context.Context, groupID uuid.UUID, purchases []PurchaseRow, version int64) (map[uuid.UUID]struct{}, error) {
+	inserted := make(map[uuid.UUID]struct{}, len(purchases))
+	if len(purchases) == 0 {
+		return inserted, nil
+	}
+	now := time.Now().UTC()
+	ids := make([]uuid.UUID, len(purchases))
+	items := make([]uuid.UUID, len(purchases))
+	quantities := make([]float64, len(purchases))
+	units := make([]string, len(purchases))
+	at := make([]time.Time, len(purchases))
+	for i, p := range purchases {
+		ids[i], items[i], quantities[i], units[i], at[i] = p.ID, p.CanonicalItemID, p.Quantity, p.Unit, p.PurchasedAt
+		if at[i].IsZero() {
+			at[i] = now
+		}
+	}
+	rows, err := r.pool.Query(ctx, `
+		INSERT INTO purchase_history
+			(id, group_id, canonical_item_id, quantity, unit, version, purchased_at)
+		SELECT u.id, $1, u.item, u.quantity, u.unit, $7, u.at
+		FROM unnest($2::uuid[], $3::uuid[], $4::float8[], $5::text[], $6::timestamptz[])
+			AS u(id, item, quantity, unit, at)
+		ON CONFLICT (id) DO NOTHING
+		RETURNING id`,
+		groupID, ids, items, quantities, units, at, version)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		inserted[id] = struct{}{}
+	}
+	return inserted, rows.Err()
+}
+
+// CooccurrencePair is two items bought together, a before b by their text
+// form, and how many purchases named them together.
+type CooccurrencePair struct {
+	A, B  uuid.UUID
+	Count int
+}
+
+// IncrementCooccurrences adds each pair's count in one statement. Each pair
+// must appear once.
+func (r *GroceryRepository) IncrementCooccurrences(ctx context.Context, groupID uuid.UUID, pairs []CooccurrencePair, version int64) error {
+	if len(pairs) == 0 {
+		return nil
+	}
+	a := make([]uuid.UUID, len(pairs))
+	b := make([]uuid.UUID, len(pairs))
+	n := make([]int32, len(pairs))
+	for i, p := range pairs {
+		a[i], b[i], n[i] = p.A, p.B, int32(p.Count)
 	}
 	_, err := r.pool.Exec(ctx, `
 		INSERT INTO item_cooccurrence
 			(group_id, item_a_id, item_b_id, count, last_seen_at, version)
-		VALUES ($1, $2, $3, 1, now(), $4)
+		SELECT $1, u.a, u.b, u.n, now(), $5
+		FROM unnest($2::uuid[], $3::uuid[], $4::int4[]) AS u(a, b, n)
 		ON CONFLICT (group_id, item_a_id, item_b_id) DO UPDATE
-		SET count = item_cooccurrence.count + 1,
+		SET count = item_cooccurrence.count + EXCLUDED.count,
 		    last_seen_at = now(), version = EXCLUDED.version`,
-		groupID, itemAID, itemBID, version)
+		groupID, a, b, n, version)
 	return err
 }
 
