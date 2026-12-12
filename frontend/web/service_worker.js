@@ -112,7 +112,13 @@ function messagesFor(m, copy, language) {
       const itemNames = value('item_names');
       const n = count('item_count');
       if (!actor || !list || !item || !group || n === null || n <= 0) return null;
-      const args = { actorName: actor, itemName: item, listName: list, groupName: group, count: String(n), itemNames };
+      // A big household's hourly digest can carry several people's additions.
+      const others = count('other_actors') || 0;
+      const args = { actorName: actor, itemName: item, listName: list, groupName: group, count: String(n), itemNames, others: String(others) };
+      if (others > 0) {
+        return [m.notificationListUpdatedTitle,
+          itemNames ? m.notificationListUpdatedSeveralNamesBody : m.notificationListUpdatedSeveralBody, args];
+      }
       const body = n === 1 ? m.notificationListUpdatedOneBody
         : itemNames ? m.notificationListUpdatedManyNamesBody : m.notificationListUpdatedManyBody;
       return [m.notificationListUpdatedTitle, body, args];
@@ -190,6 +196,12 @@ function messagesFor(m, copy, language) {
       const body = group ? m.notificationWeeklyDigestGroupBody : m.notificationWeeklyDigestBody;
       return [m.notificationWeeklyDigestTitle, body, { count: String(n), groupName: group }];
     }
+    case 'weekly_week': {
+      const body = weekStoryBody(m, copy.params, language);
+      if (!body) return null;
+      // The body is already in words; it is shown as written.
+      return [group ? m.weekStoryGroupTitle : m.weekStoryTitle, '{body}', { body, groupName: group }];
+    }
     case 'pinwall_reminder': {
       // A note can be just a photo: no text, still a reminder. The note's
       // own text is shown as written, never read as a message.
@@ -205,6 +217,43 @@ function messagesFor(m, copy, language) {
     }
   }
   return null;
+}
+
+// The weekday names the app's DateFormat.EEEE writes, Sunday first.
+const WEEKDAYS = {
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  de: ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
+  fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
+  es: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+  nl: ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'],
+};
+
+// weekStoryBody says the Monday summary's week as the server's notifcopy
+// does: "Last week: 6 chores done. This week: Rent due Friday." Empty when
+// there is nothing to say.
+function weekStoryBody(m, params, language) {
+  const n = key => (/^\d+$/.test(String(params[key] || '').trim()) ? Number(String(params[key]).trim()) : 0);
+  const counted = (message, c) => formatMessage(message || '', { count: String(c) });
+  const done = [[m.weekStoryChoresDone, n('chores_done')], [m.weekStoryItemsBought, n('items_bought')],
+    [m.weekStoryMealsHad, n('meals_had')]].filter(([, c]) => c > 0).map(([msg, c]) => counted(msg, c));
+  let bills = [];
+  try { bills = JSON.parse(params.bills || '[]'); } catch (_) { bills = []; }
+  if (!Array.isArray(bills)) bills = [];
+  const days = WEEKDAYS[language] || WEEKDAYS.en;
+  const ahead = [];
+  for (const bill of bills) {
+    const due = /^(\d{4})-(\d{2})-(\d{2})$/.exec((bill && bill.due) || '');
+    if (!due || !bill.name) continue;
+    const day = days[new Date(Date.UTC(+due[1], +due[2] - 1, +due[3])).getUTCDay()];
+    ahead.push(formatMessage(m.weekStoryBillOn || '', { name: bill.name, day }));
+  }
+  if (n('chores_ahead') > 0) ahead.push(counted(m.weekStoryChoresAhead, n('chores_ahead')));
+  if (n('meals_ahead') > 0) ahead.push(counted(m.weekStoryMealsAhead, n('meals_ahead')));
+  if (done.includes(null) || ahead.includes(null)) return '';
+  const out = [];
+  if (done.length) out.push(formatMessage(m.weekStoryLastWeek || '', { parts: done.join(', ') }));
+  if (ahead.length) out.push(formatMessage(m.weekStoryThisWeek || '', { parts: ahead.join(', ') }));
+  return out.includes(null) ? '' : out.join(' ');
 }
 
 function localizedNotification(data, payload) {

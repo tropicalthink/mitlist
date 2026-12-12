@@ -312,14 +312,6 @@ class _NotificationPreferencesScreenState
               const SizedBox(height: MitlistSpacing.sm),
               _PrefGroupLabel(l10n.notifPrefSectionWhat),
               _ToggleRow(
-                label: l10n.notifPrefChoreDueReminders,
-                value: pref.choreDue,
-                saving: _savingKeys['${pref.groupId}:chore_due'] == true,
-                onChanged: cardSaving
-                    ? null
-                    : (v) => _toggle(pref.groupId, 'chore_due', v),
-              ),
-              _ToggleRow(
                 label: l10n.notifPrefChoreDueDayOf,
                 value: pref.choreDueDayOf,
                 saving: _savingKeys['${pref.groupId}:chore_due_day_of'] == true,

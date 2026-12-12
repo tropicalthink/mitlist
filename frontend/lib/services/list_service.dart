@@ -511,6 +511,30 @@ class ListService {
     }
   }
 
+  /// Tells the server the reader opened the list, which follows it in a big
+  /// household, and answers their "Notify me" for it (plans/067). Null when
+  /// it cannot say: offline, or an older server without the route.
+  Future<ListFollow?> listOpened(String listId) async {
+    try {
+      final r = await _dio.post('/lists/$listId/notifications/opened');
+      return ListFollow.fromJson(Map<String, dynamic>.from(r.data as Map));
+    } on DioException catch (e) {
+      _logger.w('List opened failed: ${e.response?.statusCode}');
+      return null;
+    }
+  }
+
+  /// Sets the reader's "Notify me" for the list.
+  Future<ListFollow> setListNotify(String listId, bool notify) async {
+    try {
+      final r = await _dio
+          .put('/lists/$listId/notifications/follow', data: {'notify': notify});
+      return ListFollow.fromJson(Map<String, dynamic>.from(r.data as Map));
+    } on DioException catch (e) {
+      throw apiException(e);
+    }
+  }
+
   Future<ListItem> addItemAmount(String listId, AddListItemAmountRequest req,
       {String? idempotencyKey}) async {
     try {

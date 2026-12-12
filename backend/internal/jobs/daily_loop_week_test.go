@@ -138,6 +138,10 @@ func (r loopWeeklyRepo) ListWeeklyActivity(context.Context, time.Time) ([]groupA
 	return []groupActivity{{GroupID: uuid.Nil, Count: 20, TimeZone: r.zone}}, nil
 }
 
+func (r loopWeeklyRepo) WeekStory(context.Context, uuid.UUID, time.Time, string) (models.WeekStory, error) {
+	return models.WeekStory{ChoresDone: 9, ItemsBought: 20}, nil
+}
+
 func (r loopWeeklyRepo) ListGroupMembers(context.Context, uuid.UUID) ([]uuid.UUID, error) {
 	return loopPeople, nil
 }

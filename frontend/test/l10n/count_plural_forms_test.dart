@@ -70,6 +70,9 @@ const _invariant = <String, Set<String>>{
   'offlineBannerConflictCount': {},
   'notificationListUpdatedManyBody': {},
   'notificationListUpdatedManyNamesBody': {},
+  // Two people or more added at least one item each.
+  'notificationListUpdatedSeveralBody': {},
+  'notificationListUpdatedSeveralNamesBody': {},
   'notificationMealPlanDigestBody': {},
   'notificationMealPlanDigestNamesBody': {},
   'notificationExpensesDigestBody': {},

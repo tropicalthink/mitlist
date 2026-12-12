@@ -18,11 +18,19 @@ type fakeWeeklyRepo struct {
 
 	gotStart, gotCurrentStart, gotEnd time.Time
 	gotZone                           string
+
+	story     models.WeekStory
+	storyZone string
 }
 
 func (f *fakeWeeklyRepo) CountWeeklyEvents(_ context.Context, _ uuid.UUID, start, currentStart, end time.Time, zone string) ([]models.WeeklyEventBucket, int, error) {
 	f.gotStart, f.gotCurrentStart, f.gotEnd, f.gotZone = start, currentStart, end, zone
 	return f.buckets, f.members, nil
+}
+
+func (f *fakeWeeklyRepo) WeekStory(_ context.Context, _ uuid.UUID, _ time.Time, zone string) (models.WeekStory, error) {
+	f.storyZone = zone
+	return f.story, nil
 }
 
 func (f *fakeWeeklyRepo) HouseholdTimeZone(context.Context, uuid.UUID) (string, error) {
@@ -255,5 +263,26 @@ func TestWeeklySummary_DefaultsToHouseholdZone(t *testing.T) {
 	}
 	if repo.gotZone != "Asia/Tokyo" {
 		t.Fatalf("zone %q, want the household's", repo.gotZone)
+	}
+}
+
+// The screen tells the week in things, as the Monday push does: what got done
+// and what is coming, in the reader's days.
+func TestWeeklySummary_CarriesTheWeekStory(t *testing.T) {
+	story := models.WeekStory{
+		ChoresDone: 6, ItemsBought: 14, MealsAhead: 4,
+		BillsAhead: []models.WeekBill{{Name: "Rent", Due: "2026-08-28"}},
+	}
+	repo := &fakeWeeklyRepo{story: story}
+
+	summary, err := newTestService(repo).GetWeeklySummary(context.Background(), &models.User{ID: uuid.New()}, uuid.New(), "Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if summary.Story == nil || summary.Story.ChoresDone != 6 || summary.Story.BillsAhead[0].Name != "Rent" {
+		t.Fatalf("story = %+v, want %+v", summary.Story, story)
+	}
+	if repo.storyZone != "Europe/Berlin" {
+		t.Fatalf("story counted in %q, want the reader's zone", repo.storyZone)
 	}
 }

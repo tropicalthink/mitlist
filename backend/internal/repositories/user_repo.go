@@ -322,6 +322,8 @@ var personalDataQueries = []string{
 	`DELETE FROM request_idempotency WHERE user_id = ANY($1)`,
 	`DELETE FROM notifications WHERE user_id = ANY($1)`,
 	`DELETE FROM notification_preferences WHERE user_id = ANY($1)`,
+	// Which lists the account opened or chose to hear about.
+	`DELETE FROM list_notification_follows WHERE user_id = ANY($1)`,
 	// Digests not yet sent to housemates carry the account's name.
 	`DELETE FROM list_notification_batches WHERE actor_id = ANY($1)`,
 	`DELETE FROM activity_notification_batches WHERE actor_id = ANY($1)`,

@@ -88,7 +88,7 @@ var everyTemplate = []string{
 	models.NotificationTemplateSettlementYouPaid, models.NotificationTemplateSettlementConfirmed,
 	models.NotificationTemplateSettlementDeclined, models.NotificationTemplateSettlementMemberLeft,
 	models.NotificationTemplateMealPlanChanged, models.NotificationTemplateMealPlanChangedDigest,
-	models.NotificationTemplateExpensesCreatedDigest, models.NotificationTemplateWeeklyDigest,
+	models.NotificationTemplateExpensesCreatedDigest, models.NotificationTemplateWeeklyDigest, models.NotificationTemplateWeeklyWeek,
 	models.NotificationTemplatePinwallReminder, models.NotificationTemplateListReminder,
 	models.NotificationTemplateStayEndingYou, models.NotificationTemplateStayEndingHousemate,
 }

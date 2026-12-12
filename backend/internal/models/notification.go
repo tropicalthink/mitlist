@@ -8,6 +8,11 @@ import (
 	"github.com/google/uuid"
 )
 
+// BigHouseholdMembers is the household size past which a list's notification
+// digests merge into one an hour and reach only the members who follow the
+// list (plans/067, D-59); smaller households keep notifying everyone.
+const BigHouseholdMembers = 8
+
 // ErrPushUndelivered means the inbox entry was saved but its push reached nobody
 // (the push service down, or every recipient's phone refusing it).
 var ErrPushUndelivered = errors.New("push reached nobody")

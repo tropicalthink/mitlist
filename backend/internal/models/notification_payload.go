@@ -42,10 +42,13 @@ const (
 	NotificationTemplateMealPlanChangedDigest   = "meal_plan_changed_digest"
 	NotificationTemplateExpensesCreatedDigest   = "expenses_created_digest"
 	NotificationTemplateWeeklyDigest            = "weekly_digest"
-	NotificationTemplatePinwallReminder         = "pinwall_reminder"
-	NotificationTemplateListReminder            = "list_reminder"
-	NotificationTemplateStayEndingYou           = "stay_ending_you"
-	NotificationTemplateStayEndingHousemate     = "stay_ending_housemate"
+	// NotificationTemplateWeeklyWeek is the Monday push in words (plans/067):
+	// what got done and what is coming. Replaces weekly_digest's count.
+	NotificationTemplateWeeklyWeek          = "weekly_week"
+	NotificationTemplatePinwallReminder     = "pinwall_reminder"
+	NotificationTemplateListReminder        = "list_reminder"
+	NotificationTemplateStayEndingYou       = "stay_ending_you"
+	NotificationTemplateStayEndingHousemate = "stay_ending_housemate"
 )
 
 func NewNotificationCopy(template string, params map[string]string) *NotificationCopy {

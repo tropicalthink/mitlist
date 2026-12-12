@@ -60,6 +60,36 @@ type WeeklyDayCount struct {
 	Count int       `json:"count"`
 }
 
+// WeekStory is what a household's week comes to (plans/067): what got done in
+// the seven days behind and what is coming in the seven ahead, counted in
+// things people recognise (chores, things bought, meals, bills), never in
+// "activities". Days are the reader's (the job: the household's).
+type WeekStory struct {
+	ChoresDone  int `json:"chores_done"`
+	ItemsBought int `json:"items_bought"`
+	// MealsHad is meals that were on the plan for the past seven days.
+	MealsHad    int `json:"meals_had"`
+	ChoresAhead int `json:"chores_ahead"`
+	MealsAhead  int `json:"meals_ahead"`
+	// BillsAhead is the repeating bills due in the coming seven days, soonest
+	// first, at most three.
+	BillsAhead []WeekBill `json:"bills_ahead"`
+}
+
+// WeekBill is a repeating bill coming due; Due is its day, YYYY-MM-DD.
+type WeekBill struct {
+	Name string `json:"name"`
+	Due  string `json:"due"`
+}
+
+// Done reports whether anything got done in the week behind.
+func (s WeekStory) Done() bool { return s.ChoresDone+s.ItemsBought+s.MealsHad > 0 }
+
+// Ahead reports whether anything is coming in the week ahead.
+func (s WeekStory) Ahead() bool {
+	return s.ChoresAhead+s.MealsAhead+len(s.BillsAhead) > 0
+}
+
 // WeeklySummary is the household's activity for the last seven days, compared
 // against the seven days before that.
 //
@@ -89,6 +119,10 @@ type WeeklySummary struct {
 	// one activity this week; MemberCount is the household size.
 	ActiveMembers int `json:"active_members"`
 	MemberCount   int `json:"member_count"`
+
+	// Story is the week in words: done behind, coming ahead (plans/067). Older
+	// apps ignore it.
+	Story *WeekStory `json:"story,omitempty"`
 }
 
 // Delta is the household's week-over-week change.

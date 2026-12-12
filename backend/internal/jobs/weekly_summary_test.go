@@ -17,6 +17,15 @@ import (
 
 type mockWeeklySummaryRepo struct {
 	mock.Mock
+	// story is the week WeekStory answers; a week with a chore done when nil.
+	story *models.WeekStory
+}
+
+func (m *mockWeeklySummaryRepo) WeekStory(context.Context, uuid.UUID, time.Time, string) (models.WeekStory, error) {
+	if m.story != nil {
+		return *m.story, nil
+	}
+	return models.WeekStory{ChoresDone: 1}, nil
 }
 
 func (m *mockWeeklySummaryRepo) ListWeeklyActivity(ctx context.Context, since time.Time) ([]groupActivity, error) {
@@ -255,14 +264,56 @@ func TestWeeklySummary_QuietOnOtherDays(t *testing.T) {
 type summaryInbox struct {
 	utcHour map[uuid.UUID]int
 	at      time.Time
+
+	title, body string
+	payload     models.NotificationPayload
+	sent        int
 }
 
-func (d *summaryInbox) DispatchToGroup(_ context.Context, groupID, _ uuid.UUID, _, _, _ string, _ models.NotificationPayload) error {
+func (d *summaryInbox) DispatchToGroup(_ context.Context, groupID, _ uuid.UUID, _, title, body string, payload models.NotificationPayload) error {
 	if d.utcHour == nil {
 		d.utcHour = map[uuid.UUID]int{}
 	}
 	d.utcHour[groupID] = d.at.Hour()
+	d.title, d.body, d.payload = title, body, payload
+	d.sent++
 	return nil
+}
+
+// The Monday push says what got done and what is coming, in things, not a
+// count of "activities" (plans/067, D-59).
+func TestWeeklySummary_SaysWhatGotDoneAndWhatIsAhead(t *testing.T) {
+	group := uuid.New()
+	repo := &mockWeeklySummaryRepo{story: &models.WeekStory{
+		ChoresDone: 6, ItemsBought: 14, MealsHad: 1,
+		ChoresAhead: 5, MealsAhead: 4,
+		BillsAhead: []models.WeekBill{{Name: "Rent", Due: "2027-03-05"}, {Name: "Internet", Due: "2027-03-01"}},
+	}}
+	repo.On("ListWeeklyActivity", mock.Anything, mock.Anything).Return([]groupActivity{{GroupID: group, Count: 21, TimeZone: "UTC"}}, nil)
+	repo.On("ListGroupMembers", mock.Anything, mock.Anything).Return([]uuid.UUID{uuid.New()}, nil)
+	inbox := &summaryInbox{}
+	summary := &WeeklySummary{repo: repo, dispatcher: inbox, log: logger.New("test")}
+
+	summary.RunAt(mondayNineUTC)
+
+	assert.Equal(t, "Your week at home", inbox.title)
+	assert.Equal(t, "Last week: 6 chores done, 14 things bought, 1 meal on the plan. This week: Rent due Friday, Internet due today, 5 chores due, 4 meals planned.", inbox.body)
+	assert.NotContains(t, inbox.body, "activit")
+	assert.Equal(t, models.NotificationTemplateWeeklyWeek, inbox.payload.Copy.Template)
+	assert.Equal(t, "6", inbox.payload.Copy.Params["chores_done"])
+	assert.JSONEq(t, `[{"name":"Rent","due":"2027-03-05"},{"name":"Internet","due":"2027-03-01"}]`, inbox.payload.Copy.Params["bills"])
+}
+
+// A week with nothing done and nothing coming sends nothing.
+func TestWeeklySummary_AQuietWeekSaysNothing(t *testing.T) {
+	repo := &mockWeeklySummaryRepo{story: &models.WeekStory{}}
+	repo.On("ListWeeklyActivity", mock.Anything, mock.Anything).Return([]groupActivity{{GroupID: uuid.New(), Count: 2, TimeZone: "UTC"}}, nil)
+	inbox := &summaryInbox{}
+	summary := &WeeklySummary{repo: repo, dispatcher: inbox, log: logger.New("test")}
+
+	summary.RunAt(mondayNineUTC)
+
+	assert.Zero(t, inbox.sent)
 }
 
 func (d *summaryInbox) DispatchToUsers(context.Context, []uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
@@ -278,6 +329,10 @@ type weeklyHouseholdsFake struct {
 
 func (f *weeklyHouseholdsFake) ListWeeklyActivity(context.Context, time.Time) ([]groupActivity, error) {
 	return f.groups, nil
+}
+
+func (f *weeklyHouseholdsFake) WeekStory(context.Context, uuid.UUID, time.Time, string) (models.WeekStory, error) {
+	return models.WeekStory{ChoresDone: 1}, nil
 }
 
 func (f *weeklyHouseholdsFake) ListGroupMembers(context.Context, uuid.UUID) ([]uuid.UUID, error) {

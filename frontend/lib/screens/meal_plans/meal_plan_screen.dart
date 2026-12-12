@@ -33,6 +33,7 @@ import '../../utils/coalesced_refresh.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
+import '../../utils/meal_home_line.dart';
 import '../../utils/meal_servings.dart';
 import '../../utils/meal_suggestions.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -879,7 +880,7 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
           ref.watch(boardMembersProvider(groupId)).valueOrNull ?? const [];
     }
     final firstNames = {
-      for (final m in _members) m.userId: _firstName(m.displayName, l10n),
+      for (final m in _members) m.userId: memberFirstName(m.displayName, l10n),
     };
 
     return Scaffold(
@@ -1099,7 +1100,7 @@ class _DayCard extends StatelessWidget {
     final dinner = home['dinner'];
     final homeLine = dinner == null || dinner.away.isEmpty
         ? null
-        : _homeLine(dinner, nameOf, l10n);
+        : mealHomeLine(dinner, nameOf, l10n);
 
     // The day, then its date after it in quieter type; who is home under
     // that. Every day starts the same way, planned or not.
@@ -1237,31 +1238,6 @@ class _TextAction extends StatelessWidget {
     }
     return action;
   }
-}
-
-String _firstName(String displayName, AppLocalizations l10n) {
-  final name = displayName.trim();
-  return name.isEmpty
-      ? l10n.calendarExternalSomeone
-      : name.split(RegExp(r'\s+')).first;
-}
-
-/// "3 of 4 home · Jonas away", naming who is away when one or two are;
-/// "Only Mira home" when one is, so the evening can be something easy.
-String _homeLine(
-  MealHome home,
-  String Function(String userId) nameOf,
-  AppLocalizations l10n,
-) {
-  if (home.count == 0) return l10n.mealPlanNobodyHome;
-  if (home.count == 1) return l10n.mealPlanOnlyHome(nameOf(home.home.single));
-  final count = l10n.mealPlanHomeCount(home.count, home.householdSize);
-  final away = home.away;
-  if (away.length > 2) return count;
-  final names = away.length == 1
-      ? nameOf(away.single)
-      : l10n.mealPlanHomeNamesPair(nameOf(away[0]), nameOf(away[1]));
-  return '$count · ${l10n.mealPlanHomeAway(away.length, names)}';
 }
 
 String _slotLabel(String slot, AppLocalizations l10n) {

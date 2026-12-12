@@ -1,7 +1,11 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
+
 import '../l10n/app_localizations.dart';
+import '../models/weekly_summary_models.dart';
 import 'format_currency.dart';
+import 'week_story_text.dart';
 
 class NotificationText {
   const NotificationText({required this.title, required this.body});
@@ -85,6 +89,8 @@ NotificationText resolveNotificationText({
       final item = value('last_item_name');
       final itemNames = value('item_names');
       final count = int.tryParse(value('item_count') ?? '');
+      // A big household's hourly digest can carry several people's additions.
+      final others = int.tryParse(value('other_actors') ?? '') ?? 0;
       if (actor != null &&
           list != null &&
           item != null &&
@@ -92,7 +98,13 @@ NotificationText resolveNotificationText({
           count != null &&
           count > 0) {
         final String body;
-        if (count == 1) {
+        if (others > 0) {
+          body = itemNames != null
+              ? l10n.notificationListUpdatedSeveralNamesBody(
+                  actor, others, count, list, group, itemNames)
+              : l10n.notificationListUpdatedSeveralBody(
+                  actor, others, count, list, group);
+        } else if (count == 1) {
           body = l10n.notificationListUpdatedOneBody(actor, item, list, group);
         } else if (itemNames != null) {
           body = l10n.notificationListUpdatedManyNamesBody(
@@ -225,6 +237,41 @@ NotificationText resolveNotificationText({
               ? l10n.notificationExpensesDigestBody(actor, count, group)
               : l10n.notificationExpensesDigestNamesBody(
                   actor, count, group, expenseNames),
+        );
+      }
+      break;
+    case 'weekly_week':
+      int n(String key) => int.tryParse(value(key) ?? '') ?? 0;
+      List<WeekBill> bills = const [];
+      try {
+        final raw = jsonDecode(value('bills') ?? '[]');
+        if (raw is List) {
+          bills = [
+            for (final b in raw)
+              if (WeekBill.fromJson(b) case final bill?) bill,
+          ];
+        }
+      } on FormatException {
+        bills = const [];
+      }
+      final body = weekStoryBody(
+        WeekStory(
+          choresDone: n('chores_done'),
+          itemsBought: n('items_bought'),
+          mealsHad: n('meals_had'),
+          choresAhead: n('chores_ahead'),
+          mealsAhead: n('meals_ahead'),
+          billsAhead: bills,
+        ),
+        l10n,
+        clock.now(),
+      );
+      if (body.isNotEmpty) {
+        return NotificationText(
+          title: group != null
+              ? l10n.weekStoryGroupTitle(group)
+              : l10n.weekStoryTitle,
+          body: body,
         );
       }
       break;

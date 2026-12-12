@@ -2922,10 +2922,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifPrefGroupName => 'Notifications';
 
   @override
-  String get notifPrefChoreDueReminders => 'Chore due reminders';
-
-  @override
-  String get notifPrefChoreDueDayOf => 'Chore due day-of';
+  String get notifPrefChoreDueDayOf => 'My chores, on the morning they\'re due';
 
   @override
   String get notifPrefListItemAdded => 'List item added';
@@ -6197,108 +6194,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get weeklySummaryTitle => 'Week in review';
 
   @override
-  String weeklySummaryActivities(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'activities',
-      one: 'activity',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String weeklySummaryPercentVsLastWeek(int percent) {
-    return '$percent% vs last week';
-  }
-
-  @override
-  String get weeklySummarySameAsLastWeek => 'Same as last week';
-
-  @override
-  String get weeklySummaryFirstWeek => 'Your first week of activity';
-
-  @override
-  String get weeklySummaryYourShareTitle => 'Your share';
-
-  @override
-  String weeklySummaryYourShareBody(int mine, int total) {
-    return 'You contributed $mine of $total.';
-  }
-
-  @override
-  String weeklySummaryPersonalUp(int count) {
-    return '$count more than you did last week. Nice work.';
-  }
-
-  @override
-  String weeklySummaryPersonalDown(int count) {
-    return '$count fewer than you did last week.';
-  }
-
-  @override
-  String get weeklySummaryPersonalSame => 'Exactly as many as last week.';
-
-  @override
-  String weeklySummaryActiveMembers(int active, int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other: '$total housemates',
-      one: '$total housemate',
-    );
-    return '$active of $_temp0 pitched in.';
-  }
-
-  @override
-  String get weeklySummaryBreakdownTitle => 'Where it happened';
-
-  @override
-  String get weeklySummaryCategoryLists => 'List items added';
-
-  @override
-  String get weeklySummaryCategoryExpenses => 'Expenses logged';
-
-  @override
-  String get weeklySummaryCategoryChores => 'Chores completed';
-
-  @override
-  String get weeklySummaryCategoryMeals => 'Meals planned';
-
-  @override
-  String get weeklySummaryCategoryRecipes => 'Recipes added';
-
-  @override
-  String get weeklySummaryNudgeRollTitle => 'You are on a roll';
-
-  @override
-  String weeklySummaryNudgeRollBody(int total) {
-    String _temp0 = intl.Intl.pluralLogic(
-      total,
-      locale: localeName,
-      other:
-          '$total things got handled this week, more than last week. Keep the streak going.',
-      one:
-          '$total thing got handled this week, more than last week. Keep the streak going.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get weeklySummaryNudgeSlipTitle => 'A quieter week';
-
-  @override
-  String get weeklySummaryNudgeSlipBody =>
-      'Things slowed down a little. One list item or one chore is enough to turn it around.';
-
-  @override
-  String get weeklySummaryNudgeJoinTitle => 'Jump in this week';
-
-  @override
-  String get weeklySummaryNudgeJoinBody =>
-      'Your housemates kept things moving. Add a list item, log an expense, or tick off a chore.';
-
-  @override
   String get weeklySummaryOpenHousehold => 'Open household';
 
   @override
@@ -8794,6 +8689,146 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aisleMeatAndFish => 'Meat and fish';
+
+  @override
+  String get weekStoryTitle => 'Your week at home';
+
+  @override
+  String weekStoryLastWeek(String parts) {
+    return 'Last week: $parts.';
+  }
+
+  @override
+  String weekStoryThisWeek(String parts) {
+    return 'This week: $parts.';
+  }
+
+  @override
+  String weekStoryChoresDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chores done',
+      one: '1 chore done',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryItemsBought(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things bought',
+      one: '1 thing bought',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryMealsHad(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meals on the plan',
+      one: '1 meal on the plan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryBillToday(String name) {
+    return '$name due today';
+  }
+
+  @override
+  String weekStoryBillTomorrow(String name) {
+    return '$name due tomorrow';
+  }
+
+  @override
+  String weekStoryBillOn(String name, String day) {
+    return '$name due $day';
+  }
+
+  @override
+  String weekStoryChoresAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chores due',
+      one: '1 chore due',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String weekStoryMealsAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count meals planned',
+      one: '1 meal planned',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weekStoryLastWeekHeader => 'Last week';
+
+  @override
+  String get weekStoryThisWeekHeader => 'This week';
+
+  @override
+  String get weekStoryQuietWeek => 'A quiet week.';
+
+  @override
+  String get weekStoryNothingAhead => 'Nothing planned yet.';
+
+  @override
+  String get listNotifyMe => 'Notify me';
+
+  @override
+  String listNotifyMeOn(String listName) {
+    return 'You\'ll hear when someone adds to $listName';
+  }
+
+  @override
+  String listNotifyMeOff(String listName) {
+    return 'No more notifications from $listName';
+  }
+
+  @override
+  String get listNotifyMeFailed => 'Couldn\'t change that. Try again.';
+
+  @override
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others others',
+      one: '1 other',
+    );
+    return '$actorName and $_temp0 added $count items to $listName in $groupName.';
+  }
+
+  @override
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '$others others',
+      one: '1 other',
+    );
+    return '$actorName and $_temp0 added $count items to $listName in $groupName: $itemNames';
+  }
+
+  @override
+  String weekStoryGroupTitle(String groupName) {
+    return 'Your week in $groupName';
+  }
 
   @override
   String memberStayTooltip(String name) {

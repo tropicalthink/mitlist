@@ -4778,16 +4778,10 @@ abstract class AppLocalizations {
   /// **'Notifications'**
   String get notifPrefGroupName;
 
-  /// Toggle label for chore due reminders
-  ///
-  /// In en, this message translates to:
-  /// **'Chore due reminders'**
-  String get notifPrefChoreDueReminders;
-
   /// Toggle label for day-of chore reminders
   ///
   /// In en, this message translates to:
-  /// **'Chore due day-of'**
+  /// **'My chores, on the morning they\'re due'**
   String get notifPrefChoreDueDayOf;
 
   /// Toggle label for list item notifications
@@ -10126,138 +10120,6 @@ abstract class AppLocalizations {
   /// **'Week in review'**
   String get weeklySummaryTitle;
 
-  /// Unit next to the weekly total
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{activity} other{activities}}'**
-  String weeklySummaryActivities(num count);
-
-  /// Headline week-over-week percentage
-  ///
-  /// In en, this message translates to:
-  /// **'{percent}% vs last week'**
-  String weeklySummaryPercentVsLastWeek(int percent);
-
-  /// Headline delta when the two weeks match
-  ///
-  /// In en, this message translates to:
-  /// **'Same as last week'**
-  String get weeklySummarySameAsLastWeek;
-
-  /// Headline delta when there is no previous week
-  ///
-  /// In en, this message translates to:
-  /// **'Your first week of activity'**
-  String get weeklySummaryFirstWeek;
-
-  /// Personal contribution card title
-  ///
-  /// In en, this message translates to:
-  /// **'Your share'**
-  String get weeklySummaryYourShareTitle;
-
-  /// Personal contribution out of the household total
-  ///
-  /// In en, this message translates to:
-  /// **'You contributed {mine} of {total}.'**
-  String weeklySummaryYourShareBody(int mine, int total);
-
-  /// Personal week-over-week improvement
-  ///
-  /// In en, this message translates to:
-  /// **'{count} more than you did last week. Nice work.'**
-  String weeklySummaryPersonalUp(int count);
-
-  /// Personal week-over-week decline
-  ///
-  /// In en, this message translates to:
-  /// **'{count} fewer than you did last week.'**
-  String weeklySummaryPersonalDown(int count);
-
-  /// Personal week-over-week no change
-  ///
-  /// In en, this message translates to:
-  /// **'Exactly as many as last week.'**
-  String get weeklySummaryPersonalSame;
-
-  /// How many housemates were active
-  ///
-  /// In en, this message translates to:
-  /// **'{active} of {total, plural, =1{{total} housemate} other{{total} housemates}} pitched in.'**
-  String weeklySummaryActiveMembers(int active, int total);
-
-  /// Per-category breakdown card title
-  ///
-  /// In en, this message translates to:
-  /// **'Where it happened'**
-  String get weeklySummaryBreakdownTitle;
-
-  /// Breakdown row: list items
-  ///
-  /// In en, this message translates to:
-  /// **'List items added'**
-  String get weeklySummaryCategoryLists;
-
-  /// Breakdown row: expenses
-  ///
-  /// In en, this message translates to:
-  /// **'Expenses logged'**
-  String get weeklySummaryCategoryExpenses;
-
-  /// Breakdown row: chores
-  ///
-  /// In en, this message translates to:
-  /// **'Chores completed'**
-  String get weeklySummaryCategoryChores;
-
-  /// Breakdown row: meal plans
-  ///
-  /// In en, this message translates to:
-  /// **'Meals planned'**
-  String get weeklySummaryCategoryMeals;
-
-  /// Breakdown row: recipes
-  ///
-  /// In en, this message translates to:
-  /// **'Recipes added'**
-  String get weeklySummaryCategoryRecipes;
-
-  /// Motivation title when the household improved
-  ///
-  /// In en, this message translates to:
-  /// **'You are on a roll'**
-  String get weeklySummaryNudgeRollTitle;
-
-  /// Motivation body when the household improved
-  ///
-  /// In en, this message translates to:
-  /// **'{total, plural, =1{{total} thing got handled this week, more than last week. Keep the streak going.} other{{total} things got handled this week, more than last week. Keep the streak going.}}'**
-  String weeklySummaryNudgeRollBody(int total);
-
-  /// Motivation title when the household slowed
-  ///
-  /// In en, this message translates to:
-  /// **'A quieter week'**
-  String get weeklySummaryNudgeSlipTitle;
-
-  /// Motivation body when the household slowed
-  ///
-  /// In en, this message translates to:
-  /// **'Things slowed down a little. One list item or one chore is enough to turn it around.'**
-  String get weeklySummaryNudgeSlipBody;
-
-  /// Motivation title when the user contributed nothing
-  ///
-  /// In en, this message translates to:
-  /// **'Jump in this week'**
-  String get weeklySummaryNudgeJoinTitle;
-
-  /// Motivation body when the user contributed nothing
-  ///
-  /// In en, this message translates to:
-  /// **'Your housemates kept things moving. Add a list item, log an expense, or tick off a chore.'**
-  String get weeklySummaryNudgeJoinBody;
-
   /// Button leaving the summary for the household hub
   ///
   /// In en, this message translates to:
@@ -14115,6 +13977,140 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Meat and fish'**
   String get aisleMeatAndFish;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Your week at home'**
+  String get weekStoryTitle;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Last week: {parts}.'**
+  String weekStoryLastWeek(String parts);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'This week: {parts}.'**
+  String weekStoryThisWeek(String parts);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chore done} other{{count} chores done}}'**
+  String weekStoryChoresDone(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing bought} other{{count} things bought}}'**
+  String weekStoryItemsBought(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal on the plan} other{{count} meals on the plan}}'**
+  String weekStoryMealsHad(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} due today'**
+  String weekStoryBillToday(String name);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} due tomorrow'**
+  String weekStoryBillTomorrow(String name);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} due {day}'**
+  String weekStoryBillOn(String name, String day);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chore due} other{{count} chores due}}'**
+  String weekStoryChoresAhead(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 meal planned} other{{count} meals planned}}'**
+  String weekStoryMealsAhead(int count);
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get weekStoryLastWeekHeader;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get weekStoryThisWeekHeader;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'A quiet week.'**
+  String get weekStoryQuietWeek;
+
+  /// Weekly summary in words (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned yet.'**
+  String get weekStoryNothingAhead;
+
+  /// List menu switch in a household of more than eight: whether the reader is told when someone adds to this list
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me'**
+  String get listNotifyMe;
+
+  /// Toast after turning Notify me on
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll hear when someone adds to {listName}'**
+  String listNotifyMeOn(String listName);
+
+  /// Toast after turning Notify me off
+  ///
+  /// In en, this message translates to:
+  /// **'No more notifications from {listName}'**
+  String listNotifyMeOff(String listName);
+
+  /// Toast when Notify me could not be changed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change that. Try again.'**
+  String get listNotifyMeFailed;
+
+  /// A big household's hourly list digest: several people added items
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}.'**
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName);
+
+  /// As notificationListUpdatedSeveralBody, with the first item names
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}'**
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames);
+
+  /// Title of the Monday push and email, naming the household (plans/067)
+  ///
+  /// In en, this message translates to:
+  /// **'Your week in {groupName}'**
+  String weekStoryGroupTitle(String groupName);
 
   /// Household settings: tooltip of the button that sets a member's last day
   ///
