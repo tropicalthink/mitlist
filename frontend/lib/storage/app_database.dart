@@ -876,19 +876,29 @@ FROM recipes_table;
               await m.addColumn(expensesTable, expensesTable.splitsJson);
             }
           }
-          if (from < 21) {
-            // A recipe's total time as its source gave it. Rows cached before
-            // read 0 until the next refresh. Guarded like v19, and skipped
-            // when an earlier step here created the table whole.
+          // A build of fix/060 from before it took in main's v21 numbered
+          // the outbox's sent column v21, so a v21 database may have sent and
+          // lack total_time: v21 and v22 each add their column when it is
+          // missing, whatever the version says.
+          Future<bool> hasColumn(String table, String column) async =>
+              (await customSelect(
+                'SELECT 1 FROM pragma_table_info(?) WHERE name = ?;',
+                variables: [
+                  Variable.withString(table),
+                  Variable.withString(column)
+                ],
+              ).get())
+                  .isNotEmpty;
+          if (from < 22) {
+            // v21: a recipe's total time as its source gave it. Rows cached
+            // before read 0 until the next refresh. Guarded like v19, and
+            // skipped when an earlier step here created the table whole.
             final hasRecipes = await customSelect(
               'SELECT 1 FROM sqlite_master '
               "WHERE type = 'table' AND name = 'recipes_table';",
             ).get();
-            final hasTotal = await customSelect(
-              "SELECT 1 FROM pragma_table_info('recipes_table') "
-              "WHERE name = 'total_time';",
-            ).get();
-            if (hasRecipes.isNotEmpty && hasTotal.isEmpty) {
+            if (hasRecipes.isNotEmpty &&
+                !await hasColumn('recipes_table', 'total_time')) {
               await m.addColumn(recipesTable, recipesTable.totalTime);
             }
           }
@@ -903,7 +913,9 @@ FROM recipes_table;
               'SELECT 1 FROM sqlite_master '
               "WHERE type = 'table' AND name = 'outbox_ops';",
             ).get();
-            if (hasOutbox.isNotEmpty) {
+            // With sent already there, the pre-merge step has done all this.
+            if (hasOutbox.isNotEmpty &&
+                !await hasColumn('outbox_ops', 'sent')) {
               await m.addColumn(outboxOps, outboxOps.sent);
               // Refused as the app reads an answer (isOutboxRefusalStatus).
               final refusals = [
