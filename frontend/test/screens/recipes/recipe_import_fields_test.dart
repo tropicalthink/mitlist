@@ -145,6 +145,7 @@ void main() {
   for (final (name, page) in [
     ('an empty title', _page(title: '')),
     ('no title', _page()),
+    ("an older server's English placeholder", _page(title: 'Untitled recipe')),
   ]) {
     testWidgets('a page with $name saves under the site\'s name, in German',
         (tester) async {
