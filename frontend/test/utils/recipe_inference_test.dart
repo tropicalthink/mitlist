@@ -16,7 +16,7 @@ void main() {
           RecipeTagConcept.soup);
     });
 
-test('a compound is the dish its end names, not what it starts with', () {
+    test('a compound is the dish its end names, not what it starts with', () {
       // Meat first, dish last: chicken soup, beef salad.
       expect(inferRecipeTags(title: 'Kippensoep').meal?.concept,
           RecipeTagConcept.soup);
@@ -28,8 +28,7 @@ test('a compound is the dish its end names, not what it starts with', () {
           RecipeTagConcept.salad);
     });
 
-    test('a dish named in the title outweighs the meat in the ingredients',
-        () {
+    test('a dish named in the title outweighs the meat in the ingredients', () {
       // In brackets, the title still names the dish.
       final soup = inferRecipeTags(
         title: 'Grandma\'s Favourite (Tomato Soup)',
@@ -60,7 +59,12 @@ test('a compound is the dish its end names, not what it starts with', () {
       // title is read from the end, as Dutch is.
       final guesses = inferRecipeTags(
         title: 'Rösti ovenschotel met prei',
-        ingredients: const ['2 el olijfolie', '1 el bloem', '1 tl zout', '1 prei'],
+        ingredients: const [
+          '2 el olijfolie',
+          '1 el bloem',
+          '1 tl zout',
+          '1 prei'
+        ],
       );
       expect(guesses.meal?.concept, RecipeTagConcept.main);
       expect(guesses.meal?.evidence, ['ovenschotel']);
@@ -71,15 +75,28 @@ test('a compound is the dish its end names, not what it starts with', () {
       for (final (title, meal, cuisine) in [
         ('Sangría blanca', RecipeTagConcept.drink, RecipeTagConcept.spanish),
         ('Tinto de verano', RecipeTagConcept.drink, RecipeTagConcept.spanish),
-        ('Croquetas de pollo', RecipeTagConcept.snack, RecipeTagConcept.spanish),
-        ('Tortilla de patatas con cebolla', RecipeTagConcept.main,
-            RecipeTagConcept.spanish),
-        ('Huevos rotos con chorizo', RecipeTagConcept.main,
-            RecipeTagConcept.spanish),
+        (
+          'Croquetas de pollo',
+          RecipeTagConcept.snack,
+          RecipeTagConcept.spanish
+        ),
+        (
+          'Tortilla de patatas con cebolla',
+          RecipeTagConcept.main,
+          RecipeTagConcept.spanish
+        ),
+        (
+          'Huevos rotos con chorizo',
+          RecipeTagConcept.main,
+          RecipeTagConcept.spanish
+        ),
         ('Leche frita', RecipeTagConcept.dessert, RecipeTagConcept.spanish),
         ('Crêpes au sucre', RecipeTagConcept.dessert, RecipeTagConcept.french),
-        ('Tarte Tatin aux poires', RecipeTagConcept.dessert,
-            RecipeTagConcept.french),
+        (
+          'Tarte Tatin aux poires',
+          RecipeTagConcept.dessert,
+          RecipeTagConcept.french
+        ),
         ('Île flottante', RecipeTagConcept.dessert, RecipeTagConcept.french),
         ('Riz au lait vanillé', RecipeTagConcept.dessert, null),
         ('Pain doré au four', RecipeTagConcept.breakfast, null),
