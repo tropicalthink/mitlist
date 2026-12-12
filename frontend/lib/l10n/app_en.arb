@@ -1914,6 +1914,10 @@
   "@recipeEditCouldNotSave": {
     "description": "Toast when an edited recipe could not be saved"
   },
+  "recipeEditContentNeedsServerUpdate": "Ingredients and steps can be changed once this server is updated.",
+  "@recipeEditContentNeedsServerUpdate": {
+    "description": "In the recipe edit form, under Ingredients, when the server is too old to take changed ingredients and steps (they are shown read-only)"
+  },
   "recipeCreationRemoveIngredient": "Remove ingredient {index}",
   "@recipeCreationRemoveIngredient": {
     "description": "Tooltip of the button that removes an ingredient line",
@@ -10489,6 +10493,10 @@
   "expenseEditSaved": "Expense updated",
   "@expenseEditSaved": {
     "description": "Toast after saving changes to an expense"
+  },
+  "expenseEditSplitNeedsServerUpdate": "The split can be changed once this server is updated.",
+  "@expenseEditSplitNeedsServerUpdate": {
+    "description": "In the expense edit sheet, under the payer, where the split editor would be: the server is too old to take a changed split, currency or rate"
   },
   "balanceExplainTitle": "How your balance adds up",
   "@balanceExplainTitle": {

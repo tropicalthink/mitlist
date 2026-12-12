@@ -12,6 +12,7 @@ import 'package:mitlist/providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show grocerySeedProvider;
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
 import 'package:mitlist/screens/recipes/recipe_creation_screen.dart';
@@ -172,6 +173,10 @@ class _App {
               ),
             ]),
         grocerySeedProvider.overrideWith((ref) async {}),
+        // A server that takes ingredients and steps on an edit
+        // (recipe_edit_older_server_test covers one that does not).
+        serverProvidersAnswerProvider
+            .overrideWith((ref) async => {'recipe_content_edit': true}),
       ],
       child: MaterialApp.router(
         routerConfig: router,

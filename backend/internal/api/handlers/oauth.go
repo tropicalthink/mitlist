@@ -91,8 +91,11 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // "email" is whether the server can send email at all (an email provider is
 // set up): without it the app hides email notifications. A missing key on an
 // older server means the app shows them as before.
-// "pinwall_reminder_edit" says a note's edit takes remind_at; an older
-// server refuses the field, so the app offers the change only when told.
+// "pinwall_reminder_edit" says a note's edit takes remind_at;
+// "expense_split_edit" says an expense's edit takes fx_rate, base_amount,
+// split_mode and splits; "recipe_content_edit" says a recipe's edit takes
+// ingredients and steps. An older server refuses those fields, and with them
+// the whole edit, so the app offers each change only when told.
 func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 	body := map[string]any{
 		"google":         h.googleClient.Configured(),
@@ -103,6 +106,10 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"email":          h.emailOn,
 		// PUT /pinwall/posts/{id} takes remind_at (set, move, clear).
 		"pinwall_reminder_edit": true,
+		// PATCH /expenses/{id} takes fx_rate, base_amount, split_mode, splits.
+		"expense_split_edit": true,
+		// PATCH /recipes/{id} takes ingredients and steps.
+		"recipe_content_edit": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.

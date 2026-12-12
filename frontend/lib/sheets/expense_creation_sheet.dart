@@ -19,6 +19,7 @@ import '../providers/finance_provider.dart';
 import '../providers/group_provider.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/list_provider.dart' show grocerySeedProvider;
+import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../repositories/finance_repository.dart';
 import '../services/background_uploads.dart';
 import '../router.dart' show currentGroupIdProvider;
@@ -1171,6 +1172,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     }
     final fxRate = _isForeignCurrency ? _fxRate : 1.0;
     final baseAmount = _isForeignCurrency ? (amount * _fxRate).round() : amount;
+    // Without it the server keeps the split (rescaled to a new amount) and
+    // the stored rate, and refuses an edit that names them.
+    final splitEditable =
+        ref.read(serverFeaturesProvider).valueOrNull?.expenseSplitEdit ?? false;
     final summary = computeSplitSummary(
       l10n: l10n,
       mode: _splitMode,
@@ -1179,7 +1184,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       totalCents: baseAmount,
       currency: _groupCurrency,
     );
-    if (!summary.isValid) {
+    if (splitEditable && !summary.isValid) {
       _revealSplitProblem();
       return;
     }
@@ -1223,13 +1228,14 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         createdAt: before.createdAt,
       ),
     );
-    final splitChanged = kept == null || !_sameShares(kept, wanted);
+    final splitChanged =
+        splitEditable && (kept == null || !_sameShares(kept, wanted));
 
     final request = UpdateExpenseRequest(
       payerId: payerId != before.payerId ? payerId : null,
       amount: moneyChanged ? amount : null,
-      baseAmount: moneyChanged ? baseAmount : null,
-      fxRate: moneyChanged ? fxRate : null,
+      baseAmount: moneyChanged && splitEditable ? baseAmount : null,
+      fxRate: moneyChanged && splitEditable ? fxRate : null,
       currency: _currency != before.currency ? _currency : null,
       description: description != before.description ? description : null,
       category: _category != before.category ? _category : null,
@@ -1707,6 +1713,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final splitEditorOpen = _showSplitEditor ||
         (_itemPeople == null && (_splitMode != 'equal' || !splitsEveryone));
     final lines = _lines;
+    // An older server refuses an edit that carries the split, currency or
+    // rate, so there those stay as saved and only the rest is offered.
+    final splitEditable = widget.initialExpense == null ||
+        (ref.watch(serverFeaturesProvider).valueOrNull?.expenseSplitEdit ??
+            false);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1740,7 +1751,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             // A repeating expense is always booked in the household currency,
             // so the selector steps aside rather than offering a choice that
             // would be silently overridden on save.
-            if (!_isRecurring)
+            if (!_isRecurring && splitEditable)
               _CompactCurrencyButton(
                 value: _currency,
                 onChanged: (value) {
@@ -1771,26 +1782,29 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           ],
         ),
         if (_isForeignCurrency) ...[
-          const SizedBox(height: MitlistSpacing.sm),
-          AppInput(
-            hint: l10n.expenseCreationRateHint(_currency, _groupCurrency),
-            controller: _fxRateController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            errorText: _fxRateError,
-            onChanged: (value) {
-              _markDirty();
-              setState(() {
-                _fxRate =
-                    parseTypedNumber(value, maxFractionDigits: 8).value ?? 0;
-                _fxRateError = null;
-                _rateAutoFilled = false; // user overrode the prefilled value
-                _rateEdits++;
-              });
-            },
-          ),
-          if (_rateAutoFilled) ...[
-            const SizedBox(height: MitlistSpacing.xs),
-            _AutoFilledRateHint(text: l10n.expenseCreationRateAutoFilled),
+          if (splitEditable) ...[
+            const SizedBox(height: MitlistSpacing.sm),
+            AppInput(
+              hint: l10n.expenseCreationRateHint(_currency, _groupCurrency),
+              controller: _fxRateController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              errorText: _fxRateError,
+              onChanged: (value) {
+                _markDirty();
+                setState(() {
+                  _fxRate =
+                      parseTypedNumber(value, maxFractionDigits: 8).value ?? 0;
+                  _fxRateError = null;
+                  _rateAutoFilled = false; // user overrode the prefilled value
+                  _rateEdits++;
+                });
+              },
+            ),
+            if (_rateAutoFilled) ...[
+              const SizedBox(height: MitlistSpacing.xs),
+              _AutoFilledRateHint(text: l10n.expenseCreationRateAutoFilled),
+            ],
           ],
           if (totalCents != null && baseCents != null) ...[
             const SizedBox(height: MitlistSpacing.xs),
@@ -1931,7 +1945,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                     ),
               ),
             ),
-          if (lines.isNotEmpty && _members.length >= 2) ...[
+          if (lines.isNotEmpty && _members.length >= 2 && splitEditable) ...[
             const SizedBox(height: MitlistSpacing.sm),
             _SummaryLine(
               key: const ValueKey('split-by-item-line'),
@@ -1967,21 +1981,34 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                             },
                           ),
                         const SizedBox(height: MitlistSpacing.lg),
-                        _SplitOptions(
-                          summaryKey: _splitSummaryKey,
-                          members: _members,
-                          loading: _membersLoading,
-                          failed: _membersFailed,
-                          selectedMemberIds: _selectedMemberIds,
-                          splitMode: _splitMode,
-                          controllers: _splitControllers,
-                          totalCents: baseCents,
-                          currency: _groupCurrency,
-                          onRetry: _retryLoad,
-                          onModeChanged: _onSplitModeChanged,
-                          onMemberChanged: _onSplitMemberChanged,
-                          onValueChanged: _onSplitValueChanged,
-                        ),
+                        if (splitEditable)
+                          _SplitOptions(
+                            summaryKey: _splitSummaryKey,
+                            members: _members,
+                            loading: _membersLoading,
+                            failed: _membersFailed,
+                            selectedMemberIds: _selectedMemberIds,
+                            splitMode: _splitMode,
+                            controllers: _splitControllers,
+                            totalCents: baseCents,
+                            currency: _groupCurrency,
+                            onRetry: _retryLoad,
+                            onModeChanged: _onSplitModeChanged,
+                            onMemberChanged: _onSplitMemberChanged,
+                            onValueChanged: _onSplitValueChanged,
+                          )
+                        else
+                          Text(
+                            l10n.expenseEditSplitNeedsServerUpdate,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                          ),
                       ],
                     ),
                   )

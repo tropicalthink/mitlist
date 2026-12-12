@@ -1572,6 +1572,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Recept kon niet worden opgeslagen.';
 
   @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Ingrediënten en stappen kun je wijzigen zodra deze server is bijgewerkt.';
+
+  @override
   String recipeCreationRemoveIngredient(int index) {
     return 'Ingrediënt $index verwijderen';
   }
@@ -8473,6 +8477,10 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Uitgave bijgewerkt';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'De verdeling kun je wijzigen zodra deze server is bijgewerkt.';
 
   @override
   String get balanceExplainTitle => 'Zo is je saldo opgebouwd';

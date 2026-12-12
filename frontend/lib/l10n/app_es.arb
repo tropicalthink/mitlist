@@ -1304,6 +1304,7 @@
   "@recipeEditCouldNotSave": {
     "description": "Toast when an edited recipe could not be saved"
   },
+  "recipeEditContentNeedsServerUpdate": "Los ingredientes y los pasos se podrán cambiar cuando este servidor se actualice.",
   "recipeCreationRemoveIngredient": "Quitar el ingrediente {index}",
   "@recipeCreationRemoveIngredient": {
     "description": "Tooltip of the button that removes an ingredient line",
@@ -5913,6 +5914,7 @@
   "expenseEditTitle": "Editar gasto",
   "expenseEditAction": "Editar",
   "expenseEditSaved": "Gasto actualizado",
+  "expenseEditSplitNeedsServerUpdate": "El reparto se podrá cambiar cuando este servidor se actualice.",
   "balanceExplainTitle": "Cómo se forma tu saldo",
   "balanceExplainLink": "Ver el detalle",
   "balanceExplainEarlier": "Gastos y pagos anteriores",

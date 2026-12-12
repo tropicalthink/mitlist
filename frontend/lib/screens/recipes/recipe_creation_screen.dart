@@ -14,6 +14,7 @@ import '../../models/recipe_models.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/grocery_provider.dart';
 import '../../providers/list_provider.dart' show grocerySeedProvider;
+import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../providers/recipe_provider.dart';
 import '../../repositories/outbox_error_classifier.dart';
 import '../../router.dart' show currentGroupIdProvider;
@@ -637,6 +638,10 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     }
     final shareChanged =
         now.share != start.share && (!now.share || shareGroupId != null);
+    // Only a server that says so takes ingredients and steps on an edit.
+    final contentEditable =
+        ref.read(serverFeaturesProvider).valueOrNull?.recipeContentEdit ??
+            false;
     final edit = UpdateRecipeRequest(
       title: now.title != start.title ? now.title : null,
       description: notesChanged ? _buildDescription('', l10n) : null,
@@ -655,10 +660,13 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           ? (now.share ? RecipeVisibility.household : RecipeVisibility.private)
           : null,
       groupId: shareChanged && now.share ? shareGroupId : null,
-      ingredients: listEquals(now.ingredients, start.ingredients)
+      ingredients:
+          !contentEditable || listEquals(now.ingredients, start.ingredients)
+              ? null
+              : _editedIngredients(editing),
+      steps: !contentEditable || listEquals(now.steps, start.steps)
           ? null
-          : _editedIngredients(editing),
-      steps: listEquals(now.steps, start.steps) ? null : _editedSteps(editing),
+          : _editedSteps(editing),
     );
     if (edit.isEmpty) {
       context.pop(false);
@@ -1117,6 +1125,11 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     // Alone in the house the switch shares with nobody yet; the recipe is
     // saved for the household (the default) and housemates find it later.
     final offerShare = group == null || (group.memberCount ?? 2) > 1;
+    // An older server refuses an edit that carries ingredients or steps, so
+    // there they are shown as saved and not offered.
+    final contentEditable = widget.editing == null ||
+        (ref.watch(serverFeaturesProvider).valueOrNull?.recipeContentEdit ??
+            false);
     return Column(
       key: const ValueKey('form'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1140,11 +1153,13 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         const SizedBox(height: MitlistSpacing.lg),
         _RecipeLineEditor(
           title: l10n.recipeCreationIngredients,
-          helperText: l10n.recipeCreationIngredientsHelper,
+          helperText: contentEditable
+              ? l10n.recipeCreationIngredientsHelper
+              : l10n.recipeEditContentNeedsServerUpdate,
           addLabel: l10n.recipeCreationAddIngredient,
           emptyHint: l10n.recipeCreationIngredientHint,
           lines: _controllerLines(_ingredientsController),
-          onChanged: _setIngredientLines,
+          onChanged: contentEditable ? _setIngredientLines : null,
           groceryGroupId: resolveActiveGroupId(
             _groups,
             ref.watch(currentGroupIdProvider),
@@ -1153,12 +1168,14 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         const SizedBox(height: MitlistSpacing.lg),
         _RecipeLineEditor(
           title: l10n.recipeCreationSteps,
-          helperText: l10n.recipeCreationStepsHelper,
+          helperText: contentEditable ? l10n.recipeCreationStepsHelper : null,
           addLabel: l10n.recipeCreationAddStep,
           emptyHint: l10n.recipeCreationStepHint,
           numbered: true,
           lines: _controllerLines(_stepsController),
-          onChanged: (lines) => _setControllerLines(_stepsController, lines),
+          onChanged: contentEditable
+              ? (lines) => _setControllerLines(_stepsController, lines)
+              : null,
         ),
         if (_suggestedTags.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.lg),
@@ -1610,12 +1627,14 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
 
 class _RecipeLineEditor extends ConsumerStatefulWidget {
   final String title;
-  final String helperText;
+  final String? helperText;
   final String addLabel;
   final String emptyHint;
   final bool numbered;
   final List<String> lines;
-  final ValueChanged<List<String>> onChanged;
+
+  /// Null shows the lines as they are, with nothing to change them.
+  final ValueChanged<List<String>>? onChanged;
   final String? groceryGroupId;
 
   const _RecipeLineEditor({
@@ -1751,7 +1770,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
   }
 
   void _emit() {
-    widget.onChanged(_currentLines());
+    widget.onChanged?.call(_currentLines());
   }
 
   void _addDraft() {
@@ -1778,6 +1797,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final readOnly = widget.onChanged == null;
 
     // Deliberately not an AppCard: the ingredient and step editors are the
     // main body of this page, not asides. Boxing them nested a bordered card
@@ -1805,13 +1825,15 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
               ),
           ],
         ),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          widget.helperText,
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+        if (widget.helperText case final helper?) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          Text(
+            helper,
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: MitlistSpacing.md),
         // No "No ingredients yet" box: the empty field right below already
         // says where the first one goes.
@@ -1832,62 +1854,79 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 ),
               ),
               const SizedBox(width: MitlistSpacing.xs),
-              Expanded(
-                child: AppInput(
-                  hint: widget.emptyHint,
-                  controller: _controllers[i],
-                  minLines: 1,
-                  maxLines: 3,
-                  onChanged: (_) => _emit(),
+              if (readOnly)
+                Expanded(
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                    child: Text(
+                      _controllers[i].text,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+                )
+              else ...[
+                Expanded(
+                  child: AppInput(
+                    hint: widget.emptyHint,
+                    controller: _controllers[i],
+                    minLines: 1,
+                    maxLines: 3,
+                    onChanged: (_) => _emit(),
+                  ),
                 ),
-              ),
-              IconButton(
-                tooltip: _removeLabel(l10n, i + 1),
-                icon: const AppIcon(name: 'xMark', size: 18),
-                onPressed: () => _removeAt(i),
-              ),
+                IconButton(
+                  tooltip: _removeLabel(l10n, i + 1),
+                  icon: const AppIcon(name: 'xMark', size: 18),
+                  onPressed: () => _removeAt(i),
+                ),
+              ],
             ],
           ),
           if (i != _controllers.length - 1)
             const SizedBox(height: MitlistSpacing.sm),
         ],
-        const SizedBox(height: MitlistSpacing.md),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: AppInput(
-                hint: widget.emptyHint,
-                controller: _draftController,
-                focusNode: _draftFocusNode,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _addDraft(),
-              ),
-            ),
-            const SizedBox(width: MitlistSpacing.sm),
-            AppButton(
-              text: widget.addLabel,
-              size: AppButtonSize.sm,
-              variant: AppButtonVariant.outline,
-              icon: const AppIcon(name: 'plus', size: 16),
-              semanticLabel: widget.addLabel,
-              onPressed: _canAddDraft ? _addDraft : null,
-            ),
-          ],
-        ),
-        if (_suggestions.isNotEmpty) ...[
-          const SizedBox(height: MitlistSpacing.sm),
-          Wrap(
-            spacing: MitlistSpacing.xs,
-            runSpacing: MitlistSpacing.xs,
+        if (!readOnly) ...[
+          const SizedBox(height: MitlistSpacing.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final suggestion in _suggestions)
-                AppChip(
-                  label: suggestion.name,
-                  onSelected: (_) => _selectSuggestion(suggestion),
+              Expanded(
+                child: AppInput(
+                  hint: widget.emptyHint,
+                  controller: _draftController,
+                  focusNode: _draftFocusNode,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _addDraft(),
                 ),
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              AppButton(
+                text: widget.addLabel,
+                size: AppButtonSize.sm,
+                variant: AppButtonVariant.outline,
+                icon: const AppIcon(name: 'plus', size: 16),
+                semanticLabel: widget.addLabel,
+                onPressed: _canAddDraft ? _addDraft : null,
+              ),
             ],
           ),
+          if (_suggestions.isNotEmpty) ...[
+            const SizedBox(height: MitlistSpacing.sm),
+            Wrap(
+              spacing: MitlistSpacing.xs,
+              runSpacing: MitlistSpacing.xs,
+              children: [
+                for (final suggestion in _suggestions)
+                  AppChip(
+                    label: suggestion.name,
+                    onSelected: (_) => _selectSuggestion(suggestion),
+                  ),
+              ],
+            ),
+          ],
         ],
       ],
     );

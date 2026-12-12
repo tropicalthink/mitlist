@@ -2468,6 +2468,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the recipe.'**
   String get recipeEditCouldNotSave;
 
+  /// In the recipe edit form, under Ingredients, when the server is too old to take changed ingredients and steps (they are shown read-only)
+  ///
+  /// In en, this message translates to:
+  /// **'Ingredients and steps can be changed once this server is updated.'**
+  String get recipeEditContentNeedsServerUpdate;
+
   /// Tooltip of the button that removes an ingredient line
   ///
   /// In en, this message translates to:
@@ -13581,6 +13587,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expense updated'**
   String get expenseEditSaved;
+
+  /// In the expense edit sheet, under the payer, where the split editor would be: the server is too old to take a changed split, currency or rate
+  ///
+  /// In en, this message translates to:
+  /// **'The split can be changed once this server is updated.'**
+  String get expenseEditSplitNeedsServerUpdate;
 
   /// Title of the sheet listing every expense and payment behind the reader's balance
   ///

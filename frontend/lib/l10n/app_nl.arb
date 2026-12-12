@@ -1304,6 +1304,7 @@
   "@recipeEditCouldNotSave": {
     "description": "Toast when an edited recipe could not be saved"
   },
+  "recipeEditContentNeedsServerUpdate": "Ingrediënten en stappen kun je wijzigen zodra deze server is bijgewerkt.",
   "recipeCreationRemoveIngredient": "Ingrediënt {index} verwijderen",
   "@recipeCreationRemoveIngredient": {
     "description": "Tooltip of the button that removes an ingredient line",
@@ -5913,6 +5914,7 @@
   "expenseEditTitle": "Uitgave bewerken",
   "expenseEditAction": "Bewerken",
   "expenseEditSaved": "Uitgave bijgewerkt",
+  "expenseEditSplitNeedsServerUpdate": "De verdeling kun je wijzigen zodra deze server is bijgewerkt.",
   "balanceExplainTitle": "Zo is je saldo opgebouwd",
   "balanceExplainLink": "Bekijk de opbouw",
   "balanceExplainEarlier": "Eerdere uitgaven en betalingen",

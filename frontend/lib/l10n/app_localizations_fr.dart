@@ -1556,6 +1556,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeEditCouldNotSave => 'Impossible d\'enregistrer la recette.';
 
   @override
+  String get recipeEditContentNeedsServerUpdate =>
+      'Les ingrédients et les étapes pourront être modifiés une fois ce serveur mis à jour.';
+
+  @override
   String recipeCreationRemoveIngredient(int index) {
     return 'Retirer l\'ingrédient $index';
   }
@@ -8472,6 +8476,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get expenseEditSaved => 'Dépense mise à jour';
+
+  @override
+  String get expenseEditSplitNeedsServerUpdate =>
+      'La répartition pourra être modifiée une fois ce serveur mis à jour.';
 
   @override
   String get balanceExplainTitle => 'Le détail de ton solde';
