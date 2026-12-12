@@ -1,43 +1,49 @@
 ---
-import Layout from "../layouts/Layout.astro";
+import Layout, { type Alternate } from "../layouts/Layout.astro";
 import { legal } from "../data/legal";
 import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 
 interface Props {
   title: string;
+  /** The page title in search results, when it should say more than the h1. */
+  metaTitle?: string;
   description: string;
+  language: "en" | "de";
+  path: string;
+  /** The same document in the other language (the German text is binding). */
+  alternates?: Alternate[];
 }
-const { title, description } = Astro.props;
+const { title, metaTitle = title, description, language, path, alternates = [] } = Astro.props;
 ---
 
-<Layout title={`${title} — ${legal.siteName}`} description={description}>
-  <SiteHeader />
+<Layout title={`${metaTitle} — ${legal.siteName}`} description={description} language={language} canonical={path} alternates={alternates} xDefault={alternates.length ? alternates.find((alternate) => alternate.language === "en")?.path : undefined}>
+  <SiteHeader language={language} />
   <main id="main-content" tabindex="-1" class="legal-main">
     <article class="wrap legal-doc">
       <h1>{title}</h1>
       <slot />
     </article>
   </main>
-  <SiteFooter />
+  <SiteFooter language={language} />
 </Layout>
 
 <style>
-  .legal-main { background: var(--paper); min-height: 70vh; padding-block: clamp(3rem, 8vw, 6rem); }
+  .legal-main { min-height: 70vh; padding-block: clamp(3rem, 8vw, 6rem); }
   .legal-doc { max-width: 48rem; margin-inline: auto; }
-  .legal-doc h1 { font-size: clamp(2.4rem, 7vw, 4.8rem); margin-bottom: 2rem; }
-  .legal-doc :global(h2) { font-size: 1.45rem; margin: 2.5rem 0 0.75rem; padding-top: 1.25rem; border-top: 2px solid var(--line); }
+  .legal-doc h1 { font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); margin-bottom: 1.5rem; }
+  .legal-doc :global(h2) { font-size: 1.375rem; margin: 2.5rem 0 0.75rem; padding-top: 1.5rem; border-top: 1px solid var(--hairline); }
   .legal-doc :global(p),
   .legal-doc :global(li) { line-height: 1.7; }
   .legal-doc :global(p) { margin-bottom: 1rem; }
   .legal-doc :global(ul) { padding-left: 1.25rem; }
-  .legal-doc :global(.legal-meta) { color: var(--ink-3); font-weight: 600; }
-  .legal-doc :global(.legal-lang) { color: var(--ink-3); font-size: 0.95rem; }
+  .legal-doc :global(.legal-meta) { color: var(--text-2); font-weight: 600; }
+  .legal-doc :global(.legal-lang) { color: var(--text-2); font-size: 0.95rem; }
   .legal-doc :global(h3) { font-size: 1.1rem; margin: 1.5rem 0 0.5rem; }
   .legal-doc :global(.table-scroll) { overflow-x: auto; margin-bottom: 1rem; }
   .legal-doc :global(table) { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
   .legal-doc :global(th),
-  .legal-doc :global(td) { text-align: left; padding: 0.5rem 0.75rem; border: 1px solid var(--line); vertical-align: top; line-height: 1.5; }
-  .legal-doc :global(th) { background: var(--paper-2); }
-  .legal-doc :global(.legal-box) { border: 2px solid var(--line); padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; background: var(--paper-2); }
+  .legal-doc :global(td) { text-align: left; padding: 0.5rem 0.75rem; border: 1px solid var(--hairline); vertical-align: top; line-height: 1.5; }
+  .legal-doc :global(th) { background: var(--surface-2); }
+  .legal-doc :global(.legal-box) { border: 1px solid var(--hairline); padding: 1rem 1.25rem; margin: 1rem 0 1.5rem; background: var(--surface-2); }
 </style>

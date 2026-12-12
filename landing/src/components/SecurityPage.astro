@@ -1,0 +1,29 @@
+---
+import InfoPage from "./InfoPage.astro";
+import { securityCopy } from "../data/security";
+import { site, type SiteLanguage } from "../data/site";
+
+interface Props { language?: SiteLanguage; detectLanguage?: boolean; }
+const { language = "en", detectLanguage = false } = Astro.props;
+const copy = securityCopy[language];
+const mail = `mailto:${site.contact.security}`;
+---
+
+<InfoPage language={language} slug="security" detectLanguage={detectLanguage} title={copy.title} description={copy.description} eyebrow={copy.eyebrow} heading={copy.heading} intro={copy.intro}>
+  <section class="info-card">
+    <h2>{copy.reportTitle}</h2>
+    <div>
+      <h3>{copy.reportHeading}</h3>
+      <p>{copy.reportBefore} <a href={mail}>{site.contact.security}</a>. {copy.reportAfter}</p>
+      <div class="info-actions"><a class="btn btn--primary" href={mail}>{copy.cta}</a></div>
+    </div>
+  </section>
+  <section class="info-card">
+    <h2>{copy.nextTitle}</h2>
+    <div>
+      <h3>{copy.nextHeading}</h3>
+      <ul>{copy.next.map((item) => <li>{item}</li>)}</ul>
+      <p>{copy.note}</p>
+    </div>
+  </section>
+</InfoPage>

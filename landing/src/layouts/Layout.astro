@@ -1,32 +1,42 @@
 ---
 import "../styles/global.css";
-import ConsoleEgg from "../components/ConsoleEgg.astro";
-import { site, supportedLanguages, type SiteLanguage } from "../data/site";
+import { ogLocale, site, type SiteLanguage } from "../data/site";
+
+export interface Alternate { language: SiteLanguage; path: string; }
 
 interface Props {
-  title?: string;
-  description?: string;
+  title: string;
+  description: string;
   language?: SiteLanguage;
-  path?: string;
+  /** This page's own URL path; omitted on the 404 page. */
+  canonical?: string;
+  /** The same page in each language, this one included. */
+  alternates?: Alternate[];
+  /** The page for readers whose language is not listed (the one that picks for them). */
+  xDefault?: string;
   image?: string;
-  localized?: boolean;
+  imageAlt?: string;
+  /** On the x-default page: send a reader to their language's version. */
   detectLanguage?: boolean;
+  noindex?: boolean;
 }
 
 const {
-  title = "mitlist — one shared place for your household",
-  description = "Share lists, expenses, chores, meals, calendars and notes with your household. Now in public beta on the web.",
+  title,
+  description,
   language = "en",
-  path = "/",
-  image = "/social-card.svg",
-  localized = false,
+  canonical,
+  alternates = [],
+  xDefault,
+  image,
+  imageAlt,
   detectLanguage = false,
+  noindex = false,
 } = Astro.props;
 
-const resolvedPath = path === "/" && !localized ? Astro.url.pathname : path;
-const localizedUrl = resolvedPath === "/" ? `/${language}/` : `/${language}${resolvedPath}`;
-const canonical = new URL(localized ? localizedUrl : resolvedPath, site.origin);
-const socialImage = new URL(image, site.origin);
+const absolute = (path: string) => new URL(path, site.origin).href;
+const socialImage = absolute(image ?? `/social/${language}.png`);
+const socialAlt = imageAlt ?? title;
 const skipLabel = {
   en: "Skip to content",
   de: "Zum Inhalt springen",
@@ -40,36 +50,45 @@ const skipLabel = {
 <html lang={language}>
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonical && <link rel="canonical" href={absolute(canonical)} />}
+    {alternates.map((alternate) => <link rel="alternate" hreflang={alternate.language} href={absolute(alternate.path)} />)}
+    {xDefault && <link rel="alternate" hreflang="x-default" href={absolute(xDefault)} />}
+    <link rel="preload" href="/fonts/grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <slot name="preload" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="theme-color" content="#f97316" />
-    <link rel="canonical" href={canonical} />
-    {localized && supportedLanguages.map((code) => (
-      <link rel="alternate" hreflang={code} href={new URL(resolvedPath === "/" ? `/${code}/` : `/${code}${resolvedPath}`, site.origin)} />
-    ))}
-    {localized && <link rel="alternate" hreflang="x-default" href={new URL(resolvedPath === "/" ? "/en/" : `/en${resolvedPath}`, site.origin)} />}
+    <meta name="theme-color" content="#fffcf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="mitlist" />
+    {canonical && <meta property="og:url" content={absolute(canonical)} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={socialImage} />
-    <meta property="og:locale" content={language} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={socialAlt} />
+    <meta property="og:locale" content={ogLocale[language]} />
+    {alternates.filter((alternate) => alternate.language !== language).map((alternate) => <meta property="og:locale:alternate" content={ogLocale[alternate.language]} />)}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage} />
-    {detectLanguage && <script is:inline>
+    <meta name="twitter:image:alt" content={socialAlt} />
+    <slot name="head" />
+    {detectLanguage && <script is:inline define:vars={{ home: alternates.map((alternate) => [alternate.language, alternate.path]) }}>
       (() => {
-        if (location.pathname !== "/") return;
         const saved = document.cookie.match(/(?:^|; )mitlist-language=([^;]+)/)?.[1];
-        const supported = ["en", "de", "es", "fr", "nl"];
-        const preferred = saved || navigator.languages?.map((value) => value.split("-")[0]).find((value) => supported.includes(value));
-        if (preferred && preferred !== "en") location.replace(`/${preferred}/`);
+        const paths = Object.fromEntries(home);
+        const preferred = [saved, ...(navigator.languages || []).map((value) => value.split("-")[0])].find((value) => value && paths[value]);
+        if (preferred && preferred !== "en") location.replace(paths[preferred] + location.hash);
       })();
     </script>}
     <!-- Cookieless aggregate page analytics for the public marketing site. -->
@@ -78,6 +97,5 @@ const skipLabel = {
   <body>
     <a class="skip-link" href="#main-content">{skipLabel}</a>
     <slot />
-    <ConsoleEgg />
   </body>
 </html>

@@ -25,3 +25,5 @@ pnpm-debug.log*
 
 # screenshot capture profile and output
 scripts/.capture/
+# wrangler pages dev state
+.wrangler/

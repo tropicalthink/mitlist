@@ -23,24 +23,24 @@ const labels = {
     <nav class="nav__links" aria-label={labels.primary}>
       <a href={`${section}#features`}>{labels.features}</a>
       <a href={`${section}#pricing`}>{labels.pricing}</a>
-      <a href={site.docsUrl}>Docs</a>
+      <a href={site.selfHostingGuideUrl} hreflang="en">Docs</a>
       <a href={`${section}#open`}>{labels.source}</a>
     </nav>
     <LanguageSwitcher language={language} path={languagePath} />
-    <a class="btn btn--primary nav__cta" href={site.appUrl}>{labels.open}</a>
+    <a class="btn nav__cta" href={site.appUrl}>{labels.open}</a>
   </div>
 </header>
 
 <style>
-  .nav { position: sticky; top: 0; z-index: var(--z-nav); background: var(--paper-2); border-bottom: var(--border); }
-  .nav__inner { display: flex; align-items: center; gap: 1rem; min-height: 68px; }
-  .brand { display: inline-flex; align-items: center; min-height: 44px; gap: .55rem; font-weight: 700; font-size: 1.25rem; letter-spacing: -.03em; text-decoration: none; color: var(--ink); }
-  .brand__mark { width: 38px; height: 38px; display: grid; place-items: center; background: var(--orange); border: var(--border); box-shadow: var(--shadow-sm); }
-  .brand__mark svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  .nav__links { display: flex; gap: 1.25rem; margin-left: auto; font-weight: 600; font-size: .92rem; }
-  .nav__links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--ink-3); padding-block: .65rem; border-bottom: 2px solid transparent; }
-  .nav__links a:hover { color: var(--ink); border-color: var(--orange); }
-  .nav__cta { min-height: 44px; padding: .6rem 1rem; font-size: .92rem; box-shadow: var(--shadow-sm); white-space: nowrap; }
+  .nav { position: sticky; top: 0; z-index: var(--z-nav); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--hairline); }
+  .nav__inner { display: flex; align-items: center; gap: 1rem; min-height: 64px; }
+  .brand { display: inline-flex; align-items: center; min-height: 44px; gap: .55rem; font: 700 1.2rem/1 var(--font-title); letter-spacing: -.02em; text-decoration: none; color: var(--text); }
+  .brand__mark { width: 32px; height: 32px; display: grid; place-items: center; background: var(--solid); }
+  .brand__mark svg { width: 18px; height: 18px; fill: none; stroke: var(--on-solid); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .nav__links { display: flex; gap: 1.5rem; margin-left: auto; font-size: .9375rem; }
+  .nav__links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; color: var(--text-2); }
+  .nav__links a:hover { color: var(--text); text-decoration: underline; }
+  .nav__cta { min-height: 44px; padding: .5rem 1rem; font-size: .9375rem; white-space: nowrap; }
   @media (max-width: 940px) { .nav__links { display: none; } .language-picker { margin-left: auto; } }
-  @media (max-width: 560px) { .nav__cta { display: none; } }
+  @media (max-width: 440px) { .nav__cta { display: none; } }
 </style>

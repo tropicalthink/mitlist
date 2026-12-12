@@ -8,9 +8,9 @@ const { operator } = legal;
 const lastUpdated = "10. Dezember 2026";
 ---
 
-<LegalPage title="Datenschutz" description="Datenschutzerklärung für die mitlist-Website, die mitlist-Apps und den offiziell gehosteten mitlist-Dienst.">
+<LegalPage language="de" path="/datenschutz/" alternates={[{"language":"en","path":"/privacy/"},{"language":"de","path":"/datenschutz/"}]} title="Datenschutz" metaTitle="Datenschutzerklärung" description="Datenschutzerklärung für die mitlist-Website, die mitlist-Apps und den offiziell gehosteten mitlist-Dienst.">
   <p class="legal-meta">Stand: {lastUpdated}</p>
-  <p class="legal-lang">English version: <a href="/privacy">Privacy Policy</a>. Die deutsche Fassung ist maßgeblich.</p>
+  <p class="legal-lang">English version: <a href="/privacy/">Privacy Policy</a>. Die deutsche Fassung ist maßgeblich.</p>
 
   <h2>1. Verantwortlicher</h2>
   <p>{operator.name}<br />{operator.street}<br />{operator.postalCode} {operator.city}<br />{operator.country}<br />E-Mail: <a href={`mailto:${legal.privacyEmail}`}>{legal.privacyEmail}</a></p>
@@ -102,7 +102,7 @@ const lastUpdated = "10. Dezember 2026";
       </tbody>
     </table>
   </div>
-  <p>Soweit Daten in Länder außerhalb des EWR übermittelt werden, stützen wir das auf Angemessenheitsbeschlüsse der EU-Kommission (Art. 45 DSGVO, insbesondere das EU-US Data Privacy Framework) oder auf die EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Die aktuelle technische Aufstellung veröffentlichen wir auf der <a href="/transparency">Transparenzseite</a>.</p>
+  <p>Soweit Daten in Länder außerhalb des EWR übermittelt werden, stützen wir das auf Angemessenheitsbeschlüsse der EU-Kommission (Art. 45 DSGVO, insbesondere das EU-US Data Privacy Framework) oder auf die EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO). Die aktuelle technische Aufstellung veröffentlichen wir auf der <a href="/transparency/">Transparenzseite</a>.</p>
 
   <h2>14. Speicherdauer und Löschung</h2>
   <ul>
