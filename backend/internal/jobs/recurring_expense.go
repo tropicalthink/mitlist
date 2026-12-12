@@ -118,6 +118,16 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			Msgf("recurring expense missed more than %d periods; writing only the most recent", maxRecurringCatchUp)
 	}
 
+	// Who lives there decides who a run splits the bill between. Unknown,
+	// the rule is written as it stands and the write checks its parties.
+	var members []householdMember
+	if re.SplitMode != "" && re.SplitMode != "payer_only" && len(re.SplitInputs) > 0 {
+		if members, err = j.repo.ListHouseholdMembers(ctx, re.GroupID); err != nil {
+			j.log.Warn().Err(err).Str("recurring_expense_id", re.ID.String()).Msg("household members unknown; writing the rule's split as it stands")
+			members = nil
+		}
+	}
+
 	stored := re.NextDue
 	written := 0
 	for i, period := range due {
@@ -140,7 +150,9 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 			CreatedAt:   now,
 			UpdatedAt:   now,
 		}
-		splits := j.buildSplitsForRecurring(re.RecurringExpense, expenseID, now)
+		rule := re.RecurringExpense
+		rule.SplitMode, rule.SplitInputs = splitAt(rule, members, period)
+		splits := j.buildSplitsForRecurring(rule, expenseID, now)
 		if err := j.repo.ProcessRecurringExpense(ctx, &expense, splits, re.ID, stored, after, anchorDay); err != nil {
 			if errors.Is(err, errRecurringAlreadyProcessed) {
 				break
@@ -311,6 +323,62 @@ func duePeriods(frequency string, first time.Time, anchorDay int, now time.Time)
 	return due, next, skipped, nil
 }
 
+// splitAt is who the period of rule due at period is split between (D-62).
+// A rule split equally between everyone is split between whoever lives
+// there and had moved in by that period's morning, so a newcomer joins
+// from their first bill and never pays for one before it. A rule naming
+// people keeps to them: someone who moved out is dropped and the rest keep
+// their proportions (shares; percentages and exact amounts become shares
+// in the same ratio), and nobody else is added. members nil (unknown), or
+// nobody named still living there, leaves the rule as it stands, which the
+// write then pauses.
+func splitAt(rule models.RecurringExpense, members []householdMember, period time.Time) (string, []models.RecurringSplitInput) {
+	mode := rule.SplitMode
+	if members == nil || mode == "" || mode == "payer_only" || len(rule.SplitInputs) == 0 {
+		return mode, rule.SplitInputs
+	}
+	equal := mode == "equal" || mode == "evenly"
+	if rule.SplitEveryone && equal {
+		morning := householdtime.MorningOf(period)
+		var people []models.RecurringSplitInput
+		for _, m := range members {
+			if !m.JoinedAt.After(morning) {
+				people = append(people, models.RecurringSplitInput{UserID: m.UserID})
+			}
+		}
+		if len(people) == 0 {
+			return mode, rule.SplitInputs
+		}
+		return "equal", people
+	}
+	living := make(map[uuid.UUID]bool, len(members))
+	for _, m := range members {
+		living[m.UserID] = true
+	}
+	var kept []models.RecurringSplitInput
+	for _, in := range rule.SplitInputs {
+		if living[in.UserID] {
+			kept = append(kept, in)
+		}
+	}
+	if len(kept) == len(rule.SplitInputs) || len(kept) == 0 {
+		return mode, rule.SplitInputs
+	}
+	switch mode {
+	case "percentage":
+		for i := range kept {
+			kept[i] = models.RecurringSplitInput{UserID: kept[i].UserID, Shares: kept[i].Percentage}
+		}
+		return "shares", kept
+	case "amount", "exact":
+		for i := range kept {
+			kept[i] = models.RecurringSplitInput{UserID: kept[i].UserID, Shares: kept[i].Amount}
+		}
+		return "shares", kept
+	}
+	return mode, kept
+}
+
 // errRecurringPartyLeft reports a due recurring expense whose payer or split
 // user is no longer a member of its household. Writing it would leave a debt
 // to or from someone gone, so it is paused instead, where the household sees
@@ -335,7 +403,7 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 	query := `
 		SELECT id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at,
 		       COALESCE(split_mode, 'payer_only'), COALESCE(split_inputs, '[]'::jsonb)::text, COALESCE(anchor_day, 0),
-		       household_time_zone(group_id)
+		       household_time_zone(group_id), split_everyone
 		FROM recurring_expenses
 		WHERE is_active = true AND next_due <= $1
 	`
@@ -353,7 +421,7 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 			&re.ID, &re.GroupID, &re.PayerID, &re.Amount,
 			&re.Description, &re.Category, &re.Currency,
 			&re.Frequency, &re.NextDue, &re.IsActive, &re.CreatedAt,
-			&re.SplitMode, &splitInputsJSON, &re.AnchorDay, &re.TimeZone,
+			&re.SplitMode, &splitInputsJSON, &re.AnchorDay, &re.TimeZone, &re.SplitEveryone,
 		); err != nil {
 			return nil, fmt.Errorf("scan recurring expense: %w", err)
 		}
@@ -366,6 +434,27 @@ func (r *recurringExpenseRepoImpl) ListDueRecurringExpenses(ctx context.Context,
 		return nil, fmt.Errorf("rows error: %w", err)
 	}
 	return expenses, nil
+}
+
+func (r *recurringExpenseRepoImpl) ListHouseholdMembers(ctx context.Context, groupID uuid.UUID) ([]householdMember, error) {
+	// The same people the write below accepts as parties.
+	rows, err := r.db.Query(ctx, `
+		SELECT user_id, joined_at FROM group_memberships
+		WHERE group_id = $1 AND left_at IS NULL AND role IN ('admin', 'member')
+	`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("query household members: %w", err)
+	}
+	defer rows.Close()
+	var members []householdMember
+	for rows.Next() {
+		var m householdMember
+		if err := rows.Scan(&m.UserID, &m.JoinedAt); err != nil {
+			return nil, fmt.Errorf("scan household member: %w", err)
+		}
+		members = append(members, m)
+	}
+	return members, rows.Err()
 }
 
 func (r *recurringExpenseRepoImpl) ProcessRecurringExpense(ctx context.Context, expense *models.Expense, splits []models.Split, reID uuid.UUID, oldNextDue, nextDue time.Time, anchorDay int) error {

@@ -19,6 +19,17 @@ import (
 // mockRecurringExpenseRepo is a mock for recurringExpenseRepo.
 type mockRecurringExpenseRepo struct {
 	mock.Mock
+	// members is who lives in the household; nil reads as unknown.
+	members []householdMember
+}
+
+var errMembersUnknown = errors.New("members unknown")
+
+func (m *mockRecurringExpenseRepo) ListHouseholdMembers(context.Context, uuid.UUID) ([]householdMember, error) {
+	if m.members == nil {
+		return nil, errMembersUnknown
+	}
+	return m.members, nil
 }
 
 func (m *mockRecurringExpenseRepo) ListDueRecurringExpenses(ctx context.Context, now time.Time) ([]dueRecurringExpense, error) {

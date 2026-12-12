@@ -216,9 +216,10 @@ func TestRecurringExpensePayerFollowsExpenseRules(t *testing.T) {
 	}
 }
 
-// When someone a recurring expense names has left the household by the time
-// it falls due, the job writes no expense and pauses it, so the household
-// sees it paused instead of a new debt to or from someone gone.
+// When someone in a recurring expense's split has left the household by the
+// time it falls due, the job writes it without them (D-62). When its payer
+// has left, it writes no expense and pauses it, so the household sees it
+// paused instead of a new debt to someone gone.
 func TestRecurringExpenseJobSkipsPartiesWhoLeft(t *testing.T) {
 	router, _ := newFinanceRouter(t)
 	h := newFinanceHousehold(t)
@@ -252,13 +253,22 @@ func TestRecurringExpenseJobSkipsPartiesWhoLeft(t *testing.T) {
 	requireStatus(t, rec, http.StatusOK)
 	var expenses []models.Expense
 	parseJSONResponse(t, rec, &expenses)
-	written := []string{}
+	written := map[string]bool{}
 	for _, e := range expenses {
-		written = append(written, e.Description)
+		written[e.Description] = true
+		if e.Description == "Internet" {
+			rec := execRequest(t, router, "GET", "/api/v1/expenses/"+e.ID.String()+"/splits", nil, adminTok)
+			requireStatus(t, rec, http.StatusOK)
+			var splits []models.Split
+			parseJSONResponse(t, rec, &splits)
+			require.Len(t, splits, 1, "the person who left owes nothing")
+			assert.Equal(t, h.admin.ID, splits[0].UserID)
+		}
 	}
-	assert.Equal(t, []string{"Rent"}, written, "only the recurring expense whose people are all still members is written")
+	assert.Equal(t, map[string]bool{"Internet": true, "Rent": true}, written,
+		"everything but the one paid by the person who left is written")
 
-	for id, wantActive := range map[uuid.UUID]bool{sharedWithLeaver: false, paidByLeaver: false, untouched: true} {
+	for id, wantActive := range map[uuid.UUID]bool{sharedWithLeaver: true, paidByLeaver: false, untouched: true} {
 		rec := execRequest(t, router, "GET", "/api/v1/recurring-expenses/"+id.String(), nil, adminTok)
 		requireStatus(t, rec, http.StatusOK)
 		var re models.RecurringExpense

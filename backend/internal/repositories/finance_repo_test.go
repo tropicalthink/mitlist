@@ -367,9 +367,9 @@ func TestFinanceRepo_CreateRecurringExpense(t *testing.T) {
 		IsActive:    true,
 	}
 
-	mock.ExpectExec("INSERT INTO recurring_expenses").
+	mock.ExpectQuery("INSERT INTO recurring_expenses").
 		WithArgs(pgxmock.AnyArg(), re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"split_everyone"}).AddRow(false))
 
 	err := repo.CreateRecurringExpense(context.Background(), re)
 	require.NoError(t, err)
@@ -382,8 +382,8 @@ func TestFinanceRepo_GetRecurringExpenseByID(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "group_id", "payer_id", "amount", "description", "category", "currency", "frequency", "next_due", "is_active", "created_at", "split_mode", "split_inputs"}).
-		AddRow(id, fixedUUID(), fixedUUID(), 1000, "Rent", "housing", "USD", "monthly", fixedTime(), true, fixedTime(), "payer_only", "[]")
+	rows := pgxmock.NewRows([]string{"id", "group_id", "payer_id", "amount", "description", "category", "currency", "frequency", "next_due", "is_active", "created_at", "split_mode", "split_inputs", "split_everyone"}).
+		AddRow(id, fixedUUID(), fixedUUID(), 1000, "Rent", "housing", "USD", "monthly", fixedTime(), true, fixedTime(), "payer_only", "[]", false)
 
 	mock.ExpectQuery("SELECT .* FROM recurring_expenses WHERE id = .*").
 		WithArgs(id).
@@ -416,8 +416,8 @@ func TestFinanceRepo_ListRecurringExpenses(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	gid := fixedUUID()
 
-	cols := []string{"id", "group_id", "payer_id", "amount", "description", "category", "frequency", "next_due", "is_active", "created_at", "currency", "split_mode", "split_inputs"}
-	rows := pgxmock.NewRows(cols).AddRow(fixedUUID(), gid, fixedUUID(), 1000, "Rent", "housing", "monthly", fixedTime(), true, fixedTime(), "USD", "payer_only", "[]")
+	cols := []string{"id", "group_id", "payer_id", "amount", "description", "category", "frequency", "next_due", "is_active", "created_at", "currency", "split_mode", "split_inputs", "split_everyone"}
+	rows := pgxmock.NewRows(cols).AddRow(fixedUUID(), gid, fixedUUID(), 1000, "Rent", "housing", "monthly", fixedTime(), true, fixedTime(), "USD", "payer_only", "[]", true)
 
 	mock.ExpectQuery("SELECT .* FROM recurring_expenses WHERE group_id = .*").
 		WithArgs(gid, 50, 0).
@@ -438,9 +438,9 @@ func TestFinanceRepo_UpdateRecurringExpense(t *testing.T) {
 	mock.ExpectQuery("SELECT next_due, anchor_day, is_active, household_time_zone\\(group_id\\)\\s+FROM recurring_expenses").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"next_due", "anchor_day", "is_active", "time_zone"}).AddRow(fixedTime(), nil, true, "UTC"))
-	mock.ExpectExec("UPDATE recurring_expenses").
+	mock.ExpectQuery("UPDATE recurring_expenses").
 		WithArgs(fixedUUID(), int64(2000), "New Rent", "housing", "USD", "monthly", fixedTime(), pgxmock.AnyArg(), true, pgxmock.AnyArg(), pgxmock.AnyArg(), id).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"split_everyone"}).AddRow(false))
 	mock.ExpectCommit()
 
 	re := &models.RecurringExpense{ID: id, PayerID: fixedUUID(), Amount: 2000, Description: "New Rent", Category: "housing", Currency: "USD", Frequency: "monthly", NextDue: fixedTime(), IsActive: true}
