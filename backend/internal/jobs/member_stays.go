@@ -71,6 +71,7 @@ func (j *MemberStays) remind(ctx context.Context, now time.Time) {
 		balances, err := finance.GetGroupBalanceAggregates(ctx, stay.GroupID)
 		if err != nil {
 			j.log.WithError(err).Error().Str("group_id", stay.GroupID.String()).Msg("stay reminder balances failed")
+			j.release(ctx, stay)
 			continue
 		}
 		partners := services.SettleUpPartners(balances, stay.UserID)
@@ -85,11 +86,15 @@ func (j *MemberStays) remind(ctx context.Context, now time.Time) {
 			Copy: models.NewNotificationCopy(models.NotificationTemplateStayEndingYou,
 				map[string]string{"group_name": stay.GroupName}),
 		}
-		j.send(ctx, []uuid.UUID{stay.UserID}, stay.GroupID, "Settle up before you go",
-			"Your stay in "+stay.GroupName+" ends soon. Check your balance and settle up.", you)
+		if !j.send(ctx, []uuid.UUID{stay.UserID}, stay.GroupID, "Settle up before you go",
+			"Your stay in "+stay.GroupName+" ends soon. Check your balance and settle up.", you) {
+			j.release(ctx, stay)
+			continue
+		}
 		partners, err = livingHere(ctx, j.db, stay.GroupID, partners)
 		if err != nil {
 			j.log.WithError(err).Error().Str("group_id", stay.GroupID.String()).Msg("stay reminder housemates failed")
+			j.release(ctx, stay)
 			continue
 		}
 		if len(partners) == 0 {
@@ -99,8 +104,21 @@ func (j *MemberStays) remind(ctx context.Context, now time.Time) {
 		housemates.DedupeKey = dedupe + ":housemates"
 		housemates.Copy = models.NewNotificationCopy(models.NotificationTemplateStayEndingHousemate,
 			map[string]string{"actor_name": stay.LeaverName, "group_name": stay.GroupName})
-		j.send(ctx, partners, stay.GroupID, "Settle up with "+stay.LeaverName,
-			stay.LeaverName+" leaves "+stay.GroupName+" soon. Settle up before they go.", housemates)
+		if !j.send(ctx, partners, stay.GroupID, "Settle up with "+stay.LeaverName,
+			stay.LeaverName+" leaves "+stay.GroupName+" soon. Settle up before they go.", housemates) {
+			j.release(ctx, stay)
+		}
+	}
+}
+
+// release hands back a claimed reminder that could not be sent, so a later
+// run in the household's morning tries it again. What did go out is not sent
+// twice: each reminder carries a dedupe key.
+func (j *MemberStays) release(ctx context.Context, stay repositories.StayReminder) {
+	if _, err := j.db.Exec(ctx, `UPDATE group_memberships SET leave_reminded_on = NULL
+		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL AND leave_reminded_on = $3`,
+		stay.GroupID, stay.UserID, stay.LeavesOn); err != nil {
+		j.log.WithError(err).Error().Str("group_id", stay.GroupID.String()).Msg("stay reminder release failed")
 	}
 }
 
@@ -129,10 +147,12 @@ func livingHere(ctx context.Context, db repositories.DBTX, groupID uuid.UUID, id
 	return kept, nil
 }
 
-func (j *MemberStays) send(ctx context.Context, to []uuid.UUID, groupID uuid.UUID, title, body string, payload models.NotificationPayload) {
+func (j *MemberStays) send(ctx context.Context, to []uuid.UUID, groupID uuid.UUID, title, body string, payload models.NotificationPayload) bool {
 	if err := j.dispatcher.DispatchToUsers(ctx, to, groupID, models.NotificationTypeStayEnding, title, body, payload); err != nil {
 		j.log.WithError(err).Warn().Str("group_id", groupID.String()).Msg("stay reminder not sent")
+		return false
 	}
+	return true
 }
 
 func (j *MemberStays) end(ctx context.Context, now time.Time) {
