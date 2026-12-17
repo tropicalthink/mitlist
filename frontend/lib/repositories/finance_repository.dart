@@ -443,6 +443,14 @@ class FinanceRepository {
     return id == expenseId ? null : id;
   }
 
+  /// Whether [expenseId]'s create is still queued and may yet go out: it has
+  /// not synced and has not failed for good.
+  Future<bool> waitsToSync(String expenseId) async {
+    final create =
+        await _pendingCreateOp('createExpense', resolveId(expenseId));
+    return create != null && !outboxOpFailedForGood(create);
+  }
+
   /// Mirrors the server's `buildSplits` (both check contracts/splits):
   /// participants sorted by id, equal, share and percentage splits divided by
   /// [_apportion], and the payer's own share born settled. A split the server

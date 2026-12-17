@@ -42,7 +42,10 @@ void uploadPinwallPhotos({
       },
       attach: (attachmentId) async {
         final serverId = await repo.syncPostNow(postId);
-        if (serverId == null) throw StateError('note not synced yet');
+        if (serverId == null) {
+          if (await repo.waitsToSync(postId)) throw const OwnerNotSyncedYet();
+          throw StateError('note cannot sync');
+        }
         final svc = await container.read(pinwallServiceProviderAsync.future);
         await svc.attachPostAttachment(
           groupId: groupId,

@@ -6,6 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../utils/connection_trouble.dart';
 import '../widgets/attachment_image.dart';
 
+/// What an attach throws while the photo's owner is still on its way to the
+/// server (its create is queued and has not failed for good): the photo
+/// waits for it, as the rest of the outbox does, instead of failing.
+class OwnerNotSyncedYet implements Exception {
+  const OwnerNotSyncedYet();
+
+  @override
+  String toString() => 'OwnerNotSyncedYet';
+}
+
 /// A photo that already belongs to something on screen (a pinwall note, an
 /// expense's receipt) and is still on its way to the server. Its owner shows
 /// [bytes] from this device until the photo lands, and a retry when
@@ -84,7 +94,9 @@ class BackgroundUploads extends ChangeNotifier {
   }
 
   Future<void> _send(PendingPhoto photo) async {
-    for (var attempt = 0;; attempt++) {
+    var attempt = 0;
+    var ownerWaits = 0;
+    while (true) {
       try {
         var attachmentId = photo.attachmentId;
         if (attachmentId == null) {
@@ -100,11 +112,21 @@ class BackgroundUploads extends ChangeNotifier {
         break;
       } catch (error) {
         if (_disposed) return;
-        if (!isConnectionTrouble(error) || attempt >= retryDelays.length) {
+        final Duration wait;
+        if (error is OwnerNotSyncedYet) {
+          // Not the photo's trouble: it goes on once its owner has gone out,
+          // however long that takes, at most a minute apart.
+          wait = retryDelays[ownerWaits < retryDelays.length
+              ? ownerWaits++
+              : retryDelays.length - 1];
+        } else if (!isConnectionTrouble(error) ||
+            attempt >= retryDelays.length) {
           photo.failed = true;
           break;
+        } else {
+          wait = retryDelays[attempt++];
         }
-        await Future<void>.delayed(retryDelays[attempt]);
+        await Future<void>.delayed(wait);
         if (_disposed || !_photos.contains(photo)) return;
       }
     }
