@@ -9151,4 +9151,105 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recurringSplitEveryone => 'Split among everyone living here';
+
+  @override
+  String activityAddedManyToList(int count, String list, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things',
+      one: '1 thing',
+    );
+    return 'Added $_temp0 to $list · $when';
+  }
+
+  @override
+  String activityTickedOff(String name, String list, String when) {
+    return 'Ticked off $name on $list · $when';
+  }
+
+  @override
+  String activityTickedOffMany(int count, String list, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things',
+      one: '1 thing',
+    );
+    return 'Ticked off $_temp0 on $list · $when';
+  }
+
+  @override
+  String activityDeletedExpense(String name, String amount, String when) {
+    return 'Deleted $name ($amount) · $when';
+  }
+
+  @override
+  String activityDeletedExpenseGeneric(String when) {
+    return 'Deleted an expense · $when';
+  }
+
+  @override
+  String activityPaid(String name, String amount, String when) {
+    return 'Paid $name $amount · $when';
+  }
+
+  @override
+  String activityConfirmedPaymentFrom(String amount, String name, String when) {
+    return 'Confirmed $amount from $name · $when';
+  }
+
+  @override
+  String activityConfirmedPaymentTo(String name, String amount, String when) {
+    return 'Confirmed paying $name $amount · $when';
+  }
+
+  @override
+  String activityDeclinedPaymentFrom(String amount, String name, String when) {
+    return 'Declined $amount from $name · $when';
+  }
+
+  @override
+  String activityDeclinedPaymentTo(String name, String amount, String when) {
+    return 'Declined paying $name $amount · $when';
+  }
+
+  @override
+  String get activityYouObject => 'you';
+
+  @override
+  String activitySkippedChore(String name, String when) {
+    return 'Skipped $name · $when';
+  }
+
+  @override
+  String activityMovedChore(String name, String day, String when) {
+    return 'Moved $name to $day · $when';
+  }
+
+  @override
+  String activityHandedOnChore(String name, String person, String when) {
+    return 'Handed $name to $person · $when';
+  }
+
+  @override
+  String activityHandedOnChoreToYou(String name, String when) {
+    return 'Handed $name to you · $when';
+  }
+
+  @override
+  String activityPinnedNote(String text, String when) {
+    return 'Pinned a note: $text · $when';
+  }
+
+  @override
+  String activityPinnedNoteGeneric(String when) {
+    return 'Pinned a note · $when';
+  }
+
+  @override
+  String get hubActivitySeeAll => 'See all';
+
+  @override
+  String get activityFeedLoadMoreError => 'Couldn\'t load more.';
 }

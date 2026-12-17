@@ -102,21 +102,7 @@ class HubRepository {
         groupId: groupId, groupJson: jsonEncode(group.toJson()));
     await _db.upsertHubActivities(
       groupId: groupId,
-      activitiesJson: jsonEncode(activities
-          .map((a) => {
-                'id': a.id,
-                'group_id': a.groupId,
-                'user_id': a.userId,
-                'user_name': a.userName,
-                'action': a.action,
-                'entity_type': a.entityType,
-                'entity_id': a.entityId,
-                'title': a.title,
-                'context': a.context,
-                'metadata': a.metadata,
-                'created_at': a.createdAt.toIso8601String(),
-              })
-          .toList()),
+      activitiesJson: jsonEncode(activities.map((a) => a.toJson()).toList()),
       hadError: activityError,
     );
   }
@@ -138,7 +124,7 @@ class HubRepository {
       await _db.upsertHubActivities(
         groupId: groupId,
         activitiesJson:
-            jsonEncode(snapshot.activities.map(_activityToJson).toList()),
+            jsonEncode(snapshot.activities.map((a) => a.toJson()).toList()),
         hadError: snapshot.activityError,
       );
       if (!snapshot.pinwallError) {
@@ -172,20 +158,6 @@ class HubRepository {
       snapshot.todayMeals.map((meal) => meal.recipe).whereType<Recipe>(),
     );
   }
-
-  Map<String, dynamic> _activityToJson(ActivityLogModel activity) => {
-        'id': activity.id,
-        'group_id': activity.groupId,
-        'user_id': activity.userId,
-        'user_name': activity.userName,
-        'action': activity.action,
-        'entity_type': activity.entityType,
-        'entity_id': activity.entityId,
-        'title': activity.title,
-        'context': activity.context,
-        'metadata': activity.metadata,
-        'created_at': activity.createdAt.toIso8601String(),
-      };
 
   Group? _decodeGroup(String? raw) {
     if (raw == null || raw.isEmpty) return null;

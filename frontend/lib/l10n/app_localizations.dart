@@ -14544,6 +14544,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Split among everyone living here'**
   String get recurringSplitEveryone;
+
+  /// Home feed: one person added several things to a list in a row, shown as one line
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}'**
+  String activityAddedManyToList(int count, String list, String when);
+
+  /// Home feed: an item ticked off a list
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked off {name} on {list} · {when}'**
+  String activityTickedOff(String name, String list, String when);
+
+  /// Home feed: one person ticked off several things in a row (a shopping trip), one line
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list} · {when}'**
+  String activityTickedOffMany(int count, String list, String when);
+
+  /// Home feed: an expense was deleted; amount is formatted money
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {name} ({amount}) · {when}'**
+  String activityDeletedExpense(String name, String amount, String when);
+
+  /// Home feed: an expense without a name was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted an expense · {when}'**
+  String activityDeletedExpenseGeneric(String when);
+
+  /// Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {name} {amount} · {when}'**
+  String activityPaid(String name, String amount, String when);
+
+  /// Home feed: the person confirmed a payment name made to them
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {amount} from {name} · {when}'**
+  String activityConfirmedPaymentFrom(String amount, String name, String when);
+
+  /// Home feed: the person confirmed that they paid name
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed paying {name} {amount} · {when}'**
+  String activityConfirmedPaymentTo(String name, String amount, String when);
+
+  /// Home feed: the person declined a payment name says they made
+  ///
+  /// In en, this message translates to:
+  /// **'Declined {amount} from {name} · {when}'**
+  String activityDeclinedPaymentFrom(String amount, String name, String when);
+
+  /// Home feed: the person declined a payment name recorded from them
+  ///
+  /// In en, this message translates to:
+  /// **'Declined paying {name} {amount} · {when}'**
+  String activityDeclinedPaymentTo(String name, String amount, String when);
+
+  /// The reader as the object in a feed line ('Paid you €20', 'from you'); German dative, French 'toi'
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get activityYouObject;
+
+  /// Home feed: a chore turn was skipped
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {name} · {when}'**
+  String activitySkippedChore(String name, String when);
+
+  /// Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {name} to {day} · {when}'**
+  String activityMovedChore(String name, String day, String when);
+
+  /// Home feed: a chore turn was handed to person
+  ///
+  /// In en, this message translates to:
+  /// **'Handed {name} to {person} · {when}'**
+  String activityHandedOnChore(String name, String person, String when);
+
+  /// Home feed: a chore turn was handed to the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Handed {name} to you · {when}'**
+  String activityHandedOnChoreToYou(String name, String when);
+
+  /// Home feed: a note was pinned to the household board; text is its start
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned a note: {text} · {when}'**
+  String activityPinnedNote(String text, String when);
+
+  /// Home feed: a note without text (a photo) was pinned
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned a note · {when}'**
+  String activityPinnedNoteGeneric(String when);
+
+  /// Home: link from the activity section to the whole feed
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get hubActivitySeeAll;
+
+  /// The whole activity feed: loading the next page failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more.'**
+  String get activityFeedLoadMoreError;
 }
 
 class _AppLocalizationsDelegate

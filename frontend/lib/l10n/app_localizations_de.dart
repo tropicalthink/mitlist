@@ -9273,4 +9273,105 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recurringSplitEveryone => 'Geteilt durch alle, die hier wohnen';
+
+  @override
+  String activityAddedManyToList(int count, String list, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sachen',
+      one: '1 Sache',
+    );
+    return '$_temp0 zu $list hinzugefügt · $when';
+  }
+
+  @override
+  String activityTickedOff(String name, String list, String when) {
+    return '$name auf $list abgehakt · $when';
+  }
+
+  @override
+  String activityTickedOffMany(int count, String list, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sachen',
+      one: '1 Sache',
+    );
+    return '$_temp0 auf $list abgehakt · $when';
+  }
+
+  @override
+  String activityDeletedExpense(String name, String amount, String when) {
+    return '$name ($amount) gelöscht · $when';
+  }
+
+  @override
+  String activityDeletedExpenseGeneric(String when) {
+    return 'Eine Ausgabe gelöscht · $when';
+  }
+
+  @override
+  String activityPaid(String name, String amount, String when) {
+    return '$name $amount gezahlt · $when';
+  }
+
+  @override
+  String activityConfirmedPaymentFrom(String amount, String name, String when) {
+    return '$amount von $name bestätigt · $when';
+  }
+
+  @override
+  String activityConfirmedPaymentTo(String name, String amount, String when) {
+    return 'Bestätigt, $name $amount gezahlt zu haben · $when';
+  }
+
+  @override
+  String activityDeclinedPaymentFrom(String amount, String name, String when) {
+    return '$amount von $name abgelehnt · $when';
+  }
+
+  @override
+  String activityDeclinedPaymentTo(String name, String amount, String when) {
+    return 'Abgelehnt, $name $amount gezahlt zu haben · $when';
+  }
+
+  @override
+  String get activityYouObject => 'dir';
+
+  @override
+  String activitySkippedChore(String name, String when) {
+    return '$name ausgelassen · $when';
+  }
+
+  @override
+  String activityMovedChore(String name, String day, String when) {
+    return '$name auf $day verschoben · $when';
+  }
+
+  @override
+  String activityHandedOnChore(String name, String person, String when) {
+    return '$name an $person abgegeben · $when';
+  }
+
+  @override
+  String activityHandedOnChoreToYou(String name, String when) {
+    return '$name an dich abgegeben · $when';
+  }
+
+  @override
+  String activityPinnedNote(String text, String when) {
+    return 'Notiz angepinnt: $text · $when';
+  }
+
+  @override
+  String activityPinnedNoteGeneric(String when) {
+    return 'Eine Notiz angepinnt · $when';
+  }
+
+  @override
+  String get hubActivitySeeAll => 'Alle ansehen';
+
+  @override
+  String get activityFeedLoadMoreError => 'Mehr konnte nicht geladen werden.';
 }
