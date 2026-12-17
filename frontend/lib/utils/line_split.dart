@@ -109,11 +109,13 @@ Map<String, int> lineSplitAmounts(
       raw[user] = (raw[user] ?? 0) + lines[i].cents / who.length;
     }
   }
-  final sum = raw.values.fold<double>(0, (a, b) => a + b);
+  // Someone whose lines are only a discount owes nothing, not less than
+  // nothing; the rest share the total.
+  final owing = {for (final e in raw.entries) e.key: math.max(0.0, e.value)};
+  final sum = owing.values.fold<double>(0, (a, b) => a + b);
   if (raw.isEmpty || sum <= 0) return const {};
   final exact = {
-    for (final e in raw.entries)
-      e.key: math.max(0.0, e.value) * totalCents / sum,
+    for (final e in owing.entries) e.key: e.value * totalCents / sum,
   };
   final floors = {for (final e in exact.entries) e.key: e.value.floor()};
   var left = totalCents - floors.values.fold<int>(0, (a, b) => a + b);
