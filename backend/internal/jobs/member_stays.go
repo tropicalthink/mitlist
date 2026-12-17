@@ -2,9 +2,11 @@ package jobs
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -85,6 +87,14 @@ func (j *MemberStays) remind(ctx context.Context, now time.Time) {
 		}
 		j.send(ctx, []uuid.UUID{stay.UserID}, stay.GroupID, "Settle up before you go",
 			"Your stay in "+stay.GroupName+" ends soon. Check your balance and settle up.", you)
+		partners, err = livingHere(ctx, j.db, stay.GroupID, partners)
+		if err != nil {
+			j.log.WithError(err).Error().Str("group_id", stay.GroupID.String()).Msg("stay reminder housemates failed")
+			continue
+		}
+		if len(partners) == 0 {
+			continue
+		}
 		housemates := you
 		housemates.DedupeKey = dedupe + ":housemates"
 		housemates.Copy = models.NewNotificationCopy(models.NotificationTemplateStayEndingHousemate,
@@ -92,6 +102,31 @@ func (j *MemberStays) remind(ctx context.Context, now time.Time) {
 		j.send(ctx, partners, stay.GroupID, "Settle up with "+stay.LeaverName,
 			stay.LeaverName+" leaves "+stay.GroupName+" soon. Settle up before they go.", housemates)
 	}
+}
+
+// livingHere keeps the people of ids who still live in the household: a
+// balance can pair the leaver with someone who has already moved out, who
+// is no housemate to remind.
+func livingHere(ctx context.Context, db repositories.DBTX, groupID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := db.Query(ctx, `SELECT user_id FROM group_memberships
+		WHERE group_id = $1 AND user_id = ANY($2) AND left_at IS NULL`, groupID, ids)
+	if err != nil {
+		return nil, err
+	}
+	living, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
+	}
+	kept := ids[:0:0]
+	for _, id := range ids {
+		if slices.Contains(living, id) {
+			kept = append(kept, id)
+		}
+	}
+	return kept, nil
 }
 
 func (j *MemberStays) send(ctx context.Context, to []uuid.UUID, groupID uuid.UUID, title, body string, payload models.NotificationPayload) {
