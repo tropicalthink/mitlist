@@ -41,7 +41,7 @@ CREATE TABLE chore_turn_changes (
 CREATE INDEX idx_chore_turn_changes_group_time ON chore_turn_changes (group_id, changed_at DESC, id);
 
 -- Who ticked an item off and when; an untick clears both. Read by the feed
--- (its index is built concurrently in 000119).
+-- (its index is built concurrently in 000120).
 ALTER TABLE list_items
     ADD COLUMN checked_at TIMESTAMPTZ,
     ADD COLUMN checked_by UUID REFERENCES users(id) ON DELETE SET NULL;
