@@ -997,6 +997,21 @@ void main() {
     expect(finance.lastCreate!.splitUserIds.toSet(), {userId, otherId});
   });
 
+  // A new rule's first day is a day, not this moment tomorrow: a rule set
+  // up in the evening must not run in the evening every month.
+  testWidgets('a new rule starts at the beginning of tomorrow', (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester, recurringOnly: true, extraOverrides: [
+      financeRepositoryProvider.overrideWith((ref) async => finance),
+    ]);
+    await fillAmountAndName(tester);
+    await tapSubmit(tester, 'Save');
+
+    final now = DateTime.now();
+    expect(finance.lastRecurringCreate?.nextDue,
+        DateTime(now.year, now.month, now.day + 1));
+  });
+
   testWidgets('a new rule\'s split leaves out someone who left the household',
       (tester) async {
     final finance = FakeFinanceRepository();
