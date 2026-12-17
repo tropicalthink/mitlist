@@ -4172,6 +4172,9 @@ class FakePinwallRepository implements PinwallRepository {
       : _controller = StreamController<List<PinwallPost>>.broadcast();
 
   @override
+  Future<bool> waitsToSync(String postId) async => false;
+
+  @override
   Stream<List<PinwallPost>> watchPosts(String groupId) => _controller.stream;
 
   @override
