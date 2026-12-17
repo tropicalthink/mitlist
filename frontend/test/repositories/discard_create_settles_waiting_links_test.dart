@@ -90,6 +90,31 @@ class _Meals implements MealPlanService {
       throw StateError('unexpected: ${i.memberName}');
 }
 
+class _FailingMeals implements MealPlanService {
+  @override
+  Future<MealPlan> createMealPlanRaw(Map<String, dynamic> body,
+          {String? idempotencyKey}) =>
+      throw _serverError('/meal-plans');
+
+  @override
+  Future<void> flushMealPlanNotifications(String groupId) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation i) =>
+      throw StateError('unexpected: ${i.memberName}');
+}
+
+class _Cooks extends RecipeServer {
+  final cooks = <Map<String, dynamic>>[];
+
+  @override
+  Future<RecipeCook> recordCookRaw(String recipeId, Map<String, dynamic> cook,
+      {String? idempotencyKey}) async {
+    cooks.add(cook);
+    return RecipeCook.fromJson({...cook, 'recipe_id': recipeId});
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeConnectivityService connectivity;
@@ -158,6 +183,37 @@ void main() {
     await afterBackoff(meals.drainOutboxOnce);
     expect(mealServer.plans, isEmpty,
         reason: 'nothing goes out naming a recipe the server never had');
+  });
+
+  // The person did cook the recipe: a meal that never reached the server
+  // takes the link with it, not the cook.
+  test(
+      'discarding a meal that failed for good sends the cook of it without '
+      'the meal', () async {
+    final cookServer = _Cooks();
+    final recipes =
+        RecipeRepository(db: db, remote: cookServer, autoSync: false);
+    final meals =
+        MealPlanRepository(db: db, remote: _FailingMeals(), autoSync: false);
+    final sync = coordinator(recipes: recipes, meals: meals);
+    const recipeId = '44444444-4444-4444-4444-444444444444';
+    final meal = await meals.createOfflineFirst(CreateMealPlanRequest(
+      groupId: _groupId,
+      date: '2026-10-14',
+      entry: const RecipeMeal(recipeId),
+      servings: 2,
+    ));
+    await _failForGood(meals.drainOutboxOnce);
+    final cook = await recipes.recordCookOfflineFirst(
+        groupId: _groupId, recipeId: recipeId, mealPlanId: meal.id);
+    await afterBackoff(recipes.drainOutboxOnce);
+
+    await sync.discardFailedOp(await failedCreate('createMealPlan'));
+
+    await afterBackoff(recipes.drainOutboxOnce);
+    expect(cookServer.cooks.map((c) => (c['id'], c['meal_plan_id'])),
+        [(cook.id, null)]);
+    expect(await db.outboxCount(), 0);
   });
 
   test(
