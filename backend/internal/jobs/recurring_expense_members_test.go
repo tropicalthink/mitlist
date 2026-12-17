@@ -197,3 +197,25 @@ func TestRecurringExpenseJob_ChargeIsNewsOnlyToThePeopleInIt(t *testing.T) {
 	require.Equal(t, []string{models.NotificationTypeRecurringExpenseCreated}, rec.nType)
 	assert.ElementsMatch(t, []uuid.UUID{payer, sam}, rec.recipients[0], "the bill went to the whole house")
 }
+
+// The app sets a new repeating bill's first day to "tomorrow at this time",
+// so one set up at half past ten at night is due at 22:30. It never
+// reaches the household in its quiet hours: it waits for the next morning.
+func TestRecurringExpenseJob_BillDueLateAtNightWaitsForTheMorning(t *testing.T) {
+	amsterdam := time.FixedZone("CET", 3600)
+	payer := uuid.New()
+	repo := &mockRecurringExpenseRepo{members: []householdMember{{UserID: payer, JoinedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}}}
+	written := recordWrites(repo)
+	job := &RecurringExpenseJob{repo: repo, log: logger.New("test")}
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: payer, Amount: 90000,
+		Description: "Rent", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Date(2027, time.March, 10, 22, 30, 0, 0, amsterdam), SplitMode: "payer_only",
+	}, TimeZone: "Europe/Amsterdam"}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 10, 23, 0, 0, 0, amsterdam)))
+	assert.Empty(t, *written, "a bill was written and pushed at 23:00")
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 11, 9, 0, 0, 0, amsterdam)))
+	assert.Len(t, *written, 1, "the bill waits for the next morning, then comes")
+}
