@@ -605,23 +605,24 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		return nil, fmt.Errorf("failed to find item: %w", err)
 	}
 	if err == nil {
-		item.Quantity += amount
-		// A note someone wrote stays; an item without one takes this one.
-		if note != "" && strings.TrimSpace(item.Note) == "" {
-			item.Note = note
-		}
-		if item.CanonicalItemID == nil {
-			item.CanonicalItemID = canonicalItemID
-		}
-		if err := checkItemNumbers(item); err != nil {
+		projected := *item
+		projected.Quantity += amount
+		if err := checkItemNumbers(&projected); err != nil {
 			return nil, err
 		}
-		if err := s.listRepo.UpdateItem(ctx, item); err != nil {
+		// Added in place, not written back from what was read: two adds
+		// arriving together both count. A note someone wrote stays; an item
+		// without one takes this one.
+		updated, err := s.listRepo.AddToOpenItem(ctx, item.ID, amount, note, canonicalItemID)
+		if err == nil {
+			s.publishItem(ctx, "list:item_updated", list.GroupID, updated)
+			s.queueListItemNotification(ctx, list, user.ID, displayName(user), updated.Name)
+			return updated, nil
+		}
+		if err != pgx.ErrNoRows {
 			return nil, fmt.Errorf("failed to update item: %w", err)
 		}
-		s.publishItem(ctx, "list:item_updated", list.GroupID, item)
-		s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
-		return item, nil
+		// Ticked or deleted since it was read: the amount makes a new line.
 	}
 
 	item = &models.ListItem{

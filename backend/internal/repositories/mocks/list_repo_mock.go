@@ -100,6 +100,14 @@ func (m *MockListRepo) GetOpenItemByListNameUnit(ctx context.Context, listID uui
 	return nil, args.Error(1)
 }
 
+func (m *MockListRepo) AddToOpenItem(ctx context.Context, id uuid.UUID, amount float64, note string, canonicalItemID *uuid.UUID) (*models.ListItem, error) {
+	args := m.Called(ctx, id, amount, note, canonicalItemID)
+	if i := args.Get(0); i != nil {
+		return i.(*models.ListItem), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
 func (m *MockListRepo) ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error) {
 	args := m.Called(ctx, listID, limit, offset)
 	if i := args.Get(0); i != nil {

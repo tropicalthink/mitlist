@@ -551,6 +551,23 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 	return err
 }
 
+// AddToOpenItem adds amount to open item id in one statement, so adds that
+// arrive together all count; a note is taken only by an item without one and
+// a link only by an item without one. pgx.ErrNoRows when the item is no longer
+// open (ticked or deleted meanwhile).
+func (r *ListRepository) AddToOpenItem(ctx context.Context, id uuid.UUID, amount float64, note string, canonicalItemID *uuid.UUID) (*models.ListItem, error) {
+	query := `UPDATE list_items SET quantity = quantity + $2,
+		note = CASE WHEN btrim(coalesce(note, '')) = '' AND $3 <> '' THEN $3 ELSE note END,
+		canonical_item_id = coalesce(canonical_item_id, $4), updated_at = NOW()
+		WHERE id = $1 AND checked = false AND deleted_at IS NULL
+		RETURNING ` + listItemColumns
+	var i models.ListItem
+	if err := r.pool.QueryRow(ctx, query, id, amount, note, canonicalItemID).Scan(listItemFields(&i)...); err != nil {
+		return nil, err
+	}
+	return &i, nil
+}
+
 // HardDeleteItem permanently removes a list item.
 func (r *ListRepository) HardDeleteItem(ctx context.Context, id uuid.UUID) error {
 	_, err := r.pool.Exec(ctx, `DELETE FROM list_items WHERE id = $1`, id)

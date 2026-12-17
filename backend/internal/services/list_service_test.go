@@ -463,9 +463,9 @@ func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
 	listRepo.On("GetOpenItemByListNameUnit", ctx, listID, "Milk", "L").Return(&models.ListItem{
 		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2, Unit: "L",
 	}, nil)
-	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
-		return item.ID == itemID && item.Quantity == 5 && !item.Checked && item.Note == "whole"
-	})).Return(nil)
+	listRepo.On("AddToOpenItem", ctx, itemID, 3.0, "whole", (*uuid.UUID)(nil)).Return(&models.ListItem{
+		ID: itemID, ListID: listID, Name: "Milk", Quantity: 5, Unit: "L", Note: "whole",
+	}, nil)
 
 	item, err := svc.AddItemAmount(ctx, user, listID, " Milk ", 3, " L ", " whole ", nil)
 	require.NoError(t, err)
