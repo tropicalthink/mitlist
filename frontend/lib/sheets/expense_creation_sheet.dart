@@ -262,6 +262,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   int _categorySuggestionGeneration = 0;
   String? _payerId;
 
+  /// Everyone in the household's roster by id, people who moved out too, so
+  /// a saved expense they paid still names them.
+  Map<String, String> _rosterNames = const {};
+
   /// The current user's id, used to render "you" in the collapsed summary line.
   String? _myId;
 
@@ -538,13 +542,18 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         _currency = group.currency;
       }
       _members = active;
+      _rosterNames = {for (final m in members) m.userId: m.displayName};
       _membersLoading = false;
       _membersFailed = false;
       _myId = me.id;
       // A rule the job paused because its payer left still names them, and
       // the server will not take it back that way: it reopens paid by the
       // person editing it, with the payer row unfolded to show the change.
-      if (_payerId != null && !active.any((m) => m.userId == _payerId)) {
+      // A saved expense keeps its payer: who paid it does not change when
+      // they move out.
+      if (widget.initialExpense == null &&
+          _payerId != null &&
+          !active.any((m) => m.userId == _payerId)) {
         _payerId = me.id;
         _showSplitEditor = true;
       }
@@ -846,7 +855,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             : l10n.expenseCreationSummaryYou;
       }
     }
-    return l10n.expenseCreationSummaryYou;
+    final former = _rosterNames[_payerId]?.trim() ?? '';
+    return former.isNotEmpty ? former : l10n.expenseCreationSummaryYou;
   }
 
   /// Plain-language split descriptor for the collapsed summary line.
