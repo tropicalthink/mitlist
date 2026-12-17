@@ -1634,7 +1634,12 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           attach: (attachmentId) async {
             // Attaching needs the server id, so push the queued create now.
             final serverId = await financeRepo.syncExpenseNow(expenseId);
-            if (serverId == null) throw StateError('expense not synced yet');
+            if (serverId == null) {
+              if (await financeRepo.waitsToSync(expenseId)) {
+                throw const OwnerNotSyncedYet();
+              }
+              throw StateError('expense cannot sync');
+            }
             final financeService =
                 await container.read(financeServiceProviderAsync.future);
             await financeService.attachExpenseReceipt(

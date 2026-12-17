@@ -374,6 +374,7 @@ class OutboxCoordinator {
 
     if (isCreate && entityId != null) {
       await _pinwallRepo.dropLinksTo(entityId);
+      await _recipeRepo.dropMealLinksTo(entityId);
     }
     if (isCreate && entityType != null && entityId != null) {
       await _db.deleteLocalEntity(entityType, entityId);

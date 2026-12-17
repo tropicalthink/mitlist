@@ -100,6 +100,31 @@ func (m *MockListRepo) GetOpenItemByListNameUnit(ctx context.Context, listID uui
 	return nil, args.Error(1)
 }
 
+func (m *MockListRepo) UpdateItemFields(ctx context.Context, before, after *models.ListItem) error {
+	args := m.Called(ctx, before, after)
+	return args.Error(0)
+}
+
+// AddAmountByName runs check on add (a line made from it) before answering.
+func (m *MockListRepo) AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error) {
+	args := m.Called(ctx, add)
+	if err := check(add); err != nil {
+		return nil, false, err
+	}
+	if i := args.Get(0); i != nil {
+		return i.(*models.ListItem), args.Bool(1), args.Error(2)
+	}
+	return nil, args.Bool(1), args.Error(2)
+}
+
+func (m *MockListRepo) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error) {
+	args := m.Called(ctx, listID, name, unit, amount)
+	if i := args.Get(0); i != nil {
+		return i.(*models.ListItem), args.Bool(1), args.Error(2)
+	}
+	return nil, args.Bool(1), args.Error(2)
+}
+
 func (m *MockListRepo) ListItemsByList(ctx context.Context, listID uuid.UUID, limit, offset int) ([]models.ListItem, error) {
 	args := m.Called(ctx, listID, limit, offset)
 	if i := args.Get(0); i != nil {

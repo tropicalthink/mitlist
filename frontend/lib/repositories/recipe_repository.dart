@@ -19,6 +19,7 @@ import '../utils/recipe_inference.dart'
         mostlySameIngredients,
         recipeLinkSearch,
         sameRecipeLink;
+import 'meal_plan_repository.dart' show MealPlanRepository;
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart' show kOutboxMaxAttempts;
 
@@ -1063,7 +1064,10 @@ class RecipeRepository {
       recipeId: resolveRecipeId(recipeId),
       cookedAt: cookedAt ?? DateTime.now(),
       servings: servings,
-      mealPlanId: mealPlanId,
+      // The planner may still show a meal under the local id its create
+      // synced from.
+      mealPlanId:
+          mealPlanId == null ? null : MealPlanRepository.resolveId(mealPlanId),
     );
     if (!_serverHasCooks) {
       await _keepCooks(groupId, [cook]);
@@ -1080,6 +1084,31 @@ class RecipeRepository {
     );
     _afterLocalWrite();
     return cook;
+  }
+
+  /// A planned meal [mealId] that will never reach the server (its create
+  /// was discarded): the cooks of it still queued go out without it. The
+  /// person did cook the recipe, so the cook stays.
+  Future<void> dropMealLinksTo(String mealId) async {
+    await _db.transaction(() async {
+      for (final op in await _db.getOutboxOpsByType('recordRecipeCook')) {
+        final payload = _decode(op.payloadJson);
+        final cook = payload?['cook'];
+        if (payload == null || cook is! Map || cook['meal_plan_id'] != mealId) {
+          continue;
+        }
+        await (_db.update(_db.outboxOps)..where((t) => t.id.equals(op.id)))
+            .write(OutboxOpsCompanion(
+          payloadJson: Value(jsonEncode({
+            ...payload,
+            'cook': {...cook}..remove('meal_plan_id'),
+          })),
+        ));
+        if (outboxOpFailedForGood(op)) {
+          await _db.resetFailedOutboxOps(id: op.id);
+        }
+      }
+    });
   }
 
   /// Takes [cook] back: a cook not sent yet never goes out; one the server
@@ -1165,10 +1194,28 @@ class RecipeRepository {
       await _db.deleteOutboxOp(op.id);
       return;
     }
+    var body = cook.cast<String, dynamic>();
+    final mealPlanId = body['meal_plan_id'];
+    if (mealPlanId is String) {
+      // The server reads the meal as a UUID: a meal planned on this device
+      // is named once its create has synced. With no create left to wait
+      // for (discarded, or synced in an earlier run), the cook still counts,
+      // unlinked.
+      final resolved = MealPlanRepository.resolveId(mealPlanId);
+      if (resolved.startsWith(MealPlanRepository.localIdPrefix)) {
+        if (await waitsForQueuedCreate(_db, op,
+            createType: MealPlanRepository.createType, entityId: resolved)) {
+          return;
+        }
+        body = {...body}..remove('meal_plan_id');
+      } else if (resolved != mealPlanId) {
+        body = {...body, 'meal_plan_id': resolved};
+      }
+    }
     try {
       await _remote.recordCookRaw(
         recipeId,
-        cook.cast<String, dynamic>(),
+        body,
         idempotencyKey: op.idempotencyKey,
       );
     } catch (e) {

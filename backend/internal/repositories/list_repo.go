@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -263,6 +264,12 @@ func (r *ListRepository) SetListArchived(ctx context.Context, id, actorID uuid.U
 
 // CreateItem inserts a new list item.
 func (r *ListRepository) CreateItem(ctx context.Context, item *models.ListItem) error {
+	return insertItem(ctx, r.pool, item)
+}
+
+func insertItem(ctx context.Context, q interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}, item *models.ListItem) error {
 	if item.ID == uuid.Nil {
 		item.ID = uuid.New()
 	}
@@ -283,7 +290,7 @@ func (r *ListRepository) CreateItem(ctx context.Context, item *models.ListItem) 
 		RETURNING position`
 	// Scan the resolved position back so an "append" sentinel ($13 < 0) is
 	// reflected in the response — the client writes this onto its optimistic row.
-	return r.pool.QueryRow(ctx, query,
+	return q.QueryRow(ctx, query,
 		item.ID, item.ListID, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.ProductID, item.StoreID, item.CanonicalItemID, item.AddedBy, item.Checked, item.Position, item.CreatedAt, item.UpdatedAt,
 	).Scan(&item.Position)
 }
@@ -549,6 +556,156 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 		return nil
 	}
 	return err
+}
+
+// UpdateItemFields saves what changed from before to after, and only that:
+// a housemate's change to another field since before was read stays. The
+// item as it now reads comes back into after.
+func (r *ListRepository) UpdateItemFields(ctx context.Context, before, after *models.ListItem) error {
+	sets := []string{}
+	args := []any{after.ID}
+	set := func(column string, value any) {
+		args = append(args, value)
+		sets = append(sets, fmt.Sprintf("%s = $%d", column, len(args)))
+	}
+	if after.Name != before.Name {
+		set("name", after.Name)
+	}
+	if after.Quantity != before.Quantity {
+		set("quantity", after.Quantity)
+	}
+	if after.Unit != before.Unit {
+		set("unit", after.Unit)
+	}
+	if after.Note != before.Note {
+		set("note", after.Note)
+	}
+	if !sameIntPtr(after.PriceCents, before.PriceCents) {
+		set("price_cents", after.PriceCents)
+	}
+	if after.Checked != before.Checked {
+		set("checked", after.Checked)
+	}
+	if after.Position != before.Position {
+		set("position", after.Position)
+	}
+	if !sameUUIDPtr(after.ProductID, before.ProductID) {
+		set("product_id", after.ProductID)
+	}
+	if !sameUUIDPtr(after.StoreID, before.StoreID) {
+		set("store_id", after.StoreID)
+	}
+	if !sameUUIDPtr(after.CanonicalItemID, before.CanonicalItemID) {
+		set("canonical_item_id", after.CanonicalItemID)
+	}
+	sets = append(sets, "updated_at = NOW()")
+	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
+	err := r.pool.QueryRow(ctx, query, args...).Scan(listItemFields(after)...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	return err
+}
+
+func sameIntPtr(a, b *int) bool {
+	return (a == nil) == (b == nil) && (a == nil || *a == *b)
+}
+
+func sameUUIDPtr(a, b *uuid.UUID) bool {
+	return (a == nil) == (b == nil) && (a == nil || *a == *b)
+}
+
+// openItemOfName matches GetOpenItemByListNameUnit's line: $1 list, $2 name,
+// $3 unit.
+const openItemOfName = `list_id = $1
+		AND lower(regexp_replace(btrim(name), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($2), '\s+', ' ', 'g'))
+		AND lower(regexp_replace(btrim(coalesce(unit, '')), '\s+', ' ', 'g')) = lower(regexp_replace(btrim($3), '\s+', ' ', 'g'))
+		AND checked = false AND deleted_at IS NULL`
+
+// lockedOpenItemOfName takes, for the rest of tx, the open line of name and
+// unit on listID (or the right to make it), and reads it: pgx.ErrNoRows when
+// there is none. Adds and removals by name wait for each other here, so two
+// of them never both make a line or both read the same amount.
+func lockedOpenItemOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name, unit string) (*models.ListItem, error) {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1::text || '|' || lower(regexp_replace(btrim($2), '\s+', ' ', 'g')) || '|' || lower(regexp_replace(btrim($3), '\s+', ' ', 'g')), 0))`, listID.String(), name, unit); err != nil {
+		return nil, err
+	}
+	var i models.ListItem
+	err := tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE `+openItemOfName+` ORDER BY position ASC LIMIT 1 FOR UPDATE`, listID, name, unit).Scan(listItemFields(&i)...)
+	if err != nil {
+		return nil, err
+	}
+	return &i, nil
+}
+
+// AddAmountByName adds add.Quantity to the open line of add's name and unit
+// on add.ListID, or makes that line from add when there is none (created).
+// A line without a note takes add's note, one without a grocery link takes
+// add's link. check sees the line as it would be saved; an error from it
+// saves nothing.
+func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	existing, err := lockedOpenItemOfName(ctx, tx, add.ListID, add.Name, add.Unit)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, err
+	}
+	if existing == nil {
+		item := *add
+		if err := check(&item); err != nil {
+			return nil, false, err
+		}
+		if err := insertItem(ctx, tx, &item); err != nil {
+			return nil, false, err
+		}
+		return &item, true, tx.Commit(ctx)
+	}
+	projected := *existing
+	projected.Quantity += add.Quantity
+	if err := check(&projected); err != nil {
+		return nil, false, err
+	}
+	var i models.ListItem
+	err = tx.QueryRow(ctx, `UPDATE list_items SET quantity = quantity + $2,
+		note = CASE WHEN btrim(coalesce(note, '')) = '' AND $3 <> '' THEN $3 ELSE note END,
+		canonical_item_id = coalesce(canonical_item_id, $4), updated_at = NOW()
+		WHERE id = $1 RETURNING `+listItemColumns, existing.ID, add.Quantity, add.Note, add.CanonicalItemID).Scan(listItemFields(&i)...)
+	if err != nil {
+		return nil, false, err
+	}
+	return &i, false, tx.Commit(ctx)
+}
+
+// RemoveAmountByName takes amount off the open line of name and unit on
+// listID, deleting the line when that leaves nothing (deleted).
+// pgx.ErrNoRows when there is no such line.
+func (r *ListRepository) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	existing, err := lockedOpenItemOfName(ctx, tx, listID, name, unit)
+	if err != nil {
+		return nil, false, err
+	}
+	if existing.Quantity <= amount {
+		if _, err := tx.Exec(ctx, `UPDATE list_items SET deleted_at = NOW(), updated_at = NOW() WHERE id = $1`, existing.ID); err != nil {
+			return nil, false, err
+		}
+		return existing, true, tx.Commit(ctx)
+	}
+	var i models.ListItem
+	err = tx.QueryRow(ctx, `UPDATE list_items SET quantity = quantity - $2, updated_at = NOW() WHERE id = $1 RETURNING `+listItemColumns, existing.ID, amount).Scan(listItemFields(&i)...)
+	if err != nil {
+		return nil, false, err
+	}
+	return &i, false, tx.Commit(ctx)
 }
 
 // HardDeleteItem permanently removes a list item.
