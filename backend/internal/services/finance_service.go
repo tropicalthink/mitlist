@@ -881,6 +881,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 			template = models.NotificationTemplateSettlementYouPaid
 		}
 		payload := s.settlementPayload(settlement)
+		payload.ActorID = settlement.CreatedBy
 		payload.Copy = models.NewNotificationCopy(template,
 			settlementCopyParams(creatorName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.Counterparty()}, settlement.GroupID,
@@ -912,6 +913,7 @@ func (s *FinanceService) notifyAdminsInPlaceOfFormerMember(ctx context.Context, 
 		body := fromName + " says they paid " + toName + " " + amount + " in " + householdName + ". " +
 			toName + " has left, so an admin confirms it."
 		payload := s.settlementPayload(settlement)
+		payload.ActorID = settlement.CreatedBy
 		params := settlementCopyParams(fromName, householdName, settlement.Amount, currency, amount)
 		params["other_name"] = toName
 		payload.Copy = models.NewNotificationCopy(models.NotificationTemplateSettlementMemberLeft, params)
@@ -982,6 +984,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 		}
 		body := responderName + " " + verb + " your settlement of " + amount + " in " + householdName + "."
 		payload := s.settlementPayload(settlement)
+		payload.ActorID = userID
 		template := models.NotificationTemplateSettlementConfirmed
 		if !approve {
 			template = models.NotificationTemplateSettlementDeclined

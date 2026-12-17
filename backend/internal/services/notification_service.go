@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/notifcopy"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -296,8 +297,50 @@ func (s *NotificationService) DispatchToUsersAndWait(ctx context.Context, userID
 	return s.dispatchToUsers(ctx, userIDs, groupID, nType, title, body, payload, true)
 }
 
+// heldOvernightTypes are news a housemate's action sends to chosen people
+// (a payment to confirm, its answer). In the household's quiet hours they
+// wait for the morning in the activity digest, as housemates' digests do.
+var heldOvernightTypes = map[string]bool{
+	models.NotificationTypeSettlementRequested: true,
+	models.NotificationTypeSettlementConfirmed: true,
+	models.NotificationTypeSettlementDeclined:  true,
+}
+
+// householdQuietNow reports whether it is night in the household's zone.
+func (s *NotificationService) householdQuietNow(ctx context.Context, groupID uuid.UUID) bool {
+	zone, err := s.groupRepo.HouseholdTimeZone(ctx, groupID)
+	if err != nil {
+		return false
+	}
+	return householdtime.Quiet(time.Now().In(householdtime.Location(zone)))
+}
+
 func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uuid.UUID, groupID uuid.UUID, nType, title, body string, payload models.NotificationPayload, waitForPush bool) error {
 	if len(userIDs) == 0 {
+		return nil
+	}
+	if !waitForPush && payload.ActorID != uuid.Nil && heldOvernightTypes[nType] && s.householdQuietNow(ctx, groupID) {
+		// One batch per entity and audience, so it is replayed as it is.
+		scope := nType + ":" + payload.ID
+		for _, id := range userIDs {
+			scope += ":" + id.String()
+		}
+		data, _ := json.Marshal(payload)
+		err := s.notificationRepo.QueueActivityNotification(ctx, models.ActivityNotificationBatch{
+			GroupID:      groupID,
+			ActorID:      payload.ActorID,
+			Type:         nType,
+			ScopeKey:     scope,
+			ActorName:    payload.ActorName,
+			Title:        title,
+			Body:         body,
+			Payload:      data,
+			RecipientIDs: userIDs,
+		})
+		if err != nil {
+			s.logDispatchFailure(err, groupID, nType, "hold notification for the morning")
+			return fmt.Errorf("dispatch: hold for the morning: %w", err)
+		}
 		return nil
 	}
 	prefs, err := s.notificationRepo.GetPreferencesByGroup(ctx, groupID)
