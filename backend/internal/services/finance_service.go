@@ -969,7 +969,10 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 	settlement.Status = status
 	settlement.RespondedAt = &now
 
-	if s.dispatcher != nil && settlement.CreatedBy != userID {
+	// A recorder who has since moved out is not told: the household is not
+	// theirs any more, as on creation.
+	if s.dispatcher != nil && settlement.CreatedBy != userID &&
+		s.requireMember(ctx, settlement.GroupID, settlement.CreatedBy) == nil {
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
 		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.CreatedBy))
