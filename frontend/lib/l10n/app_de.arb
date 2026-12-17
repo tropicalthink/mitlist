@@ -578,6 +578,7 @@
   "listDetailDeleteBody": "Die Liste und alle ihre Einträge werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
   "listDetailCouldNotDelete": "Liste konnte nicht gelöscht werden.",
   "listDetailExpenseGenerated": "Ausgabe erstellt",
+  "listDetailExpenseAlreadyRecorded": "Schon erfasst: {description}",
   "listDetailCouldNotLoadCostSummary": "Kostenübersicht konnte nicht geladen werden.",
   "listDetailCouldNotAddPhoto": "Foto konnte nicht hinzugefügt werden.",
   "listDetailCouldNotRemovePhoto": "Foto konnte nicht entfernt werden.",

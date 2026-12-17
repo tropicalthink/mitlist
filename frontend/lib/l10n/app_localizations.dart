@@ -3650,6 +3650,12 @@ abstract class AppLocalizations {
   /// **'Expense generated'**
   String get listDetailExpenseGenerated;
 
+  /// Toast when Generate expense finds the same shopping already recorded (another phone generated it)
+  ///
+  /// In en, this message translates to:
+  /// **'Already recorded: {description}'**
+  String listDetailExpenseAlreadyRecorded(String description);
+
   /// Snackbar when cost summary fails
   ///
   /// In en, this message translates to:

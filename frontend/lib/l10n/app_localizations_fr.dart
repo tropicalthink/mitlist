@@ -2287,6 +2287,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get listDetailExpenseGenerated => 'Dépense créée';
 
   @override
+  String listDetailExpenseAlreadyRecorded(String description) {
+    return 'Déjà enregistrée : $description';
+  }
+
+  @override
   String get listDetailCouldNotLoadCostSummary =>
       'Impossible de charger le récapitulatif des coûts.';
 

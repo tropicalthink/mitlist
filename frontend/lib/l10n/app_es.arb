@@ -2119,6 +2119,7 @@
     "description": "Snackbar when delete fails"
   },
   "listDetailExpenseGenerated": "Gasto generado",
+  "listDetailExpenseAlreadyRecorded": "Ya registrado: {description}",
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },

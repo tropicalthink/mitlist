@@ -1328,8 +1328,23 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 final operation = _operationKey('generate-expense');
                 if (!_beginOperation(operation)) return;
                 try {
-                  await _controller.generateExpense();
-                  if (mounted) {
+                  final generated = await _controller.generateExpense();
+                  if (!mounted) return;
+                  if (generated != null && generated.alreadyRecorded) {
+                    // A housemate generated it first: show theirs, not a
+                    // second charge.
+                    AppToast.success(
+                      context,
+                      l10n.listDetailExpenseAlreadyRecorded(
+                          generated.description),
+                      actionLabel: l10n.notificationsOpenMoney,
+                      onAction: () =>
+                          context.goNamed('money', queryParameters: {
+                        'tab': 'timeline',
+                        if (generated.id.isNotEmpty) 'item': generated.id,
+                      }),
+                    );
+                  } else {
                     AppToast.success(context, l10n.listDetailExpenseGenerated);
                   }
                 } catch (e) {

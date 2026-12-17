@@ -2267,6 +2267,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listDetailExpenseGenerated => 'Expense generated';
 
   @override
+  String listDetailExpenseAlreadyRecorded(String description) {
+    return 'Already recorded: $description';
+  }
+
+  @override
   String get listDetailCouldNotLoadCostSummary =>
       'Couldn\'t load cost summary.';
 

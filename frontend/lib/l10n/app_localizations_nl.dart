@@ -2299,6 +2299,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listDetailExpenseGenerated => 'Uitgave aangemaakt';
 
   @override
+  String listDetailExpenseAlreadyRecorded(String description) {
+    return 'Al vastgelegd: $description';
+  }
+
+  @override
   String get listDetailCouldNotLoadCostSummary =>
       'Kon kostenoverzicht niet laden.';
 

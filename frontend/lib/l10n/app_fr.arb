@@ -2119,6 +2119,7 @@
     "description": "Snackbar when delete fails"
   },
   "listDetailExpenseGenerated": "Dépense créée",
+  "listDetailExpenseAlreadyRecorded": "Déjà enregistrée : {description}",
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },

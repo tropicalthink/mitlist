@@ -2119,6 +2119,7 @@
     "description": "Snackbar when delete fails"
   },
   "listDetailExpenseGenerated": "Uitgave aangemaakt",
+  "listDetailExpenseAlreadyRecorded": "Al vastgelegd: {description}",
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },

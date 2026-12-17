@@ -2846,6 +2846,15 @@
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },
+  "listDetailExpenseAlreadyRecorded": "Already recorded: {description}",
+  "@listDetailExpenseAlreadyRecorded": {
+    "description": "Toast when Generate expense finds the same shopping already recorded (another phone generated it)",
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
   "listDetailCouldNotLoadCostSummary": "Couldn't load cost summary.",
   "@listDetailCouldNotLoadCostSummary": {
     "description": "Snackbar when cost summary fails"

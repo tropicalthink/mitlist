@@ -1566,10 +1566,12 @@ class ListDetailController extends ChangeNotifier {
 
   /// Turns the priced items into an expense. Server-side only (it creates the
   /// expense and its splits there), so it needs a connection and a list the
-  /// server already has.
-  Future<void> generateExpense() async {
+  /// server already has. Answers the expense, and whether it was already
+  /// recorded for these items (a housemate generated it first).
+  Future<({String id, String description, bool alreadyRecorded})?>
+      generateExpense() async {
     final service = _service;
-    if (service == null) return;
+    if (service == null) return null;
     if (ListRepository.isLocalListId(listId)) {
       throw const ListNotSyncedException();
     }
@@ -1597,15 +1599,21 @@ class ListDetailController extends ChangeNotifier {
       case UnsentSumChanges.none:
         break;
     }
-    await service.generateExpense(listId);
+    final answer = await service.generateExpense(listId);
+    final generated = (
+      id: answer['id'] as String? ?? '',
+      description: answer['description'] as String? ?? '',
+      alreadyRecorded: answer['already_recorded'] == true,
+    );
     // The expense was made on the server; pull it into the Money cache so it
     // shows there without waiting for the next refresh. Best-effort.
     final groupId = _groupId;
-    if (groupId == null) return;
+    if (groupId == null) return generated;
     try {
       final finance = await ref.read(financeRepositoryProvider.future);
       await finance.refreshGroup(groupId);
     } catch (_) {}
+    return generated;
   }
 
   // ---- Photos ---------------------------------------------------------------
