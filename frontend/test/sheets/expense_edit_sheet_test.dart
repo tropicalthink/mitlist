@@ -191,8 +191,7 @@ void main() {
     expect(sent.splitMode, isNull);
   });
 
-  testWidgets(
-      'an uneven split with someone who left can still be renamed',
+  testWidgets('an uneven split with someone who left can still be renamed',
       (tester) async {
     final finance = await pump(
         tester,

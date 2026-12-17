@@ -329,6 +329,21 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// The rule's stored splits, used to restore the editor once members load.
   Map<String, RecurringSplitInput> _initialSplitInputs = const {};
 
+  /// The split editor as an edit opened it ([_splitFingerprint]), so saving
+  /// sends a split only when the person changed it. What the editor can show
+  /// is not always the saved split: someone who moved out is not offered, and
+  /// an unknown split opens as everyone equally; sending either would move
+  /// money nobody asked to move.
+  String? _openedSplit;
+
+  String get _splitFingerprint => [
+        _splitMode,
+        for (final s
+            in _buildSplitRequests()
+              ..sort((a, b) => a.userId.compareTo(b.userId)))
+          '${s.userId}:${s.amount}:${s.shares}:${s.percentage}',
+      ].join('|');
+
   bool get _isRecurring => _repeatFrequency != null;
 
   /// Receipts attach to a recorded expense, not to a schedule, so the scan flow
@@ -512,6 +527,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     // one that names someone who left).
     final active = members.where((m) => m.isActive).toList();
     final previousGroupCurrency = _groupCurrency;
+    final splitUntouched =
+        _openedSplit == null || _openedSplit == _splitFingerprint;
     setState(() {
       if (rosterFromCache) _showSplitEditor = true;
       _groupId = groupId;
@@ -571,6 +588,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             text: _initialSplitText(_initialSplitInputs[member.userId]),
           ),
         );
+      }
+      if (widget.initialExpense != null && splitUntouched) {
+        _openedSplit = _splitFingerprint;
       }
     });
   }
@@ -1230,7 +1250,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       totalCents: baseAmount,
       currency: _groupCurrency,
     );
-    if (splitEditable && !summary.isValid) {
+    final splitTouched = _openedSplit != _splitFingerprint;
+    final moneyChanged = amount != before.amount ||
+        _currency != before.currency ||
+        (_isForeignCurrency && fxRate != before.fxRate);
+    if (splitEditable && (splitTouched || moneyChanged) && !summary.isValid) {
       _revealSplitProblem();
       return;
     }
@@ -1239,9 +1263,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     if (!mounted) return;
     final description = _descriptionController.text.trim();
     final notes = _notesController.text.trim();
-    final moneyChanged = amount != before.amount ||
-        _currency != before.currency ||
-        (_isForeignCurrency && fxRate != before.fxRate);
     final dateChanged =
         DateUtils.dateOnly(_date) != DateUtils.dateOnly(before.date.toLocal());
 
@@ -1274,8 +1295,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         createdAt: before.createdAt,
       ),
     );
-    final splitChanged =
-        splitEditable && (kept == null || !_sameShares(kept, wanted));
+    final splitChanged = splitEditable &&
+        splitTouched &&
+        (kept == null || !_sameShares(kept, wanted));
 
     final request = UpdateExpenseRequest(
       payerId: payerId != before.payerId ? payerId : null,
