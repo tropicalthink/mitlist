@@ -243,7 +243,7 @@ type FinanceRepoIface interface {
 	ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error)
 	ListAllExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Expense, error)
 	UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error
-	DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
+	DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID) ([]uuid.UUID, error)
 	CreateSplit(ctx context.Context, s *models.Split) error
 	ListSplitsByExpense(ctx context.Context, expenseID uuid.UUID) ([]models.Split, error)
 	ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error)
@@ -330,7 +330,8 @@ type NotificationRepo interface {
 
 // ActivityRepo is the interface for activity repository operations.
 type ActivityRepo interface {
-	ListRecentActivity(ctx context.Context, groupID uuid.UUID, limit int) ([]models.ActivityEvent, error)
+	ListActivity(ctx context.Context, groupID uuid.UUID, q models.ActivityQuery) ([]models.ActivityEvent, error)
+	RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error
 	CountWeeklyActivity(ctx context.Context, groupID uuid.UUID) (map[string]int, error)
 }
 

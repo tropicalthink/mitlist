@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/choreschedule"
@@ -27,6 +28,27 @@ type ChoreService struct {
 	listRepo         repositories.ListRepo
 	hub              *sse.Hub              // optional; nil disables SSE broadcasts
 	resolveCanonical CanonicalNameResolver // optional; nil keeps supplies unlinked
+	turnLog          ChoreTurnLog          // optional; nil keeps turn changes out of the feed
+}
+
+// ChoreTurnLog keeps a chore turn skipped, rescheduled or handed on for
+// the household feed.
+type ChoreTurnLog interface {
+	RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error
+}
+
+// SetTurnLog makes skipped, rescheduled and handed-on turns household news.
+func (s *ChoreService) SetTurnLog(l ChoreTurnLog) { s.turnLog = l }
+
+// recordTurnChange tells the feed about a turn change that has happened.
+// Best effort: the change stands, only its line would be missing.
+func (s *ChoreService) recordTurnChange(ctx context.Context, c models.ChoreTurnChange) {
+	if s.turnLog == nil {
+		return
+	}
+	if err := s.turnLog.RecordChoreTurnChange(ctx, c); err != nil {
+		log.Warn().Err(err).Str("chore_id", c.ChoreID.String()).Msg("record chore turn change")
+	}
 }
 
 // NewChoreService creates a new ChoreService.
@@ -728,6 +750,10 @@ func (s *ChoreService) SkipChoreTurn(ctx context.Context, user *models.User, cho
 		return &api.ConflictError{Message: "assignment already processed"}
 	}
 
+	s.recordTurnChange(ctx, models.ChoreTurnChange{
+		GroupID: chore.GroupID, ChoreID: choreID, Kind: models.ChoreTurnSkipped,
+		ChangedBy: user.ID, AssigneeBefore: &assignment.UserID,
+	})
 	s.publishChore("chore:skipped", chore.GroupID, choreID)
 	return nil
 }
@@ -758,6 +784,7 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 		}
 		return fmt.Errorf("failed to get pending assignment: %w", err)
 	}
+	before := *assignment
 	if dueDate != nil {
 		normalized := dueDate.UTC()
 		assignment.DueDate = &normalized
@@ -770,6 +797,20 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 	}
 	if err := s.choreRepo.UpdateAssignment(ctx, assignment); err != nil {
 		return fmt.Errorf("failed to reschedule assignment: %w", err)
+	}
+	// Handed to someone else, or moved to another day: household news.
+	change := models.ChoreTurnChange{
+		GroupID: chore.GroupID, ChoreID: choreID, ChangedBy: user.ID,
+		AssigneeBefore: &before.UserID, AssigneeAfter: &assignment.UserID, DueAfter: assignment.DueDate,
+	}
+	switch {
+	case assignment.UserID != before.UserID:
+		change.Kind = models.ChoreTurnHandedOn
+	case assignment.DueDate != nil && (before.DueDate == nil || !assignment.DueDate.Equal(*before.DueDate)):
+		change.Kind = models.ChoreTurnRescheduled
+	}
+	if change.Kind != "" {
+		s.recordTurnChange(ctx, change)
 	}
 	s.publishChore("chore:rescheduled", chore.GroupID, choreID)
 	return nil

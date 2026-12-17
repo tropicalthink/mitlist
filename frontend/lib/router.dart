@@ -48,6 +48,7 @@ import 'screens/auth/session_bootstrap_screen.dart';
 import 'screens/auth/join_landing_screen.dart';
 import 'screens/home/household_hub_screen.dart';
 import 'screens/pinwall/pinwall_board_screen.dart';
+import 'screens/home/activity_feed_screen.dart';
 import 'screens/lists/list_detail_screen.dart';
 import 'screens/share_target_screen.dart';
 import 'screens/notifications/notifications_screen.dart';
@@ -360,6 +361,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   // The whole pinwall; a note's reminder opens it on that
                   // note (?note=<id>).
+                  // The whole household feed (Home's "See all"); ?group=
+                  // picks the household, default the active one.
+                  GoRoute(
+                    path: 'activity',
+                    name: 'activityFeed',
+                    builder: (context, state) => ActivityFeedScreen(
+                      groupId: state.uri.queryParameters['group'],
+                      currentUserId:
+                          state.extra is String ? state.extra as String : null,
+                    ),
+                  ),
                   GoRoute(
                     path: 'pinwall',
                     name: 'pinwallBoard',

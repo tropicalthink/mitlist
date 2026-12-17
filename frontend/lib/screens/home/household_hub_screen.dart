@@ -923,6 +923,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       activities: _snapshot!.activities,
                                       activityError: _snapshot!.activityError,
                                       currentUserId: _me?.id,
+                                      onSeeAll: () => context.pushNamed(
+                                        'activityFeed',
+                                        queryParameters: {
+                                          'group': _resolvedGroupId!,
+                                        },
+                                        extra: _me?.id,
+                                      ),
                                       // Already fetched for the notes'
                                       // authors.
                                       roster: [

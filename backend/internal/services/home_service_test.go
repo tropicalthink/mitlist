@@ -19,10 +19,10 @@ func (f homeGroupReaderFunc) GetGroup(ctx context.Context, userID, groupID uuid.
 	return f(ctx, userID, groupID)
 }
 
-type homeActivityReaderFunc func(context.Context, uuid.UUID, int) ([]models.ActivityEvent, error)
+type homeActivityReaderFunc func(context.Context, uuid.UUID, ActivityRead) (ActivityPage, error)
 
-func (f homeActivityReaderFunc) listRecentActivityForMember(ctx context.Context, groupID uuid.UUID, limit int) ([]models.ActivityEvent, error) {
-	return f(ctx, groupID, limit)
+func (f homeActivityReaderFunc) readActivityForMember(ctx context.Context, groupID uuid.UUID, read ActivityRead) (ActivityPage, error) {
+	return f(ctx, groupID, read)
 }
 
 type homePinwallReaderFunc func(context.Context, *models.User, uuid.UUID, int, int) ([]models.PinwallPost, error)
@@ -55,8 +55,8 @@ func TestHomeServiceBuildsPartialSnapshot(t *testing.T) {
 		homeGroupReaderFunc(func(context.Context, uuid.UUID, uuid.UUID) (*models.Group, error) {
 			return group, nil
 		}),
-		homeActivityReaderFunc(func(context.Context, uuid.UUID, int) ([]models.ActivityEvent, error) {
-			return nil, errors.New("activity unavailable")
+		homeActivityReaderFunc(func(context.Context, uuid.UUID, ActivityRead) (ActivityPage, error) {
+			return ActivityPage{}, errors.New("activity unavailable")
 		}),
 		homePinwallReaderFunc(func(context.Context, *models.User, uuid.UUID, int, int) ([]models.PinwallPost, error) {
 			return []models.PinwallPost{{ID: uuid.New(), GroupID: group.ID, UserID: user.ID}}, nil
@@ -74,7 +74,7 @@ func TestHomeServiceBuildsPartialSnapshot(t *testing.T) {
 		}),
 	)
 
-	snapshot, err := service.GetSnapshot(context.Background(), user, group.ID, date)
+	snapshot, err := service.GetSnapshot(context.Background(), user, group.ID, date, models.ActivityIncludes{})
 	require.NoError(t, err)
 	require.Same(t, group, snapshot.Group)
 	require.True(t, snapshot.ActivityError)
@@ -103,6 +103,7 @@ func TestHomeServiceRequiresReadableGroup(t *testing.T) {
 		&models.User{ID: uuid.New()},
 		uuid.New(),
 		time.Now(),
+		models.ActivityIncludes{},
 	)
 	require.ErrorIs(t, err, wantErr)
 }
@@ -125,7 +126,7 @@ func TestHomeServiceReusesMembershipProofAndBatchesRecipes(t *testing.T) {
 	mealPlanRepo := new(mocks.MockMealPlanRepo)
 	recipeRepo := new(mocks.MockRecipeRepo)
 	groupRepo.On("GetGroupByIDForUser", ctx, group.ID, user.ID).Return(group, nil).Once()
-	activityRepo.On("ListRecentActivity", ctx, group.ID, 10).Return([]models.ActivityEvent{}, nil).Once()
+	activityRepo.On("ListActivity", ctx, group.ID, models.ActivityQuery{Limit: 11}).Return([]models.ActivityEvent{}, nil).Once()
 	pinwallRepo.On("ListPostsByGroup", ctx, group.ID, 50, 0).Return([]models.PinwallPost{}, nil).Once()
 	mealPlanRepo.On("ListMealPlansByGroup", ctx, group.ID, date, date).Return(plans, nil).Once()
 	recipeRepo.On("GetReadableRecipesByIDs", ctx, []uuid.UUID{recipeID}, user.ID, group.ID).
@@ -138,7 +139,7 @@ func TestHomeServiceReusesMembershipProofAndBatchesRecipes(t *testing.T) {
 		NewMealPlanService(mealPlanRepo, groupRepo, recipeRepo, nil),
 		NewRecipeService(recipeRepo, groupRepo, nil),
 	)
-	snapshot, err := service.GetSnapshot(ctx, user, group.ID, date)
+	snapshot, err := service.GetSnapshot(ctx, user, group.ID, date, models.ActivityIncludes{})
 
 	require.NoError(t, err)
 	require.Len(t, snapshot.TodayMeals, 2)

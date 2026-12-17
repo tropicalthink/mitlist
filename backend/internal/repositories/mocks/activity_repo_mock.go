@@ -13,12 +13,16 @@ type MockActivityRepo struct {
 	mock.Mock
 }
 
-func (m *MockActivityRepo) ListRecentActivity(ctx context.Context, groupID uuid.UUID, limit int) ([]models.ActivityEvent, error) {
-	args := m.Called(ctx, groupID, limit)
+func (m *MockActivityRepo) ListActivity(ctx context.Context, groupID uuid.UUID, q models.ActivityQuery) ([]models.ActivityEvent, error) {
+	args := m.Called(ctx, groupID, q)
 	if a := args.Get(0); a != nil {
 		return a.([]models.ActivityEvent), args.Error(1)
 	}
 	return nil, args.Error(1)
+}
+
+func (m *MockActivityRepo) RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error {
+	return m.Called(ctx, c).Error(0)
 }
 
 func (m *MockActivityRepo) CountWeeklyActivity(ctx context.Context, groupID uuid.UUID) (map[string]int, error) {

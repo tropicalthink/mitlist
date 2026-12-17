@@ -15,7 +15,7 @@ type homeGroupReader interface {
 }
 
 type homeActivityReader interface {
-	listRecentActivityForMember(context.Context, uuid.UUID, int) ([]models.ActivityEvent, error)
+	readActivityForMember(context.Context, uuid.UUID, ActivityRead) (ActivityPage, error)
 }
 
 type homePinwallReader interface {
@@ -57,11 +57,15 @@ func NewHomeService(
 // GetSnapshot returns the household plus best-effort Home sections. A missing
 // or unauthorized household fails the request; optional sections fail
 // independently and leave the client's previously cached data intact.
+// [activity] is what the reader asked of the feed (GET /home's include=):
+// apps print an unknown type as it is, so the newer kinds go only to those
+// that ask.
 func (s *HomeService) GetSnapshot(
 	ctx context.Context,
 	user *models.User,
 	groupID uuid.UUID,
 	date time.Time,
+	activity models.ActivityIncludes,
 ) (*models.HomeSnapshot, error) {
 	group, err := s.groups.GetGroup(ctx, user.ID, groupID)
 	if err != nil {
@@ -79,13 +83,12 @@ func (s *HomeService) GetSnapshot(
 	wg.Add(3)
 	go func() {
 		defer wg.Done()
-		events, sectionErr := s.activity.listRecentActivityForMember(ctx, groupID, 10)
+		page, sectionErr := s.activity.readActivityForMember(ctx, groupID, ActivityRead{Limit: 10, Include: activity})
 		if sectionErr != nil {
 			snapshot.ActivityError = true
 			return
 		}
-		// GET /home is read by apps that print an unknown type as it is.
-		snapshot.Activities = models.WithoutMemberLeft(events)
+		snapshot.Activities = page.Events
 	}()
 	go func() {
 		defer wg.Done()

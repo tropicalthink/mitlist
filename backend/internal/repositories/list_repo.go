@@ -379,7 +379,9 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 	}
 	rows, err := r.pool.Query(ctx, `
 		UPDATE list_items li
-		SET checked = true, updated_at = NOW()
+		SET checked = true, updated_at = NOW(),
+		    checked_at = CASE WHEN li.checked THEN li.checked_at ELSE NOW() END,
+		    checked_by = CASE WHEN li.checked THEN li.checked_by ELSE $1 END
 		FROM lists l
 		JOIN group_memberships gm ON gm.group_id = l.group_id AND gm.user_id = $1 AND gm.left_at IS NULL
 		     AND ($3::uuid[] IS NULL OR gm.group_id = ANY($3))
@@ -550,8 +552,13 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 	// The new updated_at comes back into item: the app bases its next edit of
 	// the item on the answer, and an old stamp there reads as someone else's
 	// change.
-	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, updated_at = NOW() WHERE id = $11 AND deleted_at IS NULL RETURNING updated_at`
-	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.CanonicalItemID, item.ID).Scan(&item.UpdatedAt)
+	// A tick records who ticked and when, for the household feed; an untick
+	// clears both.
+	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, updated_at = NOW(),
+		checked_at = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_at ELSE NOW() END,
+		checked_by = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_by ELSE $12::uuid END
+		WHERE id = $11 AND deleted_at IS NULL RETURNING updated_at`
+	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.CanonicalItemID, item.ID, item.CheckedBy).Scan(&item.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -585,6 +592,13 @@ func (r *ListRepository) UpdateItemFields(ctx context.Context, before, after *mo
 	}
 	if after.Checked != before.Checked {
 		set("checked", after.Checked)
+		// Who ticked it and when, for the household feed; unticking clears both.
+		if after.Checked {
+			sets = append(sets, "checked_at = NOW()")
+			set("checked_by", after.CheckedBy)
+		} else {
+			sets = append(sets, "checked_at = NULL", "checked_by = NULL")
+		}
 	}
 	if after.Position != before.Position {
 		set("position", after.Position)

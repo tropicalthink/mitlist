@@ -48,8 +48,8 @@ func (m *MockFinanceRepo) UpdateExpense(ctx context.Context, e *models.Expense, 
 	return args.Error(0)
 }
 
-func (m *MockFinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
-	args := m.Called(ctx, id)
+func (m *MockFinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID) ([]uuid.UUID, error) {
+	args := m.Called(ctx, id, deletedBy)
 	receipts, _ := args.Get(0).([]uuid.UUID)
 	return receipts, args.Error(1)
 }

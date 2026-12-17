@@ -460,6 +460,8 @@ func (s *ListService) PatchItem(ctx context.Context, user *models.User, itemID u
 	if err := checkItemNumbers(item); err != nil {
 		return nil, err
 	}
+	// A tick in this edit is this person's (the household feed says who).
+	item.CheckedBy = &user.ID
 	// Only what the edit changed is written: a housemate's tick or note saved
 	// since the item was read stays.
 	if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
