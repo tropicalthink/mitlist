@@ -126,6 +126,9 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"expense_split_edit": true,
 		// PATCH /recipes/{id} takes ingredients and steps.
 		"recipe_content_edit": true,
+		// POST /recurring-expenses takes anchor_day (a rule's first charge
+		// on a short month's last day keeps to the 31st after it).
+		"recurring_anchor_day": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.

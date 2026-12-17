@@ -143,6 +143,11 @@ type RecurringExpense struct {
 	// server sets it: true when an equal split named everyone living there
 	// as it was saved.
 	SplitEveryone bool `json:"split_everyone"`
+	// AnchorDay is the day of the month a monthly, quarterly or yearly rule
+	// keeps to when its first charge falls on a short month's last day
+	// ("Make it repeat" on the 31st: first charge the 30th, then the 31st
+	// again). Set on create only; empty, the first charge's day.
+	AnchorDay *int `json:"anchor_day,omitempty"`
 }
 
 // ExpenseCategory groups expenses by category.

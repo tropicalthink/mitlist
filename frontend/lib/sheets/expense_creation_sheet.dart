@@ -1110,6 +1110,20 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final amount = _splitTotalCents;
     if (groupId == null || amount == null || amount <= 0) return;
     final firstDue = firstRepeatAfter(_date, rhythm);
+    // A bill paid on the 31st first repeats on a short month's last day;
+    // the rule keeps to the 31st after that, where the server can be told.
+    var keepsDay = rhythm == 'monthly' && firstDue.day != _date.day;
+    if (keepsDay) {
+      try {
+        keepsDay = (await ref
+                .read(serverFeaturesProvider.future)
+                .timeout(const Duration(seconds: 2)))
+            .recurringAnchorDay;
+      } catch (_) {
+        keepsDay = false;
+      }
+      if (!mounted) return;
+    }
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
       await repo.createRecurringExpenseOfflineFirst(
@@ -1125,6 +1139,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           isActive: true,
           splitMode: _splitMode,
           splitInputs: _buildRecurringSplitInputs(),
+          anchorDay: keepsDay ? _date.day : null,
         ),
       );
       if (!mounted) return;

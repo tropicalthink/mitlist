@@ -101,7 +101,9 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// may change its split, currency rate and base amount. [recipeContentEdit]:
 /// a recipe's edit may replace its ingredients and steps. An older server
 /// refuses those fields and the whole edit with them, so the editors offer
-/// each change only when told.
+/// each change only when told. [recurringAnchorDay]: a new repeating expense
+/// may say the day of the month it keeps to (anchor_day); an older server
+/// refuses the field.
 typedef ServerFeatures = ({
   bool email,
   bool pinwallReminderEdit,
@@ -110,6 +112,7 @@ typedef ServerFeatures = ({
   bool sections,
   bool expenseSplitEdit,
   bool recipeContentEdit,
+  bool recurringAnchorDay,
 });
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
@@ -125,5 +128,6 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     sections: data?['sections'] == true,
     expenseSplitEdit: data?['expense_split_edit'] == true,
     recipeContentEdit: data?['recipe_content_edit'] == true,
+    recurringAnchorDay: data?['recurring_anchor_day'] == true,
   );
 });

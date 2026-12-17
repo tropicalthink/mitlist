@@ -618,6 +618,11 @@ class CreateRecurringExpenseRequest {
   final String splitMode;
   final List<RecurringSplitInput> splitInputs;
 
+  /// The day of the month the rule keeps to when [nextDue] is a short
+  /// month's last day (a bill paid on the 31st, first repeating on the 30th
+  /// of September). Sent only to a server that takes it.
+  final int? anchorDay;
+
   const CreateRecurringExpenseRequest({
     required this.groupId,
     required this.payerId,
@@ -630,6 +635,7 @@ class CreateRecurringExpenseRequest {
     this.isActive = true,
     this.splitMode = 'payer_only',
     this.splitInputs = const [],
+    this.anchorDay,
   });
 
   Map<String, dynamic> toJson() => {
@@ -644,6 +650,7 @@ class CreateRecurringExpenseRequest {
         'is_active': isActive,
         'split_mode': splitMode,
         'split_inputs': splitInputs.map((e) => e.toJson()).toList(),
+        if (anchorDay != null) 'anchor_day': anchorDay,
       };
 }
 

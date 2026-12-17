@@ -708,6 +708,7 @@ func (h *FinanceHandler) CreateRecurringExpense(w http.ResponseWriter, r *http.R
 		IsActive    bool                         `json:"is_active"`
 		SplitMode   string                       `json:"split_mode"`
 		SplitInputs []models.RecurringSplitInput `json:"split_inputs"`
+		AnchorDay   *int                         `json:"anchor_day"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -731,6 +732,7 @@ func (h *FinanceHandler) CreateRecurringExpense(w http.ResponseWriter, r *http.R
 		IsActive:    req.IsActive,
 		SplitMode:   req.SplitMode,
 		SplitInputs: req.SplitInputs,
+		AnchorDay:   req.AnchorDay,
 	}
 	if err := h.service.CreateRecurringExpense(r.Context(), userID, re); err != nil {
 		api.RespondError(w, err)

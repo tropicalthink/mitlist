@@ -486,10 +486,10 @@ func (r *FinanceRepo) CreateRecurringExpense(ctx context.Context, re *models.Rec
 	}
 
 	return r.pool.QueryRow(ctx, `
-		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, split_everyone)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
+		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, anchor_day, split_everyone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
 		RETURNING split_everyone
-	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON).Scan(&re.SplitEveryone)
+	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON, re.AnchorDay).Scan(&re.SplitEveryone)
 }
 
 // splitsEveryoneLivingSQL is true when a rule with split mode `mode` and

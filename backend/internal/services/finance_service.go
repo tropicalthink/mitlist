@@ -1154,10 +1154,38 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
 		return err
 	}
+	if err := s.checkAnchorDay(ctx, re); err != nil {
+		return err
+	}
 	if err := s.financeRepo.CreateRecurringExpense(ctx, re); err != nil {
 		return err
 	}
 	s.publishFinanceEvent("recurring_expense:created", re.GroupID, re.ID, "recurring_expense_id")
+	return nil
+}
+
+// checkAnchorDay accepts a rule's day of the month only where it differs
+// from the first charge's own day because that month is too short: the first
+// charge on the 30th of September keeping to the 31st. Any other day would
+// move the rule off the day the person chose.
+func (s *FinanceService) checkAnchorDay(ctx context.Context, re *models.RecurringExpense) error {
+	if re.AnchorDay == nil {
+		return nil
+	}
+	zone, err := s.groupRepo.HouseholdTimeZone(ctx, re.GroupID)
+	if err != nil {
+		return err
+	}
+	first := re.NextDue.In(householdtime.Location(zone))
+	lastOfMonth := time.Date(first.Year(), first.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	day := *re.AnchorDay
+	if day == first.Day() {
+		re.AnchorDay = nil
+		return nil
+	}
+	if day < 1 || day > 31 || first.Day() != lastOfMonth || day < first.Day() {
+		return &api.ValidationError{Field: "anchor_day", Message: "must be the first charge's day of the month, or a later one when that month is short"}
+	}
 	return nil
 }
 
