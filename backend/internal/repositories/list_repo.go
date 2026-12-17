@@ -819,3 +819,45 @@ func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (tot
 
 	return totalCents, equalShareCents, userContributions, nil
 }
+
+// GenerateExpenseOnce calls create for listID's priced items unless they are
+// the ones its last generated expense, still recorded, was made from: then it
+// answers that expense's id, created false, and does not call create. The
+// list's row is held meanwhile, so a second generate from another phone
+// waits for the first and finds its expense.
+func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func() (uuid.UUID, error)) (expenseID uuid.UUID, created bool, err error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	defer tx.Rollback(ctx)
+
+	var last *uuid.UUID
+	var lastItems *string
+	if err := tx.QueryRow(ctx, `
+		SELECT generated_expense_id, generated_items FROM lists WHERE id = $1 FOR UPDATE
+	`, listID).Scan(&last, &lastItems); err != nil {
+		return uuid.Nil, false, err
+	}
+	var items string
+	if err := tx.QueryRow(ctx, `
+		SELECT COALESCE(md5(string_agg(id::text || ':' || price_cents::text, ',' ORDER BY id)), '')
+		FROM list_items
+		WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL
+	`, listID).Scan(&items); err != nil {
+		return uuid.Nil, false, err
+	}
+	if last != nil && lastItems != nil && *lastItems == items {
+		return *last, false, tx.Commit(ctx)
+	}
+	id, err := create()
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE lists SET generated_expense_id = $2, generated_items = $3 WHERE id = $1
+	`, listID, id, items); err != nil {
+		return uuid.Nil, false, err
+	}
+	return id, true, tx.Commit(ctx)
+}

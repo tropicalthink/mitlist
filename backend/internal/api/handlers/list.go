@@ -745,13 +745,19 @@ func (h *ListHandler) GenerateExpense(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	expense, err := h.service.GenerateExpenseFromList(r.Context(), user, listID, req.Description)
+	expense, created, err := h.service.GenerateExpenseFromList(r.Context(), user, listID, req.Description)
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
 
-	api.RespondJSON(w, http.StatusCreated, expense)
+	// 200 with the expense already recorded for these items: the shopping
+	// is charged once, however many phones press it.
+	status := http.StatusOK
+	if created {
+		status = http.StatusCreated
+	}
+	api.RespondJSON(w, status, expense)
 }
 
 // GetShoppingTrip handles GET /api/v1/shopping/trip.

@@ -43,6 +43,13 @@ type ListService struct {
 // expenseCreator records an expense split equally between the given members.
 type expenseCreator interface {
 	CreateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitUserIDs []uuid.UUID) error
+	GetExpense(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, error)
+}
+
+// generatedExpenseGuard records a list's expense once per shopping
+// (repositories.ListRepository.GenerateExpenseOnce).
+type generatedExpenseGuard interface {
+	GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func() (uuid.UUID, error)) (uuid.UUID, bool, error)
 }
 
 // SetExpenses injects the finance service that records a list's expense.
@@ -1002,62 +1009,89 @@ func (s *ListService) GetCostSummary(ctx context.Context, user *models.User, lis
 
 // GenerateExpenseFromList records an expense for a list's priced items: paid
 // by the caller, in the household's currency, split equally between the
-// members, as the cost summary shows it.
-func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.User, listID uuid.UUID, description string) (*models.Expense, error) {
+// members, as the cost summary shows it. The same priced items are charged
+// once: a second generate (another phone) answers the expense already
+// recorded for them, with created false.
+func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.User, listID uuid.UUID, description string) (expense *models.Expense, created bool, err error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	list, err := s.listRepo.GetListByID(ctx, listID)
 	if err != nil {
 		if err == pgx.ErrNoRows {
-			return nil, &api.NotFoundError{Resource: "list", ID: listID.String()}
+			return nil, false, &api.NotFoundError{Resource: "list", ID: listID.String()}
 		}
-		return nil, fmt.Errorf("failed to get list: %w", err)
+		return nil, false, fmt.Errorf("failed to get list: %w", err)
 	}
 	if err := s.requireMembership(ctx, user.ID, list.GroupID); err != nil {
-		return nil, err
+		return nil, false, err
 	}
-
-	totalCents, _, _, err := s.listRepo.CostSummary(ctx, listID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get cost summary: %w", err)
-	}
-	if totalCents == 0 {
-		return nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
-	}
-
 	if s.expenses == nil {
-		return nil, fmt.Errorf("generate expense: no finance service")
-	}
-	group, err := s.groupRepo.GetGroupByID(ctx, list.GroupID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get household: %w", err)
-	}
-	memberships, err := s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get members: %w", err)
-	}
-	splitUserIDs := make([]uuid.UUID, 0, len(memberships))
-	for _, m := range memberships {
-		splitUserIDs = append(splitUserIDs, m.UserID)
+		return nil, false, fmt.Errorf("generate expense: no finance service")
 	}
 
-	expense := &models.Expense{
-		GroupID:     list.GroupID,
-		PayerID:     user.ID,
-		Amount:      int64(totalCents),
-		Currency:    group.Currency,
-		Description: description,
-		Category:    "groceries",
-		Date:        time.Now().UTC(),
+	record := func() (*models.Expense, error) {
+		totalCents, _, _, err := s.listRepo.CostSummary(ctx, listID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get cost summary: %w", err)
+		}
+		if totalCents == 0 {
+			return nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
+		}
+		group, err := s.groupRepo.GetGroupByID(ctx, list.GroupID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get household: %w", err)
+		}
+		memberships, err := s.groupRepo.ListMembershipsByGroup(ctx, list.GroupID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get members: %w", err)
+		}
+		splitUserIDs := make([]uuid.UUID, 0, len(memberships))
+		for _, m := range memberships {
+			splitUserIDs = append(splitUserIDs, m.UserID)
+		}
+		e := &models.Expense{
+			GroupID:     list.GroupID,
+			PayerID:     user.ID,
+			Amount:      int64(totalCents),
+			Currency:    group.Currency,
+			Description: description,
+			Category:    "groceries",
+			Date:        time.Now().UTC(),
+		}
+		if e.Description == "" {
+			e.Description = "Shopping: " + list.Name
+		}
+		if err := s.expenses.CreateExpense(ctx, user.ID, e, splitUserIDs); err != nil {
+			return nil, err
+		}
+		return e, nil
 	}
-	if expense.Description == "" {
-		expense.Description = "Shopping: " + list.Name
+
+	guard, ok := s.listRepo.(generatedExpenseGuard)
+	if !ok {
+		expense, err := record()
+		return expense, err == nil, err
 	}
-	if err := s.expenses.CreateExpense(ctx, user.ID, expense, splitUserIDs); err != nil {
-		return nil, err
+	id, created, err := guard.GenerateExpenseOnce(ctx, listID, func() (uuid.UUID, error) {
+		e, err := record()
+		if err != nil {
+			return uuid.Nil, err
+		}
+		expense = e
+		return e.ID, nil
+	})
+	if err != nil {
+		return nil, false, err
 	}
-	return expense, nil
+	if created {
+		return expense, true, nil
+	}
+	expense, err = s.expenses.GetExpense(ctx, user.ID, id)
+	if err != nil {
+		return nil, false, err
+	}
+	return expense, false, nil
 }
 
 // ShoppingTripList groups full list items by list for a shopping trip.
