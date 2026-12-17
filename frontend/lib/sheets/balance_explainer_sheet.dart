@@ -78,6 +78,7 @@ class _BalanceExplainerSheetState extends ConsumerState<BalanceExplainerSheet> {
     final expenses = await repo.getExpensesByGroupOnce(widget.groupId);
     final settlements = await repo.getSettlementsOnce(widget.groupId);
     final summary = await repo.getSummaryOnce(widget.groupId);
+    final before = await repo.countedBeforeQueuedChanges(widget.groupId);
     final waiting = <String>{
       for (final e in expenses)
         if (await repo.isPendingExpense(e.id)) e.id,
@@ -95,6 +96,8 @@ class _BalanceExplainerSheetState extends ConsumerState<BalanceExplainerSheet> {
         expenses: expenses,
         settlements: settlements,
         waitingExpenseIds: waiting,
+        countedExpenses: before.expenses,
+        countedSettlements: before.settlements,
       );
     });
   }

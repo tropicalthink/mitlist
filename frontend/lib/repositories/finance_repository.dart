@@ -930,6 +930,13 @@ class FinanceRepository {
         await _db.pendingOpCountForEntity('updateExpense', expenseId) > 0;
     final base = existingRows.isEmpty ? null : existingRows.first.updatedAt;
     final expectedUpdatedAt = hasPendingEdit ? null : base;
+    // The expense as the server has it (and the balance counts it) until the
+    // edit syncs: the row before the first queued edit of a synced expense.
+    final before = hasPendingEdit ||
+            existingRows.isEmpty ||
+            await _pendingCreateOp('createExpense', expenseId) != null
+        ? null
+        : _toExpense(existingRows.first);
 
     if (existingRows.isNotEmpty) {
       // The server rescales (or replaces) the splits as it applies the edit;
@@ -947,6 +954,7 @@ class FinanceRepository {
             'patch': req.toJson(),
             if (expectedUpdatedAt != null)
               'expectedUpdatedAt': expectedUpdatedAt.toUtc().toIso8601String(),
+            if (before != null) 'before': before.toJson(),
           },
           idempotencyKey:
               'updateExpense:$expenseId:${DateTime.now().toIso8601String()}',
@@ -987,6 +995,10 @@ class FinanceRepository {
     final row = await (_db.select(_db.expensesTable)
           ..where((t) => t.id.equals(expenseId)))
         .getSingleOrNull();
+    // The expense as the server has it until the delete syncs: what a queued
+    // edit kept of it, else the row itself.
+    final before = (await _serverCopiesOfQueuedEdits())[expenseId] ??
+        (row == null || unsyncedCreate != null ? null : _toExpense(row));
 
     var queued = false;
     await _db.transaction(() async {
@@ -1011,6 +1023,7 @@ class FinanceRepository {
         payload: {
           'expenseId': expenseId,
           if (row != null) 'groupId': row.groupId,
+          if (before != null) 'before': before.toJson(),
         },
         idempotencyKey: 'deleteExpense:$expenseId',
         entityType: 'expense',
@@ -1019,6 +1032,50 @@ class FinanceRepository {
     });
 
     if (queued) _afterLocalWrite();
+  }
+
+  /// The server's copy of each expense with a queued edit, as the first of
+  /// its edits kept it, by id.
+  Future<Map<String, api.Expense>> _serverCopiesOfQueuedEdits(
+      {String type = 'updateExpense'}) async {
+    final out = <String, api.Expense>{};
+    for (final op in await _db.getOutboxOpsByType(type)) {
+      final payload = _decode(op.payloadJson);
+      final id = payload?['expenseId'];
+      final before = payload?['before'];
+      if (id is! String || before is! Map || out.containsKey(id)) continue;
+      try {
+        out[id] = api.Expense.fromJson(before.cast<String, dynamic>());
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  /// What the household's balance still counts in place of this device's
+  /// changes that have not synced: each expense with a queued edit or delete
+  /// as the server has it, and each payment with a queued answer as it was
+  /// before. Ops queued by an older app version kept no copy and are left
+  /// out.
+  Future<
+      ({
+        Map<String, api.Expense> expenses,
+        Map<String, api.Settlement> settlements
+      })> countedBeforeQueuedChanges(String groupId) async {
+    final expenses = {
+      ...await _serverCopiesOfQueuedEdits(),
+      ...await _serverCopiesOfQueuedEdits(type: 'deleteExpense'),
+    }..removeWhere((_, e) => e.groupId != groupId);
+    final settlements = <String, api.Settlement>{};
+    for (final op in await _db.getOutboxOpsByType('respondSettlement')) {
+      final payload = _decode(op.payloadJson);
+      final before = payload?['before'];
+      if (payload?['groupId'] != groupId || before is! Map) continue;
+      try {
+        final s = api.Settlement.fromJson(before.cast<String, dynamic>());
+        settlements.putIfAbsent(s.id, () => s);
+      } catch (_) {}
+    }
+    return (expenses: expenses, settlements: settlements);
   }
 
   /// The still-queued create op of [type] for [entityId], if any.

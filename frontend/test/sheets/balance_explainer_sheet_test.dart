@@ -147,5 +147,10 @@ class _Repo implements FinanceRepository {
   Future<bool> isPendingExpense(String expenseId) async => false;
 
   @override
+  Future<({Map<String, Expense> expenses, Map<String, Settlement> settlements})>
+      countedBeforeQueuedChanges(String groupId) async =>
+          (expenses: <String, Expense>{}, settlements: <String, Settlement>{});
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
