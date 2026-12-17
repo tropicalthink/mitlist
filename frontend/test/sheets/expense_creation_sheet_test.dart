@@ -1094,6 +1094,44 @@ void main() {
         {userId: 6250, otherId: 3750});
   });
 
+  testWidgets(
+      'an exact-amount rule reopens with the remaining people at its amount',
+      (tester) async {
+    final finance = FakeFinanceRepository();
+    await pumpSheet(tester,
+        initialRecurring: RecurringExpense(
+          id: 'rule-1',
+          groupId: groupId,
+          payerId: userId,
+          amount: 6000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.now().add(const Duration(days: 40)),
+          isActive: false,
+          createdAt: DateTime.utc(2026, 1, 1),
+          splitMode: 'amount',
+          splitInputs: const [
+            RecurringSplitInput(userId: userId, amount: 3000),
+            RecurringSplitInput(userId: otherId, amount: 1000),
+            RecurringSplitInput(userId: formerId, amount: 2000),
+          ],
+        ),
+        recurringOnly: true,
+        groupService:
+            FakeGroupService(groups: [group], members: rosterWithFormer),
+        extraOverrides: [
+          financeRepositoryProvider.overrideWith((ref) async => finance),
+        ]);
+
+    await tapSubmit(tester, 'Save');
+    final sent = finance.lastRecurringUpdate?.splitInputs;
+    expect(sent, isNotNull, reason: 'the rule saves as it opened');
+    expect({for (final s in sent!) s.userId: s.amount},
+        {userId: 4500, otherId: 1500});
+  });
+
   // Cached balances also name people who left (they may still owe), and
   // nothing on the device says who did. Only the person adding is known to
   // be in the household.

@@ -580,6 +580,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               : rosterFromCache
                   ? {me.id}
                   : active.map((m) => m.userId));
+        if (widget.initialRecurring case final rule?
+            when !everyone && !rosterFromCache) {
+          _keepProportionsOf(restored, rule.amount);
+        }
       } else {
         final ids = {for (final m in active) m.userId};
         _selectedMemberIds
@@ -745,6 +749,31 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     } catch (_) {
       // Fail-soft: leave field empty for manual entry.
     }
+  }
+
+  /// A rule that named someone who has left opens as the job runs it: the
+  /// people still here keep their proportions, scaled back to 100% (or to
+  /// the rule's amount), so it saves as it opened.
+  void _keepProportionsOf(Set<String> kept, int ruleAmount) {
+    if (kept.isEmpty || kept.length == _initialSplitInputs.length) return;
+    final ids = [
+      for (final id in _initialSplitInputs.keys)
+        if (kept.contains(id)) id
+    ];
+    final (total, weightOf) = switch (_splitMode) {
+      'percentage' => (10000, (RecurringSplitInput i) => i.percentage),
+      'amount' => (ruleAmount, (RecurringSplitInput i) => i.amount),
+      _ => (0, (RecurringSplitInput i) => 0),
+    };
+    final weights = [for (final id in ids) weightOf(_initialSplitInputs[id]!)];
+    if (total <= 0 || weights.any((w) => w <= 0)) return;
+    final parts = FinanceRepository.apportion(total, weights);
+    _initialSplitInputs = {
+      for (var i = 0; i < ids.length; i++)
+        ids[i]: _splitMode == 'percentage'
+            ? RecurringSplitInput(userId: ids[i], percentage: parts[i])
+            : RecurringSplitInput(userId: ids[i], amount: parts[i]),
+    };
   }
 
   /// The split-editor value a restored rule should show for one member. Mirrors
