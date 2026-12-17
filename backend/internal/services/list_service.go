@@ -430,6 +430,7 @@ func (s *ListService) PatchItem(ctx context.Context, user *models.User, itemID u
 		return nil, err
 	}
 	listID := item.ListID
+	before := *item
 	if err := patch(item); err != nil {
 		return nil, err
 	}
@@ -452,7 +453,9 @@ func (s *ListService) PatchItem(ctx context.Context, user *models.User, itemID u
 	if err := checkItemNumbers(item); err != nil {
 		return nil, err
 	}
-	if err := s.listRepo.UpdateItem(ctx, item); err != nil {
+	// Only what the edit changed is written: a housemate's tick or note saved
+	// since the item was read stays.
+	if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
 		return nil, err
 	}
 	s.publishItem(ctx, "list:item_updated", list.GroupID, item)
@@ -600,32 +603,11 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		return nil, err
 	}
 
-	item, err := s.listRepo.GetOpenItemByListNameUnit(ctx, listID, name, unit)
-	if err != nil && err != pgx.ErrNoRows {
-		return nil, fmt.Errorf("failed to find item: %w", err)
-	}
-	if err == nil {
-		projected := *item
-		projected.Quantity += amount
-		if err := checkItemNumbers(&projected); err != nil {
-			return nil, err
-		}
-		// Added in place, not written back from what was read: two adds
-		// arriving together both count. A note someone wrote stays; an item
-		// without one takes this one.
-		updated, err := s.listRepo.AddToOpenItem(ctx, item.ID, amount, note, canonicalItemID)
-		if err == nil {
-			s.publishItem(ctx, "list:item_updated", list.GroupID, updated)
-			s.queueListItemNotification(ctx, list, user.ID, displayName(user), updated.Name)
-			return updated, nil
-		}
-		if err != pgx.ErrNoRows {
-			return nil, fmt.Errorf("failed to update item: %w", err)
-		}
-		// Ticked or deleted since it was read: the amount makes a new line.
-	}
-
-	item = &models.ListItem{
+	// The open line of that name gets the amount (a note someone wrote stays;
+	// a line without one takes this one), else a new line is made. Adds and
+	// removals of one name wait for each other, so each one counts and two
+	// never make two lines.
+	item, created, err := s.listRepo.AddAmountByName(ctx, &models.ListItem{
 		ListID:          listID,
 		Name:            name,
 		Quantity:        amount,
@@ -634,14 +616,19 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		CanonicalItemID: canonicalItemID,
 		AddedBy:         &user.ID,
 		Position:        -1, // append at the end (repo resolves to max+1)
+	}, checkItemNumbers)
+	if err != nil {
+		var invalid *api.ValidationError
+		if errors.As(err, &invalid) {
+			return nil, err
+		}
+		return nil, fmt.Errorf("failed to add item: %w", err)
 	}
-	if err := checkItemNumbers(item); err != nil {
-		return nil, err
+	event := "list:item_updated"
+	if created {
+		event = "list:item_created"
 	}
-	if err := s.listRepo.CreateItem(ctx, item); err != nil {
-		return nil, fmt.Errorf("failed to create item: %w", err)
-	}
-	s.publishItem(ctx, "list:item_created", list.GroupID, item)
+	s.publishItem(ctx, event, list.GroupID, item)
 	s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
 	return item, nil
 }
@@ -707,13 +694,10 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			return nil, &api.ValidationError{Field: "amount", Message: "amount must be greater than zero"}
 		}
 		key := itemKey{name: normalizeItemName(name), unit: normalizeItemName(unit)}
-		if item, ok := existingByKey[key]; ok {
-			if item.Checked {
-				// Bought last time: this is a fresh need, not more of the old one.
-				item.Quantity = input.Amount
-			} else {
-				item.Quantity += input.Amount
-			}
+		if item, ok := existingByKey[key]; ok && item.Checked {
+			// Bought last time: this is a fresh need, not more of the old one.
+			before := *item
+			item.Quantity = input.Amount
 			item.Checked = false
 			if note != "" && strings.TrimSpace(item.Note) == "" {
 				item.Note = note
@@ -724,7 +708,7 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			if err := checkItemNumbers(item); err != nil {
 				return nil, err
 			}
-			if err := s.listRepo.UpdateItem(ctx, item); err != nil {
+			if err := s.listRepo.UpdateItemFields(ctx, &before, item); err != nil {
 				return nil, fmt.Errorf("failed to update item: %w", err)
 			}
 			s.publishItem(ctx, "list:item_updated", list.GroupID, item)
@@ -732,7 +716,9 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			result = append(result, *item)
 			continue
 		}
-		item := models.ListItem{
+		// An open line tops up in place (as AddItemAmount), else one is made:
+		// another add of the same words arriving meanwhile counts too.
+		item, created, err := s.listRepo.AddAmountByName(ctx, &models.ListItem{
 			ListID:          listID,
 			Name:            name,
 			Quantity:        input.Amount,
@@ -741,17 +727,22 @@ func (s *ListService) AddItemsBatch(ctx context.Context, user *models.User, list
 			CanonicalItemID: input.CanonicalItemID,
 			AddedBy:         &user.ID,
 			Position:        -1, // append at the end (repo resolves to max+1)
+		}, checkItemNumbers)
+		if err != nil {
+			var invalid *api.ValidationError
+			if errors.As(err, &invalid) {
+				return nil, err
+			}
+			return nil, fmt.Errorf("failed to add item: %w", err)
 		}
-		if err := checkItemNumbers(&item); err != nil {
-			return nil, err
+		event := "list:item_updated"
+		if created {
+			event = "list:item_created"
 		}
-		if err := s.listRepo.CreateItem(ctx, &item); err != nil {
-			return nil, fmt.Errorf("failed to create item: %w", err)
-		}
-		s.publishItem(ctx, "list:item_created", list.GroupID, &item)
+		s.publishItem(ctx, event, list.GroupID, item)
 		s.queueListItemNotification(ctx, list, user.ID, displayName(user), item.Name)
-		existingByKey[key] = &item
-		result = append(result, item)
+		existingByKey[key] = item
+		result = append(result, *item)
 	}
 	return result, nil
 }
@@ -780,26 +771,17 @@ func (s *ListService) RemoveItemAmount(ctx context.Context, user *models.User, l
 		return nil, false, err
 	}
 
-	item, err := s.listRepo.GetOpenItemByListNameUnit(ctx, listID, name, unit)
+	// Taken off in place, waiting for other adds and removals of the name.
+	item, removed, err := s.listRepo.RemoveAmountByName(ctx, listID, name, unit, amount)
 	if err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, false, nil
 		}
-		return nil, false, fmt.Errorf("failed to find item: %w", err)
+		return nil, false, fmt.Errorf("failed to remove item: %w", err)
 	}
-	if item.Quantity <= amount {
-		if err := s.listRepo.SoftDeleteItem(ctx, item.ID); err != nil {
-			return nil, false, fmt.Errorf("failed to remove item: %w", err)
-		}
+	if removed {
 		s.publishItem(ctx, "list:item_deleted", list.GroupID, item)
 		return item, true, nil
-	}
-	item.Quantity -= amount
-	if err := checkItemNumbers(item); err != nil {
-		return nil, false, err
-	}
-	if err := s.listRepo.UpdateItem(ctx, item); err != nil {
-		return nil, false, fmt.Errorf("failed to update item: %w", err)
 	}
 	s.publishItem(ctx, "list:item_updated", list.GroupID, item)
 	return item, false, nil
