@@ -368,7 +368,7 @@ func TestFinanceRepo_CreateRecurringExpense(t *testing.T) {
 	}
 
 	mock.ExpectQuery("INSERT INTO recurring_expenses").
-		WithArgs(pgxmock.AnyArg(), re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WithArgs(pgxmock.AnyArg(), re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), re.AnchorDay).
 		WillReturnRows(pgxmock.NewRows([]string{"split_everyone"}).AddRow(false))
 
 	err := repo.CreateRecurringExpense(context.Background(), re)
