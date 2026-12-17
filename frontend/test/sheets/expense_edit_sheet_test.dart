@@ -221,6 +221,56 @@ void main() {
         reason: 'an unknown split is not "everyone equally"');
   });
 
+  testWidgets(
+      'fixing the name of an expense paid by someone who left keeps them the payer',
+      (tester) async {
+    final rent = Expense(
+      id: 'exp-1',
+      groupId: _groupId,
+      payerId: _ana,
+      amount: 3000,
+      baseAmount: 3000,
+      fxRate: 1,
+      description: 'Rent',
+      category: 'rent',
+      currency: 'USD',
+      notes: '',
+      date: DateTime(2026, 3, 1),
+      createdAt: DateTime.utc(2026, 3, 1),
+      splits: [split(_me, 1000), split(_sam, 1000), split(_ana, 1000)],
+    );
+    final finance = await pump(tester, rent);
+
+    await tester.enterText(find.byType(TextField).at(1), 'Rent March');
+    await tester.pump();
+    await save(tester);
+
+    final sent = finance.updates.single.req;
+    expect(sent.description, 'Rent March');
+    expect(sent.payerId, isNull,
+        reason: 'Ana paid the rent; renaming it must not credit me with it');
+  });
+
+  testWidgets('the form names a payer who left, not "you"', (tester) async {
+    await pump(
+        tester,
+        Expense(
+          id: 'exp-1',
+          groupId: _groupId,
+          payerId: _ana,
+          amount: 3000,
+          baseAmount: 3000,
+          description: 'Rent',
+          category: 'rent',
+          currency: 'USD',
+          date: DateTime(2026, 3, 1),
+          createdAt: DateTime.utc(2026, 3, 1),
+          splits: [split(_me, 1500), split(_ana, 1500)],
+        ));
+
+    expect(find.textContaining('Paid by Ana'), findsOneWidget);
+  });
+
   testWidgets('saving with nothing changed sends nothing', (tester) async {
     final finance = await pump(tester, dinner());
 
