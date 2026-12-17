@@ -121,6 +121,8 @@ type client struct {
 	// presenceDelta: the stream takes who came or went (PresenceDeltaType)
 	// instead of everyone online on every change.
 	presenceDelta bool
+	// unseen: the stream is not its person being here (an integration).
+	unseen bool
 }
 
 // SubscribeOptions are what a stream asked for when it opened.
@@ -129,6 +131,10 @@ type SubscribeOptions struct {
 	// "presence:state" on every change. An app that asks for it gets the
 	// whole state once when it connects (the handler sends it).
 	PresenceDelta bool
+	// Unseen: the stream is not its person being here, as an integration
+	// listening for the household's changes is not; it counts toward the
+	// person's stream limit but not toward who is online.
+	Unseen bool
 }
 
 // PresenceDeltaType carries who came online and who went since the last
@@ -319,7 +325,7 @@ func (h *Hub) subscribe(groupID, userID, ip string, enforceLimits bool, opts Sub
 	if h.clients[groupID] == nil {
 		h.clients[groupID] = make(map[chan []byte]client)
 	}
-	h.clients[groupID][ch] = client{userID: userID, ip: ip, presenceDelta: opts.PresenceDelta}
+	h.clients[groupID][ch] = client{userID: userID, ip: ip, presenceDelta: opts.PresenceDelta, unseen: opts.Unseen}
 	if userID != "" {
 		h.users[userID]++
 		h.presenceChangedLocked(groupID)
@@ -490,7 +496,7 @@ func (h *Hub) OnlineUserIDs(groupID string) []string {
 func (h *Hub) localLocked(groupID string) map[string]struct{} {
 	seen := make(map[string]struct{})
 	for _, c := range h.clients[groupID] {
-		if uid := c.userID; uid != "" {
+		if uid := c.userID; uid != "" && !c.unseen {
 			seen[uid] = struct{}{}
 		}
 	}

@@ -121,7 +121,11 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// single browser opening many tabs cannot consume unbounded goroutines.
 	// presence=delta: the app applies who came or went to the whole set it
 	// got on connecting, so it is not sent everyone online on every change.
-	subscribeOpts := sse.SubscribeOptions{PresenceDelta: r.URL.Query().Get("presence") == "delta"}
+	// An integration's stream is not its person being here.
+	subscribeOpts := sse.SubscribeOptions{
+		PresenceDelta: r.URL.Query().Get("presence") == "delta",
+		Unseen:        middleware.IsIntegrationCredential(r.Context()),
+	}
 	ch, accepted := h.hub.TrySubscribeWith(groupID, user.ID.String(), middleware.ExtractIP(r), subscribeOpts)
 	if !accepted {
 		w.Header().Set("Retry-After", "30")
