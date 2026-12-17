@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../l10n/app_localizations.dart';
 import '../../models/finance_models.dart';
 import '../../providers/finance_provider.dart';
+import '../../repositories/finance_repository.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -60,6 +61,8 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
   late final DateTime _thisMonth = monthOf(widget.now ?? DateTime.now());
   late DateTime _month = _thisMonth;
   final Map<String, Expense> _expenses = {};
+  FinanceRepository? _repo;
+  StreamSubscription<List<Expense>>? _savedSub;
   int _remoteOffset = 0;
   bool _remoteDone = false;
   bool _loading = true;
@@ -74,9 +77,20 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
   Future<void> _load() async {
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
+      _repo = repo;
       for (final e in await repo.getExpensesByGroupOnce(widget.groupId)) {
         _expenses[e.id] = e;
       }
+      // An expense added just before this opened goes out meanwhile and
+      // comes back from the server under its own id: the saved row follows.
+      _savedSub = repo.watchExpensesByGroup(widget.groupId).listen((rows) {
+        if (!mounted) return;
+        setState(() {
+          for (final e in rows) {
+            _expenses[e.id] = e;
+          }
+        });
+      });
     } catch (_) {}
     if (mounted) setState(() => _loading = false);
     await _fillFromServer();
@@ -111,6 +125,22 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
     }
   }
 
+  @override
+  void dispose() {
+    unawaited(_savedSub?.cancel());
+    super.dispose();
+  }
+
+  /// Each expense once: one saved here under a local id that has since
+  /// synced is the same expense as the server's copy under its own id.
+  List<Expense> get _counted {
+    final byId = <String, Expense>{};
+    for (final e in _expenses.values) {
+      byId.putIfAbsent(_repo?.resolveId(e.id) ?? e.id, () => e);
+    }
+    return byId.values.toList();
+  }
+
   void _moveMonth(int by) {
     Haptics.selection();
     setState(() {
@@ -125,7 +155,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final spending = monthSpending(_expenses.values.toList(), _month);
+    final spending = monthSpending(_counted, _month);
     final monthLabel = DateFormat.yMMMM(l10n.localeName).format(_month);
     final atThisMonth = !_month.isBefore(_thisMonth);
     final largest = spending.categories.isEmpty
