@@ -415,6 +415,21 @@ func (h *Hub) PublishMany(events []Event) {
 		for _, fn := range observers {
 			fn(event)
 		}
+		h.endShoppingOfFormerMember(event)
+	}
+}
+
+// endShoppingOfFormerMember ends the trip of someone whose membership the
+// event ends: a former member does not show to the household as shopping.
+func (h *Hub) endShoppingOfFormerMember(event Event) {
+	if event.Type != "member:removed" && event.Type != "member:left" {
+		return
+	}
+	var left struct {
+		UserID string `json:"user_id"`
+	}
+	if json.Unmarshal(event.Payload, &left) == nil && left.UserID != "" {
+		h.EndShopping(event.GroupID, left.UserID)
 	}
 }
 
