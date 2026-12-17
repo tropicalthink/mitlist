@@ -13,6 +13,7 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
@@ -233,11 +234,18 @@ void main() {
         );
 
     Future<_FakeFinance> pumpNetflix(WidgetTester tester,
-        {List<RecurringExpense> rules = const []}) async {
+        {List<RecurringExpense> rules = const [],
+        List<DateTime>? before,
+        DateTime? date,
+        Map<String, dynamic>? server}) async {
       final now = DateTime.now();
       final finance = _FakeFinance([
-        netflix(DateTime(now.year, now.month - 2, now.day)),
-        netflix(DateTime(now.year, now.month - 1, now.day)),
+        for (final d in before ??
+            [
+              DateTime(now.year, now.month - 2, now.day),
+              DateTime(now.year, now.month - 1, now.day),
+            ])
+          netflix(d),
       ], rules: rules);
       await tester.binding.setSurfaceSize(const Size(800, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -249,12 +257,15 @@ void main() {
               .overrideWith((ref) async => _FakeGroups(group, members)),
           authServiceProviderAsync.overrideWith((ref) async => _FakeAuth(user)),
           financeRepositoryProvider.overrideWith((ref) async => finance),
+          if (server != null)
+            serverProvidersAnswerProvider.overrideWith((ref) async => server),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
-            body: SingleChildScrollView(child: ExpenseCreationSheet()),
+            body: SingleChildScrollView(
+                child: ExpenseCreationSheet(initialDate: date)),
           ),
         ),
       ));
@@ -282,6 +293,35 @@ void main() {
       // Today's Netflix is still added as usual.
       await add(tester);
       expect(finance.created!.description, 'Netflix');
+    });
+
+    testWidgets('a bill paid on the 31st repeats on the 31st, not the 30th',
+        (tester) async {
+      final finance = await pumpNetflix(tester,
+          before: [DateTime(2026, 6, 30), DateTime(2026, 7, 31)],
+          date: DateTime(2026, 8, 31),
+          server: {'recurring_anchor_day': true});
+
+      await tester.tap(find.text('Make it repeat'));
+      await settle(tester);
+
+      final rule = finance.createdRule!;
+      expect(rule.nextDue, DateTime(2026, 9, 30));
+      expect(rule.toJson()['anchor_day'], 31,
+          reason: 'September has 30 days; October has 31 again');
+    });
+
+    testWidgets('an older server is not sent the day of the month',
+        (tester) async {
+      final finance = await pumpNetflix(tester,
+          before: [DateTime(2026, 6, 30), DateTime(2026, 7, 31)],
+          date: DateTime(2026, 8, 31),
+          server: const {});
+
+      await tester.tap(find.text('Make it repeat'));
+      await settle(tester);
+
+      expect(finance.createdRule!.toJson().containsKey('anchor_day'), isFalse);
     });
 
     testWidgets('not offered when the bill already repeats', (tester) async {
