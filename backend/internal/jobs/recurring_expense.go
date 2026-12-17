@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -130,6 +131,8 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 
 	stored := re.NextDue
 	written := 0
+	// The people in the bills written: the news is theirs.
+	people := []uuid.UUID{re.PayerID}
 	for i, period := range due {
 		after := next
 		if i+1 < len(due) {
@@ -167,6 +170,11 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 		}
 		stored = after
 		written++
+		for _, s := range splits {
+			if !slices.Contains(people, s.UserID) {
+				people = append(people, s.UserID)
+			}
+		}
 		j.publish("expense:created", re.GroupID, "expense_id", expense.ID)
 		j.log.Info().
 			Str("recurring_expense_id", re.ID.String()).
@@ -178,7 +186,7 @@ func (j *RecurringExpenseJob) processRecurringExpense(ctx context.Context, re du
 	if written > 0 {
 		// Its next due date moved on.
 		j.publish("recurring_expense:updated", re.GroupID, "recurring_expense_id", re.ID)
-		j.notify(ctx, re.RecurringExpense)
+		j.notify(ctx, re.RecurringExpense, people)
 	}
 	return nil
 }
@@ -196,10 +204,11 @@ func (j *RecurringExpenseJob) publish(eventType string, groupID uuid.UUID, key s
 	j.hub.Publish(groupID.String(), sse.Event{Type: eventType, GroupID: groupID.String(), Payload: payload})
 }
 
-// notify tells the household a recurring expense was written. The email
-// says what the app says for the same template: a charge was added, not a
-// new rule.
-func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExpense) {
+// notify tells the people in a written recurring expense (its payer and
+// everyone in its split) that it was written, as a one-off expense does.
+// The email says what the app says for the same template: a charge was
+// added, not a new rule.
+func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExpense, people []uuid.UUID) {
 	title, body := "Recurring expense added", re.Description+" was added."
 	notifPayload := models.NotificationPayload{
 		Screen:     models.ScreenRecurringExpenses,
@@ -209,6 +218,7 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 		Copy: models.NewNotificationCopy(models.NotificationTemplateRecurringExpenseCreated, map[string]string{
 			"expense_name": re.Description,
 		}),
+		Recipients: people,
 	}
 
 	if j.dispatcher != nil {

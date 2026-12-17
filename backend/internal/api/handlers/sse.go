@@ -86,7 +86,8 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID); err != nil {
+	membership, err := h.groupRepo.GetMembership(r.Context(), parsedGroupID, user.ID)
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			// Not a member (any more): the app stops asking.
 			api.RespondError(w, api.ErrPermissionDenied)
@@ -121,7 +122,11 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	// single browser opening many tabs cannot consume unbounded goroutines.
 	// presence=delta: the app applies who came or went to the whole set it
 	// got on connecting, so it is not sent everyone online on every change.
-	subscribeOpts := sse.SubscribeOptions{PresenceDelta: r.URL.Query().Get("presence") == "delta"}
+	// An integration's stream is not its person being here.
+	subscribeOpts := sse.SubscribeOptions{
+		PresenceDelta: r.URL.Query().Get("presence") == "delta",
+		Unseen:        middleware.IsIntegrationCredential(r.Context()),
+	}
 	ch, accepted := h.hub.TrySubscribeWith(groupID, user.ID.String(), middleware.ExtractIP(r), subscribeOpts)
 	if !accepted {
 		w.Header().Set("Retry-After", "30")
@@ -145,6 +150,12 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 	if replayErr == nil && len(replay) > h.replayLimit {
 		// More than one replay holds: sending the first part would lose the
 		// rest without telling the client.
+		replayErr = sse.ErrCursorExpired
+	}
+	// A cursor from before this stay (someone who left and came back)
+	// would replay what the household did while they were gone: they start
+	// over instead, as from an expired cursor.
+	if replayErr == nil && replaysBefore(replay, membership.JoinedAt) {
 		replayErr = sse.ErrCursorExpired
 	}
 	if replayErr != nil {
@@ -404,6 +415,16 @@ func sseFrame(id string, data []byte) string {
 		return fmt.Sprintf("data: %s\n\n", data)
 	}
 	return fmt.Sprintf("id: %s\ndata: %s\n\n", id, data)
+}
+
+// replaysBefore reports whether replay holds an event from before joined.
+func replaysBefore(replay []sse.Event, joined time.Time) bool {
+	for _, event := range replay {
+		if !event.Time.IsZero() && event.Time.Before(joined) {
+			return true
+		}
+	}
+	return false
 }
 
 // headAhead reports whether head is past the last replayed event's id.

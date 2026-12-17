@@ -51,4 +51,8 @@ func TestMorningOf(t *testing.T) {
 	if got := MorningOf(afternoon); !got.Equal(afternoon) {
 		t.Errorf("MorningOf(15:00) = %s, want it unchanged", got)
 	}
+	night := time.Date(2027, time.May, 31, 22, 30, 0, 0, tokyo)
+	if got, want := MorningOf(night), time.Date(2027, time.June, 1, MorningHour, 0, 0, 0, tokyo); !got.Equal(want) {
+		t.Errorf("MorningOf(22:30) = %s, want the next morning %s", got, want)
+	}
 }

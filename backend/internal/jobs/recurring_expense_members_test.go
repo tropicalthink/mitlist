@@ -151,3 +151,71 @@ func TestRecurringExpenseJob_ChosenSplitDropsWhoLeftAndNobodyJoins(t *testing.T)
 		})
 	}
 }
+
+type recipientRecorder struct {
+	nType      []string
+	recipients [][]uuid.UUID
+}
+
+func (r *recipientRecorder) DispatchToGroup(_ context.Context, _, _ uuid.UUID, nType, _, _ string, payload models.NotificationPayload) error {
+	r.nType = append(r.nType, nType)
+	r.recipients = append(r.recipients, payload.Recipients)
+	return nil
+}
+
+func (r *recipientRecorder) DispatchToUsers(_ context.Context, users []uuid.UUID, _ uuid.UUID, nType, _, _ string, _ models.NotificationPayload) error {
+	r.nType = append(r.nType, nType)
+	r.recipients = append(r.recipients, users)
+	return nil
+}
+
+// A repeating bill split between some of a big house is news to them only,
+// as a one-off expense is (plans/064 scale: expense pushes go to the people
+// in it): the internet two people share does not buzz the other forty.
+func TestRecurringExpenseJob_ChargeIsNewsOnlyToThePeopleInIt(t *testing.T) {
+	payer, sam := uuid.New(), uuid.New()
+	members := []householdMember{
+		{UserID: payer, JoinedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)},
+		{UserID: sam, JoinedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)},
+	}
+	for i := 0; i < 40; i++ {
+		members = append(members, householdMember{UserID: uuid.New(), JoinedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)})
+	}
+	repo := &mockRecurringExpenseRepo{members: members}
+	recordWrites(repo)
+	rec := &recipientRecorder{}
+	job := &RecurringExpenseJob{repo: repo, dispatcher: rec, log: logger.New("test")}
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: payer, Amount: 900,
+		Description: "Internet", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Now().Add(-24 * time.Hour), SplitMode: "equal",
+		SplitInputs: []models.RecurringSplitInput{{UserID: payer}, {UserID: sam}},
+	}}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
+
+	require.Equal(t, []string{models.NotificationTypeRecurringExpenseCreated}, rec.nType)
+	assert.ElementsMatch(t, []uuid.UUID{payer, sam}, rec.recipients[0], "the bill went to the whole house")
+}
+
+// The app sets a new repeating bill's first day to "tomorrow at this time",
+// so one set up at half past ten at night is due at 22:30. It never
+// reaches the household in its quiet hours: it waits for the next morning.
+func TestRecurringExpenseJob_BillDueLateAtNightWaitsForTheMorning(t *testing.T) {
+	amsterdam := time.FixedZone("CET", 3600)
+	payer := uuid.New()
+	repo := &mockRecurringExpenseRepo{members: []householdMember{{UserID: payer, JoinedAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}}}
+	written := recordWrites(repo)
+	job := &RecurringExpenseJob{repo: repo, log: logger.New("test")}
+	re := dueRecurringExpense{RecurringExpense: models.RecurringExpense{
+		ID: uuid.New(), GroupID: uuid.New(), PayerID: payer, Amount: 90000,
+		Description: "Rent", Currency: "EUR", Frequency: "monthly", IsActive: true,
+		NextDue: time.Date(2027, time.March, 10, 22, 30, 0, 0, amsterdam), SplitMode: "payer_only",
+	}, TimeZone: "Europe/Amsterdam"}
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 10, 23, 0, 0, 0, amsterdam)))
+	assert.Empty(t, *written, "a bill was written and pushed at 23:00")
+
+	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Date(2027, time.March, 11, 9, 0, 0, 0, amsterdam)))
+	assert.Len(t, *written, 1, "the bill waits for the next morning, then comes")
+}

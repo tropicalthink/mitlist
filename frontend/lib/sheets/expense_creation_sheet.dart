@@ -318,8 +318,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   String? _repeatFrequency;
 
   /// When the first (or next) occurrence is charged. Only meaningful while
-  /// [_isRecurring]; the one-off path uses [_date] instead.
-  DateTime _nextDue = DateTime.now().add(const Duration(days: 1));
+  /// [_isRecurring]; the one-off path uses [_date] instead. A day (its
+  /// local midnight), as the date picker gives: the server writes a rule at
+  /// nine on its day, not at the time the sheet happened to open.
+  DateTime _nextDue = () {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + 1);
+  }();
 
   /// Whether the user picked a start date. An edit sends [_nextDue] only
   /// then: the server moves a rule's next_due as occurrences post, and the
