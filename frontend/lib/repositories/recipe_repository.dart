@@ -1086,6 +1086,31 @@ class RecipeRepository {
     return cook;
   }
 
+  /// A planned meal [mealId] that will never reach the server (its create
+  /// was discarded): the cooks of it still queued go out without it. The
+  /// person did cook the recipe, so the cook stays.
+  Future<void> dropMealLinksTo(String mealId) async {
+    await _db.transaction(() async {
+      for (final op in await _db.getOutboxOpsByType('recordRecipeCook')) {
+        final payload = _decode(op.payloadJson);
+        final cook = payload?['cook'];
+        if (payload == null || cook is! Map || cook['meal_plan_id'] != mealId) {
+          continue;
+        }
+        await (_db.update(_db.outboxOps)..where((t) => t.id.equals(op.id)))
+            .write(OutboxOpsCompanion(
+          payloadJson: Value(jsonEncode({
+            ...payload,
+            'cook': {...cook}..remove('meal_plan_id'),
+          })),
+        ));
+        if (outboxOpFailedForGood(op)) {
+          await _db.resetFailedOutboxOps(id: op.id);
+        }
+      }
+    });
+  }
+
   /// Takes [cook] back: a cook not sent yet never goes out; one the server
   /// has is deleted there when the outbox next drains.
   Future<void> undoCookOfflineFirst(api.RecipeCook cook) async {
