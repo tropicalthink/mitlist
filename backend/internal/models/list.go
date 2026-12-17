@@ -55,6 +55,10 @@ type ListItem struct {
 	Position        int        `json:"position"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+
+	// CheckedBy is who ticks the item in this update, for the household
+	// feed; written, never read back.
+	CheckedBy *uuid.UUID `json:"-"`
 }
 
 // OpenListItems is the start of a list's open items and how many open items

@@ -649,7 +649,7 @@ func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uu
 	if err := s.requireAdmin(ctx, existing.GroupID, userID); err != nil {
 		return err
 	}
-	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID)
+	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID, userID)
 	if err != nil {
 		return err
 	}

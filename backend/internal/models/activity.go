@@ -1,6 +1,9 @@
 package models
 
 import (
+	"encoding/base64"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -28,23 +31,140 @@ const (
 	// that asks for it (GET /activity?include=member_left): older apps print
 	// an unknown type as it is.
 	ActivityTypeMemberLeft ActivityType = "member_left"
+
+	// The kinds below (plans/069) are sent only to a reader that asks for
+	// them with GET /activity?include= (the token in brackets), as
+	// member_left is: older apps print an unknown type as it is.
+
+	// ActivityTypeExpenseDeleted is an expense someone deleted [expense_deleted].
+	// Title is its description, UserID who deleted it, Amount and Currency
+	// what it was. The expense's own expense_created line stays in the feed.
+	ActivityTypeExpenseDeleted ActivityType = "expense_deleted"
+	// ActivityTypeSettlementSent is a payment between two members, recorded
+	// by either of them [settlements]: UserID paid TargetUserID Amount.
+	ActivityTypeSettlementSent ActivityType = "settlement_sent"
+	// ActivityTypeSettlementConfirmed and ActivityTypeSettlementDeclined are
+	// the other side's answer to a payment [settlements]: UserID answered,
+	// TargetUserID is the other side, Context says which way the money went
+	// ("from": TargetUserID paid UserID; "to": UserID paid TargetUserID).
+	ActivityTypeSettlementConfirmed ActivityType = "settlement_confirmed"
+	ActivityTypeSettlementDeclined  ActivityType = "settlement_declined"
+	// ActivityTypeListItemChecked is an item ticked off [list_item_checked],
+	// shaped like list_item_added: UserID ticked it, Context is the list.
+	ActivityTypeListItemChecked ActivityType = "list_item_checked"
+	// ActivityTypeChoreSkipped, ActivityTypeChoreRescheduled and
+	// ActivityTypeChoreHandedOn are a chore turn skipped, moved to DueAt, or
+	// handed to TargetUserID by UserID [chore_turns]. Title is the chore.
+	ActivityTypeChoreSkipped     ActivityType = "chore_skipped"
+	ActivityTypeChoreRescheduled ActivityType = "chore_rescheduled"
+	ActivityTypeChoreHandedOn    ActivityType = "chore_handed_on"
+	// ActivityTypePinwallPost is a note pinned to the household's board
+	// [pinwall_post_created]. Title is the start of its text (empty for a
+	// photo-only note).
+	ActivityTypePinwallPost ActivityType = "pinwall_post_created"
 )
+
+// The include tokens of GET /activity and GET /groups/{id}/home: each asks
+// for kinds an older app would print raw, or (grouped) for runs of the same
+// thing merged into one line.
+const (
+	ActivityIncludeMemberLeft     = "member_left"
+	ActivityIncludeExpenseDeleted = "expense_deleted"
+	ActivityIncludeSettlements    = "settlements"
+	ActivityIncludeListChecks     = "list_item_checked"
+	ActivityIncludeChoreTurns     = "chore_turns"
+	ActivityIncludePinwall        = "pinwall_post_created"
+	ActivityIncludeGrouped        = "grouped"
+)
+
+// ActivityKinds are the optional kinds a feed read includes.
+type ActivityKinds struct {
+	MemberLeft     bool
+	ExpenseDeleted bool
+	Settlements    bool
+	ListChecks     bool
+	ChoreTurns     bool
+	Pinwall        bool
+}
+
+// ActivityQuery is one read of a household's feed: at most Limit events,
+// those after Before in feed order (newest first) when it is set.
+type ActivityQuery struct {
+	Limit  int
+	Before *ActivityCursor
+	Kinds  ActivityKinds
+}
+
+// ActivityCursor is a place in the feed's order: created_at descending,
+// then type, then id.
+type ActivityCursor struct {
+	At   time.Time
+	Type ActivityType
+	ID   string
+}
+
+// CursorOf is the place of [e] in the feed.
+func CursorOf(e ActivityEvent) ActivityCursor {
+	return ActivityCursor{At: e.CreatedAt, Type: e.Type, ID: e.ID}
+}
+
+// String is the cursor as the API sends it (GET /activity's next_before).
+func (c ActivityCursor) String() string {
+	raw := c.At.UTC().Format(time.RFC3339Nano) + "|" + string(c.Type) + "|" + c.ID
+	return base64.RawURLEncoding.EncodeToString([]byte(raw))
+}
+
+// ParseActivityCursor reads a cursor written by [ActivityCursor.String].
+func ParseActivityCursor(s string) (ActivityCursor, error) {
+	raw, err := base64.RawURLEncoding.DecodeString(s)
+	if err != nil {
+		return ActivityCursor{}, fmt.Errorf("activity cursor: %w", err)
+	}
+	parts := strings.SplitN(string(raw), "|", 3)
+	if len(parts) != 3 || parts[1] == "" || parts[2] == "" {
+		return ActivityCursor{}, fmt.Errorf("activity cursor: malformed")
+	}
+	at, err := time.Parse(time.RFC3339Nano, parts[0])
+	if err != nil {
+		return ActivityCursor{}, fmt.Errorf("activity cursor: %w", err)
+	}
+	return ActivityCursor{At: at, Type: ActivityType(parts[1]), ID: parts[2]}, nil
+}
+
+// ActivityIncludes reads the include tokens of a feed request.
+type ActivityIncludes struct {
+	Kinds   ActivityKinds
+	Grouped bool
+}
+
+// ParseActivityIncludes reads a comma-separated include parameter; unknown
+// tokens are ignored (another section's, such as "entries" on /home).
+func ParseActivityIncludes(include string) ActivityIncludes {
+	var in ActivityIncludes
+	for _, token := range strings.Split(include, ",") {
+		switch strings.TrimSpace(token) {
+		case ActivityIncludeMemberLeft:
+			in.Kinds.MemberLeft = true
+		case ActivityIncludeExpenseDeleted:
+			in.Kinds.ExpenseDeleted = true
+		case ActivityIncludeSettlements:
+			in.Kinds.Settlements = true
+		case ActivityIncludeListChecks:
+			in.Kinds.ListChecks = true
+		case ActivityIncludeChoreTurns:
+			in.Kinds.ChoreTurns = true
+		case ActivityIncludePinwall:
+			in.Kinds.Pinwall = true
+		case ActivityIncludeGrouped:
+			in.Grouped = true
+		}
+	}
+	return in
+}
 
 // ActivityContextRejoined is a member_joined's Context for someone who had
 // lived in the household before.
 const ActivityContextRejoined = "rejoined"
-
-// WithoutMemberLeft drops the member_left events, for a reader that did not
-// ask for them.
-func WithoutMemberLeft(events []ActivityEvent) []ActivityEvent {
-	kept := events[:0:0]
-	for _, e := range events {
-		if e.Type != ActivityTypeMemberLeft {
-			kept = append(kept, e)
-		}
-	}
-	return kept
-}
 
 // ExpenseChange is what one expense edit changed. Changed names the fields
 // ("amount", "description", "payer", "date", "category", "notes"); the amounts
@@ -81,4 +201,36 @@ type ActivityEvent struct {
 	Context *string `json:"context,omitempty"`
 	// Change is set on expense_edited events only.
 	Change *ExpenseChange `json:"change,omitempty"`
+	// Amount (minor units of Currency) is set on expense_deleted and the
+	// settlement events.
+	Amount   *int64 `json:"amount,omitempty"`
+	Currency string `json:"currency,omitempty"`
+	// TargetUserID is the other person of a settlement or a handed-on chore
+	// turn; TargetUserName their full name.
+	TargetUserID   *uuid.UUID `json:"target_user_id,omitempty"`
+	TargetUserName *string    `json:"target_user_name,omitempty"`
+	// DueAt is the day a rescheduled chore turn moved to.
+	DueAt *time.Time `json:"due_at,omitempty"`
+	// Count is how many events a grouped line stands for (include=grouped):
+	// "Sam added 8 things to Groceries". Absent for a single event.
+	Count int `json:"count,omitempty"`
 }
+
+// ChoreTurnChange is one chore turn skipped, rescheduled or handed on, for
+// the feed (chore_turn_changes).
+type ChoreTurnChange struct {
+	GroupID        uuid.UUID
+	ChoreID        uuid.UUID
+	Kind           string // "skipped", "rescheduled", "handed_on"
+	ChangedBy      uuid.UUID
+	AssigneeBefore *uuid.UUID
+	AssigneeAfter  *uuid.UUID
+	DueAfter       *time.Time
+}
+
+// Chore turn change kinds.
+const (
+	ChoreTurnSkipped     = "skipped"
+	ChoreTurnRescheduled = "rescheduled"
+	ChoreTurnHandedOn    = "handed_on"
+)

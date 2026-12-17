@@ -322,7 +322,7 @@ func TestMealPlanEntries_FeedAndWeeklySummary(t *testing.T) {
 	w := newEntriesWorld(t)
 	ctx := context.Background()
 
-	events, err := repositories.NewActivityRepository(testDB).ListRecentActivity(ctx, w.flat1.ID, 20)
+	events, err := repositories.NewActivityRepository(testDB).ListActivity(ctx, w.flat1.ID, models.ActivityQuery{Limit: 20})
 	require.NoError(t, err)
 	titles := map[string]string{}
 	for _, e := range events {

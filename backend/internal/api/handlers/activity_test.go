@@ -124,7 +124,9 @@ func TestActivityHandler_List_CapsLimit(t *testing.T) {
 		UserID:  user.ID,
 		Role:    "member",
 	}, nil)
-	activityRepo.On("ListRecentActivity", mock.Anything, groupID, 500).Return([]models.ActivityEvent{}, nil)
+	// The limit is capped at 500; the read asks for one more to know whether
+	// there is a next page.
+	activityRepo.On("ListActivity", mock.Anything, groupID, models.ActivityQuery{Limit: 501}).Return([]models.ActivityEvent{}, nil)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest("GET", "/api/v1/activity?group_id="+groupID.String()+"&limit=10000000", nil)

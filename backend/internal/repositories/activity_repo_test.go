@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/pashagolub/pgxmock/v4"
@@ -26,10 +27,12 @@ func TestActivityRepository_ListRecentActivity_IncludesJoins(t *testing.T) {
 
 	rows := pgxmock.NewRows([]string{
 		"id", "type", "title", "created_at", "user_id", "group_id",
-		"entity_type", "entity_id", "context", "change", "user_name",
+		"entity_type", "entity_id", "context", "change",
+		"amount", "currency", "target_user_id", "due_at", "user_name", "target_user_name",
 	}).AddRow(
 		membershipID.String(), "member_joined", "Sam", fixedTime(), &joiner, groupID,
-		"member", joiner.String(), (*string)(nil), (*string)(nil), &name,
+		"member", joiner.String(), (*string)(nil), (*string)(nil),
+		(*int64)(nil), (*string)(nil), (*uuid.UUID)(nil), (*time.Time)(nil), &name, (*string)(nil),
 	)
 
 	mock.ExpectQuery(`(?s)'member_joined'.*FROM group_memberships jm.*`+
@@ -37,7 +40,7 @@ func TestActivityRepository_ListRecentActivity_IncludesJoins(t *testing.T) {
 		WithArgs(groupID, 10).
 		WillReturnRows(rows)
 
-	events, err := repo.ListRecentActivity(context.Background(), groupID, 10)
+	events, err := repo.ListActivity(context.Background(), groupID, models.ActivityQuery{Limit: 10})
 	require.NoError(t, err)
 	require.Len(t, events, 1)
 	e := events[0]
