@@ -9279,7 +9279,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String saveAccountLine(String household) {
-    return 'Sichere $household: speichere dein Konto';
+    return 'Damit $household nicht verloren geht: sichere dein Konto';
   }
 
   @override

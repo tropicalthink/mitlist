@@ -2872,7 +2872,7 @@
   "inviteCodeScreenValid": "48 Stunden gültig.",
   "saveAccountTitle": "{household} sichern",
   "saveAccountBody": "Sichere dein Konto, damit du auch auf einem neuen Handy wieder reinkommst. Deine Listen bleiben, wie sie sind.",
-  "saveAccountLine": "Sichere {household}: speichere dein Konto",
+  "saveAccountLine": "Damit {household} nicht verloren geht: sichere dein Konto",
   "saveAccountAction": "Konto sichern",
   "listPeopleCount": "{count, plural, =1{Nur du bist hier} other{{count} Personen teilen diese Liste}}",
   "listStartedJustNow": "gerade eben",
