@@ -797,12 +797,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    expect(find.text('Add first expense'), findsOneWidget);
+    // The first-visit line's Add expense is the one thing (D-79).
+    expect(find.byKey(const ValueKey('money-tab-intro')), findsOneWidget);
     // The receipt camera, recurring expenses and the floating add button
     // come with the first expense.
     expect(find.byTooltip('Scan receipt'), findsNothing);
     expect(find.byTooltip('Recurring'), findsNothing);
-    expect(find.text('Add expense'), findsNothing);
+    expect(find.text('Add expense'), findsOneWidget);
     expect(find.byType(AppButton), findsOneWidget);
   });
 
