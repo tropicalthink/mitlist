@@ -22,9 +22,16 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.centerTitle,
     this.showStandardActions = true,
     this.showHousehold = false,
+    this.leadingWidth,
+    this.titleSpacing,
   });
 
   final Widget title;
+
+  /// As [AppBar.leadingWidth] and [AppBar.titleSpacing]: a bar with many
+  /// actions gives its title the room a wide leading box would take.
+  final double? leadingWidth;
+  final double? titleSpacing;
 
   /// For a tab: puts the active household's name under [title] for someone
   /// in two or more households (see [HouseholdTabTitle]).
@@ -88,6 +95,8 @@ class MitlistAppBar extends StatelessWidget implements PreferredSizeWidget {
       backgroundColor: scheme.surface,
       surfaceTintColor: scheme.surface,
       leading: leading,
+      leadingWidth: leadingWidth,
+      titleSpacing: titleSpacing,
       title: showHousehold
           ? HouseholdTabTitle(
               title: title,

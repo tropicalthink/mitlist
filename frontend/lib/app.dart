@@ -413,20 +413,10 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {
-        final showBanner = ref.watch(outboxStateProvider).maybeWhen(
-              data: (state) => state.status != OutboxStatus.online,
-              orElse: () => false,
-            );
-
         final textSize = ref.watch(textSizeProvider);
         final mediaQuery = MediaQuery.of(context);
 
         var data = mediaQuery;
-        if (showBanner) {
-          // The banner occupies the status-bar strip, so the routed content
-          // below it must not inset for it a second time.
-          data = data.copyWith(padding: data.padding.copyWith(top: 0));
-        }
         if (textSize != TextSizeOption.defaultSize) {
           // Composed with whatever the platform asks for, so the app setting
           // reads as "a bit bigger than my phone already makes it".
@@ -437,20 +427,23 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
           );
         }
 
-        var content = child!;
+        // Around the frame, not inside it: the sync bar hands the
+        // status-bar strip over to the pages as it comes and goes (AppFrame),
+        // which a MediaQuery of its own inside would undo.
+        Widget content =
+            AppFrame(child: RecipeImportQueueListener(child: child!));
         if (data != mediaQuery) {
           content = MediaQuery(data: data, child: content);
         }
 
-        return IntlLocaleScope(
-          child: AppFrame(child: RecipeImportQueueListener(child: content)),
-        );
+        return IntlLocaleScope(child: content);
       },
     );
   }
 }
 
-/// What every screen sits under: the sync bar above the routed pages.
+/// What every screen sits under: the sync bar above the routed pages, which
+/// eases them down when it comes (see [OfflineBanner]).
 class AppFrame extends StatelessWidget {
   const AppFrame({super.key, required this.child});
 
@@ -459,14 +452,11 @@ class AppFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const OfflineBanner(),
-        // Every route's modal barrier hides from screen readers what was
-        // painted before it, up to the nearest semantics container. Without
-        // one here that reached the sync bar, on every screen.
-        Expanded(child: Semantics(container: true, child: child)),
-      ],
+    return OfflineBanner(
+      // Every route's modal barrier hides from screen readers what was
+      // painted before it, up to the nearest semantics container. Without
+      // one here that reached the sync bar, on every screen.
+      child: Semantics(container: true, child: child),
     );
   }
 }

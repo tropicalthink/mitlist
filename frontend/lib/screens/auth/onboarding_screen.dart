@@ -226,7 +226,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     }
     try {
       final list = await makeFirstHome(
-        ref,
+        ref.read,
         AppLocalizations.of(context)!,
         locale: Localizations.localeOf(context),
       );

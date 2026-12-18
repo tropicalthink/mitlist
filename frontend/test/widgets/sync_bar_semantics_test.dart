@@ -5,6 +5,7 @@ import 'package:mitlist/app.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/router.dart';
+import 'package:mitlist/widgets/offline_banner.dart' show kSyncBarSettle;
 
 // The sync bar sits above the routed pages (AppFrame, as the app builds it).
 // Every route's modal barrier blocks the semantics of what was painted before
@@ -32,6 +33,8 @@ void main() {
         home: const Scaffold(body: Text('Lists')),
       ),
     ));
+    await tester.pump();
+    await tester.pump(kSyncBarSettle);
     await tester.pumpAndSettle();
 
     expect(find.text(l10n.offlineBannerRetry), findsOneWidget,

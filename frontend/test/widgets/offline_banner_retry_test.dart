@@ -33,6 +33,8 @@ void main() {
         home: const Scaffold(body: SizedBox.expand()),
       ),
     ));
+    await tester.pump();
+    await tester.pump(kSyncBarSettle);
     await tester.pumpAndSettle();
 
     final retry = find.ancestor(

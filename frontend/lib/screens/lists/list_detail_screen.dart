@@ -23,12 +23,15 @@ import '../../utils/reminder_picker.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../models/section_models.dart';
+import '../../providers/presence_provider.dart' show onlineMemberIdsProvider;
 import '../../providers/section_provider.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
 import '../../sheets/cost_summary_sheet.dart';
 import '../../widgets/list/list_all_done_panel.dart';
 import '../../widgets/list/list_composer_bar.dart';
+import '../../widgets/list/list_guest_doors.dart';
+import '../../widgets/list/list_title_line.dart';
 import '../../widgets/list/list_detail_skeleton.dart';
 import '../../widgets/list/shopping_now_line.dart';
 import '../../utils/list_composer_parser.dart';
@@ -101,6 +104,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// Released when the router moves elsewhere and on dispose, whatever the
   /// reason; taken again if the router comes back to this list.
   SyncHold? _outboxHold;
+
+  /// Taken instead of the hold while someone else has the household open:
+  /// what this visit adds goes out within moments, so they see it.
+  SyncHold? _liveHandle;
+
+  /// Someone else in the household has the app open right now (presence).
+  bool _housematesHere = false;
+  String? _presenceGroupId;
   SyncScheduler? _scheduler;
   GoRouter? _router;
 
@@ -283,6 +294,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _fromColdStart =
+        ref.read(coldStartHandoffProvider)?.listId == widget.listId;
     _controller = ListDetailController(
       ref: ref,
       listId: widget.listId,
@@ -328,23 +341,60 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// Holds the outbox while this list is what the router shows (a sheet,
   /// dialog or the scanner pushed over it keep the location, so they keep
-  /// the hold), and lets go as soon as it is not.
+  /// the hold), and lets go as soon as it is not. While someone else in the
+  /// household has the app open the list does not hold: its writes go out
+  /// within moments ([SyncScheduler.live]), so they see each add.
   void _syncOutboxHold() {
     final ownPath = _ownPath;
     final visible = mounted &&
         (_router == null || ownPath == null || _currentRouterPath() == ownPath);
-    if (visible) {
+    if (visible && _housematesHere) {
+      _liveHandle ??= _scheduler?.live('list ${widget.listId}');
+      // Letting go flushes what was held until now.
+      _releaseOutboxHold(keepLive: true);
+    } else if (visible) {
       _outboxHold ??= _scheduler?.hold('list ${widget.listId}');
+      _liveHandle?.release();
+      _liveHandle = null;
     } else {
       _releaseOutboxHold();
     }
   }
 
   /// Gives the hold back, which flushes what the visit queued.
-  void _releaseOutboxHold() {
+  void _releaseOutboxHold({bool keepLive = false}) {
+    if (!keepLive) {
+      _liveHandle?.release();
+      _liveHandle = null;
+    }
     final hold = _outboxHold;
     _outboxHold = null;
     hold?.release();
+  }
+
+  /// Follows who has the household open, once the list's household is
+  /// known: someone else arriving ends the hold, leaving takes it again.
+  void _followPresence() {
+    final groupId = _controller.groupId;
+    if (groupId == null) return;
+    void update(Set<String>? online) {
+      final me = _controller.userId;
+      final here = (online ?? const <String>{}).any((id) => id != me);
+      if (here == _housematesHere) return;
+      _housematesHere = here;
+      _syncOutboxHold();
+    }
+
+    ref.listen<AsyncValue<Set<String>>>(onlineMemberIdsProvider(groupId),
+        (_, next) => update(next.valueOrNull));
+    if (_presenceGroupId != groupId) {
+      _presenceGroupId = groupId;
+      // Already known from elsewhere in the app: no event will repeat it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _controller.groupId != groupId) return;
+        update(ref.read(onlineMemberIdsProvider(groupId)).valueOrNull);
+      });
+    }
   }
 
   /// The line being edited was created on this device and its create has
@@ -395,7 +445,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         !_controller.isLoading &&
         !_controller.hasError &&
         _controller.isReady) {
-      _startedEmpty = _controller.items.isEmpty;
+      // The first launch's lines are already on it: it still started empty.
+      _startedEmpty = _controller.items.isEmpty || _fromColdStart;
       _takeColdStartHandoff();
       // A visit counts toward the widget offer (the third list visit of a
       // week, D-79); it waits a moment so the list is read first.
@@ -430,9 +481,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   /// The first launch handed this list what was typed before it existed
-  /// (D-79): the lines go in through the list's own add path, so they are
-  /// recognised and pictured like any other, and the add line keeps what
-  /// was still in it.
+  /// (D-79): the lines it wrote are recognised like ones added here (with
+  /// no undo step: they were not added on this visit), any it could not
+  /// write go in through the list's own add path, and the add line keeps
+  /// what was still in it.
   void _takeColdStartHandoff() {
     final handoff = ref.read(coldStartHandoffProvider);
     if (handoff == null || handoff.listId != widget.listId) return;
@@ -442,6 +494,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         text: handoff.composerText,
         selection: TextSelection.collapsed(offset: handoff.composerText.length),
       );
+    }
+    if (handoff.itemIds.isNotEmpty) {
+      unawaited(_controller.recognizeItems(handoff.itemIds));
     }
     unawaited(() async {
       for (final line in handoff.lines) {
@@ -518,7 +573,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// drops a keyboard request made before its window has input focus; the
   /// keyboard is asked for again once the app has resumed.
   void _focusComposer() {
-    FocusScope.of(context).requestFocus(_composerFocusNode);
+    _requestComposerFocus();
     void show() {
       if (mounted &&
           _composerFocusNode.hasFocus &&
@@ -540,6 +595,23 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       });
     }
     Future<void>.delayed(const Duration(milliseconds: 600), show);
+  }
+
+  /// Focuses the add line, and again on the next frames while nothing else
+  /// has the focus: a page that has just come in (the first launch's list
+  /// taking over, D-79) focuses its own scope as it is pushed, which would
+  /// otherwise take the add line's focus straight back.
+  void _requestComposerFocus([int frames = 0]) {
+    if (_composerFocusNode.context != null) {
+      FocusScope.of(context).requestFocus(_composerFocusNode);
+    }
+    if (frames >= 10) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _composerFocusNode.hasFocus) return;
+      final focused = FocusManager.instance.primaryFocus;
+      if (focused != null && focused is! FocusScopeNode) return;
+      _requestComposerFocus(frames + 1);
+    });
   }
 
   /// Runs the controller load, then pops the keyboard only for an empty list
@@ -1313,24 +1385,31 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   bool get _guestAlone {
     final groupId = _controller.groupId;
-    if (groupId == null || !ref.read(isGuestProvider)) return false;
-    final count = ref.read(householdMemberCountProvider(groupId));
-    return count != null && count <= 1;
+    if (groupId == null || !ref.watch(isGuestProvider)) return false;
+    final count = ref.watch(householdMemberCountProvider(groupId));
+    // Just made by the first launch: alone, even before the household cache
+    // has caught up with the sign-in, so its buttons never blink.
+    if (count == null) return _fromColdStart;
+    return count <= 1;
   }
+
+  /// This list was opened by the first launch's hand-over (D-79): it goes
+  /// on looking as the first launch did (the add line's words, the staples).
+  late final bool _fromColdStart;
 
   void _onMenuSelected(String value) {
     switch (value) {
-      case 'have_invite':
-        unawaited(_haveInvite());
-        break;
-      case 'sign_in':
-        unawaited(_signInInstead());
-        break;
       case 'complete_all':
         _completeAll();
         break;
       case 'clear_all':
         _clearItems(onlyChecked: false);
+        break;
+      case 'have_invite':
+        unawaited(_haveInvite());
+        break;
+      case 'sign_in':
+        unawaited(_signInInstead());
         break;
       case 'cost_summary':
         _showCostSummary();
@@ -1588,7 +1667,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   Widget _buildScaffold(AppLocalizations l10n) {
+    _followPresence();
     final hasSections = _sectionsHere().isNotEmpty;
+    // A guest alone keeps the first launch's two doors, in the bar where
+    // it has room (as the first launch decides, ListGuestDoors.fit).
+    final guestDoors = !_guestAlone
+        ? _GuestDoors.none
+        : ListGuestDoors.fit(context,
+                title: _controller.listName, otherActions: 0)
+            ? _GuestDoors.inBar
+            : _GuestDoors.inMenu;
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -1597,6 +1685,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           children: [
             MitlistAppBar(
               showStandardActions: false,
+              // The title's room: a lone guest's bar also holds two doors.
+              leadingWidth: ListGuestDoors.leadingWidth,
+              titleSpacing: 0,
               leading: IconButton(
                 icon: const AppIcon(name: 'arrowLeft'),
                 tooltip: l10n.commonBack,
@@ -1623,15 +1714,24 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   // title line, not as bars of their own above the first item.
                   : _buildTitleLine(l10n),
               actions: [
+                // A guest on their own: the first screen's two doors (D-79),
+                // where the first screen had them.
+                if (guestDoors == _GuestDoors.inBar)
+                  ...ListGuestDoors.buttons(
+                    l10n,
+                    keyPrefix: 'list',
+                    onInvite: () => unawaited(_haveInvite()),
+                    onSignIn: () => unawaited(_signInInstead()),
+                  ),
                 _buildUndoAction(l10n),
                 PopupMenuButton<String>(
                   icon: const AppIcon(name: 'ellipsisVertical'),
                   tooltip: l10n.listOptionsTooltip,
                   onSelected: _onMenuSelected,
                   itemBuilder: (context) => [
-                    // A guest on their own: the first screen's two doors
-                    // (D-79), one tap away and never in the way.
-                    if (_guestAlone) ...[
+                    // Where the bar has no room for them (narrow, long
+                    // words, large text).
+                    if (guestDoors == _GuestDoors.inMenu) ...[
                       PopupMenuItem(
                         value: 'have_invite',
                         child: Text(l10n.coldStartHaveInvite),
@@ -1747,140 +1847,24 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
-  /// The list's name, its progress ("6 of 14") and, when one is set, a bell
-  /// for the household reminder (they were a 6px stripe and a banner row of
-  /// their own above the first item).
-  ///
-  /// The name gets the room first. At 360 wide in German or Dutch, with the
-  /// undo arrow showing, one shared row cut both ("Boodschap…", "2 vo…"), so
-  /// the count sits beside the name when both fit whole, else on a second
-  /// line under it, else (very large text) it leaves the bar: the done
-  /// section still counts the ticked items, and the menu holds the reminder
-  /// when the bell has no room.
+  /// The list's name, its household and progress, and the reminder's bell
+  /// ([ListTitleLine]).
   Widget _buildTitleLine(AppLocalizations l10n) {
-    return LayoutBuilder(builder: (context, constraints) {
-      final theme = Theme.of(context);
-      final muted = theme.colorScheme.onSurfaceVariant;
-      final countStyle = theme.textTheme.labelMedium?.copyWith(color: muted);
-      final scaler = MediaQuery.textScalerOf(context);
-      final direction = Directionality.of(context);
-      Size sizeOf(String text, TextStyle? style) {
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: direction,
-          textScaler: scaler,
-          maxLines: 1,
-        )..layout();
-        final size = painter.size;
-        painter.dispose();
-        return size;
-      }
-
-      final name = _controller.listName;
+    final remindAt = _controller.remindAt;
+    return ListTitleLine(
+      name: _controller.listName,
       // A new household's name (or, among several, which one) under the
       // list's: the first list says whose it is without a line of its own.
-      final household =
-          ref.watch(householdNameUnderTitleProvider(_controller.groupId));
-      final total = _controller.items.length;
-      final done = _controller.items.where((i) => i.checked).length;
-      final count =
-          total > 0 ? l10n.listDetailProgressShort(done, total) : null;
-      final nameSize = sizeOf(name, DefaultTextStyle.of(context).style);
-      final countSize = count == null ? Size.zero : sizeOf(count, countStyle);
-      // A pixel of slack: measured and laid-out widths round differently.
-      var room = constraints.maxWidth - nameSize.width - 1;
-      // The bell comes before the count: it is the only sign on screen that
-      // the list has a reminder, and the way to move it. The count moves
-      // under the name, or out, when both do not fit beside it.
-      final remindAt = _controller.remindAt;
-      final bell = remindAt != null && room >= kMinInteractiveDimension;
-      if (bell) room -= kMinInteractiveDimension;
-      final beside =
-          count != null && room >= MitlistSpacing.sm + countSize.width;
-      final under = count != null &&
-          !beside &&
-          // The household's name holds the line under the title.
-          household == null &&
-          nameSize.height + countSize.height <=
-              math.min(constraints.maxHeight, kToolbarHeight);
-
-      final countText = count == null
+      household:
+          ref.watch(householdNameUnderTitleProvider(_controller.groupId)),
+      done: _controller.items.where((i) => i.checked).length,
+      total: _controller.items.length,
+      onEditName: _startEditingTitle,
+      reminderTooltip: remindAt == null
           ? null
-          : Text(
-              count,
-              key: const ValueKey('list-progress'),
-              semanticsLabel: l10n.listDetailProgress(done, total),
-              maxLines: 1,
-              softWrap: false,
-              style: countStyle,
-            );
-      final nameText = household == null
-          ? Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Flexible(
-                  child:
-                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-                Flexible(
-                  child: Text(
-                    household,
-                    key: const ValueKey('list-household-name'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                  ),
-                ),
-              ],
-            );
-      final tappable = Semantics(
-        button: true,
-        label: [
-          l10n.listDetailEditName(name),
-          if (household != null) household,
-          if (under) l10n.listDetailProgress(done, total),
-        ].join('. '),
-        // The label already says the name (and, stacked, the count) once.
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: _startEditingTitle,
-          // A full 44 dp target, not just the line of text.
-          child: Container(
-            constraints:
-                const BoxConstraints(minHeight: MitlistSpacing.space11),
-            alignment: AlignmentDirectional.centerStart,
-            child: under
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [nameText, countText!],
-                  )
-                : nameText,
-          ),
-        ),
-      );
-      return Row(
-        children: [
-          Flexible(child: tappable),
-          if (beside)
-            Padding(
-              padding:
-                  const EdgeInsetsDirectional.only(start: MitlistSpacing.sm),
-              child: countText,
-            ),
-          if (bell)
-            IconButton(
-              key: const ValueKey('list-reminder'),
-              icon: AppIcon(name: 'bellOutline', size: 18, color: muted),
-              tooltip: l10n.pinwallReminderLabel(_formatReminder(remindAt)),
-              onPressed: _pickReminder,
-            ),
-        ],
-      );
-    });
+          : l10n.pinwallReminderLabel(_formatReminder(remindAt)),
+      onReminder: _pickReminder,
+    );
   }
 
   Widget _buildBody() {
@@ -2060,7 +2044,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     tapRegionGroupId: _composerTapGroup,
                     onAdd: _addItem,
                     onScan: () => _launchScan(),
-                    hint: _shoppingList && _controller.items.isEmpty
+                    hint: _shoppingList &&
+                            (_controller.items.isEmpty || _fromColdStart)
                         ? AppLocalizations.of(context)!.coldStartComposerHint
                         : null,
                   ),
@@ -2549,3 +2534,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     return _controller.memberName(addedBy);
   }
 }
+
+/// Where a lone guest's "Invite code" and "Sign in" are ([ListGuestDoors]).
+enum _GuestDoors { none, inBar, inMenu }

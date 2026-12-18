@@ -189,59 +189,64 @@ class ListAddLine extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
-      child: Row(
-        children: [
-          SizedBox(
-            width: MitlistSpacing.space11,
-            height: MitlistSpacing.space11,
-            child: Center(
-              child: AppIcon(
-                name: 'plus',
-                size: 22,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(
-            child: TextField(
-              key: const ValueKey('list-add-line'),
-              controller: controller,
-              focusNode: focusNode,
-              groupId: tapRegionGroupId ?? EditableText,
-              style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
-              textCapitalization: TextCapitalization.sentences,
-              // Several lines are kept, so a pasted list arrives as its
-              // items; Return still adds (a text keyboard, not a multiline
-              // one) and adds every line at once.
-              minLines: 1,
-              maxLines: 4,
-              keyboardType: TextInputType.text,
-              textInputAction: TextInputAction.done,
-              inputFormatters: const [_AddLineRuneLimit()],
-              // Return adds; the field stays focused for the next item.
-              onSubmitted: (_) => onAdd(),
-              onEditingComplete: () {},
-              decoration: InputDecoration(
-                hintText: hint ?? l10n.composerAddItem,
-                isCollapsed: true,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
-                contentPadding: const EdgeInsets.symmetric(
-                  vertical: MitlistSpacing.sm + 2,
+      // As tall with the camera as without it, so the line does not move
+      // when the first launch's list (no camera) becomes the real one.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: kMinInteractiveDimension),
+        child: Row(
+          children: [
+            SizedBox(
+              width: MitlistSpacing.space11,
+              height: MitlistSpacing.space11,
+              child: Center(
+                child: AppIcon(
+                  name: 'plus',
+                  size: 22,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ),
-          ),
-          if (onScan != null)
-            IconButton(
-              key: const ValueKey('list-add-scan'),
-              icon: AppIcon(name: 'camera', color: scheme.onSurfaceVariant),
-              tooltip: l10n.composerScanList,
-              onPressed: onScan,
+            Expanded(
+              child: TextField(
+                key: const ValueKey('list-add-line'),
+                controller: controller,
+                focusNode: focusNode,
+                groupId: tapRegionGroupId ?? EditableText,
+                style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
+                textCapitalization: TextCapitalization.sentences,
+                // Several lines are kept, so a pasted list arrives as its
+                // items; Return still adds (a text keyboard, not a multiline
+                // one) and adds every line at once.
+                minLines: 1,
+                maxLines: 4,
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.done,
+                inputFormatters: const [_AddLineRuneLimit()],
+                // Return adds; the field stays focused for the next item.
+                onSubmitted: (_) => onAdd(),
+                onEditingComplete: () {},
+                decoration: InputDecoration(
+                  hintText: hint ?? l10n.composerAddItem,
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: MitlistSpacing.sm + 2,
+                  ),
+                ),
+              ),
             ),
-        ],
+            if (onScan != null)
+              IconButton(
+                key: const ValueKey('list-add-scan'),
+                icon: AppIcon(name: 'camera', color: scheme.onSurfaceVariant),
+                tooltip: l10n.composerScanList,
+                onPressed: onScan,
+              ),
+          ],
+        ),
       ),
     );
   }
