@@ -19,7 +19,8 @@ const _primary = ValueKey('widgetPromo-add');
 const _notNow = ValueKey('widgetPromo-notNow');
 const _headline = 'Your shopping list, on your home screen';
 
-/// Home stand-in: one button opens the sheet directly, one runs the gate.
+/// List screen stand-in: one button opens the sheet directly, one notes a
+/// list visit and runs the gate.
 Future<void> _pumpHome(
   WidgetTester tester, {
   required FakeWidgetBridge bridge,
@@ -42,11 +43,8 @@ Future<void> _pumpHome(
                   child: const Text('open'),
                 ),
                 TextButton(
-                  onPressed: () => maybeOfferHomeWidgets(
-                    context,
-                    ref,
-                    onboardingDone: true,
-                  ),
+                  onPressed: () =>
+                      noteListVisitAndMaybeOfferWidgets(context, ref),
                   child: const Text('offer'),
                 ),
               ],
@@ -166,9 +164,18 @@ void main() {
     expect(find.text('widgets page'), findsNothing);
   });
 
+  /// Two earlier list visits this week, so the next one is the third.
+  Map<String, Object> twoVisitsBefore(DateTime now) => {
+        ListVisitStore.key: [
+          for (final d in [3, 1])
+            '${now.subtract(Duration(days: d)).millisecondsSinceEpoch}',
+        ],
+      };
+
   group('gate', () {
-    testWidgets('first visit shows it and records when', (tester) async {
-      final now = DateTime(2026, 11, 22, 9);
+    testWidgets('the third list visit of the week shows it and records when',
+        (tester) async {
+      var now = DateTime(2026, 11, 20, 9);
       final bridge = FakeWidgetBridge()..installed = const [];
       await _pumpHome(
         tester,
@@ -179,14 +186,83 @@ void main() {
 
       await tester.tap(find.text('offer'));
       await tester.pumpAndSettle();
+      // Back on the list a minute later: the same visit.
+      now = now.add(const Duration(minutes: 1));
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
+      now = DateTime(2026, 11, 21, 18);
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
+      expect(find.text(_headline), findsNothing);
+      expect(await WidgetPromoStore.lastShownAt(), isNull);
+
+      now = DateTime(2026, 11, 22, 9);
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
       expect(find.text(_headline), findsOneWidget);
       expect(await WidgetPromoStore.lastShownAt(), now);
     });
 
+    testWidgets('visits older than a week do not count', (tester) async {
+      final now = DateTime(2026, 11, 22, 9);
+      SharedPreferences.setMockInitialValues({
+        ListVisitStore.key: [
+          for (final d in [9, 8])
+            '${now.subtract(Duration(days: d)).millisecondsSinceEpoch}',
+        ],
+      });
+      final bridge = FakeWidgetBridge()..installed = const [];
+      await _pumpHome(
+        tester,
+        bridge: bridge,
+        platform: TargetPlatform.android,
+        clock: () => now,
+      );
+
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
+      expect(find.text(_headline), findsNothing);
+    });
+
+    testWidgets('not while the keyboard is up; the next visit offers it',
+        (tester) async {
+      var now = DateTime(2026, 11, 22, 9);
+      SharedPreferences.setMockInitialValues(twoVisitsBefore(now));
+      final bridge = FakeWidgetBridge()..installed = const [];
+      await _pumpHome(
+        tester,
+        bridge: bridge,
+        platform: TargetPlatform.android,
+        clock: () => now,
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
+      expect(find.text(_headline), findsNothing);
+      expect(await WidgetPromoStore.lastShownAt(), isNull);
+
+      tester.view.resetViewInsets();
+      now = now.add(const Duration(hours: 5));
+      await tester.pump();
+      await tester.tap(find.text('offer'));
+      await tester.pumpAndSettle();
+      expect(find.text(_headline), findsOneWidget);
+    });
+
     testWidgets('not in the session someone signed up or set up a household',
         (tester) async {
+      final now = DateTime(2026, 11, 22, 9);
+      SharedPreferences.setMockInitialValues(twoVisitsBefore(now));
       final bridge = FakeWidgetBridge()..installed = const [];
-      await _pumpHome(tester, bridge: bridge, platform: TargetPlatform.android);
+      await _pumpHome(
+        tester,
+        bridge: bridge,
+        platform: TargetPlatform.android,
+        clock: () => now,
+      );
       ProviderScope.containerOf(tester.element(find.text('offer')))
           .read(promptBudgetProvider)
           .markFirstRun();
@@ -195,12 +271,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(_headline), findsNothing);
       expect(await WidgetPromoStore.lastShownAt(), isNull);
+      // The visit still counts.
+      expect(await ListVisitStore.load(), hasLength(3));
     });
 
     testWidgets('not when another offer already showed this session',
         (tester) async {
+      final now = DateTime(2026, 11, 22, 9);
+      SharedPreferences.setMockInitialValues(twoVisitsBefore(now));
       final bridge = FakeWidgetBridge()..installed = const [];
-      await _pumpHome(tester, bridge: bridge, platform: TargetPlatform.android);
+      await _pumpHome(
+        tester,
+        bridge: bridge,
+        platform: TargetPlatform.android,
+        clock: () => now,
+      );
       ProviderScope.containerOf(tester.element(find.text('offer')))
           .read(promptBudgetProvider)
           .tryClaim(AppPrompt.pushPermission);
@@ -213,10 +298,11 @@ void main() {
     testWidgets('not again within six weeks, again after with none installed',
         (tester) async {
       final shown = DateTime(2026, 10, 1, 9);
+      var now = shown.add(const Duration(days: 41));
       SharedPreferences.setMockInitialValues({
         WidgetPromoStore.key: shown.millisecondsSinceEpoch,
+        ...twoVisitsBefore(now),
       });
-      var now = shown.add(const Duration(days: 41));
       final bridge = FakeWidgetBridge()..installed = const [];
       await _pumpHome(
         tester,
@@ -238,22 +324,24 @@ void main() {
     testWidgets('never with a widget installed or an unknown state later',
         (tester) async {
       final shown = DateTime(2026, 1, 1);
+      final now = DateTime(2026, 11, 22);
       SharedPreferences.setMockInitialValues({
         WidgetPromoStore.key: shown.millisecondsSinceEpoch,
+        ...twoVisitsBefore(now),
       });
       final bridge = FakeWidgetBridge()..installed = null;
       await _pumpHome(
         tester,
         bridge: bridge,
         platform: TargetPlatform.android,
-        clock: () => DateTime(2026, 11, 22),
+        clock: () => now,
       );
 
       await tester.tap(find.text('offer'));
       await tester.pumpAndSettle();
       expect(find.text(_headline), findsNothing);
 
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues(twoVisitsBefore(now));
       bridge.installed = const ['shopping_list'];
       final container = ProviderScope.containerOf(
         tester.element(find.text('offer')),

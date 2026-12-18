@@ -18,21 +18,33 @@ import '../home_widget_preview.dart';
 
 enum WidgetPromoChoice { add, notNow }
 
-/// Offers the home screen widgets from Home when [WidgetPromoDecision]
-/// says so, and records the showing. Returns whether it was shown (Home
-/// then shows nothing else this visit). [context] is Home's: nothing is shown
-/// while another route (a sheet, a dialog, a pushed page) is on top of it.
+/// Notes a visit to a list's screen and, when this is at least the third
+/// list visit this week ([ListVisitLog]), offers the home screen widgets as
+/// [WidgetPromoDecision] allows, recording the showing. The list screen calls
+/// it once per visit, with its own [context]; resolves whether the sheet was
+/// shown.
 ///
-/// [onboardingDone] is the caller's word that the person is past first run:
-/// Home passes true once it has loaded a household, which is only possible
-/// after sign-up and the household setup are finished.
-Future<bool> maybeOfferHomeWidgets(
+/// The visit is noted whatever happens next, so a visit that could not show
+/// the offer still counts toward the next one. Nothing is shown while
+/// another route (a sheet, a dialog, a pushed page) is on top of the list,
+/// while the keyboard is up (the person is typing into the list: the offer
+/// waits for a visit that is not mid-task), or when the session's one
+/// unasked prompt is taken ([AppPrompt.widgetPromo], claimed right before
+/// the sheet opens).
+Future<bool> noteListVisitAndMaybeOfferWidgets(
   BuildContext context,
-  WidgetRef ref, {
-  required bool onboardingDone,
-}) async {
+  WidgetRef ref,
+) async {
+  final now = ref.read(widgetPromoClockProvider)();
+  final List<DateTime> visits;
+  try {
+    visits = await ListVisitStore.noteVisit(now);
+  } catch (_) {
+    return false;
+  }
   final bridge = ref.read(widgetBridgeProvider);
   if (!bridge.isSupported || !ref.read(authStateProvider)) return false;
+  if (visits.length < ListVisitLog.needed) return false;
   if (!ref.read(promptBudgetProvider).hasRoom) return false;
   final lastShownAt = await WidgetPromoStore.lastShownAt();
   List<String>? installed;
@@ -41,19 +53,18 @@ Future<bool> maybeOfferHomeWidgets(
   } catch (_) {
     installed = null;
   }
-  final now = ref.read(widgetPromoClockProvider)();
   final show = WidgetPromoDecision.shouldShow(
     now: now,
     lastShownAt: lastShownAt,
     installedKinds: installed,
     supported: bridge.isSupported,
-    onboardingDone: onboardingDone,
+    listVisitsThisWeek: visits.length,
   );
   if (!show || !context.mounted) return false;
-  // Home is on screen and on top: not under a sheet, dialog or pushed page,
-  // and not a shell tab left in the background.
+  // The list is on screen and on top, and nobody is typing into it.
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
   if (!TickerMode.valuesOf(context).enabled) return false;
+  if (MediaQuery.viewInsetsOf(context).bottom > 0) return false;
   if (!ref.read(promptBudgetProvider).tryClaim(AppPrompt.widgetPromo)) {
     return false;
   }
