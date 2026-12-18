@@ -9,6 +9,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/middleware"
+	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
@@ -73,7 +74,8 @@ func (h *GroupHandler) PreviewInvitePublic(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	preview, err := h.service.PreviewInvitePublic(r.Context(), code)
+	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	preview, err := h.service.PreviewInvitePublic(ctx, code)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -261,7 +263,8 @@ func (h *GroupHandler) PreviewInvite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	preview, err := h.service.PreviewInvite(r.Context(), user.ID, code)
+	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	preview, err := h.service.PreviewInvite(ctx, user.ID, code)
 	if err != nil {
 		api.RespondError(w, err)
 		return
@@ -288,12 +291,27 @@ func (h *GroupHandler) JoinGroup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	group, err := h.service.JoinGroup(r.Context(), user.ID, req.Code)
+	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	group, err := h.service.JoinGroup(ctx, user.ID, req.Code)
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-	api.RespondJSON(w, http.StatusOK, group)
+	// The household's newest open list, so the app opens the person
+	// straight into it (D-79: an invitee lands in the list that was
+	// shared). Best-effort: without it the app reads the lists.
+	answer := joinAnswer{Group: group}
+	if listID, err := h.service.NewestOpenListID(ctx, user.ID, group.ID); err == nil {
+		answer.OpenListID = listID
+	}
+	api.RespondJSON(w, http.StatusOK, answer)
+}
+
+// joinAnswer is POST /groups/join's answer: the household, and the id of
+// its newest list that is not archived (omitted when it has none).
+type joinAnswer struct {
+	*models.Group
+	OpenListID *uuid.UUID `json:"open_list_id,omitempty"`
 }
 
 // RemoveMember handles DELETE /api/v1/groups/{id}/members/{user_id}.

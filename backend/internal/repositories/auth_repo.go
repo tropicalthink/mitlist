@@ -432,6 +432,21 @@ func (r *AuthRepository) ReserveLoginAttempt(ctx context.Context, identifier str
 	return allowed, err
 }
 
+// AttemptsSpent reports, without spending one, whether the identifier's
+// current window (see ReserveLoginAttempt) already holds limit attempts.
+func (r *AuthRepository) AttemptsSpent(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error) {
+	var spent bool
+	err := r.db.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM auth_login_limits
+			WHERE identifier = $1
+			  AND window_started_at > NOW() - make_interval(secs => $2)
+			  AND attempt_count >= $3
+		)
+	`, identifier, int(window.Seconds()), limit).Scan(&spent)
+	return spent, err
+}
+
 func (r *AuthRepository) ClearLoginAttempts(ctx context.Context, identifier string) error {
 	_, err := r.db.Exec(ctx, `DELETE FROM auth_login_limits WHERE identifier = $1`, identifier)
 	return err

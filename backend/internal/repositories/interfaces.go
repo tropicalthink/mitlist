@@ -117,6 +117,8 @@ type GroupRepo interface {
 	// ExpireInvites ends every invite code of a household that still works.
 	ExpireInvites(ctx context.Context, groupID uuid.UUID) error
 	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
+	// NewestOpenListID is the household's newest unarchived list; nil if none.
+	NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error)
 	CreatePendingClaim(ctx context.Context, claim *models.PendingClaim) error
 	GetPendingClaimByCode(ctx context.Context, code string) (*models.PendingClaim, error)
 	GetPendingClaimByID(ctx context.Context, id uuid.UUID) (*models.PendingClaim, error)
