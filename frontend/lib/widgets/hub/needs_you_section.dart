@@ -21,6 +21,7 @@ import '../../providers/group_provider.dart';
 import '../../providers/home_day_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
+import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../providers/pinwall_provider.dart';
 import '../../providers/presence_provider.dart';
 import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
@@ -36,6 +37,7 @@ import '../../utils/meal_entry_label.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_day.dart';
 import '../../utils/home_summary.dart';
+import '../../utils/household_seniority.dart';
 import '../../utils/meal_home_line.dart';
 import '../../utils/meal_servings.dart';
 import '../app_button.dart';
@@ -218,7 +220,10 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         ? ref.watch(boardMembersProvider(_groupId)).valueOrNull ??
             const <GroupMemberProfile>[]
         : const <GroupMemberProfile>[];
-    final paidMe = toMe.where((s) => canAnswerSettlement(s, userId, roster));
+    final paidMe = toMe.where((s) => canAnswerSettlement(s, userId, roster,
+        seniority: ref.watch(serverFeaturesProvider
+                .select((f) => f.valueOrNull?.householdSeniority)) ??
+            false));
     for (final s in paidMe.take(2)) {
       final name = finance.value!.balances
               .firstWhereOrNull((b) => b.userId == s.fromUserId)
@@ -300,7 +305,13 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // roster answers they read as its creator.
     final freshJoiner = onYou == 0 &&
         hasData &&
-        _joined(ref.watch(boardMembersProvider(_groupId)).valueOrNull, userId);
+        _joined(
+          ref.watch(boardMembersProvider(_groupId)).valueOrNull,
+          userId,
+          seniority: ref.watch(serverFeaturesProvider
+                  .select((f) => f.valueOrNull?.householdSeniority)) ??
+              false,
+        );
     final busiest = areas.contains(AppArea.lists) ? items.busiest : null;
     if (busiest != null) {
       void openList() {
@@ -499,8 +510,17 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     return mealHomeLine(home, (id) => names[id] ?? '', l10n);
   }
 
-  static bool _joined(List<GroupMemberProfile>? roster, String? userId) {
-    final role = roster?.firstWhereOrNull((m) => m.userId == userId)?.role;
+  /// Whether [userId] joined a household someone else started: with
+  /// [seniority] (D-82) someone moved in before them; before, they hold the
+  /// member role (a household's creator was its admin).
+  static bool _joined(
+    List<GroupMemberProfile>? roster,
+    String? userId, {
+    required bool seniority,
+  }) {
+    if (roster == null) return false;
+    if (seniority) return movedInAfterSomeone(roster, userId) ?? false;
+    final role = roster.firstWhereOrNull((m) => m.userId == userId)?.role;
     return role != null && role != 'admin' && role != 'owner';
   }
 

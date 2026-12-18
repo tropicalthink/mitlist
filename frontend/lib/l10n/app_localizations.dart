@@ -14634,6 +14634,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add your name'**
   String get listNameAskAction;
+
+  /// Home and household settings: someone else said the reader moved out (D-82)
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says you moved out. You leave on {date}'**
+  String movedOutAskLine(String name, String date);
+
+  /// Answer to the moved-out line: cancels it
+  ///
+  /// In en, this message translates to:
+  /// **'I still live here'**
+  String get movedOutAskStillHere;
+
+  /// Answer to the moved-out line: the day stands
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s right'**
+  String get movedOutAskConfirm;
+
+  /// Toast after I still live here
+  ///
+  /// In en, this message translates to:
+  /// **'Got it: you still live here'**
+  String get movedOutStillHereDone;
+
+  /// Title of the Moved out sheet about a housemate
+  ///
+  /// In en, this message translates to:
+  /// **'Did {name} move out?'**
+  String movedOutSheetTitle(String name);
+
+  /// Moved out sheet: what happens, with the last day a week from now
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is told and has 7 days to answer “I still live here”. Without an answer, {date} is their last day.'**
+  String movedOutSheetBody(String name, String date);
+
+  /// Moved out sheet: their money stays theirs
+  ///
+  /// In en, this message translates to:
+  /// **'What they owe or are owed stays with them, and they can still settle up.'**
+  String get movedOutSheetMoney;
+
+  /// Moved out sheet's button
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, moved out'**
+  String get movedOutSheetConfirm;
+
+  /// Toast after Moved out
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has until {date} to answer'**
+  String movedOutAskedToast(String name, String date);
+
+  /// The one who said Moved out takes it back (member row)
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get movedOutWithdraw;
+
+  /// Toast after taking a Moved out back
+  ///
+  /// In en, this message translates to:
+  /// **'{name} stays'**
+  String movedOutWithdrawnToast(String name);
+
+  /// Former member row: put someone removed in the last day back
+  ///
+  /// In en, this message translates to:
+  /// **'Put back'**
+  String get memberRestoreAction;
+
+  /// Toast after putting a removed member back
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is back'**
+  String memberRestoredToast(String name);
+
+  /// Member row: a guest nobody has seen for a week or more
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Last here yesterday} other{Last here {count} days ago}}'**
+  String memberLastHere(int count);
+
+  /// Member row: when they first moved in, a month and year (March 2025)
+  ///
+  /// In en, this message translates to:
+  /// **'Moved in {month}'**
+  String memberMovedIn(String month);
+
+  /// Member row: someone said they moved out; their last day unless they answer
+  ///
+  /// In en, this message translates to:
+  /// **'Moved out? Leaves on {date}'**
+  String memberAskedMovedOut(String date);
+
+  /// Member row button for someone who moved in before the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Moved out'**
+  String get memberMovedOutAction;
+
+  /// A former member's money with a household they left (title and You row)
+  ///
+  /// In en, this message translates to:
+  /// **'Your money with {name}'**
+  String formerMoneyTitle(String name);
+
+  /// Top of a former member's money page
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer live here. You still see what you owe and are owed, and can settle up.'**
+  String get formerMoneyIntro;
+
+  /// Former member's money page: payments section
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get formerMoneyPayments;
+
+  /// Former member's money page: the expenses they are in
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses you\'re in'**
+  String get formerMoneyExpenses;
+
+  /// You screen: households left with money still in them
+  ///
+  /// In en, this message translates to:
+  /// **'Households you left'**
+  String get formerHouseholdsSection;
+
+  /// Home feed: the actor removed a member (D-82)
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {person} · {when}'**
+  String activityRemovedMember(String person, String when);
+
+  /// Home feed: the actor undid a member's removal
+  ///
+  /// In en, this message translates to:
+  /// **'Put {person} back · {when}'**
+  String activityRestoredMember(String person, String when);
+
+  /// Home feed: the actor said a housemate moved out
+  ///
+  /// In en, this message translates to:
+  /// **'Said {person} moved out · {when}'**
+  String activityAskedMovedOut(String person, String when);
+
+  /// Home feed: the actor said the reader moved out
+  ///
+  /// In en, this message translates to:
+  /// **'Said you moved out · {when}'**
+  String activityAskedMovedOutYou(String when);
+
+  /// Home feed: the actor answered I still live here
+  ///
+  /// In en, this message translates to:
+  /// **'Still lives here · {when}'**
+  String activityStillLivesHere(String when);
+
+  /// Home feed: the actor took back their Moved out about person
+  ///
+  /// In en, this message translates to:
+  /// **'{person} stays after all · {when}'**
+  String activityMovedOutWithdrawn(String person, String when);
+
+  /// Home feed: the actor renamed the household
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed the household to {name} · {when}'**
+  String activityHouseholdRenamed(String name, String when);
+
+  /// Home feed: the actor changed the household's description, currency or time zone
+  ///
+  /// In en, this message translates to:
+  /// **'Changed the household\'s settings · {when}'**
+  String activityHouseholdEdited(String when);
+
+  /// Home feed: the actor changed a section of a big household
+  ///
+  /// In en, this message translates to:
+  /// **'Changed the section {name} · {when}'**
+  String activitySectionEdited(String name, String when);
 }
 
 class _AppLocalizationsDelegate

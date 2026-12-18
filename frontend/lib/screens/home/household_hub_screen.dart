@@ -44,6 +44,7 @@ import '../../widgets/hub/pinwall_section.dart';
 import '../../widgets/hub/needs_you_section.dart';
 import '../../widgets/hub/quick_add_sheet.dart';
 import '../../widgets/calendar_tour.dart';
+import '../../widgets/moved_out_ask_line.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../widgets/shell_trailing_actions.dart';
 import '../../sheets/create_household_sheet.dart';
@@ -895,6 +896,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                               padding: const EdgeInsets.all(MitlistSpacing.md),
                               sliver: SliverList(
                                 delegate: SliverChildListDelegate([
+                                  // Someone said the reader moved out
+                                  // (D-82): their answer comes first.
+                                  MovedOutAskLine(groupId: _resolvedGroupId!),
                                   NeedsYouSection(
                                     groupId: _resolvedGroupId!,
                                     me: _me,

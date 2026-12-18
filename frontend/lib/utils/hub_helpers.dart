@@ -25,6 +25,12 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
     return n != null && n.isNotEmpty ? n : l10n.activityMember;
   }
 
+  // The member a household change is about, by name.
+  String target() {
+    final n = a.targetUserName?.trim();
+    return n != null && n.isNotEmpty ? n : l10n.activityMember;
+  }
+
   String? money() => a.amount != null && a.currency != null
       ? formatCurrency(a.amount!, a.currency!, locale: l10n.localeName)
       : null;
@@ -146,6 +152,27 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
     case 'member_left':
       return l10n.activityMemberLeft(
           _memberName(a) ?? l10n.activityMember, when);
+    // The household's own changes (D-82, include=household): the member
+    // they are about by name, the reader's own "moved out" as "you".
+    case 'member_removed':
+      return l10n.activityRemovedMember(target(), when);
+    case 'member_restored':
+      return l10n.activityRestoredMember(target(), when);
+    case 'moved_out_asked':
+      return a.targetUserId != null && a.targetUserId == currentUserId
+          ? l10n.activityAskedMovedOutYou(when)
+          : l10n.activityAskedMovedOut(target(), when);
+    case 'still_lives_here':
+      return l10n.activityStillLivesHere(when);
+    case 'moved_out_withdrawn':
+      return l10n.activityMovedOutWithdrawn(target(), when);
+    case 'household_edited':
+      final fields = (a.context ?? '').split(',');
+      return fields.contains('name') && name != null && name.trim().isNotEmpty
+          ? l10n.activityHouseholdRenamed(name.trim(), when)
+          : l10n.activityHouseholdEdited(when);
+    case 'section_edited':
+      return l10n.activitySectionEdited(name ?? '', when);
     default:
       return '${a.action} \u00b7 $when';
   }

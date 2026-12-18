@@ -269,6 +269,20 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// The current user's id, used to render "you" in the collapsed summary line.
   String? _myId;
 
+  /// Whether the reader may change who shares this expense: anyone on a
+  /// server with an admin (it decides), else (D-82) someone whose money is
+  /// in it; a split not known yet is left to the server.
+  bool get _mayChangeSplit {
+    final expense = widget.initialExpense;
+    final me = _myId;
+    if (expense == null || me == null) return true;
+    if (!(ref.read(serverFeaturesProvider).valueOrNull?.householdSeniority ??
+        false)) {
+      return true;
+    }
+    return expense.involves(me) != false;
+  }
+
   /// Whether the payer + split editor is expanded. Collapsed by default so the
   /// common case (paid by you, split equally) reads as one calm sentence —
   /// tap to change. Forced open whenever the split isn't a plain equal split
@@ -1300,7 +1314,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     // Without it the server keeps the split (rescaled to a new amount) and
     // the stored rate, and refuses an edit that names them.
     final splitEditable =
-        ref.read(serverFeaturesProvider).valueOrNull?.expenseSplitEdit ?? false;
+        (ref.read(serverFeaturesProvider).valueOrNull?.expenseSplitEdit ??
+                false) &&
+            _mayChangeSplit;
     final summary = computeSplitSummary(
       l10n: l10n,
       mode: _splitMode,
@@ -1848,8 +1864,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     // An older server refuses an edit that carries the split, currency or
     // rate, so there those stay as saved and only the rest is offered.
     final splitEditable = widget.initialExpense == null ||
-        (ref.watch(serverFeaturesProvider).valueOrNull?.expenseSplitEdit ??
-            false);
+        ((ref.watch(serverFeaturesProvider).valueOrNull?.expenseSplitEdit ??
+                false) &&
+            _mayChangeSplit);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

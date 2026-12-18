@@ -326,6 +326,29 @@ class GroupMemberProfile {
   /// membership the way leaving does.
   final DateTime? leavesOn;
 
+  /// When they first moved in (D-82): a rejoin keeps it. Who moved in first
+  /// decides; ties go by user id. Null from a server without
+  /// `household_seniority`.
+  final DateTime? firstJoinedAt;
+
+  /// A guest's last visit; null for an account, or from an older server. A
+  /// guest unseen for a week is usually one person's lost session.
+  final DateTime? lastSeenAt;
+
+  /// What the reader may do with this member, as the server says (D-82):
+  /// remove them at once (they moved in later, or are a guest unseen for a
+  /// week), ask whether they moved out (they moved in earlier), or put a
+  /// former member back within a day of their removal.
+  final bool canRemove;
+  final bool canAskMovedOut;
+  final bool canRestore;
+
+  /// Who said this member moved out, and when: their [leavesOn] is then
+  /// someone else's word, which they can take back with "I still live
+  /// here". Null when the day is their own, or there is none.
+  final String? leaveRequestedBy;
+  final DateTime? leaveRequestedAt;
+
   const GroupMemberProfile({
     required this.userId,
     required this.displayName,
@@ -333,22 +356,47 @@ class GroupMemberProfile {
     this.supporter = false,
     this.leftAt,
     this.leavesOn,
+    this.firstJoinedAt,
+    this.lastSeenAt,
+    this.canRemove = false,
+    this.canAskMovedOut = false,
+    this.canRestore = false,
+    this.leaveRequestedBy,
+    this.leaveRequestedAt,
   });
 
   bool get isActive => leftAt == null;
 
+  /// Whether someone else said they moved out and the day still stands.
+  bool get isAskedAbout => leaveRequestedBy != null && leavesOn != null;
+
   GroupMemberProfile copyWith({
     DateTime? leftAt,
+    bool clearLeftAt = false,
     DateTime? leavesOn,
     bool clearLeavesOn = false,
+    String? leaveRequestedBy,
+    bool clearLeaveRequest = false,
+    bool? canRemove,
+    bool? canAskMovedOut,
+    bool? canRestore,
   }) =>
       GroupMemberProfile(
         userId: userId,
         displayName: displayName,
         role: role,
         supporter: supporter,
-        leftAt: leftAt ?? this.leftAt,
+        leftAt: clearLeftAt ? null : leftAt ?? this.leftAt,
         leavesOn: clearLeavesOn ? null : leavesOn ?? this.leavesOn,
+        firstJoinedAt: firstJoinedAt,
+        lastSeenAt: lastSeenAt,
+        canRemove: canRemove ?? this.canRemove,
+        canAskMovedOut: canAskMovedOut ?? this.canAskMovedOut,
+        canRestore: canRestore ?? this.canRestore,
+        leaveRequestedBy: clearLeaveRequest
+            ? null
+            : leaveRequestedBy ?? this.leaveRequestedBy,
+        leaveRequestedAt: clearLeaveRequest ? null : leaveRequestedAt,
       );
 
   /// A "YYYY-MM-DD" day as a local date.
@@ -369,5 +417,55 @@ class GroupMemberProfile {
             ? null
             : DateTime.tryParse(json['left_at'] as String),
         leavesOn: parseDay(json['leaves_on']),
+        firstJoinedAt: _time(json['first_joined_at']),
+        lastSeenAt: _time(json['last_seen_at']),
+        canRemove: json['can_remove'] == true,
+        canAskMovedOut: json['can_ask_moved_out'] == true,
+        canRestore: json['can_restore'] == true,
+        leaveRequestedBy: switch (json['leave_requested_by']) {
+          final String id when id.isNotEmpty => id,
+          _ => null,
+        },
+        leaveRequestedAt: _time(json['leave_requested_at']),
+      );
+
+  static DateTime? _time(Object? value) =>
+      value is String ? DateTime.tryParse(value) : null;
+}
+
+/// A household the reader has left (or was removed from) where their money
+/// still is (D-82): they keep reading the expenses and payments they are in
+/// and can settle up, and see nothing else of it.
+class FormerHousehold {
+  const FormerHousehold({
+    required this.id,
+    required this.name,
+    required this.currency,
+    this.leftAt,
+    this.people = const {},
+  });
+
+  final String id;
+  final String name;
+  final String currency;
+  final DateTime? leftAt;
+
+  /// The people they have money with there, by user id: their names.
+  final Map<String, String> people;
+
+  factory FormerHousehold.fromJson(Map<String, dynamic> json) =>
+      FormerHousehold(
+        id: (json['group_id'] ?? json['id']) as String,
+        people: {
+          for (final p in (json['people'] as List?) ?? const [])
+            if (p is Map && p['user_id'] is String)
+              p['user_id'] as String: p['display_name'] as String? ?? '',
+        },
+        name: json['name'] as String? ?? '',
+        currency: json['currency'] as String? ?? 'USD',
+        leftAt: switch (json['left_at']) {
+          final String s => DateTime.tryParse(s),
+          _ => null,
+        },
       );
 }
