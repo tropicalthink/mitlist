@@ -27,6 +27,9 @@ func TestGuestCleanup_LocksInactiveGuestsAndRetainsData(t *testing.T) {
 	pool.ExpectExec(`UPDATE users SET is_active = FALSE, guest_locked_at = NOW\(\), auth_valid_after = NOW\(\)`).
 		WithArgs([]uuid.UUID{guestID}).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+	pool.ExpectExec(`UPDATE group_memberships gm SET role = 'admin'`).
+		WithArgs([]uuid.UUID{guestID}).
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	pool.ExpectQuery("SELECT id FROM users").
 		WillReturnRows(pgxmock.NewRows([]string{"id"}))
 	pool.ExpectCommit()
