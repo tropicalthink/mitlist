@@ -416,6 +416,20 @@ func (h *Hub) PublishMany(events []Event) {
 			fn(event)
 		}
 		h.endShoppingOfFormerMember(event)
+		h.forgetShoppingOfDeletedGroup(event)
+	}
+}
+
+// forgetShoppingOfDeletedGroup drops the trips in a household the event
+// deletes, here and on the other nodes. The other nodes are told each trip's
+// end directly: the event itself cannot reach them, as the household's row
+// it would be stored against (sse_events.group_id) is already gone.
+func (h *Hub) forgetShoppingOfDeletedGroup(event Event) {
+	if event.Type != "group:deleted" {
+		return
+	}
+	for _, userID := range h.shopping.dropGroup(event.GroupID) {
+		h.shareShopping(event.GroupID, ShoppingTrip{UserID: userID})
 	}
 }
 
