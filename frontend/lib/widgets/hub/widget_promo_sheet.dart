@@ -64,7 +64,9 @@ Future<bool> noteListVisitAndMaybeOfferWidgets(
   // The list is on screen and on top, and nobody is typing into it.
   if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
   if (!TickerMode.valuesOf(context).enabled) return false;
-  if (MediaQuery.viewInsetsOf(context).bottom > 0) return false;
+  // The window's own insets: a Scaffold hides the keyboard from its body's
+  // MediaQuery, and the caller's context may be inside one.
+  if (View.of(context).viewInsets.bottom > 0) return false;
   if (!ref.read(promptBudgetProvider).tryClaim(AppPrompt.widgetPromo)) {
     return false;
   }
