@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 
 import '../../l10n/app_localizations.dart';
 import '../../theme/animations.dart';
@@ -126,77 +127,101 @@ class ListQuietLine extends StatelessWidget {
             ),
           );
 
-    // One stop for a screen reader: the sentence, then its buttons.
-    return Semantics(
-      container: true,
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          inList ? MitlistSpacing.sm : 0,
-          0,
-          onDismiss != null
-              ? (inList ? MitlistSpacing.sm : 0)
-              : MitlistSpacing.md,
-          hasActions ? MitlistSpacing.md : 0,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (gutter != null)
-              SizedBox(
-                width: gutter,
-                height: rowHeight,
-                child: mark == null
-                    ? null
-                    : Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: SizedBox(
-                          width: MitlistSpacing.space11,
-                          child: Center(child: mark),
-                        ),
-                      ),
-              )
-            else if (mark != null)
-              SizedBox(
-                height: rowHeight,
-                child: Padding(
-                  padding:
-                      const EdgeInsetsDirectional.only(end: MitlistSpacing.sm),
-                  child: Center(child: mark),
+    final lead = gutter ?? (mark == null ? 0.0 : 20.0 + MitlistSpacing.sm);
+    final dismiss = onDismiss == null
+        ? null
+        : SizedBox(
+            width: MitlistSpacing.space11,
+            height: rowHeight,
+            child: Center(
+              child: IconButton(
+                icon: AppIcon(
+                  name: 'xMark',
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
                 ),
-              ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(
-                    bottom: hasActions ? 0 : (rowHeight - lineHeight) / 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [words, if (actions != null) actions],
+                tooltip: l10n.commonDismiss,
+                onPressed: onDismiss,
+                constraints: const BoxConstraints.tightFor(
+                  width: MitlistSpacing.space11,
+                  height: MitlistSpacing.space11,
                 ),
+                padding: EdgeInsets.zero,
               ),
             ),
-            if (onDismiss != null)
-              SizedBox(
-                width: MitlistSpacing.space11,
-                height: rowHeight,
-                child: Center(
-                  child: IconButton(
-                    icon: AppIcon(
-                      name: 'xMark',
-                      size: 18,
-                      color: scheme.onSurfaceVariant,
+          );
+
+    // One stop for a screen reader, read and tabbed through in the order a
+    // person decides: the sentence, its buttons, then the dismiss.
+    return Semantics(
+      container: true,
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            inList ? MitlistSpacing.sm : 0,
+            0,
+            inList ? MitlistSpacing.sm : 0,
+            hasActions ? MitlistSpacing.md : 0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: lead,
+                    height: rowHeight,
+                    child: mark == null
+                        ? null
+                        : Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: SizedBox(
+                              width: gutter == null
+                                  ? null
+                                  : MitlistSpacing.space11,
+                              child: Center(child: mark),
+                            ),
+                          ),
+                  ),
+                  Expanded(
+                    child: Semantics(
+                      sortKey: const OrdinalSortKey(0),
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          bottom: hasActions ? 0 : (rowHeight - lineHeight) / 2,
+                        ),
+                        child: words,
+                      ),
                     ),
-                    tooltip: l10n.commonDismiss,
-                    onPressed: onDismiss,
-                    constraints: const BoxConstraints.tightFor(
-                      width: MitlistSpacing.space11,
-                      height: MitlistSpacing.space11,
+                  ),
+                  if (dismiss != null)
+                    Semantics(
+                      sortKey: const OrdinalSortKey(2),
+                      child: FocusTraversalOrder(
+                        order: const NumericFocusOrder(2),
+                        child: dismiss,
+                      ),
+                    )
+                  else
+                    const SizedBox(width: MitlistSpacing.sm),
+                ],
+              ),
+              if (actions != null)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(start: lead),
+                  child: Semantics(
+                    sortKey: const OrdinalSortKey(1),
+                    child: FocusTraversalOrder(
+                      order: const NumericFocusOrder(1),
+                      child: actions,
                     ),
-                    padding: EdgeInsets.zero,
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
