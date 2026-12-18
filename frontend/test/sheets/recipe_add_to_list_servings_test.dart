@@ -236,7 +236,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.descendant(of: sheet, matching: find.byType(ItemIcon)),
         findsNWidgets(2));
-    expect(find.descendant(of: sheet, matching: find.text(milk!.glyph.emoji)),
+    expect(
+        find.descendant(
+            of: sheet,
+            matching: find.byKey(ItemIcon.keyFor(milk!.glyph.emoji))),
         findsOneWidget);
   });
 

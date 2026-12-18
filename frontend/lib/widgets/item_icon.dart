@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart' show Theme;
 
 import '../utils/item_glyph.dart';
 
@@ -7,9 +11,10 @@ import '../utils/item_glyph.dart';
 /// glass of milk) the moment its words or catalog link say so, else its
 /// kind, else a quiet dot. Decorative: the item's name is what is read out.
 ///
-/// Phones draw it with their own emoji font. The web build would fetch that
-/// font from a third-party server, so there it shows a plain icon of the
-/// item's kind instead.
+/// A line drawing in the text's own quiet colour, from Noto Emoji
+/// (monochrome, OFL) bundled with the app and cut to the pictures
+/// [itemGlyphFor] names, so it looks the same on every phone and on the web
+/// and never asks a server for a font.
 class ItemIcon extends StatelessWidget {
   const ItemIcon({
     super.key,
@@ -28,6 +33,30 @@ class ItemIcon extends StatelessWidget {
   /// A ticked line: the picture steps back with the words.
   final bool dimmed;
 
+  /// The key of the drawn [emoji], for finding a picture in tests.
+  static Key keyFor(String emoji) => ValueKey('item-icon-$emoji');
+
+  /// The bundled font (pubspec `fonts`).
+  static const fontFamily = 'Noto Emoji Items';
+
+  /// Once at start: lists the font's licence with the app's others and
+  /// builds the picture words index while the first screen is idle, so the
+  /// first list drawn does not pay for it.
+  static void prepare() {
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks(
+        const ['Noto Emoji'],
+        await rootBundle.loadString('assets/fonts/NotoEmoji-OFL.txt'),
+      );
+    });
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      SchedulerBinding.instance.scheduleTask(
+        warmItemGlyphs,
+        Priority.idle,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -38,51 +67,173 @@ class ItemIcon extends StatelessWidget {
       name: name,
       category: category,
     );
-    final Widget picture;
-    if (found == null) {
-      picture = Icon(Icons.circle, size: 6, color: scheme.outlineVariant);
-    } else if (!kIsWeb) {
-      picture = Text(
-        found.glyph.emoji,
-        key: const ValueKey('item-icon-emoji'),
-        textScaler: TextScaler.noScaling,
-        style: TextStyle(fontSize: scaled, height: 1),
-      );
-    } else {
-      picture = Icon(
-        _kindIcons[found.glyph.category] ?? Icons.shopping_basket_outlined,
-        size: scaled,
-        color: scheme.onSurfaceVariant,
-      );
-    }
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: scaled * 1.7,
-        height: scaled * 1.2,
-        child: Center(
-          child: Opacity(opacity: dimmed ? 0.45 : 1, child: picture),
-        ),
-      ),
+    return _Glyph(
+      key: found == null ? null : keyFor(found.glyph.emoji),
+      glyph: found?.glyph.emoji,
+      fontSize: scaled,
+      color: found == null
+          ? scheme.outlineVariant
+          : dimmed
+              ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+              : scheme.onSurfaceVariant,
     );
   }
 }
 
-const _kindIcons = <String, IconData>{
-  'produce': Icons.eco_outlined,
-  'dairy': Icons.local_drink_outlined,
-  'meat': Icons.kebab_dining_outlined,
-  'fish': Icons.set_meal_outlined,
-  'bakery': Icons.bakery_dining_outlined,
-  'frozen': Icons.ac_unit,
-  'beverages': Icons.local_cafe_outlined,
-  'snacks': Icons.cookie_outlined,
-  'pantry': Icons.kitchen_outlined,
-  'spreads': Icons.breakfast_dining_outlined,
-  'international': Icons.ramen_dining_outlined,
-  'health': Icons.medication_outlined,
-  'personal care': Icons.soap_outlined,
-  'household': Icons.cleaning_services_outlined,
-  'baby': Icons.child_care_outlined,
-  'pet': Icons.pets_outlined,
-  'flowers': Icons.local_florist_outlined,
-};
+/// The picture in a box 1.7 by 1.2 of its size, its drawing centred in it.
+class _Glyph extends LeafRenderObjectWidget {
+  const _Glyph({
+    super.key,
+    required this.glyph,
+    required this.fontSize,
+    required this.color,
+  });
+
+  /// Null draws the quiet dot.
+  final String? glyph;
+  final double fontSize;
+  final Color color;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderGlyph(glyph, fontSize, color);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderGlyph renderObject) {
+    renderObject
+      ..glyph = glyph
+      ..fontSize = fontSize
+      ..color = color;
+  }
+}
+
+class _RenderGlyph extends RenderBox {
+  _RenderGlyph(this._glyph, this._fontSize, this._color);
+
+  String? _glyph;
+  set glyph(String? value) {
+    if (value == _glyph) return;
+    _glyph = value;
+    markNeedsPaint();
+  }
+
+  double _fontSize;
+  set fontSize(double value) {
+    if (value == _fontSize) return;
+    _fontSize = value;
+    markNeedsLayout();
+  }
+
+  Color _color;
+  set color(Color value) {
+    if (value == _color) return;
+    _color = value;
+    markNeedsPaint();
+  }
+
+  // Noto Emoji draws every picture between 0.17 em below the baseline and
+  // 0.85 em above it: its middle is this far above the baseline.
+  static const _inkMiddle = 0.342;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    PaintingBinding.instance.systemFonts.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    PaintingBinding.instance.systemFonts.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  Size get _box => Size(_fontSize * 1.7, _fontSize * 1.2);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(_box);
+
+  @override
+  double computeMinIntrinsicWidth(double height) => _box.width;
+  @override
+  double computeMaxIntrinsicWidth(double height) => _box.width;
+  @override
+  double computeMinIntrinsicHeight(double width) => _box.height;
+  @override
+  double computeMaxIntrinsicHeight(double width) => _box.height;
+
+  @override
+  void performLayout() => size = constraints.constrain(_box);
+
+  /// Where the text beside it stands, so a row aligned by baseline puts the
+  /// picture's middle where a word's middle is.
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      size.height / 2 + _inkMiddle * _fontSize;
+
+  @override
+  bool hitTestSelf(Offset position) => false;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final middle = offset + size.center(Offset.zero);
+    final glyph = _glyph;
+    if (glyph == null) {
+      context.canvas.drawCircle(middle, 3, Paint()..color = _color);
+      return;
+    }
+    final painter = _painters.of(glyph, _fontSize, _color);
+    painter.paint(
+      context.canvas,
+      middle -
+          Offset(
+            painter.width / 2,
+            painter.computeDistanceToActualBaseline(TextBaseline.alphabetic) -
+                _inkMiddle * _fontSize,
+          ),
+    );
+  }
+}
+
+/// Laid-out pictures, shared by every line that draws the same one: a list
+/// of 200 lines lays out a few dozen pictures once, not 200 each frame.
+final _painters = _PainterCache();
+
+class _PainterCache {
+  _PainterCache() {
+    // A font that arrives later (the web loads it after the first frame)
+    // lays the pictures out again.
+    PaintingBinding.instance.systemFonts.addListener(clear);
+  }
+
+  static const _kept = 256;
+  final _cache = <(String, double, int), TextPainter>{};
+
+  TextPainter of(String glyph, double fontSize, Color color) {
+    final key = (glyph, fontSize, color.toARGB32());
+    final kept = _cache.remove(key);
+    if (kept != null) return _cache[key] = kept;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: glyph,
+        style: TextStyle(
+          fontFamily: ItemIcon.fontFamily,
+          fontSize: fontSize,
+          height: 1,
+          color: color,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: TextScaler.noScaling,
+    )..layout();
+    if (_cache.length >= _kept) _cache.remove(_cache.keys.first)?.dispose();
+    return _cache[key] = painter;
+  }
+
+  void clear() {
+    for (final painter in _cache.values) {
+      painter.dispose();
+    }
+    _cache.clear();
+  }
+}
