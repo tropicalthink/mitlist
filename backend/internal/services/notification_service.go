@@ -100,6 +100,14 @@ var emailEligibleTypes = map[string]bool{
 	models.NotificationTypeSettlementRequested:     true,
 	models.NotificationTypePinwallReminder:         true,
 	models.NotificationTypeListReminder:            true,
+	models.NotificationTypeMovedOut:                true,
+}
+
+// mustReachTypes go out by push and email whatever the person's switches
+// say: "Moved out" (D-82) ends their membership in seven days unless they
+// answer, so it must not be lost to a switch turned off long ago.
+var mustReachTypes = map[string]bool{
+	models.NotificationTypeMovedOut: true,
 }
 
 // NotificationDispatcher is the interface implemented by NotificationService.
@@ -226,13 +234,13 @@ func (s *NotificationService) dispatchToGroup(ctx context.Context, groupID, acto
 			Data:      data,
 			CreatedAt: now,
 		})
-		if pref.PushEnabled {
+		if pref.PushEnabled || mustReachTypes[nType] {
 			pushTargets = append(pushTargets, notificationPushTarget{
 				userID:         m.UserID,
 				notificationID: rows[len(rows)-1].ID,
 			})
 		}
-		if pref.EmailEnabled && emailEligibleTypes[nType] {
+		if (pref.EmailEnabled || mustReachTypes[nType]) && emailEligibleTypes[nType] {
 			emailTargets = append(emailTargets, m.UserID)
 		}
 	}
@@ -372,13 +380,13 @@ func (s *NotificationService) dispatchToUsers(ctx context.Context, userIDs []uui
 			Data:      data,
 			CreatedAt: now,
 		})
-		if pref.PushEnabled {
+		if pref.PushEnabled || mustReachTypes[nType] {
 			pushTargets = append(pushTargets, notificationPushTarget{
 				userID:         userID,
 				notificationID: rows[len(rows)-1].ID,
 			})
 		}
-		if pref.EmailEnabled && emailEligibleTypes[nType] {
+		if (pref.EmailEnabled || mustReachTypes[nType]) && emailEligibleTypes[nType] {
 			emailTargets = append(emailTargets, userID)
 		}
 	}

@@ -4012,7 +4012,7 @@
   "notificationSettlementRequestTitle": "Betaling bevestigen",
   "notificationSettlementPaidYouBody": "{actorName} zegt dat die je {amount} heeft betaald in {groupName}. Bevestig om de saldi bij te werken.",
   "notificationSettlementYouPaidBody": "{actorName} zegt dat je {amount} hebt betaald in {groupName}. Bevestig om de saldi bij te werken.",
-  "notificationSettlementMemberLeftBody": "{actorName} zegt {otherName} {amount} betaald te hebben in {groupName}. {otherName} is vertrokken, dus een beheerder bevestigt het.",
+  "notificationSettlementMemberLeftBody": "{actorName} zegt {otherName} {amount} betaald te hebben in {groupName}. {otherName} is vertrokken, dus jij kunt het bevestigen.",
   "notificationSettlementConfirmedTitle": "Betaling bevestigd",
   "notificationSettlementConfirmedBody": "{actorName} bevestigde je betaling van {amount} in {groupName}.",
   "notificationSettlementDeclinedTitle": "Betaling afgewezen",
@@ -4893,8 +4893,8 @@
   "sheetGroupSettingsTimeZoneDesc": "Klusjes en terugkerende uitgaven vallen op de dagen van deze tijdzone.",
   "sheetGroupSettingsUseDeviceTimeZone": "Tijdzone van deze telefoon gebruiken ({zone})",
   "notificationRecurringExpensePausedTitle": "Terugkerende uitgave gepauzeerd",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} is gepauzeerd: de persoon die het betaalt heeft het huishouden verlaten. Een beheerder kan kiezen wie het nu betaalt en het hervatten.",
-  "notificationRecurringExpensePausedCurrency": "{expense} is gepauzeerd: het staat niet in de valuta van het huishouden. Een beheerder kan het aanpassen en hervatten.",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} is gepauzeerd: de persoon die het betaalt heeft het huishouden verlaten. Kies wie het nu betaalt om het te hervatten.",
+  "notificationRecurringExpensePausedCurrency": "{expense} is gepauzeerd: het staat niet in de valuta van het huishouden. Zet het om naar de valuta van het huishouden om het te hervatten.",
   "sheetGroupSettingsTitle": "Huishoudinstellingen",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"
@@ -5995,6 +5995,8 @@
   "notificationStayEndingYouBody": "Je verblijf in {groupName} eindigt binnenkort. Bekijk je saldo en verreken.",
   "notificationStayEndingHousemateTitle": "Verrekenen met {actorName}",
   "notificationStayEndingHousemateBody": "{actorName} verlaat {groupName} binnenkort. Verreken alles voor die gaat.",
+  "notificationMovedOutTitle": "Verhuisd uit {groupName}?",
+  "notificationMovedOutBody": "{actorName} zegt dat je uit {groupName} bent verhuisd. Je vertrekt op {date}, tenzij je er nog woont.",
   "recurringSplitEveryone": "Gedeeld door iedereen die hier woont",
   "activityAddedManyToList": "{count, plural, =1{1 ding} other{{count} dingen}} toegevoegd aan {list} · {when}",
   "activityTickedOff": "{name} afgevinkt op {list} · {when}",

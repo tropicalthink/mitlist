@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
+import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/weekly_summary_models.dart';
@@ -179,6 +180,16 @@ NotificationText resolveNotificationText({
         return NotificationText(
           title: l10n.notificationStayEndingHousemateTitle(actor),
           body: l10n.notificationStayEndingHousemateBody(actor, group),
+        );
+      }
+      break;
+    case 'moved_out_asked':
+      final leavesOn = DateTime.tryParse(value('leaves_on') ?? '');
+      if (actor != null && group != null && leavesOn != null) {
+        return NotificationText(
+          title: l10n.notificationMovedOutTitle(group),
+          body: l10n.notificationMovedOutBody(
+              actor, group, DateFormat.MMMd(l10n.localeName).format(leavesOn)),
         );
       }
       break;

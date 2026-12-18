@@ -4653,12 +4653,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
-    return '$expense was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.';
+    return '$expense was paused: the person who pays it has left the household. Choose who pays now to resume it.';
   }
 
   @override
   String notificationRecurringExpensePausedCurrency(String expense) {
-    return '$expense was paused: it is not in the household\'s currency. An admin can fix it and resume it.';
+    return '$expense was paused: it is not in the household\'s currency. Change it to the household\'s currency to resume it.';
   }
 
   @override
@@ -5335,7 +5335,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String notificationSettlementMemberLeftBody(
       String actorName, String otherName, String amount, String groupName) {
-    return '$actorName says they paid $otherName $amount in $groupName. $otherName has left, so an admin confirms it.';
+    return '$actorName says they paid $otherName $amount in $groupName. $otherName has left, so you can confirm it.';
   }
 
   @override
@@ -8898,6 +8898,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String notificationStayEndingHousemateBody(
       String actorName, String groupName) {
     return '$actorName leaves $groupName soon. Settle up before they go.';
+  }
+
+  @override
+  String notificationMovedOutTitle(String groupName) {
+    return 'Moved out of $groupName?';
+  }
+
+  @override
+  String notificationMovedOutBody(
+      String actorName, String groupName, String date) {
+    return '$actorName says you moved out of $groupName. You leave on $date unless you still live here.';
   }
 
   @override
