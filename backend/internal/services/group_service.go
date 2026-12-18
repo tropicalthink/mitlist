@@ -206,10 +206,7 @@ func (s *GroupService) ListMemberProfiles(ctx context.Context, userID, groupID u
 	if err != nil {
 		return nil, err
 	}
-	st, err := loadStanding(ctx, s.groupRepo, groupID)
-	if err != nil {
-		return nil, err
-	}
+	st := standingFromProfiles(profiles, time.Now())
 	out := profiles[:0]
 	for _, p := range profiles {
 		if p.LeftAt != nil && !includeFormer {
@@ -232,6 +229,28 @@ func (s *GroupService) ListMemberProfiles(ctx context.Context, userID, groupID u
 		out = append(out, p)
 	}
 	return out, nil
+}
+
+// standingFromProfiles reads the household's standing from its member list,
+// which carries all of it, so the list costs no second query.
+func standingFromProfiles(profiles []models.GroupMemberProfile, now time.Time) standing {
+	members := make([]models.MemberStanding, 0, len(profiles))
+	for _, p := range profiles {
+		if p.LeftAt != nil {
+			continue
+		}
+		m := models.MemberStanding{
+			UserID: p.UserID, MovedInAt: p.FirstJoinedAt, IsGuest: p.IsGuest, LastSeenAt: p.LastSeenAt,
+			LeaveRequestedBy: p.LeaveRequestedBy, LeaveContestedAt: p.LeaveContestedAt,
+		}
+		if p.LeavesOn != nil {
+			if day, err := time.Parse(time.DateOnly, *p.LeavesOn); err == nil {
+				m.LeavesOn = &day
+			}
+		}
+		members = append(members, m)
+	}
+	return newStanding(members, now)
 }
 
 // UpdateGroupInput holds optional fields for updating a group.

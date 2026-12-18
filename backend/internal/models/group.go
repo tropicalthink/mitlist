@@ -133,13 +133,13 @@ type HouseholdChange struct {
 // Household change kinds (household_changes.kind). Each is a feed type of
 // the same name.
 const (
-	HouseholdChangeMemberRemoved   = "member_removed"
-	HouseholdChangeMemberRestored  = "member_restored"
-	HouseholdChangeMovedOutAsked   = "moved_out_asked"
-	HouseholdChangeStillLivesHere  = "still_lives_here"
+	HouseholdChangeMemberRemoved     = "member_removed"
+	HouseholdChangeMemberRestored    = "member_restored"
+	HouseholdChangeMovedOutAsked     = "moved_out_asked"
+	HouseholdChangeStillLivesHere    = "still_lives_here"
 	HouseholdChangeMovedOutWithdrawn = "moved_out_withdrawn"
-	HouseholdChangeHouseholdEdited = "household_edited"
-	HouseholdChangeSectionEdited   = "section_edited"
+	HouseholdChangeHouseholdEdited   = "household_edited"
+	HouseholdChangeSectionEdited     = "section_edited"
 )
 
 // FormerHousehold is a household someone used to live in and still has

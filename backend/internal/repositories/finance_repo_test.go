@@ -45,8 +45,8 @@ func TestFinanceRepo_GetExpenseByID(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	rows := pgxmock.NewRows([]string{"id", "group_id", "payer_id", "amount", "base_amount", "fx_rate", "description", "category", "currency", "notes", "date", "created_at", "updated_at"}).
-		AddRow(id, fixedUUID(), fixedUUID(), 1000, int64(1000), 1.0, "Dinner", "food", "USD", "", fixedTime(), fixedTime(), fixedTime())
+	rows := pgxmock.NewRows([]string{"id", "group_id", "payer_id", "amount", "base_amount", "fx_rate", "description", "category", "currency", "notes", "date", "created_at", "updated_at", "created_by"}).
+		AddRow(id, fixedUUID(), fixedUUID(), 1000, int64(1000), 1.0, "Dinner", "food", "USD", "", fixedTime(), fixedTime(), fixedTime(), (*uuid.UUID)(nil))
 
 	mock.ExpectQuery("SELECT .* FROM expenses WHERE id = .*").
 		WithArgs(id).
@@ -624,7 +624,7 @@ func TestFinanceRepo_CreateExpenseWithSplits(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectExec("INSERT INTO expenses").
-		WithArgs(pgxmock.AnyArg(), e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WithArgs(pgxmock.AnyArg(), e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, pgxmock.AnyArg(), pgxmock.AnyArg(), e.CreatedBy).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	mock.ExpectExec("INSERT INTO splits").
 		WithArgs(pgxmock.AnyArg(), pgxmock.AnyArg(), []uuid.UUID{splits[0].UserID, splits[1].UserID}, []int64{500, 500}, []bool{false, false}, pgxmock.AnyArg()).

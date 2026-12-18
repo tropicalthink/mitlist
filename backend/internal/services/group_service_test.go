@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -90,16 +91,21 @@ func TestGroupService_UpdateGroup(t *testing.T) {
 		assert.Equal(t, "New", g.Name)
 	})
 
-	t.Run("not admin", func(t *testing.T) {
+	t.Run("any member renames it, as a feed line (D-82)", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Name: "Old"}, nil)
+		groupRepo.On("UpdateGroup", ctx, mock.AnythingOfType("*models.Group")).Return(nil)
+		groupRepo.On("RecordHouseholdChange", mock.Anything, mock.MatchedBy(func(c models.HouseholdChange) bool {
+			return c.Kind == models.HouseholdChangeHouseholdEdited && c.ActorID == userID && c.Title == "New" && c.Detail == "name"
+		})).Return(nil)
 
 		name := "New"
 		_, err := svc.UpdateGroup(ctx, userID, groupID, UpdateGroupInput{Name: &name})
-		require.Error(t, err)
-		assert.IsType(t, &api.PermissionDeniedError{}, err)
+		require.NoError(t, err)
+		groupRepo.AssertCalled(t, "RecordHouseholdChange", mock.Anything, mock.Anything)
 	})
 
 	t.Run("member edits chore zones", func(t *testing.T) {
@@ -116,16 +122,14 @@ func TestGroupService_UpdateGroup(t *testing.T) {
 		assert.Equal(t, zones, g.ChoreZones)
 	})
 
-	t.Run("member cannot rename alongside chore zones", func(t *testing.T) {
+	t.Run("a stranger edits nothing", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 
 		name := "New"
-		zones := []string{"Kitchen"}
-		_, err := svc.UpdateGroup(ctx, userID, groupID, UpdateGroupInput{Name: &name, ChoreZones: &zones})
-		require.Error(t, err)
+		_, err := svc.UpdateGroup(ctx, userID, groupID, UpdateGroupInput{Name: &name})
 		assert.IsType(t, &api.PermissionDeniedError{}, err)
 	})
 }
@@ -161,14 +165,20 @@ func TestGroupService_DeleteGroupNamesItsMembers(t *testing.T) {
 	groupRepo.On("GetMembership", ctx, groupID, admin).Return(&models.GroupMembership{Role: "admin"}, nil)
 	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
 		{GroupID: groupID, UserID: admin}, {GroupID: groupID, UserID: sam},
-	}, nil)
+	}, nil).Once()
+	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{GroupID: groupID, UserID: admin}}, nil)
 	groupRepo.On("DeleteGroup", ctx, groupID).Return(nil, nil)
 
-	require.NoError(t, svc.DeleteGroup(ctx, admin, groupID))
+	// While Sam lives there it is Sam's too (D-82).
+	var denied *api.PermissionDeniedError
+	require.ErrorAs(t, svc.DeleteGroup(ctx, admin, groupID), &denied)
+	assert.Equal(t, ReasonOthersLiveHere, denied.Reason)
+	groupRepo.AssertNotCalled(t, "DeleteGroup", mock.Anything, mock.Anything)
 
+	require.NoError(t, svc.DeleteGroup(ctx, admin, groupID))
 	require.Equal(t, []recordedEvent{{
 		Type: "group:deleted", GroupID: groupID.String(),
-		Payload: map[string]string{"group_id": groupID.String(), "member_ids": admin.String() + "," + sam.String()},
+		Payload: map[string]string{"group_id": groupID.String(), "member_ids": admin.String()},
 	}}, events())
 }
 
@@ -536,13 +546,14 @@ func TestGroupService_LeaveGroup(t *testing.T) {
 		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
+		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID}, {UserID: uuid.New()}}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
 
 		err := svc.LeaveGroup(ctx, userID, groupID)
 		require.NoError(t, err)
 	})
 
-	t.Run("last admin cannot leave", func(t *testing.T) {
+	t.Run("the only member cannot leave", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
 
@@ -557,180 +568,68 @@ func TestGroupService_LeaveGroup(t *testing.T) {
 	})
 }
 
-func TestGroupService_UpdateMemberRole(t *testing.T) {
-	ctx := context.Background()
-	userID := uuid.New()
-	groupID := uuid.New()
-	targetID := uuid.New()
-
-	t.Run("success", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("UpdateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-
-		err := svc.UpdateMemberRole(ctx, userID, groupID, targetID, "admin")
-		require.NoError(t, err)
-	})
-
-	t.Run("cannot demote last admin", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "admin"}, nil)
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: targetID, Role: "admin"}}, nil)
-
-		err := svc.UpdateMemberRole(ctx, userID, groupID, targetID, "member")
-		require.Error(t, err)
-		assert.IsType(t, &api.ValidationError{}, err)
-	})
-}
-
 func TestGroupService_RemoveMember(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()
 	groupID := uuid.New()
 	targetID := uuid.New()
-
-	t.Run("success", func(t *testing.T) {
+	now := time.Now()
+	// standing lists who lives there; first moved in first.
+	standing := func(first, second uuid.UUID) []models.MemberStanding {
+		return []models.MemberStanding{
+			{UserID: first, MovedInAt: now.Add(-48 * time.Hour)},
+			{UserID: second, MovedInAt: now.Add(-24 * time.Hour)},
+		}
+	}
+	household := func(t *testing.T, members []models.MemberStanding) *mocks.MockGroupRepo {
 		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
 		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), UserID: targetID, Role: "member"}, nil)
+		groupRepo.On("ListMemberStanding", ctx, groupID).Return(members, nil)
+		return groupRepo
+	}
+
+	t.Run("someone who moved in after you", func(t *testing.T) {
+		groupRepo := household(t, standing(userID, targetID))
+		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), userID).Return(nil)
 		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
-		err := svc.RemoveMember(ctx, userID, groupID, targetID)
-		require.NoError(t, err)
+		require.NoError(t, NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID))
+		groupRepo.AssertCalled(t, "RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), userID)
 	})
 
-	t.Run("plain member cannot remove another member", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
+	t.Run("not someone who moved in before you", func(t *testing.T) {
+		groupRepo := household(t, standing(targetID, userID))
 
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
+		err := NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID)
+		var denied *api.PermissionDeniedError
+		require.ErrorAs(t, err, &denied)
+		assert.Equal(t, ReasonMovedInBeforeYou, denied.Reason)
+		groupRepo.AssertNotCalled(t, "RemoveMembership", mock.Anything, mock.Anything, mock.Anything)
+	})
 
-		err := svc.RemoveMember(ctx, userID, groupID, targetID)
-		require.Error(t, err)
-		assert.IsType(t, &api.PermissionDeniedError{}, err)
-		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
+	t.Run("a guest nobody has seen for a week, whoever moved in first", func(t *testing.T) {
+		seen := now.Add(-8 * 24 * time.Hour)
+		members := standing(targetID, userID)
+		members[0].IsGuest, members[0].LastSeenAt = true, &seen
+		groupRepo := household(t, members)
+		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), userID).Return(nil)
+		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
+
+		require.NoError(t, NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID))
 	})
 
 	t.Run("non-member is denied", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
 		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 
-		err := svc.RemoveMember(ctx, userID, groupID, targetID)
-		require.Error(t, err)
+		err := NewGroupService(groupRepo, nil).RemoveMember(ctx, userID, groupID, targetID)
 		assert.IsType(t, &api.PermissionDeniedError{}, err)
-		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
-	})
-
-	t.Run("plain member cannot remove the admin", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, targetID).Return(&models.GroupMembership{ID: uuid.New(), UserID: targetID, Role: "admin"}, nil)
-
-		err := svc.RemoveMember(ctx, userID, groupID, targetID)
-		require.Error(t, err)
-		assert.IsType(t, &api.PermissionDeniedError{}, err)
-		groupRepo.AssertNotCalled(t, "EndMembership", mock.Anything, mock.Anything)
-	})
-}
-
-func TestGroupService_GetPendingClaims(t *testing.T) {
-	ctx := context.Background()
-	userID := uuid.New()
-	groupID := uuid.New()
-
-	t.Run("success", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("ListPendingClaimsByGroup", ctx, groupID).Return([]models.PendingClaim{{}}, nil)
-
-		claims, err := svc.GetPendingClaims(ctx, userID, groupID)
-		require.NoError(t, err)
-		assert.Len(t, claims, 1)
-	})
-}
-
-func TestGroupService_ApproveClaim(t *testing.T) {
-	ctx := context.Background()
-	userID := uuid.New()
-	groupID := uuid.New()
-	claimID := uuid.New()
-	claimedBy := uuid.New()
-
-	t.Run("success", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID, ClaimedBy: &claimedBy}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, claimedBy).Return(nil, pgx.ErrNoRows)
-		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("DeletePendingClaim", ctx, claimID).Return(nil)
-
-		err := svc.ApproveClaim(ctx, userID, groupID, claimID)
-		require.NoError(t, err)
-	})
-
-	t.Run("claim not claimed", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID, ClaimedBy: nil}, nil)
-
-		err := svc.ApproveClaim(ctx, userID, groupID, claimID)
-		require.Error(t, err)
-		assert.IsType(t, &api.ValidationError{}, err)
-	})
-}
-
-func TestGroupService_RejectClaim(t *testing.T) {
-	ctx := context.Background()
-	userID := uuid.New()
-	groupID := uuid.New()
-	claimID := uuid.New()
-
-	t.Run("success", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID}, nil)
-		groupRepo.On("DeletePendingClaim", ctx, claimID).Return(nil)
-
-		err := svc.RejectClaim(ctx, userID, groupID, claimID)
-		require.NoError(t, err)
+		groupRepo.AssertNotCalled(t, "RemoveMembership", mock.Anything, mock.Anything, mock.Anything)
 	})
 }
 
@@ -796,29 +695,13 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 		choreRepo.AssertExpectations(t)
 	})
 
-	t.Run("approved claim adds the claimant to an existing chore", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
-		groupRepo.On("LockGroup", ctx, mock.Anything).Return(nil)
-		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
-			[]uuid.UUID{founder}, []uuid.UUID{founder, flatmate}, []uuid.UUID{founder, flatmate})
-		claimID := uuid.New()
-
-		groupRepo.On("GetMembership", ctx, groupID, founder).Return(&models.GroupMembership{Role: "admin"}, nil)
-		groupRepo.On("GetPendingClaimByID", ctx, claimID).Return(&models.PendingClaim{ID: claimID, GroupID: groupID, ClaimedBy: &flatmate}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(nil, pgx.ErrNoRows)
-		groupRepo.On("CreateMembership", ctx, mock.AnythingOfType("*models.GroupMembership")).Return(nil)
-		groupRepo.On("DeletePendingClaim", ctx, claimID).Return(nil)
-
-		err := svc.ApproveClaim(ctx, founder, groupID, claimID)
-		require.NoError(t, err)
-		choreRepo.AssertExpectations(t)
-	})
-
 	t.Run("leaving takes the member out of the rotation", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewGroupService(groupRepo, nil)
+		// Who lives there as they leave; the rebuild after reads who is left.
+		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{
+			{GroupID: groupID, UserID: founder}, {GroupID: groupID, UserID: flatmate},
+		}, nil).Once()
 		choreRepo := attachChoreRotation(svc, groupRepo, groupID,
 			[]uuid.UUID{founder, flatmate}, []uuid.UUID{founder}, []uuid.UUID{founder})
 
@@ -840,9 +723,13 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 
 		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, founder).Return(&models.GroupMembership{Role: "admin"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, founder).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, flatmate).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ListMemberStanding", ctx, groupID).Return([]models.MemberStanding{
+			{UserID: founder, MovedInAt: time.Now().Add(-48 * time.Hour)},
+			{UserID: flatmate, MovedInAt: time.Now().Add(-24 * time.Hour)},
+		}, nil)
+		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), founder).Return(nil)
 		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 
 		err := svc.RemoveMember(ctx, founder, groupID, flatmate)
@@ -888,38 +775,75 @@ func TestGroupService_MembershipChangesRebuildChoreRotations(t *testing.T) {
 	})
 }
 
-func TestGroupService_IsLastAdmin(t *testing.T) {
-	ctx := context.Background()
-	groupID := uuid.New()
-	userID := uuid.New()
-	otherID := uuid.New()
+// Who moved in first decides (D-82): the rules on a household's standing.
+func TestStanding(t *testing.T) {
+	now := time.Now()
+	ago := func(days float64) time.Time { return now.Add(-time.Duration(days * 24 * float64(time.Hour))) }
+	a, b, c := uuid.New(), uuid.New(), uuid.New()
+	st := func(members ...models.MemberStanding) standing { return newStanding(members, now) }
 
-	t.Run("true when only admin", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
-
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
-			{UserID: userID, Role: "admin"},
-			{UserID: otherID, Role: "member"},
-		}, nil)
-
-		isLast, err := svc.isLastAdmin(ctx, groupID, userID)
-		require.NoError(t, err)
-		assert.True(t, isLast)
+	t.Run("order is move-in day, ties by user id", func(t *testing.T) {
+		low, high := a, b
+		if high.String() < low.String() {
+			low, high = high, low
+		}
+		s := st(models.MemberStanding{UserID: high, MovedInAt: ago(3)}, models.MemberStanding{UserID: low, MovedInAt: ago(3)},
+			models.MemberStanding{UserID: c, MovedInAt: ago(5)})
+		first, _ := s.longestStanding()
+		assert.Equal(t, c, first)
+		assert.True(t, s.canRemove(low, high))
+		assert.False(t, s.canRemove(high, low))
+		assert.False(t, s.canRemove(low, low), "removing yourself is leaving")
+		assert.False(t, s.canRemove(uuid.New(), high), "an outsider removes nobody")
 	})
 
-	t.Run("false when another admin", func(t *testing.T) {
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewGroupService(groupRepo, nil)
+	t.Run("a guest unseen for more than a week anyone removes", func(t *testing.T) {
+		seen6, seen8 := ago(6), ago(8)
+		s := st(models.MemberStanding{UserID: a, MovedInAt: ago(30), IsGuest: true, LastSeenAt: &seen6},
+			models.MemberStanding{UserID: b, MovedInAt: ago(1)})
+		assert.False(t, s.canRemove(b, a))
+		assert.True(t, s.canAskMovedOut(b, a))
+		s = st(models.MemberStanding{UserID: a, MovedInAt: ago(30), IsGuest: true, LastSeenAt: &seen8},
+			models.MemberStanding{UserID: b, MovedInAt: ago(1)})
+		assert.True(t, s.canRemove(b, a))
+		assert.False(t, s.canAskMovedOut(b, a), "offered Remove instead")
+		s = st(models.MemberStanding{UserID: a, MovedInAt: ago(30), LastSeenAt: &seen8},
+			models.MemberStanding{UserID: b, MovedInAt: ago(1)})
+		assert.False(t, s.canRemove(b, a), "an account is asked, not removed")
+	})
 
-		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{
-			{UserID: userID, Role: "admin"},
-			{UserID: otherID, Role: "admin"},
-		}, nil)
+	t.Run("moved out: refused while asked, leaving or in the quiet", func(t *testing.T) {
+		day := now.AddDate(0, 0, 7)
+		contested29, contested31 := ago(29), ago(31)
+		refusal := func(m models.MemberStanding) string {
+			m.UserID, m.MovedInAt = a, ago(30)
+			err := st(m, models.MemberStanding{UserID: b, MovedInAt: ago(1)}).movedOutRefusal(b, a)
+			var conflict *api.ConflictError
+			if errors.As(err, &conflict) {
+				return conflict.Reason
+			}
+			if err != nil {
+				return err.Error()
+			}
+			return ""
+		}
+		assert.Equal(t, "", refusal(models.MemberStanding{}))
+		assert.Equal(t, ReasonAlreadyAsked, refusal(models.MemberStanding{LeavesOn: &day, LeaveRequestedBy: &c}))
+		assert.Equal(t, ReasonAlreadyLeaving, refusal(models.MemberStanding{LeavesOn: &day}))
+		assert.Equal(t, ReasonAskedRecently, refusal(models.MemberStanding{LeaveContestedAt: &contested29}))
+		assert.Equal(t, "", refusal(models.MemberStanding{LeaveContestedAt: &contested31}))
+	})
 
-		isLast, err := svc.isLastAdmin(ctx, groupID, userID)
-		require.NoError(t, err)
-		assert.False(t, isLast)
+	t.Run("undo: the remover or anyone who moved in before, for 24 hours", func(t *testing.T) {
+		s := st(models.MemberStanding{UserID: a, MovedInAt: ago(30)}, models.MemberStanding{UserID: b, MovedInAt: ago(20)})
+		removed := func(by uuid.UUID, left time.Time) models.PastMembership {
+			return models.PastMembership{UserID: c, MovedInAt: ago(25), LeftAt: left, RemovedBy: &by}
+		}
+		assert.NoError(t, s.canRestore(a, removed(a, ago(0.5))))
+		assert.NoError(t, s.canRestore(b, removed(b, ago(0.5))), "the remover, though c moved in before them")
+		assert.Error(t, s.canRestore(b, removed(a, ago(0.5))), "b moved in after c")
+		assert.Error(t, s.canRestore(a, removed(a, ago(1.1))), "more than 24 hours")
+		assert.Error(t, s.canRestore(a, models.PastMembership{UserID: c, MovedInAt: ago(25), LeftAt: ago(0.1)}), "left of their own accord")
 	})
 }
 
@@ -955,7 +879,7 @@ func TestGroupService_EndingAMembershipRefreshesSharedCalendars(t *testing.T) {
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
-		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{}, nil).Maybe()
+		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{{UserID: userID}, {UserID: adminID}}, nil).Maybe()
 		require.NoError(t, svc.LeaveGroup(ctx, userID, groupID))
 		calendarEvent(t, *seen, userID)
 	})
@@ -965,9 +889,13 @@ func TestGroupService_EndingAMembershipRefreshesSharedCalendars(t *testing.T) {
 		seen := capture(svc)
 		groupRepo.On("WithTx", ctx, mock.Anything).Return(nil)
 		groupRepo.On("LockGroup", ctx, groupID).Return(nil)
-		groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{ID: uuid.New(), Role: "admin"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{ID: uuid.New(), Role: "member"}, nil)
-		groupRepo.On("EndMembership", ctx, mock.AnythingOfType("uuid.UUID")).Return(nil)
+		groupRepo.On("ListMemberStanding", ctx, groupID).Return([]models.MemberStanding{
+			{UserID: adminID, MovedInAt: time.Now().Add(-48 * time.Hour)},
+			{UserID: userID, MovedInAt: time.Now().Add(-24 * time.Hour)},
+		}, nil)
+		groupRepo.On("RemoveMembership", ctx, mock.AnythingOfType("uuid.UUID"), adminID).Return(nil)
 		groupRepo.On("ExpireInvites", ctx, groupID).Return(nil)
 		groupRepo.On("ListMembershipsByGroup", mock.Anything, groupID).Return([]models.GroupMembership{}, nil).Maybe()
 		require.NoError(t, svc.RemoveMember(ctx, adminID, groupID, userID))

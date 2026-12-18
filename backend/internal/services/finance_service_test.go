@@ -53,15 +53,32 @@ func TestFinanceService_CreateExpense(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("member cannot set different payer", func(t *testing.T) {
+	t.Run("the payer named must live there", func(t *testing.T) {
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewFinanceService(nil, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, payerID).Return(nil, pgx.ErrNoRows)
 
 		expense := &models.Expense{GroupID: groupID, PayerID: payerID, Amount: 100, Currency: "USD"}
 		err := svc.CreateExpense(ctx, userID, expense, nil)
-		require.Error(t, err)
+		assert.IsType(t, &api.ValidationError{}, err)
+	})
+
+	t.Run("any member names another member as payer (D-82)", func(t *testing.T) {
+		financeRepo := new(mocks.MockFinanceRepo)
+		groupRepo := new(mocks.MockGroupRepo)
+		svc := NewFinanceService(financeRepo, groupRepo)
+
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, payerID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
+		financeRepo.On("CreateExpenseWithSplits", ctx, mock.MatchedBy(func(e *models.Expense) bool {
+			return e.CreatedBy != nil && *e.CreatedBy == userID
+		}), mock.AnythingOfType("[]models.Split")).Return(nil)
+
+		expense := &models.Expense{GroupID: groupID, PayerID: payerID, Amount: 100, Currency: "USD"}
+		require.NoError(t, svc.CreateExpense(ctx, userID, expense, nil))
 	})
 
 	t.Run("invalid amount", func(t *testing.T) {
@@ -239,31 +256,40 @@ func TestFinanceService_DeleteExpense(t *testing.T) {
 	expenseID := uuid.New()
 	groupID := uuid.New()
 
-	t.Run("success admin", func(t *testing.T) {
-		financeRepo := new(mocks.MockFinanceRepo)
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewFinanceService(financeRepo, groupRepo)
+	other := uuid.New()
+	// Who may delete (D-82): whoever added it, or anyone whose money is in it.
+	for _, c := range []struct {
+		name    string
+		expense models.Expense
+		splits  []models.Split
+		allowed bool
+	}{
+		{"the payer", models.Expense{PayerID: userID}, nil, true},
+		{"someone in the split", models.Expense{PayerID: other}, []models.Split{{UserID: userID}}, true},
+		{"whoever added it", models.Expense{PayerID: other, CreatedBy: &userID}, nil, true},
+		{"a member whose money is not in it", models.Expense{PayerID: other}, []models.Split{{UserID: other}}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			financeRepo := new(mocks.MockFinanceRepo)
+			groupRepo := new(mocks.MockGroupRepo)
+			svc := NewFinanceService(financeRepo, groupRepo)
+			e := c.expense
+			e.ID, e.GroupID = expenseID, groupID
 
-		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&models.Expense{ID: expenseID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
-		financeRepo.On("DeleteExpense", ctx, expenseID, userID).Return(nil, nil)
+			financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&e, nil)
+			financeRepo.On("ListSplitsByExpense", ctx, expenseID).Return(c.splits, nil)
+			groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+			financeRepo.On("DeleteExpense", ctx, expenseID, userID).Return(nil, nil)
 
-		err := svc.DeleteExpense(ctx, userID, expenseID)
-		require.NoError(t, err)
-	})
-
-	t.Run("member cannot delete", func(t *testing.T) {
-		financeRepo := new(mocks.MockFinanceRepo)
-		groupRepo := new(mocks.MockGroupRepo)
-		svc := NewFinanceService(financeRepo, groupRepo)
-
-		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(&models.Expense{ID: expenseID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
-
-		err := svc.DeleteExpense(ctx, userID, expenseID)
-		require.Error(t, err)
-		assert.ErrorIs(t, err, api.ErrPermissionDenied)
-	})
+			err := svc.DeleteExpense(ctx, userID, expenseID)
+			if c.allowed {
+				require.NoError(t, err)
+			} else {
+				assert.IsType(t, &api.PermissionDeniedError{}, err)
+				financeRepo.AssertNotCalled(t, "DeleteExpense", mock.Anything, mock.Anything, mock.Anything)
+			}
+		})
+	}
 }
 
 func TestFinanceService_CreateSplit(t *testing.T) {
@@ -888,17 +914,29 @@ func TestFinanceService_DeleteRecurringExpense(t *testing.T) {
 	reID := uuid.New()
 	groupID := uuid.New()
 
-	t.Run("success admin", func(t *testing.T) {
+	t.Run("someone in it", func(t *testing.T) {
 		financeRepo := new(mocks.MockFinanceRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewFinanceService(financeRepo, groupRepo)
 
-		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(&models.RecurringExpense{ID: reID, GroupID: groupID}, nil)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(&models.RecurringExpense{ID: reID, GroupID: groupID, PayerID: uuid.New(),
+			SplitInputs: []models.RecurringSplitInput{{UserID: userID}}}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("DeleteRecurringExpense", ctx, reID).Return(nil)
 
-		err := svc.DeleteRecurringExpense(ctx, userID, reID)
-		require.NoError(t, err)
+		require.NoError(t, svc.DeleteRecurringExpense(ctx, userID, reID))
+	})
+
+	t.Run("a member not in it is refused (D-82)", func(t *testing.T) {
+		financeRepo := new(mocks.MockFinanceRepo)
+		groupRepo := new(mocks.MockGroupRepo)
+		svc := NewFinanceService(financeRepo, groupRepo)
+
+		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(&models.RecurringExpense{ID: reID, GroupID: groupID, PayerID: uuid.New()}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+
+		assert.IsType(t, &api.PermissionDeniedError{}, svc.DeleteRecurringExpense(ctx, userID, reID))
+		financeRepo.AssertNotCalled(t, "DeleteRecurringExpense", mock.Anything, mock.Anything)
 	})
 }
 
@@ -929,27 +967,27 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	t.Run("member reassigning payer to different user is denied", func(t *testing.T) {
+	t.Run("naming a payer who does not live there is refused", func(t *testing.T) {
 		financeRepo := new(mocks.MockFinanceRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(nil, pgx.ErrNoRows)
 
 		expense := &models.Expense{ID: expenseID, PayerID: otherUserID, Amount: 100, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
 		require.Error(t, err)
 	})
 
-	t.Run("admin reassigning payer succeeds", func(t *testing.T) {
+	t.Run("any member reassigning the payer to another member succeeds (D-82)", func(t *testing.T) {
 		financeRepo := new(mocks.MockFinanceRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
-		// requireMember call for userID (admin)
-		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "admin"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		// requireMember call for new payer (otherUserID)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "USD"}, nil)
@@ -1030,15 +1068,21 @@ func TestFinanceService_UpdateSplit(t *testing.T) {
 		assert.ErrorIs(t, err, api.ErrPermissionDenied)
 	})
 
-	t.Run("admin reassigning split to a member succeeds", func(t *testing.T) {
+	t.Run("an admin whose money is not in it is refused (D-82)", func(t *testing.T) {
 		adminID := uuid.New()
+		svc, _, _ := setup(adminID, "admin")
+		split := &models.Split{ID: splitID, UserID: uuid.New(), Amount: 50}
+		assert.ErrorIs(t, svc.UpdateSplit(ctx, adminID, split), api.ErrPermissionDenied)
+	})
+
+	t.Run("the payer reassigning a split to a member succeeds", func(t *testing.T) {
 		newUserID := uuid.New()
-		svc, financeRepo, groupRepo := setup(adminID, "admin")
+		svc, financeRepo, groupRepo := setup(payerID, "member")
 		groupRepo.On("GetMembership", ctx, groupID, newUserID).Return(&models.GroupMembership{Role: "member"}, nil)
 		financeRepo.On("UpdateSplit", ctx, mock.AnythingOfType("*models.Split")).Return(nil)
 
 		split := &models.Split{ID: splitID, UserID: newUserID, Amount: 50}
-		require.NoError(t, svc.UpdateSplit(ctx, adminID, split))
+		require.NoError(t, svc.UpdateSplit(ctx, payerID, split))
 	})
 }
 
@@ -1094,13 +1138,14 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 		assert.Equal(t, api.ErrValidation, err)
 	})
 
-	t.Run("member reassigning payer is denied", func(t *testing.T) {
+	t.Run("naming a payer who does not live there is refused", func(t *testing.T) {
 		financeRepo := new(mocks.MockFinanceRepo)
 		groupRepo := new(mocks.MockGroupRepo)
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(existingRE, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(nil, pgx.ErrNoRows)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: otherUserID, Amount: 100}
 		err := svc.UpdateRecurringExpense(ctx, userID, re)

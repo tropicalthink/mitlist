@@ -346,7 +346,7 @@ func TestRecurringExpenseJob_PauseNotifiesHousehold(t *testing.T) {
 	require.NoError(t, job.processRecurringExpense(context.Background(), re, time.Now()))
 
 	assert.Equal(t, models.NotificationTypeRecurringExpensePaused, dispatcher.nType)
-	assert.Equal(t, "Internet was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.", dispatcher.body)
+	assert.Equal(t, "Internet was paused: the person who pays it has left the household. Choose who pays now to resume it.", dispatcher.body)
 	require.NotNil(t, dispatcher.payload.Copy)
 	assert.Equal(t, "member_left", dispatcher.payload.Copy.Params["reason"])
 }

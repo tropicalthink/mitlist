@@ -29,9 +29,8 @@ type sectionView struct {
 	ListIDs   []uuid.UUID `json:"list_ids"`
 }
 
-// A hall lives by kitchen (plans/064, sections): an admin makes the
-// kitchens, people put themselves in theirs, a list can belong to one. Only
-// an admin makes or renames sections; anyone joins or leaves one; someone
+// A hall lives by kitchen (plans/064, sections): anyone makes the kitchens
+// (D-82), people put themselves in theirs, a list can belong to one; someone
 // who leaves the household drops out of their section by themselves.
 func TestSections_KitchensOfAHall(t *testing.T) {
 	clearTables(t)
@@ -58,8 +57,7 @@ func TestSections_KitchensOfAHall(t *testing.T) {
 	}
 	require.Empty(t, read(anaTok), "a household without sections sends none")
 
-	requireStatus(t, execRequest(t, sections, "POST", base, map[string]any{"name": "Kitchen 1"}, anaTok), http.StatusForbidden)
-	rec := execRequest(t, sections, "POST", base, map[string]any{"name": "Kitchen 1"}, adminTok)
+	rec := execRequest(t, sections, "POST", base, map[string]any{"name": "Kitchen 1"}, anaTok)
 	requireStatus(t, rec, http.StatusCreated)
 	var k1 sectionView
 	parseJSONResponse(t, rec, &k1)
@@ -68,9 +66,8 @@ func TestSections_KitchensOfAHall(t *testing.T) {
 
 	requireStatus(t, execRequest(t, sections, "POST", base+"/"+k1.ID.String()+"/members/me", nil, anaTok), http.StatusNoContent)
 	requireStatus(t, execRequest(t, sections, "POST", base+"/"+k1.ID.String()+"/members/me", nil, anaTok), http.StatusNoContent)
-	requireStatus(t, execRequest(t, sections, "PUT", base+"/"+k1.ID.String()+"/members", map[string]any{"user_ids": []uuid.UUID{ana.ID, ben.ID}}, anaTok), http.StatusForbidden)
 	requireStatus(t, execRequest(t, sections, "PUT", base+"/"+k1.ID.String()+"/members", map[string]any{"user_ids": []uuid.UUID{ana.ID, uuid.New()}}, adminTok), http.StatusBadRequest)
-	requireStatus(t, execRequest(t, sections, "PUT", base+"/"+k1.ID.String()+"/members", map[string]any{"user_ids": []uuid.UUID{ana.ID, ben.ID}}, adminTok), http.StatusNoContent)
+	requireStatus(t, execRequest(t, sections, "PUT", base+"/"+k1.ID.String()+"/members", map[string]any{"user_ids": []uuid.UUID{ana.ID, ben.ID}}, anaTok), http.StatusNoContent)
 
 	rec = execRequest(t, lists, "POST", "/api/v1/lists", map[string]any{"group_id": gid, "name": "Kitchen 1 shop", "type": "shopping"}, anaTok)
 	requireStatus(t, rec, http.StatusCreated)

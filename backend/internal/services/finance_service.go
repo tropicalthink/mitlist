@@ -235,7 +235,10 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 // expense, so they are told of it and may change or delete it.
 func (s *FinanceService) checkPayer(ctx context.Context, groupID, userID, payerID uuid.UUID) error {
 	if err := s.requireMember(ctx, groupID, payerID); err != nil {
-		return &api.ValidationError{Message: "payer must be a member of this group"}
+		if errors.Is(err, api.ErrPermissionDenied) {
+			return &api.ValidationError{Message: "payer must be a member of this group"}
+		}
+		return err
 	}
 	return nil
 }
@@ -414,20 +417,18 @@ func (s *FinanceService) GetFinanceSummary(ctx context.Context, userID, groupID 
 }
 
 // ownMoneyOnly keeps of a household's summary what a former member may see:
-// their own balance and pairings, and the balances of those they are paired
-// with.
+// their own balance and who settles it with them. Others' balances, which
+// hold money that is none of theirs, are left out.
 func ownMoneyOnly(summary *models.FinanceSummary, userID uuid.UUID) *models.FinanceSummary {
-	keep := map[uuid.UUID]bool{userID: true}
 	reimbursements := []models.ReimbursementSuggestion{}
 	for _, r := range summary.Reimbursements {
 		if r.FromUserID == userID || r.ToUserID == userID {
 			reimbursements = append(reimbursements, r)
-			keep[r.FromUserID], keep[r.ToUserID] = true, true
 		}
 	}
 	balances := []models.BalanceEntry{}
 	for _, b := range summary.Balances {
-		if keep[b.UserID] {
+		if b.UserID == userID {
 			balances = append(balances, b)
 		}
 	}
@@ -542,10 +543,9 @@ func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID 
 	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
 		return err
 	}
-	// Any member may name any member as the payer (D-82).
 	if expense.PayerID != existing.PayerID {
-		if err := s.requireMember(ctx, existing.GroupID, expense.PayerID); err != nil {
-			return &api.ValidationError{Message: "payer must be a member of this group"}
+		if err := s.checkPayer(ctx, existing.GroupID, userID, expense.PayerID); err != nil {
+			return err
 		}
 	}
 	if expense.Amount <= 0 {

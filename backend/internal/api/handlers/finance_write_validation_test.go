@@ -171,8 +171,8 @@ func TestRecurringExpenseJobWritesDueExpense(t *testing.T) {
 	assert.True(t, re.NextDue.After(time.Now()), "next due moves into the future, got %s", re.NextDue)
 }
 
-// A recurring expense follows the payer rules of a one-off expense: a member
-// pays their own, an admin may name another member, and nobody names someone
+// A recurring expense follows the payer rules of a one-off expense: any
+// member may name any member as payer (D-82), and nobody names someone
 // outside the household.
 func TestRecurringExpensePayerFollowsExpenseRules(t *testing.T) {
 	router, _ := newFinanceRouter(t)
@@ -189,10 +189,10 @@ func TestRecurringExpensePayerFollowsExpenseRules(t *testing.T) {
 		"group_id": h.group.ID, "payer_id": h.admin.ID, "amount": 5000, "currency": "USD", "description": "Rent",
 		"split_user_ids": []uuid.UUID{h.admin.ID, h.member.ID},
 	}, memberTok)
-	require.Equal(t, http.StatusBadRequest, rec.Code, "baseline: a member cannot name the admin as payer of a one-off expense")
+	require.Equal(t, http.StatusCreated, rec.Code, "baseline: a member names another member as payer of a one-off expense")
 
 	rec = execRequest(t, router, "POST", "/api/v1/recurring-expenses", recurring(h.admin.ID), memberTok)
-	assert.Equal(t, http.StatusBadRequest, rec.Code, "member names the admin as payer: %s", rec.Body.String())
+	assert.Equal(t, http.StatusCreated, rec.Code, "member names another member as payer: %s", rec.Body.String())
 	rec = execRequest(t, router, "POST", "/api/v1/recurring-expenses", recurring(h.stranger.ID), memberTok)
 	assert.Equal(t, http.StatusBadRequest, rec.Code, "member names a stranger as payer: %s", rec.Body.String())
 	rec = execRequest(t, router, "POST", "/api/v1/recurring-expenses", recurring(h.stranger.ID), adminTok)
@@ -277,8 +277,8 @@ func TestRecurringExpenseJobSkipsPartiesWhoLeft(t *testing.T) {
 	}
 }
 
-// Only current members act on a household's settlements: someone who left
-// cannot cancel the settlement they recorded before leaving.
+// Someone who left keeps their own money (D-82): they may still cancel a
+// payment they recorded while it waits for an answer.
 func TestSettlementCancelNeedsCurrentMembership(t *testing.T) {
 	router, _ := newFinanceRouter(t)
 	h := newFinanceHousehold(t)
@@ -296,12 +296,11 @@ func TestSettlementCancelNeedsCurrentMembership(t *testing.T) {
 	require.NoError(t, newTestGroupRepo().EndMembership(context.Background(), m.ID))
 
 	rec = execRequest(t, router, "DELETE", "/api/v1/finance/settlements/"+settlement.ID.String(), nil, memberTok)
-	assert.Equal(t, http.StatusForbidden, rec.Code, "a former member cancels a settlement: %s", rec.Body.String())
+	assert.Equal(t, http.StatusNoContent, rec.Code, "a former member cancels their own pending settlement: %s", rec.Body.String())
 
 	rec = execRequest(t, router, "GET", "/api/v1/finance/settlements?group_id="+h.group.ID.String(), nil, adminTok)
 	requireStatus(t, rec, http.StatusOK)
 	var settlements []models.Settlement
 	parseJSONResponse(t, rec, &settlements)
-	require.Len(t, settlements, 1, "the settlement is still there for the household")
-	assert.Equal(t, models.SettlementStatusPending, settlements[0].Status)
+	assert.Empty(t, settlements, "the cancelled settlement is gone")
 }
