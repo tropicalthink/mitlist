@@ -108,11 +108,11 @@ void main() {
       );
     });
 
-    test('guests and unknown accounts queue nothing', () {
+    test('a guest queues their language too; an unknown account nothing', () {
       expect(
         languageToQueueMarker(
             language: 'de', me: _user(isGuest: true), lastQueued: null),
-        isNull,
+        'u1:de',
       );
       expect(
         languageToQueueMarker(language: 'de', me: null, lastQueued: null),

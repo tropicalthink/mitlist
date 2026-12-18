@@ -10,7 +10,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/group_provider.dart';
-import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/list_provider.dart'
+    show appDatabaseProvider, listRepositoryProvider;
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/screens/auth/onboarding_screen.dart';
 import 'package:mitlist/services/group_service.dart';
@@ -70,6 +74,49 @@ class _FakeGroupService implements GroupService {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+/// A household with no lists yet: a joiner goes Home.
+/// A household's lists: none until the onboarding makes its first one.
+class _FirstList implements ListRepository {
+  CreateListRequest? created;
+
+  @override
+  Future<int> refreshLists(String groupId,
+          {int limit = 200, int offset = 0}) async =>
+      0;
+
+  @override
+  Future<List<ItemList>> getListsByGroupOnce(String groupId) async => const [];
+
+  @override
+  Future<ItemList> createListOfflineFirst(CreateListRequest request) async {
+    created = request;
+    return ItemList(
+      id: 'local-groceries',
+      groupId: request.groupId,
+      name: request.name,
+      type: 'shopping',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _NoLists implements ListRepository {
+  @override
+  Future<int> refreshLists(String groupId,
+          {int limit = 200, int offset = 0}) async =>
+      0;
+
+  @override
+  Future<List<ItemList>> getListsByGroupOnce(String groupId) async => const [];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -115,6 +162,9 @@ void main() {
           cachedGroupsProvider.overrideWith((ref) async => const []),
           groupServiceProviderAsync.overrideWith((ref) async => service),
           appDatabaseProvider.overrideWithValue(db),
+          listRepositoryProvider.overrideWith((ref) async => _NoLists()),
+          // A server without guest_start: the household is named here.
+          serverProvidersAnswerProvider.overrideWith((ref) async => {}),
         ],
         child: MaterialApp.router(
           routerConfig: router,
@@ -146,6 +196,57 @@ void main() {
   }
 
   group('OnboardingScreen', () {
+    testWidgets(
+        'on a guest_start server nothing is asked: Home and Groceries are '
+        'made and the list opens', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 780));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final service = _FakeGroupService();
+      final lists = _FirstList();
+      final db = AppDatabase(drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ));
+      addTearDown(db.close);
+      final router = GoRouter(
+        initialLocation: '/onboarding',
+        routes: [
+          GoRoute(
+            path: '/onboarding',
+            builder: (context, state) => const OnboardingScreen(),
+          ),
+          GoRoute(
+            path: '/lists/:listId',
+            builder: (context, state) => Scaffold(
+                body: Text('LIST ${state.pathParameters['listId']} '
+                    '${state.uri.query}')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => const []),
+          groupServiceProviderAsync.overrideWith((ref) async => service),
+          appDatabaseProvider.overrideWithValue(db),
+          listRepositoryProvider.overrideWith((ref) async => lists),
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => {'guest_start': true}),
+        ],
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Name your household'), findsNothing);
+      expect(service.created?.name, 'Home');
+      expect(lists.created?.name, 'Groceries');
+      expect(find.text('LIST local-groceries add=1&start=1'), findsOneWidget);
+    });
+
     testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
         (tester) async {
       await pumpOnboarding(tester, largeTextGerman: true);
@@ -169,6 +270,7 @@ void main() {
         ProviderScope(
           overrides: [
             cachedGroupsProvider.overrideWith((ref) => groupsCompleter.future),
+            serverProvidersAnswerProvider.overrideWith((ref) async => {}),
           ],
           child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -310,7 +412,6 @@ void main() {
       expect(find.text('HOME'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList('app_areas:me-1'), isNull);
-      expect(prefs.getBool('hub_quick_start_invited:$_newGroupId'), isNull);
     });
 
     testWidgets('copying the link counts as inviting and says Continue',
@@ -330,8 +431,6 @@ void main() {
       await tap(tester, 'Copy link');
 
       expect(find.text('Continue'), findsOneWidget);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('hub_quick_start_invited:$_newGroupId'), isTrue);
     });
   });
 }

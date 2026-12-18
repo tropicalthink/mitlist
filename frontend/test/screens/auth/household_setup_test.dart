@@ -9,7 +9,11 @@ import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
-import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/list_provider.dart'
+    show appDatabaseProvider, listRepositoryProvider;
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/auth/onboarding_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
@@ -55,6 +59,19 @@ class _Groups implements GroupService {
         usedBy: null,
         usedAt: null,
       );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _NoLists implements ListRepository {
+  @override
+  Future<int> refreshLists(String groupId,
+          {int limit = 200, int offset = 0}) async =>
+      0;
+
+  @override
+  Future<List<ItemList>> getListsByGroupOnce(String groupId) async => const [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -113,6 +130,8 @@ Future<_Groups> _pump(WidgetTester tester,
       authServiceProviderAsync
           .overrideWith((ref) async => _Auth(me ?? _user('Ada'))),
       appDatabaseProvider.overrideWithValue(db),
+      listRepositoryProvider.overrideWith((ref) async => _NoLists()),
+      serverProvidersAnswerProvider.overrideWith((ref) async => {}),
     ],
     child: MaterialApp.router(
       routerConfig: router,

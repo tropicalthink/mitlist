@@ -8,7 +8,6 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/auth/signup_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
-import 'package:mitlist/screens/tour/tour_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -59,8 +58,6 @@ Future<_Auth> _pump(WidgetTester tester, String location,
           name: 'welcome',
           builder: (c, s) => const WelcomeScreen()),
       GoRoute(
-          path: '/tour', name: 'tour', builder: (c, s) => const TourScreen()),
-      GoRoute(
           path: '/signup',
           name: 'signup',
           builder: (c, s) => const SignupScreen()),
@@ -74,6 +71,8 @@ Future<_Auth> _pump(WidgetTester tester, String location,
   await tester.pumpWidget(ProviderScope(
     overrides: [
       authServiceProviderAsync.overrideWith((ref) async => auth),
+      // A server without guest_start: the account-first welcome (D-79).
+      serverProvidersAnswerProvider.overrideWith((ref) async => {}),
       oauthProvidersProvider.overrideWith((ref) async => (
             google: true,
             apple: true,
@@ -102,20 +101,11 @@ Future<void> _tap(WidgetTester tester, String label) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('Get started opens the account step, not the sample pages',
-      (tester) async {
+  testWidgets('Get started opens the account step', (tester) async {
     await _pump(tester, '/welcome');
     await _tap(tester, 'Get started');
     expect(find.text('Create your account'), findsOneWidget);
     expect(find.text('Continue with Google'), findsOneWidget);
-  });
-
-  testWidgets('the sample pages stay one tap away as See how it works',
-      (tester) async {
-    await _pump(tester, '/welcome');
-    await _tap(tester, 'See how it works');
-    expect(find.text('One list. Everyone adds. Whoever is at the shop buys.'),
-        findsOneWidget);
   });
 
   testWidgets('the account step offers a guest start when the server has one',
@@ -146,16 +136,6 @@ void main() {
             .widgetList<AppButton>(find.byType(AppButton))
             .where((b) => b.variant == AppButtonVariant.solid),
         isEmpty);
-  });
-
-  testWidgets('Continue with email on the sample pages opens the form itself',
-      (tester) async {
-    await _pump(tester, '/tour');
-    await _tap(tester, 'Next');
-    await _tap(tester, 'Next');
-    await _tap(tester, 'Continue with email');
-    expect(find.text('Sign up with email'), findsNothing);
-    expect(find.byType(TextField), findsNWidgets(3));
   });
 
   testWidgets('the code step says what to do and verifies once the code is in',

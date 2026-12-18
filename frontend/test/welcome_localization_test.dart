@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
 
 Widget _buildApp({required Locale locale}) {
@@ -18,6 +19,8 @@ Widget _buildApp({required Locale locale}) {
   );
 
   return ProviderScope(
+    // A server without guest_start (D-79): the account-first welcome.
+    overrides: [serverProvidersAnswerProvider.overrideWith((ref) async => {})],
     child: MaterialApp.router(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -37,7 +40,7 @@ void main() {
       // Solid and outline buttons are uppercased.
       expect(find.text('Get started'), findsOneWidget);
       expect(find.text('I have an account'), findsOneWidget);
-      // The guest door lives at the end of the tour now, not here.
+      // This server makes no guests: no guest door.
       expect(find.text('Continue as guest'), findsNothing);
     });
 
