@@ -23,6 +23,7 @@ import '../../utils/reminder_picker.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../models/section_models.dart';
+import '../../providers/presence_provider.dart' show onlineMemberIdsProvider;
 import '../../providers/section_provider.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_toast.dart';
@@ -101,6 +102,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// Released when the router moves elsewhere and on dispose, whatever the
   /// reason; taken again if the router comes back to this list.
   SyncHold? _outboxHold;
+
+  /// Taken instead of the hold while someone else has the household open:
+  /// what this visit adds goes out within moments, so they see it.
+  SyncHold? _liveHandle;
+
+  /// Someone else in the household has the app open right now (presence).
+  bool _housematesHere = false;
+  String? _presenceGroupId;
   SyncScheduler? _scheduler;
   GoRouter? _router;
 
@@ -328,23 +337,60 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// Holds the outbox while this list is what the router shows (a sheet,
   /// dialog or the scanner pushed over it keep the location, so they keep
-  /// the hold), and lets go as soon as it is not.
+  /// the hold), and lets go as soon as it is not. While someone else in the
+  /// household has the app open the list does not hold: its writes go out
+  /// within moments ([SyncScheduler.live]), so they see each add.
   void _syncOutboxHold() {
     final ownPath = _ownPath;
     final visible = mounted &&
         (_router == null || ownPath == null || _currentRouterPath() == ownPath);
-    if (visible) {
+    if (visible && _housematesHere) {
+      _liveHandle ??= _scheduler?.live('list ${widget.listId}');
+      // Letting go flushes what was held until now.
+      _releaseOutboxHold(keepLive: true);
+    } else if (visible) {
       _outboxHold ??= _scheduler?.hold('list ${widget.listId}');
+      _liveHandle?.release();
+      _liveHandle = null;
     } else {
       _releaseOutboxHold();
     }
   }
 
   /// Gives the hold back, which flushes what the visit queued.
-  void _releaseOutboxHold() {
+  void _releaseOutboxHold({bool keepLive = false}) {
+    if (!keepLive) {
+      _liveHandle?.release();
+      _liveHandle = null;
+    }
     final hold = _outboxHold;
     _outboxHold = null;
     hold?.release();
+  }
+
+  /// Follows who has the household open, once the list's household is
+  /// known: someone else arriving ends the hold, leaving takes it again.
+  void _followPresence() {
+    final groupId = _controller.groupId;
+    if (groupId == null) return;
+    void update(Set<String>? online) {
+      final me = _controller.userId;
+      final here = (online ?? const <String>{}).any((id) => id != me);
+      if (here == _housematesHere) return;
+      _housematesHere = here;
+      _syncOutboxHold();
+    }
+
+    ref.listen<AsyncValue<Set<String>>>(onlineMemberIdsProvider(groupId),
+        (_, next) => update(next.valueOrNull));
+    if (_presenceGroupId != groupId) {
+      _presenceGroupId = groupId;
+      // Already known from elsewhere in the app: no event will repeat it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _controller.groupId != groupId) return;
+        update(ref.read(onlineMemberIdsProvider(groupId)).valueOrNull);
+      });
+    }
   }
 
   /// The line being edited was created on this device and its create has
@@ -1588,6 +1634,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   }
 
   Widget _buildScaffold(AppLocalizations l10n) {
+    _followPresence();
     final hasSections = _sectionsHere().isNotEmpty;
     return Scaffold(
       appBar: PreferredSize(

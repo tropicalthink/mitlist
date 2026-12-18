@@ -12,6 +12,7 @@ import '../models/list_models.dart';
 import '../providers/auth_provider.dart';
 import '../providers/billing_provider.dart' show householdEntitlementProvider;
 import '../providers/group_provider.dart';
+import '../providers/outbox_provider.dart' show sendQueuedChangesNow;
 import '../services/api_error_mapper.dart';
 import '../sheets/your_name_sheet.dart';
 import '../widgets/app_toast.dart';
@@ -121,6 +122,9 @@ Future<bool> shareList(
     return false;
   }
   if (!await ensureShownName(context, ref) || !context.mounted) return false;
+  // Whoever opens the link lands in this list: what is on it, still queued
+  // while the list holds the outbox, goes to the server alongside.
+  sendQueuedChangesNow(ref, reason: 'sharing the list');
   try {
     final invite = await freshHouseholdInvite(ref, groupId);
     final base = await ref.read(inviteLinkBaseProvider.future);

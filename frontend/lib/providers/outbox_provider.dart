@@ -72,6 +72,22 @@ final outboxCoordinatorProvider =
   return coordinator;
 });
 
+/// Sends what this device has queued now, through a hold (the list screen's
+/// stays in place), in the background: for the moments someone else is
+/// about to look, such as an invite handed out or a housemate arriving, so
+/// they find what the person already added. Offline it stays queued as
+/// usual; never throws.
+void sendQueuedChangesNow(WidgetRef ref, {required String reason}) {
+  unawaited(() async {
+    try {
+      final coordinator = await ref.read(outboxCoordinatorProvider.future);
+      await coordinator.flushSession(reason: reason);
+    } catch (_) {
+      // Signed out, or no coordinator (tests): the next flush sends it.
+    }
+  }());
+}
+
 /// Dead-lettered ops, reactive — drives the failed-changes review sheet and
 /// the per-row "failed to save" flag.
 final failedOutboxOpsProvider = StreamProvider<List<OutboxOp>>((ref) {

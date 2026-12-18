@@ -264,4 +264,30 @@ void main() {
     expect(listRepo.drainCalls, 1);
     await tearDownAll(tester);
   });
+
+  // Someone else has the household open (the list screen takes this
+  // instead of a hold): a burst of adds goes out a moment after the last,
+  // not after the idle window.
+  testWidgets('live: writes go out a moment after the last one',
+      (tester) async {
+    build();
+    final live = scheduler.live('list');
+    expect(coordinator.isHeld, isFalse);
+    scheduler.noteLocalWrite();
+    await tester.pump(kLiveSessionWindow ~/ 2);
+    scheduler.noteLocalWrite();
+    await tester.pump(kLiveSessionWindow ~/ 2);
+    expect(listRepo.drainCalls, 0, reason: 'the burst is still coming');
+    await tester.pump(kLiveSessionWindow);
+    expect(listRepo.drainCalls, 1);
+
+    // Back to the usual window once nobody else is looking.
+    live.release();
+    scheduler.noteLocalWrite();
+    await tester.pump(kLiveSessionWindow * 2);
+    expect(listRepo.drainCalls, 1);
+    await tester.pump(_window);
+    expect(listRepo.drainCalls, 2);
+    await tearDownAll(tester);
+  });
 }

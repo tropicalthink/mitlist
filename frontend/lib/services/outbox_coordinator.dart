@@ -22,6 +22,10 @@ import 'sync_scheduler.dart';
 /// has flushed it first.
 const kSyncSessionIdleWindow = Duration(seconds: 20);
 
+/// The idle window while someone else is looking ([SyncScheduler.live]): a
+/// burst of adds still goes out as one request, a moment after the last.
+const kLiveSessionWindow = Duration(seconds: 1);
+
 /// The automatic retry after a drain pass that left changes queued waits up
 /// to this long after the first failure, doubling per pass that got nothing
 /// through, up to [kOutboxRetryCap]; see [RetryBackoff].
@@ -223,7 +227,10 @@ class OutboxCoordinator {
       return;
     }
     _sessionTimer?.cancel();
-    _sessionTimer = Timer(sessionIdleWindow, () {
+    final window = _scheduler.isLive && kLiveSessionWindow < sessionIdleWindow
+        ? kLiveSessionWindow
+        : sessionIdleWindow;
+    _sessionTimer = Timer(window, () {
       _sessionTimer = null;
       unawaited(flushSession(reason: 'idle window elapsed'));
     });

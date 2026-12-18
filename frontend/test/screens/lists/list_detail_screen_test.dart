@@ -18,6 +18,8 @@ import 'package:mitlist/widgets/item_icon.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/section_models.dart';
+import 'package:mitlist/providers/presence_provider.dart'
+    show onlineMemberIdsProvider;
 import 'package:mitlist/providers/section_provider.dart';
 import 'package:dio/dio.dart' show Dio;
 import 'package:mitlist/services/section_service.dart';
@@ -1371,6 +1373,35 @@ void main() {
       expect(find.byType(ListDetailScreen), findsNothing);
     });
 
+    testWidgets(
+        'with a housemate in the household the list does not hold: its '
+        'writes go out within moments, and the hold returns when they leave',
+        (tester) async {
+      final scheduler = SyncScheduler();
+      final online = StreamController<Set<String>>.broadcast();
+      addTearDown(online.close);
+      await _openReal(tester, [_row('a', 'Milk', 0)],
+          scheduler: scheduler,
+          extra: [
+            onlineMemberIdsProvider.overrideWith((ref, id) => online.stream),
+          ]);
+      expect(scheduler.isHeld, isTrue, reason: 'alone on the list');
+
+      online.add({'alex'});
+      await _settle(tester);
+      expect(scheduler.isHeld, isFalse);
+      expect(scheduler.isLive, isTrue);
+
+      online.add(const {});
+      await _settle(tester);
+      expect(scheduler.isHeld, isTrue);
+      expect(scheduler.isLive, isFalse);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(scheduler.isHeld, isFalse);
+      expect(scheduler.isLive, isFalse);
+    });
+
     testWidgets('a list screen disposed without a pop still releases',
         (tester) async {
       final scheduler = SyncScheduler();
@@ -1779,6 +1810,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
   SyncScheduler? scheduler,
   Locale? locale,
   double textScale = 1,
+  List<Override> extra = const [],
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = Size(width * 3, 844 * 3);
@@ -1813,6 +1845,7 @@ Future<({ListRepository repo, AppDatabase db})> _openReal(
       bundledGrocerySuggestionServiceProvider.overrideWithValue(_Bundled()),
       canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
       if (scheduler != null) syncSchedulerProvider.overrideWithValue(scheduler),
+      ...extra,
     ],
     child: MaterialApp(
       theme: MitlistTheme.light,
