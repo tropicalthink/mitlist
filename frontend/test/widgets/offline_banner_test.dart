@@ -143,7 +143,8 @@ void main() {
     expect(state.pendingCount, 3, reason: 'the sync sheet still counts them');
   });
 
-  testWidgets('offline for half a second, as in a network handover, shows '
+  testWidgets(
+      'offline for half a second, as in a network handover, shows '
       'nothing and moves nothing', (tester) async {
     final states = StreamController<OutboxState>();
     addTearDown(states.close);
@@ -168,7 +169,8 @@ void main() {
     expect(find.textContaining('Offline'), findsNothing);
   });
 
-  testWidgets('a bar that stays eases the page down, with no jump, and '
+  testWidgets(
+      'a bar that stays eases the page down, with no jump, and '
       'leaves quicker than it came', (tester) async {
     final states = StreamController<OutboxState>();
     addTearDown(states.close);

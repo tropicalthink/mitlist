@@ -66,8 +66,8 @@ Widget _app(AppDatabase db, Widget home,
         pendingOutboxOpsProvider
             .overrideWith((ref) => db.watchPendingOutboxOps()),
         outboxStateProvider.overrideWith((ref) => Stream.value(state)),
-        connectivityServiceProvider.overrideWithValue(
-            FakeConnectivityService(initiallyOnline: false)),
+        connectivityServiceProvider
+            .overrideWithValue(FakeConnectivityService(initiallyOnline: false)),
         outboxCoordinatorProvider
             .overrideWith((ref) => Completer<OutboxCoordinator>().future),
         lastServerContactProvider.overrideWith((ref) =>

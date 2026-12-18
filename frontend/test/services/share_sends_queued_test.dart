@@ -307,8 +307,7 @@ void main() {
       phone,
       sse,
       (context, ref) => TextButton(
-        onPressed: () =>
-            sendQueuedChangesNow(ref, reason: 'sharing the list'),
+        onPressed: () => sendQueuedChangesNow(ref, reason: 'sharing the list'),
         child: const Text('Share'),
       ),
     );
