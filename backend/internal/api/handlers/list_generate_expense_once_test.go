@@ -104,9 +104,37 @@ func TestGenerateExpense_SameShoppingIsChargedOnce(t *testing.T) {
 	requireStatus(t, rec, http.StatusCreated)
 	require.Len(t, expenses(), 1)
 
-	// New shopping on the list is a new charge.
+	// New shopping on the list is a new charge, of the new shopping only:
+	// the items already in the first expense are not charged again.
 	addItem(500)
 	rec = execRequest(t, r, "POST", "/api/v1/lists/"+listID+"/generate-expense", nil, adminTok)
 	requireStatus(t, rec, http.StatusCreated)
+	var third map[string]any
+	parseJSONResponse(t, rec, &third)
+	require.EqualValues(t, 500, third["amount"], "the items already charged were charged again")
+	require.Len(t, expenses(), 2)
+
+	// And again: nothing new, so the last expense is answered.
+	rec = execRequest(t, r, "POST", "/api/v1/lists/"+listID+"/generate-expense", nil, mateTok)
+	requireStatus(t, rec, http.StatusOK)
+	var again map[string]any
+	parseJSONResponse(t, rec, &again)
+	require.Equal(t, third["id"], again["id"])
+	require.Len(t, expenses(), 2)
+
+	// Deleting the first expense frees its items, and only them.
+	var firstNow string
+	for _, e := range expenses() {
+		if e["id"] != third["id"] {
+			firstNow = e["id"].(string)
+		}
+	}
+	rec = execRequest(t, r, "DELETE", "/api/v1/expenses/"+firstNow, nil, adminTok)
+	require.Less(t, rec.Code, 300)
+	rec = execRequest(t, r, "POST", "/api/v1/lists/"+listID+"/generate-expense", nil, adminTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var fourth map[string]any
+	parseJSONResponse(t, rec, &fourth)
+	require.EqualValues(t, 498, fourth["amount"])
 	require.Len(t, expenses(), 2)
 }

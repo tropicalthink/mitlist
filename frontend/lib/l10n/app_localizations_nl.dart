@@ -2304,6 +2304,11 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String listDetailExpenseGeneratedNewOnly(String amount) {
+    return '$amount toegevoegd: de rest staat al in een uitgave';
+  }
+
+  @override
   String get listDetailCouldNotLoadCostSummary =>
       'Kon kostenoverzicht niet laden.';
 

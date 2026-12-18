@@ -991,12 +991,15 @@ func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (tot
 	return totalCents, equalShareCents, userContributions, nil
 }
 
-// GenerateExpenseOnce calls create for listID's priced items unless they are
-// the ones its last generated expense, still recorded, was made from: then it
-// answers that expense's id, created false, and does not call create. The
-// list's row is held meanwhile, so a second generate from another phone
-// waits for the first and finds its expense.
-func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func() (uuid.UUID, error)) (expenseID uuid.UUID, created bool, err error) {
+// GenerateExpenseOnce charges listID's priced items that no expense covers
+// yet: create gets their total and answers the expense it recorded, which
+// the items are then marked with. With nothing new to charge it answers the
+// list's last generated expense, still recorded, with created false, and
+// does not call create. The list's row and those items are held meanwhile,
+// so a second generate from another phone waits for the first and finds its
+// expense, and an item added meanwhile is left for the next generate.
+// Deleting an expense frees its items (ON DELETE SET NULL).
+func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func(totalCents int64) (uuid.UUID, error)) (expenseID uuid.UUID, created bool, err error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return uuid.Nil, false, err
@@ -1004,30 +1007,51 @@ func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UU
 	defer tx.Rollback(ctx)
 
 	var last *uuid.UUID
-	var lastItems *string
 	if err := tx.QueryRow(ctx, `
-		SELECT generated_expense_id, generated_items FROM lists WHERE id = $1 FOR UPDATE
-	`, listID).Scan(&last, &lastItems); err != nil {
+		SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE
+	`, listID).Scan(&last); err != nil {
 		return uuid.Nil, false, err
 	}
-	var items string
-	if err := tx.QueryRow(ctx, `
-		SELECT COALESCE(md5(string_agg(id::text || ':' || price_cents::text, ',' ORDER BY id)), '')
-		FROM list_items
+	rows, err := tx.Query(ctx, `
+		SELECT id, price_cents FROM list_items
 		WHERE list_id = $1 AND deleted_at IS NULL AND price_cents IS NOT NULL
-	`, listID).Scan(&items); err != nil {
+		  AND generated_expense_id IS NULL
+		FOR UPDATE
+	`, listID)
+	if err != nil {
 		return uuid.Nil, false, err
 	}
-	if last != nil && lastItems != nil && *lastItems == items {
+	var items []uuid.UUID
+	var total int64
+	for rows.Next() {
+		var id uuid.UUID
+		var price int64
+		if err := rows.Scan(&id, &price); err != nil {
+			rows.Close()
+			return uuid.Nil, false, err
+		}
+		items = append(items, id)
+		total += price
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return uuid.Nil, false, err
+	}
+	if total == 0 && last != nil {
 		return *last, false, tx.Commit(ctx)
 	}
-	id, err := create()
+	id, err := create(total)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
 	if _, err := tx.Exec(ctx, `
-		UPDATE lists SET generated_expense_id = $2, generated_items = $3 WHERE id = $1
-	`, listID, id, items); err != nil {
+		UPDATE list_items SET generated_expense_id = $2 WHERE id = ANY($1)
+	`, items, id); err != nil {
+		return uuid.Nil, false, err
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE lists SET generated_expense_id = $2 WHERE id = $1
+	`, listID, id); err != nil {
 		return uuid.Nil, false, err
 	}
 	return id, true, tx.Commit(ctx)

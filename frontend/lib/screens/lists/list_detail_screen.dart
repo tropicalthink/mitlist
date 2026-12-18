@@ -16,6 +16,7 @@ import '../../services/sync_scheduler.dart';
 import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
@@ -1344,6 +1345,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                         if (generated.id.isNotEmpty) 'item': generated.id,
                       }),
                     );
+                  } else if (generated != null &&
+                      generated.amountCents > 0 &&
+                      generated.amountCents < totalCents) {
+                    // Part of the list was already in an earlier expense:
+                    // only the rest was charged.
+                    AppToast.success(
+                        context,
+                        l10n.listDetailExpenseGeneratedNewOnly(formatCurrency(
+                            generated.amountCents, _controller.groupCurrency)));
                   } else {
                     AppToast.success(context, l10n.listDetailExpenseGenerated);
                   }

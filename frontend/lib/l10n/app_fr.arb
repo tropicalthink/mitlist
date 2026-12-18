@@ -2120,6 +2120,7 @@
   },
   "listDetailExpenseGenerated": "Dépense créée",
   "listDetailExpenseAlreadyRecorded": "Déjà enregistrée : {description}",
+  "listDetailExpenseGeneratedNewOnly": "{amount} ajoutés : le reste est déjà dans une dépense",
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },
