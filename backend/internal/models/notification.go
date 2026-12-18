@@ -35,6 +35,9 @@ const (
 	// NotificationTypeStayEnding reminds a temporary member, and those they
 	// would settle with, to settle up before their last day (D-62).
 	NotificationTypeStayEnding = "stay_ending"
+	// NotificationTypeMovedOut tells someone a housemate said they moved out
+	// and when they leave unless they still live there (D-82).
+	NotificationTypeMovedOut = "moved_out"
 )
 
 // ActivityNotificationBatch is one interactive event queued for coalescing.

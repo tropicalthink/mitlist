@@ -78,9 +78,12 @@ func (e *NotFoundError) Unwrap() error {
 }
 
 // PermissionDeniedError indicates the user lacks required permissions.
+// Reason, when set, is sent as the answer's "reason" for a client to branch
+// on (moved_in_before_you: ask "Moved out" instead).
 type PermissionDeniedError struct {
 	Action  string
 	Message string
+	Reason  string
 }
 
 func (e *PermissionDeniedError) Error() string {
@@ -117,10 +120,12 @@ func (e *ValidationError) Unwrap() error {
 	return ErrValidation
 }
 
-// ConflictError indicates a resource conflict such as a duplicate.
+// ConflictError indicates a resource conflict such as a duplicate. Reason,
+// when set, is sent as the answer's "reason" for a client to branch on.
 type ConflictError struct {
 	Resource string
 	Message  string
+	Reason   string
 }
 
 func (e *ConflictError) Error() string {
@@ -135,6 +140,19 @@ func (e *ConflictError) Error() string {
 
 func (e *ConflictError) Unwrap() error {
 	return ErrConflict
+}
+
+// GoneError refuses a route that no longer does anything (410, code
+// "gone"): changing a member's role, now that a household has none (D-82).
+type GoneError struct {
+	Message string
+}
+
+func (e *GoneError) Error() string {
+	if e.Message != "" {
+		return e.Message
+	}
+	return "gone"
 }
 
 // PaymentRequiredError indicates the action needs a premium subscription.
@@ -160,6 +178,9 @@ type ErrorResponse struct {
 	Message string `json:"message,omitempty"`
 	Field   string `json:"field,omitempty"`
 	Claim   string `json:"claim,omitempty"`
+	// Reason narrows the code for a client to branch on (see
+	// PermissionDeniedError and ConflictError).
+	Reason string `json:"reason,omitempty"`
 }
 
 // CodeForError maps domain errors to stable error codes.
@@ -187,6 +208,10 @@ func CodeForError(err error) string {
 	var pr *PaymentRequiredError
 	if errors.As(err, &pr) || errors.Is(err, ErrPaymentRequired) {
 		return "payment_required"
+	}
+	var gone *GoneError
+	if errors.As(err, &gone) {
+		return "gone"
 	}
 	if errors.Is(err, ErrEmailUnverified) {
 		return "email_unverified"
@@ -237,6 +262,10 @@ func HTTPStatusForError(err error) int {
 	if errors.As(err, &pr) || errors.Is(err, ErrPaymentRequired) {
 		return http.StatusPaymentRequired
 	}
+	var gone *GoneError
+	if errors.As(err, &gone) {
+		return http.StatusGone
+	}
 	if errors.Is(err, ErrUnauthorized) {
 		return http.StatusUnauthorized
 	}
@@ -278,6 +307,14 @@ func WriteError(w http.ResponseWriter, err error) {
 	var unverified *EmailUnverifiedError
 	if errors.As(err, &unverified) {
 		resp.Claim = unverified.Claim
+	}
+	var denied *PermissionDeniedError
+	if errors.As(err, &denied) {
+		resp.Reason = denied.Reason
+	}
+	var conflict *ConflictError
+	if errors.As(err, &conflict) {
+		resp.Reason = conflict.Reason
 	}
 	var ve *ValidationError
 	if errors.As(err, &ve) {

@@ -62,6 +62,32 @@ const (
 	// [pinwall_post_created]. Title is the start of its text (empty for a
 	// photo-only note).
 	ActivityTypePinwallPost ActivityType = "pinwall_post_created"
+
+	// The household's own changes [household] (D-82, household_changes).
+	// UserID did it; for the member kinds TargetUserID is the member (Title
+	// their first name, EntityType "member").
+	// ActivityTypeMemberRemoved: UserID removed TargetUserID. Their
+	// member_left line is left out for a reader who asks for household.
+	ActivityTypeMemberRemoved ActivityType = "member_removed"
+	// ActivityTypeMemberRestored: UserID undid TargetUserID's removal.
+	ActivityTypeMemberRestored ActivityType = "member_restored"
+	// ActivityTypeMovedOutAsked: UserID said TargetUserID moved out; DueAt is
+	// their last day.
+	ActivityTypeMovedOutAsked ActivityType = "moved_out_asked"
+	// ActivityTypeStillLivesHere: UserID (= TargetUserID) said they still
+	// live here.
+	ActivityTypeStillLivesHere ActivityType = "still_lives_here"
+	// ActivityTypeMovedOutWithdrawn: UserID took back their "Moved out"
+	// about TargetUserID.
+	ActivityTypeMovedOutWithdrawn ActivityType = "moved_out_withdrawn"
+	// ActivityTypeHouseholdEdited: UserID changed the household; Title is its
+	// name now, Context the fields changed, comma-separated (name,
+	// description, currency, time_zone). EntityType "group".
+	ActivityTypeHouseholdEdited ActivityType = "household_edited"
+	// ActivityTypeSectionEdited: UserID changed the section named Title;
+	// Context says how (created, renamed, deleted, members). EntityType
+	// "section".
+	ActivityTypeSectionEdited ActivityType = "section_edited"
 )
 
 // The include tokens of GET /activity and GET /groups/{id}/home: each asks
@@ -75,6 +101,7 @@ const (
 	ActivityIncludeChoreTurns     = "chore_turns"
 	ActivityIncludePinwall        = "pinwall_post_created"
 	ActivityIncludeGrouped        = "grouped"
+	ActivityIncludeHousehold      = "household"
 )
 
 // ActivityKinds are the optional kinds a feed read includes.
@@ -85,6 +112,7 @@ type ActivityKinds struct {
 	ListChecks     bool
 	ChoreTurns     bool
 	Pinwall        bool
+	Household      bool
 }
 
 // ActivityQuery is one read of a household's feed: at most Limit events,
@@ -155,6 +183,8 @@ func ParseActivityIncludes(include string) ActivityIncludes {
 			in.Kinds.ChoreTurns = true
 		case ActivityIncludePinwall:
 			in.Kinds.Pinwall = true
+		case ActivityIncludeHousehold:
+			in.Kinds.Household = true
 		case ActivityIncludeGrouped:
 			in.Grouped = true
 		}

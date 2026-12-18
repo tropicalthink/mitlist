@@ -281,8 +281,7 @@ func (r *UserRepository) SetTipsEmailsEnabled(ctx context.Context, id uuid.UUID,
 // foreign keys. It also advances auth_valid_after so already-issued access
 // tokens stop working immediately, and revokes refresh sessions and recovery
 // credentials in the same transaction. The account leaves every household it
-// was in, and a household it ran keeps an admin; the households it left are
-// returned for the caller to tell.
+// was in; the households it left are returned for the caller to tell.
 func (r *UserRepository) SoftDelete(ctx context.Context, id uuid.UUID) ([]EndedMembership, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {

@@ -188,3 +188,19 @@ func (m *MockFinanceRepo) GetGroupBalanceAggregates(ctx context.Context, groupID
 	}
 	return nil, args.Error(1)
 }
+
+func (m *MockFinanceRepo) ListExpensesInvolving(ctx context.Context, groupID, userID uuid.UUID, limit, offset int) ([]models.Expense, error) {
+	args := m.Called(ctx, groupID, userID, limit, offset)
+	if e := args.Get(0); e != nil {
+		return e.([]models.Expense), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
+func (m *MockFinanceRepo) ListSettlementsInvolving(ctx context.Context, groupID, userID uuid.UUID, limit, offset int) ([]models.Settlement, error) {
+	args := m.Called(ctx, groupID, userID, limit, offset)
+	if s := args.Get(0); s != nil {
+		return s.([]models.Settlement), args.Error(1)
+	}
+	return nil, args.Error(1)
+}

@@ -136,10 +136,16 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		LIMIT $2)`,
 	}
 	if q.Kinds.MemberLeft {
+		// A removal is its own line (member_removed) for a reader who asks
+		// for the household's changes.
+		removals := ""
+		if q.Kinds.Household {
+			removals = " AND lm.removed_by IS NULL"
+		}
 		sources = append(sources, `(SELECT 'left:' || lm.id::text, 'member_left', COALESCE(NULLIF(TRIM(lu.first_name), ''), ''), lm.left_at, lm.user_id, lm.group_id, 'member', lm.user_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
 		FROM group_memberships lm
 		JOIN users lu ON lu.id = lm.user_id
-		WHERE lm.group_id = $1 AND lm.left_at IS NOT NULL`+upTo("lm.left_at")+`
+		WHERE lm.group_id = $1 AND lm.left_at IS NOT NULL`+removals+upTo("lm.left_at")+`
 		ORDER BY lm.left_at DESC, lm.id
 		LIMIT $2)`)
 	}
@@ -199,6 +205,22 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 			LIMIT $2
 		) tc
 		JOIN chores tch ON tch.id = tc.chore_id)`)
+	}
+	if q.Kinds.Household {
+		sources = append(sources, `(SELECT 'hc:' || hc.id::text, hc.kind,
+		        CASE WHEN hc.target_user_id IS NOT NULL THEN COALESCE(NULLIF(TRIM(hu.first_name), ''), '') ELSE hc.title END,
+		        hc.created_at, hc.actor_id, hc.group_id,
+		        CASE hc.kind WHEN 'household_edited' THEN 'group' WHEN 'section_edited' THEN 'section' ELSE 'member' END,
+		        COALESCE(hc.target_user_id::text, hc.group_id::text), hc.detail, NULL::text, NULL::bigint, NULL::text,
+		        hc.target_user_id, (hc.due_on::timestamp AT TIME ZONE 'UTC')
+		FROM (
+			SELECT id, group_id, kind, actor_id, target_user_id, title, detail, due_on, created_at
+			FROM household_changes
+			WHERE group_id = $1`+upTo("created_at")+`
+			ORDER BY created_at DESC, id
+			LIMIT $2
+		) hc
+		LEFT JOIN users hu ON hu.id = hc.target_user_id)`)
 	}
 	if q.Kinds.Pinwall {
 		sources = append(sources, `(SELECT id::text, 'pinwall_post_created', LEFT(regexp_replace(btrim(content), '\s+', ' ', 'g'), 120), created_at, user_id, group_id, 'pinwall_post', id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz

@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -19,13 +20,37 @@ import (
 // SectionsChangedEvent tells a household's apps to read its sections again.
 const SectionsChangedEvent = "group:sections_changed"
 
-// SectionService runs a household's sections (plans/064): an admin makes,
-// renames and deletes them and places people; anyone joins or leaves one
-// themselves and puts a list in one.
+// SectionService runs a household's sections (plans/064): any member makes,
+// renames and deletes them and places people (D-82), each a feed line;
+// anyone joins or leaves one themselves and puts a list in one.
 type SectionService struct {
 	repo   *repositories.SectionRepository
 	groups GroupMembershipChecker
 	hub    *sse.Hub
+	// changes keeps section edits for the feed; nil keeps none.
+	changes householdChangeRecorder
+}
+
+// householdChangeRecorder keeps a change to the household for the feed
+// (GroupRepository).
+type householdChangeRecorder interface {
+	RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error
+}
+
+// SetChangeRecorder lets section edits show in the household's feed.
+func (s *SectionService) SetChangeRecorder(r householdChangeRecorder) { s.changes = r }
+
+// edited keeps a section edit for the feed: what was done (detail: created,
+// renamed, deleted, members) to the section named title.
+func (s *SectionService) edited(ctx context.Context, groupID, userID uuid.UUID, title, detail string) {
+	if s.changes == nil {
+		return
+	}
+	if err := s.changes.RecordHouseholdChange(context.WithoutCancel(ctx), models.HouseholdChange{
+		GroupID: groupID, Kind: models.HouseholdChangeSectionEdited, ActorID: userID, Title: title, Detail: detail,
+	}); err != nil {
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("section edit not kept for the feed")
+	}
 }
 
 // NewSectionService creates a SectionService. hub may be nil.
@@ -41,9 +66,9 @@ func (s *SectionService) List(ctx context.Context, userID, groupID uuid.UUID) ([
 	return s.repo.ListSections(ctx, groupID)
 }
 
-// Create makes a section (admin).
+// Create makes a section.
 func (s *SectionService) Create(ctx context.Context, userID, groupID uuid.UUID, name string) (*models.Section, error) {
-	if err := requireGroupAdmin(ctx, s.groups, groupID, userID); err != nil {
+	if err := requireGroupMember(ctx, s.groups, groupID, userID); err != nil {
 		return nil, err
 	}
 	name, err := sectionName(name)
@@ -54,50 +79,58 @@ func (s *SectionService) Create(ctx context.Context, userID, groupID uuid.UUID, 
 	if err := sectionErr(s.repo.CreateSection(ctx, section)); err != nil {
 		return nil, err
 	}
+	s.edited(ctx, groupID, userID, section.Name, "created")
 	s.changed(groupID)
 	return section, nil
 }
 
-// Rename renames a section (admin).
+// Rename renames a section.
 func (s *SectionService) Rename(ctx context.Context, userID, groupID, sectionID uuid.UUID, name string) (*models.Section, error) {
 	section, err := s.section(ctx, groupID, sectionID)
 	if err != nil {
 		return nil, err
 	}
-	if err := requireGroupAdmin(ctx, s.groups, groupID, userID); err != nil {
+	if err := requireGroupMember(ctx, s.groups, groupID, userID); err != nil {
 		return nil, err
 	}
+	before := section.Name
 	if section.Name, err = sectionName(name); err != nil {
 		return nil, err
 	}
 	if err := sectionErr(s.repo.RenameSection(ctx, sectionID, section.Name)); err != nil {
 		return nil, err
 	}
+	if section.Name != before {
+		s.edited(ctx, groupID, userID, section.Name, "renamed")
+	}
 	s.changed(groupID)
 	return section, nil
 }
 
-// Delete deletes a section (admin); its lists become the household's.
+// Delete deletes a section; its lists become the household's.
 func (s *SectionService) Delete(ctx context.Context, userID, groupID, sectionID uuid.UUID) error {
-	if _, err := s.section(ctx, groupID, sectionID); err != nil {
+	section, err := s.section(ctx, groupID, sectionID)
+	if err != nil {
 		return err
 	}
-	if err := requireGroupAdmin(ctx, s.groups, groupID, userID); err != nil {
+	if err := requireGroupMember(ctx, s.groups, groupID, userID); err != nil {
 		return err
 	}
 	if err := s.repo.DeleteSection(ctx, sectionID); err != nil {
 		return err
 	}
+	s.edited(ctx, groupID, userID, section.Name, "deleted")
 	s.changed(groupID)
 	return nil
 }
 
-// SetMembers replaces who is in a section (admin); each must live there.
+// SetMembers replaces who is in a section; each must live there.
 func (s *SectionService) SetMembers(ctx context.Context, userID, groupID, sectionID uuid.UUID, userIDs []uuid.UUID) error {
-	if _, err := s.section(ctx, groupID, sectionID); err != nil {
+	section, err := s.section(ctx, groupID, sectionID)
+	if err != nil {
 		return err
 	}
-	if err := requireGroupAdmin(ctx, s.groups, groupID, userID); err != nil {
+	if err := requireGroupMember(ctx, s.groups, groupID, userID); err != nil {
 		return err
 	}
 	if userIDs == nil {
@@ -115,6 +148,7 @@ func (s *SectionService) SetMembers(ctx context.Context, userID, groupID, sectio
 	if err := s.repo.SetMembers(ctx, sectionID, userIDs); err != nil {
 		return err
 	}
+	s.edited(ctx, groupID, userID, section.Name, "members")
 	s.changed(groupID)
 	return nil
 }
