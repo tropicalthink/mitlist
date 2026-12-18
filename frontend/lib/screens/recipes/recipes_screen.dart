@@ -34,6 +34,7 @@ import '../../widgets/load_error_state.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/tab_intro_line.dart';
 
 class RecipesScreen extends ConsumerStatefulWidget {
   const RecipesScreen({super.key});
@@ -674,6 +675,19 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         _householdChangedWhileHidden = true;
       }
     });
+    // The first-visit line (D-79) while the kitchen has no recipe yet.
+    final introScope = groupId == null || !_hasHousehold
+        ? null
+        : (tab: TabIntro.kitchen, groupId: groupId);
+    final showIntro = watchTabIntro(
+      ref,
+      introScope,
+      areaEmpty: switch (_viewState) {
+        _ViewState.empty => true,
+        _ViewState.loaded => _recipes.isNotEmpty ? false : null,
+        _ => null,
+      },
+    );
     return Scaffold(
       appBar: MitlistAppBar(
         centerTitle: false,
@@ -684,7 +698,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           overflow: TextOverflow.ellipsis,
         ),
       ),
-      body: _buildBody(),
+      body: _buildBody(intro: showIntro ? introScope : null),
       // The no-household and empty-kitchen states carry their own button; one
       // primary action per screen.
       floatingActionButton: !_hasHousehold || _viewState == _ViewState.empty
@@ -699,7 +713,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody({TabIntroScope? intro}) {
     final l10n = AppLocalizations.of(context)!;
     if (!_hasHousehold) {
       return Center(
@@ -719,7 +733,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       case _ViewState.error:
         return _buildErrorState();
       case _ViewState.empty:
-        return _buildEmptyState();
+        return _buildEmptyState(intro: intro);
       case _ViewState.loaded:
         return _buildLoadedBody();
     }
@@ -1003,8 +1017,41 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState({TabIntroScope? intro}) {
     final l10n = AppLocalizations.of(context)!;
+    final addRecipe = AppButton(
+      text: l10n.recipeAddRecipe,
+      icon: const AppIcon(name: 'plus'),
+      onPressed: _onAddRecipe,
+    );
+    if (intro != null) {
+      // The line says what the empty state would, so it takes its place.
+      return RefreshIndicator(
+        color: Theme.of(context).colorScheme.primary,
+        onRefresh: _loadKitchen,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            TabIntroLine(
+              key: const ValueKey('kitchen-tab-intro'),
+              text: l10n.tabIntroKitchen,
+              onDismiss: () => unawaited(markTabIntroDone(ref, intro)),
+              action: AppButton(
+                text: l10n.recipeAddRecipe,
+                variant: AppButtonVariant.outline,
+                size: AppButtonSize.sm,
+                icon: AppIcon(
+                  name: 'plus',
+                  size: 16,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                onPressed: _onAddRecipe,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       onRefresh: _loadKitchen,
@@ -1025,11 +1072,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     AppEmptyState(
                       title: l10n.recipeBuildKitchen,
                       description: l10n.recipeBuildKitchenDesc,
-                      action: AppButton(
-                        text: l10n.recipeAddRecipe,
-                        icon: const AppIcon(name: 'plus'),
-                        onPressed: _onAddRecipe,
-                      ),
+                      action: addRecipe,
                     ),
                   ],
                 ),
