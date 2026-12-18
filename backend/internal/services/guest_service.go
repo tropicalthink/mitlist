@@ -8,13 +8,13 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/pkg/validation"
@@ -22,14 +22,23 @@ import (
 
 var ErrGuestCreationLimit = errors.New("guest creation limit reached")
 
-var (
-	guestAdjectives = []string{
-		"Happy", "Clever", "Brave", "Mighty", "Swift", "Bright", "Calm", "Jolly",
-	}
-	guestNouns = []string{
-		"Guest", "Visitor", "Traveler", "Wanderer", "Friend", "Penguin", "Otter", "Fox",
-	}
-)
+// GuestProfile is what a new guest may bring (POST /auth/guest): the name
+// the person typed, and the app's language and the device's time zone, as an
+// account reports them later (PATCH /auth/me). All optional: a guest without
+// a name gets a placeholder (models.IsPlaceholderGuestName, D-79).
+type GuestProfile struct {
+	FirstName string
+	Language  string
+	TimeZone  string
+}
+
+// GuestLimits are the creation budgets beyond the fixed ones: guests per IP
+// address an hour and per install a day (GUEST_CREATE_IP_HOURLY_LIMIT,
+// GUEST_CREATE_DEVICE_DAILY_LIMIT). Zero leaves that budget out.
+type GuestLimits struct {
+	PerIPHour    int
+	PerDeviceDay int
+}
 
 // GuestService manages guest user lifecycle.
 type GuestService struct {
@@ -39,10 +48,14 @@ type GuestService struct {
 	authRepo        repositories.AuthRepo
 	mailService     MailService
 	frontendURL     string
+	limits          GuestLimits
 	// emailDisabled: the server has no email provider, so a conversion
 	// cannot mail a code (see SetEmailConfigured).
 	emailDisabled bool
 }
+
+// SetLimits sets the per-IP hourly and per-install daily creation budgets.
+func (s *GuestService) SetLimits(limits GuestLimits) { s.limits = limits }
 
 // SetEmailConfigured tells the service whether an email provider exists
 // (config.EmailConfigured). Unset, the service assumes it does.
@@ -88,16 +101,39 @@ func NewGuestServiceWithAuth(
 
 // CreateGuest generates a random guest name and creates a guest user.
 func (s *GuestService) CreateGuest(ctx context.Context) (*models.User, string, string, error) {
-	return s.createGuest(ctx)
+	return s.createGuest(ctx, GuestProfile{})
 }
 
 // CreateGuestForIdentity applies database-backed quotas before allocating a
 // permanent user row. The installation ID is the primary signal; the wider IP
-// budget limits clients that deliberately omit or rotate it.
-func (s *GuestService) CreateGuestForIdentity(ctx context.Context, ip, installID string) (*models.User, string, string, error) {
+// budgets limit clients that deliberately omit or rotate it. installID is
+// the verified identity (App Check or Turnstile bound), rawInstallID the
+// app's own install id header, which is not proof but still keeps one honest
+// device from minting guests in a loop.
+func (s *GuestService) CreateGuestForIdentity(ctx context.Context, ip, installID, rawInstallID string, profile GuestProfile) (*models.User, string, string, error) {
+	profile, err := checkGuestProfile(profile)
+	if err != nil {
+		return nil, "", "", err
+	}
 	if s.authRepo != nil {
+		type budget struct {
+			key    string
+			limit  int
+			window time.Duration
+		}
+		var budgets []budget
 		if installID != "" {
-			allowed, err := s.authRepo.ReserveLoginAttempt(ctx, guestQuotaKey("install", installID), 3, 30*24*time.Hour)
+			budgets = append(budgets, budget{guestQuotaKey("install", installID), 3, 30 * 24 * time.Hour})
+		}
+		if device := deviceQuotaIdentity(rawInstallID); device != "" && s.limits.PerDeviceDay > 0 {
+			budgets = append(budgets, budget{guestQuotaKey("device", device), s.limits.PerDeviceDay, 24 * time.Hour})
+		}
+		if s.limits.PerIPHour > 0 {
+			budgets = append(budgets, budget{guestQuotaKey("ip-hour", ip), s.limits.PerIPHour, time.Hour})
+		}
+		budgets = append(budgets, budget{guestQuotaKey("ip", ip), 30, 24 * time.Hour})
+		for _, b := range budgets {
+			allowed, err := s.authRepo.ReserveLoginAttempt(ctx, b.key, b.limit, b.window)
 			if err != nil {
 				return nil, "", "", err
 			}
@@ -105,30 +141,72 @@ func (s *GuestService) CreateGuestForIdentity(ctx context.Context, ip, installID
 				return nil, "", "", ErrGuestCreationLimit
 			}
 		}
-		allowed, err := s.authRepo.ReserveLoginAttempt(ctx, guestQuotaKey("ip", ip), 30, 24*time.Hour)
-		if err != nil {
-			return nil, "", "", err
-		}
-		if !allowed {
-			return nil, "", "", ErrGuestCreationLimit
-		}
 	}
-	return s.createGuest(ctx)
+	return s.createGuest(ctx, profile)
 }
 
-func (s *GuestService) createGuest(ctx context.Context) (*models.User, string, string, error) {
+// checkGuestProfile validates what a new guest brought. A name must be a
+// real one; a language or zone this server cannot read is dropped rather
+// than refusing the guest, as an account's own report of them is.
+func checkGuestProfile(p GuestProfile) (GuestProfile, error) {
+	p.FirstName = strings.TrimSpace(p.FirstName)
+	if p.FirstName != "" {
+		if err := validation.Name(p.FirstName, "first_name"); err != nil {
+			return p, &api.ValidationError{Field: "first_name", Message: err.Error()}
+		}
+	}
+	if p.Language != "" && validation.Language(p.Language, "language") != nil {
+		p.Language = ""
+	}
+	if p.TimeZone != "" && !householdtime.Valid(p.TimeZone) {
+		p.TimeZone = ""
+	}
+	return p, nil
+}
+
+// deviceQuotaIdentity is the install id header as a budget key: only a
+// well-formed UUID counts, so junk cannot spend another device's budget.
+func deviceQuotaIdentity(raw string) string {
+	parsed, err := uuid.Parse(strings.TrimSpace(raw))
+	if err != nil || parsed == uuid.Nil {
+		return ""
+	}
+	return parsed.String()
+}
+
+func (s *GuestService) createGuest(ctx context.Context, profile GuestProfile) (*models.User, string, string, error) {
 	// No last name: a guest who then gives one word ("Sam") is "Sam", not
-	// "Sam Guest" in English whatever the household's language.
+	// "Sam Guest" in English whatever the household's language. A guest
+	// who gave no name gets a placeholder, so the feed, notifications and
+	// balances always have a name to show; has_name tells the app to ask.
+	name := profile.FirstName
+	if name == "" {
+		name = generateGuestName()
+	}
 	user := &models.User{
 		ID:         uuid.New(),
 		Email:      fmt.Sprintf("guest_%s@mitlist.local", uuid.NewString()),
-		FirstName:  generateGuestName(),
+		FirstName:  name,
 		IsActive:   true,
 		IsVerified: true,
 		IsGuest:    true,
 	}
 	if err := s.userRepo.Create(ctx, user); err != nil {
 		return nil, "", "", fmt.Errorf("create guest: %w", err)
+	}
+	// The language decides the words of the guest's notifications, and the
+	// zone the days of a household made without one (CreateGroup).
+	if profile.Language != "" {
+		language := profile.Language
+		if err := s.userRepo.SetLanguage(ctx, user.ID, &language); err != nil {
+			return nil, "", "", fmt.Errorf("set guest language: %w", err)
+		}
+		user.Language = &language
+	}
+	if profile.TimeZone != "" {
+		if err := s.userRepo.SetTimeZone(ctx, user.ID, profile.TimeZone); err != nil {
+			return nil, "", "", fmt.Errorf("set guest time zone: %w", err)
+		}
 	}
 
 	access, refresh, err := s.jwtService.GenerateTokenPair(user.ID.String(), []string{"guest"})
@@ -269,20 +347,9 @@ func (s *GuestService) convertGuestWithoutEmail(ctx context.Context, user *model
 }
 
 func generateGuestName() string {
-	adj := guestAdjectives[secureIndex(len(guestAdjectives))]
-	noun := guestNouns[secureIndex(len(guestNouns))]
+	adj := models.GuestNameAdjectives[secureIndex(len(models.GuestNameAdjectives))]
+	noun := models.GuestNameNouns[secureIndex(len(models.GuestNameNouns))]
 	return fmt.Sprintf("%s %s", adj, noun)
-}
-
-// isGeneratedGuestName reports whether a guest still has the name it was
-// made with: "<adjective> <noun>", with the last name "Guest" on a guest
-// made before 2026-12-12.
-func isGeneratedGuestName(first, last string) bool {
-	if last == "Guest" {
-		return true
-	}
-	adjective, noun, ok := strings.Cut(first, " ")
-	return last == "" && ok && slices.Contains(guestAdjectives, adjective) && slices.Contains(guestNouns, noun)
 }
 
 func secureIndex(length int) int {

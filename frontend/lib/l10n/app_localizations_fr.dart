@@ -2292,6 +2292,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String listDetailExpenseGeneratedNewOnly(String amount) {
+    return '$amount ajoutés : le reste est déjà dans une dépense';
+  }
+
+  @override
   String get listDetailCouldNotLoadCostSummary =>
       'Impossible de charger le récapitulatif des coûts.';
 

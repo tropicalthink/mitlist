@@ -56,6 +56,8 @@ type GroupService struct {
 	hub          *sse.Hub
 	memberOrders memberOrderSyncer
 	files        fileDeleter // optional; nil leaves a deleted household's files stored
+	// guesses holds back guessing of spoken invite codes; nil holds nothing.
+	guesses *InviteGuessGuard
 }
 
 // SetHub injects the household event hub for group and membership changes.
@@ -354,19 +356,30 @@ func (s *GroupService) InviteMember(ctx context.Context, userID, groupID uuid.UU
 		return nil, err
 	}
 
-	// Generate short, human-friendly codes. Retry on rare uniqueness collisions.
+	// Generate short, human-friendly codes, and a spoken one (D-79). Retry
+	// on uniqueness collisions: rare for the long code, likelier for the
+	// spoken one, whose space is small.
 	for attempt := 0; attempt < 10; attempt++ {
 		code, err := generatePlayfulInviteCode()
 		if err != nil {
 			return nil, err
 		}
+		spoken, err := generateSpokenInviteCode()
+		if err != nil {
+			return nil, err
+		}
 
+		now := time.Now().UTC()
+		expires := now.Add(7 * 24 * time.Hour)
+		spokenExpires := now.Add(spokenInviteCodeTTL)
 		inviter := userID
 		invite := &models.GroupInvite{
-			GroupID:   groupID,
-			Code:      code,
-			ExpiresAt: time.Now().UTC().Add(7 * 24 * time.Hour),
-			CreatedBy: &inviter,
+			GroupID:         groupID,
+			Code:            code,
+			ExpiresAt:       expires,
+			CreatedBy:       &inviter,
+			SpokenCode:      &spoken,
+			SpokenExpiresAt: &spokenExpires,
 		}
 
 		if err := s.groupRepo.CreateInvite(ctx, invite); err != nil {
@@ -387,11 +400,9 @@ func (s *GroupService) InviteMember(ctx context.Context, userID, groupID uuid.UU
 // a 404; expired and already-a-member codes still resolve so the page can
 // explain why accepting will not work.
 func (s *GroupService) PreviewInvite(ctx context.Context, userID uuid.UUID, code string) (*models.InvitePreview, error) {
-	code = strings.ToUpper(strings.TrimSpace(code))
-
-	invite, err := s.groupRepo.GetInviteByCode(ctx, code)
+	invite, err := s.findInvite(ctx, code)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
+		if errors.Is(err, errNoSuchInvite) {
 			return nil, &api.NotFoundError{Resource: "invite"}
 		}
 		return nil, err
@@ -437,11 +448,9 @@ func (s *GroupService) PreviewInvite(ctx context.Context, userID uuid.UUID, code
 // showing both names to anyone holding the code). Unknown codes and codes
 // whose household is gone are a plain 404.
 func (s *GroupService) PreviewInvitePublic(ctx context.Context, code string) (*models.PublicInvitePreview, error) {
-	code = strings.ToUpper(strings.TrimSpace(code))
-
-	invite, err := s.groupRepo.GetInviteByCode(ctx, code)
+	invite, err := s.findInvite(ctx, code)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
+		if errors.Is(err, errNoSuchInvite) {
 			return nil, &api.NotFoundError{Resource: "invite"}
 		}
 		return nil, err
@@ -505,11 +514,9 @@ func (s *GroupService) inviterFirstName(ctx context.Context, invite *models.Grou
 // reusable until it expires, so joining only checks the deadline and adds
 // the membership.
 func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code string) (*models.Group, error) {
-	code = strings.ToUpper(strings.TrimSpace(code))
-
-	invite, err := s.groupRepo.GetInviteByCode(ctx, code)
+	invite, err := s.findInvite(ctx, code)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
+		if errors.Is(err, errNoSuchInvite) {
 			return nil, &api.ValidationError{Message: "invalid invite code"}
 		}
 		return nil, err
@@ -530,6 +537,56 @@ func (s *GroupService) JoinGroup(ctx context.Context, userID uuid.UUID, code str
 
 	publishDomainEvent(s.hub, "member:joined", invite.GroupID, map[string]string{"user_id": userID.String()})
 	return s.groupRepo.GetGroupByID(ctx, invite.GroupID)
+}
+
+// NewestOpenListID is the list someone who just joined the household is
+// shown first (D-79: an invitee lands in the list that was shared): its
+// newest list that is not archived, or nil. The caller must be a member.
+func (s *GroupService) NewestOpenListID(ctx context.Context, userID, groupID uuid.UUID) (*uuid.UUID, error) {
+	if _, err := s.requireMembership(ctx, userID, groupID); err != nil {
+		return nil, err
+	}
+	return s.groupRepo.NewestOpenListID(ctx, groupID)
+}
+
+// SetInviteGuessGuard holds back guessing of spoken invite codes.
+func (s *GroupService) SetInviteGuessGuard(g *InviteGuessGuard) { s.guesses = g }
+
+// errNoSuchInvite is findInvite's answer for a code that opens nothing.
+var errNoSuchInvite = errors.New("no such invite")
+
+// findInvite looks an invite up by a code as a person typed it, long or
+// spoken, in any case. A spoken code passes the guess guard first, and one
+// that matches nothing counts against its sender.
+func (s *GroupService) findInvite(ctx context.Context, code string) (*models.GroupInvite, error) {
+	return lookupInvite(ctx, s.groupRepo, s.guesses, code)
+}
+
+// lookupInvite is findInvite for any reader of invites (the sign-up policy
+// too).
+func lookupInvite(ctx context.Context, invites interface {
+	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
+}, guard *InviteGuessGuard, code string) (*models.GroupInvite, error) {
+	code = NormalizeInviteCode(code)
+	spoken := IsSpokenInviteCode(code)
+	if spoken {
+		if err := guard.Check(ctx); err != nil {
+			return nil, err
+		}
+	}
+	invite, err := invites.GetInviteByCode(ctx, code)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) || isNotFound(err) {
+			if spoken {
+				if missErr := guard.Miss(ctx); missErr != nil {
+					return nil, missErr
+				}
+			}
+			return nil, errNoSuchInvite
+		}
+		return nil, err
+	}
+	return invite, nil
 }
 
 // LeaveGroup ends the user's membership. The last admin may leave a

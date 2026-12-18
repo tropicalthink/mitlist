@@ -2855,6 +2855,15 @@
       }
     }
   },
+  "listDetailExpenseGeneratedNewOnly": "Added {amount}: the rest is already in an expense",
+  "@listDetailExpenseGeneratedNewOnly": {
+    "description": "Toast after Generate expense when part of the list was already in an earlier expense: only the rest was charged. amount is the new expense's amount, formatted",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "listDetailCouldNotLoadCostSummary": "Couldn't load cost summary.",
   "@listDetailCouldNotLoadCostSummary": {
     "description": "Snackbar when cost summary fails"

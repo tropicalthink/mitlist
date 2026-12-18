@@ -16,6 +16,7 @@ import '../../services/sync_scheduler.dart';
 import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
@@ -1243,8 +1244,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// Records the list's priced items as one expense, split equally (the
   /// cost summary's button and the "Split this shop?" line when the last
   /// priced item is ticked). A housemate who recorded it first is shown
-  /// instead of a second charge.
-  Future<void> _generateExpense() async {
+  /// instead of a second charge, and with the list's [totalCents] known, a
+  /// charge of only what was new since an earlier expense says so.
+  Future<void> _generateExpense({int? totalCents}) async {
     final l10n = AppLocalizations.of(context)!;
     final operation = _operationKey('generate-expense');
     if (!_beginOperation(operation)) return;
@@ -1263,6 +1265,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             if (generated.id.isNotEmpty) 'item': generated.id,
           }),
         );
+      } else if (generated != null &&
+          totalCents != null &&
+          generated.amountCents > 0 &&
+          generated.amountCents < totalCents) {
+        // Part of the list was already in an earlier expense: only the rest
+        // was charged.
+        AppToast.success(
+            context,
+            l10n.listDetailExpenseGeneratedNewOnly(formatCurrency(
+                generated.amountCents, _controller.groupCurrency)));
       } else {
         AppToast.success(context, l10n.listDetailExpenseGenerated);
       }
@@ -1502,7 +1514,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         equalShareCents: equalShareCents,
         itemCount: pricedItems,
         currencyCode: _controller.groupCurrency,
-        onGenerateExpense: totalCents > 0 ? _generateExpense : null,
+        onGenerateExpense: totalCents > 0
+            ? () => _generateExpense(totalCents: totalCents)
+            : null,
       );
     } catch (e) {
       if (mounted) {

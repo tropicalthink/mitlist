@@ -1,16 +1,21 @@
-import 'package:flutter/foundation.dart';
-
-/// The picture for a grocery or household item: an emoji the phone already
-/// has, chosen from the item's catalog id, else its words (in the app's five
-/// languages), else its category. Nothing is downloaded or bundled: the
-/// platform's own emoji font draws it, so the app grows by this table only.
+/// The picture for a grocery or household item: a line drawing from the
+/// app's own font, chosen from the item's catalog id, else its words (in the
+/// app's five languages), else its category.
 ///
-/// Only emoji from Unicode Emoji 12.0 or older are used, which every phone
-/// from Android 10 and iOS 13 draws.
-@immutable
+/// ItemIcon draws it with Noto Emoji (monochrome, OFL), bundled as
+/// assets/fonts/NotoEmoji-ItemIcons.ttf and cut to exactly the pictures this
+/// table names: after adding or changing one, run
+/// `tool/subset_item_font.py` (test/utils/item_glyph_font_test.dart fails
+/// until the font has it). The phone's own emoji font is never used, so any
+/// picture Noto Emoji has can be used, whatever the phone's age.
+library;
+
+part 'item_glyph_words.dart';
+
 class ItemGlyph {
   const ItemGlyph(this.emoji, this.category);
 
+  /// The picture's characters in the bundled font.
   final String emoji;
 
   /// The catalog category the picture belongs to (`dairy`, `produce`, ...).
@@ -30,29 +35,103 @@ class ItemGlyph {
 /// How sure [itemGlyphFor] is: the item itself, or only its kind.
 enum ItemGlyphMatch { item, category }
 
+typedef ItemGlyphFound = ({ItemGlyph glyph, ItemGlyphMatch match});
+
 /// The picture for an item, or null when nothing fits (the caller shows a
 /// quiet placeholder). [canonicalItemId] is a catalog slug ("whole-milk") or
 /// a household id (a UUID, ignored here); [category] is the catalog's.
-({ItemGlyph glyph, ItemGlyphMatch match})? itemGlyphFor({
+///
+/// Answers are kept per (id, name, category): a list redraws its lines often
+/// and asks the same questions every time.
+ItemGlyphFound? itemGlyphFor({
   String? canonicalItemId,
   String name = '',
   String category = '',
 }) {
-  final index = _GlyphIndex.instance;
-  final id = canonicalItemId;
-  if (id != null && !_uuid.hasMatch(id)) {
-    final found = index.phrase(id.replaceAll(RegExp(r'[-_]+'), ' '));
-    if (found != null) return (glyph: found, match: ItemGlyphMatch.item);
-  }
-  final fromName = index.phrase(name);
-  if (fromName != null) return (glyph: fromName, match: ItemGlyphMatch.item);
-  final byCategory = _categoryGlyphs[foldItemWords(category)];
-  if (byCategory != null) {
-    return (glyph: byCategory, match: ItemGlyphMatch.category);
-  }
-  return null;
+  final key = (canonicalItemId, name, category);
+  final kept = _answers[key];
+  if (kept != null) return kept.found;
+  final found = _lookUp(canonicalItemId, name, category);
+  if (_answers.length >= _keptAnswers) _answers.remove(_answers.keys.first);
+  _answers[key] = (found: found);
+  return found;
 }
 
+/// Every picture the table can draw (the bundled font must have them all).
+Set<String> itemGlyphPictures() => {
+      for (final glyph in _categoryGlyphs.values) glyph.emoji,
+      for (final glyph in _idGlyphs.values)
+        if (glyph.emoji.isNotEmpty) glyph.emoji,
+      for (final words in _glyphWords)
+        if (words.glyph.emoji.isNotEmpty) words.glyph.emoji,
+    };
+
+/// Builds the word index now, so the first list drawn does not pay for it.
+void warmItemGlyphs() => _GlyphIndex.instance;
+
+const _keptAnswers = 4096;
+final _answers = <(String?, String, String), ({ItemGlyphFound? found})>{};
+
+ItemGlyphFound? _lookUp(String? id, String name, String category) {
+  final index = _GlyphIndex.instance;
+  if (id != null && id.isNotEmpty && !_uuid.hasMatch(id)) {
+    final pinned = _idGlyphs[id];
+    if (pinned != null) {
+      if (identical(pinned, _kindOnly)) return _byCategory(category);
+      return (glyph: pinned, match: ItemGlyphMatch.item);
+    }
+    final found = index.phrase(id.replaceAll(_idSeparators, ' '));
+    if (identical(found, _kindOnly)) return _byCategory(category);
+    if (found != null && _fits(found, category)) {
+      return (glyph: found, match: ItemGlyphMatch.item);
+    }
+  }
+  final fromName = index.phrase(name);
+  if (fromName != null &&
+      !identical(fromName, _kindOnly) &&
+      _fits(fromName, category)) {
+    return (glyph: fromName, match: ItemGlyphMatch.item);
+  }
+  return _byCategory(category);
+}
+
+/// Whether a picture can be right for something of [category]: words never
+/// make a cleaner into food or food into a cleaner ("Soda" in household is
+/// washing soda, "Crema de ojos" no cream to eat), nor a cake into flowers
+/// ("Hefekranz"). Baby things are both; plants are flowers or produce.
+bool _fits(ItemGlyph glyph, String category) {
+  if (category.isEmpty || _anyKind.contains(glyph.emoji)) return true;
+  final kind = foldItemWords(category);
+  final its = glyph.category;
+  if (!_categoryGlyphs.containsKey(kind) || kind == 'baby' || its == 'baby') {
+    return true;
+  }
+  if (kind == 'flowers' || its == 'flowers') {
+    return const {'flowers', 'produce'}.contains(kind) &&
+        const {'flowers', 'produce'}.contains(its);
+  }
+  return _notFood.contains(kind) == _notFood.contains(its);
+}
+
+const _notFood = {'household', 'personal care', 'health', 'pet'};
+
+/// Pictures of things kept with food and with the cleaning things alike:
+/// paper and foil, ice.
+const _anyKind = {'\u{1F9FB}', '\u{1F9CA}'};
+
+ItemGlyphFound? _byCategory(String category) {
+  if (category.isEmpty) return null;
+  final glyph = _categoryGlyphs[foldItemWords(category)];
+  return glyph == null ? null : (glyph: glyph, match: ItemGlyphMatch.category);
+}
+
+final _idSeparators = RegExp(r'[-_]+');
+final _accented = RegExp(
+  '(?<![a-z\u{e0}-\u{ff}])(ros|th|t)\u{e9}(?![a-z\u{e0}-\u{ff}])',
+  caseSensitive: false,
+  unicode: true,
+);
+final _bracketed = RegExp(r'\([^)]*\)?');
 final _uuid = RegExp(
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
     caseSensitive: false);
@@ -61,94 +140,188 @@ final _uuid = RegExp(
 /// punctuation dropped, single spaces.
 String foldItemWords(String text) {
   final buffer = StringBuffer();
+  var space = true;
   for (final rune in text.toLowerCase().runes) {
-    final char = String.fromCharCode(rune);
-    buffer.write(_fold[char] ?? char);
+    final mapped = _fold[rune];
+    if (mapped != null) {
+      if (mapped == ' ') {
+        if (!space) buffer.write(' ');
+        space = true;
+      } else {
+        buffer.write(mapped);
+        space = false;
+      }
+    } else if (rune >= 0x61 && rune <= 0x7a) {
+      buffer.writeCharCode(rune);
+      space = false;
+    } else if (!space) {
+      buffer.write(' ');
+      space = true;
+    }
   }
-  return buffer
-      .toString()
-      .replaceAll(RegExp(r'[^a-z\s]'), ' ')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  final folded = buffer.toString();
+  return space && folded.isNotEmpty
+      ? folded.substring(0, folded.length - 1)
+      : folded;
 }
 
 const _fold = {
-  'ä': 'a', 'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'å': 'a', //
-  'ö': 'o', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', //
-  'ü': 'u', 'ù': 'u', 'ú': 'u', 'û': 'u', //
-  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
-  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', //
-  'ñ': 'n', 'ç': 'c', 'ß': 'ss', 'œ': 'oe', 'æ': 'ae', "'": ' ',
+  0xe4: 'a', 0xe0: 'a', 0xe1: 'a', 0xe2: 'a', 0xe3: 'a',
+  0xe5: 'a', // ä à á â ã å
+  0xf6: 'o', 0xf2: 'o', 0xf3: 'o', 0xf4: 'o', 0xf5: 'o',
+  0xf8: 'o', // ö ò ó ô õ ø
+  0xfc: 'u', 0xf9: 'u', 0xfa: 'u', 0xfb: 'u', // ü ù ú û
+  0xe9: 'e', 0xe8: 'e', 0xea: 'e', 0xeb: 'e', // é è ê ë
+  0xed: 'i', 0xec: 'i', 0xee: 'i', 0xef: 'i', // í ì î ï
+  0xf1: 'n', 0xe7: 'c', 0xdf: 'ss', 0x153: 'oe', 0xe6: 'ae', // ñ ç ß œ æ
+  0x27: ' ', 0x2019: ' ', // apostrophes split "d'olive"
 };
+
+/// A name found inside longer words, from token [start] to [end].
+class _Hit {
+  const _Hit(this.glyph, this.start, this.end, this.rank);
+  final ItemGlyph glyph;
+  final int start;
+  final int end;
+
+  /// 0 for a name of several words or one that says what the thing is (a
+  /// yoghurt, a juice: "Joghurt Erdbeere" is a yoghurt), 2 for a word that
+  /// only says which kind of another thing ("cherry", "frozen"), else 1.
+  final int rank;
+}
 
 class _GlyphIndex {
   _GlyphIndex._() {
     for (final entry in _glyphWords) {
-      for (final word in entry.words) {
-        final folded = foldItemWords(word);
-        if (folded.contains(' ')) {
-          _phrases[folded] = entry.glyph;
-        } else {
-          _words[folded] = entry.glyph;
-        }
+      for (final word in entry.words.split('|')) {
+        (word.contains(' ') ? _phrases : _words)[word] = entry.glyph;
+        if (entry.form) _forms.add(word);
       }
     }
-    _suffixes = _words.keys.where((w) => w.length >= 4).toList()
-      ..sort((a, b) => b.length.compareTo(a.length));
+    // The table names most things in the plural; a list says "Cotton swab".
+    for (final names in [_words, _phrases]) {
+      for (final MapEntry(key: word, value: glyph) in names.entries.toList()) {
+        if (word.length < 5 || !word.endsWith('s') || word.endsWith('ss')) {
+          continue;
+        }
+        final one = word.substring(0, word.length - 1);
+        if (names.containsKey(one) || _words.containsKey(one)) continue;
+        names[one] = glyph;
+        if (_forms.contains(word)) _forms.add(one);
+      }
+    }
   }
 
   static final instance = _GlyphIndex._();
 
   final Map<String, ItemGlyph> _phrases = {};
   final Map<String, ItemGlyph> _words = {};
-  late final List<String> _suffixes;
+  final Set<String> _forms = {};
 
+  /// The picture [text] names: [_kindOnly] when its words say it is
+  /// something no picture fits, null when they say nothing.
   ItemGlyph? phrase(String text) {
-    final folded = foldItemWords(text);
-    if (folded.isEmpty) return null;
-    final whole =
-        _phrases[folded] ?? (folded.contains(' ') ? null : _word(folded));
-    if (whole != null) return whole;
-    final tokens = folded.split(' ');
-    // Names inside longer ones ("organic peanut butter", "Thé glacé pêche"),
-    // in the plural too ("patates douces").
-    for (final size in const [3, 2]) {
-      for (var i = tokens.length - size; i >= 0; i--) {
-        final found = _phraseOf(tokens.sublist(i, i + size));
-        if (found != null) return found;
-      }
+    // Names only their accent tells apart: "Rosé" is wine, "Rose" a flower,
+    // "thé" and "té" are tea.
+    text = text.replaceAllMapped(
+      _accented,
+      (m) => m[0]!.toLowerCase().startsWith('r') ? 'rose wine' : 'tea',
+    );
+    // "Mozzarella (Büffelmilch)": the words outside the brackets name it.
+    final open = text.indexOf('(');
+    if (open > 0) {
+      final outside = _phrase(text.replaceAll(_bracketed, ' '));
+      if (outside != null) return outside;
     }
-    // The last word names the thing in English, German and Dutch ("whole
-    // milk", "Bio Milch"); French and Spanish name it first, often joined by
-    // "de" ("jus de pomme", "fideos de huevo"): the words before the join
-    // come first. A word that says which kind of another thing ("Tomates
-    // cherry") counts only when nothing else does.
-    final join = tokens.indexWhere(_joins.contains, 1);
-    final order = join < 0
-        ? tokens.reversed
-        : [
-            ...tokens.sublist(0, join).reversed,
-            ...tokens.sublist(join).reversed
-          ];
-    for (final kinds in const [false, true]) {
-      for (final token in order) {
-        if (_stop.contains(token) || _kinds.contains(token) != kinds) continue;
-        final found = _word(token);
-        if (found != null) return found;
-      }
-    }
-    return null;
+    return _phrase(text);
   }
 
-  ItemGlyph? _phraseOf(List<String> words) {
+  ItemGlyph? _phrase(String text) {
+    final folded = foldItemWords(text);
+    if (folded.isEmpty) return null;
+    final whole = _phrases[folded];
+    if (whole != null) return whole;
+    final tokens = folded.split(' ');
+    if (tokens.length == 1) {
+      return _modifiers.contains(folded) ? null : _word(folded)?.glyph;
+    }
+
+    // Every name inside the words, the longest one at each place ("organic
+    // peanut butter", "Thé glacé pêche", "patates douces").
+    final hits = <_Hit>[];
+    var romance = tokens.any(_romance.contains);
+    for (var start = 0; start < tokens.length; start++) {
+      final token = tokens[start];
+      if (_stop.contains(token) ||
+          _joins.contains(token) ||
+          _modifiers.contains(token)) {
+        continue;
+      }
+      for (var size = tokens.length - start < 4 ? tokens.length - start : 4;
+          size >= 2;
+          size--) {
+        final glyph = _phraseOf(tokens, start, size);
+        if (glyph != null) {
+          hits.add(_Hit(glyph, start, start + size - 1, 0));
+          break;
+        }
+      }
+      if (hits.isNotEmpty && hits.last.start == start) continue;
+      final word = _word(token, romance: romance);
+      if (word == null) continue;
+      // "Pasta de atún" is a paste of tuna.
+      final paste = token == 'pasta' &&
+          start + 1 < tokens.length &&
+          tokens[start + 1] == 'de';
+      final rank = _forms.contains(word.key)
+          ? 0
+          : paste || _kindWords.contains(word.key)
+              ? 2
+              : 1;
+      hits.add(_Hit(word.glyph, start, start, rank));
+      if (_romance.contains(word.key)) romance = true;
+    }
+    if (hits.isEmpty) return null;
+    if (hits.length == 1) return hits.single.glyph;
+
+    // What comes before "de", "with", "mit" is the thing, what follows says
+    // what it is made of or with ("jus de pomme", "cream cheese with herbs").
+    // English, German and Dutch name the thing last ("whole milk"), French
+    // and Spanish first ("Yaourt fraise", "Melon miel").
+    final cut = tokens.indexWhere(_joins.contains, 1);
+    int order(_Hit a, _Hit b) {
+      if (romance) {
+        if (a.start != b.start) return a.start - b.start;
+      } else if (a.end != b.end) {
+        return b.end - a.end;
+      }
+      return (b.end - b.start) - (a.end - a.start);
+    }
+
+    hits.sort((a, b) {
+      if (cut > 0) {
+        final aHead = a.end < cut, bHead = b.end < cut;
+        if (aHead != bHead) return aHead ? -1 : 1;
+      }
+      return a.rank != b.rank ? a.rank - b.rank : order(a, b);
+    });
+    return hits.first.glyph;
+  }
+
+  ItemGlyph? _phraseOf(List<String> tokens, int from, int size) {
+    if (_stop.contains(tokens[from + size - 1]) ||
+        _joins.contains(tokens[from + size - 1])) {
+      return null;
+    }
     var keys = const [''];
-    for (final word in words) {
-      final forms = {
+    for (var i = from; i < from + size; i++) {
+      final word = tokens[i];
+      final forms = [
         word,
-        for (final end in const ['s', 'es', 'en'])
+        for (final end in const ['s', 'es', 'en', 'n'])
           if (word.length > end.length + 2 && word.endsWith(end))
             word.substring(0, word.length - end.length),
-      };
+      ];
       keys = [
         for (final key in keys)
           for (final form in forms) key.isEmpty ? form : '$key $form',
@@ -161,1513 +334,226 @@ class _GlyphIndex {
     return null;
   }
 
-  ItemGlyph? _word(String token) {
+  /// The picture one word names, and the known word it was found by.
+  ({ItemGlyph glyph, String key})? _word(String token, {bool romance = false}) {
     final exact = _words[token] ?? _phrases[token];
-    if (exact != null) return exact;
-    for (final plural in const ['es', 's', 'n', 'en']) {
-      if (token.length > plural.length + 2 && token.endsWith(plural)) {
-        final singular =
-            _words[token.substring(0, token.length - plural.length)];
-        if (singular != null) return singular;
+    if (exact != null) return (glyph: exact, key: token);
+    for (final (plural, stem) in const [
+      ('es', 3), ('s', 3), ('n', 3), ('en', 3), ('e', 4), ('x', 4), //
+    ]) {
+      if (token.length >= plural.length + stem && token.endsWith(plural)) {
+        final key = token.substring(0, token.length - plural.length);
+        final singular = _words[key];
+        if (singular != null) return (glyph: singular, key: key);
       }
     }
-    // German joins words ("Vollmilch", "Bioeier"): the end names the thing.
+    // German and Dutch join words ("Vollmilch", "Bioeier", "Tiefkühlerbsen"):
+    // the longest known word the token ends with names the thing.
+    // A kind of tail says less than what comes before it ("Lachsfilet",
+    // "Putensteak", "Garnelenfleisch").
     if (token.length >= 6) {
-      for (final suffix in _suffixes) {
-        if (token.length > suffix.length && token.endsWith(suffix)) {
-          return _words[suffix];
+      for (var i = 3; i <= token.length - 4; i++) {
+        final tail = token.substring(i);
+        if (_wholeWords.contains(tail)) continue;
+        final found = _words[tail];
+        if (found == null) continue;
+        if (_kindWords.contains(tail)) {
+          final head = _word(token.substring(0, i));
+          if (head != null && !_kindWords.contains(head.key)) return head;
         }
+        return (glyph: found, key: tail);
+      }
+      for (final tail in _shortTails) {
+        // "Kräutertee", not French "fouettée", "lactée", "pimentée".
+        if (tail == 'tee' &&
+            (romance ||
+                token.endsWith('ttee') ||
+                token.endsWith('ctee') ||
+                token.endsWith('altee'))) {
+          continue;
+        }
+        if (token.length >= tail.length + 3 && token.endsWith(tail)) {
+          return (glyph: _words[tail]!, key: tail);
+        }
+      }
+    }
+    // Else the known word it begins with ("Lammbraten", "Schweinerippe",
+    // "Kakaogetränk"), past how it is kept ("Tiefkühlpaprika").
+    if (token.length >= 7) {
+      for (var i = token.length - 3; i >= 4; i--) {
+        final head = token.substring(0, i);
+        if (_modifiers.contains(head)) return _word(token.substring(i));
+        if (!_heads.contains(head)) continue;
+        final found = _words[head];
+        if (found != null) return (glyph: found, key: head);
       }
     }
     return null;
   }
 }
 
-/// Words that join a thing to what it is made of or with, in French and
-/// Spanish ("jus de pomme", "nouilles aux œufs", "leche con chocolate").
-const _joins = {'de', 'd', 'du', 'des', 'del', 'a', 'al', 'au', 'aux', 'con'};
+/// Words after which comes what a thing is made of or with, not the thing
+/// ("jus de pomme", "nouilles aux œufs", "leche con chocolate", "cacao en
+/// poudre", "cream cheese with herbs", "Thunfisch in Öl").
+const _joins = {
+  'de', 'd', 'du', 'des', 'del', 'a', 'al', 'au', 'aux', 'con', 'en', 'para',
+  'pour', 'sin', 'sans', 'with', 'mit', 'met', 'avec', 'in', 'im', 'for', //
+  'fur', 'voor', 'zum', 'zur', 'ohne', 'without', 'zonder', 'uit', 'from',
+  'van',
+};
 
-/// Fruit that also names a kind of tomato.
-const _kinds = {'cherry', 'cerise', 'cerises', 'cereza', 'cerezas', 'kirsch'};
+/// Words that say which kind of another thing, counted only when nothing
+/// else is named: fruit that names a kind of tomato, the meat of a fish, a
+/// pepper's kind, a tin.
+const _kindWords = {
+  'cherry', 'cerise', 'cerises', 'cereza', 'cerezas', 'kirsch', //
+  'canned', 'can', 'cans', 'tin', 'tinned', 'dose', 'dosen', 'blik', //
+  'conserve', 'conserves', 'lata', 'latas', 'enlatado', 'enlatados', //
+  'fleisch', 'vlees', 'meat', 'viande', 'carne', 'steak', 'steaks', //
+  'filet', 'filets', 'fillet', 'fillets', 'filete', 'filetes', //
+  'boulette', 'boulettes', 'albondiga', 'albondigas', //
+  'pepper', 'peper', 'pfeffer', 'poivre', 'pimienta', //
+  'baby', 'babys', 'frikadelle', 'frikadellen', 'conserva', 'conservas', //
+  'konserve', 'konserven', 'seeds', 'samen', 'graines', 'graine', //
+  'semillas', 'zaden', 'pitten', 'kerne',
+};
+
+/// How a thing is kept, which says nothing about what it is.
+const _modifiers = {
+  'frozen', 'tiefkuhl', 'tk', 'gefroren', 'surgele', 'surgeles', //
+  'surgelee', 'surgelees', 'congelado', 'congelados', 'congelada', //
+  'congeladas', 'diepvries', 'bevroren', 'tiefgekuhlt', 'tiefgefroren',
+};
+
+/// Short words that end German compounds ("Pfefferminztee", "Vanilleeis",
+/// "Senföl").
+const _shortTails = ['tee', 'eis', 'ol'];
+
+/// Known words that name the thing only on their own, never as the end of a
+/// longer word ("Dextrose" is no rosé, "Bäckerei" no egg).
+const _wholeWords = {
+  'rose',
+  'mais',
+  'lima',
+  'pera',
+  'pina',
+  'nata',
+  'room',
+  'gist',
+  'drop',
+  'hack',
+  'lamp',
+  'cola',
+  'limo',
+  'soda',
+  'chai',
+  'mint',
+  'tart',
+  'roll',
+  'ramo',
+  'coco',
+  'kers',
+  'peer',
+  'kool',
+  'sala',
+  'mani',
+  'beer',
+  'wine',
+  'spek',
+  'speck',
+  'lard',
+  'pils',
+  'cake',
+  'corn',
+  'rice',
+  'nuts',
+  'pear',
+  'lime',
+  'kiwi',
+  'deo',
+  'glace',
+  'creme',
+  'cream',
+  'sauce',
+  'olive',
+  'orange',
+  'flan',
+  'pain',
+  'pan',
+  'vin',
+  'jus',
+  'ail',
+  'col',
+  'sel',
+  'sal',
+  'tea',
+  'ice',
+  'ham',
+  'pie',
+  'bun',
+  'gin',
+  'rum',
+  'ron',
+  'ale',
+  'ipa',
+  'mie',
+  'kip',
+  'ijs',
+  'spa',
+  'ui',
+  'ei',
+  'sap',
+  'eau',
+  'can',
+  'dose',
+  'pommes',
+  'paprika',
+  'frozen',
+  'mince',
+  'eaux',
+  'ceras',
+  'ling',
+};
+
+/// German and Dutch words that begin a compound named after them when its
+/// end is unknown ("Lammbraten", "Eierkocher", "Kakaogetränk"). Only these:
+/// other words begin unrelated words too ("Porterhouse", "Matelas").
+const _heads = {
+  'rinder', 'rind', 'schweine', 'schwein', 'kalbs', 'kalb', 'lamm', //
+  'hahnchen', 'huhner', 'huhn', 'puten', 'enten', 'ganse', 'hirsch', //
+  'lachs', 'thunfisch', 'kabeljau', 'hering', 'fisch', 'garnelen', //
+  'krabben', 'muschel', 'tintenfisch', 'forellen', 'makrelen', //
+  'eier', 'milch', 'kase', 'sahne', 'butter', 'joghurt', 'quark', //
+  'kaffee', 'kakao', 'schoko', 'schokoladen', 'honig', 'zimt', //
+  'kartoffel', 'tomaten', 'zwiebel', 'knoblauch', 'paprika', 'gurken', //
+  'apfel', 'birnen', 'kirsch', 'erdbeer', 'himbeer', 'bananen', //
+  'zitronen', 'orangen', 'nuss', 'haselnuss', 'mandel', 'walnuss', //
+  'erdnuss', 'kokos', 'reis', 'nudel', 'brot', 'pilz', 'spargel', //
+  'kinder', 'baby', 'katzen', 'hunde', 'vogel', 'wein', 'bier', //
+  'varkens', 'runder', 'kalfs', 'kippen', 'kalkoen', 'eenden', 'zalm', //
+  'kaas', 'melk', 'koffie', 'appel', 'aardbeien', 'chocolade', 'boter',
+};
 
 const _stop = {
-  'de',
-  'du',
-  'des',
-  'la',
-  'le',
-  'les',
-  'el',
-  'los',
-  'las',
-  'con',
-  'van',
-  'het',
-  'een',
-  'and',
-  'und',
-  'en',
-  'et',
-  'y',
-  'of',
-  'with',
-  'mit',
-  'bio',
-  'organic',
-  'fresh',
-  'frisch',
-  'frais',
-  'fresco',
-  'vers',
-  'a',
-  'al',
-  'au',
+  'de', 'du', 'des', 'la', 'le', 'les', 'el', 'los', 'las', 'con', 'van',
+  'het', 'een', 'and', 'und', 'en', 'et', 'y', 'of', 'with', 'mit', 'bio',
+  'organic', 'fresh', 'frisch', 'frais', 'fresco', 'vers', 'a', 'al', 'au',
+  'x', 'pack', 'packung', 'stuck', 'g', 'kg', 'ml', 'l', 'tl',
+  'waschen', // "Auto waschen" is a chore, not laundry
 };
 
 class _Words {
-  const _Words(this.glyph, this.words);
+  const _Words(this.glyph, this.words, {this.form = false});
   final ItemGlyph glyph;
-  final List<String> words;
+
+  /// Folded words ([foldItemWords]), separated by `|`.
+  final String words;
+
+  /// The words say what the thing is, and win over the words of what it
+  /// tastes of or is made from (see [_Hit.rank]).
+  final bool form;
 }
 
-const _categoryGlyphs = <String, ItemGlyph>{
-  'produce': ItemGlyph('🥬', 'produce'),
-  'dairy': ItemGlyph('🥛', 'dairy'),
-  'meat': ItemGlyph('🥩', 'meat'),
-  'fish': ItemGlyph('🐟', 'fish'),
-  'bakery': ItemGlyph('🥖', 'bakery'),
-  'frozen': ItemGlyph('🧊', 'frozen'),
-  'beverages': ItemGlyph('🥤', 'beverages'),
-  'snacks': ItemGlyph('🍿', 'snacks'),
-  'pantry': ItemGlyph('🥫', 'pantry'),
-  'spreads': ItemGlyph('🍯', 'spreads'),
-  'international': ItemGlyph('🥢', 'international'),
-  'health': ItemGlyph('💊', 'health'),
-  'personal care': ItemGlyph('🧴', 'personal care'),
-  'household': ItemGlyph('🧽', 'household'),
-  'baby': ItemGlyph('🍼', 'baby'),
-  'pet': ItemGlyph('🐾', 'pet'),
-  'flowers': ItemGlyph('💐', 'flowers'),
-};
-
-// Words per picture: English (also the catalog's slugs), German, Dutch,
-// French, Spanish. Accents are folded before matching.
-const _glyphWords = <_Words>[
-  // Dairy and eggs
-  _Words(ItemGlyph('🥛', 'dairy'), [
-    'milk',
-    'milch',
-    'melk',
-    'lait',
-    'leche',
-    'lait chocolate',
-    'buttermilk',
-    'buttermilch',
-    'karnemelk',
-    'oat milk',
-    'hafermilch',
-    'havermelk',
-    // Plant drinks are sold as drinks, poured as milk.
-    'oat drink',
-    'haferdrink',
-    'sojadrink',
-    'mandeldrink',
-    'reisdrink',
-    'kokosdrink',
-    'haverdrank',
-    'sojadrank',
-    'amandeldrank',
-    'rijstdrank',
-    'kokosdrank',
-    'bebida de avena',
-    'bebida de soja',
-    'bebida de almendras',
-    'bebida de arroz',
-    'cream',
-    'sahne',
-    'schlagsahne',
-    'room',
-    'slagroom',
-    'creme',
-    'nata',
-    'kefir',
-    'quark',
-    'kwark'
-  ]),
-  _Words(ItemGlyph('🧀', 'dairy'), [
-    'cheese',
-    'kase',
-    'kaas',
-    'fromage',
-    'queso',
-    'cheddar',
-    'gouda',
-    'mozzarella',
-    'parmesan',
-    'feta',
-    'brie',
-    'camembert',
-    'emmental',
-    'emmentaler',
-    'gruyere',
-    'mascarpone',
-    'ricotta',
-    'halloumi',
-    'parmigiano',
-    'pecorino',
-    'queso crema'
-  ]),
-  _Words(ItemGlyph('🥚', 'dairy'), [
-    'egg',
-    'eggs',
-    'ei',
-    'eier',
-    'eieren',
-    'oeuf',
-    'oeufs',
-    'huevo',
-    'huevos'
-  ]),
-  _Words(ItemGlyph('🧈', 'dairy'), [
-    'butter',
-    'boter',
-    'beurre',
-    'mantequilla',
-    'margarine',
-    'margarina',
-    'ghee'
-  ]),
-  // A yoghurt is a bowl, not a cone: the soft-serve picture read as ice
-  // cream on every list.
-  _Words(ItemGlyph('🥣', 'dairy'),
-      ['yogurt', 'yoghurt', 'joghurt', 'yaourt', 'yogur', 'skyr']),
-  _Words(ItemGlyph('🍮', 'dairy'), ['pudding', 'vla', 'custard', 'flan']),
-  _Words(ItemGlyph('🍨', 'frozen'), [
-    'ice cream',
-    'eis',
-    'speiseeis',
-    'ijs',
-    'glace',
-    'helado',
-    'gelato',
-    'sorbet'
-  ]),
-  // Bakery
-  _Words(ItemGlyph('🍞', 'bakery'), [
-    'bread',
-    'brot',
-    'brood',
-    'pain',
-    'pan',
-    'toast',
-    'toastbrot',
-    'loaf',
-    'sandwich bread',
-    'vollkornbrot',
-    'roggenbrot'
-  ]),
-  _Words(ItemGlyph('🥖', 'bakery'),
-      ['baguette', 'stokbrood', 'barra', 'ciabatta']),
-  _Words(ItemGlyph('🥐', 'bakery'),
-      ['croissant', 'croissants', 'gipfeli', 'hornchen', 'pastry', 'gebak']),
-  _Words(ItemGlyph('🥯', 'bakery'), [
-    'bagel',
-    'bagels',
-    'roll',
-    'rolls',
-    'bun',
-    'buns',
-    'brotchen',
-    'semmel',
-    'semmeln',
-    'broodje',
-    'broodjes',
-    'petit pain',
-    'panecillo',
-    'wrap',
-    'wraps'
-  ]),
-  _Words(ItemGlyph('🥨', 'bakery'),
-      ['pretzel', 'pretzels', 'brezel', 'brezeln', 'breze', 'krakeling']),
-  _Words(ItemGlyph('🥞', 'pantry'), [
-    'pancake',
-    'pancakes',
-    'pfannkuchen',
-    'pannenkoek',
-    'pannenkoeken',
-    'crepe',
-    'crepes',
-    'tortitas'
-  ]),
-  _Words(ItemGlyph('🧇', 'frozen'), [
-    'waffle',
-    'waffles',
-    'waffel',
-    'waffeln',
-    'wafel',
-    'wafels',
-    'gaufre',
-    'gaufres',
-    'gofre'
-  ]),
-  _Words(ItemGlyph('🍰', 'bakery'), [
-    'cake',
-    'kuchen',
-    'torte',
-    'taart',
-    'gateau',
-    'tarta',
-    'pastel',
-    'cheesecake'
-  ]),
-  _Words(ItemGlyph('🧁', 'bakery'),
-      ['muffin', 'muffins', 'cupcake', 'cupcakes', 'magdalenas']),
-  _Words(ItemGlyph('🥧', 'bakery'), ['pie', 'quiche', 'tart']),
-  _Words(ItemGlyph('🍩', 'bakery'), [
-    'donut',
-    'donuts',
-    'doughnut',
-    'doughnuts',
-    'krapfen',
-    'berliner',
-    'beignet',
-    'rosquilla'
-  ]),
-  // Fruit
-  _Words(ItemGlyph('🍎', 'produce'), [
-    'apple',
-    'apples',
-    'apfel',
-    'appel',
-    'appels',
-    'pomme',
-    'pommes',
-    'manzana',
-    'manzanas'
-  ]),
-  _Words(ItemGlyph('🍐', 'produce'), [
-    'pear',
-    'pears',
-    'birne',
-    'birnen',
-    'peer',
-    'peren',
-    'poire',
-    'poires',
-    'pera',
-    'peras'
-  ]),
-  _Words(ItemGlyph('🍊', 'produce'), [
-    'orange',
-    'oranges',
-    'orangen',
-    'sinaasappel',
-    'sinaasappels',
-    'naranja',
-    'naranjas',
-    'mandarin',
-    'mandarine',
-    'mandarinen',
-    'clementine',
-    'clementines',
-    'clementinen',
-    'mandarina'
-  ]),
-  _Words(ItemGlyph('🍋', 'produce'), [
-    'lemon',
-    'lemons',
-    'zitrone',
-    'zitronen',
-    'citroen',
-    'citroenen',
-    'citron',
-    'citrons',
-    'limon',
-    'limones',
-    'lime',
-    'limes',
-    'limette',
-    'limetten',
-    'limoen',
-    'lima'
-  ]),
-  _Words(ItemGlyph('🍌', 'produce'), [
-    'banana',
-    'bananas',
-    'banane',
-    'bananen',
-    'banaan',
-    'platano',
-    'platanos'
-  ]),
-  _Words(ItemGlyph('🍉', 'produce'),
-      ['watermelon', 'wassermelone', 'watermeloen', 'pasteque', 'sandia']),
-  _Words(ItemGlyph('🍈', 'produce'),
-      ['melon', 'melone', 'meloen', 'honeydew', 'cantaloupe']),
-  _Words(ItemGlyph('🍇', 'produce'), [
-    'grape',
-    'grapes',
-    'traube',
-    'trauben',
-    'weintrauben',
-    'druif',
-    'druiven',
-    'raisin',
-    'raisins',
-    'uva',
-    'uvas',
-    'blueberry',
-    'blueberries',
-    'heidelbeeren',
-    'blaubeeren',
-    'bosbessen',
-    'myrtilles',
-    'arandanos'
-  ]),
-  _Words(ItemGlyph('🍓', 'produce'), [
-    'strawberry',
-    'strawberries',
-    'erdbeere',
-    'erdbeeren',
-    'aardbei',
-    'aardbeien',
-    'fraise',
-    'fraises',
-    'fresa',
-    'fresas',
-    'raspberry',
-    'raspberries',
-    'himbeeren',
-    'frambozen',
-    'framboises',
-    'frambuesas',
-    'berries',
-    'beeren'
-  ]),
-  _Words(ItemGlyph('🍒', 'produce'), [
-    'cherry',
-    'cherries',
-    'kirsche',
-    'kirschen',
-    'kers',
-    'kersen',
-    'cerise',
-    'cerises',
-    'cereza',
-    'cerezas'
-  ]),
-  _Words(ItemGlyph('🍑', 'produce'), [
-    'peach',
-    'peaches',
-    'pfirsich',
-    'pfirsiche',
-    'perzik',
-    'perziken',
-    'peche',
-    'peches',
-    'melocoton',
-    'nectarine',
-    'nectarines',
-    'nektarine',
-    'nektarinen',
-    'apricot',
-    'apricots',
-    'aprikose',
-    'aprikosen',
-    'abrikoos',
-    'abricot',
-    'albaricoque',
-    'plum',
-    'plums',
-    'pflaume',
-    'pflaumen',
-    'pruim',
-    'prune',
-    'ciruela'
-  ]),
-  _Words(ItemGlyph('🥭', 'produce'), ['mango', 'mangos', 'mangoes', 'mangue']),
-  _Words(ItemGlyph('🍍', 'produce'), ['pineapple', 'ananas', 'pina']),
-  _Words(ItemGlyph('🥥', 'produce'),
-      ['coconut', 'kokosnuss', 'kokos', 'kokosnoot', 'noix de coco', 'coco']),
-  _Words(ItemGlyph('🥝', 'produce'), ['kiwi', 'kiwis']),
-  // Vegetables
-  _Words(ItemGlyph('🍅', 'produce'), [
-    'tomato',
-    'tomatoes',
-    'tomate',
-    'tomaten',
-    'tomaat',
-    'tomates',
-    'tomaatjes',
-    'cherry tomatoes'
-  ]),
-  _Words(ItemGlyph('🫒', 'produce'), [
-    'olive',
-    'olives',
-    'oliven',
-    'olijf',
-    'olijven',
-    'oliva',
-    'olivas',
-    'aceituna',
-    'aceitunas',
-    'olive oil',
-    'olivenol',
-    'olijfolie',
-    'huile d olive',
-    'aceite de oliva'
-  ]),
-  _Words(ItemGlyph('🍆', 'produce'),
-      ['eggplant', 'aubergine', 'aubergines', 'berenjena']),
-  _Words(ItemGlyph('🥑', 'produce'),
-      ['avocado', 'avocados', 'avocat', 'aguacate', 'aguacates']),
-  _Words(ItemGlyph('🥦', 'produce'), [
-    'broccoli',
-    'brokkoli',
-    'brocoli',
-    'cauliflower',
-    'blumenkohl',
-    'bloemkool',
-    'chou fleur',
-    'coliflor'
-  ]),
-  _Words(ItemGlyph('🥬', 'produce'), [
-    'lettuce',
-    'salad',
-    'salat',
-    'kopfsalat',
-    'sla',
-    'salade',
-    'lechuga',
-    'ensalada',
-    'spinach',
-    'spinat',
-    'spinazie',
-    'epinards',
-    'espinacas',
-    'kale',
-    'grunkohl',
-    'boerenkool',
-    'cabbage',
-    'kohl',
-    'kool',
-    'chou',
-    'col',
-    'rucola',
-    'arugula',
-    'rocket',
-    'roquette',
-    'leek',
-    'lauch',
-    'porree',
-    'prei',
-    'poireau',
-    'puerro',
-    'chard',
-    'mangold',
-    'bok choy',
-    'pak choi'
-  ]),
-  _Words(ItemGlyph('🥒', 'produce'), [
-    'cucumber',
-    'cucumbers',
-    'gurke',
-    'gurken',
-    'salatgurke',
-    'komkommer',
-    'concombre',
-    'pepino',
-    'pepinos',
-    'zucchini',
-    'courgette',
-    'courgettes',
-    'calabacin',
-    'pickles',
-    'gewurzgurken',
-    'augurken',
-    'cornichons'
-  ]),
-  _Words(ItemGlyph('🌶️', 'produce'), [
-    'chili',
-    'chilli',
-    'chilis',
-    'chillies',
-    'pepper',
-    'peppers',
-    'paprika',
-    'bell pepper',
-    'peperoni',
-    'jalapeno',
-    'jalapenos',
-    'piment',
-    'poivron',
-    'poivrons',
-    'pimiento',
-    'pimientos',
-    'guindilla'
-  ]),
-  _Words(ItemGlyph('🌽', 'produce'),
-      ['corn', 'sweetcorn', 'mais', 'maiskolben', 'elote', 'maiz']),
-  _Words(ItemGlyph('🥕', 'produce'), [
-    'carrot',
-    'carrots',
-    'karotte',
-    'karotten',
-    'mohre',
-    'mohren',
-    'wortel',
-    'wortels',
-    'wortelen',
-    'carotte',
-    'carottes',
-    'zanahoria',
-    'zanahorias'
-  ]),
-  _Words(ItemGlyph('🧄', 'produce'),
-      ['garlic', 'knoblauch', 'knoflook', 'ail', 'ajo', 'ajos']),
-  _Words(ItemGlyph('🧅', 'produce'), [
-    'onion',
-    'onions',
-    'zwiebel',
-    'zwiebeln',
-    'ui',
-    'uien',
-    'oignon',
-    'oignons',
-    'cebolla',
-    'cebollas',
-    'shallot',
-    'shallots',
-    'schalotte',
-    'schalotten',
-    'sjalot',
-    'echalote',
-    'chalota',
-    'spring onions',
-    'scallions',
-    'fruhlingszwiebeln',
-    'lente uitjes'
-  ]),
-  _Words(ItemGlyph('🥔', 'produce'), [
-    'potato',
-    'potatoes',
-    'kartoffel',
-    'kartoffeln',
-    'erdapfel',
-    'aardappel',
-    'aardappelen',
-    'aardappels',
-    'pomme de terre',
-    'pommes de terre',
-    'patata',
-    'patatas',
-    'papas'
-  ]),
-  _Words(ItemGlyph('🍠', 'produce'), [
-    'sweet potato',
-    'sweet potatoes',
-    'susskartoffel',
-    'susskartoffeln',
-    'zoete aardappel',
-    'patate douce',
-    'boniato',
-    'batata',
-    'camote'
-  ]),
-  _Words(ItemGlyph('🍄', 'produce'), [
-    'mushroom',
-    'mushrooms',
-    'pilz',
-    'pilze',
-    'champignon',
-    'champignons',
-    'paddenstoel',
-    'paddenstoelen',
-    'champinon',
-    'champinones',
-    'setas'
-  ]),
-  _Words(ItemGlyph('🌿', 'produce'), [
-    'herbs',
-    'krauter',
-    'kruiden',
-    'herbes',
-    'hierbas',
-    'basil',
-    'basilikum',
-    'basilicum',
-    'basilic',
-    'albahaca',
-    'parsley',
-    'petersilie',
-    'peterselie',
-    'persil',
-    'perejil',
-    'mint',
-    'minze',
-    'munt',
-    'menthe',
-    'menta',
-    'coriander',
-    'cilantro',
-    'koriander',
-    'dill',
-    'dille',
-    'aneth',
-    'eneldo',
-    'rosemary',
-    'rosmarin',
-    'rozemarijn',
-    'romarin',
-    'romero',
-    'thyme',
-    'thymian',
-    'tijm',
-    'thym',
-    'tomillo',
-    'chives',
-    'schnittlauch',
-    'bieslook',
-    'ciboulette',
-    'cebollino'
-  ]),
-  _Words(ItemGlyph('🥜', 'snacks'), [
-    'peanut',
-    'peanuts',
-    'erdnuss',
-    'erdnusse',
-    'pinda',
-    'pindas',
-    'cacahuete',
-    'cacahuetes',
-    'peanut butter',
-    'erdnussbutter',
-    'pindakaas',
-    'beurre de cacahuete',
-    'beurre d arachide',
-    'crema de cacahuete',
-    'mantequilla de cacahuete',
-    'mantequilla de mani',
-    'crema de mani',
-    'mani',
-    'nuts',
-    'nusse',
-    'noten',
-    'noix',
-    'nueces',
-    'almonds',
-    'mandeln',
-    'amandelen',
-    'amandes',
-    'almendras',
-    'cashews',
-    'walnuts',
-    'walnusse',
-    'walnoten'
-  ]),
-  _Words(ItemGlyph('🌰', 'snacks'), [
-    'chestnut',
-    'chestnuts',
-    'maronen',
-    'kastanien',
-    'kastanjes',
-    'marrons',
-    'castanas',
-    'hazelnuts',
-    'haselnusse',
-    'hazelnoten',
-    'noisettes',
-    'avellanas'
-  ]),
-  // Pantry
-  _Words(ItemGlyph('🍝', 'pantry'), [
-    'pasta',
-    'nudeln',
-    'spaghetti',
-    'penne',
-    'fusilli',
-    'macaroni',
-    'makkaroni',
-    'lasagne',
-    'lasagna',
-    'tagliatelle',
-    'pates',
-    'fideos',
-    'noodles',
-    'noedels',
-    'nouilles',
-    'espagueti',
-    'espaguetis'
-  ]),
-  _Words(ItemGlyph('🍚', 'pantry'),
-      ['rice', 'reis', 'rijst', 'riz', 'arroz', 'basmati', 'risotto']),
-  _Words(ItemGlyph('🍜', 'international'),
-      ['ramen', 'instant noodles', 'mie', 'udon', 'soba', 'pho']),
-  _Words(ItemGlyph('🥣', 'pantry'), [
-    'cereal',
-    'cereals',
-    'cornflakes',
-    'muesli',
-    'musli',
-    'granola',
-    'oats',
-    'porridge',
-    'haferflocken',
-    'havermout',
-    'flocons d avoine',
-    'avena',
-    'cereales',
-    'ontbijtgranen'
-  ]),
-  _Words(ItemGlyph('🍲', 'pantry'), [
-    'soup',
-    'suppe',
-    'soep',
-    'soupe',
-    'sopa',
-    'stew',
-    'eintopf',
-    'broth',
-    'bruhe',
-    'bouillon',
-    'caldo',
-    'stock'
-  ]),
-  _Words(ItemGlyph('🥫', 'pantry'), [
-    'canned',
-    'can',
-    'cans',
-    'dose',
-    'dosen',
-    'blik',
-    'conserve',
-    'conserves',
-    'lata',
-    'latas',
-    'beans',
-    'bohnen',
-    'bonen',
-    'haricots',
-    'frijoles',
-    'alubias',
-    'judias',
-    'chickpeas',
-    'kichererbsen',
-    'kikkererwten',
-    'pois chiches',
-    'garbanzos',
-    'lentils',
-    'linsen',
-    'linzen',
-    'lentilles',
-    'lentejas',
-    'tomato paste',
-    'passata',
-    'tomatenmark'
-  ]),
-  _Words(ItemGlyph('🧂', 'pantry'), [
-    'salt',
-    'salz',
-    'zout',
-    'sel',
-    'sal',
-    'spices',
-    'gewurze',
-    'epices',
-    'especias',
-    'black pepper',
-    'pfeffer',
-    'peper',
-    'poivre',
-    'pimienta'
-  ]),
-  _Words(ItemGlyph('🍯', 'spreads'), [
-    'honey',
-    'honig',
-    'honing',
-    'miel',
-    'jam',
-    'marmelade',
-    'konfiture',
-    'confiture',
-    'mermelada',
-    'aardbeienjam',
-    'nutella',
-    'syrup',
-    'sirup',
-    'siroop',
-    'sirop',
-    'sirope',
-    'maple syrup'
-  ]),
-  _Words(ItemGlyph('🌾', 'pantry'), [
-    'flour',
-    'mehl',
-    'bloem',
-    'meel',
-    'farine',
-    'harina',
-    'baking powder',
-    'backpulver',
-    'bakpoeder',
-    'yeast',
-    'hefe',
-    'gist',
-    'levure',
-    'levadura'
-  ]),
-  _Words(ItemGlyph('🍫', 'snacks'), [
-    'chocolate',
-    'schokolade',
-    'chocolade',
-    'chocolat',
-    'cocoa',
-    'kakao',
-    'cacao'
-  ]),
-  _Words(ItemGlyph('🍪', 'snacks'), [
-    'cookie',
-    'cookies',
-    'biscuit',
-    'biscuits',
-    'kekse',
-    'keks',
-    'koekjes',
-    'koek',
-    'galletas',
-    'crackers',
-    'cracker'
-  ]),
-  _Words(ItemGlyph('🍬', 'snacks'), [
-    'candy',
-    'sweets',
-    'bonbons',
-    'sussigkeiten',
-    'gummibarchen',
-    'snoep',
-    'drop',
-    'bonbon',
-    'caramelos',
-    'chuches',
-    'gum',
-    'kaugummi',
-    'kauwgom'
-  ]),
-  _Words(ItemGlyph('🍿', 'snacks'),
-      ['popcorn', 'chips', 'crisps', 'snacks', 'palomitas', 'patatas fritas']),
-  // Meat and fish
-  _Words(ItemGlyph('🍗', 'meat'), [
-    'chicken',
-    'hahnchen',
-    'huhn',
-    'hahnchenbrust',
-    'kip',
-    'kipfilet',
-    'poulet',
-    'pollo',
-    'turkey',
-    'pute',
-    'putenbrust',
-    'kalkoen',
-    'dinde',
-    'pavo',
-    'drumsticks',
-    'wings'
-  ]),
-  _Words(ItemGlyph('🥩', 'meat'), [
-    'beef',
-    'rind',
-    'rindfleisch',
-    'rundvlees',
-    'boeuf',
-    'ternera',
-    'steak',
-    'steaks',
-    'meat',
-    'fleisch',
-    'vlees',
-    'viande',
-    'carne',
-    'pork',
-    'schwein',
-    'schweinefleisch',
-    'varkensvlees',
-    'porc',
-    'cerdo',
-    'lamb',
-    'lamm',
-    'lam',
-    'agneau',
-    'cordero',
-    'mince',
-    'minced meat',
-    'ground beef',
-    'hackfleisch',
-    'hack',
-    'gehakt',
-    'viande hachee',
-    'carne picada',
-    'schnitzel'
-  ]),
-  _Words(ItemGlyph('🥓', 'meat'), [
-    'bacon',
-    'speck',
-    'spek',
-    'lard',
-    'lardons',
-    'tocino',
-    'beicon',
-    'pancetta'
-  ]),
-  _Words(ItemGlyph('🍖', 'meat'), [
-    'ham',
-    'schinken',
-    'jamon',
-    'jambon',
-    'salami',
-    'chorizo',
-    'cold cuts',
-    'aufschnitt',
-    'beleg',
-    'vleeswaren',
-    'charcuterie',
-    'embutidos',
-    'ribs',
-    'spareribs'
-  ]),
-  _Words(ItemGlyph('🌭', 'meat'), [
-    'sausage',
-    'sausages',
-    'wurst',
-    'wurstchen',
-    'bratwurst',
-    'worst',
-    'worstjes',
-    'saucisse',
-    'saucisses',
-    'salchicha',
-    'salchichas',
-    'hot dog',
-    'hot dogs',
-    'frankfurter'
-  ]),
-  _Words(ItemGlyph('🍔', 'meat'),
-      ['burger', 'burgers', 'hamburger', 'hamburgers', 'patties']),
-  _Words(ItemGlyph('🐟', 'fish'), [
-    'fish',
-    'fisch',
-    'vis',
-    'poisson',
-    'pescado',
-    'salmon',
-    'lachs',
-    'zalm',
-    'saumon',
-    'tuna',
-    'thunfisch',
-    'tonijn',
-    'thon',
-    'atun',
-    'cod',
-    'kabeljau',
-    'kabeljauw',
-    'cabillaud',
-    'bacalao',
-    'trout',
-    'forelle',
-    'forel',
-    'truite',
-    'trucha',
-    'herring',
-    'hering',
-    'haring',
-    'sardines',
-    'sardinen',
-    'sardientjes',
-    'sardinas',
-    'fish fingers',
-    'fischstabchen',
-    'vissticks'
-  ]),
-  _Words(ItemGlyph('🦐', 'fish'), [
-    'shrimp',
-    'shrimps',
-    'prawns',
-    'garnelen',
-    'krabben',
-    'garnalen',
-    'crevettes',
-    'gambas',
-    'langostinos'
-  ]),
-  _Words(ItemGlyph('🦑', 'fish'), [
-    'squid',
-    'calamari',
-    'tintenfisch',
-    'inktvis',
-    'calamar',
-    'calamares',
-    'octopus',
-    'pulpo'
-  ]),
-  _Words(
-      ItemGlyph('🦀', 'fish'), ['crab', 'krabbe', 'krab', 'crabe', 'cangrejo']),
-  _Words(ItemGlyph('🦪', 'fish'), [
-    'oysters',
-    'austern',
-    'oesters',
-    'huitres',
-    'ostras',
-    'mussels',
-    'muscheln',
-    'mosselen',
-    'moules',
-    'mejillones',
-    'clams'
-  ]),
-  _Words(ItemGlyph('🍣', 'international'), ['sushi', 'nori', 'wasabi']),
-  // International and ready meals
-  _Words(ItemGlyph('🌮', 'international'),
-      ['tacos', 'taco', 'taco shells', 'nachos', 'salsa', 'guacamole']),
-  _Words(ItemGlyph('🌯', 'international'),
-      ['tortilla', 'tortillas', 'burrito', 'burritos', 'fajitas']),
-  _Words(ItemGlyph('🥙', 'international'),
-      ['pita', 'pitas', 'falafel', 'hummus', 'kebab', 'doner', 'gyros']),
-  _Words(ItemGlyph('🥟', 'international'), [
-    'dumplings',
-    'gyoza',
-    'ravioli',
-    'tortellini',
-    'maultaschen',
-    'pierogi'
-  ]),
-  _Words(ItemGlyph('🍛', 'international'),
-      ['curry', 'curry paste', 'currypaste', 'masala']),
-  _Words(ItemGlyph('🥢', 'international'), [
-    'soy sauce',
-    'sojasauce',
-    'sojasaus',
-    'sauce soja',
-    'salsa de soja',
-    'tofu',
-    'miso',
-    'sriracha',
-    'coconut milk',
-    'kokosmilch',
-    'kokosnussmilch',
-    'kokosmelk',
-    'lait de coco',
-    'leche de coco'
-  ]),
-  _Words(ItemGlyph('🍕', 'frozen'),
-      ['pizza', 'pizzas', 'tiefkuhlpizza', 'diepvriespizza']),
-  _Words(ItemGlyph('🍟', 'frozen'), [
-    'fries',
-    'french fries',
-    'pommes frites',
-    'frites',
-    'friet',
-    'patatas fritas congeladas'
-  ]),
-  _Words(ItemGlyph('🥪', 'bakery'),
-      ['sandwich', 'sandwiches', 'bocadillo', 'tosti']),
-  _Words(ItemGlyph('🥗', 'produce'),
-      ['salad mix', 'salatmischung', 'slamix', 'mesclun']),
-  _Words(ItemGlyph('🍅', 'pantry'), [
-    'ketchup',
-    'tomato sauce',
-    'tomatensauce',
-    'tomatensaus',
-    'sauce tomate',
-    'salsa de tomate',
-    'tomate frito'
-  ]),
-  _Words(ItemGlyph('🥫', 'pantry'), [
-    'mustard',
-    'senf',
-    'mosterd',
-    'moutarde',
-    'mostaza',
-    'mayonnaise',
-    'mayo',
-    'mayonesa',
-    'sauce',
-    'sosse',
-    'saus',
-    'dressing',
-    'pesto'
-  ]),
-  // Drinks
-  _Words(ItemGlyph('☕', 'beverages'), [
-    'coffee',
-    'kaffee',
-    'koffie',
-    'cafe',
-    'espresso',
-    'coffee beans',
-    'kaffeebohnen',
-    'koffiebonen'
-  ]),
-  _Words(ItemGlyph('🍵', 'beverages'),
-      ['tea', 'tee', 'thee', 'green tea', 'gruner tee', 'chai', 'infusion']),
-  _Words(ItemGlyph('🧃', 'beverages'), [
-    'juice',
-    'saft',
-    'sap',
-    'jus',
-    'zumo',
-    'orange juice',
-    'orangensaft',
-    'sinaasappelsap',
-    'jus d orange',
-    'zumo de naranja',
-    'apfelsaft',
-    'appelsap',
-    'citroensap',
-    'smoothie'
-  ]),
-  _Words(ItemGlyph('🥤', 'beverages'), [
-    'soda',
-    'cola',
-    'coke',
-    'lemonade',
-    'limonade',
-    'limo',
-    'limonada',
-    'refresco',
-    'fanta',
-    'sprite',
-    'energy drink',
-    'iced tea',
-    'ice tea',
-    'eistee',
-    'ijsthee',
-    'the glace',
-    'te helado'
-  ]),
-  _Words(ItemGlyph('💧', 'beverages'), [
-    'water',
-    'wasser',
-    'eau',
-    'agua',
-    'sparkling water',
-    'mineralwasser',
-    'sprudel',
-    'spa',
-    'bruiswater',
-    'mineraalwater'
-  ]),
-  _Words(ItemGlyph('🍺', 'beverages'), [
-    'beer',
-    'bier',
-    'biere',
-    'cerveza',
-    'lager',
-    'pils',
-    'ale',
-    'ipa',
-    'radler',
-    'weissbier',
-    'weizen'
-  ]),
-  _Words(ItemGlyph('🍷', 'beverages'), [
-    'wine',
-    'wein',
-    'wijn',
-    'vin',
-    'vino',
-    'red wine',
-    'rotwein',
-    'rode wijn',
-    'vin rouge',
-    'vino tinto',
-    'white wine',
-    'weisswein',
-    'witte wijn',
-    'vin blanc',
-    'vino blanco',
-    'rose'
-  ]),
-  _Words(ItemGlyph('🍾', 'beverages'),
-      ['champagne', 'sekt', 'prosecco', 'cava', 'cremant']),
-  _Words(ItemGlyph('🥃', 'beverages'), [
-    'whisky',
-    'whiskey',
-    'vodka',
-    'wodka',
-    'gin',
-    'rum',
-    'ron',
-    'tequila',
-    'schnaps',
-    'liquor',
-    'likor'
-  ]),
-  _Words(ItemGlyph('🧊', 'frozen'), [
-    'ice',
-    'ice cubes',
-    'eiswurfel',
-    'ijsblokjes',
-    'glacons',
-    'hielo',
-    'frozen',
-    'tiefkuhl',
-    'diepvries',
-    'surgeles',
-    'congelados',
-    'frozen peas',
-    'erbsen',
-    'erwten',
-    'petits pois',
-    'guisantes',
-    'peas'
-  ]),
-  // Household and personal care
-  _Words(ItemGlyph('🧻', 'household'), [
-    'toilet paper',
-    'toilettenpapier',
-    'klopapier',
-    'wc papier',
-    'toiletpapier',
-    'wc rolle',
-    'papier toilette',
-    'papel higienico',
-    'kitchen roll',
-    'paper towels',
-    'kuchenrolle',
-    'keukenrol',
-    'essuie tout',
-    'papel de cocina',
-    'tissues',
-    'taschentucher',
-    'tempos',
-    'zakdoekjes',
-    'mouchoirs',
-    'panuelos',
-    'napkins',
-    'servietten',
-    'servetten',
-    'serviettes',
-    'servilletas'
-  ]),
-  _Words(ItemGlyph('🧼', 'personal care'), [
-    'soap',
-    'seife',
-    'zeep',
-    'savon',
-    'jabon',
-    'hand soap',
-    'handseife',
-    'handzeep',
-    'shower gel',
-    'duschgel',
-    'douchegel',
-    'gel douche',
-    'gel de ducha'
-  ]),
-  _Words(ItemGlyph('🧴', 'personal care'), [
-    'shampoo',
-    'conditioner',
-    'spulung',
-    'lotion',
-    'body lotion',
-    'sunscreen',
-    'sonnencreme',
-    'zonnebrand',
-    'creme solaire',
-    'protector solar',
-    'deodorant',
-    'deo',
-    'desodorante',
-    'toothpaste',
-    'zahnpasta',
-    'tandpasta',
-    'dentifrice',
-    'pasta de dientes',
-    'dentifrico',
-    'mouthwash',
-    'mundwasser',
-    'mondwater'
-  ]),
-  _Words(ItemGlyph('🧽', 'household'), [
-    'sponge',
-    'sponges',
-    'schwamm',
-    'schwamme',
-    'spons',
-    'sponzen',
-    'eponge',
-    'eponges',
-    'esponja',
-    'esponjas',
-    'dish soap',
-    'spulmittel',
-    'afwasmiddel',
-    'liquide vaisselle',
-    'lavavajillas',
-    'cleaner',
-    'reiniger',
-    'schoonmaakmiddel',
-    'nettoyant',
-    'limpiador',
-    'dishwasher tabs',
-    'spulmaschinentabs',
-    'vaatwastabletten',
-    'tablettes lave vaisselle'
-  ]),
-  _Words(ItemGlyph('🧺', 'household'), [
-    'laundry detergent',
-    'detergent',
-    'waschmittel',
-    'wasmiddel',
-    'lessive',
-    'detergente',
-    'fabric softener',
-    'weichspuler',
-    'wasverzachter',
-    'adoucissant',
-    'suavizante'
-  ]),
-  _Words(ItemGlyph('🧹', 'household'),
-      ['broom', 'besen', 'bezem', 'balai', 'escoba']),
-  _Words(ItemGlyph('🗑️', 'household'), [
-    'bin bags',
-    'trash bags',
-    'garbage bags',
-    'mullbeutel',
-    'mullsacke',
-    'vuilniszakken',
-    'sacs poubelle',
-    'bolsas de basura'
-  ]),
-  _Words(ItemGlyph('🔋', 'household'),
-      ['batteries', 'battery', 'batterien', 'batterijen', 'piles', 'pilas']),
-  _Words(ItemGlyph('💡', 'household'), [
-    'light bulb',
-    'lightbulb',
-    'bulbs',
-    'gluhbirne',
-    'leuchtmittel',
-    'lamp',
-    'gloeilamp',
-    'ampoule',
-    'bombilla'
-  ]),
-  _Words(ItemGlyph('🕯️', 'household'), [
-    'candles',
-    'candle',
-    'kerzen',
-    'kerze',
-    'kaarsen',
-    'bougies',
-    'velas',
-    'tealights',
-    'teelichter'
-  ]),
-  _Words(ItemGlyph('🧷', 'household'), [
-    'foil',
-    'aluminium foil',
-    'aluminum foil',
-    'alufolie',
-    'aluminiumfolie',
-    'papier aluminium',
-    'papel de aluminio',
-    'cling film',
-    'frischhaltefolie',
-    'vershoudfolie',
-    'film alimentaire',
-    'baking paper',
-    'backpapier',
-    'bakpapier',
-    'papier cuisson',
-    'papel de horno',
-    'freezer bags',
-    'gefrierbeutel',
-    'diepvrieszakjes'
-  ]),
-  _Words(ItemGlyph('💊', 'health'), [
-    'medicine',
-    'pills',
-    'tabletten',
-    'ibuprofen',
-    'paracetamol',
-    'aspirin',
-    'aspirine',
-    'vitamins',
-    'vitamine',
-    'vitaminen',
-    'vitaminas',
-    'medikamente',
-    'medicijnen',
-    'medicaments',
-    'medicamentos'
-  ]),
-  _Words(ItemGlyph('🩹', 'health'), [
-    'plasters',
-    'band aids',
-    'bandaids',
-    'pflaster',
-    'pleisters',
-    'pansements',
-    'tiritas'
-  ]),
-  _Words(ItemGlyph('🍼', 'baby'), [
-    'baby food',
-    'babynahrung',
-    'babyvoeding',
-    'formula',
-    'milchpulver',
-    'flesvoeding',
-    'lait infantile',
-    'leche infantil',
-    'diapers',
-    'nappies',
-    'windeln',
-    'luiers',
-    'couches',
-    'panales',
-    'wipes',
-    'feuchttucher',
-    'billendoekjes',
-    'lingettes',
-    'toallitas'
-  ]),
-  _Words(ItemGlyph('🐾', 'pet'), [
-    'cat food',
-    'katzenfutter',
-    'kattenvoer',
-    'nourriture pour chat',
-    'comida para gatos',
-    'dog food',
-    'hundefutter',
-    'hondenvoer',
-    'croquettes',
-    'pienso',
-    'cat litter',
-    'katzenstreu',
-    'kattenbakvulling',
-    'litiere',
-    'arena para gatos',
-    'pet food',
-    'tierfutter'
-  ]),
-  _Words(ItemGlyph('💐', 'flowers'), [
-    'flowers',
-    'blumen',
-    'bloemen',
-    'fleurs',
-    'flores',
-    'bouquet',
-    'blumenstrauss',
-    'boeket',
-    'ramo',
-    'tulips',
-    'tulpen',
-    'tulipes',
-    'tulipanes',
-    'roses',
-    'rosen',
-    'rozen',
-    'rosas'
-  ]),
-];
+/// Said of something no picture fits: its kind's picture is shown instead
+/// ("sunflower oil" is no sunflower, "protein powder" no spice).
+const _kindOnly = ItemGlyph('', '');

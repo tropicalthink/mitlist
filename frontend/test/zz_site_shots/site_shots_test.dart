@@ -861,14 +861,16 @@ Future<void> _loadFonts() async {
     ('Inter', 'assets/fonts/InterVariable.ttf'),
     ('JetBrains Mono', 'assets/fonts/JetBrainsMono.ttf'),
     ('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
+    ('Noto Emoji Items', 'assets/fonts/NotoEmoji-ItemIcons.ttf'),
   ]) {
     try {
       final loader = FontLoader(family)..addFont(rootBundle.load(asset));
       await loader.load();
     } catch (_) {}
   }
-  // Item pictures are emoji drawn by the phone's own font (ItemIcon). A test
-  // has no system fonts, so load Android's (run-shots.sh installs it).
+  // Emoji in people's own words are drawn by the phone's emoji font (item
+  // pictures bring their own, above). A test has no system fonts, so load
+  // Android's (run-shots.sh installs it).
   final emoji = File(_emojiFontPath);
   if (emoji.existsSync()) {
     final loader = FontLoader(_emojiFamily)

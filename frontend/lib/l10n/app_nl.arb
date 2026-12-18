@@ -2120,6 +2120,7 @@
   },
   "listDetailExpenseGenerated": "Uitgave aangemaakt",
   "listDetailExpenseAlreadyRecorded": "Al vastgelegd: {description}",
+  "listDetailExpenseGeneratedNewOnly": "{amount} toegevoegd: de rest staat al in een uitgave",
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },

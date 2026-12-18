@@ -3656,6 +3656,12 @@ abstract class AppLocalizations {
   /// **'Already recorded: {description}'**
   String listDetailExpenseAlreadyRecorded(String description);
 
+  /// Toast after Generate expense when part of the list was already in an earlier expense: only the rest was charged. amount is the new expense's amount, formatted
+  ///
+  /// In en, this message translates to:
+  /// **'Added {amount}: the rest is already in an expense'**
+  String listDetailExpenseGeneratedNewOnly(String amount);
+
   /// Snackbar when cost summary fails
   ///
   /// In en, this message translates to:

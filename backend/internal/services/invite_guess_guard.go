@@ -1,0 +1,109 @@
+package services
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"time"
+
+	"github.com/mitlist-app/mitlist/internal/api"
+)
+
+// ErrInviteGuessLimit answers a spoken invite code from a sender who has
+// already tried too many that did not exist (or while the whole server has).
+var ErrInviteGuessLimit = api.ErrTooManyRequests
+
+// inviteGuessLimits is the database-backed fixed-window counter the guard
+// keeps its budgets in (AuthRepository), so every API replica shares them.
+type inviteGuessLimits interface {
+	ReserveLoginAttempt(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error)
+	AttemptsSpent(ctx context.Context, identifier string, limit int, window time.Duration) (bool, error)
+}
+
+// InviteGuessGuard holds back guessing of spoken invite codes. A spoken code
+// is 4 characters (about 923,000 codes), so a stranger trying codes one
+// after another would soon open someone's household. The guard counts the
+// spoken codes a sender presented that matched no invite (misses: a person
+// who reads their code right never spends any) per IP address and across the
+// whole server, each over an hour; once a budget is spent, every spoken code
+// from that sender (or from anyone, for the server's budget) is refused
+// before it is looked up, so a hit cannot be told from a miss. Long codes and
+// links are never limited by it.
+type InviteGuessGuard struct {
+	limits    inviteGuessLimits
+	perIPHour int
+	perHour   int
+}
+
+// NewInviteGuessGuard returns a guard with these budgets of misses an hour
+// (INVITE_CODE_GUESSES_PER_IP_HOUR, INVITE_CODE_GUESSES_PER_HOUR); zero
+// leaves that budget out.
+func NewInviteGuessGuard(limits inviteGuessLimits, perIPHour, perHour int) *InviteGuessGuard {
+	return &InviteGuessGuard{limits: limits, perIPHour: perIPHour, perHour: perHour}
+}
+
+const inviteGuessWindow = time.Hour
+
+type inviteGuessBudget struct {
+	key   string
+	limit int
+}
+
+func (g *InviteGuessGuard) budgets(ctx context.Context) []inviteGuessBudget {
+	var out []inviteGuessBudget
+	if ip := clientIPFrom(ctx); ip != "" && g.perIPHour > 0 {
+		digest := sha256.Sum256([]byte(ip))
+		out = append(out, inviteGuessBudget{"invite-guess:ip:" + hex.EncodeToString(digest[:]), g.perIPHour})
+	}
+	if g.perHour > 0 {
+		out = append(out, inviteGuessBudget{"invite-guess:all", g.perHour})
+	}
+	return out
+}
+
+// Check refuses a spoken code from a sender whose budget is spent. A nil
+// guard allows everything.
+func (g *InviteGuessGuard) Check(ctx context.Context) error {
+	if g == nil || g.limits == nil {
+		return nil
+	}
+	for _, b := range g.budgets(ctx) {
+		spent, err := g.limits.AttemptsSpent(ctx, b.key, b.limit, inviteGuessWindow)
+		if err != nil {
+			return err
+		}
+		if spent {
+			return ErrInviteGuessLimit
+		}
+	}
+	return nil
+}
+
+// Miss records a spoken code that matched no invite.
+func (g *InviteGuessGuard) Miss(ctx context.Context) error {
+	if g == nil || g.limits == nil {
+		return nil
+	}
+	for _, b := range g.budgets(ctx) {
+		if _, err := g.limits.ReserveLoginAttempt(ctx, b.key, b.limit, inviteGuessWindow); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type clientIPKey struct{}
+
+// WithClientIP carries the caller's address (middleware.ExtractIP) to the
+// services that budget by it.
+func WithClientIP(ctx context.Context, ip string) context.Context {
+	if ip == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, clientIPKey{}, ip)
+}
+
+func clientIPFrom(ctx context.Context) string {
+	ip, _ := ctx.Value(clientIPKey{}).(string)
+	return ip
+}

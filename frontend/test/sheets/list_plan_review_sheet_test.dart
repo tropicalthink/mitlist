@@ -47,7 +47,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.byType(ItemIcon), findsNWidgets(2));
-    expect(find.text(milk!.glyph.emoji), findsOneWidget);
+    expect(find.byKey(ItemIcon.keyFor(milk!.glyph.emoji)), findsOneWidget);
   });
 
   testWidgets(

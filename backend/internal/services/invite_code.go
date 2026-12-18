@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"time"
 )
 
 // inviteAlphabet is an unambiguous base32-style alphabet: no 0/O/1/I/L, so
@@ -121,4 +122,56 @@ var inviteNouns = []string{
 	"teapot",
 	"plant",
 	"rocket",
+}
+
+// spokenInviteCodeLen is how long a spoken invite code is (D-79): four
+// characters of inviteAlphabet, 31^4 ≈ 923,000 codes. Short enough to say
+// across a room; small enough that guessing must be held back
+// (InviteGuessGuard) and the code lives only spokenInviteCodeTTL.
+const spokenInviteCodeLen = 4
+
+// spokenInviteCodeTTL is how long a spoken code works, at most: the invite's
+// own end comes first when it is sooner.
+const spokenInviteCodeTTL = 48 * time.Hour
+
+// spokenCodeBlocklist holds the four-letter words a household should not be
+// handed as its code (in the app's languages); a draw that spells one is
+// drawn again. Words with I, O, L, 0 or 1 cannot occur.
+var spokenCodeBlocklist = map[string]bool{
+	"ARSE": true, "CUNT": true, "FUCK": true, "HURE": true, "KACK": true,
+	"PUTA": true, "PUTE": true, "RAPE": true, "SLUT": true, "TWAT": true,
+	"WANK": true, "CACA": true,
+}
+
+// generateSpokenInviteCode returns a fresh 4-character spoken code.
+func generateSpokenInviteCode() (string, error) {
+	for {
+		code, err := randToken(spokenInviteCodeLen)
+		if err != nil {
+			return "", err
+		}
+		if !spokenCodeBlocklist[code] {
+			return code, nil
+		}
+	}
+}
+
+// NormalizeInviteCode is a code as people type it, made comparable: spaces
+// and dashes around it trimmed, upper case. Codes are case-insensitive.
+func NormalizeInviteCode(code string) string {
+	return strings.ToUpper(strings.TrimSpace(code))
+}
+
+// IsSpokenInviteCode reports whether a normalized code has the shape of a
+// spoken code: four characters of the invite alphabet. Long codes never do.
+func IsSpokenInviteCode(code string) bool {
+	if len(code) != spokenInviteCodeLen {
+		return false
+	}
+	for _, r := range code {
+		if !strings.ContainsRune(inviteAlphabet, r) {
+			return false
+		}
+	}
+	return true
 }

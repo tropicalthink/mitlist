@@ -2272,6 +2272,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String listDetailExpenseGeneratedNewOnly(String amount) {
+    return 'Added $amount: the rest is already in an expense';
+  }
+
+  @override
   String get listDetailCouldNotLoadCostSummary =>
       'Couldn\'t load cost summary.';
 

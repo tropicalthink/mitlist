@@ -129,7 +129,7 @@ func TestGuestService_CreateGuestForIdentity_UsesDurableQuota(t *testing.T) {
 	authRepo.On("ReserveLoginAttempt", ctx, guestQuotaKey("install", "device-1"), 3, 30*24*time.Hour).
 		Return(false, nil)
 
-	_, _, _, err := svc.CreateGuestForIdentity(ctx, "203.0.113.5", "device-1")
+	_, _, _, err := svc.CreateGuestForIdentity(ctx, "203.0.113.5", "device-1", "", GuestProfile{})
 	require.ErrorIs(t, err, ErrGuestCreationLimit)
 	userRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
 }

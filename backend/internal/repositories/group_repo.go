@@ -586,12 +586,27 @@ func (r *GroupRepository) CreateInvite(ctx context.Context, invite *models.Group
 		invite.ID = uuid.New()
 	}
 
+	// A spoken code is unique among the codes that still work. One that has
+	// been dead for a week (its 48 hours, or its invite, over) is let go
+	// first, so the short code space is reused; in that week a stale code
+	// still answers "expired" rather than opening another household.
+	if invite.SpokenCode != nil {
+		if _, err := r.pool.Exec(ctx, `
+			UPDATE group_invites SET spoken_code = NULL
+			WHERE spoken_code = $1
+			  AND LEAST(expires_at, spoken_expires_at) < now() - INTERVAL '7 days'
+		`, *invite.SpokenCode); err != nil {
+			return err
+		}
+	}
+
 	query := `
-		INSERT INTO group_invites (id, group_id, code, expires_at, created_by)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO group_invites (id, group_id, code, expires_at, created_by, spoken_code, spoken_expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 	`
 	_, err := r.pool.Exec(ctx, query,
 		invite.ID, invite.GroupID, invite.Code, invite.ExpiresAt, invite.CreatedBy,
+		invite.SpokenCode, invite.SpokenExpiresAt,
 	)
 	return err
 }
@@ -604,21 +619,47 @@ func (r *GroupRepository) ExpireInvites(ctx context.Context, groupID uuid.UUID) 
 	return err
 }
 
-// GetInviteByCode retrieves an invite by its code.
+// GetInviteByCode retrieves an invite by its code or its spoken code (the
+// caller normalizes case). Found by its spoken code, the invite's ExpiresAt
+// is when that code stops working: its 48 hours, or the invite's own end if
+// sooner.
 func (r *GroupRepository) GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error) {
 	query := `
-		SELECT id, group_id, code, expires_at, created_by
+		SELECT id, group_id, code,
+		       CASE WHEN code = $1 THEN expires_at
+		            ELSE LEAST(expires_at, spoken_expires_at) END,
+		       created_by, spoken_code, spoken_expires_at
 		FROM group_invites
-		WHERE code = $1
+		WHERE code = $1 OR spoken_code = $1
+		LIMIT 1
 	`
 	row := r.pool.QueryRow(ctx, query, code)
 
 	var i models.GroupInvite
-	err := row.Scan(&i.ID, &i.GroupID, &i.Code, &i.ExpiresAt, &i.CreatedBy)
+	err := row.Scan(&i.ID, &i.GroupID, &i.Code, &i.ExpiresAt, &i.CreatedBy, &i.SpokenCode, &i.SpokenExpiresAt)
 	if err != nil {
 		return nil, err
 	}
 	return &i, nil
+}
+
+// NewestOpenListID is the household's newest list that is not archived, the
+// one someone who just joined is shown first; nil when it has none.
+func (r *GroupRepository) NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error) {
+	var id uuid.UUID
+	err := r.pool.QueryRow(ctx, `
+		SELECT id FROM lists
+		WHERE group_id = $1 AND archived_at IS NULL
+		ORDER BY created_at DESC, id DESC
+		LIMIT 1
+	`, groupID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
 }
 
 // CreatePendingClaim inserts a new pending claim.

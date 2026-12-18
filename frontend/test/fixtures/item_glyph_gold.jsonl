@@ -1,0 +1,583 @@
+# Names people write, with the picture each must draw ("" = no picture of
+# its own: its kind's, or none). Tricky on purpose: two foods in one name,
+# words other languages use for something else, German compounds.
+{"name":"Milchreis","glyph":"🍮"}
+{"name":"peanut butter","glyph":"🥜"}
+{"name":"Kokosmilch","glyph":"🥥"}
+{"name":"cream cheese","glyph":"🧀"}
+{"name":"Eierlikör","glyph":"🥃"}
+{"name":"Paprikapulver","glyph":"🧂"}
+{"name":"Paprika","glyph":"🫑"}
+{"name":"rote Paprika","glyph":"🫑"}
+{"name":"bell peppers","glyph":"🫑"}
+{"name":"red pepper","glyph":"🫑"}
+{"name":"black pepper","glyph":"🧂"}
+{"name":"Pfeffer","glyph":"🧂"}
+{"name":"poivron rouge","glyph":"🫑"}
+{"name":"pimiento rojo","glyph":"🫑"}
+{"name":"pimienta negra","glyph":"🧂"}
+{"name":"Jalapeño pepper","glyph":"🌶"}
+{"name":"Chilischoten","glyph":"🌶"}
+{"name":"blueberries","glyph":"🫐"}
+{"name":"Heidelbeeren","glyph":"🫐"}
+{"name":"myrtilles","glyph":"🫐"}
+{"name":"arándanos","glyph":"🫐"}
+{"name":"blauwe bessen","glyph":"🫐"}
+{"name":"raspberries","glyph":"🫐"}
+{"name":"Himbeeren","glyph":"🫐"}
+{"name":"ginger","glyph":"🫚"}
+{"name":"Ingwer","glyph":"🫚"}
+{"name":"gingembre","glyph":"🫚"}
+{"name":"jengibre","glyph":"🫚"}
+{"name":"gember","glyph":"🫚"}
+{"name":"lime","glyph":"🍋‍🟩"}
+{"name":"Limetten","glyph":"🍋‍🟩"}
+{"name":"citron vert","glyph":"🍋‍🟩"}
+{"name":"lemon","glyph":"🍋"}
+{"name":"Zitronen","glyph":"🍋"}
+{"name":"apples","glyph":"🍏"}
+{"name":"Äpfel","glyph":"🍏"}
+{"name":"pommes","glyph":""}
+{"name":"Pommes frites","glyph":"🍟"}
+{"name":"chickpeas","glyph":"🫘"}
+{"name":"Kichererbsen","glyph":"🫘"}
+{"name":"pois chiches","glyph":"🫘"}
+{"name":"garbanzos","glyph":"🫘"}
+{"name":"kikkererwten","glyph":"🫘"}
+{"name":"green beans","glyph":"🫛"}
+{"name":"haricots verts","glyph":"🫛"}
+{"name":"sperziebonen","glyph":"🫛"}
+{"name":"peas","glyph":"🫛"}
+{"name":"Erbsen","glyph":"🫛"}
+{"name":"lentils","glyph":"🫘"}
+{"name":"red lentils","glyph":"🫘"}
+{"name":"Linsen","glyph":"🫘"}
+{"name":"sparkling water","glyph":"💧"}
+{"name":"Mineralwasser","glyph":"💧"}
+{"name":"eau gazeuse","glyph":"💧"}
+{"name":"dish soap","glyph":"🫧"}
+{"name":"Spülmittel","glyph":"🫧"}
+{"name":"liquide vaisselle","glyph":"🫧"}
+{"name":"afwasmiddel","glyph":"🫧"}
+{"name":"dishwasher tabs","glyph":"🫧"}
+{"name":"Spülmaschinentabs","glyph":"🫧"}
+{"name":"toothbrush","glyph":"🪥"}
+{"name":"Zahnbürste","glyph":"🪥"}
+{"name":"brosse à dents","glyph":"🪥"}
+{"name":"cepillo de dientes","glyph":"🪥"}
+{"name":"toothpaste","glyph":"🧴"}
+{"name":"razor blades","glyph":"🪒"}
+{"name":"Rasierklingen","glyph":"🪒"}
+{"name":"bucket","glyph":"🪣"}
+{"name":"Eimer","glyph":"🪣"}
+{"name":"sponges","glyph":"🧽"}
+{"name":"Schwämme","glyph":"🧽"}
+{"name":"nail polish","glyph":"💅"}
+{"name":"lipstick","glyph":"💄"}
+{"name":"diapers","glyph":"👶"}
+{"name":"Windeln","glyph":"👶"}
+{"name":"luiers","glyph":"👶"}
+{"name":"couches","glyph":"👶"}
+{"name":"pañales","glyph":"👶"}
+{"name":"cat food","glyph":"🐈"}
+{"name":"Katzenfutter","glyph":"🐈"}
+{"name":"dog food","glyph":"🐕"}
+{"name":"Hundefutter","glyph":"🐕"}
+{"name":"tulips","glyph":"🌷"}
+{"name":"Tulpen","glyph":"🌷"}
+{"name":"sunflower oil","glyph":""}
+{"name":"Sonnenblumenöl","glyph":""}
+{"name":"huile de tournesol","glyph":""}
+{"name":"olive oil","glyph":"🫒"}
+{"name":"Olivenöl","glyph":"🫒"}
+{"name":"huile d'olive","glyph":"🫒"}
+{"name":"aceite de oliva","glyph":"🫒"}
+{"name":"sesame oil","glyph":"🥢"}
+{"name":"coconut milk","glyph":"🥥"}
+{"name":"lait de coco","glyph":"🥥"}
+{"name":"leche de coco","glyph":"🥥"}
+{"name":"rice pudding","glyph":"🍮"}
+{"name":"riz au lait","glyph":"🍮"}
+{"name":"arroz con leche","glyph":"🍮"}
+{"name":"yaourt à la fraise","glyph":"🥣"}
+{"name":"Joghurt Erdbeere","glyph":"🥣"}
+{"name":"Erdbeerjoghurt","glyph":"🥣"}
+{"name":"strawberry yogurt","glyph":"🥣"}
+{"name":"fraises","glyph":"🍓"}
+{"name":"jus de pomme","glyph":"🧃"}
+{"name":"Apfelsaft","glyph":"🧃"}
+{"name":"appelsap","glyph":"🧃"}
+{"name":"zumo de naranja","glyph":"🧃"}
+{"name":"orange juice","glyph":"🧃"}
+{"name":"Melon miel","glyph":"🍈"}
+{"name":"Laitue pommée","glyph":"🥬"}
+{"name":"tarte aux cerises","glyph":"🥧"}
+{"name":"Kirschkuchen","glyph":"🍰"}
+{"name":"cherry tomatoes","glyph":"🍅"}
+{"name":"Kirschtomaten","glyph":"🍅"}
+{"name":"tomates cerises","glyph":"🍅"}
+{"name":"frozen peas","glyph":"🫛"}
+{"name":"Tiefkühlerbsen","glyph":"🫛"}
+{"name":"petits pois surgelés","glyph":"🫛"}
+{"name":"fraises surgelées","glyph":"🍓"}
+{"name":"canned tomatoes","glyph":"🍅"}
+{"name":"Thunfisch in Öl","glyph":"🐟"}
+{"name":"thon à l'huile","glyph":"🐟"}
+{"name":"Lachsfilet","glyph":"🐟"}
+{"name":"Putenbrust","glyph":"🍗"}
+{"name":"Hähnchenbrustfilet","glyph":"🍗"}
+{"name":"Rinderhackfleisch","glyph":"🥩"}
+{"name":"Lammbraten","glyph":"🥩"}
+{"name":"Schweinerippe","glyph":"🥩"}
+{"name":"filet de poulet","glyph":"🍗"}
+{"name":"pechuga de pollo","glyph":"🍗"}
+{"name":"repollo","glyph":"🥬"}
+{"name":"cola de res","glyph":"🥩"}
+{"name":"Coca Cola","glyph":"🥤"}
+{"name":"Cola","glyph":"🥤"}
+{"name":"ailes de poulet","glyph":"🍗"}
+{"name":"babeurre","glyph":"🥛"}
+{"name":"Buttermilch","glyph":"🥛"}
+{"name":"Leberkäse","glyph":"🍖"}
+{"name":"Kaffeekapseln","glyph":"☕"}
+{"name":"iced tea","glyph":"🥤"}
+{"name":"Eistee","glyph":"🥤"}
+{"name":"thé glacé","glyph":"🥤"}
+{"name":"green tea","glyph":"🍵"}
+{"name":"Pfefferminztee","glyph":"🍵"}
+{"name":"Kamillentee","glyph":"🍵"}
+{"name":"crème fouettée","glyph":"🥛"}
+{"name":"Schlagsahne","glyph":"🥛"}
+{"name":"Sahne","glyph":"🥛"}
+{"name":"whipped cream","glyph":"🥛"}
+{"name":"egg noodles","glyph":"🍝"}
+{"name":"Eiernudeln","glyph":"🍝"}
+{"name":"nouilles aux oeufs","glyph":"🍝"}
+{"name":"rice noodles","glyph":"🍜"}
+{"name":"Reisnudeln","glyph":"🍜"}
+{"name":"Spaghetti","glyph":"🍝"}
+{"name":"Mozzarella (Büffelmilch)","glyph":"🧀"}
+{"name":"Kartoffeln","glyph":"🥔"}
+{"name":"patatas","glyph":"🥔"}
+{"name":"aardappelen","glyph":"🥔"}
+{"name":"chips","glyph":"🍿"}
+{"name":"Kartoffelchips","glyph":"🍿"}
+{"name":"chips de pommes de terre","glyph":"🍿"}
+{"name":"sweet potatoes","glyph":"🍠"}
+{"name":"toilet paper","glyph":"🧻"}
+{"name":"Klopapier","glyph":"🧻"}
+{"name":"aluminium foil","glyph":"🧻"}
+{"name":"Alufolie","glyph":"🧻"}
+{"name":"paper towels","glyph":"🧻"}
+{"name":"bin bags","glyph":"🗑"}
+{"name":"Müllbeutel","glyph":"🗑"}
+{"name":"batteries","glyph":"🔋"}
+{"name":"light bulbs","glyph":"💡"}
+{"name":"candles","glyph":"🕯"}
+{"name":"Teelichter","glyph":"🕯"}
+{"name":"vitamins","glyph":"💊"}
+{"name":"ibuprofen","glyph":"💊"}
+{"name":"plasters","glyph":"🩹"}
+{"name":"Pflaster","glyph":"🩹"}
+{"name":"pansements","glyph":"🩹"}
+{"name":"tiritas","glyph":"🩹"}
+{"name":"baby food","glyph":"🍼"}
+{"name":"Babynahrung","glyph":"🍼"}
+{"name":"oat milk","glyph":"🥛"}
+{"name":"Hafermilch","glyph":"🥛"}
+{"name":"havermelk","glyph":"🥛"}
+{"name":"lait d'avoine","glyph":"🥛"}
+{"name":"bebida de avena","glyph":"🥛"}
+{"name":"almond milk","glyph":"🥛"}
+{"name":"almonds","glyph":"🥜"}
+{"name":"Mandeln","glyph":"🥜"}
+{"name":"hazelnuts","glyph":"🌰"}
+{"name":"Haselnüsse","glyph":"🌰"}
+{"name":"Nutella","glyph":"🍫"}
+{"name":"Nuss-Nougat-Creme","glyph":"🍫"}
+{"name":"pâte à tartiner","glyph":"🍯"}
+{"name":"honey","glyph":"🍯"}
+{"name":"jam","glyph":"🍯"}
+{"name":"Marmelade","glyph":"🍯"}
+{"name":"confiture de fraises","glyph":"🍯"}
+{"name":"mermelada de fresa","glyph":"🍯"}
+{"name":"maple syrup","glyph":"🍯"}
+{"name":"bubble tea","glyph":"🧋"}
+{"name":"mate","glyph":"🧉"}
+{"name":"sake","glyph":"🍶"}
+{"name":"prosecco","glyph":"🍾"}
+{"name":"red wine","glyph":"🍷"}
+{"name":"Rotwein","glyph":"🍷"}
+{"name":"vin rouge","glyph":"🍷"}
+{"name":"vino tinto","glyph":"🍷"}
+{"name":"beer","glyph":"🍺"}
+{"name":"Bier","glyph":"🍺"}
+{"name":"Weißbier","glyph":"🍺"}
+{"name":"Malzbier","glyph":"🥤"}
+{"name":"gin","glyph":"🥃"}
+{"name":"Gin Tonic","glyph":"🍸"}
+{"name":"whisky","glyph":"🥃"}
+{"name":"Glühwein","glyph":"🍷"}
+{"name":"mulled wine","glyph":"🍷"}
+{"name":"ice cubes","glyph":"🧊"}
+{"name":"Eiswürfel","glyph":"🧊"}
+{"name":"Vanilleeis","glyph":"🍨"}
+{"name":"ice cream","glyph":"🍨"}
+{"name":"glace vanille","glyph":"🍨"}
+{"name":"helado","glyph":"🍨"}
+{"name":"bread","glyph":"🍞"}
+{"name":"Vollkornbrot","glyph":"🍞"}
+{"name":"Brötchen","glyph":"🥯"}
+{"name":"Laugenbrezel","glyph":"🥨"}
+{"name":"croissants","glyph":"🥐"}
+{"name":"baguette","glyph":"🥖"}
+{"name":"pita bread","glyph":"🫓"}
+{"name":"tortillas","glyph":"🫓"}
+{"name":"wraps","glyph":"🫓"}
+{"name":"naan","glyph":"🫓"}
+{"name":"rice cakes","glyph":"🍘"}
+{"name":"Reiswaffeln","glyph":"🍘"}
+{"name":"crackers","glyph":"🍪"}
+{"name":"Kekse","glyph":"🍪"}
+{"name":"oats","glyph":"🥣"}
+{"name":"Haferflocken","glyph":"🥣"}
+{"name":"muesli","glyph":"🥣"}
+{"name":"rice","glyph":"🍚"}
+{"name":"Basmatireis","glyph":"🍚"}
+{"name":"flour","glyph":"🌾"}
+{"name":"Mehl","glyph":"🌾"}
+{"name":"sugar","glyph":""}
+{"name":"Zucker","glyph":""}
+{"name":"salt","glyph":"🧂"}
+{"name":"Salz","glyph":"🧂"}
+{"name":"cinnamon","glyph":"🧂"}
+{"name":"Zimt","glyph":"🧂"}
+{"name":"cocoa powder","glyph":"🍫"}
+{"name":"Kakaopulver","glyph":"🍫"}
+{"name":"baking powder","glyph":"🌾"}
+{"name":"vinegar","glyph":""}
+{"name":"Essig","glyph":""}
+{"name":"balsamic vinegar","glyph":""}
+{"name":"mustard","glyph":"🫙"}
+{"name":"Senf","glyph":"🫙"}
+{"name":"mayonnaise","glyph":"🫙"}
+{"name":"ketchup","glyph":"🍅"}
+{"name":"pesto","glyph":"🫙"}
+{"name":"soy sauce","glyph":"🥢"}
+{"name":"tofu","glyph":"🥢"}
+{"name":"eggs","glyph":"🥚"}
+{"name":"Eier","glyph":"🥚"}
+{"name":"oeufs","glyph":"🥚"}
+{"name":"huevos","glyph":"🥚"}
+{"name":"eieren","glyph":"🥚"}
+{"name":"scrambled eggs","glyph":"🍳"}
+{"name":"omelette","glyph":"🍳"}
+{"name":"tortilla de patatas","glyph":"🍳"}
+{"name":"butter","glyph":"🧈"}
+{"name":"Butter","glyph":"🧈"}
+{"name":"beurre","glyph":"🧈"}
+{"name":"mantequilla","glyph":"🧈"}
+{"name":"milk","glyph":"🥛"}
+{"name":"Milch","glyph":"🥛"}
+{"name":"lait","glyph":"🥛"}
+{"name":"leche","glyph":"🥛"}
+{"name":"melk","glyph":"🥛"}
+{"name":"cheese","glyph":"🧀"}
+{"name":"Käse","glyph":"🧀"}
+{"name":"fromage","glyph":"🧀"}
+{"name":"queso","glyph":"🧀"}
+{"name":"kaas","glyph":"🧀"}
+{"name":"yogurt","glyph":"🥣"}
+{"name":"Joghurt","glyph":"🥣"}
+{"name":"quark","glyph":"🥣"}
+{"name":"salmon","glyph":"🐟"}
+{"name":"Lachs","glyph":"🐟"}
+{"name":"saumon","glyph":"🐟"}
+{"name":"salmón","glyph":"🐟"}
+{"name":"zalm","glyph":"🐟"}
+{"name":"shrimp","glyph":"🦐"}
+{"name":"Garnelen","glyph":"🦐"}
+{"name":"crevettes","glyph":"🦐"}
+{"name":"gambas","glyph":"🦐"}
+{"name":"mussels","glyph":"🦪"}
+{"name":"Miesmuscheln","glyph":"🦪"}
+{"name":"moules","glyph":"🦪"}
+{"name":"crab","glyph":"🦀"}
+{"name":"lobster","glyph":"🦞"}
+{"name":"octopus","glyph":"🐙"}
+{"name":"squid","glyph":"🦑"}
+{"name":"chicken","glyph":"🍗"}
+{"name":"Hähnchen","glyph":"🍗"}
+{"name":"poulet","glyph":"🍗"}
+{"name":"pollo","glyph":"🍗"}
+{"name":"kip","glyph":"🍗"}
+{"name":"minced meat","glyph":"🥩"}
+{"name":"Hackfleisch","glyph":"🥩"}
+{"name":"gehakt","glyph":"🥩"}
+{"name":"viande hachée","glyph":"🥩"}
+{"name":"carne picada","glyph":"🥩"}
+{"name":"bacon","glyph":"🥓"}
+{"name":"Speck","glyph":"🥓"}
+{"name":"lardons","glyph":"🥓"}
+{"name":"ham","glyph":"🍖"}
+{"name":"Schinken","glyph":"🍖"}
+{"name":"jambon","glyph":"🍖"}
+{"name":"jamón","glyph":"🍖"}
+{"name":"sausages","glyph":"🌭"}
+{"name":"Würstchen","glyph":"🌭"}
+{"name":"Bratwurst","glyph":"🌭"}
+{"name":"saucisses","glyph":"🌭"}
+{"name":"salchichas","glyph":"🌭"}
+{"name":"salami","glyph":"🍖"}
+{"name":"pizza","glyph":"🍕"}
+{"name":"fries","glyph":"🍟"}
+{"name":"Pommes","glyph":""}
+{"name":"frites","glyph":"🍟"}
+{"name":"dumplings","glyph":"🥟"}
+{"name":"Maultaschen","glyph":"🥟"}
+{"name":"sushi","glyph":"🍣"}
+{"name":"falafel","glyph":"🧆"}
+{"name":"hummus","glyph":"🫙"}
+{"name":"broccoli","glyph":"🥦"}
+{"name":"cauliflower","glyph":"🥦"}
+{"name":"Blumenkohl","glyph":"🥦"}
+{"name":"spinach","glyph":"🥬"}
+{"name":"Spinat","glyph":"🥬"}
+{"name":"lettuce","glyph":"🥬"}
+{"name":"Salat","glyph":"🥬"}
+{"name":"cabbage","glyph":"🥬"}
+{"name":"carrots","glyph":"🥕"}
+{"name":"Möhren","glyph":"🥕"}
+{"name":"Karotten","glyph":"🥕"}
+{"name":"wortels","glyph":"🥕"}
+{"name":"carottes","glyph":"🥕"}
+{"name":"zanahorias","glyph":"🥕"}
+{"name":"cucumber","glyph":"🥒"}
+{"name":"Gurke","glyph":"🥒"}
+{"name":"zucchini","glyph":"🥒"}
+{"name":"courgettes","glyph":"🥒"}
+{"name":"aubergine","glyph":"🍆"}
+{"name":"avocados","glyph":"🥑"}
+{"name":"onions","glyph":"🧅"}
+{"name":"Zwiebeln","glyph":"🧅"}
+{"name":"uien","glyph":"🧅"}
+{"name":"oignons","glyph":"🧅"}
+{"name":"cebollas","glyph":"🧅"}
+{"name":"garlic","glyph":"🧄"}
+{"name":"Knoblauch","glyph":"🧄"}
+{"name":"knoflook","glyph":"🧄"}
+{"name":"ail","glyph":"🧄"}
+{"name":"ajo","glyph":"🧄"}
+{"name":"mushrooms","glyph":"🍄"}
+{"name":"Champignons","glyph":"🍄"}
+{"name":"setas","glyph":"🍄"}
+{"name":"corn","glyph":"🌽"}
+{"name":"Mais","glyph":"🌽"}
+{"name":"maïs","glyph":"🌽"}
+{"name":"beetroot","glyph":"🫜"}
+{"name":"Rote Bete","glyph":"🫜"}
+{"name":"radishes","glyph":"🫜"}
+{"name":"Radieschen","glyph":"🫜"}
+{"name":"parsnips","glyph":"🫜"}
+{"name":"basil","glyph":"🌿"}
+{"name":"Basilikum","glyph":"🌿"}
+{"name":"parsley","glyph":"🌿"}
+{"name":"Petersilie","glyph":"🌿"}
+{"name":"coriander","glyph":"🌿"}
+{"name":"cress","glyph":"🌱"}
+{"name":"Kresse","glyph":"🌱"}
+{"name":"bean sprouts","glyph":"🌱"}
+{"name":"bananas","glyph":"🍌"}
+{"name":"Bananen","glyph":"🍌"}
+{"name":"bananen","glyph":"🍌"}
+{"name":"plátanos","glyph":"🍌"}
+{"name":"oranges","glyph":"🍊"}
+{"name":"Orangen","glyph":"🍊"}
+{"name":"sinaasappels","glyph":"🍊"}
+{"name":"naranjas","glyph":"🍊"}
+{"name":"grapes","glyph":"🍇"}
+{"name":"Weintrauben","glyph":"🍇"}
+{"name":"druiven","glyph":"🍇"}
+{"name":"uvas","glyph":"🍇"}
+{"name":"strawberries","glyph":"🍓"}
+{"name":"Erdbeeren","glyph":"🍓"}
+{"name":"aardbeien","glyph":"🍓"}
+{"name":"fresas","glyph":"🍓"}
+{"name":"pears","glyph":"🍐"}
+{"name":"Birnen","glyph":"🍐"}
+{"name":"peaches","glyph":"🍑"}
+{"name":"plums","glyph":"🍑"}
+{"name":"cherries","glyph":"🍒"}
+{"name":"Kirschen","glyph":"🍒"}
+{"name":"cerezas","glyph":"🍒"}
+{"name":"mango","glyph":"🥭"}
+{"name":"pineapple","glyph":"🍍"}
+{"name":"Ananas","glyph":"🍍"}
+{"name":"piña","glyph":"🍍"}
+{"name":"watermelon","glyph":"🍉"}
+{"name":"melon","glyph":"🍈"}
+{"name":"kiwis","glyph":"🥝"}
+{"name":"coconut","glyph":"🥥"}
+{"name":"tomatoes","glyph":"🍅"}
+{"name":"Tomaten","glyph":"🍅"}
+{"name":"tomates","glyph":"🍅"}
+{"name":"coffee","glyph":"☕"}
+{"name":"Kaffee","glyph":"☕"}
+{"name":"koffie","glyph":"☕"}
+{"name":"café","glyph":"☕"}
+{"name":"coffee beans","glyph":"☕"}
+{"name":"tea","glyph":"🍵"}
+{"name":"Tee","glyph":"🍵"}
+{"name":"thee","glyph":"🍵"}
+{"name":"thé","glyph":"🍵"}
+{"name":"juice","glyph":"🧃"}
+{"name":"Saft","glyph":"🧃"}
+{"name":"water","glyph":"💧"}
+{"name":"Wasser","glyph":"💧"}
+{"name":"agua","glyph":"💧"}
+{"name":"lemonade","glyph":"🥤"}
+{"name":"Limonade","glyph":"🥤"}
+{"name":"cider","glyph":"🍺"}
+{"name":"champagne","glyph":"🍾"}
+{"name":"Sekt","glyph":"🍾"}
+{"name":"cava","glyph":"🍾"}
+{"name":"cereal","glyph":"🥣"}
+{"name":"cornflakes","glyph":"🥣"}
+{"name":"granola","glyph":"🥣"}
+{"name":"chocolate","glyph":"🍫"}
+{"name":"Schokolade","glyph":"🍫"}
+{"name":"chocolat","glyph":"🍫"}
+{"name":"gummy bears","glyph":"🍬"}
+{"name":"Gummibärchen","glyph":"🍬"}
+{"name":"lollipop","glyph":"🍭"}
+{"name":"popcorn","glyph":"🍿"}
+{"name":"nachos","glyph":"🍿"}
+{"name":"peanuts","glyph":"🥜"}
+{"name":"Erdnüsse","glyph":"🥜"}
+{"name":"pindakaas","glyph":"🥜"}
+{"name":"cake","glyph":"🍰"}
+{"name":"Kuchen","glyph":"🍰"}
+{"name":"cupcakes","glyph":"🧁"}
+{"name":"muffins","glyph":"🧁"}
+{"name":"donuts","glyph":"🍩"}
+{"name":"pancakes","glyph":"🥞"}
+{"name":"waffles","glyph":"🧇"}
+{"name":"pie","glyph":"🥧"}
+{"name":"Quiche","glyph":"🥧"}
+{"name":"laundry detergent","glyph":"🧺"}
+{"name":"Waschmittel","glyph":"🧺"}
+{"name":"wasmiddel","glyph":"🧺"}
+{"name":"lessive","glyph":"🧺"}
+{"name":"fabric softener","glyph":"🧺"}
+{"name":"shampoo","glyph":"🧴"}
+{"name":"Duschgel","glyph":"🧼"}
+{"name":"shower gel","glyph":"🧼"}
+{"name":"soap","glyph":"🧼"}
+{"name":"Seife","glyph":"🧼"}
+{"name":"deodorant","glyph":"🧴"}
+{"name":"sunscreen","glyph":"🧴"}
+{"name":"Sonnencreme","glyph":"🧴"}
+{"name":"cotton pads","glyph":"🧴"}
+{"name":"tampons","glyph":"🧴"}
+{"name":"condoms","glyph":"🧴"}
+{"name":"broom","glyph":"🧹"}
+{"name":"Besen","glyph":"🧹"}
+{"name":"mop","glyph":"🧹"}
+{"name":"gloves","glyph":"🧤"}
+{"name":"Gummihandschuhe","glyph":"🧤"}
+{"name":"kitchen roll","glyph":"🧻"}
+{"name":"Küchenrolle","glyph":"🧻"}
+{"name":"tissues","glyph":"🧻"}
+{"name":"Taschentücher","glyph":"🧻"}
+{"name":"napkins","glyph":"🧻"}
+{"name":"Servietten","glyph":"🧻"}
+{"name":"cleaner","glyph":"🫧"}
+{"name":"Allzweckreiniger","glyph":"🫧"}
+{"name":"Glasreiniger","glyph":"🫧"}
+{"name":"bleach","glyph":"🫧"}
+{"name":"Eierbecher","glyph":"🥚"}
+{"name":"Kokosraspeln","glyph":"🥥"}
+{"name":"Erbsensuppe","glyph":"🍲"}
+{"name":"Linsensuppe","glyph":"🍲"}
+{"name":"Kartoffelsalat","glyph":"🥗"}
+{"name":"coleslaw","glyph":"🥗"}
+{"name":"Krautsalat","glyph":"🥗"}
+{"name":"Thunfisch","glyph":"🐟"}
+{"name":"tonijn","glyph":"🐟"}
+{"name":"atún","glyph":"🐟"}
+{"name":"Fischstäbchen","glyph":"🐟"}
+{"name":"fish fingers","glyph":"🐟"}
+{"name":"Schoko-Croissant","glyph":"🥐"}
+{"name":"pain au chocolat","glyph":"🥐"}
+{"name":"Rosmarin","glyph":"🌿"}
+{"name":"Dill","glyph":"🌿"}
+{"name":"Thymian","glyph":"🌿"}
+{"name":"Frühlingszwiebeln","glyph":"🧅"}
+{"name":"spring onions","glyph":"🧅"}
+{"name":"Lauch","glyph":"🥬"}
+{"name":"leeks","glyph":"🥬"}
+{"name":"Sellerie","glyph":"🥬"}
+{"name":"celery","glyph":"🥬"}
+{"name":"Fenchel","glyph":"🥬"}
+{"name":"Spargel","glyph":"🥬"}
+{"name":"asparagus","glyph":"🥬"}
+{"name":"kale","glyph":"🥬"}
+{"name":"Grünkohl","glyph":"🥬"}
+{"name":"Rosenkohl","glyph":"🥬"}
+{"name":"Feldsalat","glyph":"🥬"}
+{"name":"Rucola","glyph":"🥬"}
+{"name":"herbs","glyph":"🌿"}
+{"name":"Kräuter","glyph":"🌿"}
+{"name":"Senföl","glyph":""}
+{"name":"rapeseed oil","glyph":""}
+{"name":"Rapsöl","glyph":""}
+{"name":"sunflower seeds","glyph":"🌻"}
+{"name":"Sonnenblumenkerne","glyph":"🌻"}
+{"name":"pumpkin seeds","glyph":""}
+{"name":"chia seeds","glyph":""}
+{"name":"Leinsamen","glyph":""}
+{"name":"sesame","glyph":""}
+{"name":"lamb","glyph":"🥩"}
+{"name":"Lamm","glyph":"🥩"}
+{"name":"steak","glyph":"🥩"}
+{"name":"Rindersteak","glyph":"🥩"}
+{"name":"Putensteak","glyph":"🍗"}
+{"name":"duck","glyph":"🍗"}
+{"name":"Ente","glyph":"🍗"}
+{"name":"Kaninchen","glyph":"🥩"}
+{"name":"rose","glyph":"🌹"}
+{"name":"roses","glyph":"🌹"}
+{"name":"Rosen","glyph":"🌹"}
+{"name":"rosé","glyph":"🍷"}
+{"name":"Roséwein","glyph":"🍷"}
+{"name":"vin rosé","glyph":"🍷"}
+{"name":"Lavendel","glyph":"🪻"}
+{"name":"orchid","glyph":"🌸"}
+{"name":"cactus","glyph":"🌵"}
+{"name":"potting soil","glyph":"🪴"}
+{"name":"Blumenerde","glyph":"🪴"}
+{"name":"Pfannkuchen","glyph":"🥞"}
+{"name":"crêpes","glyph":"🥞"}
+{"name":"Spätzle","glyph":"🍝"}
+{"name":"Gnocchi","glyph":"🍝"}
+{"name":"lasagne","glyph":"🍝"}
+{"name":"ravioli","glyph":"🍝"}
+{"name":"ramen","glyph":"🍜"}
+{"name":"pho","glyph":"🍜"}
+{"name":"burrito","glyph":"🌯"}
+{"name":"tacos","glyph":"🌮"}
+{"name":"kebab","glyph":"🥙"}
+{"name":"Döner","glyph":"🥙"}
+{"name":"curry","glyph":"🍛"}
+{"name":"paella","glyph":"🥘"}
+{"name":"fondue","glyph":"🫕"}
+{"name":"Raclette","glyph":"🧀"}
+{"name":"Brezel","glyph":"🥨"}
+{"name":"Knäckebrot","glyph":"🍞"}
+{"name":"Toast","glyph":"🍞"}
+{"name":"Zwieback","glyph":"🍞"}
+{"name":"té verde","glyph":"🍵"}
+{"name":"té","glyph":"🍵"}
+{"name":"pâté","glyph":""}
+{"name":"Thé vert","glyph":"🍵"}
+{"name":"Rosé","glyph":"🍷"}

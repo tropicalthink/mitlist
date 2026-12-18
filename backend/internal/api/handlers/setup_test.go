@@ -88,6 +88,7 @@ func mustLoadTestConfig() *config.Config {
 		AccessTokenExpireMinutes: 60,
 		PasswordAuthEnabled:      true,
 		GuestAuthEnabled:         true,
+		GuestStartEnabled:        true,
 	}
 }
 

@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -45,7 +46,13 @@ type SignupPolicy struct {
 	mode     string
 	accounts signupAccounts
 	invites  signupInvites
+	// guesses holds back guessing of spoken invite codes; nil holds nothing.
+	guesses *InviteGuessGuard
 }
+
+// SetInviteGuessGuard holds back guessing of spoken invite codes brought to
+// a sign-up.
+func (p *SignupPolicy) SetInviteGuessGuard(g *InviteGuessGuard) { p.guesses = g }
 
 // NewSignupPolicy returns the policy for mode (empty means open).
 func NewSignupPolicy(mode string, accounts signupAccounts, invites signupInvites) *SignupPolicy {
@@ -77,13 +84,31 @@ func (p *SignupPolicy) Allow(ctx context.Context, inviteCode string) error {
 	if mode != SignupInvite {
 		return ErrSignupClosed
 	}
-	code := strings.ToUpper(strings.TrimSpace(inviteCode))
-	if code == "" {
+	return p.checkInvite(ctx, inviteCode)
+}
+
+// AllowInvited is Allow for a new account that needs an invite whatever the
+// mode: a guest on a server that does not let guests start on their own
+// (GUEST_START_ENABLED off). The mode still applies: a closed server takes no
+// one, invite or not.
+func (p *SignupPolicy) AllowInvited(ctx context.Context, inviteCode string) error {
+	if p == nil || p.invites == nil {
 		return ErrSignupNeedsInvite
 	}
-	invite, err := p.invites.GetInviteByCode(ctx, code)
+	if err := p.Allow(ctx, inviteCode); err != nil {
+		return err
+	}
+	return p.checkInvite(ctx, inviteCode)
+}
+
+// checkInvite accepts a code, long or spoken, that still works.
+func (p *SignupPolicy) checkInvite(ctx context.Context, inviteCode string) error {
+	if strings.TrimSpace(inviteCode) == "" {
+		return ErrSignupNeedsInvite
+	}
+	invite, err := lookupInvite(ctx, p.invites, p.guesses, inviteCode)
 	if err != nil {
-		if isNotFound(err) {
+		if errors.Is(err, errNoSuchInvite) {
 			return ErrSignupNeedsInvite
 		}
 		return err

@@ -136,6 +136,14 @@ func (m *MockGroupRepo) GetInviteByCode(ctx context.Context, code string) (*mode
 	return nil, args.Error(1)
 }
 
+func (m *MockGroupRepo) NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error) {
+	args := m.Called(ctx, groupID)
+	if id := args.Get(0); id != nil {
+		return id.(*uuid.UUID), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
 func (m *MockGroupRepo) CreatePendingClaim(ctx context.Context, claim *models.PendingClaim) error {
 	args := m.Called(ctx, claim)
 	return args.Error(0)

@@ -249,6 +249,13 @@ type changePasswordReq struct {
 	NewPassword string `json:"new_password"`
 }
 
+// createGuestReq is POST /auth/guest's optional body (D-79).
+type createGuestReq struct {
+	FirstName string `json:"first_name"`
+	Language  string `json:"language"`
+	TimeZone  string `json:"time_zone"`
+}
+
 type convertGuestReq struct {
 	Email     string `json:"email"`
 	Password  string `json:"password"`
@@ -395,7 +402,9 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
-	user, claim, err := h.userService.Register(r.Context(), services.RegisterInput{
+	// A spoken invite code is budgeted by the sender's address.
+	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	user, claim, err := h.userService.Register(ctx, services.RegisterInput{
 		Email:      req.Email,
 		Password:   req.Password,
 		FirstName:  req.FirstName,
@@ -718,9 +727,29 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 	// header would be a bypass.
 	// A guest is a new account too: an invite-only server lets one in with
 	// a working household invite (?invite_code=), a closed one does not.
-	if err := h.signup.Allow(r.Context(), r.URL.Query().Get("invite_code")); err != nil {
+	// Without an invite a guest starts only where guest start is on (D-79);
+	// elsewhere it needs a working invite whatever the mode.
+	ctx := services.WithClientIP(r.Context(), middleware.ExtractIP(r))
+	r = r.WithContext(ctx)
+	inviteCode := r.URL.Query().Get("invite_code")
+	allow := h.signup.Allow
+	if !h.cfg.GuestStartOn() {
+		allow = h.signup.AllowInvited
+	}
+	if err := allow(ctx, inviteCode); err != nil {
 		api.RespondError(w, err)
 		return
+	}
+	// The body is optional (older apps send none): the name the person
+	// typed, the app's language and the device's zone.
+	var req createGuestReq
+	if err := decodeOptionalJSON(r, &req); err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	language := req.Language
+	if language == "" {
+		language = requestLanguage(r)
 	}
 	installIdentity := ""
 	appCheckToken := r.Header.Get("X-Firebase-AppCheck")
@@ -749,7 +778,8 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	user, access, refresh, err := h.guestService.CreateGuestForIdentity(
-		r.Context(), middleware.ExtractIP(r), installIdentity,
+		ctx, middleware.ExtractIP(r), installIdentity, r.Header.Get("X-Mitlist-Install-ID"),
+		services.GuestProfile{FirstName: req.FirstName, Language: language, TimeZone: req.TimeZone},
 	)
 	if err != nil {
 		if errors.Is(err, services.ErrGuestCreationLimit) {

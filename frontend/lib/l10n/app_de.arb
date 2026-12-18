@@ -579,6 +579,7 @@
   "listDetailCouldNotDelete": "Liste konnte nicht gelöscht werden.",
   "listDetailExpenseGenerated": "Ausgabe erstellt",
   "listDetailExpenseAlreadyRecorded": "Schon erfasst: {description}",
+  "listDetailExpenseGeneratedNewOnly": "{amount} erfasst: der Rest steht schon in einer Ausgabe",
   "listDetailCouldNotLoadCostSummary": "Kostenübersicht konnte nicht geladen werden.",
   "listDetailCouldNotAddPhoto": "Foto konnte nicht hinzugefügt werden.",
   "listDetailCouldNotRemovePhoto": "Foto konnte nicht entfernt werden.",

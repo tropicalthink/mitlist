@@ -126,10 +126,12 @@ type Container struct {
 	listServiceOnce sync.Once
 	listService     *services.ListService
 
-	signupPolicyOnce    sync.Once
-	signupPolicy        *services.SignupPolicy
-	templateServiceOnce sync.Once
-	templateService     *services.TemplateService
+	signupPolicyOnce     sync.Once
+	inviteGuessGuardOnce sync.Once
+	signupPolicy         *services.SignupPolicy
+	inviteGuessGuard     *services.InviteGuessGuard
+	templateServiceOnce  sync.Once
+	templateService      *services.TemplateService
 
 	choreServiceOnce sync.Once
 	choreService     *services.ChoreService
@@ -474,8 +476,19 @@ func (c *Container) UserService() *services.UserService {
 func (c *Container) SignupPolicy() *services.SignupPolicy {
 	c.signupPolicyOnce.Do(func() {
 		c.signupPolicy = services.NewSignupPolicy(c.cfg.SignupMode, c.UserRepo(), c.GroupRepo())
+		c.signupPolicy.SetInviteGuessGuard(c.InviteGuessGuard())
 	})
 	return c.signupPolicy
+}
+
+// InviteGuessGuard returns the budgets that hold back guessing of spoken
+// invite codes (INVITE_CODE_GUESSES_PER_IP_HOUR, INVITE_CODE_GUESSES_PER_HOUR).
+// One guard, shared by every place a code is read.
+func (c *Container) InviteGuessGuard() *services.InviteGuessGuard {
+	c.inviteGuessGuardOnce.Do(func() {
+		c.inviteGuessGuard = services.NewInviteGuessGuard(c.AuthRepo(), c.cfg.InviteCodeGuessesPerIPHour, c.cfg.InviteCodeGuessesPerHour)
+	})
+	return c.inviteGuessGuard
 }
 
 // GroupService returns the singleton group service.
@@ -484,6 +497,7 @@ func (c *Container) GroupService() *services.GroupService {
 		c.groupService = services.NewGroupService(c.GroupRepo(), c.UserRepo())
 		c.groupService.SetHub(c.SSEHub())
 		c.groupService.SetFiles(c.AttachmentService())
+		c.groupService.SetInviteGuessGuard(c.InviteGuessGuard())
 		// Chore rotations follow membership, so a chore created before
 		// someone joined still reaches them (plans/048 stage 1).
 		c.groupService.SetMemberOrderSyncer(c.ChoreService())
@@ -596,6 +610,10 @@ func (c *Container) GuestService() *services.GuestService {
 		c.guestService = services.NewGuestServiceWithAuth(c.UserRepo(), c.JWT(), c.Password(), c.AuthRepo(), c.Mail())
 		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
 		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
+		c.guestService.SetLimits(services.GuestLimits{
+			PerIPHour:    c.cfg.GuestCreateIPHourlyLimit,
+			PerDeviceDay: c.cfg.GuestCreateDeviceDailyLimit,
+		})
 	})
 	return c.guestService
 }

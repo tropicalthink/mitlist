@@ -3,10 +3,12 @@ package jobs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
@@ -37,6 +39,9 @@ type activityNotificationBatchRepo interface {
 	DeleteClaimedActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt time.Time) error
 	// DeferActivityNotificationBatch releases a claimed batch to be delivered at until.
 	DeferActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error
+	// SettlementStatus reads a payment's state now; found is false once it
+	// is deleted.
+	SettlementStatus(ctx context.Context, id uuid.UUID) (status models.SettlementStatus, found bool, err error)
 }
 
 type postgresActivityNotificationBatchRepo struct{ db repositories.DBTX }
@@ -94,6 +99,18 @@ func (r *postgresActivityNotificationBatchRepo) DeleteClaimedActivityNotificatio
 	return err
 }
 
+func (r *postgresActivityNotificationBatchRepo) SettlementStatus(ctx context.Context, id uuid.UUID) (models.SettlementStatus, bool, error) {
+	var status models.SettlementStatus
+	err := r.db.QueryRow(ctx, `SELECT status FROM settlements WHERE id = $1`, id).Scan(&status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return status, true, nil
+}
+
 func (r *postgresActivityNotificationBatchRepo) DeferActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error {
 	_, err := r.db.Exec(ctx, `
 		UPDATE activity_notification_batches
@@ -139,6 +156,16 @@ func (j *ActivityNotificationDigest) RunAt(now time.Time) {
 			}
 			continue
 		}
+		if current, err := j.stillTrue(ctx, batch); err != nil {
+			// Released after the claim times out, and checked again then.
+			j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to check held notification")
+			continue
+		} else if !current {
+			if err := j.repo.DeleteClaimedActivityNotificationBatch(ctx, batch.ID, batch.UpdatedAt); err != nil {
+				j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to drop outdated notification")
+			}
+			continue
+		}
 		nType, title, body, payload := renderActivityDigest(batch)
 		if err := j.dispatcher.DispatchToGroupNow(ctx, batch.GroupID, batch.ActorID, nType, title, body, payload); err != nil {
 			j.log.Error().Err(err).
@@ -151,6 +178,38 @@ func (j *ActivityNotificationDigest) RunAt(now time.Time) {
 			j.log.Error().Err(err).Str("batch_id", batch.ID.String()).Msg("failed to finish activity notification digest")
 		}
 	}
+}
+
+// heldSettlementStatus is the state a payment must still be in for news
+// about it held overnight (services.heldOvernightTypes) to go out in the
+// morning: "confirm this payment" only while it waits, an answer only while
+// it stands. A payment cancelled, answered or deleted in the night is not
+// announced at 07:00.
+var heldSettlementStatus = map[string]models.SettlementStatus{
+	models.NotificationTypeSettlementRequested: models.SettlementStatusPending,
+	models.NotificationTypeSettlementConfirmed: models.SettlementStatusConfirmed,
+	models.NotificationTypeSettlementDeclined:  models.SettlementStatusDeclined,
+}
+
+// stillTrue reports whether a batch's news still holds as it goes out.
+func (j *ActivityNotificationDigest) stillTrue(ctx context.Context, batch activityNotificationBatch) (bool, error) {
+	want, ok := heldSettlementStatus[batch.Type]
+	if !ok {
+		return true, nil
+	}
+	var payload models.NotificationPayload
+	if json.Unmarshal(batch.Payload, &payload) != nil {
+		return true, nil
+	}
+	id, err := uuid.Parse(payload.ID)
+	if err != nil {
+		return true, nil
+	}
+	status, found, err := j.repo.SettlementStatus(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	return found && status == want, nil
 }
 
 // renderActivityDigest turns a claimed batch into the notification to send. The
