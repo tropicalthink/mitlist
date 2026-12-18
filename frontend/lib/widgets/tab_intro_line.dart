@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
-import '../providers/external_calendar_provider.dart' show currentUserIdProvider;
+import '../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../theme/spacing.dart';
 import 'app_icon.dart';
 

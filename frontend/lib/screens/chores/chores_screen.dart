@@ -10,12 +10,13 @@ import 'package:intl/intl.dart';
 import '../../models/chore_models.dart';
 import '../../models/group_models.dart' show GroupMemberProfile;
 import '../../providers/auth_provider.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../providers/chore_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/grocery_provider.dart'
     show canonicalLinkServiceProvider;
 import '../../providers/list_provider.dart';
-import '../../providers/onboarding_provider.dart';
 import '../../models/list_models.dart'
     show CreateListItemRequest, ListItem, UpdateListItemRequest;
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
@@ -31,8 +32,10 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/calendar_days.dart';
+import '../../utils/chore_catalog.dart';
 import '../../utils/chore_next_due.dart';
 import '../../utils/chore_rhythm_label.dart';
+import '../../utils/chore_starter.dart';
 import '../../utils/hub_helpers.dart' show choreLedgerWhen;
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
@@ -50,6 +53,7 @@ import '../../widgets/animated_strikethrough.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/load_error_state.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/tab_intro_line.dart';
 import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list_entrance.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -129,6 +133,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   bool _tabLoadStarted = false;
   bool _insideShell = true;
+
+  /// The first-visit line's chore is being written.
+  bool _introSaving = false;
 
   @override
   void initState() {
@@ -491,6 +498,122 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       groupId: gid,
       existingChoreNames: [for (final c in _current) c.chore.name],
     );
+  }
+
+  /// The Chores tab's first-visit line (D-79): with housemates, "whose turn
+  /// is the bins?" and each of them as a choice; alone, the bins in one tap.
+  /// Either way a real weekly chore, written offline-first.
+  Widget _intro(AppLocalizations l10n, TabIntroScope scope) {
+    final me = ref.watch(currentUserIdProvider).valueOrNull ?? _myUserId;
+    final active = _members.where((m) => m.isActive).toList();
+    // The reader first: "You" is the quickest yes.
+    active.sortBy<num>((m) => m.userId == me ? 0 : 1);
+    final solo = active.length < 2;
+    return TabIntroLine(
+      key: const ValueKey('chores-tab-intro'),
+      text: solo ? l10n.tabIntroChoresSolo : l10n.tabIntroChoresTurns,
+      onDismiss: () => unawaited(markTabIntroDone(ref, scope)),
+      action: solo
+          ? AppButton(
+              key: const ValueKey('chores-tab-intro-bins'),
+              text: l10n.tabIntroChoresSoloAction,
+              variant: AppButtonVariant.outline,
+              size: AppButtonSize.sm,
+              icon: AppIcon(
+                name: 'plus',
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+              isLoading: _introSaving,
+              onPressed: _introSaving
+                  ? null
+                  : () => _startRotation(scope, first: null, active: active),
+            )
+          : Wrap(
+              spacing: MitlistSpacing.sm,
+              runSpacing: MitlistSpacing.sm,
+              children: [
+                for (final m in active)
+                  AppChip(
+                    key: ValueKey('chores-tab-intro-${m.userId}'),
+                    label: m.userId == me
+                        ? l10n.activityYou
+                        : _firstName(m.displayName) ?? m.displayName,
+                    onSelected: _introSaving
+                        ? null
+                        : (_) => _startRotation(
+                              scope,
+                              first: m,
+                              active: active,
+                              me: me,
+                            ),
+                  ),
+              ],
+            ),
+    );
+  }
+
+  /// Adds the weekly bins, taking turns among [active] starting with
+  /// [first] (everyone, whoever the server starts with, when null).
+  Future<void> _startRotation(
+    TabIntroScope scope, {
+    required GroupMemberProfile? first,
+    required List<GroupMemberProfile> active,
+    String? me,
+  }) async {
+    if (_introSaving) return;
+    setState(() => _introSaving = true);
+    final l10n = _l10n;
+    final code = Localizations.localeOf(context).languageCode;
+    final lang = ChoreCatalog.languages.contains(code) ? code : 'en';
+    try {
+      // The starter's own bins: its name in the household's language, its
+      // rhythm and effort, its day spread from today.
+      final bins = ChoreStarter.build(
+        groupId: scope.groupId,
+        chosen: const {'bins'},
+        lang: lang,
+        existingZones: const [],
+        today: DateTime.now(),
+      ).chores.single;
+      final repo = await ref.read(choreRepositoryProvider.future);
+      await repo.createOfflineFirst(CreateChoreRequest(
+        groupId: scope.groupId,
+        name: bins.name,
+        frequency: bins.frequency,
+        periodInterval: bins.periodInterval,
+        periodConfig: bins.periodConfig,
+        assignmentType: 'round-robin',
+        // The rotation in the order it goes round: the chosen person, then
+        // the others as the household lists them.
+        assignmentConfig: first == null
+            ? const []
+            : [
+                first.userId,
+                for (final m in active)
+                  if (m.userId != first.userId) m.userId,
+              ],
+        effort: bins.effort,
+      ));
+      await markTabIntroDone(ref, scope);
+      if (!mounted) return;
+      AppToast.success(
+        context,
+        first == null
+            ? l10n.choreCreationChoreAdded
+            : first.userId == me
+                ? l10n.tabIntroChoresAddedYou(bins.name)
+                : l10n.tabIntroChoresAdded(
+                    bins.name,
+                    _firstName(first.displayName) ?? first.displayName,
+                  ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    } finally {
+      if (mounted) setState(() => _introSaving = false);
+    }
   }
 
   /// "Last 30 days, in points: Aylin 14 · You 9 · Theo 6", busiest first;
@@ -931,12 +1054,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
       final repo = await ref.read(choreRepositoryProvider.future);
       await repo.completeOfflineFirst(id, groupId: _groupId);
-      final groupId = _groupId;
-      if (groupId != null) {
-        unawaited(markHubQuickStartStep(groupId, HubQuickStartStep.chore).then(
-          (_) => ref.invalidate(hubQuickStartPrefsProvider(groupId)),
-        ));
-      }
       if (!mounted) return;
       // Says where the turn went, so the rotation moving on is confirmed
       // where the person is looking.
@@ -1414,6 +1531,22 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
     final showHeader = _hasHousehold && !_isLoading && !_hasError && hasAny;
 
+    // The first-visit line waits for the roster: its choices are the
+    // household's members.
+    final introScope =
+        _groupId == null ? null : (tab: TabIntro.chores, groupId: _groupId!);
+    final showIntro = watchTabIntro(
+      ref,
+      introScope,
+      areaEmpty: !_hasHousehold || _isLoading || _hasError
+          ? null
+          : hasAny
+              ? false
+              : _members.isEmpty
+                  ? null
+                  : true,
+    );
+
     // Size the pinned section header against the user's actual text scale so
     // larger accessibility font settings don't clip the label.
     final sectionHeaderHeight = MitlistSpacing.sm * 2 +
@@ -1574,14 +1707,18 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                 ),
               ),
             ] else if (!hasAny) ...[
+              if (showIntro)
+                SliverToBoxAdapter(child: _intro(l10n, introScope!)),
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(MitlistSpacing.md),
                     child: AppEmptyState(
-                      title: l10n.choreNoChoresTitle,
-                      description: l10n.choreNoChoresDesc,
+                      // The line above says what chores are for; the
+                      // empty state keeps only its ways in.
+                      title: showIntro ? '' : l10n.choreNoChoresTitle,
+                      description: showIntro ? null : l10n.choreNoChoresDesc,
                       // The common chores by room, ticked: a home set up in
                       // two taps. Writing one's own stays one tap away.
                       action: AppButton(
