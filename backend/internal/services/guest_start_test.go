@@ -137,7 +137,9 @@ func (f *fakeGuessLimits) AttemptsSpent(_ context.Context, id string, limit int,
 	return f.counts[id] >= limit, nil
 }
 
-type fakeInviteReader struct{ byCode map[string]*models.GroupInvite }
+type fakeInviteReader struct {
+	byCode map[string]*models.GroupInvite
+}
 
 func (f fakeInviteReader) GetInviteByCode(_ context.Context, code string) (*models.GroupInvite, error) {
 	if i, ok := f.byCode[code]; ok {
