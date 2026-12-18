@@ -49,6 +49,7 @@ import '../../sheets/create_household_sheet.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../widgets/calendar_tour.dart';
+import '../../widgets/tab_intro_line.dart';
 import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
 import '../../widgets/money_text.dart';
@@ -2237,7 +2238,8 @@ class _WhosAroundCard extends StatelessWidget {
   }
 }
 
-/// First run: nobody in the household shares a calendar yet.
+/// First run: nobody in the household shares a calendar yet. The tab's
+/// first-visit line (D-79): one sentence, one way in, a quiet dismiss.
 class _ShareCalendarHint extends StatelessWidget {
   const _ShareCalendarHint({required this.onOpen, required this.onDismiss});
 
@@ -2247,50 +2249,20 @@ class _ShareCalendarHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          MitlistSpacing.md, MitlistSpacing.sm, MitlistSpacing.md, 0),
-      child: AppCard(
-        key: const ValueKey('calendar-share-hint'),
-        variant: AppCardVariant.outlined,
-        padding: AppCardPadding.md,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.calendarShareHintTitle,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: MitlistSpacing.xs),
-            Text(
-              l10n.calendarShareHintBody,
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            Wrap(
-              spacing: MitlistSpacing.sm,
-              runSpacing: MitlistSpacing.sm,
-              children: [
-                AppButton(
-                  text: l10n.calendarShareHintAction,
-                  size: AppButtonSize.sm,
-                  onPressed: onOpen,
-                ),
-                AppButton(
-                  text: l10n.commonNotNow,
-                  size: AppButtonSize.sm,
-                  variant: AppButtonVariant.ghost,
-                  onPressed: onDismiss,
-                ),
-              ],
-            ),
-          ],
+    return TabIntroLine(
+      key: const ValueKey('calendar-share-hint'),
+      text: l10n.tabIntroCalendar,
+      onDismiss: onDismiss,
+      action: AppButton(
+        text: l10n.calendarShareHintAction,
+        variant: AppButtonVariant.outline,
+        size: AppButtonSize.sm,
+        icon: AppIcon(
+          name: 'calendarDays',
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurface,
         ),
+        onPressed: onOpen,
       ),
     );
   }

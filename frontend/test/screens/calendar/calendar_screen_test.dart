@@ -648,7 +648,7 @@ void main() {
       (tester) async {
     await pumpCalendar(tester, events: [todayEvent()], connections: const []);
     expect(find.byKey(const ValueKey('calendar-share-hint')), findsOneWidget);
-    await tester.tap(find.text('Not now'));
+    await tester.tap(find.byTooltip('Not now'));
     await tester.pump();
     expect(find.byKey(const ValueKey('calendar-share-hint')), findsNothing);
     final prefs = await SharedPreferences.getInstance();
