@@ -80,8 +80,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _motion
-      ..duration =
-          MitlistAnimations.resolve(context, MitlistAnimations.banner)
+      ..duration = MitlistAnimations.resolve(context, MitlistAnimations.banner)
       ..reverseDuration =
           MitlistAnimations.resolve(context, MitlistAnimations.fast);
   }
@@ -164,8 +163,7 @@ class _OfflineBannerState extends ConsumerState<OfflineBanner>
     _follow(_kindFor(state, initial), state);
 
     final bar = switch (_shown) {
-      _BarKind.outbox when _shownState != null =>
-        _Banner(state: _shownState!),
+      _BarKind.outbox when _shownState != null => _Banner(state: _shownState!),
       _BarKind.refreshFailed => const _RefreshFailedBar(),
       _ => null,
     };
