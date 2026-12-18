@@ -341,9 +341,9 @@ class _Phone {
   static double _barHeight(WidgetTester tester) {
     final frame = find.byType(OfflineBanner);
     if (!tester.any(frame)) return 0;
-    final page =
-        find.descendant(of: frame, matching: find.byType(Expanded)).first;
-    return tester.getSize(frame).height - tester.getSize(page).height;
+    final page = find.descendant(of: frame, matching: find.byType(Expanded));
+    if (!tester.any(page)) return 0;
+    return tester.getSize(frame).height - tester.getSize(page.first).height;
   }
 
   /// A picture of the screen as it is, when the run asks for them.
