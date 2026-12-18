@@ -213,4 +213,43 @@ class GroupService {
       throw apiException(e);
     }
   }
+
+  /// Puts a member removed in the last 24 hours back, with their first
+  /// move-in day (D-82). Only a server with `household_seniority`.
+  Future<void> restoreMember(String groupId, String userId) async {
+    try {
+      await _dio.post('/groups/$groupId/members/$userId/restore');
+    } on DioException catch (e) {
+      _logger.e('Restore member failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Says [userId], who moved in before the reader, moved out (D-82): their
+  /// last day is set a week ahead unless they say they still live here.
+  /// Answers the day the server set.
+  Future<DateTime?> askMovedOut(String groupId, String userId) async {
+    try {
+      final response =
+          await _dio.post('/groups/$groupId/members/$userId/moved-out');
+      final data = response.data;
+      return data is Map
+          ? GroupMemberProfile.parseDay(data['leaves_on'])
+          : null;
+    } on DioException catch (e) {
+      _logger.e('Ask moved out failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// Takes a "Moved out" back: the person asked about saying they still live
+  /// here, or the one who asked withdrawing it.
+  Future<void> cancelMovedOut(String groupId, String userId) async {
+    try {
+      await _dio.delete('/groups/$groupId/members/$userId/moved-out');
+    } on DioException catch (e) {
+      _logger.e('Cancel moved out failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
 }

@@ -13,6 +13,7 @@ import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/member_stays.dart';
 import '../../providers/app_link_provider.dart';
+import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart'
     show financeRepositoryProvider, financeServiceProviderAsync;
@@ -267,7 +268,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           : null,
       payer: expense.payer,
       createdAt: expense.createdAt,
-      onDelete: () => _confirmDeleteExpense(expense),
+      // Without an admin (D-82) only someone whose money is in it deletes
+      // it; when the split is not known the server decides.
+      onDelete:
+          (ref.read(serverFeaturesProvider).valueOrNull?.householdSeniority ??
+                      false) &&
+                  expense.involvesMe == false
+              ? null
+              : () => _confirmDeleteExpense(expense),
       onEdit: () => _editExpense(expense),
       currency: expense.currency,
       baseCurrency: expense.baseCurrency,

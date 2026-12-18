@@ -9399,4 +9399,143 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get listNameAskAction => 'Añadir tu nombre';
+
+  @override
+  String movedOutAskLine(String name, String date) {
+    return '$name dice que te has mudado. Te vas el $date';
+  }
+
+  @override
+  String get movedOutAskStillHere => 'Sigo viviendo aquí';
+
+  @override
+  String get movedOutAskConfirm => 'Es cierto';
+
+  @override
+  String get movedOutStillHereDone => 'Entendido: sigues viviendo aquí';
+
+  @override
+  String movedOutSheetTitle(String name) {
+    return '¿$name se ha mudado?';
+  }
+
+  @override
+  String movedOutSheetBody(String name, String date) {
+    return 'Avisamos a $name, que tiene 7 días para responder «Sigo viviendo aquí». Sin respuesta, su último día será el $date.';
+  }
+
+  @override
+  String get movedOutSheetMoney =>
+      'Sus cuentas siguen visibles y se pueden saldar.';
+
+  @override
+  String get movedOutSheetConfirm => 'Sí, se ha mudado';
+
+  @override
+  String movedOutAskedToast(String name, String date) {
+    return '$name tiene hasta el $date para responder';
+  }
+
+  @override
+  String get movedOutWithdraw => 'Retirar';
+
+  @override
+  String movedOutWithdrawnToast(String name) {
+    return '$name se queda';
+  }
+
+  @override
+  String get memberRestoreAction => 'Volver a añadir';
+
+  @override
+  String memberRestoredToast(String name) {
+    return '$name ha vuelto';
+  }
+
+  @override
+  String memberLastHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Última visita hace $count días',
+      one: 'Última visita ayer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memberMovedIn(String month) {
+    return 'Aquí desde $month';
+  }
+
+  @override
+  String memberAskedMovedOut(String date) {
+    return '¿Se ha mudado? Se va el $date';
+  }
+
+  @override
+  String get memberMovedOutAction => 'Se ha mudado';
+
+  @override
+  String formerMoneyTitle(String name) {
+    return 'Tus cuentas con $name';
+  }
+
+  @override
+  String get formerMoneyIntro =>
+      'Ya no vives aquí. Sigues viendo lo que debes y lo que te deben, y puedes saldarlo.';
+
+  @override
+  String get formerMoneyPayments => 'Pagos';
+
+  @override
+  String get formerMoneyExpenses => 'Gastos en los que estás';
+
+  @override
+  String get formerHouseholdsSection => 'Hogares que has dejado';
+
+  @override
+  String activityRemovedMember(String person, String when) {
+    return 'Quitó a $person · $when';
+  }
+
+  @override
+  String activityRestoredMember(String person, String when) {
+    return 'Volvió a añadir a $person · $when';
+  }
+
+  @override
+  String activityAskedMovedOut(String person, String when) {
+    return 'Dijo que $person se ha mudado · $when';
+  }
+
+  @override
+  String activityAskedMovedOutYou(String when) {
+    return 'Dijo que te has mudado · $when';
+  }
+
+  @override
+  String activityStillLivesHere(String when) {
+    return 'Sigue viviendo aquí · $when';
+  }
+
+  @override
+  String activityMovedOutWithdrawn(String person, String when) {
+    return '$person se queda al final · $when';
+  }
+
+  @override
+  String activityHouseholdRenamed(String name, String when) {
+    return 'Cambió el nombre del hogar a $name · $when';
+  }
+
+  @override
+  String activityHouseholdEdited(String when) {
+    return 'Cambió los ajustes del hogar · $when';
+  }
+
+  @override
+  String activitySectionEdited(String name, String when) {
+    return 'Cambió la sección $name · $when';
+  }
 }

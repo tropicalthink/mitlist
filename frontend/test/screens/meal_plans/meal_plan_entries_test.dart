@@ -147,6 +147,7 @@ Future<_Planner> _open(
             recurringAnchorDay: false,
             guestStart: false,
             spokenInvites: false,
+            householdSeniority: false,
           )),
     ],
     child: MaterialApp(

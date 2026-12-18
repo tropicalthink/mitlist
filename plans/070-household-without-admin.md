@@ -227,3 +227,21 @@ With `household` asked, a removal is not also a `member_left` line.
 - In English: "Moved out of {group}?" and "{actor} says you moved out of {group}. You leave on Dec 25 unless you still live here."
 - The day is written the way the app's `DateFormat.MMMd` writes it in each language.
 - It opens the household hub.
+
+## App as built (feat/070-app)
+
+Everything below shows only where `/oauth/providers` says `household_seniority` (`ServerFeatures.householdSeniority`). Without it the admin screens stay exactly as they were (`role`, the admin's remove icon and dialog, read-only details for a member).
+
+- **Members** (`GroupMemberProfile`): reads `first_joined_at`, `last_seen_at`, `can_remove`, `can_ask_moved_out`, `can_restore`, `leave_requested_by` (and `leave_requested_at` when sent). Order and "who moved in first" come from `utils/household_seniority.dart` (`byMoveIn`: first move-in, ties by user id).
+- **Household settings** (`sheets/group_settings_sheet.dart`): members in move-in order with "Moved in March 2025"; a guest unseen for 7 days fades and says "Last here 9 days ago". One ghost button per row, only as the server allows: Remove (at once, toast with Undo), "Moved out" (`sheets/moved_out_sheet.dart` names the week and that their money stays theirs), "Take back" on a row the reader asked about, "Put back" on a former member's row while `can_restore`. Name, description, currency and time zone are open to every member; Delete household shows only to the last member. Sections: anyone edits.
+- **The person asked about** (`widgets/moved_out_ask_line.dart`): on Home above "Needs you" and at the top of household settings; refetches the roster on member and group events. "I still live here" is `DELETE .../moved-out`. **"That's right" is `PUT .../stay` with the same day by the member themselves**: the day becomes their own and the ask is answered (the server's `SetMemberStay` clears `leave_requested_by`). Not a prompt: no prompt-budget slot, no dismiss.
+- **A former member** (`widgets/former_households_card.dart` on You, `screens/money/former_household_money_screen.dart` at `/you/former-money?id=&name=&currency=`): "Households you left" from `GET /finance/former-households` (404/405: none); the page reads the summary, expenses and payments, keeps only rows the person is in, and offers Settle up and the answer to payments waiting on them. Nothing else of the household.
+- **Money**: delete and changing the split are offered only when the reader's money is in the expense (payer or in the split, `Expense.involves`); a split the app does not know is left to the server. Naming another payer is open to all (it was already offered). Repeating expenses keep their delete for everyone and the server decides.
+- **Payments to someone who left** (`settlement_response.dart`): the former member, the receiver, or the longest-standing member unless they are the one paying.
+- **Home's "joined" line** (`needs_you_section.dart`): someone moved in before the reader, instead of the member role.
+- **Feed**: the app asks `include=household` and words `member_removed`, `member_restored`, `moved_out_asked` ("Said you moved out" for the reader), `still_lives_here`, `moved_out_withdrawn`, `household_edited` ("Renamed the household to …" when the name changed) and `section_edited` (`formatActivityLine`).
+
+Choices the plan left open, decided for real households:
+- **Setting someone else's last day** (D-62's stay) follows removal: the reader may give a last day to anyone they may remove, not to someone already asked about (that day is the ask's).
+- **A creator not in the expense** may delete it on the server (`CreatedBy`), but the expense list does not say who added it, so the app does not offer it there. Sending `created_by` with `GET /expenses` would close that gap.
+- **Someone removed from their only household** lands where any person without a household lands; their money is under You → Households you left.

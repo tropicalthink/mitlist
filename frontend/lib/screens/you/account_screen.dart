@@ -49,6 +49,7 @@ import '../../sheets/supporter_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../widgets/alert.dart';
+import '../../widgets/former_households_card.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/google_logo.dart';
@@ -1994,6 +1995,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               _buildHouseholdCard(),
               const SizedBox(height: MitlistSpacing.lg),
             ],
+            // Households left with money still in them (D-82).
+            const FormerHouseholdsCard(),
             _SectionLabel(l10n.accountPreferencesSection),
             _buildPreferencesCard(),
             const SizedBox(height: MitlistSpacing.lg),

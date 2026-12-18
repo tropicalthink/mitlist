@@ -27,6 +27,7 @@ import '../widgets/supporter_badge.dart';
 import '../widgets/chip.dart';
 import '../widgets/member_search.dart';
 import '../utils/format_number.dart';
+import '../utils/household_seniority.dart';
 import '../utils/friendly_error.dart';
 import '../l10n/app_localizations.dart';
 import '../services/api_error_mapper.dart' show ApiException;
@@ -34,9 +35,11 @@ import '../services/device_time_zone.dart';
 import '../services/response_cache_interceptor.dart';
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
+import 'moved_out_sheet.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/household_sections_card.dart';
+import '../widgets/moved_out_ask_line.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -364,13 +367,132 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     }
   }
 
+  /// The household after [member] changed, and the caches that show members
+  /// elsewhere (Home's count, the pinwall's faces).
+  void _replaceMember(
+    GroupMemberProfile member,
+    GroupMemberProfile Function(GroupMemberProfile) change,
+  ) {
+    setState(() {
+      _members = [
+        for (final m in _members) m.userId == member.userId ? change(m) : m,
+      ];
+    });
+    ref.invalidate(boardMembersProvider(widget.groupId));
+    unawaited(refreshCachedGroups(ref).catchError((Object _) {}));
+  }
+
+  /// Removes someone the reader may remove (D-82: they moved in later, or are
+  /// a guest unseen for a week) at once, with Undo in the toast instead of a
+  /// dialog first. Their money stays theirs to see and settle.
+  Future<void> _removeWithUndo(GroupMemberProfile member) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      await svc.removeMember(widget.groupId, member.userId);
+      if (!mounted) return;
+      _replaceMember(
+        member,
+        (m) => m.copyWith(
+          leftAt: DateTime.now(),
+          canRemove: false,
+          canAskMovedOut: false,
+          canRestore: true,
+        ),
+      );
+      AppToast.undo(
+        context,
+        message: l10n.sheetGroupSettingsMemberRemoved(member.displayName),
+        onUndo: () => _restore(member, toast: false),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// Puts back someone removed in the last day, with their move-in day.
+  Future<void> _restore(GroupMemberProfile member, {bool toast = true}) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      await svc.restoreMember(widget.groupId, member.userId);
+      if (!mounted) return;
+      _replaceMember(
+          member, (m) => m.copyWith(clearLeftAt: true, canRestore: false));
+      if (toast) {
+        AppToast.success(context, l10n.memberRestoredToast(member.displayName));
+      }
+      unawaited(_loadData());
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// "Moved out" about someone who moved in before the reader: a small sheet
+  /// names the week they have to say they still live here.
+  Future<void> _askMovedOut(GroupMemberProfile member) async {
+    final l10n = AppLocalizations.of(context)!;
+    final yes = await MovedOutSheet.show(context, name: member.displayName);
+    if (!yes || !mounted) return;
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      final day = await svc.askMovedOut(widget.groupId, member.userId) ??
+          DateUtils.dateOnly(DateTime.now())
+              .add(const Duration(days: kMovedOutNoticeDays));
+      if (!mounted) return;
+      _replaceMember(
+        member,
+        (m) => m.copyWith(
+          leavesOn: day,
+          leaveRequestedBy: _meId,
+          canAskMovedOut: false,
+        ),
+      );
+      AppToast.success(
+          context, l10n.movedOutAskedToast(member.displayName, _day(day)));
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// The one who said "Moved out" takes it back.
+  Future<void> _withdrawMovedOut(GroupMemberProfile member) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      await svc.cancelMovedOut(widget.groupId, member.userId);
+      if (!mounted) return;
+      _replaceMember(
+        member,
+        (m) => m.copyWith(clearLeavesOn: true, clearLeaveRequest: true),
+      );
+      AppToast.success(
+          context, l10n.movedOutWithdrawnToast(member.displayName));
+      unawaited(_loadData());
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// Whether this server runs households without an admin (D-82).
+  bool get _seniority =>
+      ref.watch(serverFeaturesProvider).valueOrNull?.householdSeniority ??
+      false;
+
   /// Whether the reader may give [member] a last day (D-62): their own, or
-  /// anyone's as an admin, on a server that takes it, in a household with
-  /// someone else to stay on.
+  /// anyone's as an admin (with seniority: anyone they may remove), on a
+  /// server that takes it, in a household with someone else to stay on.
   bool _maySetStay(GroupMemberProfile member) =>
       (ref.watch(serverFeaturesProvider).valueOrNull?.memberStay ?? false) &&
       member.isActive &&
-      (member.userId == _meId || _iAmAdmin) &&
+      (member.userId == _meId ||
+          (_seniority
+              ? member.canRemove && !member.isAskedAbout
+              : _iAmAdmin)) &&
       _members.where((m) => m.isActive).length > 1;
 
   String _day(DateTime day) =>
@@ -591,6 +713,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          MovedOutAskLine(
+            groupId: widget.groupId,
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+            onAnswered: _loadData,
+          ),
           _buildDetailsSection(),
           if (_storageUsage != null) ...[
             const SizedBox(height: MitlistSpacing.lg),
@@ -603,7 +730,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             groupId: widget.groupId,
             activeMembers: _members.where((m) => m.isActive).length,
             meId: _meId,
-            isAdmin: _iAmAdmin,
+            // With seniority anyone edits sections (D-82).
+            isAdmin: _seniority || _iAmAdmin,
             // A small household never asks the server about sections.
             serverHasSections:
                 isBigHousehold(_members.where((m) => m.isActive).length) &&
@@ -837,6 +965,12 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       return [for (final id in v.shown) byId[id]!];
     }
 
+    // Who moved in first decides (D-82), so that is the order.
+    if (_seniority) {
+      active
+        ..clear()
+        ..addAll(byMoveIn(_members.where((m) => m.isActive)));
+    }
     final hidden = <int>[];
     final shownActive = big ? visible(active, _showAllMembers, hidden) : active;
     final hiddenActive = hidden.isEmpty ? 0 : hidden.first;
@@ -943,7 +1077,15 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// them read-only; while the roster cannot say (offline), they stay
   /// offered and the server decides.
   bool get _mayAdminister =>
-      _iAmAdmin || !_members.any((m) => m.userId == _meId && m.isActive);
+      _seniority ||
+      _iAmAdmin ||
+      !_members.any((m) => m.userId == _meId && m.isActive);
+
+  /// Deleting the household: with seniority only its last member may
+  /// (everyone else leaves); before, whoever may administer it.
+  bool get _mayDelete => _seniority
+      ? !_members.any((m) => m.isActive && m.userId != _meId)
+      : _mayAdminister;
 
   static String _roleLabel(String role, AppLocalizations l10n) =>
       switch (role) {
@@ -952,40 +1094,115 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         _ => role,
       };
 
+  /// The row's words: with seniority (D-82) when they moved in, or when a
+  /// quiet guest was last here, and their last day, which reads as a
+  /// question while it is someone else's word; before, the role.
+  String _memberSubtitle(GroupMemberProfile member, AppLocalizations l10n) {
+    if (!member.isActive) return l10n.sheetGroupSettingsFormerMember;
+    final String head;
+    if (!_seniority) {
+      head = _roleLabel(member.role, l10n);
+    } else if (isQuietGuest(member)) {
+      head = l10n.memberLastHere(daysSince(member.lastSeenAt!));
+    } else if (member.firstJoinedAt case final joined?) {
+      head = l10n.memberMovedIn(
+        DateFormat.yMMMM(Localizations.localeOf(context).toLanguageTag())
+            .format(joined.toLocal()),
+      );
+    } else {
+      head = l10n.householdRoleMember;
+    }
+    final day = member.leavesOn;
+    if (day == null) return head;
+    final leaves = _seniority && member.isAskedAbout
+        ? l10n.memberAskedMovedOut(_day(day))
+        : l10n.memberLeavesOn(_day(day));
+    return '$head · $leaves';
+  }
+
+  /// The one thing the reader may do with [member]'s row besides their last
+  /// day, as the server says (D-82); null when nothing.
+  Widget? _seniorityAction(GroupMemberProfile member, AppLocalizations l10n) {
+    if (!_seniority || member.userId == _meId) return null;
+    Widget button(String key, String text, VoidCallback onPressed,
+        {String? tooltip}) {
+      final child = AppButton(
+        key: ValueKey('$key-${member.userId}'),
+        text: text,
+        size: AppButtonSize.sm,
+        variant: AppButtonVariant.ghost,
+        onPressed: onPressed,
+      );
+      return tooltip == null ? child : Tooltip(message: tooltip, child: child);
+    }
+
+    if (!member.isActive) {
+      return member.canRestore
+          ? button('member-restore', l10n.memberRestoreAction,
+              () => _restore(member))
+          : null;
+    }
+    if (member.isAskedAbout && member.leaveRequestedBy == _meId) {
+      return button('member-withdraw', l10n.movedOutWithdraw,
+          () => _withdrawMovedOut(member));
+    }
+    if (member.canRemove) {
+      return button(
+          'member-remove', l10n.commonRemove, () => _removeWithUndo(member),
+          tooltip:
+              l10n.sheetGroupSettingsRemoveMemberTooltip(member.displayName));
+    }
+    if (member.canAskMovedOut && !member.isAskedAbout) {
+      return button('member-moved-out', l10n.memberMovedOutAction,
+          () => _askMovedOut(member));
+    }
+    return null;
+  }
+
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     final mine = member.userId == _meId;
+    // A guest nobody has seen for a week fades (D-82): usually one person's
+    // lost session, which anyone may remove.
+    final quiet = _seniority && isQuietGuest(member);
     // Someone else's last day is set by tapping their row (an admin's
     // choice), so a big household is not a column of icons; the reader's
     // own row has the button.
     final stayByTap = _maySetStay(member) && !mine;
+    final action = _seniorityAction(member, l10n);
     final tile = ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: stayByTap ? () => _editStay(member) : null,
-      leading: Container(
-        width: MitlistSpacing.space10,
-        height: MitlistSpacing.space10,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primaryContainer,
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
+      leading: Opacity(
+        opacity: quiet ? 0.5 : 1,
+        child: Container(
+          width: MitlistSpacing.space10,
+          height: MitlistSpacing.space10,
+          decoration: BoxDecoration(
+            color: scheme.primaryContainer,
+            border: Border.all(color: scheme.outlineVariant),
           ),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          member.displayName.isNotEmpty
-              ? String.fromCharCode(member.displayName.runes.first)
-              : '?',
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onPrimaryContainer,
-              ),
+          alignment: Alignment.center,
+          child: Text(
+            member.displayName.isNotEmpty
+                ? String.fromCharCode(member.displayName.runes.first)
+                : '?',
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                ),
+          ),
         ),
       ),
       title: Row(
         children: [
           Flexible(
-            child: Text(member.displayName,
-                maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(
+              member.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: quiet ? TextStyle(color: scheme.onSurfaceVariant) : null,
+            ),
           ),
           if (member.supporter) ...[
             const SizedBox(width: MitlistSpacing.xs),
@@ -993,15 +1210,24 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ],
         ],
       ),
-      subtitle: Text(
-        switch ((member.isActive, member.leavesOn)) {
-          (false, _) => l10n.sheetGroupSettingsFormerMember,
-          (true, final DateTime day) =>
-            '${_roleLabel(member.role, l10n)} · ${l10n.memberLeavesOn(_day(day))}',
-          (true, null) => _roleLabel(member.role, l10n),
-        },
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+      // The row's action sits under its words, so a long name or German
+      // keeps the whole width at 360.
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            _memberSubtitle(member, l10n),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          // The button's own padding lines its word up with the name.
+          if (action != null)
+            Transform.translate(
+              offset: const Offset(-MitlistSpacing.space3, 0),
+              child: action,
+            ),
+        ],
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1012,7 +1238,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
               icon: AppIcon(name: 'calendarDays', size: 20),
               onPressed: () => _editStay(member),
             ),
-          if (_iAmAdmin && member.isActive && member.userId != _meId)
+          if (!_seniority &&
+              _iAmAdmin &&
+              member.isActive &&
+              member.userId != _meId)
             IconButton(
               tooltip: l10n
                   .sheetGroupSettingsRemoveMemberTooltip(member.displayName),
@@ -1046,7 +1275,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ),
           const SizedBox(height: MitlistSpacing.sm),
         ],
-        if (_mayAdminister)
+        if (_mayDelete)
           AppButton(
             text: _isDeleting
                 ? l10n.commonDeleting
