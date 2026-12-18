@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
 import '../../models/list_models.dart';
-import '../../providers/auth_provider.dart' show authServiceProviderAsync;
+import '../../providers/auth_provider.dart'
+    show authServiceProviderAsync, isGuestProvider;
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/oauth_provider.dart';
@@ -20,9 +22,9 @@ import '../../sheets/your_name_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
-import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/list_share.dart';
 import '../app_toast.dart';
+import '../item_icon.dart';
 import '../member_badge.dart';
 import 'list_quiet_line.dart';
 import 'save_account_line.dart';
@@ -38,11 +40,15 @@ class ListPeopleLine extends ConsumerWidget {
     required this.meId,
     this.arrived = const {},
     this.now,
+    this.pictures = true,
   });
 
   final String groupId;
   final List<ListItem> items;
   final String? meId;
+
+  /// The list draws item pictures: the sentence starts on the names' column.
+  final bool pictures;
 
   /// Members who joined while the list was open.
   final Set<String> arrived;
@@ -91,50 +97,59 @@ class ListPeopleLine extends ConsumerWidget {
     final shown = roster.take(5).toList();
     const size = MitlistSpacing.space6;
     const step = size - MitlistSpacing.xs * 1.5;
-    return Padding(
-      key: const ValueKey('list-people-line'),
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.sm,
-        MitlistSpacing.md,
-        MitlistSpacing.xs,
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: size + step * (shown.length - 1),
-            height: size,
-            child: Stack(
-              children: [
-                for (final (i, m) in shown.indexed)
-                  Positioned(
-                    left: i * step,
-                    child: _Arrive(
-                      key: ValueKey('member-badge-${m.userId}'),
-                      animate: arrived.contains(m.userId),
-                      child: MemberBadge(
-                        userId: m.userId,
-                        initials: avatarInitials(m.displayName),
-                        roster: ids,
+    // The first badge sits in the checkboxes' column; the sentence on the
+    // names' column, or just after the badges when more of them need room.
+    const firstLeft = (MitlistSpacing.space11 - size) / 2;
+    final stackWidth = firstLeft + size + step * (shown.length - 1);
+    final gutter =
+        MitlistSpacing.space11 + (pictures ? ItemIcon.boxWidth(context) : 0);
+    final lead = math.max(gutter, stackWidth + MitlistSpacing.sm);
+    return Semantics(
+      container: true,
+      label: sentence,
+      excludeSemantics: true,
+      child: Padding(
+        key: const ValueKey('list-people-line'),
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+          child: Row(
+            children: [
+              SizedBox(
+                width: lead,
+                height: size,
+                child: Stack(
+                  children: [
+                    for (final (i, m) in shown.indexed)
+                      Positioned(
+                        left: firstLeft + i * step,
+                        child: _Arrive(
+                          key: ValueKey('member-badge-${m.userId}'),
+                          animate: arrived.contains(m.userId),
+                          child: MemberBadge(
+                            userId: m.userId,
+                            initials: memberInitial(m.displayName),
+                            roster: ids,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ],
-            ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  sentence,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: MitlistSpacing.sm),
-          Expanded(
-            child: Text(
-              sentence,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -170,6 +185,14 @@ class ListPeopleLine extends ConsumerWidget {
   }
 }
 
+/// The one letter a member's badge shows in these lines: the first of the
+/// name they speak of, so "Sam Ortiz" and "Alex" read alike (S, A).
+String memberInitial(String name) {
+  final first = name.trim().split(RegExp(r'\s+')).first;
+  if (first.isEmpty) return '?';
+  return String.fromCharCode(first.runes.first).toUpperCase();
+}
+
 /// A member's first name, for a line that speaks of them.
 String firstNameOf(GroupMemberProfile? member) {
   final name = member?.displayName.trim() ?? '';
@@ -199,18 +222,28 @@ class _Arrive extends StatelessWidget {
   }
 }
 
-/// The quiet lines under a list in its first days (D-79), at most a couple
-/// at a time:
+/// The quiet lines under a list in its first days (D-79): news of who
+/// arrived, then at most one ask ([askFor] picks it):
 /// - "Alex joined · added coffee" when a member arrives while it is open
 ///   (one haptic), with their badge growing into [ListPeopleLine];
 /// - "Alex added coffee. Hear about changes like this?" the first time a
 ///   housemate's change shows up here, the in-context notification ask
 ///   (the run's one prompt);
+/// - "Your housemates see you as Happy Otter" for a guest still under the
+///   placeholder name once someone else lives there;
 /// - for a guest in a shared household, "Keep Home safe" ([SaveAccountLine]);
 /// - in a household of one, once the list has two lines: "Who do you live
-///   with?" with Share this list and Show a code.
+///   with?" with Share this list (the screen's one solid button) and Show a
+///   code.
+///
+/// Each sits on the list's columns ([ListQuietLine]); an ask arrives and
+/// leaves in one motion ([QuietLineSlot]).
 ///
 /// [onArrived] tells the screen who arrived, for the people line.
+/// The asks [ListHouseholdLines] can make, one at a time
+/// ([ListHouseholdLines.askFor]).
+enum HouseholdAsk { notify, name, saveAccount, share }
+
 class ListHouseholdLines extends ConsumerStatefulWidget {
   const ListHouseholdLines({
     super.key,
@@ -220,6 +253,7 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
     required this.meId,
     this.currency = 'USD',
     this.onArrived,
+    this.pictures = true,
   });
 
   final String groupId;
@@ -228,6 +262,38 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
   final String? meId;
   final String currency;
   final ValueChanged<Set<String>>? onArrived;
+
+  /// The list draws item pictures ([ListQuietLine.pictures]).
+  final bool pictures;
+
+  /// Which one ask shows under the list, if any: never two at once, so the
+  /// list stays the loudest thing on screen. The notification ask comes
+  /// first (it holds the run's one prompt and speaks of what just happened),
+  /// then the name housemates already see, then saving the account, then,
+  /// alone in the household, sharing the list.
+  static HouseholdAsk? askFor({
+    required bool notifyAsk,
+    required bool unnamed,
+    required bool isGuest,
+    required int? memberCount,
+    required int openItems,
+    required bool shared,
+  }) {
+    if (notifyAsk) return HouseholdAsk.notify;
+    final together = (memberCount ?? 0) >= 2;
+    if (unnamed && together) return HouseholdAsk.name;
+    if (SaveAccountLine.shows(isGuest: isGuest, memberCount: memberCount)) {
+      return HouseholdAsk.saveAccount;
+    }
+    if (showsShareLine(
+      openItems: openItems,
+      memberCount: memberCount,
+      shared: shared,
+    )) {
+      return HouseholdAsk.share;
+    }
+    return null;
+  }
 
   /// Whether "Who do you live with?" shows.
   static bool showsShareLine({
@@ -427,7 +493,9 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final l10n = AppLocalizations.of(context)!;
     final roster = ref.watch(boardMembersProvider(widget.groupId)).valueOrNull;
     final memberCount = ref.watch(householdMemberCountProvider(widget.groupId));
-    final lines = <Widget>[];
+    final isGuest = ref.watch(isGuestProvider);
+    final pictures = widget.pictures;
+    final news = <Widget>[];
 
     for (final userId in _arrived) {
       final member = roster?.where((m) => m.userId == userId).firstOrNull;
@@ -438,72 +506,79 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
           .map((i) => i.name)
           .lastOrNull;
       final who = name.isEmpty ? l10n.listSomeone : name;
-      lines.add(ListQuietLine(
-        key: ValueKey('member-joined-$userId'),
-        leading: MemberBadge(
-          userId: userId,
-          initials: avatarInitials(member?.displayName ?? who),
-          roster: [for (final m in roster ?? const []) m.userId],
+      news.add(QuietLineEntrance(
+        key: ValueKey('member-joined-slot-$userId'),
+        child: ListQuietLine(
+          key: ValueKey('member-joined-$userId'),
+          pictures: pictures,
+          leading: MemberBadge(
+            userId: userId,
+            initials: memberInitial(member?.displayName ?? who),
+            roster: [for (final m in roster ?? const []) m.userId],
+          ),
+          text: added == null
+              ? l10n.listMemberJoined(who)
+              : l10n.listMemberJoinedAdded(who, added),
         ),
-        text: added == null
-            ? l10n.listMemberJoined(who)
-            : l10n.listMemberJoinedAdded(who, added),
       ));
     }
 
-    final ask = _notifyAsk;
-    if (ask != null) {
-      lines.add(ListQuietLine(
-        key: const ValueKey('notify-ask-line'),
-        icon: 'bell',
-        text: ask.who.isEmpty
-            ? l10n.listNotifyAskSomeone(ask.item)
-            : l10n.listNotifyAsk(ask.who, ask.item),
-        actionLabel: l10n.listNotifyAskYes,
-        onAction: () => _answerAsk(true),
-        onDismiss: () => _answerAsk(false),
-      ));
-    }
-
-    final placeholder = _placeholderName;
-    if (placeholder != null && (memberCount ?? 0) >= 2) {
-      lines.add(ListQuietLine(
-        key: const ValueKey('name-ask-line'),
-        icon: 'userCircle',
-        text: l10n
-            .listNameAsk(placeholder.isEmpty ? l10n.listSomeone : placeholder),
-        actionLabel: l10n.listNameAskAction,
-        onAction: _askName,
-      ));
-    }
-
-    lines.add(SaveAccountLine(groupId: widget.groupId));
-
-    final open = widget.items.where((i) => !i.checked).length;
-    if (ListHouseholdLines.showsShareLine(
-      openItems: open,
+    final ask = ListHouseholdLines.askFor(
+      notifyAsk: _notifyAsk != null,
+      unnamed: _placeholderName != null,
+      isGuest: isGuest,
       memberCount: memberCount,
+      openItems: widget.items.where((i) => !i.checked).length,
       shared: _shared,
-    )) {
-      lines.add(ListQuietLine(
-        key: const ValueKey('share-list-line'),
-        icon: 'userPlus',
-        text: l10n.listShareLine,
-        actionLabel: l10n.listShareAction,
-        onAction: _sharing ? null : _share,
-        secondaryLabel: l10n.listShowCodeAction,
-        onSecondary: _showCode,
-        onDismiss: () {
-          setState(() => _shared = true);
-          unawaited(ListShareStore.markDone(widget.groupId));
-        },
-      ));
-    }
+    );
+    final Widget? askLine = switch (ask) {
+      null => null,
+      HouseholdAsk.notify => ListQuietLine(
+          key: const ValueKey('notify-ask-line'),
+          pictures: pictures,
+          icon: 'bell',
+          text: _notifyAsk!.who.isEmpty
+              ? l10n.listNotifyAskSomeone(_notifyAsk!.item)
+              : l10n.listNotifyAsk(_notifyAsk!.who, _notifyAsk!.item),
+          actionLabel: l10n.listNotifyAskYes,
+          onAction: () => _answerAsk(true),
+          onDismiss: () => _answerAsk(false),
+        ),
+      HouseholdAsk.name => ListQuietLine(
+          key: const ValueKey('name-ask-line'),
+          pictures: pictures,
+          icon: 'userCircle',
+          text: l10n.listNameAsk(
+              _placeholderName!.isEmpty ? l10n.listSomeone : _placeholderName!),
+          actionLabel: l10n.listNameAskAction,
+          onAction: _askName,
+        ),
+      HouseholdAsk.saveAccount => SaveAccountLine(
+          key: const ValueKey('save-account-slot'),
+          groupId: widget.groupId,
+          pictures: pictures,
+        ),
+      HouseholdAsk.share => ListQuietLine(
+          key: const ValueKey('share-list-line'),
+          pictures: pictures,
+          primary: true,
+          icon: 'userPlus',
+          text: l10n.listShareLine,
+          actionLabel: l10n.listShareAction,
+          onAction: _sharing ? null : _share,
+          secondaryLabel: l10n.listShowCodeAction,
+          onSecondary: _showCode,
+          onDismiss: () {
+            setState(() => _shared = true);
+            unawaited(ListShareStore.markDone(widget.groupId));
+          },
+        ),
+    };
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: lines,
+      children: [...news, QuietLineSlot(child: askLine)],
     );
   }
 }

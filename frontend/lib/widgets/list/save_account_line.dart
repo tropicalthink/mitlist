@@ -15,10 +15,16 @@ class SaveAccountLine extends ConsumerWidget {
     super.key,
     required this.groupId,
     this.padding = EdgeInsets.zero,
+    this.inList = true,
+    this.pictures = true,
   });
 
   final String groupId;
   final EdgeInsets padding;
+
+  /// On a list's columns ([ListQuietLine.inList]); false on Home.
+  final bool inList;
+  final bool pictures;
 
   /// Whether the line shows: a guest in a household of two or more.
   static bool shows({required bool isGuest, required int? memberCount}) =>
@@ -46,6 +52,8 @@ class SaveAccountLine extends ConsumerWidget {
         icon: 'lockClosed',
         text: l10n.saveAccountLine(household),
         actionLabel: l10n.saveAccountAction,
+        inList: inList,
+        pictures: pictures,
         onAction: () => showSaveAccountSheet(context, householdName: household),
       ),
     );

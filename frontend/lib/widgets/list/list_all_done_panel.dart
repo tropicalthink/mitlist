@@ -5,6 +5,7 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../app_button.dart';
 import '../app_icon.dart';
+import '../item_icon.dart';
 import 'list_quiet_line.dart';
 
 /// A fully checked-off list's quiet "All done": one line that fades in once
@@ -19,10 +20,15 @@ class ListAllDonePanel extends StatelessWidget {
     super.key,
     required this.onClearChecked,
     this.onSplitShop,
+    this.pictures = true,
   });
 
   final VoidCallback onClearChecked;
   final VoidCallback? onSplitShop;
+
+  /// The list draws item pictures: the words sit on the names' column, the
+  /// tick in the checkboxes' one ([ListQuietLine]).
+  final bool pictures;
 
   @override
   Widget build(BuildContext context) {
@@ -41,14 +47,28 @@ class ListAllDonePanel extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
+              horizontal: MitlistSpacing.sm,
+              vertical: MitlistSpacing.xs,
             ),
             child: Row(
               children: [
-                AppIcon(
-                    name: 'checkCircle', size: 20, color: colorScheme.tertiary),
-                const SizedBox(width: MitlistSpacing.sm),
+                SizedBox(
+                  width: MitlistSpacing.space11 +
+                      (pictures ? ItemIcon.boxWidth(context) : 0),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SizedBox(
+                      width: MitlistSpacing.space11,
+                      child: Center(
+                        child: AppIcon(
+                          name: 'checkCircle',
+                          size: 20,
+                          color: colorScheme.tertiary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: Text(
                     l10n.listDetailAllCheckedOff,
@@ -71,6 +91,7 @@ class ListAllDonePanel extends StatelessWidget {
           if (onSplitShop != null)
             ListQuietLine(
               key: const ValueKey('split-shop-line'),
+              pictures: pictures,
               icon: 'banknotes',
               text: l10n.listSplitShopLine,
               actionLabel: l10n.listSplitShopAction,

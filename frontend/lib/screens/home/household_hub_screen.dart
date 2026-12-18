@@ -903,6 +903,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   // line to save the account (D-79).
                                   SaveAccountLine(
                                     groupId: _resolvedGroupId!,
+                                    inList: false,
                                     padding: const EdgeInsets.only(
                                         bottom: MitlistSpacing.md),
                                   ),

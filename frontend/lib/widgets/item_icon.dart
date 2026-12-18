@@ -33,6 +33,13 @@ class ItemIcon extends StatelessWidget {
   /// A ticked line: the picture steps back with the words.
   final bool dimmed;
 
+  /// How wide the picture's box is at [size] in [context]'s text scale: what
+  /// a line without a picture leaves free to keep its words on the names'
+  /// column.
+  static double boxWidth(BuildContext context, {double size = 20}) =>
+      MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4).scale(size) *
+      1.7;
+
   /// The key of the drawn [emoji], for finding a picture in tests.
   static Key keyFor(String emoji) => ValueKey('item-icon-$emoji');
 

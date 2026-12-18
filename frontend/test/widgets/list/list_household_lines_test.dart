@@ -228,4 +228,40 @@ void main() {
             openItems: 5, memberCount: 1, shared: true),
         isFalse);
   });
+
+  test('one ask at a time: notifications, then the name, saving, sharing', () {
+    HouseholdAsk? ask({
+      bool notify = false,
+      bool unnamed = false,
+      bool guest = true,
+      int? members = 2,
+      int open = 3,
+      bool shared = false,
+    }) =>
+        ListHouseholdLines.askFor(
+          notifyAsk: notify,
+          unnamed: unnamed,
+          isGuest: guest,
+          memberCount: members,
+          openItems: open,
+          shared: shared,
+        );
+
+    expect(ask(notify: true, unnamed: true), HouseholdAsk.notify);
+    expect(ask(unnamed: true), HouseholdAsk.name);
+    expect(ask(), HouseholdAsk.saveAccount);
+    expect(ask(guest: false), isNull);
+    // Alone: the placeholder name is nobody's business yet, and the share
+    // line is the one ask.
+    expect(ask(members: 1, unnamed: true), HouseholdAsk.share);
+    expect(ask(members: 1, open: 1), isNull);
+    expect(ask(members: 1, shared: true), isNull);
+  });
+
+  test('badges in these lines carry one letter, from the first name', () {
+    expect(memberInitial('Sam Ortiz'), 'S');
+    expect(memberInitial('alex'), 'A');
+    expect(memberInitial('  Émile  Zola '), 'É');
+    expect(memberInitial(''), '?');
+  });
 }
