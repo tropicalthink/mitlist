@@ -850,8 +850,8 @@ class AuthService {
   /// The signed-in user's profile and their UI preferences.
   Future<void> _clearAccountPrefs() async {
     await _prefs.remove(ApiConfig.userDataKey);
-    // The quick start's per-household state and the old global dismiss
-    // (`kHubQuickStartPrefsPrefix` in providers/onboarding_provider.dart).
+    // The retired Home checklist's per-household state (D-79), left on
+    // devices that had it, and a guest's pending email upgrade.
     for (final key in _prefs.getKeys()) {
       if (key.startsWith('hub_quick_start_') ||
           key.startsWith(PendingGuestConversion.keyPrefix)) {

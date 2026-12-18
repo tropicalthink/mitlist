@@ -13,7 +13,11 @@ import '../../models/auth_models.dart' show User;
 import '../../models/group_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
-import '../../providers/onboarding_provider.dart';
+import '../../models/list_models.dart';
+import '../../providers/list_provider.dart';
+import '../../providers/oauth_provider.dart';
+import '../../services/first_home.dart';
+import '../../utils/open_joined_household.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
 import '../../screens/scanner/invite_qr_scan_screen.dart';
 import '../../theme/animations.dart';
@@ -31,19 +35,20 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
 
-/// First run in two calm beats on a plain page (plans/051, D-20: the cork
-/// stays on the pinwall board itself).
+/// A signed-in person without a household.
+///
+/// On a server with `guest_start` (D-79) this page only makes "Home" and its
+/// "Groceries" list and opens the list. On an older server, the first run in
+/// two calm beats on a plain page (plans/051):
 ///
 /// 1. Setup — "Name your household", filled in with "{name}'s home" and
 ///    selected, the currency of the device's region (behind "Change"), and
 ///    Create. "Have an invite code?" opens the code field in place for
 ///    someone joining instead (paste-aware); joining goes straight home.
 /// 2. Invite — a slip with the invite code (and its QR) is torn off for the
-///    rest of the house. "Later" skips it; Home's checklist asks again.
+///    rest of the house. "Later" skips it.
 ///
-/// Then Home. "What will you use mitlist for?" is no longer asked here
-/// (D-53): it is a quiet step on Home's checklist, and until it is answered
-/// every area shows.
+/// Then Home, with every area showing until the person chooses theirs.
 ///
 /// Under reduced motion every beat is simply already in place.
 enum _Stage { setup, invite }
@@ -158,7 +163,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     if (ref.read(newAccountProvider)) {
       // Signed up a moment ago: no household to find, so nothing to wait for.
       ref.read(newAccountProvider.notifier).state = false;
-      _revealChoose();
+      await _startOrReveal();
       unawaited(_skipIfLateResultHasHousehold(pending));
       return;
     }
@@ -174,11 +179,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         context.goNamed('home');
         return;
       }
-      _revealChoose();
+      await _startOrReveal();
     } catch (_) {
       // Slow or offline — let the user proceed rather than hold the door.
       if (!mounted) return;
-      _revealChoose();
+      await _startOrReveal();
       unawaited(_skipIfLateResultHasHousehold(pending));
     }
   }
@@ -198,6 +203,62 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       }
     } catch (_) {
       // API unavailable — onboarding stays usable.
+    }
+  }
+
+  /// On a server with `guest_start` (D-79) nobody names a household or
+  /// tears off an invite slip: the household "Home" and its "Groceries" list
+  /// are made at once and the list opens with the add line focused (lines
+  /// typed on the first screen before an account existed go into it). An
+  /// older server, or a failure making them, shows the setup beat.
+  Future<void> _startOrReveal() async {
+    bool? guestStart;
+    try {
+      guestStart = (await ref
+              .read(serverFeaturesProvider.future)
+              .timeout(const Duration(seconds: 3)))
+          .guestStart;
+    } catch (_) {}
+    if (!mounted) return;
+    if (guestStart != true) {
+      _revealChoose();
+      return;
+    }
+    try {
+      final list = await makeFirstHome(
+        ref,
+        AppLocalizations.of(context)!,
+        locale: Localizations.localeOf(context),
+      );
+      final lines = await ColdStartLines.read();
+      await ColdStartLines.write(const []);
+      if (!mounted) return;
+      ref.read(coldStartHandoffProvider.notifier).state =
+          ColdStartHandoff(listId: list.id, lines: lines);
+      context.go(firstListPath(list.id));
+    } catch (_) {
+      if (mounted) _revealChoose();
+    }
+  }
+
+  /// Lines typed on the first screen of a server that turned out to keep the
+  /// account-first path: they go into a "Groceries" list of the household
+  /// just made, so nothing typed is lost.
+  Future<void> _keepFirstLines(Group group) async {
+    final lines = await ColdStartLines.read();
+    if (lines.isEmpty || !mounted) return;
+    final name = AppLocalizations.of(context)!.coldStartListName;
+    try {
+      final repo = await ref.read(listRepositoryProvider.future);
+      final list = await repo.createListOfflineFirst(
+          CreateListRequest(groupId: group.id, name: name));
+      for (final line in lines) {
+        await repo.createItemOfflineFirst(
+            list.id, CreateListItemRequest(name: line));
+      }
+      await ColdStartLines.write(const []);
+    } catch (_) {
+      // Kept for the next household made on this device.
     }
   }
 
@@ -340,12 +401,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       // Seed the cache first so Home never lands on "no household" for one
       // that demonstrably exists (see _pinHousehold).
       await refreshCachedGroups(ref, ensure: group);
-      // Joined, not created: Home gives them the joiner checklist once the
-      // household has things in it (plans/048 stage 7).
-      await markHubQuickStartJoined(group.id);
+      // Into the household's newest list, as an invite link does (D-79).
+      final landing = await landingAfterJoin(ref, group);
       if (!mounted) return;
-      unawaited(ref.read(currentGroupIdProvider.notifier).set(group.id));
       unawaited(Haptics.success());
+      if (landing != null) {
+        context.go(landing);
+        return;
+      }
       await _goToBoard();
     } catch (e) {
       if (!mounted) return;
@@ -381,6 +444,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       // refetch fails — no screen should land on "no household" for one that
       // demonstrably exists.
       await refreshCachedGroups(ref, ensure: group);
+      unawaited(_keepFirstLines(group));
       ProductEvents.instance.householdStarted(
         ProductEventName.householdCreated,
         group.id,
@@ -462,13 +526,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     context.goNamed('home');
   }
 
-  /// Copying or sharing the code is asking someone in: tick "Invite someone"
-  /// on Home's checklist, and say "Continue" rather than "Later".
+  /// Copying or sharing the code is asking someone in: say "Continue" rather
+  /// than "Later".
   void _markInvited() {
-    final group = _createdGroup;
-    if (group == null) return;
+    if (_createdGroup == null) return;
     setState(() => _shared = true);
-    unawaited(markHubQuickStartInvited(group.id));
   }
 
   // ── Build ──────────────────────────────────────────────────────────────────

@@ -13,7 +13,6 @@ import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/grocery_provider.dart';
 import '../../providers/list_provider.dart';
-import '../../providers/onboarding_provider.dart';
 import '../../providers/outbox_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../repositories/list_repository.dart';
@@ -960,8 +959,6 @@ class ListDetailController extends ChangeNotifier {
         ));
         if (value) _noteTicked([item.id], at);
       }
-      final groupId = _groupId;
-      if (value && groupId != null) _markStep(groupId, HubQuickStartStep.tick);
       if (_disposed) return;
       _dirty = true;
     } catch (e) {
@@ -991,13 +988,6 @@ class ListDetailController extends ChangeNotifier {
       _sectionsDirty = true;
       _notify();
     };
-  }
-
-  /// Ticks the joiner checklist's step on Home (plans/048 stage 7).
-  void _markStep(String groupId, HubQuickStartStep step) {
-    unawaited(markHubQuickStartStep(groupId, step).then(
-      (_) => ref.invalidate(hubQuickStartPrefsProvider(groupId)),
-    ));
   }
 
   Future<void> completeAll() => _setAllChecked(true);

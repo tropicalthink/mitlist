@@ -164,11 +164,16 @@ class ListAddLine extends StatelessWidget {
     required this.onAdd,
     this.onScan,
     this.tapRegionGroupId,
+    this.hint,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onAdd;
+
+  /// The field's placeholder; "Add an item" when null. An empty shopping list
+  /// asks "What do you need?" (D-79).
+  final String? hint;
 
   /// Taps inside widgets of the same tap region group (the suggestions under
   /// the line) are not "outside" the field, so they keep its focus.
@@ -217,7 +222,7 @@ class ListAddLine extends StatelessWidget {
               onSubmitted: (_) => onAdd(),
               onEditingComplete: () {},
               decoration: InputDecoration(
-                hintText: l10n.composerAddItem,
+                hintText: hint ?? l10n.composerAddItem,
                 isCollapsed: true,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,

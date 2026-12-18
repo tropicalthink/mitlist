@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../l10n/app_localizations.dart';
+import '../models/group_models.dart';
+import '../models/list_models.dart';
+import '../providers/auth_provider.dart';
+import '../providers/billing_provider.dart' show householdEntitlementProvider;
+import '../providers/group_provider.dart';
+import '../services/api_error_mapper.dart';
+import '../sheets/your_name_sheet.dart';
+import '../widgets/app_toast.dart';
+import '../widgets/list/list_share_card.dart';
+import 'friendly_error.dart';
+import 'invite_link.dart';
+
+/// How many open items a shared list names before "…and N more".
+const kListShareShownItems = 5;
+
+/// The message sharing a list sends (D-79): the list's open items (the first
+/// [shown], then "…and N more"), the invite link and, from a server with
+/// spoken codes, the four letters to type instead.
+String listShareMessage(
+  AppLocalizations l10n, {
+  required String listName,
+  required List<String> openItems,
+  required String link,
+  String? spokenCode,
+  int shown = kListShareShownItems,
+}) {
+  final lines = <String>[l10n.listShareHeader(listName)];
+  for (final item in openItems.take(shown)) {
+    lines.add('• $item');
+  }
+  if (openItems.length > shown) {
+    lines.add(l10n.listShareMore(openItems.length - shown));
+  }
+  lines
+    ..add('')
+    ..add(l10n.listShareJoin(link));
+  if (spokenCode != null && spokenCode.isNotEmpty) {
+    lines.add(l10n.listShareSpokenCode(spokenCode));
+  }
+  return lines.join('\n');
+}
+
+/// One invite per household and app run: sharing twice, or sharing and then
+/// showing the code, hands out the same code. A new one once it is within an
+/// hour of expiring.
+final householdInviteProvider =
+    FutureProvider.family<GroupInvite, String>((ref, groupId) async {
+  final svc = await ref.read(groupServiceProviderAsync.future);
+  return svc.inviteMember(groupId, const InviteMemberRequest(role: 'member'));
+});
+
+Future<GroupInvite> freshHouseholdInvite(WidgetRef ref, String groupId) async {
+  var invite = await ref.read(householdInviteProvider(groupId).future);
+  if (invite.expiresAt.isBefore(DateTime.now().add(const Duration(hours: 1)))) {
+    ref.invalidate(householdInviteProvider(groupId));
+    invite = await ref.read(householdInviteProvider(groupId).future);
+  }
+  return invite;
+}
+
+/// Whether the person has shared [groupId]'s list from the line under it;
+/// the line steps aside once they have.
+abstract final class ListShareStore {
+  static String key(String groupId) => 'list_share_done:$groupId';
+
+  static Future<bool> done(String groupId) async =>
+      (await SharedPreferences.getInstance()).getBool(key(groupId)) ?? false;
+
+  static Future<void> markDone(String groupId) async =>
+      (await SharedPreferences.getInstance()).setBool(key(groupId), true);
+}
+
+/// Makes sure housemates will see a name: a guest made at the first launch
+/// has none, and is asked for it here, the first time it is shown to others.
+/// False when they backed out.
+Future<bool> ensureShownName(BuildContext context, WidgetRef ref) async {
+  try {
+    final auth = await ref.read(authServiceProviderAsync.future);
+    final me = auth.cachedMe ?? await auth.getMe();
+    if (me.firstName.trim().isNotEmpty) return true;
+  } catch (_) {
+    // Unknown: share anyway; the name can be set in You.
+    return true;
+  }
+  if (!context.mounted) return false;
+  return await showYourNameSheet(context) ?? false;
+}
+
+/// Shares [listName]: its open items, the invite link and, where the server
+/// has them, the spoken code, with a picture of the list when one can be
+/// drawn. A full household goes to the premium page instead.
+Future<bool> shareList(
+  BuildContext context,
+  WidgetRef ref, {
+  required String groupId,
+  required String householdName,
+  required String listName,
+  required List<ListItem> openItems,
+  required String currency,
+  bool spokenInvites = false,
+}) async {
+  final l10n = AppLocalizations.of(context)!;
+  final router = GoRouter.of(context);
+  final entitlement =
+      ref.read(householdEntitlementProvider(groupId)).valueOrNull;
+  if (entitlement != null && !entitlement.canAddMember) {
+    await router.pushNamed('premium', pathParameters: {'groupId': groupId});
+    return false;
+  }
+  if (!await ensureShownName(context, ref) || !context.mounted) return false;
+  try {
+    final invite = await freshHouseholdInvite(ref, groupId);
+    final base = await ref.read(inviteLinkBaseProvider.future);
+    final message = listShareMessage(
+      l10n,
+      listName: listName,
+      openItems: [for (final i in openItems) i.name],
+      link: buildWebInviteLink(invite.code, base: base),
+      spokenCode: spokenInvites ? invite.spokenCode : null,
+    );
+    List<XFile>? files;
+    if (context.mounted) {
+      final png = await renderListShareCard(
+        context,
+        householdName: householdName,
+        listName: listName,
+        items: openItems,
+        currency: currency,
+      );
+      if (png != null) {
+        files = [
+          XFile.fromData(png, mimeType: 'image/png', name: 'mitlist-list.png'),
+        ];
+      }
+    }
+    await SharePlus.instance.share(ShareParams(
+      text: message,
+      subject: listName,
+      files: files,
+    ));
+    await ListShareStore.markDone(groupId);
+    return true;
+  } catch (e) {
+    if (e is ApiException && e.isPaymentRequired) {
+      ref.invalidate(householdEntitlementProvider(groupId));
+      await router.pushNamed('premium', pathParameters: {'groupId': groupId});
+      return false;
+    }
+    if (context.mounted) AppToast.error(context, friendlyErrorMessage(e, l10n));
+    return false;
+  }
+}

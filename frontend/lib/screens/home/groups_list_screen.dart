@@ -138,10 +138,8 @@ class _GroupsListScreenState extends ConsumerState<GroupsListScreen> {
   }
 
   Future<void> _openJoinSheet() async {
-    final group = await JoinHouseholdSheet.show(context);
-    if (group != null && mounted) {
-      await _navigateToHub(group.id);
-    }
+    // Joining opens the household's newest list on its own (D-79).
+    await JoinHouseholdSheet.show(context);
   }
 
   Future<void> _openCreateSheet() async {

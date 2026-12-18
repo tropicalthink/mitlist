@@ -20,7 +20,6 @@ import '../../providers/auth_provider.dart'
 import '../../providers/group_provider.dart';
 import '../../providers/home_widgets_provider.dart' show widgetBridgeProvider;
 import '../../providers/oauth_provider.dart';
-import '../../providers/onboarding_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/text_settings_provider.dart';
 import '../../providers/locale_provider.dart';
@@ -32,7 +31,6 @@ import '../../repositories/account_repository.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/calendar_provider.dart';
 import '../../router.dart' show currentGroupIdProvider;
-import '../../services/api_error_mapper.dart' show ApiException;
 import '../../services/auth_service.dart'
     show AuthService, DataExportUnsupported;
 import '../../services/pending_guest_conversion.dart';
@@ -43,6 +41,8 @@ import '../../config/iap_config.dart';
 import '../../sheets/accent_picker_sheet.dart';
 import 'delete_account_body.dart';
 import '../../sheets/email_verification_sheet.dart';
+import '../../sheets/save_account_sheet.dart'
+    show ConvertGuestBody, GuestConversion;
 import '../../sheets/feedback_sheet.dart';
 import '../../sheets/group_settings_sheet.dart';
 import '../../sheets/supporter_sheet.dart';
@@ -57,7 +57,6 @@ import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../utils/calendar_export_window.dart';
-import '../../utils/email_address.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/supporter_badge.dart';
@@ -569,7 +568,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     } catch (_) {}
     unawaited(ref.read(currentGroupIdProvider.notifier).set(null));
     ref.invalidate(cachedGroupsProvider);
-    ref.invalidate(hubQuickStartPrefsProvider);
     if (mounted) context.goNamed('welcome');
     _isSaving = false;
   }
@@ -619,7 +617,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ref.read(authStateProvider.notifier).state = false;
       unawaited(ref.read(currentGroupIdProvider.notifier).set(null));
       ref.invalidate(cachedGroupsProvider);
-      ref.invalidate(hubQuickStartPrefsProvider);
       if (!mounted) return;
       context.goNamed('welcome');
     } catch (e) {
@@ -1509,10 +1506,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Future<void> _showConvertGuestSheet() async {
     final l10n = AppLocalizations.of(context)!;
-    final conversion = await showAppBottomSheet<_GuestConversion>(
+    final conversion = await showAppBottomSheet<GuestConversion>(
       context: context,
       title: l10n.accountCreateAccountTitle,
-      body: const _ConvertGuestBody(),
+      body: const ConvertGuestBody(),
     );
     if (conversion == null || !mounted) return;
     // A server with no email provider sends no code: it upgraded the guest
@@ -2283,144 +2280,6 @@ class _MenuRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// What the email upgrade sheet answers: the address the guest gave, the
-/// claim its emailed code proves, and whether the server made the guest a
-/// full account at once (no email provider, so no code).
-typedef _GuestConversion = ({String email, String? claim, bool upgraded});
-
-/// The email upgrade form. Owns its fields so they live exactly as long as
-/// the sheet does, closing animation included; pops with the conversion the
-/// server answered.
-class _ConvertGuestBody extends ConsumerStatefulWidget {
-  const _ConvertGuestBody();
-
-  @override
-  ConsumerState<_ConvertGuestBody> createState() => _ConvertGuestBodyState();
-}
-
-class _ConvertGuestBodyState extends ConsumerState<_ConvertGuestBody> {
-  final _nameCtrl = TextEditingController();
-  final _emailCtrl = TextEditingController();
-  final _passCtrl = TextEditingController();
-  String? _error;
-  bool _isConverting = false;
-
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    _emailCtrl.dispose();
-    _passCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final l10n = AppLocalizations.of(context)!;
-    final name = _nameCtrl.text.trim();
-    final email = _emailCtrl.text.trim();
-    final password = _passCtrl.text;
-    if (name.isEmpty || email.isEmpty || password.isEmpty) {
-      setState(() => _error = l10n.accountFillAllFields);
-      return;
-    }
-    // The server refuses both, and a refusal reads less plainly.
-    if (!looksLikeEmail(email)) {
-      setState(() => _error = l10n.authEmailInvalid);
-      return;
-    }
-    if (!PasswordPolicy.isSatisfied(password)) {
-      setState(() => _error = l10n.authSignupPasswordMinLength);
-      return;
-    }
-    if (PasswordPolicy.isTooLong(password)) {
-      setState(() => _error = l10n.authPasswordTooLong);
-      return;
-    }
-    setState(() {
-      _isConverting = true;
-      _error = null;
-    });
-    try {
-      final authSvc = await ref.read(authServiceProviderAsync.future);
-      final parts = name.split(' ');
-      final pair = await authSvc.convertGuest(ConvertGuestRequest(
-        email: email,
-        password: password,
-        firstName: parts.first,
-        lastName: parts.length > 1 ? parts.sublist(1).join(' ') : '',
-      ));
-      if (!mounted) return;
-      // Decided by the account the server answered with: a v1.0.5 server
-      // answers no claim either, but keeps the guest until the code is in.
-      Navigator.of(context).pop<_GuestConversion>(
-        (
-          email: email,
-          claim: pair.claim,
-          upgraded: pair.user?.isGuest == false
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isConverting = false;
-        // 409: the address already belongs to an account.
-        _error = e is ApiException && e.code == 'conflict'
-            ? l10n.authSignupEmailTaken
-            : friendlyErrorMessage(e, l10n);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppInput(
-          label: l10n.accountYourName,
-          hint: l10n.accountYourNameHint,
-          controller: _nameCtrl,
-          textInputAction: TextInputAction.next,
-          maxLength: 100,
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        AppInput(
-          label: l10n.accountEmail,
-          hint: l10n.accountEmailHint,
-          controller: _emailCtrl,
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.next,
-          maxLength: 200,
-        ),
-        const SizedBox(height: MitlistSpacing.md),
-        AppInput(
-          label: l10n.accountPassword,
-          controller: _passCtrl,
-          obscureText: true,
-          textInputAction: TextInputAction.done,
-          maxLength: 128,
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: MitlistSpacing.sm),
-          AppAlert(type: AppAlertType.error, message: _error!),
-        ],
-        const SizedBox(height: MitlistSpacing.lg),
-        AppButton(
-          text: _isConverting
-              ? l10n.accountCreatingAccount
-              : l10n.accountCreateAccount,
-          variant: AppButtonVariant.solid,
-          color: AppButtonColor.primary,
-          size: AppButtonSize.lg,
-          isLoading: _isConverting,
-          onPressed: _isConverting ? null : _submit,
-        ),
-      ],
     );
   }
 }

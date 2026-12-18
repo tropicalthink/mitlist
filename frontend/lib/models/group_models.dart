@@ -259,6 +259,11 @@ class GroupInvite {
   final String? usedBy;
   final DateTime? usedAt;
 
+  /// Four letters to say across a room (no I/O/0/1 lookalikes), valid 48
+  /// hours and taken wherever [code] is; null from a server without
+  /// `spoken_invites`.
+  final String? spokenCode;
+
   const GroupInvite({
     required this.id,
     required this.groupId,
@@ -266,6 +271,7 @@ class GroupInvite {
     required this.expiresAt,
     required this.usedBy,
     required this.usedAt,
+    this.spokenCode,
   });
 
   factory GroupInvite.fromJson(Map<String, dynamic> json) => GroupInvite(
@@ -277,6 +283,10 @@ class GroupInvite {
         usedAt: json['used_at'] != null
             ? DateTime.parse(json['used_at'] as String)
             : null,
+        spokenCode: switch (json['spoken_code']) {
+          final String s when s.trim().isNotEmpty => s.trim().toUpperCase(),
+          _ => null,
+        },
       );
 }
 

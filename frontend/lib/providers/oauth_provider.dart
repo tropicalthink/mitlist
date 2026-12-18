@@ -103,7 +103,11 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// refuses those fields and the whole edit with them, so the editors offer
 /// each change only when told. [recurringAnchorDay]: a new repeating expense
 /// may say the day of the month it keeps to (anchor_day); an older server
-/// refuses the field.
+/// refuses the field. [guestStart]: a signed-out device may make a guest
+/// account without an invite (D-79), so a first launch opens straight into
+/// the household's list; null when the server could not be asked, false on
+/// an older server, which keeps the account-first welcome. [spokenInvites]:
+/// an invite also answers a short spoken code (4 letters, 48 hours).
 typedef ServerFeatures = ({
   bool email,
   bool pinwallReminderEdit,
@@ -113,6 +117,8 @@ typedef ServerFeatures = ({
   bool expenseSplitEdit,
   bool recipeContentEdit,
   bool recurringAnchorDay,
+  bool? guestStart,
+  bool spokenInvites,
 });
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
@@ -129,5 +135,7 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     expenseSplitEdit: data?['expense_split_edit'] == true,
     recipeContentEdit: data?['recipe_content_edit'] == true,
     recurringAnchorDay: data?['recurring_anchor_day'] == true,
+    guestStart: data == null ? null : data['guest_start'] == true,
+    spokenInvites: data?['spoken_invites'] == true,
   );
 });

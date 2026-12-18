@@ -4574,9 +4574,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get authOnboardingResolving => 'Ouverture de ton foyer…';
 
   @override
-  String get hubChecklistTitle => 'Bien démarrer';
-
-  @override
   String get hubStatsChores => 'Tâches';
 
   @override
@@ -4647,17 +4644,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hubOnboardingCreateList => 'Créer une liste';
-
-  @override
-  String get hubOnboardingAddChore => 'Ajouter une tâche';
-
-  @override
-  String get hubOnboardingTrackExpense => 'Noter une dépense';
-
-  @override
-  String hubQuickStartNextSemantic(String label) {
-    return 'Étape suivante : $label';
-  }
 
   @override
   String get appBottomSheetDiscardTitle => 'Abandonner les modifications ?';
@@ -5219,11 +5205,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les codes ressemblent à MOT-MOT-X7WM2K9PQ6R8S. Demande-le à qui t\'a envoyé l\'invitation.';
 
   @override
-  String joinEnterGroup(String name) {
-    return 'Entrer dans $name';
-  }
-
-  @override
   String inviteCodeLabel(String code) {
     return 'Code d\'invitation : $code';
   }
@@ -5673,17 +5654,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sheetJoinCodeExample => 'SUNNY-TACO-X7WM2K9PQ6R8S';
-
-  @override
-  String joinMembersAlreadyInside(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count membres déjà présents',
-      one: '$count membre déjà présent',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get inviteQrUnavailable => 'QR indisponible';
@@ -6632,9 +6602,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get welcomeHaveAccount => 'J\'ai déjà un compte';
 
   @override
-  String get welcomeSeeHowItWorks => 'Voir comment ça marche';
-
-  @override
   String get tourSkip => 'Passer';
 
   @override
@@ -6652,102 +6619,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tourSampleTag => 'Exemple';
 
   @override
-  String get tourListsEyebrow => 'Listes';
-
-  @override
-  String get tourListsHeadline =>
-      'Une liste. Tout le monde ajoute. Qui est au magasin achète.';
-
-  @override
-  String get tourListsBody =>
-      'Coche ce qui est fait, ajoute ce qui manque. Toute la coloc le voit changer.';
-
-  @override
-  String get tourListsAddHint => 'Ajouter quelque chose…';
-
-  @override
   String tourListsAddedBy(String name) {
     return 'Ajouté par $name';
   }
 
   @override
-  String get tourMoneyEyebrow => 'Argent';
-
-  @override
-  String get tourMoneyHeadline => 'Partage la pizza. Fini le calcul mental.';
-
-  @override
-  String get tourMoneyBody =>
-      'Appuie sur un prénom pour le retirer du partage. Le solde se met à jour tout seul.';
-
-  @override
-  String get tourMoneyPizza => 'Soirée pizza';
-
-  @override
-  String get tourMoneyRepair => 'Réparation du lave-linge';
-
-  @override
   String get tourMoneyPaidByYou => 'payé par toi';
 
   @override
-  String tourMoneyPaidBy(String name) {
-    return 'payé par $name';
-  }
-
-  @override
   String get tourMoneySplitBetween => 'Partagé entre';
-
-  @override
-  String tourMoneyOwesYou(String name, String amount) {
-    return '$name te doit $amount';
-  }
-
-  @override
-  String get tourMoneyJustYou => 'Toi seulement. Rien à partager.';
-
-  @override
-  String tourMoneyOverallOwed(String amount) {
-    return 'Au total, on te doit $amount';
-  }
-
-  @override
-  String tourMoneyOverallOwe(String amount) {
-    return 'Au total, tu dois $amount';
-  }
-
-  @override
-  String get tourMoneyOverallSquare => 'Au total, tu es quitte';
-
-  @override
-  String get tourChoresEyebrow => 'Tâches';
-
-  @override
-  String get tourChoresHeadline =>
-      'Les poubelles sortent jeudi. C\'est le tour d\'Ines, et elle le sait.';
-
-  @override
-  String get tourChoresBody =>
-      'Les tâches tournent. Coche la tienne et elle passe à la personne suivante.';
-
-  @override
-  String get tourChoresOverdue => 'En retard';
-
-  @override
-  String get tourChoresDueToday => 'Pour aujourd\'hui';
-
-  @override
-  String tourChoresDueIn(int days) {
-    String _temp0 = intl.Intl.pluralLogic(
-      days,
-      locale: localeName,
-      other: 'Dans $days jours',
-      one: 'Pour demain',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get tourChoresWeekly => 'Chaque semaine';
 
   @override
   String get tourChoresYourTurn => 'À toi';
@@ -6756,22 +6636,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String tourChoresTurnOf(String name) {
     return 'Au tour de $name';
   }
-
-  @override
-  String tourChoresNext(String name, int days) {
-    return 'Ensuite : $name, dans $days jours';
-  }
-
-  @override
-  String get tourFinishHeadline =>
-      'Maintenant, avec les personnes qui vivent vraiment avec toi.';
-
-  @override
-  String get tourFinishBody =>
-      'Crée un compte pour créer ton foyer et les inviter. Gratuit jusqu\'à 4 personnes.';
-
-  @override
-  String get tourFinishEmail => 'Continuer avec un e-mail';
 
   @override
   String get tourSampleYou => 'Toi';
@@ -6783,28 +6647,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tourSampleItemOatMilk => 'Lait d\'avoine';
 
   @override
-  String get tourSampleItemBananas => 'Bananes';
-
-  @override
   String get tourSampleItemCoffeeBeans => 'Café en grains';
 
   @override
   String get tourSampleItemDishSoap => 'Liquide vaisselle';
 
   @override
-  String get tourSampleItemRice => 'Riz';
-
-  @override
-  String get tourSampleItemToiletPaper => 'Papier toilette';
-
-  @override
   String get tourSampleChoreBins => 'Sortir les poubelles';
 
   @override
   String get tourSampleChoreBathroom => 'Nettoyer la salle de bain';
-
-  @override
-  String get tourSampleChorePlants => 'Arroser les plantes';
 
   @override
   String get premiumSampleItemBinBags => 'Sacs poubelle';
@@ -6885,19 +6737,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accentUnlock => 'Débloquer avec le pack soutien';
-
-  @override
-  String get pushPromptTitle => 'Ne rate rien de ta maison';
-
-  @override
-  String get pushPromptBody =>
-      'Reçois un rappel quand quelqu\'un ajoute quelque chose à une liste, qu\'une tâche arrive à échéance ou qu\'une dépense doit être réglée. Tu choisis ce que tu reçois et tu peux changer d\'avis à tout moment.';
-
-  @override
-  String get pushPromptEnable => 'Activer les notifications';
-
-  @override
-  String get pushPromptLater => 'Pas maintenant';
 
   @override
   String get pushPromptDeniedHint =>
@@ -7341,67 +7180,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get needsYouLoadError => 'Impossible de charger ce qui t\'attend.';
 
   @override
-  String get hubChecklistHouseholdCreated => 'Foyer créé';
-
-  @override
-  String hubChecklistHouseholdCreatedSub(String name) {
-    return '$name est prêt';
-  }
-
-  @override
-  String get hubChecklistInvite => 'Inviter quelqu\'un';
-
-  @override
-  String get hubChecklistInviteSub =>
-      'Partage un lien ou un code avec les personnes qui vivent avec toi';
-
-  @override
-  String get hubChecklistShoppingList => 'Commencer une liste de courses';
-
-  @override
-  String get hubChecklistShoppingListSub =>
-      'Un geste, puis ajoute ce qu’il te faut';
-
-  @override
-  String get hubChecklistAreas => 'Choisis ce que tu utilises';
-
-  @override
-  String get hubChecklistAreasSub =>
-      'Masque ce dont tu ne te sers pas ; modifiable à tout moment';
-
-  @override
   String get hubChecklistListSub =>
       'Courses, choses à faire, tout ce qui se coche';
-
-  @override
-  String get hubChecklistChoreSub => 'Elle tourne entre tout le monde';
-
-  @override
-  String get hubChecklistExpenseSub => 'Partage-la et vois qui doit quoi';
-
-  @override
-  String hubChecklistCollapsedBar(int done, int total) {
-    return 'Démarrage rapide · $done sur $total';
-  }
-
-  @override
-  String get hubChecklistCollapse => 'Replier le démarrage rapide';
-
-  @override
-  String get hubChecklistExpand => 'Ouvrir le démarrage rapide';
-
-  @override
-  String get hubSoloTitle => 'Personne d\'autre ici pour l\'instant';
-
-  @override
-  String get hubSoloBody =>
-      'Listes, tâches et dépenses marchent mieux avec toute la maison. Invite les personnes qui vivent avec toi.';
-
-  @override
-  String get hubSoloShare => 'Partager le lien d\'invitation';
-
-  @override
-  String get hubSoloShowCode => 'Afficher le code';
 
   @override
   String authOnboardingCurrency(String code) {
@@ -7433,34 +7213,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authHidePassword => 'Masquer le mot de passe';
-
-  @override
-  String hubChecklistJoined(String name) {
-    return 'Tu as rejoint $name';
-  }
-
-  @override
-  String get hubChecklistJoinedSub => 'Tu fais maintenant partie du foyer';
-
-  @override
-  String get hubChecklistTick => 'Coche quelque chose sur une liste';
-
-  @override
-  String get hubChecklistTickSub =>
-      'Acheté ou fait ? Coche-le pour que tout le monde le sache';
-
-  @override
-  String get hubChecklistDoChore => 'Prends ou termine une tâche';
-
-  @override
-  String get hubChecklistDoChoreSub => 'Coche la tienne quand c\'est ton tour';
-
-  @override
-  String get hubChecklistBalance => 'Vérifie ton solde';
-
-  @override
-  String get hubChecklistBalanceSub =>
-      'Vois qui doit quoi dans l\'onglet Argent';
 
   @override
   String get needsYouNothingYet => 'Rien pour toi pour l\'instant';
@@ -7563,9 +7315,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get appAreasAll => 'Tout';
-
-  @override
-  String get hubChecklistOtherWays => 'Autres façons de commencer';
 
   @override
   String get widgetsPageTitle => 'Widgets de l\'écran d\'accueil';
@@ -8372,22 +8121,6 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get welcomePillarLists =>
-      'Tout le monde ajoute, qui est au magasin achète.';
-
-  @override
-  String get welcomePillarMoney =>
-      'Partage les dépenses et vois qui doit quoi.';
-
-  @override
-  String get welcomePillarChores =>
-      'Les tâches tournent, chacun sait à qui c\'est le tour.';
-
-  @override
-  String get welcomePillarKitchen =>
-      'Planifie les repas et cuisine avec des recettes partagées.';
 
   @override
   String get relativeToday => 'aujourd\'hui';
@@ -9395,4 +9128,235 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get tabIntroCalendar =>
       'Partage ton agenda pour voir quand tout le monde est là. Tu choisis ce que les autres voient.';
+
+  @override
+  String get coldStartHouseholdName => 'Maison';
+
+  @override
+  String get coldStartListName => 'Courses';
+
+  @override
+  String get coldStartComposerHint => 'De quoi as-tu besoin ?';
+
+  @override
+  String get coldStartHaveInvite => 'Invitation';
+
+  @override
+  String get coldStartSignIn => 'Connexion';
+
+  @override
+  String get coldStartOffline =>
+      'Enregistré sur ce téléphone. Il rejoindra ton foyer dès que tu seras en ligne.';
+
+  @override
+  String get stapleMilk => 'Lait';
+
+  @override
+  String get stapleBread => 'Pain';
+
+  @override
+  String get stapleEggs => 'Œufs';
+
+  @override
+  String listStapleAdd(String item) {
+    return 'Ajouter $item';
+  }
+
+  @override
+  String get haveInviteTitle => 'J\'ai une invitation';
+
+  @override
+  String get haveInviteBody => 'Saisis le code reçu ou scanne son QR code.';
+
+  @override
+  String get haveInviteContinue => 'Continuer';
+
+  @override
+  String joinPreviewHousehold(String household, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes',
+      one: '1 personne',
+    );
+    return 'Tu vas rejoindre $household · $_temp0';
+  }
+
+  @override
+  String joinPreviewInviter(String inviter, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes',
+      one: '1 personne',
+    );
+    return 'Tu vas rejoindre le foyer de $inviter · $_temp0';
+  }
+
+  @override
+  String listShareHeader(String list) {
+    return 'Sur notre liste « $list » :';
+  }
+
+  @override
+  String listShareMore(int count) {
+    return '…et $count de plus';
+  }
+
+  @override
+  String listShareJoin(String link) {
+    return 'Ajoute des choses avec moi sur mitlist : $link';
+  }
+
+  @override
+  String listShareSpokenCode(String code) {
+    return 'Ou ouvre mitlist et saisis le code $code.';
+  }
+
+  @override
+  String get yourNameTitle => 'Comment doivent-ils t\'appeler ?';
+
+  @override
+  String get yourNameBody =>
+      'Tes colocataires voient ce nom à côté de ce que tu ajoutes.';
+
+  @override
+  String get yourNameSave => 'Continuer';
+
+  @override
+  String inviteCodeScreenTitle(String household) {
+    return 'Rejoindre $household';
+  }
+
+  @override
+  String get inviteCodeScreenSay =>
+      'Scanne ceci ou saisis ces lettres dans mitlist :';
+
+  @override
+  String get inviteCodeScreenType =>
+      'Scanne ceci ou saisis ce code dans mitlist :';
+
+  @override
+  String get inviteCodeScreenValid => 'Valable 48 heures.';
+
+  @override
+  String saveAccountTitle(String household) {
+    return 'Garder $household en sécurité';
+  }
+
+  @override
+  String get saveAccountBody =>
+      'Enregistre ton compte pour pouvoir revenir sur un nouveau téléphone. Tes listes restent telles quelles.';
+
+  @override
+  String saveAccountLine(String household) {
+    return 'Garde $household en sécurité : enregistre ton compte';
+  }
+
+  @override
+  String get saveAccountAction => 'Enregistrer le compte';
+
+  @override
+  String listPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes partagent cette liste',
+      one: 'Il n\'y a que toi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get listStartedJustNow => 'à l\'instant';
+
+  @override
+  String listStartedMinutesAgo(int count) {
+    return 'il y a $count min';
+  }
+
+  @override
+  String listStartedHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count heures',
+      one: '1 heure',
+    );
+    return 'il y a $_temp0';
+  }
+
+  @override
+  String listStartedDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'il y a $count jours',
+      one: 'hier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String listStartedWhen(String when) {
+    return 'Commencée $when';
+  }
+
+  @override
+  String listStartedBy(String name, String when) {
+    return '$name l\'a commencée · $when';
+  }
+
+  @override
+  String listStartedByYou(String when) {
+    return 'Tu l\'as commencée · $when';
+  }
+
+  @override
+  String get listSomeone => 'Quelqu\'un';
+
+  @override
+  String listMemberJoined(String name) {
+    return '$name a rejoint le foyer';
+  }
+
+  @override
+  String listMemberJoinedAdded(String name, String item) {
+    return '$name a rejoint le foyer · a ajouté $item';
+  }
+
+  @override
+  String listNotifyAsk(String name, String item) {
+    return '$name a ajouté $item. Être prévenu de ce genre de changement ?';
+  }
+
+  @override
+  String listNotifyAskSomeone(String item) {
+    return 'Quelqu\'un a ajouté $item. Être prévenu de ce genre de changement ?';
+  }
+
+  @override
+  String get listNotifyAskYes => 'Activer les notifications';
+
+  @override
+  String get listShareLine => 'Avec qui vis-tu ? Partage-leur cette liste.';
+
+  @override
+  String get listShareAction => 'Partager la liste';
+
+  @override
+  String get listShowCodeAction => 'Afficher un code';
+
+  @override
+  String get listSignInInsteadTitle => 'Se connecter à un autre compte ?';
+
+  @override
+  String get listSignInInsteadBody =>
+      'Cette liste appartient au compte invité que tu utilises. En te connectant, tu la laisses derrière toi.';
+
+  @override
+  String get listSplitShopLine => 'Partager ces courses avec le foyer ?';
+
+  @override
+  String get listSplitShopAction => 'Partager';
 }

@@ -15,7 +15,6 @@ import 'providers/app_areas_provider.dart';
 import 'providers/outbox_provider.dart' show outboxCoordinatorProvider;
 import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
 import 'services/error_reporter.dart';
-import 'theme/animations.dart';
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
 import 'utils/route_history.dart';
@@ -37,7 +36,6 @@ import 'screens/you/shared_calendars_screen.dart';
 import 'screens/you/widgets_screen.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/premium/premium_screen.dart';
-import 'screens/tour/tour_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/reset_password_screen.dart';
 import 'screens/auth/signup_screen.dart';
@@ -165,26 +163,6 @@ Future<void> _reconcileActiveGroupAfterAuth(Ref ref) async {
   } catch (_) {}
 }
 
-/// Auth flow pages crossfade instead of sliding: every one of them paints the
-/// same deterministic cork board, so a fade reads as papers changing on a wall
-/// that never moves — the whole first run happens on one continuous surface.
-CustomTransitionPage<void> _boardPage(GoRouterState state, Widget child) {
-  return CustomTransitionPage<void>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: MitlistAnimations.page,
-    reverseTransitionDuration: MitlistAnimations.page,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      if (MediaQuery.of(context).disableAnimations) return child;
-      return FadeTransition(
-        opacity:
-            CurveTween(curve: MitlistAnimations.easeEnter).animate(animation),
-        child: child,
-      );
-    },
-  );
-}
-
 final routerProvider = Provider<GoRouter>((ref) {
   ref.watch(authBootstrapListenerProvider);
   ref.listen<bool>(authStateProvider, (previous, next) {
@@ -249,27 +227,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/welcome',
         name: 'welcome',
-        pageBuilder: (context, state) =>
-            _boardPage(state, const WelcomeScreen()),
-      ),
-      GoRoute(
-        // "Get started" on the welcome screen: the feature tour, ending on
-        // the account choice. Signed-out only; router_redirect bounces a
-        // signed-in visitor home.
-        path: '/tour',
-        name: 'tour',
-        pageBuilder: (context, state) => _boardPage(state, const TourScreen()),
+        builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
         path: '/login',
         name: 'login',
-        pageBuilder: (context, state) => _boardPage(state, const LoginScreen()),
+        builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
         path: '/signup',
         name: 'signup',
-        pageBuilder: (context, state) =>
-            _boardPage(state, const SignupScreen()),
+        builder: (context, state) => const SignupScreen(),
       ),
       GoRoute(
         // Landing for the link in the sign-up email. Reachable signed out
@@ -277,26 +245,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         // router_redirect lists it as an auth route and never bounces it.
         path: '/verify',
         name: 'verifyEmail',
-        pageBuilder: (context, state) => _boardPage(
-          state,
-          VerifyEmailScreen(token: state.uri.queryParameters['token']),
-        ),
+        builder: (context, state) =>
+            VerifyEmailScreen(token: state.uri.queryParameters['token']),
       ),
       GoRoute(
         // Landing for the link in the password reset email. Saving the new
         // password signs the person in.
         path: '/reset-password',
         name: 'resetPassword',
-        pageBuilder: (context, state) => _boardPage(
-          state,
-          ResetPasswordScreen(token: state.uri.queryParameters['token']),
-        ),
+        builder: (context, state) =>
+            ResetPasswordScreen(token: state.uri.queryParameters['token']),
       ),
       GoRoute(
         path: '/onboarding',
         name: 'onboarding',
-        pageBuilder: (context, state) =>
-            _boardPage(state, const OnboardingScreen()),
+        builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
         path: '/auth/callback',
@@ -553,11 +516,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':listId',
                     name: 'listDetail',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) {
+                    pageBuilder: (context, state) {
                       final listId = state.pathParameters['listId']!;
                       final extra = state.extra;
                       final args = extra is ListDetailRouteArgs ? extra : null;
-                      return ListDetailScreen(
+                      final screen = ListDetailScreen(
                         listId: listId,
                         initialListName: args?.listName,
                         autoFocusTitle: args?.autoFocusTitle ?? false,
@@ -566,6 +529,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                         autoFocusComposer: args?.autoFocusComposer ??
                             state.uri.queryParameters['add'] == '1',
                       );
+                      // `?start=1`: the first launch's list taking over from
+                      // the screen that already looked like it (D-79), so
+                      // nothing slides in.
+                      if (state.uri.queryParameters['start'] == '1') {
+                        return NoTransitionPage<void>(
+                            key: state.pageKey, child: screen);
+                      }
+                      return MaterialPage<void>(
+                          key: state.pageKey, child: screen);
                     },
                   ),
                 ],
