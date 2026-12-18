@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/oauth_provider.dart';
+import '../../services/device_time_zone.dart';
 import '../../services/first_home.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
@@ -117,6 +118,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       if (!mounted) return;
       if (!_offline) setState(() => _offline = true);
       await Future<void>.delayed(wait);
+      if (!mounted) return;
       wait = Duration(seconds: math.min(wait.inSeconds * 2, 30));
       ref.invalidate(serverProvidersAnswerProvider);
     }
@@ -133,7 +135,19 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     final locale = Localizations.localeOf(context);
     final auth = await ref.read(authServiceProviderAsync.future);
     // A guest made on an earlier go (its household failed) is reused.
-    if (!await auth.isAuthenticated()) await auth.createGuest();
+    if (!await auth.isAuthenticated()) {
+      // A guest_start server takes the language and zone with the guest, so
+      // its notifications and household days are right from the start. A
+      // refusal (429 when too many guests come from here) is retried like
+      // being offline: the list stays usable on the device meanwhile.
+      await auth.createGuest(
+        language: locale.languageCode,
+        // Never held up by the platform: a zone that does not come in a
+        // second is left to the app's later report.
+        timeZone: await deviceTimeZone()
+            .timeout(const Duration(seconds: 1), onTimeout: () => null),
+      );
+    }
     if (!mounted || _paused) return false;
     ref.read(promptBudgetProvider).markFirstRun();
     final list = await makeFirstHome(ref, l10n, locale: locale);

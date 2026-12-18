@@ -10,19 +10,30 @@ import '../router.dart' show currentGroupIdProvider, resetLastShellTab;
 /// household cache, makes it the active one and asks the server for its
 /// lists; null when it has none (or they could not be read), and the caller
 /// goes Home instead.
-Future<String?> landingAfterJoin(WidgetRef ref, Group group) async {
+Future<String?> landingAfterJoin(WidgetRef ref, Group group) =>
+    landingAfterJoinIn(
+        ProviderScope.containerOf(ref.context, listen: false), group);
+
+/// [landingAfterJoin] for a caller that may be gone by the time the join
+/// answers (a sheet swiped away mid-join): the household still becomes the
+/// active one.
+Future<String?> landingAfterJoinIn(
+    ProviderContainer container, Group group) async {
   try {
-    await refreshCachedGroups(ref, ensure: group);
+    await container.read(refreshCachedGroupsProvider)(ensure: group);
   } catch (_) {}
-  await ref.read(currentGroupIdProvider.notifier).set(group.id);
+  await container.read(currentGroupIdProvider.notifier).set(group.id);
   await resetLastShellTab();
   try {
-    final lists = await ref.read(listRepositoryProvider.future);
+    final lists = await container.read(listRepositoryProvider.future);
     try {
       await lists.refreshLists(group.id);
     } catch (_) {
       // Offline right after joining: whatever this device already holds.
     }
+    // The server names the list (`open_list_id` on the join's answer).
+    final named = group.openListId;
+    if (named != null) return '/lists/${Uri.encodeComponent(named)}';
     final open = (await lists.getListsByGroupOnce(group.id))
         .where((l) => !l.isArchived)
         .toList()

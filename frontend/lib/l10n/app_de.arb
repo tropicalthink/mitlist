@@ -2859,7 +2859,7 @@
   "joinPreviewHousehold": "Du trittst gleich {household} bei · {count, plural, =1{1 Person} other{{count} Personen}}",
   "joinPreviewInviter": "Du trittst gleich dem Haushalt von {inviter} bei · {count, plural, =1{1 Person} other{{count} Personen}}",
   "listShareHeader": "Auf unserer Liste „{list}“:",
-  "listShareMore": "…und {count} weitere",
+  "listShareMore": "{count, plural, =1{…und 1 weiteres} other{…und {count} weitere}}",
   "listShareJoin": "Schreib mit mir in mitlist dazu: {link}",
   "listShareSpokenCode": "Oder öffne mitlist und gib den Code {code} ein.",
   "yourNameTitle": "Wie sollen sie dich nennen?",
@@ -2875,7 +2875,7 @@
   "saveAccountAction": "Konto sichern",
   "listPeopleCount": "{count, plural, =1{Nur du bist hier} other{{count} Personen teilen diese Liste}}",
   "listStartedJustNow": "gerade eben",
-  "listStartedMinutesAgo": "vor {count} Min.",
+  "listStartedMinutesAgo": "{count, plural, =1{vor 1 Min.} other{vor {count} Min.}}",
   "listStartedHoursAgo": "vor {count, plural, =1{1 Stunde} other{{count} Stunden}}",
   "listStartedDaysAgo": "{count, plural, =1{gestern} other{vor {count} Tagen}}",
   "listStartedWhen": "Angefangen {when}",
@@ -2893,5 +2893,7 @@
   "listSignInInsteadTitle": "Mit einem anderen Konto anmelden?",
   "listSignInInsteadBody": "Diese Liste gehört zu dem Gastkonto, das du gerade nutzt. Wenn du dich anmeldest, bleibt sie zurück.",
   "listSplitShopLine": "Diesen Einkauf mit dem Haushalt teilen?",
-  "listSplitShopAction": "Aufteilen"
+  "listSplitShopAction": "Aufteilen",
+  "listNameAsk": "Deine Mitbewohner sehen dich als {name}.",
+  "listNameAskAction": "Namen eintragen"
 }

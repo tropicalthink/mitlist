@@ -6037,7 +6037,7 @@
   "joinPreviewHousehold": "Tu vas rejoindre {household} · {count, plural, =1{1 personne} other{{count} personnes}}",
   "joinPreviewInviter": "Tu vas rejoindre le foyer de {inviter} · {count, plural, =1{1 personne} other{{count} personnes}}",
   "listShareHeader": "Sur notre liste « {list} » :",
-  "listShareMore": "…et {count} de plus",
+  "listShareMore": "{count, plural, =1{…et 1 autre} other{…et {count} autres}}",
   "listShareJoin": "Ajoute des choses avec moi sur mitlist : {link}",
   "listShareSpokenCode": "Ou ouvre mitlist et saisis le code {code}.",
   "yourNameTitle": "Comment doivent-ils t'appeler ?",
@@ -6053,7 +6053,7 @@
   "saveAccountAction": "Enregistrer le compte",
   "listPeopleCount": "{count, plural, =1{Il n'y a que toi} other{{count} personnes partagent cette liste}}",
   "listStartedJustNow": "à l'instant",
-  "listStartedMinutesAgo": "il y a {count} min",
+  "listStartedMinutesAgo": "{count, plural, =1{il y a 1 min} other{il y a {count} min}}",
   "listStartedHoursAgo": "il y a {count, plural, =1{1 heure} other{{count} heures}}",
   "listStartedDaysAgo": "{count, plural, =1{hier} other{il y a {count} jours}}",
   "listStartedWhen": "Commencée {when}",
@@ -6071,5 +6071,7 @@
   "listSignInInsteadTitle": "Se connecter à un autre compte ?",
   "listSignInInsteadBody": "Cette liste appartient au compte invité que tu utilises. En te connectant, tu la laisses derrière toi.",
   "listSplitShopLine": "Partager ces courses avec le foyer ?",
-  "listSplitShopAction": "Partager"
+  "listSplitShopAction": "Partager",
+  "listNameAsk": "Tes colocataires te voient comme {name}.",
+  "listNameAskAction": "Ajouter ton nom"
 }

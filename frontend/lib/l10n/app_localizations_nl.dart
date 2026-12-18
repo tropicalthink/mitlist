@@ -9190,7 +9190,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String listShareMore(int count) {
-    return '…en nog $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '…en nog $count',
+      one: '…en nog 1',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9260,7 +9266,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String listStartedMinutesAgo(int count) {
-    return '$count min geleden';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count min geleden',
+      one: '1 min geleden',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -9347,4 +9359,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get listSplitShopAction => 'Verdelen';
+
+  @override
+  String listNameAsk(String name) {
+    return 'Je huisgenoten zien je als $name.';
+  }
+
+  @override
+  String get listNameAskAction => 'Je naam invullen';
 }

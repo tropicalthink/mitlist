@@ -14386,7 +14386,7 @@ abstract class AppLocalizations {
   /// After the first items of a shared list.
   ///
   /// In en, this message translates to:
-  /// **'…and {count} more'**
+  /// **'{count, plural, =1{…and 1 more} other{…and {count} more}}'**
   String listShareMore(int count);
 
   /// The invite link line of a shared list.
@@ -14482,7 +14482,7 @@ abstract class AppLocalizations {
   /// When a list was started: minutes ago.
   ///
   /// In en, this message translates to:
-  /// **'{count} min ago'**
+  /// **'{count, plural, =1{1 min ago} other{{count} min ago}}'**
   String listStartedMinutesAgo(int count);
 
   /// When a list was started: hours ago.
@@ -14592,6 +14592,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Split it'**
   String get listSplitShopAction;
+
+  /// A guest still under the placeholder name, once someone else lives there.
+  ///
+  /// In en, this message translates to:
+  /// **'Your housemates see you as {name}.'**
+  String listNameAsk(String name);
+
+  /// Opens the name sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name'**
+  String get listNameAskAction;
 }
 
 class _AppLocalizationsDelegate

@@ -60,7 +60,11 @@ final householdInviteProvider =
 
 Future<GroupInvite> freshHouseholdInvite(WidgetRef ref, String groupId) async {
   var invite = await ref.read(householdInviteProvider(groupId).future);
-  if (invite.expiresAt.isBefore(DateTime.now().add(const Duration(hours: 1)))) {
+  final soon = DateTime.now().add(const Duration(hours: 1));
+  // The spoken code lapses after 48 h, before the code itself does.
+  final spokenEnds = invite.spokenCode == null ? null : invite.spokenExpiresAt;
+  if (invite.expiresAt.isBefore(soon) ||
+      (spokenEnds != null && spokenEnds.isBefore(soon))) {
     ref.invalidate(householdInviteProvider(groupId));
     invite = await ref.read(householdInviteProvider(groupId).future);
   }
@@ -86,7 +90,7 @@ Future<bool> ensureShownName(BuildContext context, WidgetRef ref) async {
   try {
     final auth = await ref.read(authServiceProviderAsync.future);
     final me = auth.cachedMe ?? await auth.getMe();
-    if (me.firstName.trim().isNotEmpty) return true;
+    if (me.hasName && me.firstName.trim().isNotEmpty) return true;
   } catch (_) {
     // Unknown: share anyway; the name can be set in You.
     return true;

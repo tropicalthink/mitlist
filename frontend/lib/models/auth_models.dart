@@ -20,6 +20,11 @@ class User {
   /// False for an account a Google or Apple sign-in made: it has no password
   /// to change. An older server does not say, so it reads as true.
   final bool hasPassword;
+
+  /// False while a guest made with no name carries the server's placeholder
+  /// ("Happy Otter", D-79): ask for a name before housemates see it. An
+  /// older server does not say, so it reads as true.
+  final bool hasName;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -35,6 +40,7 @@ class User {
     this.language,
     this.avatarUrl,
     this.hasPassword = true,
+    this.hasName = true,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -53,6 +59,7 @@ class User {
       language: json['language'] as String?,
       avatarUrl: json['avatar_url'] as String?,
       hasPassword: json['has_password'] as bool? ?? true,
+      hasName: json['has_name'] as bool? ?? true,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
@@ -71,6 +78,7 @@ class User {
       if (language != null) 'language': language,
       if (avatarUrl != null) 'avatar_url': avatarUrl,
       'has_password': hasPassword,
+      'has_name': hasName,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };

@@ -522,9 +522,15 @@ class AuthService {
   /// Creates a guest account.
   ///
   /// Returns a [TokenPair] with access and refresh tokens.
+  ///
+  /// [firstName], [language] and [timeZone] go in the optional body a
+  /// `guest_start` server takes (D-79); send them only to such a server.
   Future<TokenPair> createGuest({
     bool rememberMe = true,
     String? inviteCode,
+    String? firstName,
+    String? language,
+    String? timeZone,
   }) async {
     try {
       // Attestation is intentionally scoped to this unauthenticated, abuse-
@@ -535,8 +541,15 @@ class AuthService {
       final appCheckToken = await _appCheck.getToken();
       final turnstileToken = await _turnstile.getToken();
       final invite = inviteCode?.trim();
+      final body = <String, String>{
+        if (firstName != null && firstName.trim().isNotEmpty)
+          'first_name': firstName.trim(),
+        if (language != null && language.isNotEmpty) 'language': language,
+        if (timeZone != null && timeZone.isNotEmpty) 'time_zone': timeZone,
+      };
       final response = await _dio.post(
         '/auth/guest',
+        data: body.isEmpty ? null : body,
         // An invite-only server lets a new guest in only with a working
         // household invite.
         queryParameters: {

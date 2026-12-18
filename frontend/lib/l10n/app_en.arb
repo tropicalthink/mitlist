@@ -11234,7 +11234,7 @@
       }
     }
   },
-  "listShareMore": "…and {count} more",
+  "listShareMore": "{count, plural, =1{…and 1 more} other{…and {count} more}}",
   "@listShareMore": {
     "description": "After the first items of a shared list.",
     "placeholders": {
@@ -11333,7 +11333,7 @@
   "@listStartedJustNow": {
     "description": "When a list was started: under a minute ago."
   },
-  "listStartedMinutesAgo": "{count} min ago",
+  "listStartedMinutesAgo": "{count, plural, =1{1 min ago} other{{count} min ago}}",
   "@listStartedMinutesAgo": {
     "description": "When a list was started: minutes ago.",
     "placeholders": {
@@ -11467,5 +11467,18 @@
   "listSplitShopAction": "Split it",
   "@listSplitShopAction": {
     "description": "Records the shop as an expense shared equally."
+  },
+  "listNameAsk": "Your housemates see you as {name}.",
+  "@listNameAsk": {
+    "description": "A guest still under the placeholder name, once someone else lives there.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listNameAskAction": "Add your name",
+  "@listNameAskAction": {
+    "description": "Opens the name sheet."
   }
 }

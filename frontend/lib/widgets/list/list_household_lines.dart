@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
 import '../../models/list_models.dart';
+import '../../providers/auth_provider.dart' show authServiceProviderAsync;
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/oauth_provider.dart';
@@ -15,6 +16,7 @@ import '../../services/api_client.dart' show dioProvider;
 import '../../services/prompt_budget.dart';
 import '../../services/push_permission.dart';
 import '../../services/push_prompt_gate.dart' show PushPromptStore;
+import '../../sheets/your_name_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/haptics.dart';
@@ -254,6 +256,11 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   ({String who, String item})? _notifyAsk;
   bool _askChecked = false;
 
+  /// The placeholder name a guest started with ("Happy Otter") while they
+  /// have not given their own (`has_name` false); null once named or when
+  /// unknown.
+  String? _placeholderName;
+
   @override
   void initState() {
     super.initState();
@@ -261,6 +268,29 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
       if (mounted) setState(() => _shared = done);
     }));
     _listen();
+    unawaited(_checkName());
+  }
+
+  /// Reads the signed-in person from memory only: a guest still under the
+  /// server's placeholder is asked for a name once someone else is there to
+  /// see it (D-79).
+  Future<void> _checkName() async {
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      final me = auth.cachedMe;
+      if (!mounted || me == null) return;
+      final unnamed = me.isGuest && !me.hasName;
+      setState(() => _placeholderName = unnamed
+          ? [me.firstName, me.lastName].where((s) => s.isNotEmpty).join(' ')
+          : null);
+    } catch (_) {
+      // No account service here (tests): nothing to ask.
+    }
+  }
+
+  Future<void> _askName() async {
+    final saved = await showYourNameSheet(context);
+    if (saved == true && mounted) setState(() => _placeholderName = null);
   }
 
   void _listen() {
@@ -432,6 +462,18 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
         actionLabel: l10n.listNotifyAskYes,
         onAction: () => _answerAsk(true),
         onDismiss: () => _answerAsk(false),
+      ));
+    }
+
+    final placeholder = _placeholderName;
+    if (placeholder != null && (memberCount ?? 0) >= 2) {
+      lines.add(ListQuietLine(
+        key: const ValueKey('name-ask-line'),
+        icon: 'userCircle',
+        text: l10n
+            .listNameAsk(placeholder.isEmpty ? l10n.listSomeone : placeholder),
+        actionLabel: l10n.listNameAskAction,
+        onAction: _askName,
       ));
     }
 

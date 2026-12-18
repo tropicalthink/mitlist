@@ -95,8 +95,12 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     if (!_canJoin) return;
     final code = _code;
     final router = GoRouter.of(context);
+    // Held before the join: a sheet swiped away mid-join has still joined,
+    // and the household must become the active one all the same.
+    final container = ProviderScope.containerOf(context, listen: false);
     if (!widget.signedIn) {
-      Navigator.of(context).pop();
+      // The invite page replaces the stack, the sheet with it: a pop as
+      // well would take the page under it too.
       router.go('/join/${Uri.encodeComponent(code)}');
       return;
     }
@@ -112,9 +116,13 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
         group.id,
         source: 'code',
       );
-      final landing = await landingAfterJoin(ref, group);
+      final landing = await landingAfterJoinIn(container, group);
       if (!mounted) return;
       unawaited(Haptics.success());
+      // Swiped away while the join was on its way: joined all the same (the
+      // household is the active one), but no second pop, which would take
+      // the page under the sheet, and no jump they did not wait for.
+      if (!(ModalRoute.of(context)?.isCurrent ?? false)) return;
       Navigator.of(context).pop(group);
       router.go(landing ?? '/home');
     } catch (e) {

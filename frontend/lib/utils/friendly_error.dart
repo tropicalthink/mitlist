@@ -22,6 +22,12 @@ String friendlyErrorMessage(Object error, AppLocalizations l10n) {
   // more than the generic fallback, but it is English: other languages get
   // the known ones in their own words, and the status's wording otherwise.
   if (error is ApiException) {
+    // A guess limit (a spoken invite code, guest creation) can refuse even a
+    // right code: say to wait, never that the code is wrong (D-79).
+    if (error.code == 'rate_limited' ||
+        error.cause?.response?.statusCode == 429) {
+      return l10n.errorTooManyTries;
+    }
     final server = error.serverMessage;
     if (server != null && server.isNotEmpty) {
       final known = signupRefusalMessage(server, l10n) ??
