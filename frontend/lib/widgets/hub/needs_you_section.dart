@@ -21,7 +21,6 @@ import '../../providers/group_provider.dart';
 import '../../providers/home_day_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
-import '../../providers/onboarding_provider.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../providers/presence_provider.dart';
 import '../../screens/lists/list_detail_screen.dart' show ListDetailRouteArgs;
@@ -296,11 +295,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // house's open list and tonight's meal follow (plans/048 stage 7).
     // Housemates' chores do not: nothing a newcomer can act on, and an
     // overdue one reads as who is behind. Joining an empty household reads
-    // "Not set up yet", as it does for its creator.
-    final joined =
-        ref.watch(hubQuickStartPrefsProvider(_groupId)).valueOrNull?.joined ??
-            false;
-    final freshJoiner = onYou == 0 && hasData && joined;
+    // "Not set up yet", as it does for its creator. Someone who joined holds
+    // the member role (a household's creator is its admin); until the
+    // roster answers they read as its creator.
+    final freshJoiner = onYou == 0 &&
+        hasData &&
+        _joined(ref.watch(boardMembersProvider(_groupId)).valueOrNull, userId);
     final busiest = areas.contains(AppArea.lists) ? items.busiest : null;
     if (busiest != null) {
       void openList() {
@@ -499,6 +499,11 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     return mealHomeLine(home, (id) => names[id] ?? '', l10n);
   }
 
+  static bool _joined(List<GroupMemberProfile>? roster, String? userId) {
+    final role = roster?.firstWhereOrNull((m) => m.userId == userId)?.role;
+    return role != null && role != 'admin' && role != 'owner';
+  }
+
   TodayMeal? _tonightsMeal(List<TodayMeal> meals) {
     for (final slot in const ['dinner', 'breakfast', 'lunch']) {
       final meal = meals.firstWhereOrNull((m) => m.plan.slot == slot);
@@ -518,9 +523,6 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       final repo = await ref.read(choreRepositoryProvider.future);
       await repo.completeOfflineFirst(chore.chore.id, groupId: _groupId);
       _trackAction('chore_done');
-      unawaited(markHubQuickStartStep(_groupId, HubQuickStartStep.chore).then(
-        (_) => ref.invalidate(hubQuickStartPrefsProvider(_groupId)),
-      ));
       if (!mounted) return;
       AppToast.undo(
         context,
