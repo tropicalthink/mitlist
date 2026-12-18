@@ -14664,6 +14664,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load more.'**
   String get activityFeedLoadMoreError;
+
+  /// Chores tab, first visit with no chores: one sentence above one-tap choices of the household's members; choosing one adds a weekly bins chore that rotates, starting with them
+  ///
+  /// In en, this message translates to:
+  /// **'Turns rotate. Whose turn is it to take out the bins?'**
+  String get tabIntroChoresTurns;
+
+  /// Chores tab, first visit with no chores, alone in the household: one sentence above a button that adds a weekly bins chore
+  ///
+  /// In en, this message translates to:
+  /// **'Chores come round on their own. Start with the bins?'**
+  String get tabIntroChoresSolo;
+
+  /// Chores tab first-visit line: button that adds a weekly bins chore
+  ///
+  /// In en, this message translates to:
+  /// **'Bins every week'**
+  String get tabIntroChoresSoloAction;
+
+  /// Toast after the Chores first-visit line added a rotating chore; name is the member who goes first
+  ///
+  /// In en, this message translates to:
+  /// **'Chore added: {chore}. {name} goes first.'**
+  String tabIntroChoresAdded(String chore, String name);
+
+  /// Toast after the Chores first-visit line added a rotating chore that starts with the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Chore added: {chore}. You go first.'**
+  String tabIntroChoresAddedYou(String chore);
+
+  /// Money tab, first visit with no expenses: one sentence above the Add expense button
+  ///
+  /// In en, this message translates to:
+  /// **'Paid for something for the house? Add it and it splits itself.'**
+  String get tabIntroMoney;
+
+  /// Kitchen tab, first visit with no recipes: one sentence above the Add recipe button
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a dinner you often cook: the week\'s plan and the shopping list follow from it.'**
+  String get tabIntroKitchen;
+
+  /// Calendar, first run with housemates and no shared calendar: one sentence above the Share my calendar button
+  ///
+  /// In en, this message translates to:
+  /// **'Share your calendar to see when everyone\'s around. You choose what they see.'**
+  String get tabIntroCalendar;
 }
 
 class _AppLocalizationsDelegate

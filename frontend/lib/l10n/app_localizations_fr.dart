@@ -9362,4 +9362,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get activityFeedLoadMoreError => 'Impossible de charger la suite.';
+
+  @override
+  String get tabIntroChoresTurns =>
+      'Les tâches tournent. À qui le tour de sortir les poubelles ?';
+
+  @override
+  String get tabIntroChoresSolo =>
+      'Les tâches reviennent toutes seules. On commence par les poubelles ?';
+
+  @override
+  String get tabIntroChoresSoloAction => 'Poubelles chaque semaine';
+
+  @override
+  String tabIntroChoresAdded(String chore, String name) {
+    return 'Tâche ajoutée : $chore. $name commence.';
+  }
+
+  @override
+  String tabIntroChoresAddedYou(String chore) {
+    return 'Tâche ajoutée : $chore. Tu commences.';
+  }
+
+  @override
+  String get tabIntroMoney =>
+      'Tu as payé quelque chose pour la maison ? Ajoute-le, le partage se fait tout seul.';
+
+  @override
+  String get tabIntroKitchen =>
+      'Commence par un plat que tu cuisines souvent : le menu de la semaine et la liste de courses en découlent.';
+
+  @override
+  String get tabIntroCalendar =>
+      'Partage ton agenda pour voir quand tout le monde est là. Tu choisis ce que les autres voient.';
 }

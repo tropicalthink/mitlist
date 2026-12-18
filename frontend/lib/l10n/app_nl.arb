@@ -6105,5 +6105,13 @@
   "activityPinnedNote": "Briefje geprikt: {text} · {when}",
   "activityPinnedNoteGeneric": "Een briefje geprikt · {when}",
   "hubActivitySeeAll": "Alles bekijken",
-  "activityFeedLoadMoreError": "Meer laden lukte niet."
+  "activityFeedLoadMoreError": "Meer laden lukte niet.",
+  "tabIntroChoresTurns": "Taken gaan om de beurt. Wie zet als eerste de vuilnis buiten?",
+  "tabIntroChoresSolo": "Taken komen vanzelf terug. Begin je met de vuilnis?",
+  "tabIntroChoresSoloAction": "Vuilnis, elke week",
+  "tabIntroChoresAdded": "Taak toegevoegd: {chore}. {name} begint.",
+  "tabIntroChoresAddedYou": "Taak toegevoegd: {chore}. Jij begint.",
+  "tabIntroMoney": "Iets voor het huis betaald? Voeg het toe en het wordt vanzelf verdeeld.",
+  "tabIntroKitchen": "Begin met een gerecht dat je vaak kookt: het weekmenu en de boodschappenlijst volgen daaruit.",
+  "tabIntroCalendar": "Deel je agenda en zie wanneer iedereen er is. Jij kiest wat de anderen zien."
 }

@@ -6105,5 +6105,13 @@
   "activityPinnedNote": "A épinglé une note : {text} · {when}",
   "activityPinnedNoteGeneric": "A épinglé une note · {when}",
   "hubActivitySeeAll": "Tout voir",
-  "activityFeedLoadMoreError": "Impossible de charger la suite."
+  "activityFeedLoadMoreError": "Impossible de charger la suite.",
+  "tabIntroChoresTurns": "Les tâches tournent. À qui le tour de sortir les poubelles ?",
+  "tabIntroChoresSolo": "Les tâches reviennent toutes seules. On commence par les poubelles ?",
+  "tabIntroChoresSoloAction": "Poubelles chaque semaine",
+  "tabIntroChoresAdded": "Tâche ajoutée : {chore}. {name} commence.",
+  "tabIntroChoresAddedYou": "Tâche ajoutée : {chore}. Tu commences.",
+  "tabIntroMoney": "Tu as payé quelque chose pour la maison ? Ajoute-le, le partage se fait tout seul.",
+  "tabIntroKitchen": "Commence par un plat que tu cuisines souvent : le menu de la semaine et la liste de courses en découlent.",
+  "tabIntroCalendar": "Partage ton agenda pour voir quand tout le monde est là. Tu choisis ce que les autres voient."
 }

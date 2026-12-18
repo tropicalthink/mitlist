@@ -9379,4 +9379,37 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get activityFeedLoadMoreError => 'Mehr konnte nicht geladen werden.';
+
+  @override
+  String get tabIntroChoresTurns =>
+      'Hier wird reihum gewechselt. Wer bringt zuerst den Müll raus?';
+
+  @override
+  String get tabIntroChoresSolo =>
+      'Aufgaben kommen von selbst wieder. Fang mit dem Müll an?';
+
+  @override
+  String get tabIntroChoresSoloAction => 'Müll, jede Woche';
+
+  @override
+  String tabIntroChoresAdded(String chore, String name) {
+    return 'Aufgabe hinzugefügt: $chore. $name fängt an.';
+  }
+
+  @override
+  String tabIntroChoresAddedYou(String chore) {
+    return 'Aufgabe hinzugefügt: $chore. Du fängst an.';
+  }
+
+  @override
+  String get tabIntroMoney =>
+      'Etwas für den Haushalt bezahlt? Trag es ein, es teilt sich von selbst.';
+
+  @override
+  String get tabIntroKitchen =>
+      'Fang mit einem Gericht an, das du oft kochst: Wochenplan und Einkaufsliste ergeben sich daraus.';
+
+  @override
+  String get tabIntroCalendar =>
+      'Teile deinen Kalender und sieh, wann alle da sind. Du entscheidest, was die anderen sehen.';
 }

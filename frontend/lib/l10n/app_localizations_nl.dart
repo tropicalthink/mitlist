@@ -9352,4 +9352,37 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get activityFeedLoadMoreError => 'Meer laden lukte niet.';
+
+  @override
+  String get tabIntroChoresTurns =>
+      'Taken gaan om de beurt. Wie zet als eerste de vuilnis buiten?';
+
+  @override
+  String get tabIntroChoresSolo =>
+      'Taken komen vanzelf terug. Begin je met de vuilnis?';
+
+  @override
+  String get tabIntroChoresSoloAction => 'Vuilnis, elke week';
+
+  @override
+  String tabIntroChoresAdded(String chore, String name) {
+    return 'Taak toegevoegd: $chore. $name begint.';
+  }
+
+  @override
+  String tabIntroChoresAddedYou(String chore) {
+    return 'Taak toegevoegd: $chore. Jij begint.';
+  }
+
+  @override
+  String get tabIntroMoney =>
+      'Iets voor het huis betaald? Voeg het toe en het wordt vanzelf verdeeld.';
+
+  @override
+  String get tabIntroKitchen =>
+      'Begin met een gerecht dat je vaak kookt: het weekmenu en de boodschappenlijst volgen daaruit.';
+
+  @override
+  String get tabIntroCalendar =>
+      'Deel je agenda en zie wanneer iedereen er is. Jij kiest wat de anderen zien.';
 }

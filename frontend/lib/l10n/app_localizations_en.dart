@@ -9257,4 +9257,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activityFeedLoadMoreError => 'Couldn\'t load more.';
+
+  @override
+  String get tabIntroChoresTurns =>
+      'Turns rotate. Whose turn is it to take out the bins?';
+
+  @override
+  String get tabIntroChoresSolo =>
+      'Chores come round on their own. Start with the bins?';
+
+  @override
+  String get tabIntroChoresSoloAction => 'Bins every week';
+
+  @override
+  String tabIntroChoresAdded(String chore, String name) {
+    return 'Chore added: $chore. $name goes first.';
+  }
+
+  @override
+  String tabIntroChoresAddedYou(String chore) {
+    return 'Chore added: $chore. You go first.';
+  }
+
+  @override
+  String get tabIntroMoney =>
+      'Paid for something for the house? Add it and it splits itself.';
+
+  @override
+  String get tabIntroKitchen =>
+      'Start with a dinner you often cook: the week\'s plan and the shopping list follow from it.';
+
+  @override
+  String get tabIntroCalendar =>
+      'Share your calendar to see when everyone\'s around. You choose what they see.';
 }

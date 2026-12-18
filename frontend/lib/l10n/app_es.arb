@@ -6105,5 +6105,13 @@
   "activityPinnedNote": "Fijó una nota: {text} · {when}",
   "activityPinnedNoteGeneric": "Fijó una nota · {when}",
   "hubActivitySeeAll": "Ver todo",
-  "activityFeedLoadMoreError": "No se ha podido cargar más."
+  "activityFeedLoadMoreError": "No se ha podido cargar más.",
+  "tabIntroChoresTurns": "Las tareas van por turnos. ¿A quién le toca sacar la basura?",
+  "tabIntroChoresSolo": "Las tareas vuelven solas. ¿Empiezas por la basura?",
+  "tabIntroChoresSoloAction": "Basura cada semana",
+  "tabIntroChoresAdded": "Tarea añadida: {chore}. Empieza {name}.",
+  "tabIntroChoresAddedYou": "Tarea añadida: {chore}. Empiezas tú.",
+  "tabIntroMoney": "¿Has pagado algo para la casa? Añádelo y se reparte solo.",
+  "tabIntroKitchen": "Empieza por un plato que cocines a menudo: el menú de la semana y la lista de la compra salen de ahí.",
+  "tabIntroCalendar": "Comparte tu calendario para ver cuándo está todo el mundo. Tú eliges qué ven los demás."
 }
