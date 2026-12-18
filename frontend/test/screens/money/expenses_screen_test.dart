@@ -37,6 +37,7 @@ import 'package:mitlist/services/finance_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/tab_intro_line.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/theme/theme.dart';
 
@@ -167,6 +168,14 @@ void main() {
 
     // Key state 1: the expense timeline renders the fetched expense.
     expect(find.text('Groceries'), findsOneWidget);
+    // A household with money in it has nothing to teach: no first-visit
+    // line, now or after it empties.
+    expect(find.byKey(const ValueKey('money-tab-intro')), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getBool(TabIntroStore.key(TabIntro.money, userId, groupId)),
+      isTrue,
+    );
 
     // Key state 2: the create action is present. AppButton's solid variant
     // (the FAB's default) uppercases its label — see AppButton._displayText.
@@ -404,11 +413,86 @@ void main() {
     );
   });
 
+  Future<void> pumpNoExpenses(WidgetTester tester) async {
+    final db = AppDatabase(
+      drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    );
+    addTearDown(() => db.close());
+    final financeService = FakeFinanceService(expenses: []);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  testWidgets(
+      'first visit with no expenses: one line and Add expense take the empty '
+      "state's place; Not now puts it away for good", (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await pumpNoExpenses(tester);
+
+    const intro = ValueKey('money-tab-intro');
+    expect(find.byKey(intro), findsOneWidget);
+    expect(
+      find.text(
+          'Paid for something for the house? Add it and it splits itself.'),
+      findsOneWidget,
+    );
+    expect(find.text('No expenses yet'), findsNothing);
+    expect(
+      find.descendant(
+          of: find.byKey(intro), matching: find.text('Add expense')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip('Not now'));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.byKey(intro), findsNothing);
+    expect(find.text('No expenses yet'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getBool(TabIntroStore.key(TabIntro.money, userId, groupId)),
+      isTrue,
+    );
+  });
+
   testWidgets(
       'no expenses: no balance card or Settlements tab, '
       'and the empty state is the only add action', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    // The first-visit line was put away; the empty state is the screen.
+    SharedPreferences.setMockInitialValues({
+      'current_group_id': groupId,
+      TabIntroStore.key(TabIntro.money, userId, groupId): true,
+    });
 
     final db = AppDatabase(
       drift.DatabaseConnection(

@@ -55,11 +55,16 @@ class ExpenseTimelineBody extends StatefulWidget {
     this.initials = const {},
     this.roster = const [],
     this.header = const [],
+    this.intro,
   });
 
   /// Quiet rows above the days ("Spent this month", "Repeating"), each
   /// opening its own page.
   final List<Widget> header;
+
+  /// The tab's first-visit line (D-79): before the first expense it takes the
+  /// empty state's place, since both would say the same thing.
+  final Widget? intro;
 
   @override
   State<ExpenseTimelineBody> createState() => _ExpenseTimelineBodyState();
@@ -144,6 +149,16 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final groups = widget.groups;
+    if (groups.isEmpty && widget.intro != null) {
+      return RefreshIndicator(
+        color: Theme.of(context).colorScheme.primary,
+        onRefresh: widget.onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [widget.intro!],
+        ),
+      );
+    }
     if (groups.isEmpty) {
       return ExpenseNoExpensesBody(
         onRefresh: widget.onRefresh,
