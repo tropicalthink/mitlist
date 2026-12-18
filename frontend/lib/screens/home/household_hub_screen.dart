@@ -39,12 +39,11 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/hub/activity_wall.dart';
 import '../../widgets/hub/hub_skeleton.dart';
-import '../../widgets/hub/onboarding_card.dart';
+import '../../widgets/list/save_account_line.dart';
 import '../../widgets/hub/pinwall_section.dart';
 import '../../widgets/hub/needs_you_section.dart';
 import '../../widgets/hub/quick_add_sheet.dart';
 import '../../widgets/calendar_tour.dart';
-import '../../widgets/hub/widget_promo_sheet.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../widgets/shell_trailing_actions.dart';
 import '../../sheets/create_household_sheet.dart';
@@ -97,7 +96,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   String? _resolvedGroupId;
 
   /// The home screen widget offer is considered once per visit to Home.
-  bool _widgetPromoChecked = false;
+  bool _tourChecked = false;
 
   /// The repository behind the current household's feed, kept so a live
   /// event can refresh it in place (its watch repaints the feed).
@@ -355,7 +354,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         _me ??= me;
         _isLoading = false;
       });
-      _maybeOfferWidgets();
+      _maybeStartCalendarTour();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -365,19 +364,16 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     }
   }
 
-  /// Offers the home screen widgets (the promo sheet decides whether). Home
-  /// with a loaded household means sign-up and the household setup are
-  /// behind this person; the sheet checks that nothing else is on top.
-  void _maybeOfferWidgets() {
-    if (_widgetPromoChecked || _resolvedGroupId == null || _error != null) {
+  /// Offers the shared calendars tour (its rules decide whether). Home with a
+  /// loaded household means sign-up and the household setup are behind this
+  /// person; the tour checks that nothing else is on top.
+  void _maybeStartCalendarTour() {
+    if (_tourChecked || _resolvedGroupId == null || _error != null) {
       return;
     }
-    _widgetPromoChecked = true;
+    _tourChecked = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // One thing per Home visit: the widget promo first; when it did not
-      // show, the shared calendars tour may (each waits for a later visit
-      // otherwise).
       unawaited(() async {
         // Not on the first day: a new person gets the one next step, not a
         // sales pitch for widgets or calendars as well.
@@ -386,12 +382,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         if (!mounted || !HomeFirstVisit.promptsAllowed(firstVisit, now)) {
           return;
         }
-        var shown = false;
-        try {
-          shown =
-              await maybeOfferHomeWidgets(context, ref, onboardingDone: true);
-        } catch (_) {}
-        if (!mounted) return;
+        // The widget offer comes on a list visit now (D-79), not here.
+        const shown = false;
         try {
           final groupId = _resolvedGroupId;
           final groups = await ref.read(cachedGroupsProvider.future);
@@ -907,10 +899,14 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                     groupId: _resolvedGroupId!,
                                     me: _me,
                                   ),
-                                  // Brings its own bottom gap; once done it
-                                  // becomes the solo invite card, then
-                                  // nothing.
-                                  HubQuickStart(groupId: _resolvedGroupId!),
+                                  // A guest in a shared household: one quiet
+                                  // line to save the account (D-79).
+                                  SaveAccountLine(
+                                    groupId: _resolvedGroupId!,
+                                    inList: false,
+                                    padding: const EdgeInsets.only(
+                                        bottom: MitlistSpacing.md),
+                                  ),
                                   PinwallSection(
                                       groupId: _resolvedGroupId!, me: _me),
                                   // An empty feed is one more section saying
@@ -923,6 +919,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       activities: _snapshot!.activities,
                                       activityError: _snapshot!.activityError,
                                       currentUserId: _me?.id,
+                                      onSeeAll: () => context.pushNamed(
+                                        'activityFeed',
+                                        queryParameters: {
+                                          'group': _resolvedGroupId!,
+                                        },
+                                        extra: _me?.id,
+                                      ),
                                       // Already fetched for the notes'
                                       // authors.
                                       roster: [

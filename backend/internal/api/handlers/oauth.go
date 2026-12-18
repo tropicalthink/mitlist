@@ -12,6 +12,7 @@ import (
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/config"
+	"github.com/mitlist-app/mitlist/internal/middleware"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
 	jwtservice "github.com/mitlist-app/mitlist/internal/services/jwt"
@@ -26,6 +27,7 @@ type OAuthHandler struct {
 	frontendURL  string
 	passwordAuth bool
 	guestAuth    bool
+	guestStart   bool
 	emailOn      bool
 	signupMode   string
 	// sessions keeps a web session that asked to be remembered (see
@@ -39,7 +41,8 @@ type OAuthHandler struct {
 func (h *OAuthHandler) WithSignupInvite(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if cookie, err := r.Cookie(oauthInviteCookieName); err == nil && cookie.Value != "" {
-			r = r.WithContext(services.WithSignupInvite(r.Context(), cookie.Value))
+			ctx := services.WithSignupInvite(r.Context(), cookie.Value)
+			r = r.WithContext(services.WithClientIP(ctx, middleware.ExtractIP(r)))
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -74,6 +77,7 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 		frontendURL:  cfg.FrontendURL,
 		passwordAuth: cfg.PasswordAuthEnabled,
 		guestAuth:    cfg.GuestAuthEnabled,
+		guestStart:   cfg.GuestStartOn(),
 		emailOn:      cfg.EmailConfigured(),
 		signupMode:   services.NewSignupPolicy(cfg.SignupMode, nil, nil).Mode(),
 	}
@@ -88,6 +92,11 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // code: false where passwords are off or the server has no email provider
 // (sign-up then skips verification too). A missing key on an older server
 // means reset is available whenever "password" is.
+// "guest_start" is whether a signed-out device may start as a guest without
+// an invite (D-79: the app opens straight into a household, the account
+// comes later); absent or false, the app keeps the account-first welcome.
+// "spoken_invites" says an invite also answers spoken_code, a 4-character
+// code for 48 hours that works wherever a code does.
 // "email" is whether the server can send email at all (an email provider is
 // set up): without it the app hides email notifications. A missing key on an
 // older server means the app shows them as before.
@@ -108,6 +117,10 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"password":       h.passwordAuth,
 		"password_reset": h.passwordAuth && h.emailOn,
 		"guest":          h.guestAuth,
+		"guest_start":    h.guestStart,
+		// POST /groups/{id}/members answers spoken_code (48 hours), which
+		// GET /invites/{code}/preview, POST /groups/join and invite_code take.
+		"spoken_invites": true,
 		"email":          h.emailOn,
 		// PUT /pinwall/posts/{id} takes remind_at (set, move, clear).
 		"pinwall_reminder_edit": true,
@@ -126,6 +139,9 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"expense_split_edit": true,
 		// PATCH /recipes/{id} takes ingredients and steps.
 		"recipe_content_edit": true,
+		// POST /recurring-expenses takes anchor_day (a rule's first charge
+		// on a short month's last day keeps to the 31st after it).
+		"recurring_anchor_day": true,
 		// Who may create a new account: "open", "invite" (bring a household
 		// invite code: invite_code on register, on POST /auth/guest and on
 		// the OAuth start) or "closed". A missing key means open.

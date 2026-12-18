@@ -16,7 +16,6 @@ import '../../providers/app_link_provider.dart';
 import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart'
     show financeRepositoryProvider, financeServiceProviderAsync;
-import '../../providers/onboarding_provider.dart';
 import '../../services/finance_service.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/balance_explainer_sheet.dart';
@@ -27,6 +26,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../widgets/tab_intro_line.dart';
 import 'expense_format.dart';
 import 'expenses_controller.dart';
 import 'widgets/expense_balance_card.dart';
@@ -216,13 +216,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       return;
     }
     _tabLoadStarted = true;
-    unawaited(_controller.load(AppLocalizations.of(context)!).then((_) {
-      final groupId = _controller.groupId;
-      if (groupId == null) return;
-      // Seeing the balance is the joiner checklist's last step (plans/048).
-      unawaited(markHubQuickStartStep(groupId, HubQuickStartStep.balance)
-          .then((_) => ref.invalidate(hubQuickStartPrefsProvider(groupId))));
-    }));
+    unawaited(_controller.load(AppLocalizations.of(context)!));
   }
 
   @override
@@ -504,6 +498,21 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             _controller.errorMessage == null &&
             !_controller.hasMoneyActivity);
 
+    // The first-visit line (D-79) while the household has no money yet.
+    final introGroupId = _controller.groupId;
+    final introScope = introGroupId == null
+        ? null
+        : (tab: TabIntro.money, groupId: introGroupId);
+    final showIntro = watchTabIntro(
+      ref,
+      introScope,
+      areaEmpty: !_controller.hasHousehold ||
+              _controller.isLoading ||
+              _controller.errorMessage != null
+          ? null
+          : !_controller.hasMoneyActivity,
+    );
+
     return Scaffold(
       appBar: MitlistAppBar.titleText(
         l10n.expenseAppBarTitle,
@@ -578,6 +587,27 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 initials: _controller.initialsByMember,
                                 roster: _controller.roster,
                                 header: _timelineHeader(l10n),
+                                intro: !showIntro
+                                    ? null
+                                    : TabIntroLine(
+                                        key: const ValueKey('money-tab-intro'),
+                                        text: l10n.tabIntroMoney,
+                                        onDismiss: () => unawaited(
+                                            markTabIntroDone(ref, introScope!)),
+                                        action: AppButton(
+                                          text: l10n.expenseAddExpense,
+                                          variant: AppButtonVariant.outline,
+                                          size: AppButtonSize.sm,
+                                          icon: AppIcon(
+                                            name: 'plus',
+                                            size: 16,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
+                                          ),
+                                          onPressed: _openCreateExpense,
+                                        ),
+                                      ),
                               )
                             : ExpenseSettlementsBody(
                                 suggestions: _controller.suggestions,

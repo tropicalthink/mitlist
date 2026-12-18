@@ -288,7 +288,7 @@ func TestListRepository_UpdateItem(t *testing.T) {
 
 	// The item's grocery link is written with it: a rename clears it.
 	mock.ExpectQuery("UPDATE list_items SET .*canonical_item_id = .* RETURNING updated_at").
-		WithArgs("Eggs", 12.0, "pcs", "large", pgxmock.AnyArg(), true, 2, pgxmock.AnyArg(), pgxmock.AnyArg(), &eggs, id).
+		WithArgs("Eggs", 12.0, "pcs", "large", pgxmock.AnyArg(), true, 2, pgxmock.AnyArg(), pgxmock.AnyArg(), &eggs, id, pgxmock.AnyArg()).
 		WillReturnRows(pgxmock.NewRows([]string{"updated_at"}).AddRow(fixedTime()))
 
 	item := &models.ListItem{ID: id, Name: "Eggs", Quantity: 12, Unit: "pcs", Note: "large", Checked: true, Position: 2, CanonicalItemID: &eggs}

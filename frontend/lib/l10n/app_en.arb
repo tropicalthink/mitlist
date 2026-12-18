@@ -2846,6 +2846,24 @@
   "@listDetailExpenseGenerated": {
     "description": "Snackbar when expense is created from list"
   },
+  "listDetailExpenseAlreadyRecorded": "Already recorded: {description}",
+  "@listDetailExpenseAlreadyRecorded": {
+    "description": "Toast when Generate expense finds the same shopping already recorded (another phone generated it)",
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "listDetailExpenseGeneratedNewOnly": "Added {amount}: the rest is already in an expense",
+  "@listDetailExpenseGeneratedNewOnly": {
+    "description": "Toast after Generate expense when part of the list was already in an earlier expense: only the rest was charged. amount is the new expense's amount, formatted",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "listDetailCouldNotLoadCostSummary": "Couldn't load cost summary.",
   "@listDetailCouldNotLoadCostSummary": {
     "description": "Snackbar when cost summary fails"
@@ -5649,10 +5667,6 @@
   "@authOnboardingResolving": {
     "description": "Hint shown while onboarding checks whether the account already belongs to a household"
   },
-  "hubChecklistTitle": "Get the house going",
-  "@hubChecklistTitle": {
-    "description": "Hub first-run checklist heading"
-  },
   "hubStatsChores": "Chores",
   "@hubStatsChores": {
     "description": "Stats grid: chores label"
@@ -5744,23 +5758,6 @@
   "hubOnboardingCreateList": "Create a list",
   "@hubOnboardingCreateList": {
     "description": "Create a list action"
-  },
-  "hubOnboardingAddChore": "Add a chore",
-  "@hubOnboardingAddChore": {
-    "description": "Add a chore action"
-  },
-  "hubOnboardingTrackExpense": "Track an expense",
-  "@hubOnboardingTrackExpense": {
-    "description": "Track an expense action"
-  },
-  "hubQuickStartNextSemantic": "Next step: {label}",
-  "@hubQuickStartNextSemantic": {
-    "description": "Screen-reader label for the highlighted next quick start step",
-    "placeholders": {
-      "label": {
-        "type": "String"
-      }
-    }
   },
   "appBottomSheetDiscardTitle": "Discard changes?",
   "@appBottomSheetDiscardTitle": {
@@ -6549,14 +6546,9 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinEnterGroup": "Enter {name}",
-  "@joinEnterGroup": {
-    "description": "Semantics label to enter a household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
+  "joinCodeFormatHintSpoken": "Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.",
+  "@joinCodeFormatHintSpoken": {
+    "description": "Under the invite code field on a server with spoken (four-letter) codes."
   },
   "inviteCodeLabel": "Invite code: {code}",
   "@inviteCodeLabel": {
@@ -7198,15 +7190,6 @@
   "sheetJoinCodeExample": "SUNNY-TACO-X7WM2K9PQ6R8S",
   "@sheetJoinCodeExample": {
     "description": "Example invite code placeholder"
-  },
-  "joinMembersAlreadyInside": "{count, plural, =1{{count} member already inside} other{{count} members already inside}}",
-  "@joinMembersAlreadyInside": {
-    "description": "Member count after joining household",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
   },
   "inviteQrUnavailable": "QR unavailable",
   "@inviteQrUnavailable": {
@@ -8425,10 +8408,6 @@
   "@welcomeHaveAccount": {
     "description": "Secondary button on the welcome screen; goes to sign in"
   },
-  "welcomeSeeHowItWorks": "See how it works",
-  "@welcomeSeeHowItWorks": {
-    "description": "Welcome screen: quiet button under the two doors that opens the three sample pages"
-  },
   "tourSkip": "Skip",
   "@tourSkip": {
     "description": "Top-right button on tour pages that jumps to the last page"
@@ -8457,22 +8436,6 @@
   "@tourSampleTag": {
     "description": "Small tag on tour cards saying the content is a sample household"
   },
-  "tourListsEyebrow": "Lists",
-  "@tourListsEyebrow": {
-    "description": "Eyebrow label on the lists tour page"
-  },
-  "tourListsHeadline": "One list. Everyone adds. Whoever is at the shop buys.",
-  "@tourListsHeadline": {
-    "description": "Headline of the lists tour page"
-  },
-  "tourListsBody": "Tick things off, add what is missing. Everyone in the flat sees it change.",
-  "@tourListsBody": {
-    "description": "Body text of the lists tour page"
-  },
-  "tourListsAddHint": "Add something…",
-  "@tourListsAddHint": {
-    "description": "Placeholder of the add-item field on the lists tour page"
-  },
   "tourListsAddedBy": "{name} added this",
   "@tourListsAddedBy": {
     "description": "Under a sample list item, who put it there",
@@ -8482,113 +8445,13 @@
       }
     }
   },
-  "tourMoneyEyebrow": "Money",
-  "@tourMoneyEyebrow": {
-    "description": "Eyebrow label on the money tour page"
-  },
-  "tourMoneyHeadline": "Split the pizza. Stop doing mental maths.",
-  "@tourMoneyHeadline": {
-    "description": "Headline of the money tour page"
-  },
-  "tourMoneyBody": "Tap a name to leave them out of the split. The balance updates on its own.",
-  "@tourMoneyBody": {
-    "description": "Body text of the money tour page"
-  },
-  "tourMoneyPizza": "Pizza night",
-  "@tourMoneyPizza": {
-    "description": "Title of the sample expense the person paid"
-  },
-  "tourMoneyRepair": "Washing machine repair",
-  "@tourMoneyRepair": {
-    "description": "Title of the sample expense someone else paid"
-  },
   "tourMoneyPaidByYou": "paid by you",
   "@tourMoneyPaidByYou": {
     "description": "Who paid, when it was the person"
   },
-  "tourMoneyPaidBy": "paid by {name}",
-  "@tourMoneyPaidBy": {
-    "description": "Who paid, when it was someone else",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "tourMoneySplitBetween": "Split between",
   "@tourMoneySplitBetween": {
     "description": "Label above the member chips of the pizza expense"
-  },
-  "tourMoneyOwesYou": "{name} owes you {amount}",
-  "@tourMoneyOwesYou": {
-    "description": "One member's share of the pizza",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "tourMoneyJustYou": "Just you. Nothing to split.",
-  "@tourMoneyJustYou": {
-    "description": "Shown when everyone else is removed from the pizza split"
-  },
-  "tourMoneyOverallOwed": "Overall, you are owed {amount}",
-  "@tourMoneyOverallOwed": {
-    "description": "Net balance when others owe the person",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "tourMoneyOverallOwe": "Overall, you owe {amount}",
-  "@tourMoneyOverallOwe": {
-    "description": "Net balance when the person owes",
-    "placeholders": {
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "tourMoneyOverallSquare": "Overall, all square",
-  "@tourMoneyOverallSquare": {
-    "description": "Net balance when nothing is owed"
-  },
-  "tourChoresEyebrow": "Chores",
-  "@tourChoresEyebrow": {
-    "description": "Eyebrow label on the chores tour page"
-  },
-  "tourChoresHeadline": "Bins go out Thursday. It is Ines's turn, and she knows.",
-  "@tourChoresHeadline": {
-    "description": "Headline of the chores tour page; Ines is a sample flatmate"
-  },
-  "tourChoresBody": "Chores rotate. Tick yours off and it moves to the next person.",
-  "@tourChoresBody": {
-    "description": "Body text of the chores tour page"
-  },
-  "tourChoresOverdue": "Overdue",
-  "@tourChoresOverdue": {
-    "description": "Due label on an overdue sample chore"
-  },
-  "tourChoresDueToday": "Due today",
-  "@tourChoresDueToday": {
-    "description": "Due label on a sample chore due today"
-  },
-  "tourChoresDueIn": "{days, plural, =1{Due tomorrow} other{Due in {days} days}}",
-  "@tourChoresDueIn": {
-    "description": "Due label on a sample chore",
-    "placeholders": {
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "tourChoresWeekly": "Weekly",
-  "@tourChoresWeekly": {
-    "description": "Recurrence chip on a sample chore"
   },
   "tourChoresYourTurn": "Your turn",
   "@tourChoresYourTurn": {
@@ -8603,30 +8466,6 @@
       }
     }
   },
-  "tourChoresNext": "Next: {name}, in {days} days",
-  "@tourChoresNext": {
-    "description": "Shown after ticking a sample chore off: who gets it next",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "days": {
-        "type": "int"
-      }
-    }
-  },
-  "tourFinishHeadline": "Now do it with the people you actually live with.",
-  "@tourFinishHeadline": {
-    "description": "Headline of the last tour page"
-  },
-  "tourFinishBody": "Create an account to set up your household and invite them. Free for households up to 4.",
-  "@tourFinishBody": {
-    "description": "Body text of the last tour page"
-  },
-  "tourFinishEmail": "Continue with email",
-  "@tourFinishEmail": {
-    "description": "Email sign-up button on the last tour page"
-  },
   "tourSampleYou": "You",
   "@tourSampleYou": {
     "description": "The reader, as a member of the tour sample household"
@@ -8639,10 +8478,6 @@
   "@tourSampleItemOatMilk": {
     "description": "Tour sample list item"
   },
-  "tourSampleItemBananas": "Bananas",
-  "@tourSampleItemBananas": {
-    "description": "Tour sample list item"
-  },
   "tourSampleItemCoffeeBeans": "Coffee beans",
   "@tourSampleItemCoffeeBeans": {
     "description": "Tour sample list item"
@@ -8651,24 +8486,12 @@
   "@tourSampleItemDishSoap": {
     "description": "Tour sample list item"
   },
-  "tourSampleItemRice": "Rice",
-  "@tourSampleItemRice": {
-    "description": "Tour sample list item"
-  },
-  "tourSampleItemToiletPaper": "Toilet paper",
-  "@tourSampleItemToiletPaper": {
-    "description": "Tour sample list item"
-  },
   "tourSampleChoreBins": "Take out bins",
   "@tourSampleChoreBins": {
     "description": "Tour sample chore"
   },
   "tourSampleChoreBathroom": "Clean bathroom",
   "@tourSampleChoreBathroom": {
-    "description": "Tour sample chore"
-  },
-  "tourSampleChorePlants": "Water plants",
-  "@tourSampleChorePlants": {
     "description": "Tour sample chore"
   },
   "premiumSampleItemBinBags": "Bin bags",
@@ -8771,22 +8594,6 @@
   "accentUnlock": "Unlock with the supporter pack",
   "@accentUnlock": {
     "description": "Button in the accent picker leading to the supporter sheet"
-  },
-  "pushPromptTitle": "Don't miss a beat of your house",
-  "@pushPromptTitle": {
-    "description": "Title of the in-app sheet shown before the OS notification permission dialog"
-  },
-  "pushPromptBody": "Get a nudge when someone adds to a list, a chore comes due or an expense needs settling. You choose what to hear about, and you can change your mind any time.",
-  "@pushPromptBody": {
-    "description": "Body of the in-app sheet explaining what push notifications are for"
-  },
-  "pushPromptEnable": "Turn on notifications",
-  "@pushPromptEnable": {
-    "description": "Primary button on the push prompt sheet, leads to the OS dialog"
-  },
-  "pushPromptLater": "Not now",
-  "@pushPromptLater": {
-    "description": "Secondary button on the push prompt sheet, dismisses without asking the OS"
   },
   "pushPromptDeniedHint": "Notifications are off for mitlist. You can turn them on in your phone's settings.",
   "@pushPromptDeniedHint": {
@@ -9390,90 +9197,9 @@
   "@needsYouLoadError": {
     "description": "Needs you card: the household data could not be read"
   },
-  "hubChecklistHouseholdCreated": "Household created",
-  "@hubChecklistHouseholdCreated": {
-    "description": "Quick-start checklist: the first step, already ticked when the checklist appears"
-  },
-  "hubChecklistHouseholdCreatedSub": "{name} is set up",
-  "@hubChecklistHouseholdCreatedSub": {
-    "description": "Quick-start checklist: line under 'Household created'. name is the household's name",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "hubChecklistInvite": "Invite someone",
-  "@hubChecklistInvite": {
-    "description": "Quick-start checklist step: invite a housemate"
-  },
-  "hubChecklistInviteSub": "Share a link or a code with the people you live with",
-  "@hubChecklistInviteSub": {
-    "description": "Quick-start checklist: line under 'Invite someone'"
-  },
-  "hubChecklistShoppingList": "Start a shopping list",
-  "@hubChecklistShoppingList": {
-    "description": "Quick-start checklist step: makes a shopping list in one tap and opens it"
-  },
-  "hubChecklistShoppingListSub": "One tap, then add what you need",
-  "@hubChecklistShoppingListSub": {
-    "description": "Quick-start checklist: line under 'Start a shopping list'"
-  },
-  "hubChecklistAreas": "Choose what you use",
-  "@hubChecklistAreas": {
-    "description": "Quick-start checklist step: opens the sheet that hides parts of the app this person will not use"
-  },
-  "hubChecklistAreasSub": "Hide the parts you won’t use; change it any time",
-  "@hubChecklistAreasSub": {
-    "description": "Quick-start checklist: line under 'Choose what you use'"
-  },
   "hubChecklistListSub": "Groceries, to-dos, anything to tick off",
   "@hubChecklistListSub": {
     "description": "Quick-start checklist: line under 'Create a list'"
-  },
-  "hubChecklistChoreSub": "It takes turns between everyone",
-  "@hubChecklistChoreSub": {
-    "description": "Quick-start checklist: line under 'Add a chore'"
-  },
-  "hubChecklistExpenseSub": "Split it and see who owes what",
-  "@hubChecklistExpenseSub": {
-    "description": "Quick-start checklist: line under 'Track an expense'"
-  },
-  "hubChecklistCollapsedBar": "Quick start · {done} of {total}",
-  "@hubChecklistCollapsedBar": {
-    "description": "Quick-start checklist folded into a one-line bar",
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "hubChecklistCollapse": "Fold quick start",
-  "@hubChecklistCollapse": {
-    "description": "Tooltip on the quick-start checklist's header chevron that folds it into a bar"
-  },
-  "hubChecklistExpand": "Open quick start",
-  "@hubChecklistExpand": {
-    "description": "Tooltip/label on the folded quick-start bar that opens the checklist again"
-  },
-  "hubSoloTitle": "You're the only one here",
-  "@hubSoloTitle": {
-    "description": "Home: card shown while the household has a single member"
-  },
-  "hubSoloBody": "Lists, chores and costs work best with the whole house in. Invite the people you live with.",
-  "@hubSoloBody": {
-    "description": "Home: body of the card shown while the household has a single member"
-  },
-  "hubSoloShare": "Share invite link",
-  "@hubSoloShare": {
-    "description": "Home solo card: button that opens the system share sheet with an invite link"
-  },
-  "hubSoloShowCode": "Show code",
-  "@hubSoloShowCode": {
-    "description": "Home solo card: button that opens the invite sheet with the code and QR"
   },
   "authOnboardingCurrency": "Currency: {code}",
   "@authOnboardingCurrency": {
@@ -9520,43 +9246,6 @@
   "authHidePassword": "Hide password",
   "@authHidePassword": {
     "description": "Tooltip on the eye button of a password field while the password is shown"
-  },
-  "hubChecklistJoined": "Joined {name}",
-  "@hubChecklistJoined": {
-    "description": "Joiner checklist on Home: first step, already ticked. name is the household",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "hubChecklistJoinedSub": "You're part of the household now",
-  "@hubChecklistJoinedSub": {
-    "description": "Joiner checklist: line under 'Joined {name}'"
-  },
-  "hubChecklistTick": "Tick something off a list",
-  "@hubChecklistTick": {
-    "description": "Joiner checklist step"
-  },
-  "hubChecklistTickSub": "Bought it or done it? Tick it so everyone knows",
-  "@hubChecklistTickSub": {
-    "description": "Joiner checklist: line under 'Tick something off a list'"
-  },
-  "hubChecklistDoChore": "Take or complete a chore",
-  "@hubChecklistDoChore": {
-    "description": "Joiner checklist step"
-  },
-  "hubChecklistDoChoreSub": "Tick yours off when it's your turn",
-  "@hubChecklistDoChoreSub": {
-    "description": "Joiner checklist: line under 'Take or complete a chore'"
-  },
-  "hubChecklistBalance": "Check your balance",
-  "@hubChecklistBalance": {
-    "description": "Joiner checklist step"
-  },
-  "hubChecklistBalanceSub": "See who owes what in Money",
-  "@hubChecklistBalanceSub": {
-    "description": "Joiner checklist: line under 'Check your balance'"
   },
   "needsYouNothingYet": "Nothing on you yet",
   "@needsYouNothingYet": {
@@ -9696,10 +9385,6 @@
   "appAreasAll": "Everything",
   "@appAreasAll": {
     "description": "You screen row value when every part of the app is shown"
-  },
-  "hubChecklistOtherWays": "Other ways to start",
-  "@hubChecklistOtherWays": {
-    "description": "Home quick start: a fold under the next step; opening it shows the other open steps"
   },
   "widgetsPageTitle": "Home screen widgets",
   "@widgetsPageTitle": {
@@ -10320,14 +10005,6 @@
       }
     }
   },
-  "welcomePillarLists": "Everyone adds, whoever is at the shop buys.",
-  "@welcomePillarLists": {},
-  "welcomePillarMoney": "Split costs and see who owes what.",
-  "@welcomePillarMoney": {},
-  "welcomePillarChores": "Turns rotate, so everyone knows whose it is.",
-  "@welcomePillarChores": {},
-  "welcomePillarKitchen": "Plan meals and cook from shared recipes.",
-  "@welcomePillarKitchen": {},
   "relativeToday": "today",
   "@relativeToday": {"description": "A time label mid-sentence, as in 'Jonas · today'"},
   "relativeYesterday": "yesterday",
@@ -11425,5 +11102,408 @@
     }
   },
   "recurringSplitEveryone": "Split among everyone living here",
-  "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"}
+  "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"},
+  "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}",
+  "@activityAddedManyToList": {"description":"Home feed: one person added several things to a list in a row, shown as one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"},"when":{"type":"String"}}},
+  "activityTickedOff": "Ticked off {name} on {list} · {when}",
+  "@activityTickedOff": {"description":"Home feed: an item ticked off a list","placeholders":{"name":{"type":"String"},"list":{"type":"String"},"when":{"type":"String"}}},
+  "activityTickedOffMany": "Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list} · {when}",
+  "@activityTickedOffMany": {"description":"Home feed: one person ticked off several things in a row (a shopping trip), one line","placeholders":{"count":{"type":"int"},"list":{"type":"String"},"when":{"type":"String"}}},
+  "activityDeletedExpense": "Deleted {name} ({amount}) · {when}",
+  "@activityDeletedExpense": {"description":"Home feed: an expense was deleted; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
+  "activityDeletedExpenseGeneric": "Deleted an expense · {when}",
+  "@activityDeletedExpenseGeneric": {"description":"Home feed: an expense without a name was deleted","placeholders":{"when":{"type":"String"}}},
+  "activityPaid": "Paid {name} {amount} · {when}",
+  "@activityPaid": {"description":"Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
+  "activityConfirmedPaymentFrom": "Confirmed {amount} from {name} · {when}",
+  "@activityConfirmedPaymentFrom": {"description":"Home feed: the person confirmed a payment name made to them","placeholders":{"amount":{"type":"String"},"name":{"type":"String"},"when":{"type":"String"}}},
+  "activityConfirmedPaymentTo": "Confirmed paying {name} {amount} · {when}",
+  "@activityConfirmedPaymentTo": {"description":"Home feed: the person confirmed that they paid name","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
+  "activityDeclinedPaymentFrom": "Declined {amount} from {name} · {when}",
+  "@activityDeclinedPaymentFrom": {"description":"Home feed: the person declined a payment name says they made","placeholders":{"amount":{"type":"String"},"name":{"type":"String"},"when":{"type":"String"}}},
+  "activityDeclinedPaymentTo": "Declined paying {name} {amount} · {when}",
+  "@activityDeclinedPaymentTo": {"description":"Home feed: the person declined a payment name recorded from them","placeholders":{"name":{"type":"String"},"amount":{"type":"String"},"when":{"type":"String"}}},
+  "activityYouObject": "you",
+  "@activityYouObject": {"description":"The reader as the object in a feed line ('Paid you €20', 'from you'); German dative, French 'toi'"},
+  "activitySkippedChore": "Skipped {name} · {when}",
+  "@activitySkippedChore": {"description":"Home feed: a chore turn was skipped","placeholders":{"name":{"type":"String"},"when":{"type":"String"}}},
+  "activityMovedChore": "Moved {name} to {day} · {when}",
+  "@activityMovedChore": {"description":"Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'","placeholders":{"name":{"type":"String"},"day":{"type":"String"},"when":{"type":"String"}}},
+  "activityHandedOnChore": "Handed {name} to {person} · {when}",
+  "@activityHandedOnChore": {"description":"Home feed: a chore turn was handed to person","placeholders":{"name":{"type":"String"},"person":{"type":"String"},"when":{"type":"String"}}},
+  "activityHandedOnChoreToYou": "Handed {name} to you · {when}",
+  "@activityHandedOnChoreToYou": {"description":"Home feed: a chore turn was handed to the reader","placeholders":{"name":{"type":"String"},"when":{"type":"String"}}},
+  "activityPinnedNote": "Pinned a note: {text} · {when}",
+  "@activityPinnedNote": {"description":"Home feed: a note was pinned to the household board; text is its start","placeholders":{"text":{"type":"String"},"when":{"type":"String"}}},
+  "activityPinnedNoteGeneric": "Pinned a note · {when}",
+  "@activityPinnedNoteGeneric": {"description":"Home feed: a note without text (a photo) was pinned","placeholders":{"when":{"type":"String"}}},
+  "hubActivitySeeAll": "See all",
+  "@hubActivitySeeAll": {"description":"Home: link from the activity section to the whole feed"},
+  "activityFeedLoadMoreError": "Couldn't load more.",
+  "@activityFeedLoadMoreError": {"description":"The whole activity feed: loading the next page failed"},
+  "tabIntroChoresTurns": "Turns rotate. Whose turn is it to take out the bins?",
+  "@tabIntroChoresTurns": {"description":"Chores tab, first visit with no chores: one sentence above one-tap choices of the household's members; choosing one adds a weekly bins chore that rotates, starting with them"},
+  "tabIntroChoresSolo": "Chores come round on their own. Start with the bins?",
+  "@tabIntroChoresSolo": {"description":"Chores tab, first visit with no chores, alone in the household: one sentence above a button that adds a weekly bins chore"},
+  "tabIntroChoresSoloAction": "Bins every week",
+  "@tabIntroChoresSoloAction": {"description":"Chores tab first-visit line: button that adds a weekly bins chore"},
+  "tabIntroChoresAdded": "Chore added: {chore}. {name} goes first.",
+  "@tabIntroChoresAdded": {"description":"Toast after the Chores first-visit line added a rotating chore; name is the member who goes first","placeholders":{"chore":{"type":"String"},"name":{"type":"String"}}},
+  "tabIntroChoresAddedYou": "Chore added: {chore}. You go first.",
+  "@tabIntroChoresAddedYou": {"description":"Toast after the Chores first-visit line added a rotating chore that starts with the reader","placeholders":{"chore":{"type":"String"}}},
+  "tabIntroMoney": "Paid for something for the house? Add it and it splits itself.",
+  "@tabIntroMoney": {"description":"Money tab, first visit with no expenses: one sentence above the Add expense button"},
+  "tabIntroKitchen": "Start with a dinner you often cook: the week's plan and the shopping list follow from it.",
+  "@tabIntroKitchen": {"description":"Kitchen tab, first visit with no recipes: one sentence above the Add recipe button"},
+  "tabIntroCalendar": "Share your calendar to see when everyone's around. You choose what they see.",
+  "@tabIntroCalendar": {"description":"Calendar, first run with housemates and no shared calendar: one sentence above the Share my calendar button"},
+  "coldStartHouseholdName": "Home",
+  "@coldStartHouseholdName": {
+    "description": "The household a first launch makes on its own (D-79)."
+  },
+  "coldStartListName": "Groceries",
+  "@coldStartListName": {
+    "description": "The shopping list a first launch makes and opens."
+  },
+  "coldStartComposerHint": "What do you need?",
+  "@coldStartComposerHint": {
+    "description": "Placeholder of the add line on an empty shopping list."
+  },
+  "coldStartHaveInvite": "Invite code",
+  "@coldStartHaveInvite": {
+    "description": "Small corner button on the first screen: join with an invite code instead."
+  },
+  "coldStartSignIn": "Sign in",
+  "@coldStartSignIn": {
+    "description": "Small corner button on the first screen: sign in to an existing account."
+  },
+  "coldStartOffline": "Saved on this phone. It reaches your household once you're online.",
+  "@coldStartOffline": {
+    "description": "Under the first list while the server cannot be reached yet."
+  },
+  "stapleMilk": "Milk",
+  "@stapleMilk": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "stapleBread": "Bread",
+  "@stapleBread": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "stapleEggs": "Eggs",
+  "@stapleEggs": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "stapleButter": "Butter",
+  "@stapleButter": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "stapleBananas": "Bananas",
+  "@stapleBananas": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "stapleCoffee": "Coffee",
+  "@stapleCoffee": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "listStapleAdd": "Add {item}",
+  "@listStapleAdd": {
+    "description": "Screen reader label of a staple chip.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "haveInviteTitle": "I have an invite",
+  "@haveInviteTitle": {
+    "description": "Title of the code sheet opened from the first screen."
+  },
+  "haveInviteBody": "Type the code you were sent, or scan its QR code.",
+  "@haveInviteBody": {
+    "description": "Under the title of the code sheet on the first screen."
+  },
+  "haveInviteContinue": "Continue",
+  "@haveInviteContinue": {
+    "description": "Button of the code sheet on the first screen: on to the invite page."
+  },
+  "joinPreviewHousehold": "You're about to join {household} · {count, plural, =1{1 person} other{{count} people}}",
+  "@joinPreviewHousehold": {
+    "description": "Line above Join once a typed code is recognised (no inviter name known).",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "joinPreviewInviter": "You're about to join {inviter}'s household · {count, plural, =1{1 person} other{{count} people}}",
+  "@joinPreviewInviter": {
+    "description": "Line above Join once a typed code is recognised: who sent it and how many live there.",
+    "placeholders": {
+      "inviter": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listShareHeader": "On our {list} list:",
+  "@listShareHeader": {
+    "description": "First line of the message that shares a list.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "listShareMore": "{count, plural, =1{…and 1 more} other{…and {count} more}}",
+  "@listShareMore": {
+    "description": "After the first items of a shared list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listShareJoin": "Add to it with me on mitlist: {link}",
+  "@listShareJoin": {
+    "description": "The invite link line of a shared list.",
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "listShareSpokenCode": "Or open mitlist and type the code {code}.",
+  "@listShareSpokenCode": {
+    "description": "The short spoken code in a shared list message.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "yourNameTitle": "What should they call you?",
+  "@yourNameTitle": {
+    "description": "Asked once, right before a guest first shares the household."
+  },
+  "yourNameBody": "Your housemates see this name next to what you add.",
+  "@yourNameBody": {
+    "description": "Under the name question."
+  },
+  "yourNameSave": "Continue",
+  "@yourNameSave": {
+    "description": "Saves the name and goes on sharing."
+  },
+  "inviteCodeScreenTitle": "Join {household}",
+  "@inviteCodeScreenTitle": {
+    "description": "Title of the big invite code page.",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteCodeScreenSay": "Scan this, or type these letters in mitlist:",
+  "@inviteCodeScreenSay": {
+    "description": "Above the four-letter spoken code."
+  },
+  "inviteCodeScreenType": "Scan this, or type this code in mitlist:",
+  "@inviteCodeScreenType": {
+    "description": "Above the invite code when the server has no spoken codes."
+  },
+  "inviteCodeScreenValid": "Good for 48 hours.",
+  "@inviteCodeScreenValid": {
+    "description": "Under the spoken code."
+  },
+  "saveAccountTitle": "Keep {household} safe",
+  "@saveAccountTitle": {
+    "description": "Title of the sheet where a guest saves the account.",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAccountBody": "Save your account so you can get back in on a new phone. Your lists stay as they are.",
+  "@saveAccountBody": {
+    "description": "Body of the save-account sheet."
+  },
+  "saveAccountLine": "Keep {household} safe: save your account",
+  "@saveAccountLine": {
+    "description": "Quiet line for a guest once someone else lives in the household.",
+    "placeholders": {
+      "household": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAccountAction": "Save account",
+  "@saveAccountAction": {
+    "description": "Button on the save-account line."
+  },
+  "listPeopleCount": "{count, plural, =1{Just you here} other{{count} people share this list}}",
+  "@listPeopleCount": {
+    "description": "People line of a list with no items yet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listStartedJustNow": "just now",
+  "@listStartedJustNow": {
+    "description": "When a list was started: under a minute ago."
+  },
+  "listStartedMinutesAgo": "{count, plural, =1{1 min ago} other{{count} min ago}}",
+  "@listStartedMinutesAgo": {
+    "description": "When a list was started: minutes ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listStartedHoursAgo": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@listStartedHoursAgo": {
+    "description": "When a list was started: hours ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listStartedDaysAgo": "{count, plural, =1{yesterday} other{{count} days ago}}",
+  "@listStartedDaysAgo": {
+    "description": "When a list was started: days ago.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listStartedWhen": "Started {when}",
+  "@listStartedWhen": {
+    "description": "People line when the list was started by someone unknown.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "listStartedBy": "{name} started this list · {when}",
+  "@listStartedBy": {
+    "description": "People line: who started the list and when.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "listStartedByYou": "You started this list · {when}",
+  "@listStartedByYou": {
+    "description": "People line when the reader started the list.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "listSomeone": "Someone",
+  "@listSomeone": {
+    "description": "A member whose name is not known yet."
+  },
+  "listMemberJoined": "{name} joined",
+  "@listMemberJoined": {
+    "description": "Live line when a member joins while the list is open.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listMemberJoinedAdded": "{name} joined · added {item}",
+  "@listMemberJoinedAdded": {
+    "description": "Live line once the new member added something.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "listNotifyAsk": "{name} added {item}. Hear about changes like this?",
+  "@listNotifyAsk": {
+    "description": "The in-context notification ask the first time a housemate changes the list.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "listNotifyAskSomeone": "Someone added {item}. Hear about changes like this?",
+  "@listNotifyAskSomeone": {
+    "description": "Same, when the name is not known yet.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "listNotifyAskYes": "Turn on notifications",
+  "@listNotifyAskYes": {
+    "description": "Button of the notification ask."
+  },
+  "listShareLine": "Who do you live with? Share this list with them.",
+  "@listShareLine": {
+    "description": "Quiet line under a list once it has two items in a household of one."
+  },
+  "listShareAction": "Share this list",
+  "@listShareAction": {
+    "description": "Opens the share sheet with the list and the invite."
+  },
+  "listShowCodeAction": "Show a code",
+  "@listShowCodeAction": {
+    "description": "Opens the big invite code page."
+  },
+  "listSignInInsteadTitle": "Sign in to another account?",
+  "@listSignInInsteadTitle": {
+    "description": "A guest with a list chose Sign in."
+  },
+  "listSignInInsteadBody": "This list belongs to the guest account you're using now. Signing in leaves it behind.",
+  "@listSignInInsteadBody": {
+    "description": "Body of that question."
+  },
+  "listSplitShopLine": "Split this shop with the household?",
+  "@listSplitShopLine": {
+    "description": "Quiet line once the last priced item is ticked."
+  },
+  "listSplitShopAction": "Split it",
+  "@listSplitShopAction": {
+    "description": "Records the shop as an expense shared equally."
+  },
+  "listNameAsk": "Your housemates see you as {name}.",
+  "@listNameAsk": {
+    "description": "A guest still under the placeholder name, once someone else lives there.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listNameAskAction": "Add your name",
+  "@listNameAskAction": {
+    "description": "Opens the name sheet."
+  }
 }

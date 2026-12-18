@@ -138,6 +138,7 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
+	deleter := uuid.New()
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
@@ -146,12 +147,16 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+	// What it was and who deleted it stay for the household feed.
+	mock.ExpectExec("INSERT INTO expense_deletions .* FROM expenses WHERE id = .*").
+		WithArgs(id, deleter).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 	mock.ExpectExec("DELETE FROM expenses WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 1))
 	mock.ExpectCommit()
 
-	_, err := repo.DeleteExpense(context.Background(), id)
+	_, err := repo.DeleteExpense(context.Background(), id, deleter)
 	require.NoError(t, err)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -160,6 +165,7 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
+	deleter := uuid.New()
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
@@ -168,12 +174,15 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	mock.ExpectExec("DELETE FROM splits WHERE expense_id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
+	mock.ExpectExec("INSERT INTO expense_deletions").
+		WithArgs(id, deleter).
+		WillReturnResult(pgxmock.NewResult("INSERT", 0))
 	mock.ExpectExec("DELETE FROM expenses WHERE id = .*").
 		WithArgs(id).
 		WillReturnResult(pgxmock.NewResult("DELETE", 0))
 	mock.ExpectRollback()
 
-	_, err := repo.DeleteExpense(context.Background(), id)
+	_, err := repo.DeleteExpense(context.Background(), id, deleter)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "not found")
 	assert.NoError(t, mock.ExpectationsWereMet())
@@ -368,7 +377,7 @@ func TestFinanceRepo_CreateRecurringExpense(t *testing.T) {
 	}
 
 	mock.ExpectQuery("INSERT INTO recurring_expenses").
-		WithArgs(pgxmock.AnyArg(), re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg()).
+		WithArgs(pgxmock.AnyArg(), re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, pgxmock.AnyArg(), pgxmock.AnyArg(), pgxmock.AnyArg(), re.AnchorDay).
 		WillReturnRows(pgxmock.NewRows([]string{"split_everyone"}).AddRow(false))
 
 	err := repo.CreateRecurringExpense(context.Background(), re)

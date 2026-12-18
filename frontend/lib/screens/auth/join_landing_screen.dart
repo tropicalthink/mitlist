@@ -8,7 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
 import '../../providers/group_provider.dart';
-import '../../providers/onboarding_provider.dart';
+import '../../utils/haptics.dart';
+import '../../utils/open_joined_household.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
@@ -112,19 +113,17 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
       );
       if (!mounted) return;
       ref.read(promptBudgetProvider).markFirstRun();
-      // Seed the household cache before anyone reads it. The hub decides
-      // "no household, go to setup" from that cache, so without this a new
-      // member was sent into the create-a-household flow for the house they
-      // had just joined. Best-effort: the join itself already succeeded.
-      try {
-        await refreshCachedGroups(ref, ensure: group);
-      } catch (_) {}
-      // Joined, not created: Home gives them the joiner checklist once the
-      // household has things in it (plans/048 stage 7).
-      await markHubQuickStartJoined(group.id);
+      // Into the list they were invited to (D-79): the household's newest
+      // open list, not Home. Seeds the household cache first: the hub decides
+      // "no household, go to setup" from it. A household without a list yet
+      // shows who is there and opens Home.
+      final landing = await landingAfterJoin(ref, group);
       if (!mounted) return;
-      ref.invalidate(hubQuickStartPrefsProvider(group.id));
-      unawaited(ref.read(currentGroupIdProvider.notifier).set(group.id));
+      if (landing != null) {
+        unawaited(Haptics.success());
+        context.go(landing);
+        return;
+      }
       setState(() {
         _phase = _Phase.success;
         _joinedGroup = group;

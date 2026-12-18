@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"sync"
 	"testing"
@@ -246,5 +247,46 @@ func TestMemberStay_RemindsToSettleUp(t *testing.T) {
 	job.RunAt(time.Date(2027, time.January, 7, 10, 0, 0, 0, time.UTC))
 	job.RunAt(time.Date(2027, time.January, 8, 10, 0, 0, 0, time.UTC))
 	assert.Equal(t, []uuid.UUID{w.bob.ID}, d.sent[models.NotificationTemplateStayEndingYou])
+	assert.Equal(t, []uuid.UUID{w.alice.ID}, d.sent[models.NotificationTemplateStayEndingHousemate])
+}
+
+// A housemate who has moved out is not a housemate: the reminder that
+// someone is leaving soon reaches only people who still live there, even
+// when the one who left is owed money.
+func TestMemberStay_ReminderSkipsSomeoneWhoMovedOut(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	w.aliceLendsBob(t)
+	_, err := testDB.Exec(context.Background(),
+		`UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.alice.ID)
+	require.NoError(t, err)
+	w.leavesOn(t, w.bob, "2027-01-10")
+	d := &stayDispatcher{}
+
+	jobs.NewMemberStays(testDB, d, logger.New("test")).RunAt(time.Date(2027, time.January, 8, 10, 0, 0, 0, time.UTC))
+
+	assert.NotContains(t, d.sent[models.NotificationTemplateStayEndingHousemate], w.alice.ID,
+		"a former member was told to settle up with someone leaving the household they left")
+}
+
+// failingStayDispatcher cannot write the inbox: the database is down.
+type failingStayDispatcher struct{ stayDispatcher }
+
+func (d *failingStayDispatcher) DispatchToUsers(context.Context, []uuid.UUID, uuid.UUID, string, string, string, models.NotificationPayload) error {
+	return errors.New("inbox unavailable")
+}
+
+// A reminder that could not be sent is tried again on the next run, not
+// counted as sent.
+func TestMemberStay_ReminderThatFailedIsTriedAgain(t *testing.T) {
+	w := newChoreTurnsWorld(t)
+	w.aliceLendsBob(t)
+	w.leavesOn(t, w.bob, "2027-01-10")
+
+	jobs.NewMemberStays(testDB, &failingStayDispatcher{}, logger.New("test")).RunAt(time.Date(2027, time.January, 8, 10, 0, 0, 0, time.UTC))
+	d := &stayDispatcher{}
+	jobs.NewMemberStays(testDB, d, logger.New("test")).RunAt(time.Date(2027, time.January, 8, 11, 0, 0, 0, time.UTC))
+
+	assert.Equal(t, []uuid.UUID{w.bob.ID}, d.sent[models.NotificationTemplateStayEndingYou],
+		"a reminder whose send failed was never tried again")
 	assert.Equal(t, []uuid.UUID{w.alice.ID}, d.sent[models.NotificationTemplateStayEndingHousemate])
 }

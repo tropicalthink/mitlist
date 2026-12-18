@@ -22,7 +22,9 @@ ActivityLogModel _row(String id, String userId, String userName,
     );
 
 Future<void> _pump(WidgetTester tester, List<ActivityLogModel> rows,
-    {String? me, List<String> roster = const []}) async {
+    {String? me,
+    List<String> roster = const [],
+    VoidCallback? onSeeAll}) async {
   await tester.pumpWidget(MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
@@ -32,6 +34,7 @@ Future<void> _pump(WidgetTester tester, List<ActivityLogModel> rows,
         activities: rows,
         currentUserId: me,
         roster: roster,
+        onSeeAll: onSeeAll,
       ),
     ),
   ));
@@ -100,5 +103,19 @@ void main() {
         MemberColors.of('u3', Brightness.light, roster).background);
     expect(colourOf(0), colourOf(2));
     expect(colourOf(0), isNot(colourOf(1)));
+  });
+
+  testWidgets('"See all" opens the whole feed; Home shows five lines',
+      (tester) async {
+    var opened = 0;
+    await _pump(
+      tester,
+      [for (var i = 0; i < 8; i++) _row('a$i', 'u2', 'Sam Rivera')],
+      onSeeAll: () => opened++,
+    );
+
+    expect(find.byType(ActivityRow), findsNWidgets(5));
+    await tester.tap(find.text('See all'));
+    expect(opened, 1);
   });
 }

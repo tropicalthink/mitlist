@@ -366,7 +366,9 @@ void main() {
       expect(result.redirect, '/welcome');
     });
 
-    test('a signed-out visitor may take the tour', () {
+    test('the old tour address is not a signed-out page any more', () {
+      // D-79: no feature tour; a stale link goes where a signed-out
+      // visitor goes.
       final result = resolveAppRedirect(
         const AppRedirectInput(
           location: '/tour',
@@ -376,33 +378,7 @@ void main() {
         ),
       );
 
-      expect(result.redirect, isNull);
-    });
-
-    test('a signed-in user on the tour is sent home', () {
-      final result = resolveAppRedirect(
-        const AppRedirectInput(
-          location: '/tour',
-          queryParameters: {},
-          authBootstrapLoading: false,
-          authState: true,
-        ),
-      );
-
-      expect(result.redirect, '/home');
-    });
-
-    test('unauthenticated bootstrap honors continue to the tour', () {
-      final result = resolveAppRedirect(
-        const AppRedirectInput(
-          location: '/_session',
-          queryParameters: {'continue': '/tour'},
-          authBootstrapLoading: false,
-          authState: false,
-        ),
-      );
-
-      expect(result.redirect, '/tour');
+      expect(result.redirect, startsWith('/welcome'));
     });
 
     test('a signed-out email link is remembered for after sign-in', () {

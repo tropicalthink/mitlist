@@ -16,14 +16,78 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
   }
   final list = a.context;
 
+  // The other side of a payment or a handed-on turn: "you" for the reader.
+  String other() {
+    if (a.targetUserId != null && a.targetUserId == currentUserId) {
+      return l10n.activityYouObject;
+    }
+    final n = a.targetUserName?.trim();
+    return n != null && n.isNotEmpty ? n : l10n.activityMember;
+  }
+
+  String? money() => a.amount != null && a.currency != null
+      ? formatCurrency(a.amount!, a.currency!, locale: l10n.localeName)
+      : null;
+
   switch (a.action) {
     case 'list_item_added':
+      // A run of adds by one person to one list is one line (plans/069).
+      if (a.count > 1 && list != null) {
+        return l10n.activityAddedManyToList(a.count, list, when);
+      }
       if (name != null && list != null) {
         return l10n.activityAddedToNamedList(name, list, when);
       }
       return name != null
           ? l10n.activityAddedToList(name, when)
           : l10n.activityAddedItemToList(when);
+    case 'list_item_checked':
+      if (list != null && a.count > 1) {
+        return l10n.activityTickedOffMany(a.count, list, when);
+      }
+      if (list != null && name != null) {
+        return l10n.activityTickedOff(name, list, when);
+      }
+      return l10n.activityTickedOffMany(a.count, list ?? '', when);
+    case 'expense_deleted':
+      // A deletion stays visible, with what it was (D-76).
+      final amount = money();
+      if (name != null && amount != null) {
+        return l10n.activityDeletedExpense(name, amount, when);
+      }
+      return l10n.activityDeletedExpenseGeneric(when);
+    case 'settlement_sent':
+    case 'settlement_confirmed':
+    case 'settlement_declined':
+      final amount = money() ?? '';
+      // "from": the other side paid the person; "to": the person paid them.
+      final paidThem = a.context != 'from';
+      return switch (a.action) {
+        'settlement_sent' => l10n.activityPaid(other(), amount, when),
+        'settlement_confirmed' => paidThem
+            ? l10n.activityConfirmedPaymentTo(other(), amount, when)
+            : l10n.activityConfirmedPaymentFrom(amount, other(), when),
+        _ => paidThem
+            ? l10n.activityDeclinedPaymentTo(other(), amount, when)
+            : l10n.activityDeclinedPaymentFrom(amount, other(), when),
+      };
+    case 'chore_skipped':
+      return l10n.activitySkippedChore(name ?? '', when);
+    case 'chore_rescheduled':
+      final due = a.dueAt;
+      if (due == null) return l10n.activitySkippedChore(name ?? '', when);
+      return l10n.activityMovedChore(name ?? '',
+          DateFormat.MMMEd(l10n.localeName).format(due.toLocal()), when);
+    case 'chore_handed_on':
+      if (a.targetUserId != null && a.targetUserId == currentUserId) {
+        return l10n.activityHandedOnChoreToYou(name ?? '', when);
+      }
+      return l10n.activityHandedOnChore(name ?? '', other(), when);
+    case 'pinwall_post_created':
+      final text = name?.trim();
+      return text != null && text.isNotEmpty
+          ? l10n.activityPinnedNote(text, when)
+          : l10n.activityPinnedNoteGeneric(when);
     case 'expense_created':
       return name != null
           ? l10n.activityLoggedExpense(name, when)
@@ -134,8 +198,10 @@ bool isNavigableAction(String entityType) {
   return const {
     'list',
     'expense',
+    'settlement',
     'chore',
     'recipe',
     'meal_plan',
+    'pinwall_post',
   }.contains(entityType);
 }

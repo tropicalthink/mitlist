@@ -27,9 +27,13 @@ func QuietEnd(t time.Time) time.Time {
 }
 
 // MorningOf is when news dated t reaches the household: MorningHour on t's
-// day, or t itself when that is later.
+// day, or t itself when that is later, except in the quiet hours: news
+// dated QuietFrom or later waits for the next day's MorningHour.
 func MorningOf(t time.Time) time.Time {
 	morning := time.Date(t.Year(), t.Month(), t.Day(), MorningHour, 0, 0, 0, t.Location())
+	if t.Hour() >= QuietFrom {
+		return morning.AddDate(0, 0, 1)
+	}
 	if t.After(morning) {
 		return t
 	}

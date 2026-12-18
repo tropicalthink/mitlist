@@ -47,48 +47,101 @@ class BalanceExplanation {
 /// one they received lowers it; pending and declined payments do not count.
 ///
 /// [waitingExpenseIds] are expenses still only on this device: the summary
-/// does not count them yet, so neither does the sum. At most [maxLines]
-/// lines are listed one by one; older ones join the earlier line.
+/// does not count them yet, so neither does the sum. [countedExpenses] and
+/// [countedSettlements] are, by id, what the summary still counts in place
+/// of this device's unsynced edits, deletes and payment answers: those count
+/// as the server has them, and the change is a waiting line of its own. At
+/// most [maxLines] lines are listed one by one; older ones join the earlier
+/// line.
 BalanceExplanation explainBalance({
   required String userId,
   required int balance,
   required List<Expense> expenses,
   required List<Settlement> settlements,
   Set<String> waitingExpenseIds = const {},
+  Map<String, Expense> countedExpenses = const {},
+  Map<String, Settlement> countedSettlements = const {},
   int maxLines = 60,
 }) {
   final waiting = <BalanceLine>[];
   final counted = <BalanceLine>[];
-  for (final e in expenses) {
-    final net = e.netFor(userId);
-    if (net == null || net == 0) continue;
-    final line = BalanceLine(
+
+  BalanceLine? expenseLine(Expense e, {int? effect, bool waiting = false}) {
+    final net = effect ?? e.netFor(userId);
+    if (net == null || net == 0) return null;
+    return BalanceLine(
       kind: BalanceLineKind.expense,
       effect: net,
       title: e.description,
       otherUserId: e.payerId,
       date: e.date,
-      waiting: waitingExpenseIds.contains(e.id),
+      waiting: waiting,
     );
-    (line.waiting ? waiting : counted).add(line);
   }
-  for (final s in settlements) {
-    if (s.status != SettlementStatus.confirmed) continue;
+
+  void add(BalanceLine? line) {
+    if (line != null) (line.waiting ? waiting : counted).add(line);
+  }
+
+  final listed = <String>{};
+  for (final e in expenses) {
+    listed.add(e.id);
+    final before = countedExpenses[e.id];
+    final now = e.netFor(userId);
+    final then = before?.netFor(userId);
+    if (before == null || now == null || then == null) {
+      add(expenseLine(e, waiting: waitingExpenseIds.contains(e.id)));
+      continue;
+    }
+    add(expenseLine(before));
+    add(expenseLine(e, effect: now - then, waiting: true));
+  }
+  // Deleted here, still counted there until the delete syncs.
+  for (final before in countedExpenses.values) {
+    if (listed.contains(before.id)) continue;
+    final then = before.netFor(userId);
+    if (then == null) continue;
+    add(expenseLine(before));
+    add(expenseLine(before, effect: -then, waiting: true));
+  }
+
+  BalanceLine? paymentLine(Settlement s, {int? effect, bool waiting = false}) {
+    final confirmed = s.status == SettlementStatus.confirmed;
     if (s.fromUserId == userId) {
-      counted.add(BalanceLine(
+      final e = effect ?? (confirmed ? s.amount : 0);
+      if (e == 0) return null;
+      return BalanceLine(
         kind: BalanceLineKind.paid,
-        effect: s.amount,
+        effect: e,
         otherUserId: s.toUserId,
         date: s.respondedAt ?? s.createdAt,
-      ));
+        waiting: waiting,
+      );
     } else if (s.toUserId == userId) {
-      counted.add(BalanceLine(
+      final e = effect ?? (confirmed ? -s.amount : 0);
+      if (e == 0) return null;
+      return BalanceLine(
         kind: BalanceLineKind.received,
-        effect: -s.amount,
+        effect: e,
         otherUserId: s.fromUserId,
         date: s.respondedAt ?? s.createdAt,
-      ));
+        waiting: waiting,
+      );
     }
+    return null;
+  }
+
+  int paymentEffect(Settlement s) => paymentLine(s)?.effect ?? 0;
+
+  for (final s in settlements) {
+    final before = countedSettlements[s.id];
+    if (before == null) {
+      add(paymentLine(s));
+      continue;
+    }
+    add(paymentLine(before));
+    final change = paymentEffect(s) - paymentEffect(before);
+    if (change != 0) add(paymentLine(s, effect: change, waiting: true));
   }
   int newestFirst(BalanceLine a, BalanceLine b) => b.date!.compareTo(a.date!);
   waiting.sort(newestFirst);

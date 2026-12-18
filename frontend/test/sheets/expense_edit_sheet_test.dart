@@ -23,6 +23,7 @@ import 'package:mitlist/widgets/animated_check_toggle.dart';
 const _groupId = '11111111-1111-1111-1111-111111111111';
 const _me = '22222222-2222-2222-2222-222222222222';
 const _sam = '33333333-3333-3333-3333-333333333333';
+const _ana = '44444444-4444-4444-4444-444444444444';
 
 void main() {
   setUp(() {
@@ -48,9 +49,15 @@ void main() {
     createdAt: DateTime.utc(2026, 1, 1),
     updatedAt: DateTime.utc(2026, 1, 1),
   );
-  const members = [
-    GroupMemberProfile(userId: _me, displayName: 'Mo', role: 'admin'),
-    GroupMemberProfile(userId: _sam, displayName: 'Sam', role: 'member'),
+  final members = [
+    const GroupMemberProfile(userId: _me, displayName: 'Mo', role: 'admin'),
+    const GroupMemberProfile(userId: _sam, displayName: 'Sam', role: 'member'),
+    // Moved out: in the roster for history, not offered in a split.
+    GroupMemberProfile(
+        userId: _ana,
+        displayName: 'Ana',
+        role: 'member',
+        leftAt: DateTime.utc(2026, 4, 1)),
   ];
 
   Split split(String userId, int amount) => Split(
@@ -163,6 +170,105 @@ void main() {
 
     expect(find.text('10.00'), findsOneWidget);
     expect(find.text('20.00'), findsOneWidget);
+  });
+
+  testWidgets(
+      'fixing the name of an expense shared with someone who left keeps their share',
+      (tester) async {
+    final finance = await pump(
+        tester,
+        dinner(
+            splits: [split(_me, 1000), split(_sam, 1000), split(_ana, 1000)]));
+
+    await tester.enterText(find.byType(TextField).at(1), 'Dinner out');
+    await tester.pump();
+    await save(tester);
+
+    final sent = finance.updates.single.req;
+    expect(sent.description, 'Dinner out');
+    expect(sent.splits, isNull,
+        reason: 'Ana still owes her third; the split was not touched');
+    expect(sent.splitMode, isNull);
+  });
+
+  testWidgets('an uneven split with someone who left can still be renamed',
+      (tester) async {
+    final finance = await pump(
+        tester,
+        dinner(
+            splits: [split(_me, 500), split(_sam, 1000), split(_ana, 1500)]));
+
+    await tester.enterText(find.byType(TextField).at(1), 'Dinner out');
+    await tester.pump();
+    await save(tester);
+
+    final sent = finance.updates.single.req;
+    expect(sent.description, 'Dinner out');
+    expect(sent.splits, isNull);
+  });
+
+  testWidgets('fixing the name when the split is not known sends no split',
+      (tester) async {
+    final finance = await pump(tester, dinner(splits: const []));
+
+    await tester.enterText(find.byType(TextField).at(1), 'Dinner out');
+    await tester.pump();
+    await save(tester);
+
+    final sent = finance.updates.single.req;
+    expect(sent.description, 'Dinner out');
+    expect(sent.splits, isNull,
+        reason: 'an unknown split is not "everyone equally"');
+  });
+
+  testWidgets(
+      'fixing the name of an expense paid by someone who left keeps them the payer',
+      (tester) async {
+    final rent = Expense(
+      id: 'exp-1',
+      groupId: _groupId,
+      payerId: _ana,
+      amount: 3000,
+      baseAmount: 3000,
+      fxRate: 1,
+      description: 'Rent',
+      category: 'rent',
+      currency: 'USD',
+      notes: '',
+      date: DateTime(2026, 3, 1),
+      createdAt: DateTime.utc(2026, 3, 1),
+      splits: [split(_me, 1000), split(_sam, 1000), split(_ana, 1000)],
+    );
+    final finance = await pump(tester, rent);
+
+    await tester.enterText(find.byType(TextField).at(1), 'Rent March');
+    await tester.pump();
+    await save(tester);
+
+    final sent = finance.updates.single.req;
+    expect(sent.description, 'Rent March');
+    expect(sent.payerId, isNull,
+        reason: 'Ana paid the rent; renaming it must not credit me with it');
+  });
+
+  testWidgets('the form names a payer who left, not "you"', (tester) async {
+    await pump(
+        tester,
+        Expense(
+          id: 'exp-1',
+          groupId: _groupId,
+          payerId: _ana,
+          amount: 3000,
+          baseAmount: 3000,
+          description: 'Rent',
+          category: 'rent',
+          currency: 'USD',
+          date: DateTime(2026, 3, 1),
+          createdAt: DateTime.utc(2026, 3, 1),
+          splits: [split(_me, 1500), split(_ana, 1500)],
+        ));
+
+    expect(find.textContaining('Paid by Ana'), findsOneWidget);
   });
 
   testWidgets('saving with nothing changed sends nothing', (tester) async {

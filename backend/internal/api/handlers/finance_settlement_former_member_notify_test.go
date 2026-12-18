@@ -53,3 +53,35 @@ func TestFinanceSettlementToFormerMemberTellsTheAdmins(t *testing.T) {
 	rec = execRequest(t, router, "POST", "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, generateTestToken(h.admin.ID))
 	requireStatus(t, rec, http.StatusOK)
 }
+
+// Someone records paying a housemate, then moves out before the housemate
+// answers. The answer is no longer theirs to hear: the household is not
+// theirs any more, as the creation path already holds.
+func TestFinanceSettlementAnswerSkipsARecorderWhoLeft(t *testing.T) {
+	h := newFinanceHousehold(t)
+	svc := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
+	sent := &capturingDispatcher{}
+	svc.SetDispatcher(sent)
+	router := chi.NewRouter()
+	router.Use(testAuthMiddleware)
+	router.Route("/api/v1", NewFinanceHandler(svc).RegisterRoutes)
+	groups, _ := newGroupRouter(t)
+	memberTok, otherTok := generateTestToken(h.member.ID), generateTestToken(h.other.ID)
+
+	rec := execRequest(t, router, "POST", "/api/v1/expenses", map[string]any{
+		"group_id": h.group.ID, "payer_id": h.other.ID, "amount": 6000, "currency": "USD", "description": "Taxi",
+		"split_user_ids": []uuid.UUID{h.member.ID, h.other.ID},
+	}, otherTok)
+	requireStatus(t, rec, http.StatusCreated)
+	code, s := recordSettlement(t, router, h.group.ID, h.member.ID, h.other.ID, 3000, memberTok)
+	require.Equal(t, http.StatusCreated, code)
+	rec = execRequest(t, groups, "DELETE", "/api/v1/groups/"+h.group.ID.String()+"/members/"+h.member.ID.String(), nil, memberTok)
+	requireStatus(t, rec, http.StatusNoContent)
+	sent.sent = nil
+
+	rec = execRequest(t, router, "POST", "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, otherTok)
+	requireStatus(t, rec, http.StatusOK)
+	for _, n := range sent.sent {
+		require.NotContains(t, n.to, h.member.ID, "a recorder who moved out was told the answer")
+	}
+}

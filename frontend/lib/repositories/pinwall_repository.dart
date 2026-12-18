@@ -435,6 +435,13 @@ class PinwallRepository {
     return _isLocalId(id) ? null : id;
   }
 
+  /// Whether [postId]'s create is still queued and may yet go out: it has
+  /// not synced and has not failed for good.
+  Future<bool> waitsToSync(String postId) async {
+    final create = await _queuedCreate(resolveId(postId));
+    return create != null && !outboxOpFailedForGood(create);
+  }
+
   /// Persists a note's placement on the shared cork board. Patches the cached
   /// blob so the move sticks immediately/offline, then queues the server sync
   /// (which broadcasts to other members via SSE). A move of a note that is

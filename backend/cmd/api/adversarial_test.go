@@ -61,6 +61,7 @@ func newAPIServer(t *testing.T) *apiServer {
 		AccessTokenExpireMinutes: 60,
 		PasswordAuthEnabled:      true,
 		GuestAuthEnabled:         true,
+		GuestStartEnabled:        true,
 		StorageLocalPath:         t.TempDir(),
 		PublicAPIURL:             "http://localhost",
 		MaxFileSizeBytes:         10 << 20,
@@ -322,6 +323,46 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	may("add missing", "POST", v1+"/recipes/"+h.ids["recipe"]+"/add-missing-to-list", map[string]any{"list_id": l}, h.ownerTok)
 	may("generate shopping list", "POST", v1+"/meal-plans/generate-shopping-list", map[string]any{"group_id": g, "list_id": l, "from": time.Now().UTC().Format("2006-01-02"), "to": time.Now().UTC().AddDate(0, 0, 7).Format("2006-01-02")}, h.ownerTok)
 	may("share link", "POST", v1+"/recipes/"+h.ids["recipe"]+"/share-link", nil, h.ownerTok)
+
+	// What came since (plans/064-067): sections, a temporary member, time
+	// away, list follows, a shopping trip, meals that are not recipes, a
+	// shared calendar.
+	home, err := time.LoadLocation("Europe/Amsterdam")
+	require.NoError(t, err)
+	day := func(n int) string { return time.Now().In(home).AddDate(0, 0, n).Format("2006-01-02") }
+	h.ids["section"] = idOf(t, must("section", "POST", v1+"/groups/"+g+"/sections", map[string]any{"name": label + " top floor"}, h.ownerTok), "section")
+	must("section members", "PUT", v1+"/groups/"+g+"/sections/"+h.ids["section"]+"/members", map[string]any{"user_ids": []string{h.owner.String()}}, h.ownerTok)
+	must("join section", "POST", v1+"/groups/"+g+"/sections/"+h.ids["section"]+"/members/me", nil, h.memTk)
+	must("place list", "PUT", v1+"/lists/"+l+"/section", map[string]any{"section_id": h.ids["section"]}, h.ownerTok)
+	must("stay", "PUT", v1+"/groups/"+g+"/members/"+h.member.String()+"/stay", map[string]any{"leaves_on": day(60)}, h.ownerTok)
+	must("away", "PUT", v1+"/chores/away", map[string]any{"group_id": g, "starts_on": day(10), "ends_on": day(12)}, h.memTk)
+	must("list opened", "POST", v1+"/lists/"+l+"/notifications/opened", nil, h.memTk)
+	must("list follow", "PUT", v1+"/lists/"+l+"/notifications/follow", map[string]any{"notify": false}, h.ownerTok)
+	must("shopping now", "PUT", v1+"/shopping/now", map[string]any{"group_id": g, "list_ids": []string{l}}, h.memTk)
+	h.ids["leftovers"] = idOf(t, must("leftovers", "POST", v1+"/meal-plans", map[string]any{
+		"group_id": g, "date": day(2), "slot": "dinner", "kind": "leftovers", "recipe_id": h.ids["recipe"], "note": label + " from sunday",
+	}, h.ownerTok), "leftovers")
+	h.ids["eating_out"] = idOf(t, must("eating out", "POST", v1+"/meal-plans", map[string]any{
+		"group_id": g, "date": day(3), "slot": "dinner", "kind": "out", "note": label + " pizza place",
+	}, h.memTk), "eating out")
+	h.ids["connection"] = idOf(t, must("calendar connection", "POST", v1+"/calendar/external/connections", map[string]any{
+		"kind": "device", "name": label + " phone", "device_id": label + "-device",
+	}, h.memTk), "calendar connection")
+	start := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Hour)
+	synced := must("device sync", "PUT", v1+"/calendar/external/connections/"+h.ids["connection"]+"/device-sync", map[string]any{
+		"calendars": []map[string]any{{"external_id": "personal", "name": label + " personal"}},
+		"events": []map[string]any{{"calendar_external_id": "personal", "external_uid": "dentist", "starts_at": start,
+			"ends_at": start.Add(time.Hour), "all_day": false, "title": label + " dentist", "source_private": false, "free": false}},
+	}, h.memTk).json()
+	cals, _ := synced["calendars"].([]any)
+	require.NotEmpty(t, cals, "calendars in %v", synced)
+	h.ids["calendar"], _ = cals[0].(map[string]any)["id"].(string)
+	must("share calendar", "PUT", v1+"/calendar/external/calendars/"+h.ids["calendar"]+"/shares", map[string]any{
+		"shares": []map[string]any{{"group_id": g, "visibility": "details"}},
+	}, h.memTk)
+	may("calendar override", "PUT", v1+"/calendar/external/overrides", map[string]any{
+		"calendar_id": h.ids["calendar"], "external_uid": "dentist", "visibility": "busy",
+	}, h.memTk)
 	return h
 }
 
@@ -345,6 +386,7 @@ func (h *household) fill(pattern string) (string, bool) {
 			"splits": "split", "settlements": "settlement", "recurring-expenses": "recurring", "recipes": "recipe",
 			"meal-plans": "meal_plan", "posts": "post", "collections": "collection", "groups": "group",
 			"members": "member", "invites": "code", "cooks": "cook",
+			"sections": "section", "connections": "connection", "calendars": "calendar",
 		}[prev]
 		switch param {
 		case "item_id":
@@ -359,6 +401,8 @@ func (h *household) fill(pattern string) (string, bool) {
 			kind = "member"
 		case "groupID":
 			kind = "group"
+		case "sid":
+			kind = "section"
 		case "code":
 			kind = "code"
 		}
@@ -827,5 +871,38 @@ func TestScopedCredentialReachesOnlyItsHousehold(t *testing.T) {
 	t.Logf("%d requests", tried)
 	for _, p := range problems {
 		t.Error(p)
+	}
+}
+
+// A member who is not an admin cannot do what only an admin does (D-21,
+// sections): make, rename or delete a section or place others in it,
+// promote themselves, remove someone else, set someone else's last day,
+// delete the household or answer its pending claims. Each is refused and
+// changes nothing.
+func TestMemberCannotDoWhatOnlyAnAdminDoes(t *testing.T) {
+	s := newAPIServer(t)
+	a := s.seed(t, "AlphaSecret")
+	const v1 = "/api/v1"
+	g, sec := a.ids["group"], a.ids["section"]
+	before := s.snapshot(t, a.idList())
+	for _, c := range []call{
+		{"POST", v1 + "/groups/" + g + "/sections", map[string]any{"name": "Mine now"}, a.memTk},
+		{"PATCH", v1 + "/groups/" + g + "/sections/" + sec, map[string]any{"name": "Mine now"}, a.memTk},
+		{"PUT", v1 + "/groups/" + g + "/sections/" + sec + "/members", map[string]any{"user_ids": []string{a.member.String()}}, a.memTk},
+		{"DELETE", v1 + "/groups/" + g + "/sections/" + sec, nil, a.memTk},
+		{"PATCH", v1 + "/groups/" + g + "/members/" + a.member.String(), map[string]any{"role": "admin"}, a.memTk},
+		{"PATCH", v1 + "/groups/" + g + "/members/" + a.owner.String(), map[string]any{"role": "member"}, a.memTk},
+		{"DELETE", v1 + "/groups/" + g + "/members/" + a.owner.String(), nil, a.memTk},
+		{"PUT", v1 + "/groups/" + g + "/members/" + a.owner.String() + "/stay", map[string]any{"leaves_on": time.Now().AddDate(0, 0, 9).Format("2006-01-02")}, a.memTk},
+		{"DELETE", v1 + "/groups/" + g, nil, a.memTk},
+	} {
+		middleware.ResetLimit("ratelimit:user:" + a.member.String())
+		r := s.do(c.method, c.path, c.body, c.token)
+		if r.status < 400 || r.status >= 500 {
+			t.Errorf("%s %s by a member -> %d %s", c.method, c.path, r.status, trunc(r.body))
+		}
+	}
+	if d := diff(before, s.snapshot(t, a.idList())); len(d) > 0 {
+		t.Errorf("a member changed what only an admin may:\n    %s", strings.Join(d, "\n    "))
 	}
 }

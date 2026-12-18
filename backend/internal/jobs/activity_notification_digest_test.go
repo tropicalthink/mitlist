@@ -19,6 +19,13 @@ type fakeActivityDigestRepo struct {
 	deleted []uuid.UUID
 	// deferred is when each released batch is next due.
 	deferred map[uuid.UUID]time.Time
+	// settlements are the payments that exist, by id.
+	settlements map[uuid.UUID]models.SettlementStatus
+}
+
+func (r *fakeActivityDigestRepo) SettlementStatus(_ context.Context, id uuid.UUID) (models.SettlementStatus, bool, error) {
+	status, ok := r.settlements[id]
+	return status, ok, nil
 }
 
 func (r *fakeActivityDigestRepo) DeferActivityNotificationBatch(_ context.Context, id uuid.UUID, _, until time.Time) error {

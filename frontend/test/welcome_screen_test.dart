@@ -7,6 +7,7 @@ import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
@@ -22,6 +23,9 @@ class _GuestAuthService implements AuthService {
   Future<TokenPair> createGuest({
     bool rememberMe = true,
     String? inviteCode,
+    String? firstName,
+    String? language,
+    String? timeZone,
   }) async {
     guestCreated = true;
     return TokenPair(
@@ -227,7 +231,7 @@ void main() {
       );
     });
 
-    // The account step first; the sample pages are a quiet link (plans/066).
+    // A server without guest_start (D-79): the account step first.
     testWidgets('get started opens the account step', (tester) async {
       final router = GoRouter(
         initialLocation: '/welcome',
@@ -236,11 +240,6 @@ void main() {
             path: '/welcome',
             name: 'welcome',
             builder: (context, state) => const WelcomeScreen(),
-          ),
-          GoRoute(
-            path: '/tour',
-            name: 'tour',
-            builder: (context, state) => const Scaffold(body: Text('tour')),
           ),
           GoRoute(
             path: '/signup',
@@ -252,6 +251,9 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            serverProvidersAnswerProvider.overrideWith((ref) async => {}),
+          ],
           child: MaterialApp.router(
             routerConfig: router,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -261,13 +263,44 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // The guest door is no longer on the welcome screen.
+      // This server makes no guests: no guest door.
       expect(find.text('Continue as guest'), findsNothing);
 
       await tester.tap(find.text('Get started'));
       await tester.pumpAndSettle();
 
       expect(find.text('signup'), findsOneWidget);
+    });
+
+    testWidgets('an invite link on a guest_start server still shows the invite',
+        (tester) async {
+      final router = GoRouter(
+        initialLocation: '/welcome?invite=SUNNY-TACO',
+        routes: [
+          GoRoute(
+            path: '/welcome',
+            name: 'welcome',
+            builder: (context, state) => const WelcomeScreen(),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            serverProvidersAnswerProvider
+                .overrideWith((ref) async => {'guest_start': true}),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The invite is what they came for, not a list of their own.
+      expect(find.text('What do you need?'), findsNothing);
+      expect(find.text('SUNNY-TACO'), findsOneWidget);
     });
 
     testWidgets('have an account goes to login', (tester) async {
@@ -289,6 +322,9 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            serverProvidersAnswerProvider.overrideWith((ref) async => {}),
+          ],
           child: MaterialApp.router(
             routerConfig: router,
             localizationsDelegates: AppLocalizations.localizationsDelegates,

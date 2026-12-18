@@ -16,8 +16,8 @@ import 'token_store.dart';
 /// message listeners and registers the device token with the backend right
 /// away, whatever the notification permission says. It never shows the
 /// system permission dialog: that is [requestPermission], which the app calls
-/// at a moment of its choosing (after the user has done their first thing in
-/// a household, see `PushPromptGate`) rather than on the first cold start.
+/// at a moment of its choosing (the first time a housemate's change shows up
+/// on a list, see `ListHouseholdLines`) rather than on the first cold start.
 ///
 /// Registering before permission is what keeps home screen widgets fresh:
 /// the "household changed" widget refresh push is data-only (Android) or a

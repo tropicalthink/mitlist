@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/household_tab_title.dart';
 import 'package:mitlist/widgets/mitlist_app_bar.dart';
@@ -73,5 +75,42 @@ void main() {
 
     expect(find.text('Einkaufslisten'), findsOneWidget);
     expect(find.byType(Column), findsNothing);
+  });
+
+  group('which households are named under the title', () {
+    Group home(String id, Duration age) => Group(
+          id: id,
+          name: 'Home $id',
+          memberCount: 1,
+          createdAt: DateTime.now().subtract(age),
+          updatedAt: DateTime.now(),
+        );
+
+    Future<String?> nameFor(List<Group> groups, String? id) async {
+      final container = ProviderContainer(overrides: [
+        cachedGroupsProvider.overrideWith((ref) async => groups),
+      ]);
+      addTearDown(container.dispose);
+      await container.read(cachedGroupsProvider.future);
+      return container.read(householdNameUnderTitleProvider(id));
+    }
+
+    test('a household in its first week is named, so a new person learns it',
+        () async {
+      expect(
+          await nameFor([home('a', const Duration(hours: 2))], 'a'), 'Home a');
+    });
+
+    test('one settled household needs no label', () async {
+      expect(await nameFor([home('a', const Duration(days: 30))], 'a'), isNull);
+    });
+
+    test('among several, the one asked for is named', () async {
+      final groups = [
+        home('a', const Duration(days: 30)),
+        home('b', const Duration(days: 40)),
+      ];
+      expect(await nameFor(groups, 'b'), 'Home b');
+    });
   });
 }

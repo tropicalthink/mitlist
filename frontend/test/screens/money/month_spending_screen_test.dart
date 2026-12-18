@@ -27,12 +27,15 @@ Expense _e(String id, String d, String category, int cents, DateTime date) =>
 
 void main() {
   Future<void> pump(WidgetTester tester,
-      {List<Expense> saved = const [], List<Expense> server = const []}) async {
+      {List<Expense> saved = const [],
+      List<Expense> server = const [],
+      Map<String, String> synced = const {}}) async {
     await tester.binding.setSurfaceSize(const Size(400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(ProviderScope(
       overrides: [
-        financeRepositoryProvider.overrideWith((ref) async => _Repo(saved)),
+        financeRepositoryProvider
+            .overrideWith((ref) async => _Repo(saved, synced)),
         financeServiceProviderAsync
             .overrideWith((ref) async => _Service(server)),
       ],
@@ -74,6 +77,23 @@ void main() {
     expect(find.text('Pizza night'), findsNothing);
   });
 
+  testWidgets(
+      'an expense added just before opening counts once when it syncs meanwhile',
+      (tester) async {
+    // Saved on the phone under its local id; the server's page already has
+    // it under the id it was given when the visit's changes went out.
+    await pump(tester, saved: [
+      _e('local-1', 'Lidl', 'groceries', 4200, DateTime(2026, 12, 3)),
+    ], server: [
+      _e('srv-1', 'Lidl', 'groceries', 4200, DateTime(2026, 12, 3)),
+    ], synced: {
+      'local-1': 'srv-1'
+    });
+
+    expect(find.text('€42.00'), findsWidgets);
+    expect(find.text('€84.00'), findsNothing);
+  });
+
   testWidgets('older months fill in from the server', (tester) async {
     await pump(tester, saved: [
       _e('1', 'Lidl', 'groceries', 4200, DateTime(2026, 12, 3)),
@@ -97,8 +117,16 @@ void main() {
 }
 
 class _Repo implements FinanceRepository {
-  _Repo(this.saved);
+  _Repo(this.saved, [this.synced = const {}]);
   final List<Expense> saved;
+  final Map<String, String> synced;
+
+  @override
+  String resolveId(String id) => synced[id] ?? id;
+
+  @override
+  Stream<List<Expense>> watchExpensesByGroup(String groupId) =>
+      Stream.value(saved);
 
   @override
   Future<List<Expense>> getExpensesByGroupOnce(String groupId) async => saved;

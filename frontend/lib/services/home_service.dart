@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logger/logger.dart';
 
 import '../models/home_models.dart';
+import 'activity_service.dart' show activityFeedInclude;
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'group_id_validator.dart';
@@ -26,8 +27,12 @@ class HomeService {
     try {
       final response = await _dio.get(
         '/groups/$groupId/home',
-        // With leftovers and eating out; an older server ignores it.
-        queryParameters: {'date': date, 'include': 'entries'},
+        // With leftovers and eating out, and the feed's newer kinds merged
+        // into lines; an older server ignores both.
+        queryParameters: {
+          'date': date,
+          'include': 'entries,$activityFeedInclude',
+        },
         // Home writes this aggregate into the hub, pinwall and meal-plan
         // Drift caches. A stale offline copy would overwrite them with older
         // data than they already hold, so offline this fails and Home keeps

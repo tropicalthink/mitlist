@@ -1269,6 +1269,11 @@ class ListRepository {
         .where((r) => only == null || only.contains(r.id))
         .toList();
     if (targets.isEmpty) return const [];
+    // As in [updateItemOfflineFirst]: a widget's tick still queued would
+    // replay after this change and undo it.
+    for (final r in targets) {
+      await withdrawWidgetCheck?.call(r.id);
+    }
 
     final now = DateTime.now();
     final patched = <ListItemsTableCompanion>[];

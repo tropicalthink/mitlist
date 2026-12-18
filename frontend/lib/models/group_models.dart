@@ -15,6 +15,10 @@ class Group {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Only on `POST /groups/join`'s answer: the household's newest list that
+  /// is not archived, where the joiner lands (D-79). Never cached.
+  final String? openListId;
+
   const Group({
     required this.id,
     required this.name,
@@ -26,6 +30,7 @@ class Group {
     this.timeZone,
     required this.createdAt,
     required this.updatedAt,
+    this.openListId,
   });
 
   factory Group.fromJson(Map<String, dynamic> json) {
@@ -43,6 +48,10 @@ class Group {
       timeZone: json['time_zone'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      openListId: switch (json['open_list_id']) {
+        final String s when s.isNotEmpty => s,
+        _ => null,
+      },
     );
   }
 
@@ -259,6 +268,14 @@ class GroupInvite {
   final String? usedBy;
   final DateTime? usedAt;
 
+  /// Four characters to say across a room (letters and the digits 2-9, no
+  /// lookalikes), valid 48 hours and taken wherever [code] is; null from a
+  /// server without `spoken_invites`.
+  final String? spokenCode;
+
+  /// When [spokenCode] stops working; [code] itself lasts until [expiresAt].
+  final DateTime? spokenExpiresAt;
+
   const GroupInvite({
     required this.id,
     required this.groupId,
@@ -266,6 +283,8 @@ class GroupInvite {
     required this.expiresAt,
     required this.usedBy,
     required this.usedAt,
+    this.spokenCode,
+    this.spokenExpiresAt,
   });
 
   factory GroupInvite.fromJson(Map<String, dynamic> json) => GroupInvite(
@@ -277,6 +296,14 @@ class GroupInvite {
         usedAt: json['used_at'] != null
             ? DateTime.parse(json['used_at'] as String)
             : null,
+        spokenCode: switch (json['spoken_code']) {
+          final String s when s.trim().isNotEmpty => s.trim().toUpperCase(),
+          _ => null,
+        },
+        spokenExpiresAt: switch (json['spoken_expires_at']) {
+          final String s => DateTime.tryParse(s),
+          _ => null,
+        },
       );
 }
 

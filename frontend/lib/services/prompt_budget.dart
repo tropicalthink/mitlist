@@ -37,6 +37,16 @@ class PromptBudget {
     _shown = prompt;
     return true;
   }
+
+  /// Takes this session's one prompt for an ask that answers something the
+  /// person is looking at right now (D-79: notifications the first time a
+  /// housemate changes their list), which may come in the first run too.
+  /// Still one per run.
+  bool tryClaimInContext(AppPrompt prompt) {
+    if (_shown != null) return false;
+    _shown = prompt;
+    return true;
+  }
 }
 
 /// One budget per app run; signing out and in again in the same run does not

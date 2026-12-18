@@ -1,0 +1,289 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/screens/auth/cold_start_screen.dart';
+import 'package:mitlist/screens/auth/welcome_screen.dart';
+import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/first_home.dart';
+import 'package:mitlist/services/group_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A device with no account yet: [createGuest] waits for the test.
+class _Auth implements AuthService {
+  final guestMade = Completer<void>();
+  String? guestLanguage;
+  bool signedIn = false;
+
+  @override
+  Future<bool> isAuthenticated() async => signedIn;
+
+  @override
+  Future<TokenPair> createGuest({
+    bool rememberMe = true,
+    String? inviteCode,
+    String? firstName,
+    String? language,
+    String? timeZone,
+  }) async {
+    guestLanguage = language;
+    await guestMade.future;
+    signedIn = true;
+    return TokenPair(
+      accessToken: 'a',
+      refreshToken: 'r',
+      user: User(
+        id: 'guest-1',
+        email: 'guest_1@mitlist.local',
+        firstName: '',
+        lastName: '',
+        isActive: true,
+        isVerified: true,
+        isGuest: true,
+        createdAt: DateTime.utc(2026, 1, 1),
+        updatedAt: DateTime.utc(2026, 1, 1),
+      ),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _Groups implements GroupService {
+  CreateGroupRequest? created;
+
+  @override
+  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async =>
+      const [];
+
+  @override
+  Future<Group> createGroup(CreateGroupRequest request) async {
+    created = request;
+    return Group(
+      id: 'g1',
+      name: request.name,
+      memberCount: 1,
+      currency: request.currency,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+class _Lists implements ListRepository {
+  CreateListRequest? created;
+
+  @override
+  Future<List<ItemList>> getListsByGroupOnce(String groupId) async => const [];
+
+  @override
+  Future<ItemList> createListOfflineFirst(CreateListRequest request) async {
+    created = request;
+    return ItemList(
+      id: 'local-l1',
+      groupId: request.groupId,
+      name: request.name,
+      type: 'shopping',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+typedef _Setup = ({
+  ProviderContainer container,
+  _Auth auth,
+  _Groups groups,
+  _Lists lists,
+});
+
+Future<_Setup> _pump(
+  WidgetTester tester, {
+  required Map<String, dynamic>? server,
+  Locale locale = const Locale('en'),
+}) async {
+  await tester.binding.setSurfaceSize(const Size(360, 780));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  final auth = _Auth();
+  final groups = _Groups();
+  final lists = _Lists();
+  final container = ProviderContainer(overrides: [
+    serverProvidersAnswerProvider.overrideWith((ref) async => server),
+    authServiceProviderAsync.overrideWith((ref) async => auth),
+    groupServiceProviderAsync.overrideWith((ref) async => groups),
+    listRepositoryProvider.overrideWith((ref) async => lists),
+    refreshCachedGroupsProvider
+        .overrideWithValue(({Group? ensure, String? forget}) async {}),
+  ]);
+  addTearDown(container.dispose);
+  final router = GoRouter(
+    initialLocation: '/welcome',
+    routes: [
+      GoRoute(
+        path: '/welcome',
+        name: 'welcome',
+        builder: (c, s) => const WelcomeScreen(),
+      ),
+      for (final name in ['signup', 'login'])
+        GoRoute(
+          path: '/$name',
+          name: name,
+          builder: (c, s) => Scaffold(body: Text(name.toUpperCase())),
+        ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp.router(
+      routerConfig: router,
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+    ),
+  ));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+  return (container: container, auth: auth, groups: groups, lists: lists);
+}
+
+/// Unmounts and lets any retry wait run out, so no timer outlives the test.
+Future<void> _end(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 31));
+}
+
+EditableText _composer(WidgetTester tester) =>
+    tester.widget<EditableText>(find.byType(EditableText).first);
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+      'a first launch on a guest_start server is the list, add line focused',
+      (tester) async {
+    await _pump(tester, server: {'guest_start': true, 'guest': true});
+
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    expect(find.text('Groceries'), findsOneWidget);
+    // Whose list it is, under its name: the household being made.
+    expect(find.byKey(const ValueKey('cold-start-household-name')),
+        findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('What do you need?'), findsOneWidget);
+    expect(_composer(tester).focusNode.hasFocus, isTrue);
+    // Nothing to read first: no welcome, slides or tour.
+    expect(find.text('Get started'), findsNothing);
+    // The staples, and the two quiet doors in the corner.
+    for (final staple in ['Milk', 'Bread', 'Eggs']) {
+      expect(find.byKey(ValueKey('staple-$staple')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('cold-start-invite')), findsOneWidget);
+    expect(find.byKey(const ValueKey('cold-start-sign-in')), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('what is typed before the account exists goes to the real list',
+      (tester) async {
+    final s = await _pump(tester, server: {'guest_start': true, 'guest': true});
+
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('staple-Bread')));
+    await tester.pump();
+    // The row keeps its three: the next staple takes Bread's place.
+    for (final staple in ['Milk', 'Eggs', 'Butter']) {
+      expect(find.byKey(ValueKey('staple-$staple')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('staple-Bread')), findsNothing);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(find.text('Bread'), findsWidgets);
+    await tester.enterText(find.byType(EditableText).first, 'cof');
+    await tester.pump();
+
+    // Kept on the device meanwhile: a killed app still has them.
+    expect(await ColdStartLines.read(), ['Oat milk', 'Bread']);
+
+    s.auth.guestMade.complete();
+    // The device's zone is asked for first (none in a test: a second).
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(s.groups.created?.name, 'Home');
+    expect(s.lists.created?.name, 'Groceries');
+    final handoff = s.container.read(coldStartHandoffProvider);
+    expect(handoff?.listId, 'local-l1');
+    expect(handoff?.lines, ['Oat milk', 'Bread']);
+    expect(handoff?.composerText, 'cof');
+    expect(s.container.read(pendingAuthNavigationProvider),
+        '/lists/local-l1?add=1&start=1');
+    expect(s.container.read(isGuestProvider), isTrue);
+    expect(s.container.read(authStateProvider), isTrue);
+    expect(await ColdStartLines.read(), isEmpty);
+    await _end(tester);
+  });
+
+  testWidgets('the household and list are named in the device language',
+      (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('de', 'DE')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    final s = await _pump(tester,
+        server: {'guest_start': true, 'guest': true},
+        locale: const Locale('de'));
+    expect(find.text('Einkäufe'), findsOneWidget);
+    expect(find.text('Was brauchst du?'), findsOneWidget);
+    s.auth.guestMade.complete();
+    // The device's zone is asked for first (none in a test: a second).
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(s.auth.guestLanguage, 'de');
+    expect(s.groups.created?.name, 'Zuhause');
+    expect(s.groups.created?.currency, 'EUR');
+    expect(s.lists.created?.name, 'Einkäufe');
+    await _end(tester);
+  });
+
+  testWidgets('offline, the list still opens and says it is kept here',
+      (tester) async {
+    await _pump(tester, server: null);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const ValueKey('cold-start-offline')), findsOneWidget);
+    await tester.enterText(find.byType(EditableText).first, 'Eggs');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(await ColdStartLines.read(), ['Eggs']);
+    await _end(tester);
+  });
+
+  testWidgets('a server without guest_start keeps the account-first welcome',
+      (tester) async {
+    final s = await _pump(tester, server: {'guest': true, 'password': true});
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(ColdStartScreen), findsNothing);
+    expect(find.text('Get started'), findsOneWidget);
+    expect(find.text('I have an account'), findsOneWidget);
+    expect(s.auth.signedIn, isFalse);
+    expect(s.groups.created, isNull);
+    await _end(tester);
+  });
+}

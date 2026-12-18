@@ -617,17 +617,18 @@ void main() {
   });
 
   group('someone who just joined', () {
-    setUp(() {
-      // Set by the join landing, the join sheet and the code join.
-      SharedPreferences.setMockInitialValues(
-          {'hub_quick_start_joined:$_groupId': true});
-    });
+    // A joiner holds the member role; the household's creator is its admin.
+    const joiner = [
+      GroupMemberProfile(userId: _meId, displayName: 'Me', role: 'member'),
+      GroupMemberProfile(userId: 'creator', displayName: 'Sam', role: 'admin'),
+    ];
 
     testWidgets(
         '"Nothing on you yet", then what the house has open; never a '
         "housemate's chore", (tester) async {
       await _pump(
         tester,
+        roster: joiner,
         chores: [
           _chore('c1', 'Clean bathroom', mine: false, daysLate: 1),
           _chore('c2', 'Water plants', mine: false),
@@ -659,6 +660,7 @@ void main() {
         (tester) async {
       await _pump(
         tester,
+        roster: joiner,
         chores: [_chore('c1', 'Clean bathroom', mine: false, daysLate: 1)],
       );
 
@@ -670,6 +672,7 @@ void main() {
     testWidgets('once something is on them, the usual rows', (tester) async {
       await _pump(
         tester,
+        roster: joiner,
         chores: [
           _chore('c1', 'Take out bins'),
           _chore('c2', 'Clean bathroom', mine: false, daysLate: 1),
@@ -682,8 +685,22 @@ void main() {
       expect(_rows('house-chore'), findsNothing);
     });
 
+    testWidgets("the household's creator with nothing on them is caught up",
+        (tester) async {
+      await _pump(
+        tester,
+        roster: const [
+          GroupMemberProfile(userId: _meId, displayName: 'Me', role: 'admin'),
+        ],
+        chores: [_chore('c1', 'Clean bathroom', mine: false, daysLate: 1)],
+      );
+
+      expect(find.text('Nothing on you yet'), findsNothing);
+      expect(find.text('All caught up'), findsOneWidget);
+    });
+
     testWidgets('a household with nothing in it shows no card', (tester) async {
-      await _pump(tester);
+      await _pump(tester, roster: joiner);
 
       expect(find.text('Needs you'), findsNothing);
       expect(find.text('Nothing on you yet'), findsNothing);

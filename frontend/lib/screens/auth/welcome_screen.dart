@@ -1,32 +1,46 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/oauth_provider.dart';
-import '../../theme/animations.dart';
+import '../../router_redirect.dart';
+import '../../services/product_events.dart';
+import '../../services/prompt_budget.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart';
 import '../../theme/typography.dart';
+import '../../utils/friendly_error.dart';
+import '../../utils/oauth_flow.dart';
 import '../../utils/open_in_app.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
-import '../../router_redirect.dart';
-import '../../services/product_events.dart';
-import '../../services/prompt_budget.dart';
-import '../../utils/friendly_error.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/google_logo.dart';
+import '../../widgets/guest_continue_button.dart';
+import 'cold_start_screen.dart';
 
-/// The first thing a new user sees: the name, one line on what it is, the
-/// four things a household shares here, and two doors (start, or sign in).
-/// Someone arriving from an invite link sees who invited them instead.
+/// Where a signed-out visitor lands.
+///
+/// On a server with `guest_start` (D-79) a first launch is the household's
+/// list itself ([ColdStartScreen]): no welcome, slides or tour. Until the
+/// server has answered (at most a moment) the page stays blank; a server
+/// that cannot be reached at all gets the list too, which keeps what is
+/// typed and makes itself once the server answers.
+///
+/// A server without `guest_start` (older and self-hosted ones) keeps the
+/// account-first page: the name, one line, create an account, sign in, and
+/// the guest door where the server makes guests. Someone arriving from an
+/// invite link sees who invited them and joins with a name, or in one tap
+/// with Google or Apple.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -34,56 +48,22 @@ class WelcomeScreen extends ConsumerStatefulWidget {
   ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _logoT;
-  late final List<Animation<double>> _rowT;
-  bool _didStart = false;
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
+  /// The server has had its moment to answer whether it starts guests.
+  bool _waited = false;
+  Timer? _waitTimer;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: MitlistAnimations.slow,
-    );
-    _logoT = CurvedAnimation(
-      parent: _controller,
-      curve: const Interval(0.0, 0.5, curve: MitlistAnimations.easeEnter),
-    );
-    _rowT = [
-      for (var i = 0; i < 4; i++)
-        CurvedAnimation(
-          parent: _controller,
-          curve: Interval(
-            0.2 + i * 0.1,
-            0.7 + i * 0.1,
-            curve: MitlistAnimations.easeEnter,
-          ),
-        ),
-    ];
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _didStart) return;
-      _didStart = true;
-      final invite = _inviteCode;
-      ProductEvents.instance.track(
-        ProductEventName.welcomeShown,
-        props: {
-          'path': invite != null && invite.isNotEmpty ? 'invite' : 'direct'
-        },
-      );
-      if (MediaQuery.of(context).disableAnimations) {
-        _controller.value = 1.0;
-      } else {
-        unawaited(_controller.forward());
-      }
+    _waitTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _waited = true);
     });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _waitTimer?.cancel();
     super.dispose();
   }
 
@@ -101,9 +81,22 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final invite = _inviteCode;
     final invited = invite != null && invite.isNotEmpty;
+    if (!invited) {
+      final features = ref.watch(serverFeaturesProvider);
+      final guestStart = features.valueOrNull?.guestStart;
+      if (features.isLoading && !features.hasValue && !_waited) {
+        return const Scaffold(body: SizedBox.expand());
+      }
+      if (guestStart != false) return const ColdStartScreen();
+    }
+    return _buildAccountFirst(invited ? invite : null);
+  }
+
+  Widget _buildAccountFirst(String? invite) {
+    final l10n = AppLocalizations.of(context)!;
+    final invited = invite != null;
     // Sign-up is an email + password form; without passwords a new account is
     // made by Google or Apple on the login screen, so "create" goes there.
     final providers = ref.watch(oauthProvidersProvider).valueOrNull;
@@ -129,17 +122,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         // one tap away for people who want one or already have one.
         wide(AppButton(
           text: l10n.authJoinSignInToJoin,
-          variant: AppButtonVariant.outline,
-          color: AppButtonColor.neutral,
-          size: AppButtonSize.lg,
-          onPressed: () => _goToAuth('login'),
-        )),
-        const SizedBox(height: MitlistSpacing.sm),
-        wide(AppButton(
-          text: l10n.authJoinCreateToJoin,
           variant: AppButtonVariant.ghost,
           color: AppButtonColor.neutral,
-          onPressed: () => _goToAuth(createRoute),
+          onPressed: () => _goToAuth('login'),
         )),
         if (isMobileBrowser) ...[
           const SizedBox(height: MitlistSpacing.sm),
@@ -167,7 +152,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
             size: AppButtonSize.lg,
             onPressed: () => launchUrl(
               openInAppUri(
-                '/join/${invite.trim().toUpperCase()}',
+                '/join/$normalizedInvite',
                 isAndroid: isAndroidBrowser,
                 fallbackUrl: Uri.base,
               ),
@@ -194,10 +179,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           onPressed: () => _goToAuth('login'),
         )),
       ] else ...[
-        // Two doors. "Get started" is the account step (Google, Apple,
-        // email, or a guest start); the sign-in door is for people who
-        // already have one. The sample pages are there for anyone curious,
-        // never in the way (plans/066).
         wide(AppButton(
           text: l10n.welcomeGetStarted,
           size: AppButtonSize.lg,
@@ -211,13 +192,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           size: AppButtonSize.lg,
           onPressed: () => _goToAuth('login'),
         )),
-        const SizedBox(height: MitlistSpacing.sm),
-        wide(AppButton(
-          text: l10n.welcomeSeeHowItWorks,
-          variant: AppButtonVariant.ghost,
-          color: AppButtonColor.neutral,
-          onPressed: () => context.goNamed('tour'),
-        )),
+        if (providers?.guest ?? false) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          const GuestContinueButton(),
+        ],
       ],
     ];
 
@@ -227,12 +205,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                MitlistSpacing.md,
-                MitlistSpacing.md,
-                MitlistSpacing.md,
-                MitlistSpacing.md,
-              ),
+              padding: const EdgeInsets.all(MitlistSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -242,25 +215,22 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _Rise(t: _logoT, child: _Masthead(l10n: l10n)),
-                          const SizedBox(height: MitlistSpacing.xl),
+                          _Masthead(l10n: l10n),
                           if (invited) ...[
-                            _Rise(
-                              t: _rowT.first,
-                              child: _InviteCard(code: invite),
-                            ),
+                            const SizedBox(height: MitlistSpacing.xl),
+                            _InviteCard(code: invite),
                             if (nameDoor) ...[
                               const SizedBox(height: MitlistSpacing.lg),
-                              _Rise(
-                                t: _rowT[1],
-                                child: _JoinByName(
-                                  code: normalizedInvite,
-                                  household: invitePreview?.householdName,
-                                ),
+                              _JoinByName(
+                                code: normalizedInvite,
+                                household: invitePreview?.householdName,
+                              ),
+                              _InviteOAuthButtons(
+                                google: providers.google,
+                                apple: providers.apple,
                               ),
                             ],
-                          ] else
-                            _Pillars(l10n: l10n, anims: _rowT),
+                          ],
                         ],
                       ),
                     ),
@@ -273,33 +243,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Fades a block in with a short rise; under reduced motion the controller
-/// starts finished, so it is simply there.
-class _Rise extends StatelessWidget {
-  const _Rise({required this.t, required this.child});
-
-  final Animation<double> t;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: t,
-      child: child,
-      builder: (context, child) {
-        final v = t.value.clamp(0.0, 1.0);
-        return Opacity(
-          opacity: v,
-          child: Transform.translate(
-            offset: Offset(0, (1 - v) * MitlistSpacing.sm),
-            child: child,
-          ),
-        );
-      },
     );
   }
 }
@@ -336,88 +279,57 @@ class _Masthead extends StatelessWidget {
   }
 }
 
-/// The four things a household shares here, one plain row each.
-class _Pillars extends StatelessWidget {
-  const _Pillars({required this.l10n, required this.anims});
+/// Google and Apple under the name field: one tap into the household with an
+/// account that is already saved. The invite rides along, so the callback
+/// lands on the accepted invite and from there in the list.
+class _InviteOAuthButtons extends ConsumerStatefulWidget {
+  const _InviteOAuthButtons({required this.google, required this.apple});
 
-  final AppLocalizations l10n;
-  final List<Animation<double>> anims;
+  final bool google;
+  final bool apple;
 
   @override
-  Widget build(BuildContext context) {
-    final rows = [
-      ('listBullet', l10n.navLists, l10n.welcomePillarLists),
-      ('banknotes', l10n.navMoney, l10n.welcomePillarMoney),
-      ('clipboardDocumentList', l10n.navChores, l10n.welcomePillarChores),
-      ('restaurant', l10n.navKitchen, l10n.welcomePillarKitchen),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, (icon, title, body)) in rows.indexed) ...[
-          if (i > 0) const SizedBox(height: MitlistSpacing.lg),
-          _Rise(
-            t: anims[i],
-            child: _PillarRow(icon: icon, title: title, body: body),
-          ),
-        ],
-      ],
-    );
-  }
+  ConsumerState<_InviteOAuthButtons> createState() =>
+      _InviteOAuthButtonsState();
 }
 
-class _PillarRow extends StatelessWidget {
-  const _PillarRow({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
-
-  final String icon;
-  final String title;
-  final String body;
+class _InviteOAuthButtonsState extends ConsumerState<_InviteOAuthButtons>
+    with WidgetsBindingObserver, OAuthLaunchHandler {
+  @override
+  void showOAuthError(String? message) {
+    if (message != null && mounted) AppToast.error(context, message);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return MergeSemantics(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    if (!widget.google && !widget.apple) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final busy = oauthProvider != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: MitlistSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: MitlistSpacing.space10,
-            height: MitlistSpacing.space10,
-            alignment: Alignment.center,
-            color: scheme.primaryContainer,
-            child: AppIcon(
-                name: icon,
-                size: 22,
-                color: MitlistTones.of(context).primaryText),
-          ),
-          const SizedBox(width: MitlistSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: MitlistSpacing.xs / 2),
-                Text(
-                  body,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.4,
-                  ),
-                ),
-              ],
+          if (widget.google)
+            AppButton(
+              text: l10n.authLoginGoogle,
+              icon: const GoogleLogo(size: 20),
+              variant: AppButtonVariant.outline,
+              color: AppButtonColor.neutral,
+              isLoading: oauthProvider == 'google',
+              onPressed: busy ? null : () => startOAuth('google'),
             ),
-          ),
+          if (widget.google && widget.apple)
+            const SizedBox(height: MitlistSpacing.sm),
+          if (widget.apple)
+            AppButton(
+              text: l10n.authLoginApple,
+              icon: const AppIcon(name: 'apple', size: 20),
+              variant: AppButtonVariant.outline,
+              color: AppButtonColor.neutral,
+              isLoading: oauthProvider == 'apple',
+              onPressed: busy ? null : () => startOAuth('apple'),
+            ),
         ],
       ),
     );

@@ -16,6 +16,7 @@ import '../../services/sync_scheduler.dart';
 import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../utils/format_currency.dart';
 import '../../utils/haptics.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
@@ -44,6 +45,17 @@ import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list/running_low_lines.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../widgets/household_tab_title.dart'
+    show householdNameUnderTitleProvider;
+import '../../providers/auth_provider.dart'
+    show authServiceProviderAsync, authStateProvider, isGuestProvider;
+import '../../providers/group_provider.dart' show householdMemberCountProvider;
+import '../../services/first_home.dart';
+import '../../sheets/join_household_sheet.dart';
+import '../../widgets/list/list_household_lines.dart';
+import '../../widgets/hub/widget_promo_sheet.dart'
+    show noteListVisitAndMaybeOfferWidgets;
+import '../../widgets/list/staple_chips.dart';
 import 'list_detail_controller.dart';
 import 'list_undo_stack.dart' show listItemWithId;
 
@@ -163,6 +175,21 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// Shopping lines show each item's picture; to-do lines are words only.
   bool get _shoppingList => _controller.listType == 'shopping';
+
+  /// Whether the list was empty when this visit's first load finished; null
+  /// until then. An empty shopping list offers three staples under the add
+  /// line (D-79), and keeps offering the rest while its first lines go on.
+  bool? _startedEmpty;
+
+  /// Members who joined while the list was open: their badges grow into the
+  /// people line.
+  Set<String> _arrivedMembers = const {};
+
+  bool get _offerStaples =>
+      _shoppingList &&
+      _startedEmpty == true &&
+      !_typingAnItem &&
+      _controller.openItemsSorted.length < 3;
 
   bool get _typingAnItem =>
       _showProductSuggestions &&
@@ -364,6 +391,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   void _onControllerChanged() {
     if (!mounted) return;
     _noticeHousemateAdds();
+    if (_startedEmpty == null &&
+        !_controller.isLoading &&
+        !_controller.hasError &&
+        _controller.isReady) {
+      _startedEmpty = _controller.items.isEmpty;
+      _takeColdStartHandoff();
+      // A visit counts toward the widget offer (the third list visit of a
+      // week, D-79); it waits a moment so the list is read first.
+      Future<void>.delayed(const Duration(milliseconds: 900), () {
+        if (mounted) unawaited(noteListVisitAndMaybeOfferWidgets(context, ref));
+      });
+    }
     // The row being edited is gone (a housemate removed it, or an undo took
     // back its add): close the edit instead of leaving its fields and focus
     // pointing at nothing. What was typed has nowhere to go.
@@ -388,6 +427,89 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         if (mounted) _focusComposer();
       });
     }
+  }
+
+  /// The first launch handed this list what was typed before it existed
+  /// (D-79): the lines go in through the list's own add path, so they are
+  /// recognised and pictured like any other, and the add line keeps what
+  /// was still in it.
+  void _takeColdStartHandoff() {
+    final handoff = ref.read(coldStartHandoffProvider);
+    if (handoff == null || handoff.listId != widget.listId) return;
+    ref.read(coldStartHandoffProvider.notifier).state = null;
+    if (handoff.composerText.isNotEmpty && _newItemController.text.isEmpty) {
+      _newItemController.value = TextEditingValue(
+        text: handoff.composerText,
+        selection: TextSelection.collapsed(offset: handoff.composerText.length),
+      );
+    }
+    unawaited(() async {
+      for (final line in handoff.lines) {
+        if (!mounted) return;
+        try {
+          await _controller.addItem(line);
+        } catch (_) {
+          // Kept for the person to type again; nothing else to do here.
+        }
+      }
+    }());
+  }
+
+  /// Adds a staple from the chips under the add line.
+  Future<void> _addStaple(String word) async {
+    try {
+      final outcome = await _controller.addItem(word);
+      if (!mounted) return;
+      // One haptic for the tap: a toast about the add plays its own.
+      if (outcome == AddItemOutcome.created ||
+          outcome == AddItemOutcome.increased) {
+        unawaited(Haptics.light());
+      }
+      _reportAddOutcome(outcome, word);
+    } catch (_) {
+      if (mounted) {
+        AppToast.error(
+            context, AppLocalizations.of(context)!.listItemFailedSave);
+      }
+    }
+  }
+
+  /// "I have an invite" from a guest's first list: the code sheet, which
+  /// joins and opens the household's list.
+  Future<void> _haveInvite() => JoinHouseholdSheet.show(context);
+
+  /// "Sign in" from a guest's first list: what the guest holds stays behind,
+  /// so it asks first when there is something to leave.
+  Future<void> _signInInstead() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_controller.items.isNotEmpty) {
+      final ok = await showAppDialog<bool>(
+        context: context,
+        title: l10n.listSignInInsteadTitle,
+        body: Text(l10n.listSignInInsteadBody),
+        actions: [
+          AppButton(
+            text: l10n.commonCancel,
+            variant: AppButtonVariant.outline,
+            color: AppButtonColor.neutral,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          AppButton(
+            text: l10n.coldStartSignIn,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      );
+      if (ok != true || !mounted) return;
+    }
+    final router = GoRouter.of(context);
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      await auth.logout();
+    } catch (_) {}
+    ref.read(isGuestProvider.notifier).state = false;
+    ref.read(authStateProvider.notifier).state = false;
+    router.go('/login');
   }
 
   /// Focuses the item composer and brings up the keyboard. Opened from
@@ -1126,8 +1248,84 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     ref.invalidate(householdSectionsProvider(groupId));
   }
 
+  /// Records the list's priced items as one expense, split equally (the
+  /// cost summary's button and the "Split this shop?" line when the last
+  /// priced item is ticked). A housemate who recorded it first is shown
+  /// instead of a second charge, and with the list's [totalCents] known, a
+  /// charge of only what was new since an earlier expense says so.
+  Future<void> _generateExpense({int? totalCents}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final operation = _operationKey('generate-expense');
+    if (!_beginOperation(operation)) return;
+    try {
+      final generated = await _controller.generateExpense();
+      if (!mounted) return;
+      if (generated != null && generated.alreadyRecorded) {
+        // A housemate generated it first: show theirs, not a
+        // second charge.
+        AppToast.success(
+          context,
+          l10n.listDetailExpenseAlreadyRecorded(generated.description),
+          actionLabel: l10n.notificationsOpenMoney,
+          onAction: () => context.goNamed('money', queryParameters: {
+            'tab': 'timeline',
+            if (generated.id.isNotEmpty) 'item': generated.id,
+          }),
+        );
+      } else if (generated != null &&
+          totalCents != null &&
+          generated.amountCents > 0 &&
+          generated.amountCents < totalCents) {
+        // Part of the list was already in an earlier expense: only the rest
+        // was charged.
+        AppToast.success(
+            context,
+            l10n.listDetailExpenseGeneratedNewOnly(formatCurrency(
+                generated.amountCents, _controller.groupCurrency)));
+      } else {
+        AppToast.success(context, l10n.listDetailExpenseGenerated);
+      }
+    } catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        AppToast.error(
+            context,
+            e is ListChangesFailedException
+                ? l10n.listItemFailedSave
+                : _needsConnection(e)
+                    ? l10n.commonCheckConnection
+                    : friendlyErrorMessage(e, l10n));
+      }
+    } finally {
+      _finishOperation(operation);
+    }
+  }
+
+  /// "Split this shop?": everything is ticked, something carried a price,
+  /// and there is someone to split with.
+  bool get _offerSplitShop {
+    final groupId = _controller.groupId;
+    if (groupId == null) return false;
+    if (!_controller.items.any((i) => i.priceCents != null)) return false;
+    final count = ref.read(householdMemberCountProvider(groupId));
+    return count != null && count >= 2;
+  }
+
+  bool get _guestAlone {
+    final groupId = _controller.groupId;
+    if (groupId == null || !ref.read(isGuestProvider)) return false;
+    final count = ref.read(householdMemberCountProvider(groupId));
+    return count != null && count <= 1;
+  }
+
   void _onMenuSelected(String value) {
     switch (value) {
+      case 'have_invite':
+        unawaited(_haveInvite());
+        break;
+      case 'sign_in':
+        unawaited(_signInInstead());
+        break;
       case 'complete_all':
         _completeAll();
         break;
@@ -1324,29 +1522,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         itemCount: pricedItems,
         currencyCode: _controller.groupCurrency,
         onGenerateExpense: totalCents > 0
-            ? () async {
-                final operation = _operationKey('generate-expense');
-                if (!_beginOperation(operation)) return;
-                try {
-                  await _controller.generateExpense();
-                  if (mounted) {
-                    AppToast.success(context, l10n.listDetailExpenseGenerated);
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    final l10n = AppLocalizations.of(context)!;
-                    AppToast.error(
-                        context,
-                        e is ListChangesFailedException
-                            ? l10n.listItemFailedSave
-                            : _needsConnection(e)
-                                ? l10n.commonCheckConnection
-                                : friendlyErrorMessage(e, l10n));
-                  }
-                } finally {
-                  _finishOperation(operation);
-                }
-              }
+            ? () => _generateExpense(totalCents: totalCents)
             : null,
       );
     } catch (e) {
@@ -1453,6 +1629,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   tooltip: l10n.listOptionsTooltip,
                   onSelected: _onMenuSelected,
                   itemBuilder: (context) => [
+                    // A guest on their own: the first screen's two doors
+                    // (D-79), one tap away and never in the way.
+                    if (_guestAlone) ...[
+                      PopupMenuItem(
+                        value: 'have_invite',
+                        child: Text(l10n.coldStartHaveInvite),
+                      ),
+                      PopupMenuItem(
+                        value: 'sign_in',
+                        child: Text(l10n.coldStartSignIn),
+                      ),
+                      const PopupMenuDivider(),
+                    ],
                     PopupMenuItem(
                       value: 'reminder',
                       child: Text(
@@ -1588,6 +1777,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       }
 
       final name = _controller.listName;
+      // A new household's name (or, among several, which one) under the
+      // list's: the first list says whose it is without a line of its own.
+      final household =
+          ref.watch(householdNameUnderTitleProvider(_controller.groupId));
       final total = _controller.items.length;
       final done = _controller.items.where((i) => i.checked).length;
       final count =
@@ -1606,6 +1799,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           count != null && room >= MitlistSpacing.sm + countSize.width;
       final under = count != null &&
           !beside &&
+          // The household's name holds the line under the title.
+          household == null &&
           nameSize.height + countSize.height <=
               math.min(constraints.maxHeight, kToolbarHeight);
 
@@ -1619,13 +1814,34 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               softWrap: false,
               style: countStyle,
             );
-      final nameText = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis);
+      final nameText = household == null
+          ? Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child:
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                Flexible(
+                  child: Text(
+                    household,
+                    key: const ValueKey('list-household-name'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                ),
+              ],
+            );
       final tappable = Semantics(
         button: true,
-        label: under
-            ? '${l10n.listDetailEditName(name)}. '
-                '${l10n.listDetailProgress(done, total)}'
-            : l10n.listDetailEditName(name),
+        label: [
+          l10n.listDetailEditName(name),
+          if (household != null) household,
+          if (under) l10n.listDetailProgress(done, total),
+        ].join('. '),
         // The label already says the name (and, stacked, the count) once.
         excludeSemantics: true,
         child: GestureDetector(
@@ -1724,6 +1940,20 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       controller: _itemsScroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        // Keyed slivers: the reorderable list and the running-low lines come
+        // and go between them, and an unkeyed line would lose its state
+        // (who just arrived, an ask already claimed) as the slots shift.
+        if (_controller.groupId case final groupId?)
+          SliverToBoxAdapter(
+            key: const ValueKey('people-line-sliver'),
+            child: ListPeopleLine(
+              groupId: groupId,
+              items: _controller.items,
+              meId: _controller.userId,
+              arrived: _arrivedMembers,
+              pictures: _shoppingList,
+            ),
+          ),
         if (open.isNotEmpty)
           SliverReorderableList(
             itemCount: open.length,
@@ -1759,10 +1989,28 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     ),
             ),
           ),
+        if (_controller.groupId case final groupId?)
+          SliverToBoxAdapter(
+            key: const ValueKey('household-lines-sliver'),
+            child: ListHouseholdLines(
+              groupId: groupId,
+              listName: _controller.listName,
+              items: _controller.items,
+              meId: _controller.userId,
+              currency: _controller.groupCurrency,
+              pictures: _shoppingList,
+              onArrived: (ids) => setState(() => _arrivedMembers = ids),
+            ),
+          ),
         if (open.isEmpty && done.isNotEmpty)
           SliverToBoxAdapter(
+            key: const ValueKey('all-done-sliver'),
             child: ListAllDonePanel(
               onClearChecked: () => _clearItems(onlyChecked: true),
+              // The last priced line is ticked: the shop is done, and a
+              // household of two or more can split it in one tap (D-79).
+              onSplitShop: _offerSplitShop ? _generateExpense : null,
+              pictures: _shoppingList,
             ),
           ),
         if (done.isNotEmpty)
@@ -1812,7 +2060,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     tapRegionGroupId: _composerTapGroup,
                     onAdd: _addItem,
                     onScan: () => _launchScan(),
+                    hint: _shoppingList && _controller.items.isEmpty
+                        ? AppLocalizations.of(context)!.coldStartComposerHint
+                        : null,
                   ),
+                  if (_offerStaples)
+                    StapleChips(
+                      onList: {
+                        for (final i in _controller.items) i.name.toLowerCase(),
+                      },
+                      onAdd: (word) => unawaited(_addStaple(word)),
+                    ),
                   ListenableBuilder(
                     listenable: Listenable.merge(
                         [_controller.suggestionsRevision, _typing]),

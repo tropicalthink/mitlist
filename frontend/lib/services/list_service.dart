@@ -441,7 +441,10 @@ class ListService {
         '/lists/$listId/generate-expense',
         data: {if (description != null) 'description': description},
       );
-      return Map<String, dynamic>.from(r.data as Map);
+      // 200 instead of 201: the server already recorded these items (another
+      // phone pressed it first) and answers that expense.
+      return Map<String, dynamic>.from(r.data as Map)
+        ..['already_recorded'] = r.statusCode == 200;
     } on DioException catch (e) {
       _logger.e('Generate expense failed: ${e.response?.data}');
       throw apiException(e);

@@ -649,7 +649,7 @@ func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uu
 	if err := s.requireAdmin(ctx, existing.GroupID, userID); err != nil {
 		return err
 	}
-	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID)
+	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID, userID)
 	if err != nil {
 		return err
 	}
@@ -881,6 +881,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 			template = models.NotificationTemplateSettlementYouPaid
 		}
 		payload := s.settlementPayload(settlement)
+		payload.ActorID = settlement.CreatedBy
 		payload.Copy = models.NewNotificationCopy(template,
 			settlementCopyParams(creatorName, householdName, settlement.Amount, currency, amount))
 		_ = s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{settlement.Counterparty()}, settlement.GroupID,
@@ -912,6 +913,7 @@ func (s *FinanceService) notifyAdminsInPlaceOfFormerMember(ctx context.Context, 
 		body := fromName + " says they paid " + toName + " " + amount + " in " + householdName + ". " +
 			toName + " has left, so an admin confirms it."
 		payload := s.settlementPayload(settlement)
+		payload.ActorID = settlement.CreatedBy
 		params := settlementCopyParams(fromName, householdName, settlement.Amount, currency, amount)
 		params["other_name"] = toName
 		payload.Copy = models.NewNotificationCopy(models.NotificationTemplateSettlementMemberLeft, params)
@@ -969,7 +971,10 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 	settlement.Status = status
 	settlement.RespondedAt = &now
 
-	if s.dispatcher != nil && settlement.CreatedBy != userID {
+	// A recorder who has since moved out is not told: the household is not
+	// theirs any more, as on creation.
+	if s.dispatcher != nil && settlement.CreatedBy != userID &&
+		s.requireMember(ctx, settlement.GroupID, settlement.CreatedBy) == nil {
 		responderName := s.memberDisplayName(ctx, settlement.GroupID, userID)
 		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.CreatedBy))
@@ -979,6 +984,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 		}
 		body := responderName + " " + verb + " your settlement of " + amount + " in " + householdName + "."
 		payload := s.settlementPayload(settlement)
+		payload.ActorID = userID
 		template := models.NotificationTemplateSettlementConfirmed
 		if !approve {
 			template = models.NotificationTemplateSettlementDeclined
@@ -1154,10 +1160,38 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 	if err := s.requireHouseholdCurrency(ctx, re); err != nil {
 		return err
 	}
+	if err := s.checkAnchorDay(ctx, re); err != nil {
+		return err
+	}
 	if err := s.financeRepo.CreateRecurringExpense(ctx, re); err != nil {
 		return err
 	}
 	s.publishFinanceEvent("recurring_expense:created", re.GroupID, re.ID, "recurring_expense_id")
+	return nil
+}
+
+// checkAnchorDay accepts a rule's day of the month only where it differs
+// from the first charge's own day because that month is too short: the first
+// charge on the 30th of September keeping to the 31st. Any other day would
+// move the rule off the day the person chose.
+func (s *FinanceService) checkAnchorDay(ctx context.Context, re *models.RecurringExpense) error {
+	if re.AnchorDay == nil {
+		return nil
+	}
+	zone, err := s.groupRepo.HouseholdTimeZone(ctx, re.GroupID)
+	if err != nil {
+		return err
+	}
+	first := re.NextDue.In(householdtime.Location(zone))
+	lastOfMonth := time.Date(first.Year(), first.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	day := *re.AnchorDay
+	if day == first.Day() {
+		re.AnchorDay = nil
+		return nil
+	}
+	if day < 1 || day > 31 || first.Day() != lastOfMonth || day < first.Day() {
+		return &api.ValidationError{Field: "anchor_day", Message: "must be the first charge's day of the month, or a later one when that month is short"}
+	}
 	return nil
 }
 

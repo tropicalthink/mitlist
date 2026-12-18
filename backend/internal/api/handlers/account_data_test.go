@@ -63,14 +63,20 @@ var householdContent = map[string]bool{
 	"billing_supporter_purchases.user_id": true,
 	"chore_assignments.user_id":           true,
 	"chore_completions.completed_by":      true,
+	"chore_turn_changes.assignee_after":   true, // the household feed
+	"chore_turn_changes.assignee_before":  true,
+	"chore_turn_changes.changed_by":       true,
 	"collections.user_id":                 true, // only cookbooks shared with a household
 	"corrections.user_id":                 true,
+	"expense_deletions.deleted_by":        true, // the household feed
+	"expense_deletions.payer_id":          true,
 	"expense_edits.edited_by":             true,
 	"expenses.payer_id":                   true,
 	"group_invites.created_by":            true,
 	"group_memberships.user_id":           true, // ended, so balances keep former members
 	"groups.created_by":                   true,
 	"list_items.added_by":                 true,
+	"list_items.checked_by":               true,
 	"list_items.claimed_by":               true,
 	"meal_plans.cook_user_id":             true,
 	"pending_claims.claimed_by":           true,
@@ -118,7 +124,7 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO group_invites (group_id, code, expires_at, created_by) VALUES ($1, 'DELCODE1', $2, $3)`, g, later, u)
 	exec(`INSERT INTO pending_claims (group_id, code, expires_at, claimed_by) VALUES ($1, 'DELCLM1', $2, $3)`, g, later, u)
 	exec(`INSERT INTO lists (id, group_id, name, type) VALUES ($1, $2, 'Groceries', 'shopping')`, list, g)
-	exec(`INSERT INTO list_items (id, list_id, name, added_by, claimed_by) VALUES ($1, $2, 'Milk', $3, $3)`, item, list, u)
+	exec(`INSERT INTO list_items (id, list_id, name, added_by, claimed_by, checked, checked_at, checked_by) VALUES ($1, $2, 'Milk', $3, $3, true, now(), $3)`, item, list, u)
 	exec(`INSERT INTO list_notification_batches (group_id, actor_id, list_id, actor_name, list_name, last_item_name) VALUES ($1, $2, $3, 'Ada', 'Groceries', 'Milk')`, g, u, list)
 	exec(`INSERT INTO list_notification_follows (list_id, user_id, opened_at, notify) VALUES ($1, $2, now(), true)`, list, u)
 	exec(`INSERT INTO activity_notification_batches (group_id, actor_id, n_type, scope_key, actor_name, title, body) VALUES ($1, $2, 'expense_created', 'k', 'Ada', 'Ada paid', 'Groceries')`, g, u)
@@ -130,11 +136,13 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO expenses (id, group_id, payer_id, amount, description, category) VALUES ($1, $2, $3, 1000, 'Groceries', 'food')`, expense, g, u)
 	exec(`INSERT INTO splits (expense_id, user_id, amount) VALUES ($1, $2, 500), ($1, $3, 500)`, expense, u, v)
 	exec(`INSERT INTO expense_edits (expense_id, group_id, edited_by, changed, amount_before, amount_after, currency_before, currency_after) VALUES ($1, $2, $3, '{amount}', 900, 1000, 'EUR', 'EUR')`, expense, g, u)
+	exec(`INSERT INTO expense_deletions (expense_id, group_id, description, amount, currency, payer_id, expense_created_at, deleted_by) VALUES ($1, $2, 'Pizza', 1500, 'EUR', $3, now(), $3)`, uuid.New(), g, u)
 	exec(`INSERT INTO settlements (group_id, from_user_id, to_user_id, amount, created_by) VALUES ($1, $2, $3, 500, $2), ($1, $3, $2, 200, $3)`, g, u, v)
 	exec(`INSERT INTO recurring_expenses (group_id, payer_id, amount, description, category, frequency, next_due) VALUES ($1, $2, 1000, 'Rent', 'housing', 'monthly', $3)`, g, u, later)
 	exec(`INSERT INTO chores (id, group_id, name, rotation_type, frequency) VALUES ($1, $2, 'Dishes', 'fixed', 'weekly')`, chore, g)
 	exec(`INSERT INTO chore_assignments (id, chore_id, user_id, status, completed_at) VALUES ($1, $2, $3, 'completed', now())`, assignment, chore, u)
 	exec(`INSERT INTO chore_completions (assignment_id, completed_by, group_id) VALUES ($1, $2, $3)`, assignment, u, g)
+	exec(`INSERT INTO chore_turn_changes (group_id, chore_id, kind, changed_by, assignee_before, assignee_after) VALUES ($1, $2, 'handed_on', $3, $3, $3)`, g, chore, u)
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Secret soup', 'private')`, f.privateRecipe, u)
 	exec(`INSERT INTO recipes (id, user_id, group_id, title, visibility) VALUES ($1, $2, $3, 'Shared stew', 'household')`, f.sharedRecipe, u, g)
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Housemate pie', 'private')`, f.housemateRecipe, v)

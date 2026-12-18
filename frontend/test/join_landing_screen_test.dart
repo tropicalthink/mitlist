@@ -6,9 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
-import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/providers/list_provider.dart'
+    show appDatabaseProvider, listRepositoryProvider;
+import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/screens/auth/join_landing_screen.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,18 +40,59 @@ GoRouter _buildRouter(String code, FakeGroupService fakeGroupService) {
         builder: (context, state) =>
             const Scaffold(body: Center(child: Text('HOME'))),
       ),
+      GoRoute(
+        path: '/lists/:listId',
+        builder: (context, state) => Scaffold(
+            body:
+                Center(child: Text('LIST ${state.pathParameters['listId']}'))),
+      ),
     ],
   );
 }
+
+/// The joined household's lists, newest last.
+class _Lists implements ListRepository {
+  _Lists(this.lists);
+  final List<ItemList> lists;
+  final refreshed = <String>[];
+
+  @override
+  Future<int> refreshLists(String groupId,
+      {int limit = 200, int offset = 0}) async {
+    refreshed.add(groupId);
+    return 0;
+  }
+
+  @override
+  Future<List<ItemList>> getListsByGroupOnce(String groupId) async =>
+      lists.where((l) => l.groupId == groupId).toList();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+ItemList _list(String id, DateTime created, {bool archived = false}) =>
+    ItemList(
+      id: id,
+      groupId: 'g1',
+      name: id,
+      type: 'shopping',
+      isArchived: archived,
+      createdAt: created,
+      updatedAt: created,
+    );
 
 /// The container behind the most recent [_buildApp], so a test can read
 /// what the screen left in the shared providers.
 late ProviderContainer _container;
 
-Widget _buildApp(String code, FakeGroupService fakeGroupService) {
+Widget _buildApp(String code, FakeGroupService fakeGroupService,
+    {ListRepository? lists}) {
   final router = _buildRouter(code, fakeGroupService);
   return ProviderScope(
     overrides: [
+      if (lists != null)
+        listRepositoryProvider.overrideWith((ref) async => lists),
       authStateProvider.overrideWith((ref) => true),
       groupServiceProviderAsync.overrideWith((ref) async => fakeGroupService),
       // Accepting seeds the Drift household cache, so the screen needs a
@@ -112,9 +157,10 @@ InvitePreview _preview({
 Future<void> _pumpApp(
   WidgetTester tester,
   String code,
-  FakeGroupService fake,
-) async {
-  await tester.pumpWidget(_buildApp(code, fake));
+  FakeGroupService fake, {
+  ListRepository? lists,
+}) async {
+  await tester.pumpWidget(_buildApp(code, fake, lists: lists));
   await tester.pumpAndSettle();
 }
 
@@ -124,8 +170,7 @@ Future<void> _pumpApp(
 
 void main() {
   setUp(() {
-    // Joining records the joiner checklist marker; opening the household
-    // resets the shell's remembered tab.
+    // Opening the household resets the shell's remembered tab.
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -252,8 +297,33 @@ void main() {
       expect(find.text('HOME'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('nav_last_tab_index'), 0);
-      // Joined, not created: Home gives them the joiner checklist.
-      expect(prefs.getBool('hub_quick_start_joined:g1'), isTrue);
+    });
+
+    testWidgets('an invitee lands in the newest open list (D-79)',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'nav_last_tab_index': 3});
+      final fake = FakeGroupService();
+      fake.joinResult = Group(
+          id: 'g1',
+          name: 'My House',
+          createdAt: DateTime.utc(2026, 1, 1),
+          updatedAt: DateTime.utc(2026, 1, 1));
+      final lists = _Lists([
+        _list('old', DateTime.utc(2026, 1, 2)),
+        _list('groceries', DateTime.utc(2026, 1, 5)),
+        _list('archived', DateTime.utc(2026, 1, 9), archived: true),
+      ]);
+
+      await _pumpApp(tester, 'ABCD-1234', fake, lists: lists);
+      await tester.tap(find.text('Accept invite'));
+      await tester.pumpAndSettle();
+
+      expect(lists.refreshed, ['g1']);
+      expect(find.text('LIST groceries'), findsOneWidget);
+      expect(find.text("You're in."), findsNothing);
+      expect(_container.read(currentGroupIdProvider), 'g1');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt('nav_last_tab_index'), 0);
     });
 
     testWidgets('after joining, shows who is already in the household',

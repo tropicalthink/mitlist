@@ -23,6 +23,9 @@ class _Auth implements AuthService {
   Future<TokenPair> createGuest({
     bool rememberMe = true,
     String? inviteCode,
+    String? firstName,
+    String? language,
+    String? timeZone,
   }) async {
     guestCreated = true;
     guestInvite = inviteCode;
@@ -197,10 +200,13 @@ void main() {
     expect(auth.guestCreated, isFalse);
   });
 
-  testWidgets('an account stays one tap away', (tester) async {
+  testWidgets('Google is one tap in, and an account stays one tap away',
+      (tester) async {
     await _pump(tester, auth: _Auth());
+    expect(find.text("Continue with Google"), findsOneWidget);
     expect(find.text('Sign in to join'), findsOneWidget);
-    expect(find.text('Create account to join'), findsOneWidget);
+    // A form for a new account is not a door here: the name is (D-79).
+    expect(find.text('Create account to join'), findsNothing);
   });
 
   testWidgets('a server without guests keeps the account doors only',

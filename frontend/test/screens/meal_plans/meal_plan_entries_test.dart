@@ -144,6 +144,9 @@ Future<_Planner> _open(
             sections: false,
             expenseSplitEdit: true,
             recipeContentEdit: true,
+            recurringAnchorDay: false,
+            guestStart: false,
+            spokenInvites: false,
           )),
     ],
     child: MaterialApp(

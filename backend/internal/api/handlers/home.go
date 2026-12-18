@@ -55,7 +55,8 @@ func (h *HomeHandler) GetSnapshot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	snapshot, err := h.service.GetSnapshot(r.Context(), user, groupID, date)
+	snapshot, err := h.service.GetSnapshot(r.Context(), user, groupID, date,
+		models.ParseActivityIncludes(r.URL.Query().Get("include")))
 	if err != nil {
 		api.RespondError(w, err)
 		return

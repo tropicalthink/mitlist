@@ -3,6 +3,7 @@ package repositories
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -295,11 +296,35 @@ func TestGroupRepository_CreateInvite(t *testing.T) {
 	}
 
 	mock.ExpectExec("INSERT INTO group_invites").
-		WithArgs(pgxmock.AnyArg(), invite.GroupID, invite.Code, invite.ExpiresAt, &inviter).
+		WithArgs(pgxmock.AnyArg(), invite.GroupID, invite.Code, invite.ExpiresAt, &inviter, (*string)(nil), (*time.Time)(nil)).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
 
 	err := repo.CreateInvite(context.Background(), invite)
 	require.NoError(t, err)
+	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+// An invite with a spoken code first lets go of the same code where it has
+// been dead a week, then stores it with its own end.
+func TestGroupRepository_CreateInvite_SpokenCode(t *testing.T) {
+	mock := newMockDB(t)
+	repo := NewGroupRepository(mock)
+
+	spoken := "K7MQ"
+	spokenEnd := fixedTime().Add(48 * time.Hour)
+	invite := &models.GroupInvite{
+		GroupID: fixedUUID(), Code: "code123", ExpiresAt: fixedTime(),
+		SpokenCode: &spoken, SpokenExpiresAt: &spokenEnd,
+	}
+
+	mock.ExpectExec("UPDATE group_invites SET spoken_code = NULL").
+		WithArgs("K7MQ").
+		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
+	mock.ExpectExec("INSERT INTO group_invites").
+		WithArgs(pgxmock.AnyArg(), invite.GroupID, invite.Code, invite.ExpiresAt, (*uuid.UUID)(nil), &spoken, &spokenEnd).
+		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+
+	require.NoError(t, repo.CreateInvite(context.Background(), invite))
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
@@ -309,10 +334,10 @@ func TestGroupRepository_GetInviteByCode(t *testing.T) {
 
 	id := fixedUUID()
 	inviter := uuid.New()
-	rows := pgxmock.NewRows([]string{"id", "group_id", "code", "expires_at", "created_by"}).
-		AddRow(id, fixedUUID(), "code123", fixedTime(), &inviter)
+	rows := pgxmock.NewRows([]string{"id", "group_id", "code", "expires_at", "created_by", "spoken_code", "spoken_expires_at"}).
+		AddRow(id, fixedUUID(), "code123", fixedTime(), &inviter, (*string)(nil), (*time.Time)(nil))
 
-	mock.ExpectQuery("SELECT .* FROM group_invites WHERE code = .*").
+	mock.ExpectQuery("SELECT .* FROM group_invites WHERE code = .* OR spoken_code = .*").
 		WithArgs("code123").
 		WillReturnRows(rows)
 
@@ -329,10 +354,10 @@ func TestGroupRepository_GetInviteByCode_NoInviter(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewGroupRepository(mock)
 
-	rows := pgxmock.NewRows([]string{"id", "group_id", "code", "expires_at", "created_by"}).
-		AddRow(fixedUUID(), fixedUUID(), "OLD-CODE", fixedTime(), (*uuid.UUID)(nil))
+	rows := pgxmock.NewRows([]string{"id", "group_id", "code", "expires_at", "created_by", "spoken_code", "spoken_expires_at"}).
+		AddRow(fixedUUID(), fixedUUID(), "OLD-CODE", fixedTime(), (*uuid.UUID)(nil), (*string)(nil), (*time.Time)(nil))
 
-	mock.ExpectQuery("SELECT .* FROM group_invites WHERE code = .*").
+	mock.ExpectQuery("SELECT .* FROM group_invites WHERE code = .* OR spoken_code = .*").
 		WithArgs("OLD-CODE").
 		WillReturnRows(rows)
 
@@ -346,7 +371,7 @@ func TestGroupRepository_GetInviteByCode_NotFound(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewGroupRepository(mock)
 
-	mock.ExpectQuery("SELECT .* FROM group_invites WHERE code = .*").
+	mock.ExpectQuery("SELECT .* FROM group_invites WHERE code = .* OR spoken_code = .*").
 		WithArgs("missing").
 		WillReturnError(pgx.ErrNoRows)
 

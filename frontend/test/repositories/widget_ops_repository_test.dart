@@ -370,6 +370,25 @@ void main() {
     });
   }
 
+  // The same through the bulk path: undo of a tick and "Uncheck all" set the
+  // checked state of several rows at once (setItemsCheckedOfflineFirst).
+  test("undoing a widget's queued tick here stays unticked", () async {
+    final adapter = _RecordingAdapter(
+        (_, __) => _json(200, _serverItem(_milk, 'Oat milk', checked: true)));
+    final widgets = repo(FakeWidgetBridge(queue: [fixture[0]]), adapter);
+    await widgets.importPending();
+
+    await lists.setItemsCheckedOfflineFirst(_list, [_milk], checked: false);
+    await lists.drainOutboxOnce();
+    await widgets.drainOutboxOnce();
+
+    expect(listRemote.updateItemCalls.map((c) => (c.itemId, c.req.checked)),
+        [(_milk, false)]);
+    expect(adapter.requests.map((r) => r.body), isEmpty,
+        reason: "the widget's tick went out after the untick");
+    expect((await item(_milk))!.checked, isFalse);
+  });
+
   test('a refused replay is dropped and its optimistic row removed', () async {
     final bridge = FakeWidgetBridge(queue: [fixture[1]]);
     final widgets = repo(bridge,

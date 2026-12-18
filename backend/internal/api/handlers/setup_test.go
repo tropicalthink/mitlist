@@ -88,6 +88,7 @@ func mustLoadTestConfig() *config.Config {
 		AccessTokenExpireMinutes: 60,
 		PasswordAuthEnabled:      true,
 		GuestAuthEnabled:         true,
+		GuestStartEnabled:        true,
 	}
 }
 
@@ -426,6 +427,7 @@ func newChoreRouter(t *testing.T) (chi.Router, *ChoreHandler) {
 	groupRepo := newTestGroupRepo()
 	listRepo := newTestListRepo()
 	svc := services.NewChoreService(choreRepo, groupRepo, listRepo)
+	svc.SetTurnLog(newTestActivityRepo())
 	h := NewChoreHandler(svc)
 
 	r := chi.NewRouter()

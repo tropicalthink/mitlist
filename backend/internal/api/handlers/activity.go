@@ -2,9 +2,7 @@ package handlers
 
 import (
 	"net/http"
-	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -48,18 +46,30 @@ func (h *ActivityHandler) ListActivity(w http.ResponseWriter, r *http.Request) {
 			limit = parsed
 		}
 	}
-	if limit > 500 {
-		limit = 500
+	limit = min(limit, services.MaxActivityLimit)
+
+	read := services.ActivityRead{
+		Limit:   limit,
+		Include: models.ParseActivityIncludes(r.URL.Query().Get("include")),
+	}
+	if b := r.URL.Query().Get("before"); b != "" {
+		cursor, err := models.ParseActivityCursor(b)
+		if err != nil {
+			api.RespondError(w, &api.ValidationError{Field: "before", Message: "invalid cursor"})
+			return
+		}
+		read.Before = &cursor
 	}
 
-	events, err := h.service.ListRecentActivity(r.Context(), user, groupID, limit)
+	page, err := h.service.ListActivity(r.Context(), user, groupID, read)
 	if err != nil {
 		api.RespondError(w, err)
 		return
 	}
-
-	if !slices.Contains(strings.Split(r.URL.Query().Get("include"), ","), string(models.ActivityTypeMemberLeft)) {
-		events = models.WithoutMemberLeft(events)
+	body := map[string]any{"events": page.Events}
+	if page.Next != nil {
+		// Where the next page starts: pass it back as before=.
+		body["next_before"] = page.Next.String()
 	}
-	api.RespondJSON(w, http.StatusOK, map[string]any{"events": events})
+	api.RespondJSON(w, http.StatusOK, body)
 }

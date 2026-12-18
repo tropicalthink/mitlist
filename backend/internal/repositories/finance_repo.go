@@ -226,10 +226,12 @@ func (r *FinanceRepo) UpdateExpenseWithSplits(ctx context.Context, e *models.Exp
 	return tx.Commit(ctx)
 }
 
-// DeleteExpense removes an expense and its dependent splits. It returns the
-// expense's receipt attachments that nothing else links to, which the caller
-// deletes with their files: the cascade only removes the links.
-func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+// DeleteExpense removes an expense and its dependent splits, keeping what it
+// was and who deleted it for the household feed (expense_deletions). It
+// returns the expense's receipt attachments that nothing else links to,
+// which the caller deletes with their files: the cascade only removes the
+// links.
+func (r *FinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID) ([]uuid.UUID, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -246,6 +248,13 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.U
 	}
 
 	_, err = tx.Exec(ctx, `DELETE FROM splits WHERE expense_id = $1`, id)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = tx.Exec(ctx, `
+		INSERT INTO expense_deletions (expense_id, group_id, description, amount, currency, payer_id, expense_created_at, deleted_by)
+		SELECT id, group_id, description, amount, currency, payer_id, created_at, $2 FROM expenses WHERE id = $1`, id, deletedBy)
 	if err != nil {
 		return nil, err
 	}
@@ -486,10 +495,10 @@ func (r *FinanceRepo) CreateRecurringExpense(ctx context.Context, re *models.Rec
 	}
 
 	return r.pool.QueryRow(ctx, `
-		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, split_everyone)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
+		INSERT INTO recurring_expenses (id, group_id, payer_id, amount, description, category, currency, frequency, next_due, is_active, created_at, split_mode, split_inputs, anchor_day, split_everyone)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13::jsonb, $14, `+splitsEveryoneLivingSQL("$2", "$12", "$13")+`)
 		RETURNING split_everyone
-	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON).Scan(&re.SplitEveryone)
+	`, re.ID, re.GroupID, re.PayerID, re.Amount, re.Description, re.Category, re.Currency, re.Frequency, re.NextDue, re.IsActive, re.CreatedAt, re.SplitMode, splitInputsJSON, re.AnchorDay).Scan(&re.SplitEveryone)
 }
 
 // splitsEveryoneLivingSQL is true when a rule with split mode `mode` and

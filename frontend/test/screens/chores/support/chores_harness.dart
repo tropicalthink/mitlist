@@ -8,6 +8,8 @@ import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/chore_provider.dart';
+import 'package:mitlist/providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/group_repository.dart';
@@ -175,17 +177,21 @@ class FakeGroupRepo implements GroupRepository {
 }
 
 class FakeGroupService implements GroupService {
-  FakeGroupService([this.more = const []]);
+  FakeGroupService([this.more = const [], this.solo = false]);
 
   /// Housemates besides Aylin and Theo.
   final List<GroupMemberProfile> more;
+
+  /// Aylin lives alone.
+  final bool solo;
 
   @override
   Future<List<GroupMemberProfile>> listMembers(String groupId) async => [
         const GroupMemberProfile(
             userId: aylinId, displayName: 'Aylin Demir', role: 'member'),
-        const GroupMemberProfile(
-            userId: theoId, displayName: 'Theo Laurent', role: 'member'),
+        if (!solo)
+          const GroupMemberProfile(
+              userId: theoId, displayName: 'Theo Laurent', role: 'member'),
         ...more,
       ];
 
@@ -235,6 +241,8 @@ class ChoresHarness {
     List<ChoreLoadEntry>? load,
     List<MemberAway>? away,
     List<GroupMemberProfile> moreMembers = const [],
+    String? userId,
+    bool solo = false,
   }) async {
     SharedPreferences.setMockInitialValues({
       'current_group_id': choresGroupId,
@@ -249,6 +257,8 @@ class ChoresHarness {
       ProviderScope(
         overrides: [
           authStateProvider.overrideWith((ref) => true),
+          // Who reads the tab; none unless a test asks (no first-visit line).
+          currentUserIdProvider.overrideWith((ref) async => userId),
           cachedGroupsProvider
               .overrideWith((ref) async => [group ?? choresGroup]),
           choreRepositoryProvider.overrideWith((ref) async => repo),
@@ -256,7 +266,7 @@ class ChoresHarness {
           choreServiceProviderAsync.overrideWith(
               (ref) async => OfflineChoreService(load: load, away: away)),
           groupServiceProviderAsync
-              .overrideWith((ref) async => FakeGroupService(moreMembers)),
+              .overrideWith((ref) async => FakeGroupService(moreMembers, solo)),
         ],
         child: MaterialApp(
           locale: locale,

@@ -75,6 +75,12 @@ type GroupInvite struct {
 	// CreatedBy is the member who minted the code; nil for codes made before
 	// it was recorded (migration 000079) or whose inviter was deleted.
 	CreatedBy *uuid.UUID `json:"created_by,omitempty"`
+	// SpokenCode is the invite's short code to say out loud (4 characters
+	// of the invite alphabet, D-79), which works until SpokenExpiresAt (48
+	// hours, or the invite's own end if sooner). Nil for invites made before
+	// spoken codes (migration 000123); an app that gets none shows Code.
+	SpokenCode      *string    `json:"spoken_code,omitempty"`
+	SpokenExpiresAt *time.Time `json:"spoken_expires_at,omitempty"`
 }
 
 // Invite preview statuses. A preview tells the recipient what accepting

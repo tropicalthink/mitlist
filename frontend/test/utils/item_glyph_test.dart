@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/utils/item_glyph.dart';
-import 'package:sqlite3/sqlite3.dart';
+
+import '../../tool/item_glyph_coverage.dart';
 
 String? _emoji({String? id, String name = '', String category = ''}) =>
     itemGlyphFor(canonicalItemId: id, name: name, category: category)
@@ -79,7 +80,7 @@ void main() {
         'Beurre de cacahuètes', "Beurre d'arachide",
         'Mantequilla de cacahuete', 'Mantequilla de maní', 'Crema de cacahuete',
       ],
-      '🥢': [
+      '🥥': [
         'Coconut milk', 'Kokosmilch', 'Kokosnussmilch', 'Kokosmelk', //
         'Lait de coco', 'Leche de coco',
       ],
@@ -128,10 +129,64 @@ void main() {
     // The other food alone still draws as itself.
     expect(_emoji(name: 'Cerises'), '🍒');
     expect(_emoji(name: 'cherry'), '🍒');
-    expect(_emoji(name: 'Tarte aux cerises'), '🍒');
+    expect(_emoji(name: 'Tarte aux cerises'), '🥧');
     expect(_emoji(name: 'Glace'), '🍨');
     expect(_emoji(name: 'Helado de vainilla'), '🍨');
-    expect(_emoji(name: 'Manzana'), '🍎');
+    expect(_emoji(name: 'Manzana'), '🍏');
+  });
+
+  test('the gold names draw their picture', () {
+    final wrong = <String>[];
+    var rows = 0;
+    for (final line
+        in File('test/fixtures/item_glyph_gold.jsonl').readAsLinesSync()) {
+      if (line.trim().isEmpty || line.startsWith('#')) continue;
+      final row = jsonDecode(line) as Map<String, dynamic>;
+      rows++;
+      final found = itemGlyphFor(
+        canonicalItemId: row['id'] as String?,
+        name: row['name'] as String,
+        category: row['category'] as String? ?? '',
+      );
+      final drawn =
+          found?.match == ItemGlyphMatch.item ? found!.glyph.emoji : '';
+      if (drawn != row['glyph']) {
+        wrong.add('${row['name']}: "$drawn", want "${row['glyph']}"');
+      }
+    }
+    expect(rows, greaterThan(500));
+    expect(wrong, isEmpty);
+  });
+
+  test('words never turn a cleaner into food or food into a cleaner', () {
+    expect(_emoji(name: 'Soda', category: 'household'), '🧽');
+    expect(_emoji(name: 'Soda', category: 'beverages'), '🥤');
+    expect(_emoji(name: 'Crema de ojos', category: 'personal care'), '🧴');
+    expect(_emoji(name: 'Hefekranz', category: 'bakery'), '🥖');
+    expect(_emoji(name: 'Baking paper', category: 'pantry'), '🧻');
+    expect(_emoji(name: 'Beef bones', category: 'meat'), '🦴');
+    expect(_emoji(name: 'Dog chew bone', category: 'pet'), '🦴');
+  });
+
+  test('the table is written folded', () {
+    final source = File('lib/utils/item_glyph_words.dart').readAsStringSync();
+    final table = source.substring(source.indexOf('const _glyphWords'));
+    final glyph = RegExp(r'ItemGlyph\([^)]*\)');
+    final literal = RegExp(r"'([^']*)'");
+    final unfolded = <String>[];
+    var words = 0;
+    for (final entry in table.split('_Words(').skip(1)) {
+      final text = literal
+          .allMatches(entry.replaceAll(glyph, ''))
+          .map((m) => m[1])
+          .join();
+      for (final word in text.split('|')) {
+        words++;
+        if (word.isEmpty || foldItemWords(word) != word) unfolded.add(word);
+      }
+    }
+    expect(words, greaterThan(10000));
+    expect(unfolded, isEmpty);
   });
 
   test('an unknown word falls back to its kind, then to nothing', () {
@@ -142,7 +197,8 @@ void main() {
   });
 
   // How many lines get a picture, on the gold sets people's real words came
-  // from and across the catalog. Floors only go up.
+  // from and across the catalog in each language. Floors only go up, the
+  // count of items whose languages disagree only goes down.
   test('coverage on the gold sets and the catalog', () {
     var linked = 0, typed = 0, rows = 0, notGroceries = 0, falseItem = 0;
     for (final path in const [
@@ -170,37 +226,58 @@ void main() {
       }
     }
 
-    final dir = Directory.systemTemp.createTempSync('glyph');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final dbPath = '${dir.path}/ref.sqlite';
-    File(dbPath).writeAsBytesSync(gzip.decode(
-        File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-    final db = sqlite3.open(dbPath);
-    addTearDown(db.dispose);
-    var catalog = 0, catalogItem = 0, catalogAny = 0;
-    for (final r in db
-        .select('SELECT id, name_en, category FROM canonical_items_table')) {
-      catalog++;
-      final found = itemGlyphFor(
-        canonicalItemId: r['id'] as String,
-        name: r['name_en'] as String,
-        category: r['category'] as String,
-      );
-      if (found != null) catalogAny++;
-      if (found?.match == ItemGlyphMatch.item) catalogItem++;
+    final items = loadCatalog();
+    final cover = GlyphCoverage(
+      items,
+      loadHead().intersection({for (final it in items) it.id}),
+    );
+    final report = StringBuffer('item pictures: gold linked '
+        '${pct(linked, rows)}, typed ${pct(typed, rows)} of $rows; '
+        'non-groceries given an item picture $falseItem of $notGroceries');
+    const floors = {
+      false: (
+        item: 0.942,
+        en: 0.947,
+        de: 0.905,
+        fr: 0.889,
+        es: 0.887,
+        nl: 0.976
+      ),
+      true: (
+        item: 0.949,
+        en: 0.949,
+        de: 0.937,
+        fr: 0.934,
+        es: 0.928,
+        nl: 0.982
+      ),
+    };
+    const ceilings = {false: 554, true: 11};
+    for (final head in [false, true]) {
+      final l = cover.linked(headOnly: head);
+      final t = {
+        for (final lang in languages) lang: cover.typed(lang, headOnly: head),
+      };
+      final disagree = cover.disagreements(headOnly: head).length;
+      report.write('\n${head ? 'head' : 'catalog'} (${l.total}): item '
+          '${pct(l.item, l.total)}, none ${l.none}; typed '
+          '${t.entries.map((e) => '${e.key} ${pct(e.value.item, e.value.total)}').join(', ')}; '
+          'disagreements $disagree');
+      final floor = floors[head]!;
+      double share(String lang) => t[lang]!.item / t[lang]!.total;
+      expect(l.item / l.total, greaterThanOrEqualTo(floor.item));
+      expect(l.none, 0, reason: 'every catalog item has a picture');
+      expect(share('en'), greaterThanOrEqualTo(floor.en));
+      expect(share('de'), greaterThanOrEqualTo(floor.de));
+      expect(share('fr'), greaterThanOrEqualTo(floor.fr));
+      expect(share('es'), greaterThanOrEqualTo(floor.es));
+      expect(share('nl'), greaterThanOrEqualTo(floor.nl));
+      expect(disagree, lessThanOrEqualTo(ceilings[head]!));
     }
-
-    String pct(int n, int of) => '${(100 * n / of).toStringAsFixed(1)}%';
     // ignore: avoid_print
-    print('item pictures: gold linked ${pct(linked, rows)}, '
-        'gold typed ${pct(typed, rows)} of $rows rows; '
-        'non-groceries given an item picture $falseItem of $notGroceries; '
-        'catalog item ${pct(catalogItem, catalog)}, '
-        'any ${pct(catalogAny, catalog)} of $catalog');
+    print(report);
     expect(linked / rows, greaterThanOrEqualTo(0.95));
     expect(typed / rows, greaterThanOrEqualTo(0.88));
     expect(falseItem, 0, reason: 'a word that is not groceries gets no item');
-    expect(catalogItem / catalog, greaterThanOrEqualTo(0.69));
-    expect(catalogAny / catalog, greaterThanOrEqualTo(0.99));
   });
 }

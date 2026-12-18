@@ -262,6 +262,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   int _categorySuggestionGeneration = 0;
   String? _payerId;
 
+  /// Everyone in the household's roster by id, people who moved out too, so
+  /// a saved expense they paid still names them.
+  Map<String, String> _rosterNames = const {};
+
   /// The current user's id, used to render "you" in the collapsed summary line.
   String? _myId;
 
@@ -314,8 +318,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   String? _repeatFrequency;
 
   /// When the first (or next) occurrence is charged. Only meaningful while
-  /// [_isRecurring]; the one-off path uses [_date] instead.
-  DateTime _nextDue = DateTime.now().add(const Duration(days: 1));
+  /// [_isRecurring]; the one-off path uses [_date] instead. A day (its
+  /// local midnight), as the date picker gives: the server writes a rule at
+  /// nine on its day, not at the time the sheet happened to open.
+  DateTime _nextDue = () {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + 1);
+  }();
 
   /// Whether the user picked a start date. An edit sends [_nextDue] only
   /// then: the server moves a rule's next_due as occurrences post, and the
@@ -328,6 +337,21 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
   /// The rule's stored splits, used to restore the editor once members load.
   Map<String, RecurringSplitInput> _initialSplitInputs = const {};
+
+  /// The split editor as an edit opened it ([_splitFingerprint]), so saving
+  /// sends a split only when the person changed it. What the editor can show
+  /// is not always the saved split: someone who moved out is not offered, and
+  /// an unknown split opens as everyone equally; sending either would move
+  /// money nobody asked to move.
+  String? _openedSplit;
+
+  String get _splitFingerprint => [
+        _splitMode,
+        for (final s
+            in _buildSplitRequests()
+              ..sort((a, b) => a.userId.compareTo(b.userId)))
+          '${s.userId}:${s.amount}:${s.shares}:${s.percentage}',
+      ].join('|');
 
   bool get _isRecurring => _repeatFrequency != null;
 
@@ -512,6 +536,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     // one that names someone who left).
     final active = members.where((m) => m.isActive).toList();
     final previousGroupCurrency = _groupCurrency;
+    final splitUntouched =
+        _openedSplit == null || _openedSplit == _splitFingerprint;
     setState(() {
       if (rosterFromCache) _showSplitEditor = true;
       _groupId = groupId;
@@ -521,13 +547,18 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         _currency = group.currency;
       }
       _members = active;
+      _rosterNames = {for (final m in members) m.userId: m.displayName};
       _membersLoading = false;
       _membersFailed = false;
       _myId = me.id;
       // A rule the job paused because its payer left still names them, and
       // the server will not take it back that way: it reopens paid by the
       // person editing it, with the payer row unfolded to show the change.
-      if (_payerId != null && !active.any((m) => m.userId == _payerId)) {
+      // A saved expense keeps its payer: who paid it does not change when
+      // they move out.
+      if (widget.initialExpense == null &&
+          _payerId != null &&
+          !active.any((m) => m.userId == _payerId)) {
         _payerId = me.id;
         _showSplitEditor = true;
       }
@@ -554,6 +585,10 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               : rosterFromCache
                   ? {me.id}
                   : active.map((m) => m.userId));
+        if (widget.initialRecurring case final rule?
+            when !everyone && !rosterFromCache) {
+          _keepProportionsOf(restored, rule.amount);
+        }
       } else {
         final ids = {for (final m in active) m.userId};
         _selectedMemberIds
@@ -571,6 +606,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             text: _initialSplitText(_initialSplitInputs[member.userId]),
           ),
         );
+      }
+      if (widget.initialExpense != null && splitUntouched) {
+        _openedSplit = _splitFingerprint;
       }
     });
   }
@@ -718,6 +756,31 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     }
   }
 
+  /// A rule that named someone who has left opens as the job runs it: the
+  /// people still here keep their proportions, scaled back to 100% (or to
+  /// the rule's amount), so it saves as it opened.
+  void _keepProportionsOf(Set<String> kept, int ruleAmount) {
+    if (kept.isEmpty || kept.length == _initialSplitInputs.length) return;
+    final ids = [
+      for (final id in _initialSplitInputs.keys)
+        if (kept.contains(id)) id
+    ];
+    final (total, weightOf) = switch (_splitMode) {
+      'percentage' => (10000, (RecurringSplitInput i) => i.percentage),
+      'amount' => (ruleAmount, (RecurringSplitInput i) => i.amount),
+      _ => (0, (RecurringSplitInput i) => 0),
+    };
+    final weights = [for (final id in ids) weightOf(_initialSplitInputs[id]!)];
+    if (total <= 0 || weights.any((w) => w <= 0)) return;
+    final parts = FinanceRepository.apportion(total, weights);
+    _initialSplitInputs = {
+      for (var i = 0; i < ids.length; i++)
+        ids[i]: _splitMode == 'percentage'
+            ? RecurringSplitInput(userId: ids[i], percentage: parts[i])
+            : RecurringSplitInput(userId: ids[i], amount: parts[i]),
+    };
+  }
+
   /// The split-editor value a restored rule should show for one member. Mirrors
   /// the units the editor writes: currency for exact, whole percent for
   /// percentage (stored as basis points), a bare count for shares.
@@ -826,7 +889,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             : l10n.expenseCreationSummaryYou;
       }
     }
-    return l10n.expenseCreationSummaryYou;
+    final former = _rosterNames[_payerId]?.trim() ?? '';
+    return former.isNotEmpty ? former : l10n.expenseCreationSummaryYou;
   }
 
   /// Plain-language split descriptor for the collapsed summary line.
@@ -1080,6 +1144,20 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final amount = _splitTotalCents;
     if (groupId == null || amount == null || amount <= 0) return;
     final firstDue = firstRepeatAfter(_date, rhythm);
+    // A bill paid on the 31st first repeats on a short month's last day;
+    // the rule keeps to the 31st after that, where the server can be told.
+    var keepsDay = rhythm == 'monthly' && firstDue.day != _date.day;
+    if (keepsDay) {
+      try {
+        keepsDay = (await ref
+                .read(serverFeaturesProvider.future)
+                .timeout(const Duration(seconds: 2)))
+            .recurringAnchorDay;
+      } catch (_) {
+        keepsDay = false;
+      }
+      if (!mounted) return;
+    }
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
       await repo.createRecurringExpenseOfflineFirst(
@@ -1095,6 +1173,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           isActive: true,
           splitMode: _splitMode,
           splitInputs: _buildRecurringSplitInputs(),
+          anchorDay: keepsDay ? _date.day : null,
         ),
       );
       if (!mounted) return;
@@ -1230,7 +1309,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       totalCents: baseAmount,
       currency: _groupCurrency,
     );
-    if (splitEditable && !summary.isValid) {
+    final splitTouched = _openedSplit != _splitFingerprint;
+    final moneyChanged = amount != before.amount ||
+        _currency != before.currency ||
+        (_isForeignCurrency && fxRate != before.fxRate);
+    if (splitEditable && (splitTouched || moneyChanged) && !summary.isValid) {
       _revealSplitProblem();
       return;
     }
@@ -1239,9 +1322,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     if (!mounted) return;
     final description = _descriptionController.text.trim();
     final notes = _notesController.text.trim();
-    final moneyChanged = amount != before.amount ||
-        _currency != before.currency ||
-        (_isForeignCurrency && fxRate != before.fxRate);
     final dateChanged =
         DateUtils.dateOnly(_date) != DateUtils.dateOnly(before.date.toLocal());
 
@@ -1274,8 +1354,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         createdAt: before.createdAt,
       ),
     );
-    final splitChanged =
-        splitEditable && (kept == null || !_sameShares(kept, wanted));
+    final splitChanged = splitEditable &&
+        splitTouched &&
+        (kept == null || !_sameShares(kept, wanted));
 
     final request = UpdateExpenseRequest(
       payerId: payerId != before.payerId ? payerId : null,
@@ -1558,7 +1639,12 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           attach: (attachmentId) async {
             // Attaching needs the server id, so push the queued create now.
             final serverId = await financeRepo.syncExpenseNow(expenseId);
-            if (serverId == null) throw StateError('expense not synced yet');
+            if (serverId == null) {
+              if (await financeRepo.waitsToSync(expenseId)) {
+                throw const OwnerNotSyncedYet();
+              }
+              throw StateError('expense cannot sync');
+            }
             final financeService =
                 await container.read(financeServiceProviderAsync.future);
             await financeService.attachExpenseReceipt(

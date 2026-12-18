@@ -130,6 +130,18 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 	}
 
 	sentAt := time.Now().UTC()
+	// Past BigHouseholdMembers a list's pushes reach the people who use it
+	// (D-59, D-62), as its digests do: its followers.
+	audience, followersOnly := cache.members, false
+	if len(cache.members) > models.BigHouseholdMembers {
+		if reader, ok := r.repo.(listFollowerReader); ok {
+			followers, err := reader.ListFollowers(ctx, list.ID)
+			if err != nil {
+				return fmt.Errorf("list followers: %w", err)
+			}
+			audience, followersOnly = followers, true
+		}
+	}
 	title := "List reminder"
 	body := reminderBody(list, d.OpenItems)
 
@@ -149,7 +161,19 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 	if r.dispatcher != nil {
 		// uuid.Nil actor: the person who set the reminder must receive it too.
 		var dispatchErr error
-		if reliable, ok := r.dispatcher.(ReliableNotificationDispatcher); ok {
+		if followersOnly {
+			if len(audience) == 0 {
+				_, err := r.repo.MarkReminderSent(ctx, list.ID, *list.RemindAt, sentAt, d.ClaimedAt)
+				return err
+			}
+			if reliable, ok := r.dispatcher.(ReliableNotificationDispatcher); ok {
+				dispatchErr = reliable.DispatchToUsersAndWait(ctx, audience, list.GroupID, models.NotificationTypeListReminder,
+					title, body, notifPayload)
+			} else {
+				dispatchErr = r.dispatcher.DispatchToUsers(ctx, audience, list.GroupID, models.NotificationTypeListReminder,
+					title, body, notifPayload)
+			}
+		} else if reliable, ok := r.dispatcher.(ReliableNotificationDispatcher); ok {
 			dispatchErr = reliable.DispatchToGroupAndWait(ctx, list.GroupID, uuid.Nil, models.NotificationTypeListReminder,
 				title, body, notifPayload)
 		} else {
@@ -179,8 +203,8 @@ func (r *ListReminder) sendForList(ctx context.Context, d dueListReminder, cache
 	// Fallback: manual batch+push (used when no dispatcher is injected).
 	data, _ := json.Marshal(notifPayload)
 
-	toDeliver := make([]models.Notification, 0, len(cache.members))
-	for _, userID := range cache.members {
+	toDeliver := make([]models.Notification, 0, len(audience))
+	for _, userID := range audience {
 		pref := cache.prefs[userID]
 		if pref == nil {
 			pref = models.DefaultNotificationPreference(userID, list.GroupID)
@@ -258,8 +282,18 @@ func (r *ListReminder) createNotificationBatch(ctx context.Context, notification
 	return r.repo.CreateNotificationsBatch(ctx, notifications)
 }
 
+// listFollowerReader reads who follows a list: current members who turned
+// its "Notify me" on, or left it unset and have opened it.
+type listFollowerReader interface {
+	ListFollowers(ctx context.Context, listID uuid.UUID) ([]uuid.UUID, error)
+}
+
 type listReminderRepoImpl struct {
 	db repositories.DBTX
+}
+
+func (r *listReminderRepoImpl) ListFollowers(ctx context.Context, listID uuid.UUID) ([]uuid.UUID, error) {
+	return (&postgresListNotificationBatchRepo{db: r.db}).ListFollowers(ctx, listID)
 }
 
 // ListDueReminders claims up to limit due reminders with a 5-minute lease so

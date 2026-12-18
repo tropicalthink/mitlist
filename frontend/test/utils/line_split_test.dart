@@ -69,4 +69,27 @@ void main() {
         {'mo', 'ana'},
         reason: 'Kim has left; everyone it is');
   });
+
+  test(
+      'a discount shared by someone with no other line still adds up to the total',
+      () {
+    // Ana's oat milk, Mo's bread, and the receipt's discount for everyone:
+    // Cy's part of the discount alone is less than nothing.
+    const lines = [
+      ExpenseLine('Oat milk', 249),
+      ExpenseLine('Bread', 300),
+      ExpenseLine('Rabatt', -50),
+    ];
+    final parts = lineSplitAmounts(
+        lines,
+        [
+          {'ana'},
+          {'mo'},
+          {'ana', 'mo', 'cy'},
+        ],
+        499);
+    expect(parts.values.fold<int>(0, (a, b) => a + b), 499);
+    expect(parts.containsKey('cy'), isFalse,
+        reason: 'nobody owes less than nothing');
+  });
 }

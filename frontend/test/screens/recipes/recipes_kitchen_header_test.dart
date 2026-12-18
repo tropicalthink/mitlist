@@ -7,6 +7,8 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/providers/recipe_provider.dart';
@@ -14,6 +16,7 @@ import 'package:mitlist/screens/recipes/recipes_screen.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/recipe_service.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/widgets/tab_intro_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // What a kitchen shows above its recipes grows with it: a few recipes sit
@@ -101,6 +104,7 @@ void main() {
       ProviderScope(
         overrides: [
           authStateProvider.overrideWith((ref) => true),
+          currentUserIdProvider.overrideWith((ref) async => 'me'),
           groupServiceProviderAsync.overrideWith((ref) async => _Groups()),
           recipeServiceProviderAsync
               .overrideWith((ref) async => _Recipes(_recipes(recipeCount))),
@@ -151,5 +155,43 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
     }
     expect(find.text(l10n.recipeCountLabel(1, 8)), findsOneWidget);
+  });
+
+  testWidgets(
+      "an empty kitchen's first visit: one line and Add recipe, "
+      'then the empty state once put away', (tester) async {
+    await pump(tester, 0);
+
+    const intro = ValueKey('kitchen-tab-intro');
+    expect(find.byKey(intro), findsOneWidget);
+    expect(find.text(l10n.tabIntroKitchen), findsOneWidget);
+    expect(find.text(l10n.recipeBuildKitchen), findsNothing);
+    expect(
+      find.descendant(
+          of: find.byKey(intro), matching: find.text(l10n.recipeAddRecipe)),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip(l10n.commonNotNow));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(find.byKey(intro), findsNothing);
+    expect(find.text(l10n.recipeBuildKitchen), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getBool(TabIntroStore.key(TabIntro.kitchen, 'me', _groupId)),
+      isTrue,
+    );
+  });
+
+  testWidgets('a kitchen with recipes has no first-visit line', (tester) async {
+    await pump(tester, 2);
+    expect(find.byKey(const ValueKey('kitchen-tab-intro')), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      prefs.getBool(TabIntroStore.key(TabIntro.kitchen, 'me', _groupId)),
+      isTrue,
+    );
   });
 }

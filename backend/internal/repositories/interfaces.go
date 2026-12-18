@@ -117,6 +117,8 @@ type GroupRepo interface {
 	// ExpireInvites ends every invite code of a household that still works.
 	ExpireInvites(ctx context.Context, groupID uuid.UUID) error
 	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
+	// NewestOpenListID is the household's newest unarchived list; nil if none.
+	NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error)
 	CreatePendingClaim(ctx context.Context, claim *models.PendingClaim) error
 	GetPendingClaimByCode(ctx context.Context, code string) (*models.PendingClaim, error)
 	GetPendingClaimByID(ctx context.Context, id uuid.UUID) (*models.PendingClaim, error)
@@ -160,6 +162,9 @@ type ListRepo interface {
 	ListItemsByListIDs(ctx context.Context, listIDs []uuid.UUID) (map[uuid.UUID][]models.ListItem, error)
 	OpenItemsOfGroupLists(ctx context.Context, groupID uuid.UUID, listIDs []uuid.UUID, window, show int) (map[uuid.UUID]models.OpenListItems, error)
 	UpdateItem(ctx context.Context, item *models.ListItem) error
+	UpdateItemFields(ctx context.Context, before, after *models.ListItem) error
+	AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error)
+	RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error)
 	HardDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItem(ctx context.Context, id uuid.UUID) error
 	SoftDeleteItemsByList(ctx context.Context, listID uuid.UUID, onlyChecked bool) ([]uuid.UUID, error)
@@ -240,7 +245,7 @@ type FinanceRepoIface interface {
 	ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error)
 	ListAllExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Expense, error)
 	UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error
-	DeleteExpense(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
+	DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID) ([]uuid.UUID, error)
 	CreateSplit(ctx context.Context, s *models.Split) error
 	ListSplitsByExpense(ctx context.Context, expenseID uuid.UUID) ([]models.Split, error)
 	ListSplitsByExpenseIDs(ctx context.Context, expenseIDs []uuid.UUID) ([]models.Split, error)
@@ -327,7 +332,8 @@ type NotificationRepo interface {
 
 // ActivityRepo is the interface for activity repository operations.
 type ActivityRepo interface {
-	ListRecentActivity(ctx context.Context, groupID uuid.UUID, limit int) ([]models.ActivityEvent, error)
+	ListActivity(ctx context.Context, groupID uuid.UUID, q models.ActivityQuery) ([]models.ActivityEvent, error)
+	RecordChoreTurnChange(ctx context.Context, c models.ChoreTurnChange) error
 	CountWeeklyActivity(ctx context.Context, groupID uuid.UUID) (map[string]int, error)
 }
 

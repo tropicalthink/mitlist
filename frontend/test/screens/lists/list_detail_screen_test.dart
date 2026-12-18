@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/widgets/item_icon.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/section_models.dart';
@@ -1502,8 +1503,8 @@ void main() {
     testWidgets('each shopping line shows what the item is', (tester) async {
       await _open(tester, [_item('a', 'Milk', 0), _item('b', 'Bread', 1)]);
 
-      expect(find.text('🥛'), findsOneWidget);
-      expect(find.text('🍞'), findsOneWidget);
+      expect(find.byKey(ItemIcon.keyFor('🥛')), findsOneWidget);
+      expect(find.byKey(ItemIcon.keyFor('🍞')), findsOneWidget);
     });
 
     testWidgets('a typed suggestion shows its picture before it is added',
@@ -1517,7 +1518,7 @@ void main() {
       expect(
         find.descendant(
           of: find.widgetWithText(ListSuggestionLine, 'Milk'),
-          matching: find.text('🥛'),
+          matching: find.byKey(ItemIcon.keyFor('🥛')),
         ),
         findsOneWidget,
       );
@@ -1529,7 +1530,7 @@ void main() {
       await _openReal(tester, [_row('a', 'Milk', 0)], type: 'todo');
 
       expect(find.text('Milk'), findsOneWidget);
-      expect(find.text('🥛'), findsNothing);
+      expect(find.byKey(ItemIcon.keyFor('🥛')), findsNothing);
     });
   });
 

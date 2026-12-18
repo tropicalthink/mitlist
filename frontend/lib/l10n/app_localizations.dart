@@ -3650,6 +3650,18 @@ abstract class AppLocalizations {
   /// **'Expense generated'**
   String get listDetailExpenseGenerated;
 
+  /// Toast when Generate expense finds the same shopping already recorded (another phone generated it)
+  ///
+  /// In en, this message translates to:
+  /// **'Already recorded: {description}'**
+  String listDetailExpenseAlreadyRecorded(String description);
+
+  /// Toast after Generate expense when part of the list was already in an earlier expense: only the rest was charged. amount is the new expense's amount, formatted
+  ///
+  /// In en, this message translates to:
+  /// **'Added {amount}: the rest is already in an expense'**
+  String listDetailExpenseGeneratedNewOnly(String amount);
+
   /// Snackbar when cost summary fails
   ///
   /// In en, this message translates to:
@@ -7436,12 +7448,6 @@ abstract class AppLocalizations {
   /// **'Opening your household…'**
   String get authOnboardingResolving;
 
-  /// Hub first-run checklist heading
-  ///
-  /// In en, this message translates to:
-  /// **'Get the house going'**
-  String get hubChecklistTitle;
-
   /// Stats grid: chores label
   ///
   /// In en, this message translates to:
@@ -7579,24 +7585,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create a list'**
   String get hubOnboardingCreateList;
-
-  /// Add a chore action
-  ///
-  /// In en, this message translates to:
-  /// **'Add a chore'**
-  String get hubOnboardingAddChore;
-
-  /// Track an expense action
-  ///
-  /// In en, this message translates to:
-  /// **'Track an expense'**
-  String get hubOnboardingTrackExpense;
-
-  /// Screen-reader label for the highlighted next quick start step
-  ///
-  /// In en, this message translates to:
-  /// **'Next step: {label}'**
-  String hubQuickStartNextSemantic(String label);
 
   /// Discard changes dialog title
   ///
@@ -8529,11 +8517,11 @@ abstract class AppLocalizations {
   /// **'Codes look like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.'**
   String get joinCodeFormatHint;
 
-  /// Semantics label to enter a household
+  /// Under the invite code field on a server with spoken (four-letter) codes.
   ///
   /// In en, this message translates to:
-  /// **'Enter {name}'**
-  String joinEnterGroup(String name);
+  /// **'Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.'**
+  String get joinCodeFormatHintSpoken;
 
   /// Label displaying the invite code
   ///
@@ -9195,12 +9183,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SUNNY-TACO-X7WM2K9PQ6R8S'**
   String get sheetJoinCodeExample;
-
-  /// Member count after joining household
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} member already inside} other{{count} members already inside}}'**
-  String joinMembersAlreadyInside(num count);
 
   /// Error when QR code cannot be rendered
   ///
@@ -10618,12 +10600,6 @@ abstract class AppLocalizations {
   /// **'I have an account'**
   String get welcomeHaveAccount;
 
-  /// Welcome screen: quiet button under the two doors that opens the three sample pages
-  ///
-  /// In en, this message translates to:
-  /// **'See how it works'**
-  String get welcomeSeeHowItWorks;
-
   /// Top-right button on tour pages that jumps to the last page
   ///
   /// In en, this message translates to:
@@ -10654,65 +10630,11 @@ abstract class AppLocalizations {
   /// **'Sample'**
   String get tourSampleTag;
 
-  /// Eyebrow label on the lists tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Lists'**
-  String get tourListsEyebrow;
-
-  /// Headline of the lists tour page
-  ///
-  /// In en, this message translates to:
-  /// **'One list. Everyone adds. Whoever is at the shop buys.'**
-  String get tourListsHeadline;
-
-  /// Body text of the lists tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Tick things off, add what is missing. Everyone in the flat sees it change.'**
-  String get tourListsBody;
-
-  /// Placeholder of the add-item field on the lists tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Add something…'**
-  String get tourListsAddHint;
-
   /// Under a sample list item, who put it there
   ///
   /// In en, this message translates to:
   /// **'{name} added this'**
   String tourListsAddedBy(String name);
-
-  /// Eyebrow label on the money tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Money'**
-  String get tourMoneyEyebrow;
-
-  /// Headline of the money tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Split the pizza. Stop doing mental maths.'**
-  String get tourMoneyHeadline;
-
-  /// Body text of the money tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Tap a name to leave them out of the split. The balance updates on its own.'**
-  String get tourMoneyBody;
-
-  /// Title of the sample expense the person paid
-  ///
-  /// In en, this message translates to:
-  /// **'Pizza night'**
-  String get tourMoneyPizza;
-
-  /// Title of the sample expense someone else paid
-  ///
-  /// In en, this message translates to:
-  /// **'Washing machine repair'**
-  String get tourMoneyRepair;
 
   /// Who paid, when it was the person
   ///
@@ -10720,89 +10642,11 @@ abstract class AppLocalizations {
   /// **'paid by you'**
   String get tourMoneyPaidByYou;
 
-  /// Who paid, when it was someone else
-  ///
-  /// In en, this message translates to:
-  /// **'paid by {name}'**
-  String tourMoneyPaidBy(String name);
-
   /// Label above the member chips of the pizza expense
   ///
   /// In en, this message translates to:
   /// **'Split between'**
   String get tourMoneySplitBetween;
-
-  /// One member's share of the pizza
-  ///
-  /// In en, this message translates to:
-  /// **'{name} owes you {amount}'**
-  String tourMoneyOwesYou(String name, String amount);
-
-  /// Shown when everyone else is removed from the pizza split
-  ///
-  /// In en, this message translates to:
-  /// **'Just you. Nothing to split.'**
-  String get tourMoneyJustYou;
-
-  /// Net balance when others owe the person
-  ///
-  /// In en, this message translates to:
-  /// **'Overall, you are owed {amount}'**
-  String tourMoneyOverallOwed(String amount);
-
-  /// Net balance when the person owes
-  ///
-  /// In en, this message translates to:
-  /// **'Overall, you owe {amount}'**
-  String tourMoneyOverallOwe(String amount);
-
-  /// Net balance when nothing is owed
-  ///
-  /// In en, this message translates to:
-  /// **'Overall, all square'**
-  String get tourMoneyOverallSquare;
-
-  /// Eyebrow label on the chores tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Chores'**
-  String get tourChoresEyebrow;
-
-  /// Headline of the chores tour page; Ines is a sample flatmate
-  ///
-  /// In en, this message translates to:
-  /// **'Bins go out Thursday. It is Ines\'s turn, and she knows.'**
-  String get tourChoresHeadline;
-
-  /// Body text of the chores tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Chores rotate. Tick yours off and it moves to the next person.'**
-  String get tourChoresBody;
-
-  /// Due label on an overdue sample chore
-  ///
-  /// In en, this message translates to:
-  /// **'Overdue'**
-  String get tourChoresOverdue;
-
-  /// Due label on a sample chore due today
-  ///
-  /// In en, this message translates to:
-  /// **'Due today'**
-  String get tourChoresDueToday;
-
-  /// Due label on a sample chore
-  ///
-  /// In en, this message translates to:
-  /// **'{days, plural, =1{Due tomorrow} other{Due in {days} days}}'**
-  String tourChoresDueIn(int days);
-
-  /// Recurrence chip on a sample chore
-  ///
-  /// In en, this message translates to:
-  /// **'Weekly'**
-  String get tourChoresWeekly;
 
   /// Turn chip when the sample chore is the person's
   ///
@@ -10815,30 +10659,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}\'s turn'**
   String tourChoresTurnOf(String name);
-
-  /// Shown after ticking a sample chore off: who gets it next
-  ///
-  /// In en, this message translates to:
-  /// **'Next: {name}, in {days} days'**
-  String tourChoresNext(String name, int days);
-
-  /// Headline of the last tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Now do it with the people you actually live with.'**
-  String get tourFinishHeadline;
-
-  /// Body text of the last tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Create an account to set up your household and invite them. Free for households up to 4.'**
-  String get tourFinishBody;
-
-  /// Email sign-up button on the last tour page
-  ///
-  /// In en, this message translates to:
-  /// **'Continue with email'**
-  String get tourFinishEmail;
 
   /// The reader, as a member of the tour sample household
   ///
@@ -10861,12 +10681,6 @@ abstract class AppLocalizations {
   /// Tour sample list item
   ///
   /// In en, this message translates to:
-  /// **'Bananas'**
-  String get tourSampleItemBananas;
-
-  /// Tour sample list item
-  ///
-  /// In en, this message translates to:
   /// **'Coffee beans'**
   String get tourSampleItemCoffeeBeans;
 
@@ -10875,18 +10689,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dish soap'**
   String get tourSampleItemDishSoap;
-
-  /// Tour sample list item
-  ///
-  /// In en, this message translates to:
-  /// **'Rice'**
-  String get tourSampleItemRice;
-
-  /// Tour sample list item
-  ///
-  /// In en, this message translates to:
-  /// **'Toilet paper'**
-  String get tourSampleItemToiletPaper;
 
   /// Tour sample chore
   ///
@@ -10899,12 +10701,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clean bathroom'**
   String get tourSampleChoreBathroom;
-
-  /// Tour sample chore
-  ///
-  /// In en, this message translates to:
-  /// **'Water plants'**
-  String get tourSampleChorePlants;
 
   /// Sample list item on the premium preview
   ///
@@ -11049,30 +10845,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock with the supporter pack'**
   String get accentUnlock;
-
-  /// Title of the in-app sheet shown before the OS notification permission dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Don\'t miss a beat of your house'**
-  String get pushPromptTitle;
-
-  /// Body of the in-app sheet explaining what push notifications are for
-  ///
-  /// In en, this message translates to:
-  /// **'Get a nudge when someone adds to a list, a chore comes due or an expense needs settling. You choose what to hear about, and you can change your mind any time.'**
-  String get pushPromptBody;
-
-  /// Primary button on the push prompt sheet, leads to the OS dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on notifications'**
-  String get pushPromptEnable;
-
-  /// Secondary button on the push prompt sheet, dismisses without asking the OS
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get pushPromptLater;
 
   /// Toast shown when the OS refused notification permission
   ///
@@ -11788,113 +11560,11 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load what needs you.'**
   String get needsYouLoadError;
 
-  /// Quick-start checklist: the first step, already ticked when the checklist appears
-  ///
-  /// In en, this message translates to:
-  /// **'Household created'**
-  String get hubChecklistHouseholdCreated;
-
-  /// Quick-start checklist: line under 'Household created'. name is the household's name
-  ///
-  /// In en, this message translates to:
-  /// **'{name} is set up'**
-  String hubChecklistHouseholdCreatedSub(String name);
-
-  /// Quick-start checklist step: invite a housemate
-  ///
-  /// In en, this message translates to:
-  /// **'Invite someone'**
-  String get hubChecklistInvite;
-
-  /// Quick-start checklist: line under 'Invite someone'
-  ///
-  /// In en, this message translates to:
-  /// **'Share a link or a code with the people you live with'**
-  String get hubChecklistInviteSub;
-
-  /// Quick-start checklist step: makes a shopping list in one tap and opens it
-  ///
-  /// In en, this message translates to:
-  /// **'Start a shopping list'**
-  String get hubChecklistShoppingList;
-
-  /// Quick-start checklist: line under 'Start a shopping list'
-  ///
-  /// In en, this message translates to:
-  /// **'One tap, then add what you need'**
-  String get hubChecklistShoppingListSub;
-
-  /// Quick-start checklist step: opens the sheet that hides parts of the app this person will not use
-  ///
-  /// In en, this message translates to:
-  /// **'Choose what you use'**
-  String get hubChecklistAreas;
-
-  /// Quick-start checklist: line under 'Choose what you use'
-  ///
-  /// In en, this message translates to:
-  /// **'Hide the parts you won’t use; change it any time'**
-  String get hubChecklistAreasSub;
-
   /// Quick-start checklist: line under 'Create a list'
   ///
   /// In en, this message translates to:
   /// **'Groceries, to-dos, anything to tick off'**
   String get hubChecklistListSub;
-
-  /// Quick-start checklist: line under 'Add a chore'
-  ///
-  /// In en, this message translates to:
-  /// **'It takes turns between everyone'**
-  String get hubChecklistChoreSub;
-
-  /// Quick-start checklist: line under 'Track an expense'
-  ///
-  /// In en, this message translates to:
-  /// **'Split it and see who owes what'**
-  String get hubChecklistExpenseSub;
-
-  /// Quick-start checklist folded into a one-line bar
-  ///
-  /// In en, this message translates to:
-  /// **'Quick start · {done} of {total}'**
-  String hubChecklistCollapsedBar(int done, int total);
-
-  /// Tooltip on the quick-start checklist's header chevron that folds it into a bar
-  ///
-  /// In en, this message translates to:
-  /// **'Fold quick start'**
-  String get hubChecklistCollapse;
-
-  /// Tooltip/label on the folded quick-start bar that opens the checklist again
-  ///
-  /// In en, this message translates to:
-  /// **'Open quick start'**
-  String get hubChecklistExpand;
-
-  /// Home: card shown while the household has a single member
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re the only one here'**
-  String get hubSoloTitle;
-
-  /// Home: body of the card shown while the household has a single member
-  ///
-  /// In en, this message translates to:
-  /// **'Lists, chores and costs work best with the whole house in. Invite the people you live with.'**
-  String get hubSoloBody;
-
-  /// Home solo card: button that opens the system share sheet with an invite link
-  ///
-  /// In en, this message translates to:
-  /// **'Share invite link'**
-  String get hubSoloShare;
-
-  /// Home solo card: button that opens the invite sheet with the code and QR
-  ///
-  /// In en, this message translates to:
-  /// **'Show code'**
-  String get hubSoloShowCode;
 
   /// First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'
   ///
@@ -11949,54 +11619,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide password'**
   String get authHidePassword;
-
-  /// Joiner checklist on Home: first step, already ticked. name is the household
-  ///
-  /// In en, this message translates to:
-  /// **'Joined {name}'**
-  String hubChecklistJoined(String name);
-
-  /// Joiner checklist: line under 'Joined {name}'
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re part of the household now'**
-  String get hubChecklistJoinedSub;
-
-  /// Joiner checklist step
-  ///
-  /// In en, this message translates to:
-  /// **'Tick something off a list'**
-  String get hubChecklistTick;
-
-  /// Joiner checklist: line under 'Tick something off a list'
-  ///
-  /// In en, this message translates to:
-  /// **'Bought it or done it? Tick it so everyone knows'**
-  String get hubChecklistTickSub;
-
-  /// Joiner checklist step
-  ///
-  /// In en, this message translates to:
-  /// **'Take or complete a chore'**
-  String get hubChecklistDoChore;
-
-  /// Joiner checklist: line under 'Take or complete a chore'
-  ///
-  /// In en, this message translates to:
-  /// **'Tick yours off when it\'s your turn'**
-  String get hubChecklistDoChoreSub;
-
-  /// Joiner checklist step
-  ///
-  /// In en, this message translates to:
-  /// **'Check your balance'**
-  String get hubChecklistBalance;
-
-  /// Joiner checklist: line under 'Check your balance'
-  ///
-  /// In en, this message translates to:
-  /// **'See who owes what in Money'**
-  String get hubChecklistBalanceSub;
 
   /// Needs you card for someone who just joined a household and has nothing assigned
   ///
@@ -12141,12 +11763,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Everything'**
   String get appAreasAll;
-
-  /// Home quick start: a fold under the next step; opening it shows the other open steps
-  ///
-  /// In en, this message translates to:
-  /// **'Other ways to start'**
-  String get hubChecklistOtherWays;
 
   /// Title of the Widgets page (You > Home screen widgets)
   ///
@@ -13390,30 +13006,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{{count} photo added} other{{count} photos added}}'**
   String pinwallPhotosAdded(num count);
 
-  /// No description provided for @welcomePillarLists.
-  ///
-  /// In en, this message translates to:
-  /// **'Everyone adds, whoever is at the shop buys.'**
-  String get welcomePillarLists;
-
-  /// No description provided for @welcomePillarMoney.
-  ///
-  /// In en, this message translates to:
-  /// **'Split costs and see who owes what.'**
-  String get welcomePillarMoney;
-
-  /// No description provided for @welcomePillarChores.
-  ///
-  /// In en, this message translates to:
-  /// **'Turns rotate, so everyone knows whose it is.'**
-  String get welcomePillarChores;
-
-  /// No description provided for @welcomePillarKitchen.
-  ///
-  /// In en, this message translates to:
-  /// **'Plan meals and cook from shared recipes.'**
-  String get welcomePillarKitchen;
-
   /// A time label mid-sentence, as in 'Jonas · today'
   ///
   /// In en, this message translates to:
@@ -14544,6 +14136,504 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Split among everyone living here'**
   String get recurringSplitEveryone;
+
+  /// Home feed: one person added several things to a list in a row, shown as one line
+  ///
+  /// In en, this message translates to:
+  /// **'Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}'**
+  String activityAddedManyToList(int count, String list, String when);
+
+  /// Home feed: an item ticked off a list
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked off {name} on {list} · {when}'**
+  String activityTickedOff(String name, String list, String when);
+
+  /// Home feed: one person ticked off several things in a row (a shopping trip), one line
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked off {count, plural, =1{1 thing} other{{count} things}} on {list} · {when}'**
+  String activityTickedOffMany(int count, String list, String when);
+
+  /// Home feed: an expense was deleted; amount is formatted money
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {name} ({amount}) · {when}'**
+  String activityDeletedExpense(String name, String amount, String when);
+
+  /// Home feed: an expense without a name was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted an expense · {when}'**
+  String activityDeletedExpenseGeneric(String when);
+
+  /// Home feed: the person paid name (a housemate, or activityYouObject) back; amount is formatted money
+  ///
+  /// In en, this message translates to:
+  /// **'Paid {name} {amount} · {when}'**
+  String activityPaid(String name, String amount, String when);
+
+  /// Home feed: the person confirmed a payment name made to them
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {amount} from {name} · {when}'**
+  String activityConfirmedPaymentFrom(String amount, String name, String when);
+
+  /// Home feed: the person confirmed that they paid name
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed paying {name} {amount} · {when}'**
+  String activityConfirmedPaymentTo(String name, String amount, String when);
+
+  /// Home feed: the person declined a payment name says they made
+  ///
+  /// In en, this message translates to:
+  /// **'Declined {amount} from {name} · {when}'**
+  String activityDeclinedPaymentFrom(String amount, String name, String when);
+
+  /// Home feed: the person declined a payment name recorded from them
+  ///
+  /// In en, this message translates to:
+  /// **'Declined paying {name} {amount} · {when}'**
+  String activityDeclinedPaymentTo(String name, String amount, String when);
+
+  /// The reader as the object in a feed line ('Paid you €20', 'from you'); German dative, French 'toi'
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get activityYouObject;
+
+  /// Home feed: a chore turn was skipped
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {name} · {when}'**
+  String activitySkippedChore(String name, String when);
+
+  /// Home feed: a chore turn was moved to another day; day is a short date such as 'Fri, Dec 19'
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {name} to {day} · {when}'**
+  String activityMovedChore(String name, String day, String when);
+
+  /// Home feed: a chore turn was handed to person
+  ///
+  /// In en, this message translates to:
+  /// **'Handed {name} to {person} · {when}'**
+  String activityHandedOnChore(String name, String person, String when);
+
+  /// Home feed: a chore turn was handed to the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Handed {name} to you · {when}'**
+  String activityHandedOnChoreToYou(String name, String when);
+
+  /// Home feed: a note was pinned to the household board; text is its start
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned a note: {text} · {when}'**
+  String activityPinnedNote(String text, String when);
+
+  /// Home feed: a note without text (a photo) was pinned
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned a note · {when}'**
+  String activityPinnedNoteGeneric(String when);
+
+  /// Home: link from the activity section to the whole feed
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get hubActivitySeeAll;
+
+  /// The whole activity feed: loading the next page failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load more.'**
+  String get activityFeedLoadMoreError;
+
+  /// Chores tab, first visit with no chores: one sentence above one-tap choices of the household's members; choosing one adds a weekly bins chore that rotates, starting with them
+  ///
+  /// In en, this message translates to:
+  /// **'Turns rotate. Whose turn is it to take out the bins?'**
+  String get tabIntroChoresTurns;
+
+  /// Chores tab, first visit with no chores, alone in the household: one sentence above a button that adds a weekly bins chore
+  ///
+  /// In en, this message translates to:
+  /// **'Chores come round on their own. Start with the bins?'**
+  String get tabIntroChoresSolo;
+
+  /// Chores tab first-visit line: button that adds a weekly bins chore
+  ///
+  /// In en, this message translates to:
+  /// **'Bins every week'**
+  String get tabIntroChoresSoloAction;
+
+  /// Toast after the Chores first-visit line added a rotating chore; name is the member who goes first
+  ///
+  /// In en, this message translates to:
+  /// **'Chore added: {chore}. {name} goes first.'**
+  String tabIntroChoresAdded(String chore, String name);
+
+  /// Toast after the Chores first-visit line added a rotating chore that starts with the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Chore added: {chore}. You go first.'**
+  String tabIntroChoresAddedYou(String chore);
+
+  /// Money tab, first visit with no expenses: one sentence above the Add expense button
+  ///
+  /// In en, this message translates to:
+  /// **'Paid for something for the house? Add it and it splits itself.'**
+  String get tabIntroMoney;
+
+  /// Kitchen tab, first visit with no recipes: one sentence above the Add recipe button
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a dinner you often cook: the week\'s plan and the shopping list follow from it.'**
+  String get tabIntroKitchen;
+
+  /// Calendar, first run with housemates and no shared calendar: one sentence above the Share my calendar button
+  ///
+  /// In en, this message translates to:
+  /// **'Share your calendar to see when everyone\'s around. You choose what they see.'**
+  String get tabIntroCalendar;
+
+  /// The household a first launch makes on its own (D-79).
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get coldStartHouseholdName;
+
+  /// The shopping list a first launch makes and opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get coldStartListName;
+
+  /// Placeholder of the add line on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you need?'**
+  String get coldStartComposerHint;
+
+  /// Small corner button on the first screen: join with an invite code instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get coldStartHaveInvite;
+
+  /// Small corner button on the first screen: sign in to an existing account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get coldStartSignIn;
+
+  /// Under the first list while the server cannot be reached yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. It reaches your household once you\'re online.'**
+  String get coldStartOffline;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Milk'**
+  String get stapleMilk;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Bread'**
+  String get stapleBread;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs'**
+  String get stapleEggs;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Butter'**
+  String get stapleButter;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Bananas'**
+  String get stapleBananas;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee'**
+  String get stapleCoffee;
+
+  /// Screen reader label of a staple chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {item}'**
+  String listStapleAdd(String item);
+
+  /// Title of the code sheet opened from the first screen.
+  ///
+  /// In en, this message translates to:
+  /// **'I have an invite'**
+  String get haveInviteTitle;
+
+  /// Under the title of the code sheet on the first screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code you were sent, or scan its QR code.'**
+  String get haveInviteBody;
+
+  /// Button of the code sheet on the first screen: on to the invite page.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get haveInviteContinue;
+
+  /// Line above Join once a typed code is recognised (no inviter name known).
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re about to join {household} · {count, plural, =1{1 person} other{{count} people}}'**
+  String joinPreviewHousehold(String household, int count);
+
+  /// Line above Join once a typed code is recognised: who sent it and how many live there.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re about to join {inviter}\'s household · {count, plural, =1{1 person} other{{count} people}}'**
+  String joinPreviewInviter(String inviter, int count);
+
+  /// First line of the message that shares a list.
+  ///
+  /// In en, this message translates to:
+  /// **'On our {list} list:'**
+  String listShareHeader(String list);
+
+  /// After the first items of a shared list.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{…and 1 more} other{…and {count} more}}'**
+  String listShareMore(int count);
+
+  /// The invite link line of a shared list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to it with me on mitlist: {link}'**
+  String listShareJoin(String link);
+
+  /// The short spoken code in a shared list message.
+  ///
+  /// In en, this message translates to:
+  /// **'Or open mitlist and type the code {code}.'**
+  String listShareSpokenCode(String code);
+
+  /// Asked once, right before a guest first shares the household.
+  ///
+  /// In en, this message translates to:
+  /// **'What should they call you?'**
+  String get yourNameTitle;
+
+  /// Under the name question.
+  ///
+  /// In en, this message translates to:
+  /// **'Your housemates see this name next to what you add.'**
+  String get yourNameBody;
+
+  /// Saves the name and goes on sharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get yourNameSave;
+
+  /// Title of the big invite code page.
+  ///
+  /// In en, this message translates to:
+  /// **'Join {household}'**
+  String inviteCodeScreenTitle(String household);
+
+  /// Above the four-letter spoken code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this, or type these letters in mitlist:'**
+  String get inviteCodeScreenSay;
+
+  /// Above the invite code when the server has no spoken codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this, or type this code in mitlist:'**
+  String get inviteCodeScreenType;
+
+  /// Under the spoken code.
+  ///
+  /// In en, this message translates to:
+  /// **'Good for 48 hours.'**
+  String get inviteCodeScreenValid;
+
+  /// Title of the sheet where a guest saves the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {household} safe'**
+  String saveAccountTitle(String household);
+
+  /// Body of the save-account sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your account so you can get back in on a new phone. Your lists stay as they are.'**
+  String get saveAccountBody;
+
+  /// Quiet line for a guest once someone else lives in the household.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {household} safe: save your account'**
+  String saveAccountLine(String household);
+
+  /// Button on the save-account line.
+  ///
+  /// In en, this message translates to:
+  /// **'Save account'**
+  String get saveAccountAction;
+
+  /// People line of a list with no items yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Just you here} other{{count} people share this list}}'**
+  String listPeopleCount(int count);
+
+  /// When a list was started: under a minute ago.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get listStartedJustNow;
+
+  /// When a list was started: minutes ago.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 min ago} other{{count} min ago}}'**
+  String listStartedMinutesAgo(int count);
+
+  /// When a list was started: hours ago.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour ago} other{{count} hours ago}}'**
+  String listStartedHoursAgo(int count);
+
+  /// When a list was started: days ago.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{yesterday} other{{count} days ago}}'**
+  String listStartedDaysAgo(int count);
+
+  /// People line when the list was started by someone unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Started {when}'**
+  String listStartedWhen(String when);
+
+  /// People line: who started the list and when.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} started this list · {when}'**
+  String listStartedBy(String name, String when);
+
+  /// People line when the reader started the list.
+  ///
+  /// In en, this message translates to:
+  /// **'You started this list · {when}'**
+  String listStartedByYou(String when);
+
+  /// A member whose name is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get listSomeone;
+
+  /// Live line when a member joins while the list is open.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} joined'**
+  String listMemberJoined(String name);
+
+  /// Live line once the new member added something.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} joined · added {item}'**
+  String listMemberJoinedAdded(String name, String item);
+
+  /// The in-context notification ask the first time a housemate changes the list.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added {item}. Hear about changes like this?'**
+  String listNotifyAsk(String name, String item);
+
+  /// Same, when the name is not known yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone added {item}. Hear about changes like this?'**
+  String listNotifyAskSomeone(String item);
+
+  /// Button of the notification ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get listNotifyAskYes;
+
+  /// Quiet line under a list once it has two items in a household of one.
+  ///
+  /// In en, this message translates to:
+  /// **'Who do you live with? Share this list with them.'**
+  String get listShareLine;
+
+  /// Opens the share sheet with the list and the invite.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this list'**
+  String get listShareAction;
+
+  /// Opens the big invite code page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a code'**
+  String get listShowCodeAction;
+
+  /// A guest with a list chose Sign in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to another account?'**
+  String get listSignInInsteadTitle;
+
+  /// Body of that question.
+  ///
+  /// In en, this message translates to:
+  /// **'This list belongs to the guest account you\'re using now. Signing in leaves it behind.'**
+  String get listSignInInsteadBody;
+
+  /// Quiet line once the last priced item is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Split this shop with the household?'**
+  String get listSplitShopLine;
+
+  /// Records the shop as an expense shared equally.
+  ///
+  /// In en, this message translates to:
+  /// **'Split it'**
+  String get listSplitShopAction;
+
+  /// A guest still under the placeholder name, once someone else lives there.
+  ///
+  /// In en, this message translates to:
+  /// **'Your housemates see you as {name}.'**
+  String listNameAsk(String name);
+
+  /// Opens the name sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name'**
+  String get listNameAskAction;
 }
 
 class _AppLocalizationsDelegate

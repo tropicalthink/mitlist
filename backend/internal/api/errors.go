@@ -23,6 +23,9 @@ var (
 	ErrPaymentRequired  = errors.New("payment required")
 	ErrEmailUnverified  = errors.New("email not verified")
 	ErrEmailUnavailable = errors.New("email delivery unavailable")
+	// ErrTooManyRequests refuses a request over a budget a service keeps
+	// (spoken invite code guesses): 429, code "rate_limited".
+	ErrTooManyRequests = errors.New("too many attempts; try again later")
 )
 
 // EmailUnavailableError refuses an action that only works by sending an
@@ -194,6 +197,9 @@ func CodeForError(err error) string {
 	if errors.Is(err, ErrUnauthorized) {
 		return "unauthorized"
 	}
+	if errors.Is(err, ErrTooManyRequests) {
+		return "rate_limited"
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "not_found"
 	}
@@ -233,6 +239,9 @@ func HTTPStatusForError(err error) int {
 	}
 	if errors.Is(err, ErrUnauthorized) {
 		return http.StatusUnauthorized
+	}
+	if errors.Is(err, ErrTooManyRequests) {
+		return http.StatusTooManyRequests
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return http.StatusNotFound

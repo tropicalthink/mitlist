@@ -561,18 +561,56 @@ void main() {
     expect(find.text('Shopping (1)'), findsNothing);
   });
 
-  testWidgets('join household flow submits invite code and refreshes',
-      (tester) async {
+  testWidgets(
+      'join household flow submits the invite code and lands in the '
+      "household's newest list", (tester) async {
     await _setLargeSurface(tester);
     final groupService = FakeGroupService(groups: []);
-
-    await _pumpScreen(
-      tester,
-      child: const GroupsListScreen(),
-      overrides: [
-        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+    const joinedId = 'dddddddd-dddd-dddd-dddd-dddddddddddd';
+    final groceries = ItemList(
+      id: '77777777-7777-7777-7777-777777777777',
+      groupId: joinedId,
+      name: 'Groceries',
+      type: 'shopping',
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    final db = AppDatabase(drift.DatabaseConnection(
+      NativeDatabase.memory(),
+      closeStreamsSynchronously: true,
+    ));
+    addTearDown(db.close);
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const GroupsListScreen(),
+        ),
+        GoRoute(
+          path: '/lists/:listId',
+          builder: (context, state) =>
+              Scaffold(body: Text('LIST ${state.pathParameters['listId']}')),
+        ),
+        GoRoute(
+          path: '/home',
+          builder: (context, state) => const Scaffold(body: Text('HOME')),
+        ),
       ],
     );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        authStateProvider.overrideWith((ref) => true),
+        appDatabaseProvider.overrideWithValue(db),
+        groupServiceProviderAsync.overrideWith((ref) async => groupService),
+        listRepositoryProvider.overrideWith((ref) async =>
+            FakeListRepository(FakeListService(lists: [groceries]))),
+      ],
+      child: _testMaterialAppRouter(router),
+    ));
+    await _pumpUi(tester);
 
     await tester.tap(find.text('Join with code'));
     await _pumpAfter(tester);
@@ -587,7 +625,14 @@ void main() {
 
     expect(groupService.lastJoinRequest, isNotNull);
     expect(groupService.lastJoinRequest!.code, 'CLEVER-NOTEBOOK-X7WM2K9PQ6R8S');
-    expect(find.text("You're in."), findsOneWidget);
+    // Joined, the household is refreshed and active, and the joiner is in the
+    // list they were most likely invited into (D-79), not Home.
+    expect(find.text('LIST ${groceries.id}'), findsOneWidget);
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold).last));
+    expect(container.read(currentGroupIdProvider), joinedId);
+    expect((await container.read(cachedGroupsProvider.future)).map((g) => g.id),
+        contains(joinedId));
   });
 
   testWidgets(
@@ -2354,8 +2399,8 @@ void main() {
       ],
     );
 
-    // Alone in the household: the quick start asks for the invite.
-    expect(find.text('Invite someone'), findsOneWidget);
+    // Alone in the household: nobody has joined yet.
+    expect(find.text('Sam joined \u00b7 today'), findsNothing);
     final snapshotsBefore = home.calls;
 
     // Another household's news is not this one's.
@@ -2394,14 +2439,13 @@ void main() {
 
     expect(home.calls, greaterThan(snapshotsBefore));
     expect(find.byType(HubSkeleton), findsNothing);
-    // Sam's arrival ticks the invite step and starts the activity feed.
-    expect(find.text('Invite someone'), findsNothing);
+    // Sam's arrival starts the activity feed, read again without a reload.
     expect(find.text('Sam joined \u00b7 today'), findsOneWidget);
   });
 
   testWidgets(
-      'an invite link walks a new member through sign-up and joining to '
-      'Home with the joiner checklist', (tester) async {
+      'an invite link walks a new member through sign-up and joining into '
+      "the household's newest list", (tester) async {
     await _setLargeSurface(tester);
     // A fresh install.
     SharedPreferences.setMockInitialValues({});
@@ -2498,6 +2542,11 @@ void main() {
           name: 'onboarding',
           builder: (context, state) => const Scaffold(body: Text('ONBOARDING')),
         ),
+        GoRoute(
+          path: '/lists/:listId',
+          builder: (context, state) =>
+              Scaffold(body: Text('LIST ${state.pathParameters['listId']}')),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -2584,21 +2633,14 @@ void main() {
     expect(find.text('ONBOARDING'), findsNothing);
     expect(find.text('Accept invite'), findsNothing);
     expect(groupService.lastJoinRequest?.code, 'SUNNY-TACO');
-    expect(find.text("You're in."), findsOneWidget);
-    expect(find.text('SR'), findsOneWidget);
-    expect(find.text('IO'), findsOneWidget);
-    expect(find.text('AL'), findsOneWidget);
 
-    // 4. Into the household: Home with the joiner's own checklist.
-    await tester.tap(find.text('Open Flat 3B'));
-    await _pumpUi(tester);
+    // 4. Into the household's newest list (D-79), the household now the
+    // active one; never Home's setup.
+    expect(find.text('LIST ${groceries.id}'), findsOneWidget);
     expect(find.text('ONBOARDING'), findsNothing);
-    expect(find.text('Needs you'), findsOneWidget);
-    expect(find.text('Nothing on you yet'), findsOneWidget);
-    // Needs you leads; the joiner's own steps wait as one folded line.
-    expect(find.text('Quick start · 1 of 4'), findsOneWidget);
-    expect(find.text('Tick something off a list'), findsNothing);
-    expect(find.text('Invite someone'), findsNothing);
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(Scaffold).last));
+    expect(container.read(currentGroupIdProvider), flatId);
   });
 
   test('logout wipes expenses and lists tables from local database', () async {
@@ -4071,6 +4113,10 @@ class FakeFinanceRepository implements FinanceRepository {
       _service.listExpenses(groupId);
 
   @override
+  Future<int> serverExpenseCount(String groupId) async =>
+      (await _service.listExpenses(groupId)).length;
+
+  @override
   Stream<FinanceSummary?> watchSummaryByGroup(String groupId) => Stream.value(
         FinanceSummary(balances: const [], reimbursements: const []),
       ).asBroadcastStream();
@@ -4170,6 +4216,9 @@ class FakePinwallRepository implements PinwallRepository {
 
   FakePinwallRepository(this._service)
       : _controller = StreamController<List<PinwallPost>>.broadcast();
+
+  @override
+  Future<bool> waitsToSync(String postId) async => false;
 
   @override
   Stream<List<PinwallPost>> watchPosts(String groupId) => _controller.stream;

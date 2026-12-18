@@ -14,7 +14,7 @@ void main() {
       DateTime? lastShownAt,
       List<String>? installed = const [],
       bool supported = true,
-      bool onboardingDone = true,
+      int visits = 3,
       DateTime? at,
     }) =>
         WidgetPromoDecision.shouldShow(
@@ -22,18 +22,20 @@ void main() {
           lastShownAt: lastShownAt,
           installedKinds: installed,
           supported: supported,
-          onboardingDone: onboardingDone,
+          listVisitsThisWeek: visits,
         );
 
-    test('shows the first time once onboarding is done', () {
+    test('shows the first time on the third list visit of the week', () {
       expect(decide(), isTrue);
+      expect(decide(visits: 5), isTrue);
     });
 
-    test('never before onboarding is finished', () {
-      expect(decide(onboardingDone: false), isFalse);
+    test('never before the third list visit of the week', () {
+      expect(decide(visits: 0), isFalse);
+      expect(decide(visits: 2), isFalse);
       expect(
         decide(
-          onboardingDone: false,
+          visits: 2,
           lastShownAt: now.subtract(const Duration(days: 100)),
         ),
         isFalse,
@@ -97,6 +99,76 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('ListVisitLog', () {
+    final now = DateTime(2026, 12, 18, 18);
+
+    test('adds a visit and keeps them oldest first', () {
+      final visits = ListVisitLog.record(
+        [now.subtract(const Duration(days: 1))],
+        now,
+      );
+      expect(visits, [now.subtract(const Duration(days: 1)), now]);
+    });
+
+    test('the third separate visit within a week reaches the count', () {
+      var visits = <DateTime>[];
+      for (final daysAgo in [6, 3, 0]) {
+        visits = ListVisitLog.record(
+          visits,
+          now.subtract(Duration(days: daysAgo)),
+        );
+      }
+      expect(visits, hasLength(ListVisitLog.needed));
+    });
+
+    test('drops visits older than a week', () {
+      final visits = ListVisitLog.record([
+        now.subtract(const Duration(days: 8)),
+        now.subtract(const Duration(days: 7)),
+        now.subtract(const Duration(days: 6, hours: 23)),
+      ], now);
+      expect(visits, [now.subtract(const Duration(days: 6, hours: 23)), now]);
+    });
+
+    test('opening a list again within half an hour is the same visit', () {
+      var visits = ListVisitLog.record(const [], now);
+      visits = ListVisitLog.record(
+        visits,
+        now.add(const Duration(minutes: 5)),
+      );
+      visits = ListVisitLog.record(
+        visits,
+        now.add(const Duration(minutes: 29)),
+      );
+      expect(visits, [now]);
+      visits = ListVisitLog.record(
+        visits,
+        now.add(const Duration(minutes: 30)),
+      );
+      expect(visits, hasLength(2));
+    });
+
+    test('a clock moved back leaves no visit in the future', () {
+      final visits = ListVisitLog.record(
+        [now.add(const Duration(days: 2))],
+        now,
+      );
+      expect(visits, [now]);
+    });
+  });
+
+  group('ListVisitStore', () {
+    test('keeps the week of visits in prefs', () async {
+      SharedPreferences.setMockInitialValues({});
+      final now = DateTime(2026, 12, 18, 9);
+      await ListVisitStore.noteVisit(now.subtract(const Duration(days: 9)));
+      await ListVisitStore.noteVisit(now.subtract(const Duration(days: 2)));
+      final visits = await ListVisitStore.noteVisit(now);
+      expect(visits, [now.subtract(const Duration(days: 2)), now]);
+      expect(await ListVisitStore.load(), visits);
     });
   });
 

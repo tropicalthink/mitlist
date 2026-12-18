@@ -1,0 +1,584 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../../models/group_models.dart';
+import '../../models/list_models.dart';
+import '../../providers/auth_provider.dart'
+    show authServiceProviderAsync, isGuestProvider;
+import '../../providers/group_provider.dart';
+import '../../providers/list_provider.dart' show sseServiceProvider;
+import '../../providers/oauth_provider.dart';
+import '../../providers/presence_provider.dart' show boardMembersProvider;
+import '../../screens/lists/invite_code_screen.dart';
+import '../../services/api_client.dart' show dioProvider;
+import '../../services/prompt_budget.dart';
+import '../../services/push_permission.dart';
+import '../../services/push_prompt_gate.dart' show PushPromptStore;
+import '../../sheets/your_name_sheet.dart';
+import '../../theme/animations.dart';
+import '../../theme/spacing.dart';
+import '../../utils/haptics.dart';
+import '../../utils/list_share.dart';
+import '../app_toast.dart';
+import '../item_icon.dart';
+import '../member_badge.dart';
+import 'list_quiet_line.dart';
+import 'save_account_line.dart';
+
+/// Who shares the list and who started it ("Sam started this · 2 min ago",
+/// D-79), for a household in its first week or a list someone just joined.
+/// A member who arrives while the list is open grows into the row.
+class ListPeopleLine extends ConsumerWidget {
+  const ListPeopleLine({
+    super.key,
+    required this.groupId,
+    required this.items,
+    required this.meId,
+    this.arrived = const {},
+    this.now,
+    this.pictures = true,
+  });
+
+  final String groupId;
+  final List<ListItem> items;
+  final String? meId;
+
+  /// The list draws item pictures: the sentence starts on the names' column.
+  final bool pictures;
+
+  /// Members who joined while the list was open.
+  final Set<String> arrived;
+
+  /// Fixed time for tests.
+  final DateTime? now;
+
+  /// A household is new for a week: after that everyone knows who is in it.
+  static bool shows({
+    required int activeMembers,
+    required DateTime? householdSince,
+    required bool someoneArrived,
+    required DateTime now,
+  }) =>
+      activeMembers >= 2 &&
+      (someoneArrived ||
+          (householdSince != null &&
+              now.difference(householdSince) < const Duration(days: 7)));
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final at = now ?? DateTime.now();
+    final roster = [
+      for (final m in ref.watch(boardMembersProvider(groupId)).valueOrNull ??
+          const <GroupMemberProfile>[])
+        if (m.isActive) m,
+    ];
+    final group = ref
+        .watch(cachedGroupsProvider)
+        .valueOrNull
+        ?.where((g) => g.id == groupId)
+        .firstOrNull;
+    if (!shows(
+      activeMembers: roster.length,
+      householdSince: group?.createdAt,
+      someoneArrived: arrived.isNotEmpty,
+      now: at,
+    )) {
+      return const SizedBox.shrink();
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final ids = [for (final m in roster) m.userId];
+    final sentence =
+        startedLine(l10n, items: items, roster: roster, meId: meId, now: at);
+    final shown = roster.take(5).toList();
+    const size = MitlistSpacing.space6;
+    const step = size - MitlistSpacing.xs * 1.5;
+    // The first badge sits in the checkboxes' column; the sentence on the
+    // names' column, or just after the badges when more of them need room.
+    const firstLeft = (MitlistSpacing.space11 - size) / 2;
+    final stackWidth = firstLeft + size + step * (shown.length - 1);
+    final gutter =
+        MitlistSpacing.space11 + (pictures ? ItemIcon.boxWidth(context) : 0);
+    final lead = math.max(gutter, stackWidth + MitlistSpacing.sm);
+    return Semantics(
+      container: true,
+      label: sentence,
+      excludeSemantics: true,
+      child: Padding(
+        key: const ValueKey('list-people-line'),
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+          child: Row(
+            children: [
+              SizedBox(
+                width: lead,
+                height: size,
+                child: Stack(
+                  children: [
+                    for (final (i, m) in shown.indexed)
+                      Positioned(
+                        left: firstLeft + i * step,
+                        child: _Arrive(
+                          key: ValueKey('member-badge-${m.userId}'),
+                          animate: arrived.contains(m.userId),
+                          child: MemberBadge(
+                            userId: m.userId,
+                            initials: memberInitial(m.displayName),
+                            roster: ids,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  sentence,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Sam started this · 2 min ago": whoever added the list's first line,
+  /// and when. Without lines, who is here.
+  static String startedLine(
+    AppLocalizations l10n, {
+    required List<ListItem> items,
+    required List<GroupMemberProfile> roster,
+    required String? meId,
+    required DateTime now,
+  }) {
+    final first = items.isEmpty
+        ? null
+        : items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
+    if (first == null) return l10n.listPeopleCount(roster.length);
+    final by = first.addedBy;
+    final ago = now.difference(first.createdAt);
+    final when = ago.inMinutes < 1
+        ? l10n.listStartedJustNow
+        : ago.inMinutes < 60
+            ? l10n.listStartedMinutesAgo(ago.inMinutes)
+            : ago.inHours < 24
+                ? l10n.listStartedHoursAgo(ago.inHours)
+                : l10n.listStartedDaysAgo(ago.inDays);
+    if (by != null && by == meId) return l10n.listStartedByYou(when);
+    final who = by == null
+        ? ''
+        : firstNameOf(roster.where((m) => m.userId == by).firstOrNull);
+    if (who.isEmpty) return l10n.listStartedWhen(when);
+    return l10n.listStartedBy(who, when);
+  }
+}
+
+/// The one letter a member's badge shows in these lines: the first of the
+/// name they speak of, so "Sam Ortiz" and "Alex" read alike (S, A).
+String memberInitial(String name) {
+  final first = name.trim().split(RegExp(r'\s+')).first;
+  if (first.isEmpty) return '?';
+  return String.fromCharCode(first.runes.first).toUpperCase();
+}
+
+/// A member's first name, for a line that speaks of them.
+String firstNameOf(GroupMemberProfile? member) {
+  final name = member?.displayName.trim() ?? '';
+  if (name.isEmpty) return '';
+  return name.split(RegExp(r'\s+')).first;
+}
+
+class _Arrive extends StatelessWidget {
+  const _Arrive({super.key, required this.animate, required this.child});
+
+  final bool animate;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!animate || !MitlistAnimations.enabled(context)) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: MitlistAnimations.medium,
+      curve: MitlistAnimations.easeEnter,
+      builder: (context, t, child) => Opacity(
+        opacity: t,
+        child: Transform.scale(scale: 0.6 + 0.4 * t, child: child),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The quiet lines under a list in its first days (D-79): news of who
+/// arrived, then at most one ask ([askFor] picks it):
+/// - "Alex joined · added coffee" when a member arrives while it is open
+///   (one haptic), with their badge growing into [ListPeopleLine];
+/// - "Alex added coffee. Hear about changes like this?" the first time a
+///   housemate's change shows up here, the in-context notification ask
+///   (the run's one prompt);
+/// - "Your housemates see you as Happy Otter" for a guest still under the
+///   placeholder name once someone else lives there;
+/// - for a guest in a shared household, "Keep Home safe" ([SaveAccountLine]);
+/// - in a household of one, once the list has two lines: "Who do you live
+///   with?" with Share this list (the screen's one solid button) and Show a
+///   code.
+///
+/// Each sits on the list's columns ([ListQuietLine]); an ask arrives and
+/// leaves in one motion ([QuietLineSlot]).
+///
+/// [onArrived] tells the screen who arrived, for the people line.
+/// The asks [ListHouseholdLines] can make, one at a time
+/// ([ListHouseholdLines.askFor]).
+enum HouseholdAsk { notify, name, saveAccount, share }
+
+class ListHouseholdLines extends ConsumerStatefulWidget {
+  const ListHouseholdLines({
+    super.key,
+    required this.groupId,
+    required this.listName,
+    required this.items,
+    required this.meId,
+    this.currency = 'USD',
+    this.onArrived,
+    this.pictures = true,
+  });
+
+  final String groupId;
+  final String listName;
+  final List<ListItem> items;
+  final String? meId;
+  final String currency;
+  final ValueChanged<Set<String>>? onArrived;
+
+  /// The list draws item pictures ([ListQuietLine.pictures]).
+  final bool pictures;
+
+  /// Which one ask shows under the list, if any: never two at once, so the
+  /// list stays the loudest thing on screen. The notification ask comes
+  /// first (it holds the run's one prompt and speaks of what just happened),
+  /// then the name housemates already see, then saving the account, then,
+  /// alone in the household, sharing the list.
+  static HouseholdAsk? askFor({
+    required bool notifyAsk,
+    required bool unnamed,
+    required bool isGuest,
+    required int? memberCount,
+    required int openItems,
+    required bool shared,
+  }) {
+    if (notifyAsk) return HouseholdAsk.notify;
+    final together = (memberCount ?? 0) >= 2;
+    if (unnamed && together) return HouseholdAsk.name;
+    if (SaveAccountLine.shows(isGuest: isGuest, memberCount: memberCount)) {
+      return HouseholdAsk.saveAccount;
+    }
+    if (showsShareLine(
+      openItems: openItems,
+      memberCount: memberCount,
+      shared: shared,
+    )) {
+      return HouseholdAsk.share;
+    }
+    return null;
+  }
+
+  /// Whether "Who do you live with?" shows.
+  static bool showsShareLine({
+    required int openItems,
+    required int? memberCount,
+    required bool shared,
+  }) =>
+      !shared && openItems >= 2 && memberCount != null && memberCount <= 1;
+
+  @override
+  ConsumerState<ListHouseholdLines> createState() => _ListHouseholdLinesState();
+}
+
+class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
+  StreamSubscription<dynamic>? _sse;
+
+  /// Line ids present when the list was opened; a housemate's line that is
+  /// not among them arrived during this visit.
+  Set<String>? _seen;
+  final Set<String> _arrived = {};
+  final Map<String, DateTime> _arrivedAt = {};
+  bool _shared = true;
+  bool _sharing = false;
+
+  /// The notification ask, once claimed: who and what it speaks of.
+  ({String who, String item})? _notifyAsk;
+  bool _askChecked = false;
+
+  /// The placeholder name a guest started with ("Happy Otter") while they
+  /// have not given their own (`has_name` false); null once named or when
+  /// unknown.
+  String? _placeholderName;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(ListShareStore.done(widget.groupId).then((done) {
+      if (mounted) setState(() => _shared = done);
+    }));
+    _listen();
+    unawaited(_checkName());
+  }
+
+  /// Reads the signed-in person from memory only: a guest still under the
+  /// server's placeholder is asked for a name once someone else is there to
+  /// see it (D-79).
+  Future<void> _checkName() async {
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      final me = auth.cachedMe;
+      if (!mounted || me == null) return;
+      final unnamed = me.isGuest && !me.hasName;
+      setState(() => _placeholderName = unnamed
+          ? [me.firstName, me.lastName].where((s) => s.isNotEmpty).join(' ')
+          : null);
+    } catch (_) {
+      // No account service here (tests): nothing to ask.
+    }
+  }
+
+  Future<void> _askName() async {
+    final saved = await showYourNameSheet(context);
+    if (saved == true && mounted) setState(() => _placeholderName = null);
+  }
+
+  void _listen() {
+    try {
+      final sse = ref.read(sseServiceProvider);
+      _sse = sse.events.listen((e) {
+        if (e.type != 'member:joined' || e.groupId != widget.groupId) return;
+        final userId = e.payload['user_id'];
+        if (userId is! String || userId == widget.meId) return;
+        _onMemberJoined(userId);
+      });
+    } catch (_) {
+      // No live stream here (tests, signed out): nothing arrives live.
+    }
+  }
+
+  void _onMemberJoined(String userId) {
+    if (_arrived.contains(userId)) return;
+    unawaited(Haptics.light());
+    ref.invalidate(boardMembersProvider(widget.groupId));
+    unawaited(ref.read(refreshCachedGroupsProvider)());
+    setState(() {
+      _arrived.add(userId);
+      _arrivedAt[userId] = DateTime.now();
+    });
+    widget.onArrived?.call(Set.of(_arrived));
+  }
+
+  @override
+  void didUpdateWidget(covariant ListHouseholdLines oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _noticeHousemateChange();
+  }
+
+  @override
+  void dispose() {
+    _sse?.cancel();
+    super.dispose();
+  }
+
+  /// The first housemate line seen arriving: the moment notifications make
+  /// sense (D-79). Asked once per device, and only when the run's prompt is
+  /// still free.
+  void _noticeHousemateChange() {
+    final ids = {for (final i in widget.items) i.id};
+    final seen = _seen;
+    if (seen == null) {
+      if (widget.items.isNotEmpty) _seen = ids;
+      return;
+    }
+    if (_askChecked) return;
+    final fresh = widget.items.where((i) =>
+        !seen.contains(i.id) && i.addedBy != null && i.addedBy != widget.meId);
+    _seen = seen..addAll(ids);
+    final item = fresh.firstOrNull;
+    if (item == null) return;
+    _askChecked = true;
+    unawaited(_maybeAsk(item));
+  }
+
+  Future<void> _maybeAsk(ListItem item) async {
+    if (!PushPermission.isSupported) return;
+    if (await PushPromptStore.isDecided()) return;
+    if (await PushPermission.isGranted()) return;
+    if (!mounted) return;
+    if (!ref.read(promptBudgetProvider).tryClaimInContext(
+          AppPrompt.pushPermission,
+        )) {
+      return;
+    }
+    final roster = ref.read(boardMembersProvider(widget.groupId)).valueOrNull;
+    final who =
+        firstNameOf(roster?.where((m) => m.userId == item.addedBy).firstOrNull);
+    setState(() => _notifyAsk = (who: who, item: item.name));
+  }
+
+  Future<void> _answerAsk(bool yes) async {
+    setState(() => _notifyAsk = null);
+    await PushPromptStore.markDecided();
+    if (!yes || !mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final outcome = await PushPermission.request(ref.read(dioProvider));
+    if (outcome == PushPermissionOutcome.denied && mounted) {
+      AppToast.info(context, l10n.pushPromptDeniedHint);
+    }
+  }
+
+  String _householdName(AppLocalizations l10n) =>
+      ref
+          .read(cachedGroupsProvider)
+          .valueOrNull
+          ?.where((g) => g.id == widget.groupId)
+          .firstOrNull
+          ?.name ??
+      l10n.coldStartHouseholdName;
+
+  Future<void> _share() async {
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    final l10n = AppLocalizations.of(context)!;
+    final shared = await shareList(
+      context,
+      ref,
+      groupId: widget.groupId,
+      householdName: _householdName(l10n),
+      listName: widget.listName,
+      openItems: [
+        for (final i in widget.items)
+          if (!i.checked) i
+      ],
+      currency: widget.currency,
+      spokenInvites:
+          ref.read(serverFeaturesProvider).valueOrNull?.spokenInvites ?? false,
+    );
+    if (!mounted) return;
+    setState(() {
+      _sharing = false;
+      if (shared) _shared = true;
+    });
+  }
+
+  Future<void> _showCode() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!await ensureShownName(context, ref) || !mounted) return;
+    await InviteCodeScreen.show(
+      context,
+      groupId: widget.groupId,
+      householdName: _householdName(l10n),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final roster = ref.watch(boardMembersProvider(widget.groupId)).valueOrNull;
+    final memberCount = ref.watch(householdMemberCountProvider(widget.groupId));
+    final isGuest = ref.watch(isGuestProvider);
+    final pictures = widget.pictures;
+    final news = <Widget>[];
+
+    for (final userId in _arrived) {
+      final member = roster?.where((m) => m.userId == userId).firstOrNull;
+      final name = firstNameOf(member);
+      final since = _arrivedAt[userId]!;
+      final added = widget.items
+          .where((i) => i.addedBy == userId && !i.createdAt.isBefore(since))
+          .map((i) => i.name)
+          .lastOrNull;
+      final who = name.isEmpty ? l10n.listSomeone : name;
+      news.add(QuietLineEntrance(
+        key: ValueKey('member-joined-slot-$userId'),
+        child: ListQuietLine(
+          key: ValueKey('member-joined-$userId'),
+          pictures: pictures,
+          leading: MemberBadge(
+            userId: userId,
+            initials: memberInitial(member?.displayName ?? who),
+            roster: [for (final m in roster ?? const []) m.userId],
+          ),
+          text: added == null
+              ? l10n.listMemberJoined(who)
+              : l10n.listMemberJoinedAdded(who, added),
+        ),
+      ));
+    }
+
+    final ask = ListHouseholdLines.askFor(
+      notifyAsk: _notifyAsk != null,
+      unnamed: _placeholderName != null,
+      isGuest: isGuest,
+      memberCount: memberCount,
+      openItems: widget.items.where((i) => !i.checked).length,
+      shared: _shared,
+    );
+    final Widget? askLine = switch (ask) {
+      null => null,
+      HouseholdAsk.notify => ListQuietLine(
+          key: const ValueKey('notify-ask-line'),
+          pictures: pictures,
+          icon: 'bell',
+          text: _notifyAsk!.who.isEmpty
+              ? l10n.listNotifyAskSomeone(_notifyAsk!.item)
+              : l10n.listNotifyAsk(_notifyAsk!.who, _notifyAsk!.item),
+          actionLabel: l10n.listNotifyAskYes,
+          onAction: () => _answerAsk(true),
+          onDismiss: () => _answerAsk(false),
+        ),
+      HouseholdAsk.name => ListQuietLine(
+          key: const ValueKey('name-ask-line'),
+          pictures: pictures,
+          icon: 'userCircle',
+          text: l10n.listNameAsk(
+              _placeholderName!.isEmpty ? l10n.listSomeone : _placeholderName!),
+          actionLabel: l10n.listNameAskAction,
+          onAction: _askName,
+        ),
+      HouseholdAsk.saveAccount => SaveAccountLine(
+          key: const ValueKey('save-account-slot'),
+          groupId: widget.groupId,
+          pictures: pictures,
+        ),
+      HouseholdAsk.share => ListQuietLine(
+          key: const ValueKey('share-list-line'),
+          pictures: pictures,
+          primary: true,
+          icon: 'userPlus',
+          text: l10n.listShareLine,
+          actionLabel: l10n.listShareAction,
+          onAction: _sharing ? null : _share,
+          secondaryLabel: l10n.listShowCodeAction,
+          onSecondary: _showCode,
+          onDismiss: () {
+            setState(() => _shared = true);
+            unawaited(ListShareStore.markDone(widget.groupId));
+          },
+        ),
+    };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [...news, QuietLineSlot(child: askLine)],
+    );
+  }
+}

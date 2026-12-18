@@ -307,7 +307,7 @@ func TestListService_UpdateItem(t *testing.T) {
 		listRepo.On("GetItemByID", ctx, itemID).Return(&models.ListItem{ID: itemID, ListID: listID}, nil)
 		listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-		listRepo.On("UpdateItem", ctx, mock.AnythingOfType("*models.ListItem")).Return(nil)
+		listRepo.On("UpdateItemFields", ctx, mock.AnythingOfType("*models.ListItem"), mock.AnythingOfType("*models.ListItem")).Return(nil)
 
 		item, err := svc.PatchItem(ctx, user, itemID, func(item *models.ListItem) error {
 			item.Name, item.Quantity = "Updated", 1
@@ -460,12 +460,11 @@ func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
 
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("GetOpenItemByListNameUnit", ctx, listID, "Milk", "L").Return(&models.ListItem{
-		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2, Unit: "L",
-	}, nil)
-	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
-		return item.ID == itemID && item.Quantity == 5 && !item.Checked && item.Note == "whole"
-	})).Return(nil)
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(add *models.ListItem) bool {
+		return add.ListID == listID && add.Name == "Milk" && add.Unit == "L" && add.Quantity == 3 && add.Note == "whole"
+	})).Return(&models.ListItem{
+		ID: itemID, ListID: listID, Name: "Milk", Quantity: 5, Unit: "L", Note: "whole",
+	}, false, nil)
 
 	item, err := svc.AddItemAmount(ctx, user, listID, " Milk ", 3, " L ", " whole ", nil)
 	require.NoError(t, err)
@@ -484,10 +483,11 @@ func TestListService_AddItemAmount_CreatesWhenMissing(t *testing.T) {
 
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("GetOpenItemByListNameUnit", ctx, listID, "Milk", "").Return(nil, pgx.ErrNoRows)
-	listRepo.On("CreateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
-		return item.ListID == listID && item.Name == "Milk" && item.Quantity == 2
-	})).Return(nil)
+	// A line made from it credits the adder.
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+		return item.ListID == listID && item.Name == "Milk" && item.Quantity == 2 &&
+			item.AddedBy != nil && *item.AddedBy == user.ID
+	})).Return(&models.ListItem{ListID: listID, Name: "Milk", Quantity: 2, AddedBy: &user.ID}, true, nil)
 
 	item, err := svc.AddItemAmount(ctx, user, listID, "Milk", 2, "", "", nil)
 	require.NoError(t, err)
@@ -509,10 +509,9 @@ func TestListService_RemoveItemAmount_DecrementsOrDeletes(t *testing.T) {
 
 	listRepo.On("GetListByID", ctx, listID).Return(&models.List{ID: listID, GroupID: groupID}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, user.ID).Return(&models.GroupMembership{Role: "member"}, nil)
-	listRepo.On("GetOpenItemByListNameUnit", ctx, listID, "Milk", "").Return(&models.ListItem{
+	listRepo.On("RemoveAmountByName", ctx, listID, "Milk", "", 2.0).Return(&models.ListItem{
 		ID: itemID, ListID: listID, Name: "Milk", Quantity: 2,
-	}, nil)
-	listRepo.On("SoftDeleteItem", ctx, itemID).Return(nil)
+	}, true, nil)
 
 	item, removed, err := svc.RemoveItemAmount(ctx, user, listID, "Milk", 2, "")
 	require.NoError(t, err)
@@ -643,12 +642,12 @@ func TestListService_AddItemsBatch_SingleListFetch(t *testing.T) {
 	listRepo.On("ListItemsByList", ctx, listID, 0, 0).Return([]models.ListItem{
 		{ID: existingID, ListID: listID, Name: "Milk", Unit: "L", Quantity: 1},
 	}, nil)
-	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
-		return item.ID == existingID && item.Quantity == 3
-	})).Return(nil)
-	listRepo.On("CreateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+		return item.Name == "Milk" && item.Unit == "L" && item.Quantity == 2
+	})).Return(&models.ListItem{ID: existingID, ListID: listID, Name: "Milk", Unit: "L", Quantity: 3}, false, nil)
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
 		return item.Name == "Eggs" && item.Quantity == 6
-	})).Return(nil)
+	})).Return(&models.ListItem{ID: uuid.New(), ListID: listID, Name: "Eggs", Quantity: 6}, true, nil)
 
 	items, err := svc.AddItemsBatch(ctx, user, listID, []ListItemAmountInput{
 		{Name: "Milk", Amount: 2, Unit: "L"},
@@ -682,7 +681,15 @@ func TestListService_AddItemsBatch_KeepsANoteSomeoneWrote(t *testing.T) {
 		{ID: milkID, ListID: listID, Name: "Milk", Quantity: 1, Note: "the oat one"},
 		{ID: eggsID, ListID: listID, Name: "Eggs", Quantity: 1},
 	}, nil)
-	listRepo.On("UpdateItem", ctx, mock.Anything).Return(nil)
+	// The repository tops up in place and keeps a note someone wrote (the
+	// SQL is held by TestList_BatchTopUpKeepsNoteAndLink); the recipe's note
+	// is offered for a line without one.
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+		return item.Name == "Milk" && item.Note == "From the recipe: Pancakes"
+	})).Return(&models.ListItem{ID: milkID, ListID: listID, Name: "Milk", Quantity: 2, Note: "the oat one"}, false, nil)
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+		return item.Name == "Eggs" && item.Note == "From the recipe: Pancakes"
+	})).Return(&models.ListItem{ID: eggsID, ListID: listID, Name: "Eggs", Quantity: 3, Note: "From the recipe: Pancakes"}, false, nil)
 
 	items, err := svc.AddItemsBatch(ctx, user, listID, []ListItemAmountInput{
 		{Name: "Milk", Amount: 1, Note: "From the recipe: Pancakes"},
@@ -713,9 +720,16 @@ func TestListService_AddItemsBatch_TopUpLinksALineWithoutOne(t *testing.T) {
 		{ID: uuid.New(), ListID: listID, Name: "Milk", Quantity: 1, CanonicalItemID: &milkLink},
 		{ID: uuid.New(), ListID: listID, Name: "Eggs", Quantity: 1},
 	}, nil)
-	listRepo.On("UpdateItem", ctx, mock.Anything).Return(nil)
-
 	eggsLink := uuid.New()
+	// The repository links only a line without a link (SQL held by
+	// TestList_BatchTopUpKeepsNoteAndLink); the link asked for is offered.
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+		return item.Name == "Milk" && item.CanonicalItemID == &eggsLink
+	})).Return(&models.ListItem{ListID: listID, Name: "Milk", Quantity: 2, CanonicalItemID: &milkLink}, false, nil)
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+		return item.Name == "Eggs" && item.CanonicalItemID == &eggsLink
+	})).Return(&models.ListItem{ListID: listID, Name: "Eggs", Quantity: 3, CanonicalItemID: &eggsLink}, false, nil)
+
 	items, err := svc.AddItemsBatch(ctx, user, listID, []ListItemAmountInput{
 		{Name: "Milk", Amount: 1, CanonicalItemID: &eggsLink},
 		{Name: "Eggs", Amount: 2, CanonicalItemID: &eggsLink},
@@ -744,10 +758,10 @@ func TestListService_AddItemsBatch_MergesByNormalisedNameAndRestoresChecked(t *t
 		{ID: onionID, ListID: listID, Name: "Onion", Quantity: 1},
 		{ID: milkID, ListID: listID, Name: "Milk", Unit: "L", Quantity: 4, Checked: true},
 	}, nil)
-	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
-		return item.ID == onionID && item.Quantity == 3 && !item.Checked
-	})).Return(nil)
-	listRepo.On("UpdateItem", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+	listRepo.On("AddAmountByName", ctx, mock.MatchedBy(func(item *models.ListItem) bool {
+		return item.Name == "onion" && item.Quantity == 2
+	})).Return(&models.ListItem{ID: onionID, ListID: listID, Name: "Onion", Quantity: 3}, false, nil)
+	listRepo.On("UpdateItemFields", ctx, mock.Anything, mock.MatchedBy(func(item *models.ListItem) bool {
 		return item.ID == milkID && item.Quantity == 1 && !item.Checked
 	})).Return(nil)
 

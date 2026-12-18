@@ -113,6 +113,18 @@ func (b *shoppingBoard) end(groupID, userID string) bool {
 	return true
 }
 
+// dropGroup forgets every trip in groupID, answering whose they were.
+func (b *shoppingBoard) dropGroup(groupID string) []string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	userIDs := make([]string, 0, len(b.byGroup[groupID]))
+	for userID := range b.byGroup[groupID] {
+		userIDs = append(userIDs, userID)
+	}
+	delete(b.byGroup, groupID)
+	return userIDs
+}
+
 // SetShopping records that userID is shopping listIDs in groupID, for
 // ShoppingStaleAfter from now, and tells the household and the other nodes.
 // No lists ends the trip instead.

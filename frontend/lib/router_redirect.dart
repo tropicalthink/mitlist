@@ -48,7 +48,6 @@ const sessionBootstrapPath = '/_session';
 
 const authRoutePrefixes = [
   '/welcome',
-  '/tour',
   '/login',
   '/signup',
   '/auth/callback',
@@ -200,7 +199,6 @@ AppRedirectResult resolveAppRedirect(AppRedirectInput input) {
     // member on the setup screen at each boot. Home decides for itself
     // whether onboarding is needed.
     if (location.startsWith('/welcome') ||
-        location.startsWith('/tour') ||
         location.startsWith('/login') ||
         location.startsWith('/auth/callback')) {
       return const AppRedirectResult(redirect: '/home');

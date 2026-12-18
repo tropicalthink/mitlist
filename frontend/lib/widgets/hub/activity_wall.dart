@@ -6,7 +6,11 @@ import '../../models/activity_models.dart';
 import '../../theme/spacing.dart';
 import '../../utils/hub_helpers.dart';
 import '../alert.dart';
+import '../app_button.dart';
 import '../member_badge.dart';
+
+/// How many lines Home shows; "See all" opens the whole feed.
+const activityWallLines = 5;
 
 class ActivityWall extends StatelessWidget {
   const ActivityWall({
@@ -15,11 +19,15 @@ class ActivityWall extends StatelessWidget {
     required this.activityError,
     this.currentUserId,
     this.roster = const [],
+    this.onSeeAll,
   });
 
   final List<ActivityLogModel> activities;
   final bool activityError;
   final String? currentUserId;
+
+  /// Opens the whole feed; no link without it.
+  final VoidCallback? onSeeAll;
 
   /// The household's member ids, so each person wears the colour they have
   /// on Money and the calendar ([MemberColors]).
@@ -42,6 +50,13 @@ class ActivityWall extends StatelessWidget {
                 style: textTheme.titleMedium,
               ),
             ),
+            if (onSeeAll != null && activities.isNotEmpty)
+              AppButton(
+                text: l10n.hubActivitySeeAll,
+                variant: AppButtonVariant.ghost,
+                size: AppButtonSize.sm,
+                onPressed: onSeeAll,
+              ),
           ],
         ),
         const SizedBox(height: MitlistSpacing.sm),
@@ -59,10 +74,12 @@ class ActivityWall extends StatelessWidget {
         else
           Column(
             children: [
-              for (var i = 0; i < activities.take(5).length; i++) ...[
+              for (var i = 0;
+                  i < activities.take(activityWallLines).length;
+                  i++) ...[
                 if (i > 0)
                   Divider(height: 1, color: colorScheme.outlineVariant),
-                _WallItem(
+                ActivityRow(
                   item: activities[i],
                   currentUserId: currentUserId,
                   roster: roster,
@@ -75,8 +92,11 @@ class ActivityWall extends StatelessWidget {
   }
 }
 
-class _WallItem extends StatelessWidget {
-  const _WallItem({
+/// One line of the household feed: who, what and when; tapping it opens
+/// what it is about. Home's wall and the whole feed share it.
+class ActivityRow extends StatelessWidget {
+  const ActivityRow({
+    super.key,
     required this.item,
     this.currentUserId,
     required this.roster,
@@ -94,7 +114,10 @@ class _WallItem extends StatelessWidget {
       case 'list':
         context.pushNamed('listDetail', pathParameters: {'listId': entityId});
       case 'expense':
+      case 'settlement':
         context.goNamed('money');
+      case 'pinwall_post':
+        context.pushNamed('pinwallBoard', queryParameters: {'note': entityId});
       case 'chore':
         context.goNamed('chores');
       case 'recipe':
