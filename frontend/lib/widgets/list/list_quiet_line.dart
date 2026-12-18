@@ -88,12 +88,9 @@ class ListQuietLine extends StatelessWidget {
     final hasActions = actionLabel != null || secondaryLabel != null;
     final words = Padding(
       padding: EdgeInsets.only(top: (rowHeight - lineHeight) / 2),
-      child: Text(
-        text,
-        maxLines: 4,
-        overflow: TextOverflow.ellipsis,
-        style: style,
-      ),
+      // No line cap: the line sits in the list's scroll view, and an ask
+      // cut short at a large text size loses what its button does.
+      child: Text(text, style: style),
     );
     final actions = !hasActions
         ? null

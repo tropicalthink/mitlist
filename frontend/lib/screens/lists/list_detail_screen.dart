@@ -1940,8 +1940,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       controller: _itemsScroll,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        // Keyed slivers: the reorderable list and the running-low lines come
+        // and go between them, and an unkeyed line would lose its state
+        // (who just arrived, an ask already claimed) as the slots shift.
         if (_controller.groupId case final groupId?)
           SliverToBoxAdapter(
+            key: const ValueKey('people-line-sliver'),
             child: ListPeopleLine(
               groupId: groupId,
               items: _controller.items,
@@ -1987,6 +1991,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           ),
         if (_controller.groupId case final groupId?)
           SliverToBoxAdapter(
+            key: const ValueKey('household-lines-sliver'),
             child: ListHouseholdLines(
               groupId: groupId,
               listName: _controller.listName,
@@ -1999,6 +2004,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           ),
         if (open.isEmpty && done.isNotEmpty)
           SliverToBoxAdapter(
+            key: const ValueKey('all-done-sliver'),
             child: ListAllDonePanel(
               onClearChecked: () => _clearItems(onlyChecked: true),
               // The last priced line is ticked: the shop is done, and a
