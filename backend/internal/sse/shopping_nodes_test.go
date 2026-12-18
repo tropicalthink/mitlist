@@ -84,3 +84,31 @@ func TestShoppingCrossesNodes(t *testing.T) {
 	clockB.Add(int64(ShoppingStaleAfter + time.Second))
 	require.Empty(t, nodeB.Shoppers(groupID), "node B kept a stale trip from node A")
 }
+
+// A household deleted through one node while someone shops in it is
+// forgotten on every node, not only the one that took the delete.
+func TestShoppingOfADeletedHouseholdGoesOnEveryNode(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, db := testDatabasePool(ctx, t, nil)
+	groupID := uuid.NewString()
+	nodeA, nodeB := New(), New()
+	nodeA.SetStore(NewPostgresStore(db, "deleted-node-a"))
+	defer nodeA.Close()
+	nodeB.SetStore(NewPostgresStore(db, "deleted-node-b"))
+	defer nodeB.Close()
+
+	alex := nodeB.Subscribe(groupID, "alex")
+	var heard []ShoppingPerson
+	for i := 0; i < 50 && heard == nil; i++ {
+		nodeA.SetShopping(groupID, "sam", []string{"groceries"})
+		heard, _ = shoppersIn(alex, 100*time.Millisecond)
+	}
+	require.NotNil(t, heard, "the trip never reached node B")
+
+	payload, _ := json.Marshal(map[string]string{"group_id": groupID})
+	nodeA.Publish(groupID, Event{Type: "group:deleted", GroupID: groupID, Payload: payload})
+	require.Empty(t, nodeA.Shoppers(groupID), "the node that deleted the household still holds its trip")
+	require.Eventually(t, func() bool { return len(nodeB.Shoppers(groupID)) == 0 },
+		5*time.Second, 20*time.Millisecond, "the other node still holds the deleted household's trip")
+}

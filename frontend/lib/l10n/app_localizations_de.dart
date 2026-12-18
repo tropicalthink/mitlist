@@ -2318,6 +2318,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String listDetailExpenseGeneratedNewOnly(String amount) {
+    return '$amount erfasst: der Rest steht schon in einer Ausgabe';
+  }
+
+  @override
   String get listDetailCouldNotLoadCostSummary =>
       'Kostenübersicht konnte nicht geladen werden.';
 

@@ -1566,10 +1566,17 @@ class ListDetailController extends ChangeNotifier {
 
   /// Turns the priced items into an expense. Server-side only (it creates the
   /// expense and its splits there), so it needs a connection and a list the
-  /// server already has. Answers the expense, and whether it was already
-  /// recorded for these items (a housemate generated it first).
-  Future<({String id, String description, bool alreadyRecorded})?>
-      generateExpense() async {
+  /// server already has. Answers the expense, its amount, and whether it was
+  /// already recorded for these items (a housemate generated it first). A
+  /// server that charges each item once makes a second expense of only the
+  /// items added since, so the amount can be less than the list's total.
+  Future<
+      ({
+        String id,
+        String description,
+        int amountCents,
+        bool alreadyRecorded
+      })?> generateExpense() async {
     final service = _service;
     if (service == null) return null;
     if (ListRepository.isLocalListId(listId)) {
@@ -1603,6 +1610,7 @@ class ListDetailController extends ChangeNotifier {
     final generated = (
       id: answer['id'] as String? ?? '',
       description: answer['description'] as String? ?? '',
+      amountCents: (answer['amount'] as num?)?.toInt() ?? 0,
       alreadyRecorded: answer['already_recorded'] == true,
     );
     // The expense was made on the server; pull it into the Money cache so it

@@ -46,10 +46,10 @@ type expenseCreator interface {
 	GetExpense(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, error)
 }
 
-// generatedExpenseGuard records a list's expense once per shopping
+// generatedExpenseGuard charges each priced list item in one expense
 // (repositories.ListRepository.GenerateExpenseOnce).
 type generatedExpenseGuard interface {
-	GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func() (uuid.UUID, error)) (uuid.UUID, bool, error)
+	GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func(totalCents int64) (uuid.UUID, error)) (uuid.UUID, bool, error)
 }
 
 // SetExpenses injects the finance service that records a list's expense.
@@ -994,9 +994,10 @@ func (s *ListService) GetCostSummary(ctx context.Context, user *models.User, lis
 
 // GenerateExpenseFromList records an expense for a list's priced items: paid
 // by the caller, in the household's currency, split equally between the
-// members, as the cost summary shows it. The same priced items are charged
-// once: a second generate (another phone) answers the expense already
-// recorded for them, with created false.
+// members, as the cost summary shows it. Each priced item is charged once:
+// a second generate charges only the items added (or priced) since, and with
+// none, from another phone or a retry, answers the expense already recorded,
+// with created false.
 func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.User, listID uuid.UUID, description string) (expense *models.Expense, created bool, err error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, false, err
@@ -1015,11 +1016,7 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 		return nil, false, fmt.Errorf("generate expense: no finance service")
 	}
 
-	record := func() (*models.Expense, error) {
-		totalCents, _, _, err := s.listRepo.CostSummary(ctx, listID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get cost summary: %w", err)
-		}
+	record := func(totalCents int64) (*models.Expense, error) {
 		if totalCents == 0 {
 			return nil, &api.ValidationError{Field: "list", Message: "list has no priced items"}
 		}
@@ -1038,7 +1035,7 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 		e := &models.Expense{
 			GroupID:     list.GroupID,
 			PayerID:     user.ID,
-			Amount:      int64(totalCents),
+			Amount:      totalCents,
 			Currency:    group.Currency,
 			Description: description,
 			Category:    "groceries",
@@ -1055,11 +1052,15 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 
 	guard, ok := s.listRepo.(generatedExpenseGuard)
 	if !ok {
-		expense, err := record()
+		totalCents, _, _, err := s.listRepo.CostSummary(ctx, listID)
+		if err != nil {
+			return nil, false, fmt.Errorf("failed to get cost summary: %w", err)
+		}
+		expense, err := record(int64(totalCents))
 		return expense, err == nil, err
 	}
-	id, created, err := guard.GenerateExpenseOnce(ctx, listID, func() (uuid.UUID, error) {
-		e, err := record()
+	id, created, err := guard.GenerateExpenseOnce(ctx, listID, func(totalCents int64) (uuid.UUID, error) {
+		e, err := record(totalCents)
 		if err != nil {
 			return uuid.Nil, err
 		}
