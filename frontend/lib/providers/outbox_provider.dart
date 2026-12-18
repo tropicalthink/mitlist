@@ -109,8 +109,11 @@ final conflictsProvider = StreamProvider<List<Conflict>>((ref) {
   return db.watchConflicts();
 });
 
-/// Status of the offline outbox queue.
-enum OutboxStatus { online, syncing, offline, error, conflict }
+/// Status of the offline outbox queue, as the sync bar tells it. There is no
+/// "syncing": changes going out is the normal case and says nothing, however
+/// long it takes. The bar speaks only when something went wrong (offline, a
+/// change refused, a conflict).
+enum OutboxStatus { online, offline, error, conflict }
 
 class OutboxState {
   final OutboxStatus status;
@@ -130,11 +133,10 @@ class OutboxState {
   bool get hasConflicts => status == OutboxStatus.conflict || conflictCount > 0;
 }
 
-/// The banner status for these outbox counts, reachability and drain state.
+/// The banner status for these outbox counts and reachability.
 OutboxState outboxStateFor(
   ({int pending, int failed, int conflicts}) counts, {
   required bool online,
-  required bool draining,
 }) {
   final (:pending, :failed, :conflicts) = counts;
   if (conflicts > 0) {
@@ -160,26 +162,18 @@ OutboxState outboxStateFor(
     );
   }
   // Queued ops wait for the sync session to flush (leaving the screen,
-  // pausing the app, the idle window), so "pending" alone is normal and
-  // silent. Only an actual drain in flight shows "Syncing"; the deferred ops
-  // still count in pendingCount for the sync-status sheet.
-  if (pending > 0 && draining) {
-    return OutboxState(
-      status: OutboxStatus.syncing,
-      pendingCount: pending,
-      failedCount: 0,
-    );
-  }
+  // pausing the app, the idle window) and then go out: normal, and silent
+  // even while a drain runs. They still count in pendingCount for the
+  // sync-status sheet.
   return OutboxState(status: OutboxStatus.online, pendingCount: pending);
 }
 
 /// Watches connectivity and the outbox queue to produce a unified sync status.
 ///
 /// Driven by events, never a timer: the counts come from one Drift watch
-/// query (it re-runs only when the outbox or the conflicts change),
-/// reachability from the connectivity service's verdict changes, and "a
-/// drain is running" from the coordinator. An idle app runs no query and
-/// sends no request for the banner.
+/// query (it re-runs only when the outbox or the conflicts change) and
+/// reachability from the connectivity service's verdict changes. An idle app
+/// runs no query and sends no request for the banner.
 final outboxStateProvider = StreamProvider<OutboxState>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final connectivity = ref.watch(connectivityServiceProvider);
@@ -187,47 +181,16 @@ final outboxStateProvider = StreamProvider<OutboxState>((ref) {
 
   ({int pending, int failed, int conflicts})? counts;
   bool? online;
-  var draining = false;
-  StreamSubscription<bool>? drainingSub;
-  var watchingDrains = false;
 
   void emit() {
     final c = counts;
     final o = online;
     if (c == null || o == null || controller.isClosed) return;
-    controller.add(outboxStateFor(c, online: o, draining: draining));
-  }
-
-  // The drain state only matters with ops queued, and the coordinator exists
-  // only once someone is signed in: follow it from the first pending op, so
-  // the banner never waits for (or builds) the coordinator before that.
-  void watchDrains() {
-    if (watchingDrains) return;
-    watchingDrains = true;
-    ref.read(outboxCoordinatorProvider.future).then((coordinator) {
-      if (controller.isClosed) return;
-      draining = coordinator.isDraining;
-      drainingSub = coordinator.drainingChanges.listen(
-        (value) {
-          draining = value;
-          emit();
-        },
-        onDone: () {
-          // A rebuilt coordinator: follow the new one from the next change.
-          drainingSub = null;
-          watchingDrains = false;
-          draining = false;
-        },
-      );
-      emit();
-    }, onError: (Object _) {
-      watchingDrains = false;
-    });
+    controller.add(outboxStateFor(c, online: o));
   }
 
   final countsSub = db.watchOutboxCounts().listen((value) {
     counts = value;
-    if (value.pending > 0) watchDrains();
     emit();
   }, onError: controller.addError);
   final statusSub = connectivity.onStatusChange.listen((value) {
@@ -242,7 +205,6 @@ final outboxStateProvider = StreamProvider<OutboxState>((ref) {
   ref.onDispose(() {
     countsSub.cancel();
     statusSub.cancel();
-    drainingSub?.cancel();
     controller.close();
   });
   return controller.stream;

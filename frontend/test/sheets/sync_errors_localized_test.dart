@@ -18,6 +18,8 @@ import 'package:mitlist/sheets/failed_changes_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
 
+import '../support/fakes.dart' show FakeConnectivityService;
+
 // The sync-status and failed-changes sheets say why a change did not go
 // through in the reader's language: the server's refusal and the app's own
 // network wording were stored as English text and shown as they were.
@@ -64,6 +66,8 @@ Widget _app(AppDatabase db, Widget home,
         pendingOutboxOpsProvider
             .overrideWith((ref) => db.watchPendingOutboxOps()),
         outboxStateProvider.overrideWith((ref) => Stream.value(state)),
+        connectivityServiceProvider.overrideWithValue(
+            FakeConnectivityService(initiallyOnline: false)),
         outboxCoordinatorProvider
             .overrideWith((ref) => Completer<OutboxCoordinator>().future),
         lastServerContactProvider.overrideWith((ref) =>
@@ -137,9 +141,11 @@ void main() {
     await tester.pumpWidget(_app(
       db,
       const Scaffold(body: SizedBox.expand()),
-      state: const OutboxState(status: OutboxStatus.syncing, pendingCount: 1),
+      state: const OutboxState(status: OutboxStatus.offline, pendingCount: 1),
     ));
     await tester.pump();
+    await tester.pump(kSyncBarSettle);
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(OfflineBanner), warnIfMissed: false);
     await tester.pumpAndSettle();
 

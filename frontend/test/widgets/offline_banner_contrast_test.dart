@@ -24,7 +24,6 @@ double _contrast(Color a, Color b) {
 void main() {
   const states = {
     'offline': OutboxState(status: OutboxStatus.offline),
-    'syncing': OutboxState(status: OutboxStatus.syncing, pendingCount: 2),
     'failed': OutboxState(status: OutboxStatus.error, failedCount: 1),
     'conflict': OutboxState(status: OutboxStatus.conflict, conflictCount: 1),
   };
@@ -57,6 +56,8 @@ void main() {
             ),
           ));
           await tester.pump();
+          await tester.pump(kSyncBarSettle);
+          await tester.pumpAndSettle();
 
           final inBar = find.descendant(
               of: find.byType(OfflineBanner), matching: find.byType(Material));
