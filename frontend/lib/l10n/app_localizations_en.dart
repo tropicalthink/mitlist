@@ -5160,6 +5160,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Codes look like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.';
 
   @override
+  String get joinCodeFormatHintSpoken =>
+      'Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.';
+
+  @override
   String inviteCodeLabel(String code) {
     return 'Invite code: $code';
   }
@@ -9062,6 +9066,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stapleEggs => 'Eggs';
 
   @override
+  String get stapleButter => 'Butter';
+
+  @override
+  String get stapleBananas => 'Bananas';
+
+  @override
+  String get stapleCoffee => 'Coffee';
+
+  @override
   String listStapleAdd(String item) {
     return 'Add $item';
   }
@@ -9220,12 +9233,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String listStartedBy(String name, String when) {
-    return '$name started this · $when';
+    return '$name started this list · $when';
   }
 
   @override
   String listStartedByYou(String when) {
-    return 'You started this · $when';
+    return 'You started this list · $when';
   }
 
   @override

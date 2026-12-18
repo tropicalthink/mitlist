@@ -184,6 +184,10 @@ void main() {
 
     expect(find.byType(ColdStartScreen), findsOneWidget);
     expect(find.text('Groceries'), findsOneWidget);
+    // Whose list it is, under its name: the household being made.
+    expect(find.byKey(const ValueKey('cold-start-household-name')),
+        findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
     expect(find.text('What do you need?'), findsOneWidget);
     expect(_composer(tester).focusNode.hasFocus, isTrue);
     // Nothing to read first: no welcome, slides or tour.
@@ -206,6 +210,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('staple-Bread')));
     await tester.pump();
+    // The row keeps its three: the next staple takes Bread's place.
+    for (final staple in ['Milk', 'Eggs', 'Butter']) {
+      expect(find.byKey(ValueKey('staple-$staple')), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('staple-Bread')), findsNothing);
     expect(find.text('Oat milk'), findsOneWidget);
     expect(find.text('Bread'), findsWidgets);
     await tester.enterText(find.byType(EditableText).first, 'cof');

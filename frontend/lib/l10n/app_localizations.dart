@@ -8517,6 +8517,12 @@ abstract class AppLocalizations {
   /// **'Codes look like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.'**
   String get joinCodeFormatHint;
 
+  /// Under the invite code field on a server with spoken (four-letter) codes.
+  ///
+  /// In en, this message translates to:
+  /// **'Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.'**
+  String get joinCodeFormatHintSpoken;
+
   /// Label displaying the invite code
   ///
   /// In en, this message translates to:
@@ -14347,6 +14353,24 @@ abstract class AppLocalizations {
   /// **'Eggs'**
   String get stapleEggs;
 
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Butter'**
+  String get stapleButter;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Bananas'**
+  String get stapleBananas;
+
+  /// A staple offered on an empty shopping list.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee'**
+  String get stapleCoffee;
+
   /// Screen reader label of a staple chip.
   ///
   /// In en, this message translates to:
@@ -14512,13 +14536,13 @@ abstract class AppLocalizations {
   /// People line: who started the list and when.
   ///
   /// In en, this message translates to:
-  /// **'{name} started this · {when}'**
+  /// **'{name} started this list · {when}'**
   String listStartedBy(String name, String when);
 
   /// People line when the reader started the list.
   ///
   /// In en, this message translates to:
-  /// **'You started this · {when}'**
+  /// **'You started this list · {when}'**
   String listStartedByYou(String when);
 
   /// A member whose name is not known yet.

@@ -6546,6 +6546,10 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
+  "joinCodeFormatHintSpoken": "Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.",
+  "@joinCodeFormatHintSpoken": {
+    "description": "Under the invite code field on a server with spoken (four-letter) codes."
+  },
   "inviteCodeLabel": "Invite code: {code}",
   "@inviteCodeLabel": {
     "description": "Label displaying the invite code",
@@ -11189,6 +11193,18 @@
   "@stapleEggs": {
     "description": "A staple offered on an empty shopping list."
   },
+  "stapleButter": "Butter",
+  "@stapleButter": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "stapleBananas": "Bananas",
+  "@stapleBananas": {
+    "description": "A staple offered on an empty shopping list."
+  },
+  "stapleCoffee": "Coffee",
+  "@stapleCoffee": {
+    "description": "A staple offered on an empty shopping list."
+  },
   "listStapleAdd": "Add {item}",
   "@listStapleAdd": {
     "description": "Screen reader label of a staple chip.",
@@ -11378,7 +11394,7 @@
       }
     }
   },
-  "listStartedBy": "{name} started this · {when}",
+  "listStartedBy": "{name} started this list · {when}",
   "@listStartedBy": {
     "description": "People line: who started the list and when.",
     "placeholders": {
@@ -11390,7 +11406,7 @@
       }
     }
   },
-  "listStartedByYou": "You started this · {when}",
+  "listStartedByYou": "You started this list · {when}",
   "@listStartedByYou": {
     "description": "People line when the reader started the list.",
     "placeholders": {

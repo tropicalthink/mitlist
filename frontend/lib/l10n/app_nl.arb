@@ -4514,6 +4514,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
+  "joinCodeFormatHintSpoken": "Vier letters, of een code zoals WOORD-WOORD-X7WM2K9PQ6R8S. Vraag het aan degene die je heeft uitgenodigd.",
   "oauthMissingParams": "Ontbrekende OAuth-callbackparameters.",
   "@oauthMissingParams": {
     "description": "Error when OAuth callback has missing params"
@@ -6031,6 +6032,9 @@
   "stapleMilk": "Melk",
   "stapleBread": "Brood",
   "stapleEggs": "Eieren",
+  "stapleButter": "Boter",
+  "stapleBananas": "Bananen",
+  "stapleCoffee": "Koffie",
   "listStapleAdd": "{item} toevoegen",
   "haveInviteTitle": "Ik heb een uitnodiging",
   "haveInviteBody": "Typ de code die je kreeg of scan de QR-code.",
@@ -6041,7 +6045,7 @@
   "listShareMore": "{count, plural, =1{…en nog 1} other{…en nog {count}}}",
   "listShareJoin": "Vul hem samen met mij aan in mitlist: {link}",
   "listShareSpokenCode": "Of open mitlist en typ de code {code}.",
-  "yourNameTitle": "Hoe moeten ze je noemen?",
+  "yourNameTitle": "Hoe wil je genoemd worden?",
   "yourNameBody": "Je huisgenoten zien deze naam bij wat je toevoegt.",
   "yourNameSave": "Doorgaan",
   "inviteCodeScreenTitle": "Lid worden van {household}",
@@ -6057,9 +6061,9 @@
   "listStartedMinutesAgo": "{count, plural, =1{1 min geleden} other{{count} min geleden}}",
   "listStartedHoursAgo": "{count, plural, =1{1 uur} other{{count} uur}} geleden",
   "listStartedDaysAgo": "{count, plural, =1{gisteren} other{{count} dagen geleden}}",
-  "listStartedWhen": "Begonnen {when}",
-  "listStartedBy": "{name} is ermee begonnen · {when}",
-  "listStartedByYou": "Jij bent ermee begonnen · {when}",
+  "listStartedWhen": "Gemaakt {when}",
+  "listStartedBy": "{name} heeft de lijst gemaakt · {when}",
+  "listStartedByYou": "Jij hebt de lijst gemaakt · {when}",
   "listSomeone": "Iemand",
   "listMemberJoined": "{name} doet mee",
   "listMemberJoinedAdded": "{name} doet mee · heeft {item} toegevoegd",

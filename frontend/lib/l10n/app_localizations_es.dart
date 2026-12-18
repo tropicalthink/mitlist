@@ -5194,6 +5194,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los códigos tienen el formato PALABRA-PALABRA-X7WM2K9PQ6R8S. Pregunta a quien te invitó.';
 
   @override
+  String get joinCodeFormatHintSpoken =>
+      'Cuatro letras o un código como PALABRA-PALABRA-X7WM2K9PQ6R8S. Pregunta a quien te invitó.';
+
+  @override
   String inviteCodeLabel(String code) {
     return 'Código de invitación: $code';
   }
@@ -9153,6 +9157,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stapleEggs => 'Huevos';
 
   @override
+  String get stapleButter => 'Mantequilla';
+
+  @override
+  String get stapleBananas => 'Plátanos';
+
+  @override
+  String get stapleCoffee => 'Café';
+
+  @override
   String listStapleAdd(String item) {
     return 'Añadir $item';
   }
@@ -9216,7 +9229,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get yourNameTitle => '¿Cómo deben llamarte?';
+  String get yourNameTitle => '¿Cómo quieres que te llamen?';
 
   @override
   String get yourNameBody =>
@@ -9307,17 +9320,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String listStartedWhen(String when) {
-    return 'Empezada $when';
+    return 'Creada $when';
   }
 
   @override
   String listStartedBy(String name, String when) {
-    return '$name la empezó · $when';
+    return '$name creó la lista · $when';
   }
 
   @override
   String listStartedByYou(String when) {
-    return 'Tú la empezaste · $when';
+    return 'Creaste la lista · $when';
   }
 
   @override
@@ -9347,8 +9360,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listNotifyAskYes => 'Activar notificaciones';
 
   @override
-  String get listShareLine =>
-      '¿Con quién vives? Comparte esta lista con ellos.';
+  String get listShareLine => '¿Con quién vives? Compárteles esta lista.';
 
   @override
   String get listShareAction => 'Compartir la lista';

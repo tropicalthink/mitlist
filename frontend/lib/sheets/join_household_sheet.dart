@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../l10n/app_localizations.dart';
 import '../models/group_models.dart';
 import '../providers/group_provider.dart';
+import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../screens/scanner/invite_qr_scan_screen.dart';
 import '../services/product_events.dart';
 import '../theme/spacing.dart';
@@ -263,7 +264,9 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
         ),
         const SizedBox(height: MitlistSpacing.xs),
         Text(
-          l10n.joinCodeFormatHint,
+          ref.watch(serverFeaturesProvider).valueOrNull?.spokenInvites ?? false
+              ? l10n.joinCodeFormatHintSpoken
+              : l10n.joinCodeFormatHint,
           style: MitlistTypography.labelXSmall(
             color: colorScheme.onSurfaceVariant,
           ),

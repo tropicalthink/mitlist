@@ -5213,6 +5213,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Codes zien eruit als WOORD-WOORD-X7WM2K9PQ6R8S. Vraag het aan degene die je heeft uitgenodigd.';
 
   @override
+  String get joinCodeFormatHintSpoken =>
+      'Vier letters, of een code zoals WOORD-WOORD-X7WM2K9PQ6R8S. Vraag het aan degene die je heeft uitgenodigd.';
+
+  @override
   String inviteCodeLabel(String code) {
     return 'Uitnodigingscode: $code';
   }
@@ -9153,6 +9157,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get stapleEggs => 'Eieren';
 
   @override
+  String get stapleButter => 'Boter';
+
+  @override
+  String get stapleBananas => 'Bananen';
+
+  @override
+  String get stapleCoffee => 'Koffie';
+
+  @override
   String listStapleAdd(String item) {
     return '$item toevoegen';
   }
@@ -9215,7 +9228,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get yourNameTitle => 'Hoe moeten ze je noemen?';
+  String get yourNameTitle => 'Hoe wil je genoemd worden?';
 
   @override
   String get yourNameBody =>
@@ -9304,17 +9317,17 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String listStartedWhen(String when) {
-    return 'Begonnen $when';
+    return 'Gemaakt $when';
   }
 
   @override
   String listStartedBy(String name, String when) {
-    return '$name is ermee begonnen · $when';
+    return '$name heeft de lijst gemaakt · $when';
   }
 
   @override
   String listStartedByYou(String when) {
-    return 'Jij bent ermee begonnen · $when';
+    return 'Jij hebt de lijst gemaakt · $when';
   }
 
   @override

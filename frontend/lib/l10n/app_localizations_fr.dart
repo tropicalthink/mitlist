@@ -5210,6 +5210,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les codes ressemblent à MOT-MOT-X7WM2K9PQ6R8S. Demande-le à qui t\'a envoyé l\'invitation.';
 
   @override
+  String get joinCodeFormatHintSpoken =>
+      'Quatre lettres, ou un code comme MOT-MOT-X7WM2K9PQ6R8S. Demande-le à qui t\'a envoyé l\'invitation.';
+
+  @override
   String inviteCodeLabel(String code) {
     return 'Code d\'invitation : $code';
   }
@@ -9163,6 +9167,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stapleEggs => 'Œufs';
 
   @override
+  String get stapleButter => 'Beurre';
+
+  @override
+  String get stapleBananas => 'Bananes';
+
+  @override
+  String get stapleCoffee => 'Café';
+
+  @override
   String listStapleAdd(String item) {
     return 'Ajouter $item';
   }
@@ -9225,7 +9238,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get yourNameTitle => 'Comment doivent-ils t\'appeler ?';
+  String get yourNameTitle => 'Comment veux-tu qu\'on t\'appelle ?';
 
   @override
   String get yourNameBody =>
@@ -9252,7 +9265,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String saveAccountTitle(String household) {
-    return 'Garder $household en sécurité';
+    return 'Garde $household en sécurité';
   }
 
   @override
@@ -9316,17 +9329,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String listStartedWhen(String when) {
-    return 'Commencée $when';
+    return 'Créée $when';
   }
 
   @override
   String listStartedBy(String name, String when) {
-    return '$name l\'a commencée · $when';
+    return '$name a créé la liste · $when';
   }
 
   @override
   String listStartedByYou(String when) {
-    return 'Tu l\'as commencée · $when';
+    return 'Tu as créé la liste · $when';
   }
 
   @override
