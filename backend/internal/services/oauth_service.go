@@ -221,7 +221,7 @@ func (s *OAuthService) linkGuest(ctx context.Context, guestID uuid.UUID, id *pro
 	guest.Email = email
 	// A guest keeps a name they typed themselves; the generated one gives way
 	// to what the provider knows.
-	if isGeneratedGuestName(guest.FirstName, guest.LastName) && (id.FirstName != "" || id.LastName != "") {
+	if models.IsPlaceholderGuestName(guest.FirstName, guest.LastName) && (id.FirstName != "" || id.LastName != "") {
 		guest.FirstName = id.FirstName
 		guest.LastName = id.LastName
 	}

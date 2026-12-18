@@ -61,6 +61,7 @@ func newAPIServer(t *testing.T) *apiServer {
 		AccessTokenExpireMinutes: 60,
 		PasswordAuthEnabled:      true,
 		GuestAuthEnabled:         true,
+		GuestStartEnabled:        true,
 		StorageLocalPath:         t.TempDir(),
 		PublicAPIURL:             "http://localhost",
 		MaxFileSizeBytes:         10 << 20,

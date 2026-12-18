@@ -63,6 +63,24 @@ type Config struct {
 	// only the creation of new ones is gated. Clients read the flag from
 	// GET /oauth/providers and hide the door when it is off.
 	GuestAuthEnabled bool `env:"GUEST_AUTH_ENABLED" default:"false"`
+	// GuestStartEnabled lets a signed-out device start as a guest without an
+	// invite (D-79: the app opens straight into a household, the account
+	// comes later). On by default, but only where guest accounts are on
+	// (GuestStartOn) and SIGNUP_MODE is open; off, a new guest needs a
+	// household invite code that still works.
+	GuestStartEnabled bool `env:"GUEST_START_ENABLED" default:"true"`
+	// New guests one IP address may create an hour, and one install (the
+	// app's X-Mitlist-Install-ID) a day, on top of the fixed 30 a day per IP
+	// and 3 a month per attested install. 0 leaves that budget out.
+	GuestCreateIPHourlyLimit    int `env:"GUEST_CREATE_IP_HOURLY_LIMIT" default:"10"`
+	GuestCreateDeviceDailyLimit int `env:"GUEST_CREATE_DEVICE_DAILY_LIMIT" default:"5"`
+	// Spoken invite codes are 4 characters, so guessing them is held back:
+	// spoken codes that match nothing, per IP address an hour and across the
+	// whole server an hour. Past either, spoken codes are refused (429) until
+	// the hour is over; long codes and links keep working. 0 leaves that
+	// budget out.
+	InviteCodeGuessesPerIPHour int `env:"INVITE_CODE_GUESSES_PER_IP_HOUR" default:"10"`
+	InviteCodeGuessesPerHour   int `env:"INVITE_CODE_GUESSES_PER_HOUR" default:"120"`
 	// SignupMode is who may create a new account: "open" (anyone, the
 	// default), "invite" (the first account, then only with a household
 	// invite code that still works) or "closed" (the first account only).
@@ -359,6 +377,7 @@ func (c *Config) LogIntegrationStatus() {
 		Bool("oauth", oauthOn).
 		Bool("password_auth", passwordOn).
 		Bool("guest_auth", guestOn).
+		Bool("guest_start", c.GuestStartOn()).
 		Bool("error_reporting", errorReportingOn).
 		Bool("error_tracing", errorTracingOn).
 		Bool("fx_rates", fxOn).
@@ -436,6 +455,14 @@ func (c *Config) ErrorReportingDSN() string {
 		return c.SentryDSN
 	}
 	return c.GlitchTipDSN
+}
+
+// GuestStartOn reports whether a signed-out device may start as a guest
+// without an invite: guest accounts on, GUEST_START_ENABLED on and
+// SIGNUP_MODE open (an invite-only or closed server refuses a new guest
+// without a working invite, D-79).
+func (c *Config) GuestStartOn() bool {
+	return c.GuestAuthEnabled && c.GuestStartEnabled && (c.SignupMode == "" || c.SignupMode == "open")
 }
 
 func (c *Config) EmailConfigured() bool {

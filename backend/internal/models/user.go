@@ -2,6 +2,8 @@ package models
 
 import (
 	"encoding/json"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -40,12 +42,47 @@ type User struct {
 }
 
 // MarshalJSON adds has_password: an account a Google or Apple sign-in made
-// has none, so the app offers it no "Change password". User JSON is only ever
-// the caller's own account.
+// has none, so the app offers it no "Change password". And has_name: false
+// while a guest still carries the placeholder name it was made with (it
+// gave none, D-79), so the app asks for a name before housemates see it.
+// User JSON is only ever the caller's own account.
 func (u User) MarshalJSON() ([]byte, error) {
 	type fields User
 	return json.Marshal(struct {
 		fields
 		HasPassword bool `json:"has_password"`
-	}{fields(u), u.PasswordHash != ""})
+		HasName     bool `json:"has_name"`
+	}{fields(u), u.PasswordHash != "", u.HasOwnName()})
+}
+
+// HasOwnName reports whether the account carries a name its person gave:
+// not empty, and not a guest's generated placeholder.
+func (u User) HasOwnName() bool {
+	if u.IsGuest && IsPlaceholderGuestName(u.FirstName, u.LastName) {
+		return false
+	}
+	return strings.TrimSpace(u.FirstName) != "" || strings.TrimSpace(u.LastName) != ""
+}
+
+// A guest made without a name gets "<adjective> <noun>" from these, so every
+// place that names a member (the feed, notifications, balances) has
+// something to say until the person gives their own.
+var (
+	GuestNameAdjectives = []string{
+		"Happy", "Clever", "Brave", "Mighty", "Swift", "Bright", "Calm", "Jolly",
+	}
+	GuestNameNouns = []string{
+		"Guest", "Visitor", "Traveler", "Wanderer", "Friend", "Penguin", "Otter", "Fox",
+	}
+)
+
+// IsPlaceholderGuestName reports whether a name is the one a guest was made
+// with: "<adjective> <noun>", or the last name "Guest" on a guest made before
+// 2026-12-12.
+func IsPlaceholderGuestName(first, last string) bool {
+	if last == "Guest" {
+		return true
+	}
+	adjective, noun, ok := strings.Cut(first, " ")
+	return last == "" && ok && slices.Contains(GuestNameAdjectives, adjective) && slices.Contains(GuestNameNouns, noun)
 }
