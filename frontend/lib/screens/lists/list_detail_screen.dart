@@ -45,6 +45,8 @@ import '../../widgets/list/list_settle_collapse.dart';
 import '../../widgets/list/running_low_lines.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../widgets/household_tab_title.dart'
+    show householdNameUnderTitleProvider;
 import '../../providers/auth_provider.dart'
     show authServiceProviderAsync, authStateProvider, isGuestProvider;
 import '../../providers/group_provider.dart' show householdMemberCountProvider;
@@ -455,10 +457,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// Adds a staple from the chips under the add line.
   Future<void> _addStaple(String word) async {
-    unawaited(Haptics.light());
     try {
       final outcome = await _controller.addItem(word);
-      if (mounted) _reportAddOutcome(outcome, word);
+      if (!mounted) return;
+      // One haptic for the tap: a toast about the add plays its own.
+      if (outcome == AddItemOutcome.created ||
+          outcome == AddItemOutcome.increased) {
+        unawaited(Haptics.light());
+      }
+      _reportAddOutcome(outcome, word);
     } catch (_) {
       if (mounted) {
         AppToast.error(
@@ -1770,6 +1777,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       }
 
       final name = _controller.listName;
+      // A new household's name (or, among several, which one) under the
+      // list's: the first list says whose it is without a line of its own.
+      final household =
+          ref.watch(householdNameUnderTitleProvider(_controller.groupId));
       final total = _controller.items.length;
       final done = _controller.items.where((i) => i.checked).length;
       final count =
@@ -1788,6 +1799,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           count != null && room >= MitlistSpacing.sm + countSize.width;
       final under = count != null &&
           !beside &&
+          // The household's name holds the line under the title.
+          household == null &&
           nameSize.height + countSize.height <=
               math.min(constraints.maxHeight, kToolbarHeight);
 
@@ -1801,13 +1814,34 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               softWrap: false,
               style: countStyle,
             );
-      final nameText = Text(name, maxLines: 1, overflow: TextOverflow.ellipsis);
+      final nameText = household == null
+          ? Text(name, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Flexible(
+                  child:
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                Flexible(
+                  child: Text(
+                    household,
+                    key: const ValueKey('list-household-name'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+                ),
+              ],
+            );
       final tappable = Semantics(
         button: true,
-        label: under
-            ? '${l10n.listDetailEditName(name)}. '
-                '${l10n.listDetailProgress(done, total)}'
-            : l10n.listDetailEditName(name),
+        label: [
+          l10n.listDetailEditName(name),
+          if (household != null) household,
+          if (under) l10n.listDetailProgress(done, total),
+        ].join('. '),
         // The label already says the name (and, stacked, the count) once.
         excludeSemantics: true,
         child: GestureDetector(
@@ -1913,6 +1947,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               items: _controller.items,
               meId: _controller.userId,
               arrived: _arrivedMembers,
+              pictures: _shoppingList,
             ),
           ),
         if (open.isNotEmpty)
@@ -1958,6 +1993,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               items: _controller.items,
               meId: _controller.userId,
               currency: _controller.groupCurrency,
+              pictures: _shoppingList,
               onArrived: (ids) => setState(() => _arrivedMembers = ids),
             ),
           ),
@@ -1968,6 +2004,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               // The last priced line is ticked: the shop is done, and a
               // household of two or more can split it in one tap (D-79).
               onSplitShop: _offerSplitShop ? _generateExpense : null,
+              pictures: _shoppingList,
             ),
           ),
         if (done.isNotEmpty)

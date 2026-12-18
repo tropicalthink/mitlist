@@ -199,10 +199,30 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     return Scaffold(
       appBar: MitlistAppBar(
         showStandardActions: false,
-        title: Text(
-          l10n.coldStartListName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        // The list and, under it, the household it is being made in: the
+        // same title the list's own screen shows in a household's first week.
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: Text(
+                l10n.coldStartListName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Flexible(
+              child: Text(
+                l10n.coldStartHouseholdName,
+                key: const ValueKey('cold-start-household-name'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ],
         ),
         actions: [
           AppButton(
