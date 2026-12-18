@@ -7673,13 +7673,13 @@ abstract class AppLocalizations {
   /// Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)
   ///
   /// In en, this message translates to:
-  /// **'{expense} was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.'**
+  /// **'{expense} was paused: the person who pays it has left the household. Choose who pays now to resume it.'**
   String notificationRecurringExpensePausedMemberLeft(String expense);
 
   /// Notification body when the recurring expense job paused a rule not in the household's currency
   ///
   /// In en, this message translates to:
-  /// **'{expense} was paused: it is not in the household\'s currency. An admin can fix it and resume it.'**
+  /// **'{expense} was paused: it is not in the household\'s currency. Change it to the household\'s currency to resume it.'**
   String notificationRecurringExpensePausedCurrency(String expense);
 
   /// Button to leave household
@@ -8793,10 +8793,10 @@ abstract class AppLocalizations {
   String notificationSettlementYouPaidBody(
       String actorName, String amount, String groupName);
 
-  /// Notification to the household's admins: a member says they paid someone who has since left the household, so an admin confirms it
+  /// Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place
   ///
   /// In en, this message translates to:
-  /// **'{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so an admin confirms it.'**
+  /// **'{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so you can confirm it.'**
   String notificationSettlementMemberLeftBody(
       String actorName, String otherName, String amount, String groupName);
 
@@ -14130,6 +14130,19 @@ abstract class AppLocalizations {
   /// **'{actorName} leaves {groupName} soon. Settle up before they go.'**
   String notificationStayEndingHousemateBody(
       String actorName, String groupName);
+
+  /// Notification title: a housemate says the reader moved out of the household (D-82)
+  ///
+  /// In en, this message translates to:
+  /// **'Moved out of {groupName}?'**
+  String notificationMovedOutTitle(String groupName);
+
+  /// Notification body: a housemate says the reader moved out; date is their last day (a short date such as 25 Dec), unless they answer that they still live here
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} says you moved out of {groupName}. You leave on {date} unless you still live here.'**
+  String notificationMovedOutBody(
+      String actorName, String groupName, String date);
 
   /// Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it
   ///

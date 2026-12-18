@@ -44,6 +44,8 @@ func TestShoppingPresenceEndsWithTheHousehold(t *testing.T) {
 	r.Use(testAuthMiddleware)
 	r.Route("/api/v1", NewGroupHandler(svc).RegisterRoutes)
 	group := h.group.ID.String()
+	// Only its last member deletes a household (D-82).
+	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id <> $2`, h.group.ID, h.admin.ID)
 	hub.SetShopping(group, h.member.ID.String(), []string{"l1"})
 	hub.SetShopping(group, h.admin.ID.String(), []string{"l1"})
 

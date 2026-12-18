@@ -57,38 +57,43 @@ func countLinked(t *testing.T, l userLink, userID uuid.UUID) int {
 // statutory period. Each row still points at the account's id, which is now
 // an anonymous tombstone. Every other link to the account must be gone.
 var householdContent = map[string]bool{
-	"activity_logs.user_id":               true,
-	"attachments.user_id":                 true,
-	"billing_subscriptions.user_id":       true,
-	"billing_supporter_purchases.user_id": true,
-	"chore_assignments.user_id":           true,
-	"chore_completions.completed_by":      true,
-	"chore_turn_changes.assignee_after":   true, // the household feed
-	"chore_turn_changes.assignee_before":  true,
-	"chore_turn_changes.changed_by":       true,
-	"collections.user_id":                 true, // only cookbooks shared with a household
-	"corrections.user_id":                 true,
-	"expense_deletions.deleted_by":        true, // the household feed
-	"expense_deletions.payer_id":          true,
-	"expense_edits.edited_by":             true,
-	"expenses.payer_id":                   true,
-	"group_invites.created_by":            true,
-	"group_memberships.user_id":           true, // ended, so balances keep former members
-	"groups.created_by":                   true,
-	"list_items.added_by":                 true,
-	"list_items.checked_by":               true,
-	"list_items.claimed_by":               true,
-	"meal_plans.cook_user_id":             true,
-	"pending_claims.claimed_by":           true,
-	"pinwall_posts.user_id":               true,
-	"recipe_cooks.user_id":                true, // the household's cooked history
-	"recipes.user_id":                     true, // only recipes the household can open
-	"recurring_expenses.payer_id":         true,
-	"scan_artifacts.user_id":              true,
-	"settlements.created_by":              true,
-	"settlements.from_user_id":            true,
-	"settlements.to_user_id":              true,
-	"splits.user_id":                      true,
+	"activity_logs.user_id":                true,
+	"attachments.user_id":                  true,
+	"billing_subscriptions.user_id":        true,
+	"billing_supporter_purchases.user_id":  true,
+	"chore_assignments.user_id":            true,
+	"chore_completions.completed_by":       true,
+	"chore_turn_changes.assignee_after":    true, // the household feed
+	"chore_turn_changes.assignee_before":   true,
+	"chore_turn_changes.changed_by":        true,
+	"collections.user_id":                  true, // only cookbooks shared with a household
+	"corrections.user_id":                  true,
+	"expense_deletions.deleted_by":         true, // the household feed
+	"expense_deletions.payer_id":           true,
+	"expense_edits.edited_by":              true,
+	"expenses.created_by":                  true,
+	"expenses.payer_id":                    true,
+	"group_invites.created_by":             true,
+	"group_memberships.leave_requested_by": true, // a "Moved out" they asked (D-82)
+	"group_memberships.removed_by":         true,
+	"group_memberships.user_id":            true, // ended, so balances keep former members
+	"groups.created_by":                    true,
+	"household_changes.actor_id":           true, // the household feed (D-82)
+	"household_changes.target_user_id":     true,
+	"list_items.added_by":                  true,
+	"list_items.checked_by":                true,
+	"list_items.claimed_by":                true,
+	"meal_plans.cook_user_id":              true,
+	"pending_claims.claimed_by":            true,
+	"pinwall_posts.user_id":                true,
+	"recipe_cooks.user_id":                 true, // the household's cooked history
+	"recipes.user_id":                      true, // only recipes the household can open
+	"recurring_expenses.payer_id":          true,
+	"scan_artifacts.user_id":               true,
+	"settlements.created_by":               true,
+	"settlements.from_user_id":             true,
+	"settlements.to_user_id":               true,
+	"splits.user_id":                       true,
 }
 
 // seedEverything gives the account one row in every table that links to a
@@ -120,7 +125,11 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`UPDATE users SET avatar_url = 'https://example.com/a.png', language = 'de', time_zone = 'Europe/Berlin',
 		last_active_at = now(), guest_last_seen_at = now() WHERE id = $1`, u)
 	exec(`INSERT INTO groups (id, name, created_by) VALUES ($1, 'Flat', $2)`, g, u)
-	exec(`INSERT INTO group_memberships (group_id, user_id, role) VALUES ($1, $2, 'admin'), ($1, $3, 'member')`, g, u, v)
+	exec(`INSERT INTO group_memberships (group_id, user_id, role, leave_requested_by, leave_requested_at) VALUES ($1, $2, 'admin', NULL, NULL), ($1, $3, 'member', $2, now())`, g, u, v)
+	former := uuid.New()
+	exec(`INSERT INTO users (id, email, password_hash, first_name, last_name) VALUES ($1, $2, '', 'Former', '')`, former, "former-"+former.String()+"@example.com")
+	exec(`INSERT INTO group_memberships (group_id, user_id, role, joined_at, left_at, removed_by) VALUES ($1, $3, 'member', now() - interval '9 days', now() - interval '8 days', $2)`, g, u, former)
+	exec(`INSERT INTO household_changes (group_id, kind, actor_id, target_user_id) VALUES ($1, 'member_removed', $2, $2)`, g, u)
 	exec(`INSERT INTO group_invites (group_id, code, expires_at, created_by) VALUES ($1, 'DELCODE1', $2, $3)`, g, later, u)
 	exec(`INSERT INTO pending_claims (group_id, code, expires_at, claimed_by) VALUES ($1, 'DELCLM1', $2, $3)`, g, later, u)
 	exec(`INSERT INTO lists (id, group_id, name, type) VALUES ($1, $2, 'Groceries', 'shopping')`, list, g)
@@ -133,7 +142,7 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO scan_artifacts (group_id, user_id) VALUES ($1, $2)`, g, u)
 	exec(`INSERT INTO corrections (group_id, user_id, kind) VALUES ($1, $2, 'alias')`, g, u)
 	exec(`INSERT INTO pinwall_posts (group_id, user_id, content) VALUES ($1, $2, 'Hello')`, g, u)
-	exec(`INSERT INTO expenses (id, group_id, payer_id, amount, description, category) VALUES ($1, $2, $3, 1000, 'Groceries', 'food')`, expense, g, u)
+	exec(`INSERT INTO expenses (id, group_id, payer_id, amount, description, category, created_by) VALUES ($1, $2, $3, 1000, 'Groceries', 'food', $3)`, expense, g, u)
 	exec(`INSERT INTO splits (expense_id, user_id, amount) VALUES ($1, $2, 500), ($1, $3, 500)`, expense, u, v)
 	exec(`INSERT INTO expense_edits (expense_id, group_id, edited_by, changed, amount_before, amount_after, currency_before, currency_after) VALUES ($1, $2, $3, '{amount}', 900, 1000, 'EUR', 'EUR')`, expense, g, u)
 	exec(`INSERT INTO expense_deletions (expense_id, group_id, description, amount, currency, payer_id, expense_created_at, deleted_by) VALUES ($1, $2, 'Pizza', 1500, 'EUR', $3, now(), $3)`, uuid.New(), g, u)
@@ -366,7 +375,8 @@ func TestDataExport_EverythingTheirsAndNoSecrets(t *testing.T) {
 	require.Len(t, export.Households, 1)
 	h := export.Households[0]
 	require.Equal(t, "Flat", h.Household.Name)
-	require.Len(t, h.Members, 2)
+	// Everyone who lived there, the former housemate too.
+	require.Len(t, h.Members, 3)
 	require.Len(t, h.Lists, 1)
 	require.Equal(t, "Groceries", h.Lists[0].Name)
 	require.Equal(t, []named{{Name: "Milk"}}, h.Lists[0].Items)

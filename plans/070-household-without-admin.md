@@ -130,3 +130,100 @@ The server keeps sending `role`: `admin` for the longest-standing active member 
 - **"That was me":** merging a lost guest into the person who comes back (their items, expenses, balance and turns become one person), with a housemate confirming. It fixes the owner's case better than removal does, and it is its own plan.
 - **Leaving out of "split with everyone" anyone not seen for a while:** turned down, D-62 stays.
 - **Dropping the `role` column:** after the app versions that read it are gone.
+
+## As built (server, feat/070-server)
+
+### Where the build differs from the plan above
+
+- **Migration 000124 holds more than the plan listed.** Besides `leave_requested_by`, `leave_requested_at` and `leave_contested_at`, it adds:
+  - `group_memberships.removed_by`: who removed a former member. Undo needs it (only a removal can be undone, and the remover may undo it), and so does the feed.
+  - `expenses.created_by`: who added an expense that someone else paid. "Whoever added it may delete it" needs it. It is NULL when the payer added it, and for every expense made before 000124 (those are deleted by the people in them).
+  - `household_changes`: the feed lines for removals, restores, "Moved out" and its answers, and household and section edits. No table recorded who made those changes.
+- **"Moved out" is refused (409 `already_leaving`) for someone who set their own last day.** That day is theirs. A request would replace it, and a cancel would then clear it.
+- **The server lets anyone ask "Moved out" about anyone else.** The member list offers it (`can_ask_moved_out`) only where the reader cannot remove the person at once. Asking about someone you could remove gives that person a week and a voice, so it is never worse for them.
+- **Setting or clearing someone else's last day follows the removal rule.** That covers someone who moved in after you, and a guest nobody has seen for 7 days. For anyone else, `PUT .../stay` answers 403 `moved_in_before_you`.
+- **`DELETE .../stay` also answers a "Moved out", so an older app's "clear my last day" works.**
+  - By the person asked about, it is "I still live here".
+  - By the asker, it is a withdrawal.
+  - A person who has been asked, and then sets a day of their own, replaces the request with their day.
+- **A withdrawal by the asker starts no 30-day quiet.** Only the person's own "I still live here" does. Otherwise asking and taking it back would shield someone from everyone else.
+- **Undo restores the membership and the move-in day. What the removal released stays released:**
+  - chore turns, which went to the next person;
+  - item claims and dinners to cook;
+  - calendar shares;
+  - time away;
+  - the household's invite codes, which every removal expires.
+
+  Undo is also refused on a household at its member limit, with the answer a join gets there.
+- **Confirming a payment to someone who left:**
+  - That person may confirm or decline it themselves.
+  - Otherwise the longest-standing member may, but never when they are the payer. Under D-21 an admin could confirm their own payment to someone gone.
+  - The longest-standing member is told only when they are not the payer. The former member is now told too.
+- **Deleting a payment:**
+  - The one who recorded it may delete it while it is pending.
+  - The other side may delete it at any time.
+  - Nobody else may: before this, an admin could delete it.
+  - A former member may cancel a payment they recorded, which today's code refused.
+- **Changing an expense's split through `PATCH /expenses/{id}` stays open to any member (D-22).** Only the per-split routes (`/expenses/{id}/splits`) need money in the expense. Like any edit, the PATCH is a feed line.
+- **Pending claims were dead.** Nothing creates one, and the app never calls the routes. The routes, handlers, service and repository methods are gone, and the `pending_claims` table stays until a later migration.
+- **A former member's `/finance/summary` holds only their own balance and the payments that settle it,** not the others' balances, which hold money that is none of theirs.
+- **"Moved out" reaches the person whatever their switches say:** a push even with pushes off, and an email even with emails off, where they have a confirmed address (`mustReachTypes` in `services/notification_service.go`). The plan says "they get a push and an email". A switch turned off long ago must not cost someone their home.
+- **Three notification texts that named an admin are reworded in all five languages:**
+  - the settlement to someone who left ("…has left, so you can confirm it");
+  - both paused-repeating-expense notices ("Choose who pays now to resume it").
+- **`CreateGroup` now writes `role` `member`.** No check reads the column. The `role` sent is computed from who moved in first.
+
+### API
+
+All routes are under `/api/v1` and need a session. Error bodies are `{"error": code, "message": text, "reason": reason}`, and `reason` is present only where listed. The server reports `"household_seniority": true` in `GET /oauth/providers`.
+
+| Method and route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /groups/{id}/members` (`?include_former=true`) | Members | – | Each member as before (`role`, `leaves_on`, `left_at` …) plus the fields below this table |
+| `DELETE /groups/{id}/members/{user_id}` | Someone who moved in before the person; anyone for a guest unseen 7 days | – | 204. 403 `reason: moved_in_before_you`; 403 not a member; 404 not living there. Your own id: leaving |
+| `POST /groups/{id}/members/{user_id}/moved-out` | Any member, about anyone else | – | 200 `{"user_id": id, "leaves_on": "YYYY-MM-DD"}` (the household's today + 7). 400 about yourself; 404; 409 `already_asked`, `already_leaving`, `asked_recently` |
+| `DELETE /groups/{id}/members/{user_id}/moved-out` | The person ("I still live here", starts 30 days' quiet) or the asker (withdrawal) | – | 204. 409 `not_asked`; 403 anyone else |
+| `POST /groups/{id}/members/{user_id}/restore` | The remover, or a member who moved in before the person, within 24 h | – | 204. 409 `not_removed` (lives there, or left by themselves); 409 `undo_expired`; 403 `moved_in_before_you`; 404 never lived there; a join's member-limit answer |
+| `PUT`/`DELETE /groups/{id}/members/{user_id}/stay` | Themselves, or someone the caller may remove | `{"leaves_on": "YYYY-MM-DD"}` | As before (D-62). 403 `moved_in_before_you`. `DELETE` of a "Moved out" is answering it (above) |
+| `PATCH /groups/{id}/members/{user_id}` | – | – | 410 `gone` |
+| `PATCH /groups/{id}` | Any member | as before | 200; a `household_edited` feed line |
+| `DELETE /groups/{id}` | The last member | – | 204. 403 `reason: others_live_here` |
+| `GET /finance/former-households` | Anyone | – | `[{"group_id", "name", "currency", "left_at", "people": [{"user_id", "display_name"}]}]`: households they left and still have expenses or payments in, with the people they share them with |
+| `GET /expenses?group_id=`, `/expenses/{id}`, `/expenses/{id}/splits`, `/finance/summary?group_id=`, `/finance/settlements?group_id=` | Members; a former member for what they are in | – | For a former member, only the expenses and payments they are in, and only their own balance |
+| `POST /finance/settlements`, `.../{id}/confirm`, `.../{id}/decline`, `DELETE .../{id}` | Members, and a former member who is one of the payment's sides | as before | As before |
+
+**New member list fields:**
+- `first_joined_at`: the day they first moved in. A rejoin keeps it.
+- `last_seen_at`: guests only.
+- `can_remove` and `can_ask_moved_out`: what the reader may do.
+- `leave_requested_by`: set when `leaves_on` comes from a "Moved out".
+- `ask_quiet_until`: set during the 30 days after "I still live here".
+- `removed_by` and `can_restore`: for former members.
+- `role`: `admin` for the longest-standing active member, `member` for the rest, for older apps.
+
+**SSE:**
+- `member:removed` `{user_id, removed_by}`;
+- `member:joined` `{user_id, restored: "true"}` after an Undo;
+- `member:stay_changed` and `group:updated` after "Moved out" and its answers;
+- `group:updated` after a household edit;
+- `group:sections_changed` as before.
+
+**Feed** (`GET /activity` and `GET /groups/{id}/home` with `include=household`; older apps get none of them):
+
+| Type | `user_id` | `target_user_id` | `title` | `context` | `due_at` |
+| --- | --- | --- | --- | --- | --- |
+| `member_removed` | Who removed | The person | Their first name | – | – |
+| `member_restored` | Who undid it | The person | Their first name | – | – |
+| `moved_out_asked` | Who asked | The person | Their first name | – | Their last day |
+| `still_lives_here` | The person | The person | Their first name | – | – |
+| `moved_out_withdrawn` | The asker | The person | Their first name | – | – |
+| `household_edited` | Who | – | The household's name | Fields changed: `name`, `description`, `currency`, `time_zone`, comma-separated | – |
+| `section_edited` | Who | – | The section's name | `created`, `renamed`, `deleted` or `members` | – |
+
+With `household` asked, a removal is not also a `member_left` line.
+
+**Notification** `moved_out`:
+- Copy template `moved_out_asked`, with params `actor_name`, `group_name` and `leaves_on` (YYYY-MM-DD).
+- In English: "Moved out of {group}?" and "{actor} says you moved out of {group}. You leave on Dec 25 unless you still live here."
+- The day is written the way the app's `DateFormat.MMMd` writes it in each language.
+- It opens the household hub.

@@ -4012,7 +4012,7 @@
   "notificationSettlementRequestTitle": "Pago por confirmar",
   "notificationSettlementPaidYouBody": "{actorName} dice que te pagó {amount} en {groupName}. Confirma para actualizar los saldos.",
   "notificationSettlementYouPaidBody": "{actorName} dice que le pagaste {amount} en {groupName}. Confirma para actualizar los saldos.",
-  "notificationSettlementMemberLeftBody": "{actorName} dice que pagó {amount} a {otherName} en {groupName}. {otherName} se ha ido, así que lo confirma un administrador.",
+  "notificationSettlementMemberLeftBody": "{actorName} dice que pagó {amount} a {otherName} en {groupName}. {otherName} se ha ido, así que puedes confirmarlo.",
   "notificationSettlementConfirmedTitle": "Pago confirmado",
   "notificationSettlementConfirmedBody": "{actorName} confirmó tu pago de {amount} en {groupName}.",
   "notificationSettlementDeclinedTitle": "Pago rechazado",
@@ -4893,8 +4893,8 @@
   "sheetGroupSettingsTimeZoneDesc": "Los días de las tareas y de los gastos recurrentes se cuentan en esta zona horaria.",
   "sheetGroupSettingsUseDeviceTimeZone": "Usar la zona horaria de este teléfono ({zone})",
   "notificationRecurringExpensePausedTitle": "Gasto recurrente en pausa",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} se ha pausado: la persona que lo paga ha dejado el hogar. Quien administra el hogar puede elegir quién lo paga ahora y reanudarlo.",
-  "notificationRecurringExpensePausedCurrency": "{expense} se ha pausado: no está en la moneda del hogar. Quien administra el hogar puede corregirlo y reanudarlo.",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} se ha pausado: la persona que lo paga ha dejado el hogar. Elige quién lo paga ahora para reanudarlo.",
+  "notificationRecurringExpensePausedCurrency": "{expense} se ha pausado: no está en la moneda del hogar. Cámbialo a la moneda del hogar para reanudarlo.",
   "sheetGroupSettingsTitle": "Ajustes del hogar",
   "@sheetGroupSettingsTitle": {
     "description": "Sheet title for group settings"
@@ -5995,6 +5995,8 @@
   "notificationStayEndingYouBody": "Tu estancia en {groupName} termina pronto. Revisa tu saldo y salda lo pendiente.",
   "notificationStayEndingHousemateTitle": "Saldar con {actorName}",
   "notificationStayEndingHousemateBody": "{actorName} deja {groupName} pronto. Saldad lo pendiente antes de que se vaya.",
+  "notificationMovedOutTitle": "¿Te mudaste de {groupName}?",
+  "notificationMovedOutBody": "{actorName} dice que te mudaste de {groupName}. Te vas el {date}, salvo que sigas viviendo allí.",
   "recurringSplitEveryone": "Dividido entre todos los que viven aquí",
   "activityAddedManyToList": "Añadió {count, plural, =1{1 cosa} other{{count} cosas}} a {list} · {when}",
   "activityTickedOff": "Tachó {name} en {list} · {when}",

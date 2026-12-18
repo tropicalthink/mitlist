@@ -113,19 +113,33 @@ type GroupRepo interface {
 	EndMembership(ctx context.Context, id uuid.UUID) error
 	// SetMemberStay sets (or, nil, clears) a temporary member's last day.
 	SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error
+	// ListMemberStanding is the active members in move-in order (D-82).
+	ListMemberStanding(ctx context.Context, groupID uuid.UUID) ([]models.MemberStanding, error)
+	// GetPastMembership is a former member's ended membership; pgx.ErrNoRows
+	// for someone who never lived there or still does.
+	GetPastMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.PastMembership, error)
+	// RemoveMembership ends a membership, keeping who removed the person.
+	RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error
+	// RestoreMembership undoes a removal, keeping the move-in day.
+	RestoreMembership(ctx context.Context, id uuid.UUID) error
+	// AskMovedOut sets a last day as a "Moved out" someone else asked.
+	AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error
+	// EndMovedOutAsk takes a "Moved out" back; contested starts the quiet.
+	EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error
+	// RecordHouseholdChange keeps a change to the household for the feed.
+	RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error
+	// ListFormerHouseholds is where a person used to live and has money.
+	ListFormerHouseholds(ctx context.Context, userID uuid.UUID) ([]models.FormerHousehold, error)
+	// ListMoneyPeople names who a person has money with in a household.
+	ListMoneyPeople(ctx context.Context, groupID, userID uuid.UUID) ([]models.MoneyPerson, error)
 	CreateInvite(ctx context.Context, invite *models.GroupInvite) error
 	// ExpireInvites ends every invite code of a household that still works.
 	ExpireInvites(ctx context.Context, groupID uuid.UUID) error
 	GetInviteByCode(ctx context.Context, code string) (*models.GroupInvite, error)
 	// NewestOpenListID is the household's newest unarchived list; nil if none.
 	NewestOpenListID(ctx context.Context, groupID uuid.UUID) (*uuid.UUID, error)
-	CreatePendingClaim(ctx context.Context, claim *models.PendingClaim) error
-	GetPendingClaimByCode(ctx context.Context, code string) (*models.PendingClaim, error)
-	GetPendingClaimByID(ctx context.Context, id uuid.UUID) (*models.PendingClaim, error)
-	DeletePendingClaim(ctx context.Context, id uuid.UUID) error
 	ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error)
 	ListMemberProfilesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMemberProfile, error)
-	ListPendingClaimsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.PendingClaim, error)
 	// ListMemberEmailsByGroup returns, by user, the address and app language
 	// of the members of a group whose address is confirmed. Used by the email
 	// notification channel.
@@ -243,6 +257,9 @@ type FinanceRepoIface interface {
 	CreateExpense(ctx context.Context, e *models.Expense) error
 	GetExpenseByID(ctx context.Context, id uuid.UUID) (*models.Expense, error)
 	ListExpensesByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Expense, error)
+	// ListExpensesInvolving is ListExpensesByGroup kept to what userID paid
+	// or shares (a former member's own money, D-82).
+	ListExpensesInvolving(ctx context.Context, groupID, userID uuid.UUID, limit, offset int) ([]models.Expense, error)
 	ListAllExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Expense, error)
 	UpdateExpense(ctx context.Context, e *models.Expense, edit *models.ExpenseEdit) error
 	DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID) ([]uuid.UUID, error)
@@ -253,6 +270,8 @@ type FinanceRepoIface interface {
 	DeleteSplit(ctx context.Context, id uuid.UUID) error
 	CreateSettlement(ctx context.Context, s *models.Settlement) error
 	ListSettlementsByGroup(ctx context.Context, groupID uuid.UUID, limit, offset int) ([]models.Settlement, error)
+	// ListSettlementsInvolving is ListSettlementsByGroup kept to userID's own.
+	ListSettlementsInvolving(ctx context.Context, groupID, userID uuid.UUID, limit, offset int) ([]models.Settlement, error)
 	UpdateSettlementStatus(ctx context.Context, id uuid.UUID, status models.SettlementStatus, respondedAt time.Time) error
 	DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error
 	CreateRecurringExpense(ctx context.Context, re *models.RecurringExpense) error

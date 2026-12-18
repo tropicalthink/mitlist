@@ -5811,7 +5811,7 @@
     }
   },
   "notificationRecurringExpensePausedTitle": "Recurring expense paused",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: the person who pays it has left the household. Choose who pays now to resume it.",
   "@notificationRecurringExpensePausedMemberLeft": {
     "description": "Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)",
     "placeholders": {
@@ -5820,7 +5820,7 @@
       }
     }
   },
-  "notificationRecurringExpensePausedCurrency": "{expense} was paused: it is not in the household's currency. An admin can fix it and resume it.",
+  "notificationRecurringExpensePausedCurrency": "{expense} was paused: it is not in the household's currency. Change it to the household's currency to resume it.",
   "@notificationRecurringExpensePausedCurrency": {
     "description": "Notification body when the recurring expense job paused a rule not in the household's currency",
     "placeholders": {
@@ -6670,9 +6670,9 @@
   "notificationSettlementRequestTitle": "Settlement to confirm",
   "notificationSettlementPaidYouBody": "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
   "notificationSettlementYouPaidBody": "{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.",
-  "notificationSettlementMemberLeftBody": "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so an admin confirms it.",
+  "notificationSettlementMemberLeftBody": "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so you can confirm it.",
   "@notificationSettlementMemberLeftBody": {
-    "description": "Notification to the household's admins: a member says they paid someone who has since left the household, so an admin confirms it",
+    "description": "Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place",
     "placeholders": {
       "actorName": {"type": "String"},
       "otherName": {"type": "String"},
@@ -11097,6 +11097,30 @@
         "type": "String"
       },
       "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationMovedOutTitle": "Moved out of {groupName}?",
+  "@notificationMovedOutTitle": {
+    "description": "Notification title: a housemate says the reader moved out of the household (D-82)",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationMovedOutBody": "{actorName} says you moved out of {groupName}. You leave on {date} unless you still live here.",
+  "@notificationMovedOutBody": {
+    "description": "Notification body: a housemate says the reader moved out; date is their last day (a short date such as 25 Dec), unless they answer that they still live here",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      },
+      "groupName": {
+        "type": "String"
+      },
+      "date": {
         "type": "String"
       }
     }

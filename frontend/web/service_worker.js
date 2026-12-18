@@ -170,6 +170,14 @@ function messagesFor(m, copy, language) {
       if (!actor || !group) return null;
       return [m.notificationStayEndingHousemateTitle, m.notificationStayEndingHousemateBody,
         { actorName: actor, groupName: group }];
+    case 'moved_out_asked': {
+      const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value('leaves_on') || '');
+      if (!actor || !group || !day) return null;
+      const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+        .format(new Date(Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))));
+      return [m.notificationMovedOutTitle, m.notificationMovedOutBody,
+        { actorName: actor, groupName: group, date }];
+    }
     case 'meal_plan_changed':
       if (!actor || !group) return null;
       return [m.notificationMealPlanTitle, m.notificationMealPlanBody, { actorName: actor, groupName: group }];

@@ -15,6 +15,9 @@ import (
 // remained locked through the recovery grace period. The user row is kept as
 // an anonymized tombstone so shared-household foreign keys remain valid.
 //
+// Nobody is handed a role either: a household has none (D-82), and a guest
+// nobody has seen for a week can be removed by anyone living there.
+//
 // Never a household, nor anything in one: a retired guest's lists, items,
 // expenses, chores, notes and recipes stay for the people who live there
 // (repositories.AnonymizeAccounts deletes only what was the guest's alone),
@@ -78,36 +81,6 @@ func (j *GuestCleanup) Run() {
 		`, ids)
 		if err != nil {
 			j.log.WithError(err).Error().Msg("lock inactive guests failed")
-			return
-		}
-		// A household its other members still use keeps someone to run
-		// it: where every admin is now locked (a guest who started the
-		// household and stopped coming, D-79), its longest-standing active
-		// member becomes an admin too. The guest keeps their role, and
-		// everything they added stays.
-		_, err = tx.Exec(ctx, `
-			UPDATE group_memberships gm SET role = 'admin'
-			FROM (
-				SELECT DISTINCT ON (m.group_id) m.id, m.group_id
-				FROM group_memberships m
-				JOIN users u ON u.id = m.user_id
-				WHERE m.left_at IS NULL AND u.is_active AND u.deleted_at IS NULL
-				  AND m.group_id IN (
-					SELECT group_id FROM group_memberships
-					WHERE user_id = ANY($1) AND left_at IS NULL
-				  )
-				ORDER BY m.group_id, m.joined_at, m.user_id
-			) heir
-			WHERE gm.id = heir.id
-			  AND NOT EXISTS (
-				SELECT 1 FROM group_memberships a
-				JOIN users au ON au.id = a.user_id
-				WHERE a.group_id = heir.group_id AND a.left_at IS NULL AND a.role = 'admin'
-				  AND au.is_active AND au.deleted_at IS NULL
-			  )
-		`, ids)
-		if err != nil {
-			j.log.WithError(err).Error().Msg("hand households of locked guests to an active member failed")
 			return
 		}
 	}

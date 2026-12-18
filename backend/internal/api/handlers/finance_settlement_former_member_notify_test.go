@@ -12,10 +12,10 @@ import (
 	"github.com/mitlist-app/mitlist/internal/services"
 )
 
-// A member says they paid someone who has since left. Only the receiver or an
-// admin may confirm that, and the receiver is gone, so the admins are told:
-// nobody else would ever see it waiting.
-func TestFinanceSettlementToFormerMemberTellsTheAdmins(t *testing.T) {
+// A member says they paid someone who has since left. The receiver keeps
+// their money (D-82) and is told; the longest-standing member, who may
+// confirm in their place, is told too, so it never waits unseen.
+func TestFinanceSettlementToFormerMemberTellsWhoCanConfirm(t *testing.T) {
 	h := newFinanceHousehold(t)
 	svc := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
 	sent := &capturingDispatcher{}
@@ -40,16 +40,17 @@ func TestFinanceSettlementToFormerMemberTellsTheAdmins(t *testing.T) {
 	require.Equal(t, http.StatusCreated, code)
 	require.Equal(t, models.SettlementStatusPending, s.Status)
 
-	require.Len(t, sent.sent, 1, "the admin, who can confirm it, hears about it")
-	require.Equal(t, []uuid.UUID{h.admin.ID}, sent.sent[0].to)
-	require.Equal(t, s.ID.String(), sent.sent[0].payload.ID)
-	require.Equal(t, models.ScreenSettlements, sent.sent[0].payload.Screen)
-	// In the admin's own language, like every other settlement notice.
-	require.NotNil(t, sent.sent[0].payload.Copy)
-	require.Equal(t, "settlement_counterparty_left", sent.sent[0].payload.Copy.Template)
-	require.Equal(t, "3000", sent.sent[0].payload.Copy.Params["amount_minor"])
+	require.Len(t, sent.sent, 2, "the receiver and the longest-standing member hear about it")
+	require.Equal(t, []uuid.UUID{h.other.ID}, sent.sent[0].to)
+	require.Equal(t, []uuid.UUID{h.admin.ID}, sent.sent[1].to)
+	require.Equal(t, s.ID.String(), sent.sent[1].payload.ID)
+	require.Equal(t, models.ScreenSettlements, sent.sent[1].payload.Screen)
+	// In the reader's own language, like every other settlement notice.
+	require.NotNil(t, sent.sent[1].payload.Copy)
+	require.Equal(t, "settlement_counterparty_left", sent.sent[1].payload.Copy.Template)
+	require.Equal(t, "3000", sent.sent[1].payload.Copy.Params["amount_minor"])
 
-	// And the admin's confirmation is accepted.
+	// And the longest-standing member's confirmation is accepted.
 	rec = execRequest(t, router, "POST", "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, generateTestToken(h.admin.ID))
 	requireStatus(t, rec, http.StatusOK)
 }

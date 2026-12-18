@@ -62,6 +62,101 @@ type GroupMemberProfile struct {
 	// (YYYY-MM-DD, D-62); omitted for someone staying. Once that day is over
 	// the membership ends the way leaving does.
 	LeavesOn *string `json:"leaves_on,omitempty"`
+
+	// The fields below are D-82's (plans/070): a household without an admin,
+	// where who moved in first decides.
+
+	// FirstJoinedAt is when the member first moved in: a rejoin keeps it.
+	// Members are ranked by it, ties by user id.
+	FirstJoinedAt time.Time `json:"first_joined_at"`
+	// LastSeenAt is when a guest account last used the app (guests only).
+	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
+	// IsGuest is read for LastSeenAt; not sent.
+	IsGuest bool `json:"-"`
+	// LeaveRequestedBy is set when LeavesOn is a "Moved out" a housemate
+	// asked, not a day the member chose: they may answer "I still live here".
+	LeaveRequestedBy *uuid.UUID `json:"leave_requested_by,omitempty"`
+	// AskQuietUntil is set while nobody may ask "Moved out" about this member
+	// again (30 days after they answered "I still live here"), worked out
+	// from LeaveContestedAt.
+	AskQuietUntil    *time.Time `json:"ask_quiet_until,omitempty"`
+	LeaveContestedAt *time.Time `json:"-"`
+	// RemovedBy is who removed a former member (absent when they left or
+	// their stay ended).
+	RemovedBy *uuid.UUID `json:"removed_by,omitempty"`
+	// What the reader of the member list may do about this member.
+	CanRemove      bool `json:"can_remove"`
+	CanAskMovedOut bool `json:"can_ask_moved_out"`
+	// CanRestore: the reader may undo this former member's removal (24 h).
+	CanRestore bool `json:"can_restore,omitempty"`
+}
+
+// MemberStanding is an active member's place in the household (D-82): when
+// they moved in, whether they are a guest nobody has seen for a while, and
+// any "Moved out" asked about them.
+type MemberStanding struct {
+	UserID    uuid.UUID
+	MovedInAt time.Time
+	IsGuest   bool
+	// LastSeenAt is a guest's last use of the app; nil for an account.
+	LastSeenAt       *time.Time
+	LeavesOn         *time.Time
+	LeaveRequestedBy *uuid.UUID
+	LeaveRequestedAt *time.Time
+	LeaveContestedAt *time.Time
+}
+
+// PastMembership is a former member's ended membership.
+type PastMembership struct {
+	ID        uuid.UUID
+	GroupID   uuid.UUID
+	UserID    uuid.UUID
+	MovedInAt time.Time
+	LeftAt    time.Time
+	// RemovedBy is who removed them; nil when they left or their stay ended.
+	RemovedBy *uuid.UUID
+}
+
+// HouseholdChange is a change to the household itself, for the feed
+// (household_changes, include=household): who did it (ActorID), to whom
+// (TargetUserID), and the kind's own Title, Detail and DueOn.
+type HouseholdChange struct {
+	GroupID      uuid.UUID
+	Kind         string
+	ActorID      uuid.UUID
+	TargetUserID *uuid.UUID
+	Title        string
+	Detail       string
+	DueOn        *time.Time
+}
+
+// Household change kinds (household_changes.kind). Each is a feed type of
+// the same name.
+const (
+	HouseholdChangeMemberRemoved     = "member_removed"
+	HouseholdChangeMemberRestored    = "member_restored"
+	HouseholdChangeMovedOutAsked     = "moved_out_asked"
+	HouseholdChangeStillLivesHere    = "still_lives_here"
+	HouseholdChangeMovedOutWithdrawn = "moved_out_withdrawn"
+	HouseholdChangeHouseholdEdited   = "household_edited"
+	HouseholdChangeSectionEdited     = "section_edited"
+)
+
+// FormerHousehold is a household someone used to live in and still has
+// money in (D-82): they keep reading their expenses and payments there.
+type FormerHousehold struct {
+	GroupID  uuid.UUID `json:"group_id"`
+	Name     string    `json:"name"`
+	Currency string    `json:"currency"`
+	LeftAt   time.Time `json:"left_at"`
+	// People are those they have money with there, with their names.
+	People []MoneyPerson `json:"people"`
+}
+
+// MoneyPerson names someone in a former member's money.
+type MoneyPerson struct {
+	UserID      uuid.UUID `json:"user_id"`
+	DisplayName string    `json:"display_name"`
 }
 
 // GroupInvite stores an invite code for joining a group. A code admits anyone

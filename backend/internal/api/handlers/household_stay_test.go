@@ -98,15 +98,16 @@ func (w choreTurnsWorld) balance(t *testing.T, user *models.User) int64 {
 	return 0
 }
 
-// A member sets their own last day, an admin anyone's; nobody else sets
-// someone else's (D-21). Housemates see it in the member list, and clearing
-// it means staying.
-func TestMemberStay_SetByThemselvesOrAnAdmin(t *testing.T) {
+// A member sets their own last day, and that of anyone who moved in after
+// them; someone who moved in before them they can only say moved out (D-82).
+// Housemates see it in the member list, and clearing it means staying.
+func TestMemberStay_SetByThemselvesOrWhoMovedInBefore(t *testing.T) {
 	w := newChoreTurnsWorld(t)
 	inThreeWeeks := awayDay(21)
 
 	assert.Equal(t, http.StatusOK, w.setStay(t, w.bob, w.bob, inThreeWeeks))
-	assert.Equal(t, http.StatusForbidden, w.setStay(t, w.bob, w.carol, inThreeWeeks))
+	assert.Equal(t, http.StatusForbidden, w.setStay(t, w.carol, w.bob, awayDay(30)), "bob moved in before carol")
+	assert.Equal(t, http.StatusOK, w.setStay(t, w.bob, w.carol, inThreeWeeks))
 	assert.Equal(t, http.StatusOK, w.setStay(t, w.alice, w.carol, awayDay(60)))
 	assert.Equal(t, http.StatusBadRequest, w.setStay(t, w.bob, w.bob, awayDay(-2)), "a day already over")
 	assert.Equal(t, http.StatusBadRequest, w.setStay(t, w.bob, w.bob, awayDay(400)), "more than a year away")

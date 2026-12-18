@@ -61,6 +61,8 @@ var catalogKeys = []string{
 	"notificationStayEndingYouBody",
 	"notificationStayEndingHousemateTitle",
 	"notificationStayEndingHousemateBody",
+	"notificationMovedOutTitle",
+	"notificationMovedOutBody",
 	"notificationMealPlanTitle",
 	"notificationMealPlanBody",
 	"notificationMealPlanDigestBody",

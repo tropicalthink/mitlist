@@ -186,7 +186,7 @@ func TestEventStream_SaysWhyBeforeItEnds(t *testing.T) {
 		}
 	}
 
-	t.Run("removed by an admin", func(t *testing.T) {
+	t.Run("removed", func(t *testing.T) {
 		u, token := member(t, "removed")
 		said := srv.openStreamSaying(t, group.ID, token)
 		code, body := srv.do(t, http.MethodDelete, "/api/v1/groups/"+group.ID.String()+"/members/"+u.ID.String(), "", adminToken)
@@ -205,12 +205,11 @@ func TestEventStream_SaysWhyBeforeItEnds(t *testing.T) {
 		require.Contains(t, text, `"user_id":"`+u.ID.String()+`"`)
 	})
 	t.Run("household deleted", func(t *testing.T) {
-		_, token := member(t, "housemate")
-		housemate := srv.openStreamSaying(t, group.ID, token)
+		// Only its last member deletes a household (D-82): their other
+		// devices hear it.
 		own := srv.openStreamSaying(t, group.ID, adminToken)
 		code, body := srv.do(t, http.MethodDelete, "/api/v1/groups/"+group.ID.String(), "", adminToken)
 		require.Equal(t, http.StatusNoContent, code, body)
-		require.Contains(t, heard(t, housemate), `"type":"group:deleted"`)
 		require.Contains(t, heard(t, own), `"type":"group:deleted"`)
 	})
 }

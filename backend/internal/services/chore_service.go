@@ -88,10 +88,6 @@ func (s *ChoreService) requireMembership(ctx context.Context, userID, groupID uu
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
 }
 
-func (s *ChoreService) requireAdmin(ctx context.Context, userID, groupID uuid.UUID) error {
-	return requireGroupAdmin(ctx, s.groupRepo, groupID, userID)
-}
-
 // CreateChore creates a new chore, initializes deterministic rotation state, and creates the first assignment.
 func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore *models.Chore) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
@@ -563,7 +559,8 @@ func (s *ChoreService) DeleteChore(ctx context.Context, user *models.User, chore
 	return nil
 }
 
-// RotateChore manually advances the chore rotation and creates the next assignment.
+// RotateChore manually advances the chore rotation and creates the next
+// assignment. Any member may (D-82), as anyone may hand a turn on.
 func (s *ChoreService) RotateChore(ctx context.Context, user *models.User, choreID uuid.UUID) error {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return err
@@ -575,7 +572,7 @@ func (s *ChoreService) RotateChore(ctx context.Context, user *models.User, chore
 		}
 		return fmt.Errorf("failed to get chore: %w", err)
 	}
-	if err := s.requireAdmin(ctx, user.ID, chore.GroupID); err != nil {
+	if err := s.requireMembership(ctx, user.ID, chore.GroupID); err != nil {
 		return err
 	}
 	if _, err := s.choreRepo.GetPendingAssignmentByChore(ctx, choreID); err == nil {

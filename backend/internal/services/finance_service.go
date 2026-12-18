@@ -77,8 +77,50 @@ func (s *FinanceService) requireMember(ctx context.Context, groupID, userID uuid
 	return requireGroupMember(ctx, s.groupRepo, groupID, userID)
 }
 
-func (s *FinanceService) requireAdmin(ctx context.Context, groupID, userID uuid.UUID) error {
-	return requireGroupAdmin(ctx, s.groupRepo, groupID, userID)
+// readAccess lets in a member of the household and, for their own money
+// only, someone who used to live there (D-82): former is true for them, and
+// the caller shows them only the expenses and payments they are in.
+func (s *FinanceService) readAccess(ctx context.Context, groupID, userID uuid.UUID) (former bool, err error) {
+	err = s.requireMember(ctx, groupID, userID)
+	if err == nil || !errors.Is(err, api.ErrPermissionDenied) {
+		return false, err
+	}
+	if _, pastErr := s.groupRepo.GetPastMembership(ctx, groupID, userID); pastErr == nil {
+		return true, nil
+	} else if !errors.Is(pastErr, pgx.ErrNoRows) && !isNotFound(pastErr) {
+		return false, pastErr
+	}
+	return false, err
+}
+
+// inExpense reports whether userID's money is in the expense: they paid it
+// or share it.
+func (s *FinanceService) inExpense(ctx context.Context, expense *models.Expense, userID uuid.UUID) (bool, error) {
+	if expense.PayerID == userID {
+		return true, nil
+	}
+	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expense.ID)
+	if err != nil {
+		return false, err
+	}
+	for _, sp := range splits {
+		if sp.UserID == userID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// requireInExpense refuses unless userID's money is in the expense.
+func (s *FinanceService) requireInExpense(ctx context.Context, expense *models.Expense, userID uuid.UUID) error {
+	in, err := s.inExpense(ctx, expense, userID)
+	if err != nil {
+		return err
+	}
+	if !in {
+		return &api.PermissionDeniedError{Message: "only the people in this expense can change it"}
+	}
+	return nil
 }
 
 // requireMembers fails with a validation error unless everyone in userIDs is
@@ -152,6 +194,10 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 	if err := s.requireMembers(ctx, expense.GroupID, splitUsers); err != nil {
 		return err
 	}
+	if expense.CreatedBy == nil && userID != expense.PayerID {
+		creator := userID
+		expense.CreatedBy = &creator
+	}
 	if err := s.financeRepo.CreateExpenseWithSplits(ctx, expense, splits); err != nil {
 		if errors.Is(err, repositories.ErrHouseholdCurrencyChanged) {
 			return &api.ConflictError{Message: "the household currency just changed; add the expense again"}
@@ -185,15 +231,14 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 }
 
 // checkPayer applies the payer rule of one-off and recurring expenses alike:
-// a member pays their own, and an admin may name another member.
+// any member may name any member as the payer (D-82). The payer is in the
+// expense, so they are told of it and may change or delete it.
 func (s *FinanceService) checkPayer(ctx context.Context, groupID, userID, payerID uuid.UUID) error {
-	if payerID != userID {
-		if err := s.requireAdmin(ctx, groupID, userID); err != nil {
-			return &api.ValidationError{Message: "payer must be the current user or you must be an admin"}
-		}
-	}
 	if err := s.requireMember(ctx, groupID, payerID); err != nil {
-		return &api.ValidationError{Message: "payer must be a member of this group"}
+		if errors.Is(err, api.ErrPermissionDenied) {
+			return &api.ValidationError{Message: "payer must be a member of this group"}
+		}
+		return err
 	}
 	return nil
 }
@@ -231,18 +276,31 @@ func (s *FinanceService) GetExpense(ctx context.Context, userID, expenseID uuid.
 		}
 		return nil, err
 	}
-	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
+	former, err := s.readAccess(ctx, expense.GroupID, userID)
+	if err != nil {
 		return nil, err
+	}
+	if former {
+		if err := s.requireInExpense(ctx, expense, userID); err != nil {
+			return nil, err
+		}
 	}
 	return expense, nil
 }
 
-// ListExpenses returns paginated expenses for a group.
+// ListExpenses returns paginated expenses for a group: all of them to a
+// member, to someone who used to live there only those they are in (D-82).
 func (s *FinanceService) ListExpenses(ctx context.Context, userID, groupID uuid.UUID, limit, offset int) ([]models.Expense, error) {
-	if err := s.requireMember(ctx, groupID, userID); err != nil {
+	former, err := s.readAccess(ctx, groupID, userID)
+	if err != nil {
 		return nil, err
 	}
-	expenses, err := s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
+	var expenses []models.Expense
+	if former {
+		expenses, err = s.financeRepo.ListExpensesInvolving(ctx, groupID, userID, limit, offset)
+	} else {
+		expenses, err = s.financeRepo.ListExpensesByGroup(ctx, groupID, limit, offset)
+	}
 	if err != nil || len(expenses) == 0 {
 		return expenses, err
 	}
@@ -334,8 +392,12 @@ func decimalAmount(cents int64, currency string) string {
 
 // GetFinanceSummary returns the canonical group balance and reimbursement view.
 // It uses a single aggregate SQL query instead of loading all historical rows.
+//
+// Someone who used to live there (D-82) sees only their own balance, the
+// balances of the people the Money tab pairs them with, and those pairings.
 func (s *FinanceService) GetFinanceSummary(ctx context.Context, userID, groupID uuid.UUID) (*models.FinanceSummary, error) {
-	if err := s.requireMember(ctx, groupID, userID); err != nil {
+	former, err := s.readAccess(ctx, groupID, userID)
+	if err != nil {
 		return nil, err
 	}
 
@@ -347,7 +409,50 @@ func (s *FinanceService) GetFinanceSummary(ctx context.Context, userID, groupID 
 	if err != nil {
 		return nil, err
 	}
-	return financeSummary(aggregates, profiles), nil
+	summary := financeSummary(aggregates, profiles)
+	if former {
+		summary = ownMoneyOnly(summary, userID)
+	}
+	return summary, nil
+}
+
+// ownMoneyOnly keeps of a household's summary what a former member may see:
+// their own balance and who settles it with them. Others' balances, which
+// hold money that is none of theirs, are left out.
+func ownMoneyOnly(summary *models.FinanceSummary, userID uuid.UUID) *models.FinanceSummary {
+	reimbursements := []models.ReimbursementSuggestion{}
+	for _, r := range summary.Reimbursements {
+		if r.FromUserID == userID || r.ToUserID == userID {
+			reimbursements = append(reimbursements, r)
+		}
+	}
+	balances := []models.BalanceEntry{}
+	for _, b := range summary.Balances {
+		if b.UserID == userID {
+			balances = append(balances, b)
+		}
+	}
+	return &models.FinanceSummary{Balances: balances, Reimbursements: reimbursements}
+}
+
+// FormerHouseholds lists the households userID used to live in and still has
+// money in, each with the people they have money with there (D-82).
+func (s *FinanceService) FormerHouseholds(ctx context.Context, userID uuid.UUID) ([]models.FormerHousehold, error) {
+	households, err := s.groupRepo.ListFormerHouseholds(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range households {
+		people, err := s.groupRepo.ListMoneyPeople(ctx, households[i].GroupID, userID)
+		if err != nil {
+			return nil, err
+		}
+		households[i].People = people
+	}
+	if households == nil {
+		households = []models.FormerHousehold{}
+	}
+	return households, nil
 }
 
 // GetFinanceSummaryWithRoster is GetFinanceSummary for a caller that has
@@ -438,15 +543,9 @@ func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID 
 	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
 		return err
 	}
-	// Only allow reassigning the payer if the user is an admin.
-	if expense.PayerID != existing.PayerID && expense.PayerID != userID {
-		if err := s.requireAdmin(ctx, existing.GroupID, userID); err != nil {
-			return &api.ValidationError{Message: "payer must be the current user or you must be an admin"}
-		}
-	}
 	if expense.PayerID != existing.PayerID {
-		if err := s.requireMember(ctx, existing.GroupID, expense.PayerID); err != nil {
-			return &api.ValidationError{Message: "payer must be a member of this group"}
+		if err := s.checkPayer(ctx, existing.GroupID, userID, expense.PayerID); err != nil {
+			return err
 		}
 	}
 	if expense.Amount <= 0 {
@@ -636,8 +735,10 @@ func rescaleSplits(splits []models.Split, newTotal int64) ([]models.Split, error
 	return out, nil
 }
 
-// DeleteExpense removes an expense (admin only), and with it the receipts no
-// other expense, list item or note still shows.
+// DeleteExpense removes an expense, and with it the receipts no other
+// expense, list item or note still shows. A member whose money is in it (its
+// payer, or someone in its split) may, and so may whoever added it (D-82);
+// the feed keeps the deletion (D-76).
 func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uuid.UUID) error {
 	existing, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
 	if err != nil {
@@ -646,8 +747,13 @@ func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uu
 		}
 		return err
 	}
-	if err := s.requireAdmin(ctx, existing.GroupID, userID); err != nil {
+	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
 		return err
+	}
+	if existing.CreatedBy == nil || *existing.CreatedBy != userID {
+		if err := s.requireInExpense(ctx, existing, userID); err != nil {
+			return err
+		}
 	}
 	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID, userID)
 	if err != nil {
@@ -775,8 +881,8 @@ func (s *FinanceService) DeleteSplit(ctx context.Context, userID, splitID uuid.U
 }
 
 // splitsForWrite loads an expense and its splits for a caller about to change
-// them. Like reassigning the payer, changing who owes what takes the payer or
-// a household admin.
+// them: someone whose money is in it, its payer or someone in its split
+// (D-82).
 func (s *FinanceService) splitsForWrite(ctx context.Context, userID, expenseID uuid.UUID) (*models.Expense, []models.Split, error) {
 	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
 	if err != nil {
@@ -788,14 +894,16 @@ func (s *FinanceService) splitsForWrite(ctx context.Context, userID, expenseID u
 	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
 		return nil, nil, err
 	}
-	if userID != expense.PayerID {
-		if err := s.requireAdmin(ctx, expense.GroupID, userID); err != nil {
-			return nil, nil, err
-		}
-	}
 	splits, err := s.financeRepo.ListSplitsByExpense(ctx, expenseID)
 	if err != nil {
 		return nil, nil, err
+	}
+	in := userID == expense.PayerID
+	for _, sp := range splits {
+		in = in || sp.UserID == userID
+	}
+	if !in {
+		return nil, nil, &api.PermissionDeniedError{Message: "only the people in this expense can change its split"}
 	}
 	return expense, splits, nil
 }
@@ -839,8 +947,11 @@ func checkSplitSet(expense *models.Expense, splits []models.Split) error {
 // affects balances. The counterparty may be someone who has left the
 // household, whose balance stays in it; see confirmsForFormerMember for who
 // confirms then. The repository uses SELECT FOR UPDATE to prevent races.
+//
+// Someone who has left may record a payment of their own there too (D-82):
+// they keep their money in the household.
 func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID, settlement *models.Settlement) error {
-	if err := s.requireMember(ctx, settlement.GroupID, userID); err != nil {
+	if _, err := s.readAccess(ctx, settlement.GroupID, userID); err != nil {
 		return err
 	}
 	if settlement.Amount <= 0 {
@@ -867,7 +978,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 		return err
 	}
 
-	if s.dispatcher != nil && !counterpartyLeft {
+	if s.dispatcher != nil && settlement.Status == models.SettlementStatusPending {
 		creatorName := s.memberDisplayName(ctx, settlement.GroupID, settlement.CreatedBy)
 		householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, settlement.Counterparty()))
@@ -888,30 +999,32 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 			models.NotificationTypeSettlementRequested, "Settlement to confirm", body, payload)
 	}
 	if s.dispatcher != nil && counterpartyLeft && settlement.Status == models.SettlementStatusPending {
-		s.notifyAdminsInPlaceOfFormerMember(ctx, settlement)
+		s.notifyInPlaceOfFormerMember(ctx, settlement)
 	}
 	s.publishSettlement("settlement:created", settlement.GroupID, settlement.ID)
 	return nil
 }
 
-// notifyAdminsInPlaceOfFormerMember tells the household's admins about a
-// pending settlement whose counterparty has left: they are the ones left
-// who may confirm it (confirmsForFormerMember), and nobody else is told.
-func (s *FinanceService) notifyAdminsInPlaceOfFormerMember(ctx context.Context, settlement *models.Settlement) {
-	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, settlement.GroupID)
+// notifyInPlaceOfFormerMember tells the household's longest-standing member
+// about a pending settlement whose counterparty has left: besides that
+// person, who is told as anyone would be and may answer it themselves, they
+// are the one who may confirm it (confirmsForFormerMember).
+func (s *FinanceService) notifyInPlaceOfFormerMember(ctx context.Context, settlement *models.Settlement) {
+	st, err := loadStanding(ctx, s.groupRepo, settlement.GroupID)
 	if err != nil {
+		return
+	}
+	first, ok := st.longestStanding()
+	if !ok || !s.confirmsInPlace(settlement, first, st) || first == settlement.CreatedBy {
 		return
 	}
 	fromName := s.memberDisplayName(ctx, settlement.GroupID, settlement.FromUserID)
 	toName := s.memberDisplayName(ctx, settlement.GroupID, settlement.ToUserID)
 	householdName, currency := s.householdNameAndCurrency(ctx, settlement.GroupID)
-	for _, p := range profiles {
-		if p.Role != "admin" || p.LeftAt != nil || p.UserID == settlement.CreatedBy {
-			continue
-		}
+	for _, p := range []models.GroupMemberProfile{{UserID: first}} {
 		amount := FormatMoney(settlement.Amount, currency, s.userLanguage(ctx, p.UserID))
 		body := fromName + " says they paid " + toName + " " + amount + " in " + householdName + ". " +
-			toName + " has left, so an admin confirms it."
+			toName + " has left, so you can confirm it."
 		payload := s.settlementPayload(settlement)
 		payload.ActorID = settlement.CreatedBy
 		params := settlementCopyParams(fromName, householdName, settlement.Amount, currency, amount)
@@ -923,15 +1036,21 @@ func (s *FinanceService) notifyAdminsInPlaceOfFormerMember(ctx context.Context, 
 }
 
 // ListSettlements returns paginated settlements for a group.
+// Someone who used to live there sees only their own (D-82).
 func (s *FinanceService) ListSettlements(ctx context.Context, userID, groupID uuid.UUID, limit, offset int) ([]models.Settlement, error) {
-	if err := s.requireMember(ctx, groupID, userID); err != nil {
+	former, err := s.readAccess(ctx, groupID, userID)
+	if err != nil {
 		return nil, err
+	}
+	if former {
+		return s.financeRepo.ListSettlementsInvolving(ctx, groupID, userID, limit, offset)
 	}
 	return s.financeRepo.ListSettlementsByGroup(ctx, groupID, limit, offset)
 }
 
 // RespondToSettlement lets the counterparty confirm or decline a pending
-// settlement. Only the participant who did not record it may respond.
+// settlement. Only the participant who did not record it may respond, also
+// after they have left the household (D-82).
 func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settlementID uuid.UUID, approve bool) (*models.Settlement, error) {
 	settlement, err := s.financeRepo.GetSettlementByID(ctx, settlementID)
 	if err != nil {
@@ -940,7 +1059,7 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 		}
 		return nil, err
 	}
-	if err := s.requireMember(ctx, settlement.GroupID, userID); err != nil {
+	if _, err := s.readAccess(ctx, settlement.GroupID, userID); err != nil {
 		return nil, err
 	}
 	if userID != settlement.Counterparty() {
@@ -998,9 +1117,11 @@ func (s *FinanceService) RespondToSettlement(ctx context.Context, userID, settle
 	return settlement, nil
 }
 
-// DeleteSettlement removes a settlement. The creator can cancel their own
-// pending settlement; once the other person has answered it, their cancel is
-// a conflict and deletes nothing. Removing anyone else's needs a group admin.
+// DeleteSettlement removes a settlement. Only its two sides may (D-82): the
+// creator cancels their own while it is pending (once the other person has
+// answered, their cancel is a conflict and deletes nothing); the other side
+// may take it away at any time, their confirmation with it. Either may have
+// left the household since.
 func (s *FinanceService) DeleteSettlement(ctx context.Context, userID, settlementID uuid.UUID) error {
 	settlement, err := s.financeRepo.GetSettlementByID(ctx, settlementID)
 	if err != nil {
@@ -1009,15 +1130,17 @@ func (s *FinanceService) DeleteSettlement(ctx context.Context, userID, settlemen
 		}
 		return err
 	}
-	if err := s.requireMember(ctx, settlement.GroupID, userID); err != nil {
+	if _, err := s.readAccess(ctx, settlement.GroupID, userID); err != nil {
 		return err
 	}
-	if settlement.CreatedBy == userID {
+	switch {
+	case settlement.CreatedBy == userID:
 		if settlement.Status != models.SettlementStatusPending {
 			return api.ErrConflict
 		}
-	} else if err := s.requireAdmin(ctx, settlement.GroupID, userID); err != nil {
-		return err
+	case userID == settlement.FromUserID || userID == settlement.ToUserID:
+	default:
+		return &api.PermissionDeniedError{Message: "only the two people in a payment can delete it"}
 	}
 	if err := s.financeRepo.DeleteSettlement(ctx, settlementID, settlement.Status); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -1054,12 +1177,26 @@ func (s *FinanceService) hasLeft(ctx context.Context, groupID, userID uuid.UUID)
 }
 
 // confirmsForFormerMember reports whether userID may confirm a settlement in
-// place of a counterparty who has left and can no longer answer. The receiver
-// may: confirming only lowers what they are owed. So may an admin, who can
-// already delete expenses and settlements. Anyone else's claim waits for one
-// of them, so a member cannot clear their own debt to someone who is gone.
+// place of a counterparty who has left. The former member can answer it
+// themselves (D-82); besides them, the receiver may (confirming only lowers
+// what they are owed), and so may the household's longest-standing member,
+// unless they are the one paying: nobody clears their own debt to someone who
+// has gone.
 func (s *FinanceService) confirmsForFormerMember(ctx context.Context, settlement *models.Settlement, userID uuid.UUID) bool {
-	return userID == settlement.ToUserID || s.requireAdmin(ctx, settlement.GroupID, userID) == nil
+	if userID == settlement.ToUserID {
+		return true
+	}
+	st, err := loadStanding(ctx, s.groupRepo, settlement.GroupID)
+	if err != nil {
+		return false
+	}
+	return s.confirmsInPlace(settlement, userID, st)
+}
+
+// confirmsInPlace: userID is the longest-standing member and not the payer.
+func (s *FinanceService) confirmsInPlace(settlement *models.Settlement, userID uuid.UUID, st standing) bool {
+	first, ok := st.longestStanding()
+	return ok && first == userID && userID != settlement.FromUserID
 }
 
 // settlementPayload builds the deep-link payload for settlement notifications.
@@ -1320,7 +1457,9 @@ func toExpenseSplitInputs(in []models.RecurringSplitInput) []ExpenseSplitInput {
 	return out
 }
 
-// DeleteRecurringExpense removes a recurring expense (admin only).
+// DeleteRecurringExpense removes a recurring expense. Anyone in it may
+// (D-82): its payer, someone it names in its split, and, for one split among
+// everyone living there, any member.
 func (s *FinanceService) DeleteRecurringExpense(ctx context.Context, userID, id uuid.UUID) error {
 	existing, err := s.financeRepo.GetRecurringExpenseByID(ctx, id)
 	if err != nil {
@@ -1329,8 +1468,11 @@ func (s *FinanceService) DeleteRecurringExpense(ctx context.Context, userID, id 
 		}
 		return err
 	}
-	if err := s.requireAdmin(ctx, existing.GroupID, userID); err != nil {
+	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
 		return err
+	}
+	if !inRecurring(existing, userID) {
+		return &api.PermissionDeniedError{Message: "only the people in this repeating expense can delete it"}
 	}
 	if err := s.financeRepo.DeleteRecurringExpense(ctx, id); err != nil {
 		return err
@@ -1339,14 +1481,33 @@ func (s *FinanceService) DeleteRecurringExpense(ctx context.Context, userID, id 
 	return nil
 }
 
+// inRecurring reports whether userID is in a repeating expense.
+func inRecurring(re *models.RecurringExpense, userID uuid.UUID) bool {
+	if re.PayerID == userID || re.SplitEveryone {
+		return true
+	}
+	for _, si := range re.SplitInputs {
+		if si.UserID == userID {
+			return true
+		}
+	}
+	return false
+}
+
 // ListExpenseSplits returns all splits for an expense.
 func (s *FinanceService) ListExpenseSplits(ctx context.Context, userID, expenseID uuid.UUID) ([]models.Split, error) {
 	expense, err := s.financeRepo.GetExpenseByID(ctx, expenseID)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
+	former, err := s.readAccess(ctx, expense.GroupID, userID)
+	if err != nil {
 		return nil, err
+	}
+	if former {
+		if err := s.requireInExpense(ctx, expense, userID); err != nil {
+			return nil, err
+		}
 	}
 	return s.financeRepo.ListSplitsByExpense(ctx, expenseID)
 }

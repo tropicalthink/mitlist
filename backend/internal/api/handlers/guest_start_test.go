@@ -282,8 +282,8 @@ func TestGroupRepository_SpokenCodesAreUniqueAmongLiveCodes(t *testing.T) {
 
 // Guests who never save their account: the cleanup locks one after 30 days
 // away and retires it 180 days later, and neither step takes anything from
-// a household. Where the locked guest was the only admin of a household
-// others use, its longest-standing active member runs it from then on.
+// a household. Nobody is handed a role (a household has none, D-82): the
+// housemates can remove a guest nobody has seen for a week themselves.
 func TestGuestCleanup_KeepsHouseholdsAndWhatIsInThem(t *testing.T) {
 	clearTables(t)
 	ctx := context.Background()
@@ -323,8 +323,8 @@ func TestGuestCleanup_KeepsHouseholdsAndWhatIsInThem(t *testing.T) {
 
 	job.Run()
 	assert.Equal(t, 2, count(`SELECT count(*) FROM users WHERE id = ANY($1) AND NOT is_active AND guest_locked_at IS NOT NULL`, []uuid.UUID{guest, solo}))
-	assert.Equal(t, "admin", role(shared, housemate.ID), "the household others use keeps an active admin")
-	assert.Equal(t, "admin", role(shared, guest), "the guest keeps their role while they may come back")
+	assert.Equal(t, "member", role(shared, housemate.ID), "nobody is handed a role")
+	assert.Equal(t, "admin", role(shared, guest), "the guest's row is left as it was while they may come back")
 	assert.Equal(t, 3, count(`SELECT count(*) FROM list_items`))
 
 	execSQL(t, `UPDATE users SET guest_locked_at = now() - INTERVAL '181 days' WHERE id = ANY($1)`, []uuid.UUID{guest, solo})
@@ -334,7 +334,7 @@ func TestGuestCleanup_KeepsHouseholdsAndWhatIsInThem(t *testing.T) {
 	assert.Equal(t, 2, count(`SELECT count(*) FROM lists WHERE id = ANY($1)`, []uuid.UUID{sharedList, aloneList}))
 	assert.Equal(t, 3, count(`SELECT count(*) FROM list_items`), "what the guest added stays")
 	assert.Equal(t, 1, count(`SELECT count(*) FROM group_memberships WHERE group_id = $1 AND left_at IS NULL`, shared))
-	assert.Equal(t, "admin", role(shared, housemate.ID))
+	assert.Equal(t, "member", role(shared, housemate.ID))
 }
 
 // The household a cold start makes, "Home", is set up as any other: the

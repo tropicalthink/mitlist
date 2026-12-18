@@ -316,7 +316,8 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	may("reorder subtasks", "PUT", v1+"/chores/"+h.ids["chore"]+"/subtasks/reorder", map[string]any{"subtask_ids": []string{h.ids["subtask"]}}, h.ownerTok)
 	may("supplies to list", "POST", v1+"/chores/"+h.ids["chore"]+"/add-supplies-to-list", map[string]any{"list_id": l}, h.ownerTok)
 	may("chore template", "POST", v1+"/chore-templates", map[string]any{"group_id": g, "name": label + " weekly reset", "frequency": "weekly", "rotation_type": "rotate", "period_interval": 1, "assignment_type": "round_robin"}, h.ownerTok)
-	may("member role", "PATCH", v1+"/groups/"+g+"/members/"+h.member.String(), map[string]any{"role": "member"}, h.ownerTok)
+	may("moved out", "POST", v1+"/groups/"+g+"/members/"+h.member.String()+"/moved-out", nil, h.ownerTok)
+	may("moved out withdrawn", "DELETE", v1+"/groups/"+g+"/members/"+h.member.String()+"/moved-out", nil, h.ownerTok)
 	may("device token", "POST", v1+"/auth/device-tokens", map[string]any{"platform": "android", "token": label + "-fcm-token-0123456789"}, h.ownerTok)
 	may("integration credential", "POST", v1+"/auth/integration-credentials", map[string]any{"name": label + " HA", "group_ids": []string{g}, "scopes": []string{"lists:read"}}, h.ownerTok)
 	may("notification prefs", "PATCH", v1+"/notifications/preferences", map[string]any{"group_id": g, "chore_due": false, "weekly_digest": true}, h.ownerTok)
@@ -874,27 +875,24 @@ func TestScopedCredentialReachesOnlyItsHousehold(t *testing.T) {
 	}
 }
 
-// A member who is not an admin cannot do what only an admin does (D-21,
-// sections): make, rename or delete a section or place others in it,
-// promote themselves, remove someone else, set someone else's last day,
-// delete the household or answer its pending claims. Each is refused and
-// changes nothing.
-func TestMemberCannotDoWhatOnlyAnAdminDoes(t *testing.T) {
+// Who moved in first decides (D-82): a member who moved in after the owner
+// cannot promote themselves (roles are gone), remove the owner or set their
+// last day, undo a removal they may not, or delete a household others live
+// in. Each is refused and changes nothing.
+func TestNewerMemberCannotDoWhatOnlyWhoMovedInFirstDoes(t *testing.T) {
 	s := newAPIServer(t)
 	a := s.seed(t, "AlphaSecret")
 	const v1 = "/api/v1"
-	g, sec := a.ids["group"], a.ids["section"]
+	g := a.ids["group"]
 	before := s.snapshot(t, a.idList())
 	for _, c := range []call{
-		{"POST", v1 + "/groups/" + g + "/sections", map[string]any{"name": "Mine now"}, a.memTk},
-		{"PATCH", v1 + "/groups/" + g + "/sections/" + sec, map[string]any{"name": "Mine now"}, a.memTk},
-		{"PUT", v1 + "/groups/" + g + "/sections/" + sec + "/members", map[string]any{"user_ids": []string{a.member.String()}}, a.memTk},
-		{"DELETE", v1 + "/groups/" + g + "/sections/" + sec, nil, a.memTk},
 		{"PATCH", v1 + "/groups/" + g + "/members/" + a.member.String(), map[string]any{"role": "admin"}, a.memTk},
 		{"PATCH", v1 + "/groups/" + g + "/members/" + a.owner.String(), map[string]any{"role": "member"}, a.memTk},
 		{"DELETE", v1 + "/groups/" + g + "/members/" + a.owner.String(), nil, a.memTk},
 		{"PUT", v1 + "/groups/" + g + "/members/" + a.owner.String() + "/stay", map[string]any{"leaves_on": time.Now().AddDate(0, 0, 9).Format("2006-01-02")}, a.memTk},
 		{"DELETE", v1 + "/groups/" + g, nil, a.memTk},
+		{"POST", v1 + "/groups/" + g + "/members/" + a.owner.String() + "/restore", nil, a.memTk},
+		{"DELETE", v1 + "/groups/" + g + "/members/" + a.owner.String() + "/moved-out", nil, a.memTk},
 	} {
 		middleware.ResetLimit("ratelimit:user:" + a.member.String())
 		r := s.do(c.method, c.path, c.body, c.token)
@@ -903,6 +901,6 @@ func TestMemberCannotDoWhatOnlyAnAdminDoes(t *testing.T) {
 		}
 	}
 	if d := diff(before, s.snapshot(t, a.idList())); len(d) > 0 {
-		t.Errorf("a member changed what only an admin may:\n    %s", strings.Join(d, "\n    "))
+		t.Errorf("a newer member changed what only who moved in first may:\n    %s", strings.Join(d, "\n    "))
 	}
 }

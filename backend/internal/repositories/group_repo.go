@@ -266,6 +266,7 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 		ON CONFLICT (group_id, user_id) DO UPDATE
 			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL,
 			    leaves_on = NULL, leave_reminded_on = NULL,
+			    leave_requested_by = NULL, leave_requested_at = NULL, removed_by = NULL,
 			    first_joined_at = COALESCE(group_memberships.first_joined_at, group_memberships.joined_at)
 			WHERE group_memberships.left_at IS NOT NULL
 		RETURNING id
@@ -323,10 +324,12 @@ func (r *GroupRepository) EndMembership(ctx context.Context, id uuid.UUID) error
 }
 
 // SetMemberStay sets the last day a temporary member stays in a household,
-// or clears it (nil) so they stay. A changed day is reminded again.
+// or clears it (nil) so they stay. A changed day is reminded again. A day
+// set this way replaces a "Moved out" asked about them (D-82).
 func (r *GroupRepository) SetMemberStay(ctx context.Context, groupID, userID uuid.UUID, leavesOn *time.Time) error {
 	tag, err := r.pool.Exec(ctx, `
-		UPDATE group_memberships SET leaves_on = $3::date, leave_reminded_on = NULL
+		UPDATE group_memberships SET leaves_on = $3::date, leave_reminded_on = NULL,
+		       leave_requested_by = NULL, leave_requested_at = NULL
 		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn)
 	if err != nil {
 		return err
@@ -409,21 +412,19 @@ type EndedMembership struct {
 // EndAccountMemberships ends every household membership of accounts that are
 // being deleted or retired, in the caller's transaction, and returns who left
 // which household so the caller can tell those households once it commits.
-// A household they leave keeps an admin (see endMemberships).
 func EndAccountMemberships(ctx context.Context, db DBTX, userIDs []uuid.UUID) ([]EndedMembership, error) {
 	return endMemberships(ctx, db, "user_id = ANY($1)", userIDs)
 }
 
 // endMemberships ends the active memberships that match (a condition on
 // group_memberships with one parameter) and the calendar shares that went
-// with them, then settles the households they leave: one left without an
-// admin goes to its longest-standing remaining member (the person most likely
-// to be running it already, chosen without anyone having to act; rejoining
-// resets joined_at, so the clock counts from someone's current stay), and
-// the leavers' chore turns pass on (see passOnFormerMembersChoreTurns).
+// with them, then settles the households they leave: the leavers' chore turns
+// pass on (see passOnFormerMembersChoreTurns) and what they held is let go.
+// Nobody is handed a role: a household has no admin (D-82), and who moved in
+// first is read from the memberships that remain.
 //
-// The households are locked first, in id order, so two admins leaving one
-// household at once cannot each count the other as the admin who stays.
+// The households are locked first, in id order, so two people leaving one
+// household at once settle it one after the other.
 func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]EndedMembership, error) {
 	if _, err := db.Exec(ctx, `
 		SELECT 1 FROM groups
@@ -461,21 +462,6 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 		if len(groupIDs) == 0 || groupIDs[len(groupIDs)-1] != e.GroupID {
 			groupIDs = append(groupIDs, e.GroupID)
 		}
-	}
-	if _, err := db.Exec(ctx, `
-		UPDATE group_memberships gm SET role = 'admin'
-		FROM (
-			SELECT DISTINCT ON (group_id) id, group_id
-			FROM group_memberships
-			WHERE group_id = ANY($1) AND left_at IS NULL
-			ORDER BY group_id, joined_at, user_id
-		) heir
-		WHERE gm.id = heir.id
-		  AND NOT EXISTS (
-			SELECT 1 FROM group_memberships a
-			WHERE a.group_id = heir.group_id AND a.left_at IS NULL AND a.role = 'admin'
-		  )`, groupIDs); err != nil {
-		return nil, fmt.Errorf("hand households to a new admin: %w", err)
 	}
 	if err := passOnFormerMembersChoreTurns(ctx, db, groupIDs); err != nil {
 		return nil, err
@@ -662,46 +648,6 @@ func (r *GroupRepository) NewestOpenListID(ctx context.Context, groupID uuid.UUI
 	return &id, nil
 }
 
-// CreatePendingClaim inserts a new pending claim.
-func (r *GroupRepository) CreatePendingClaim(ctx context.Context, claim *models.PendingClaim) error {
-	if claim.ID == uuid.Nil {
-		claim.ID = uuid.New()
-	}
-
-	query := `
-		INSERT INTO pending_claims (id, group_id, code, expires_at, claimed_by, claimed_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
-	`
-	_, err := r.pool.Exec(ctx, query,
-		claim.ID, claim.GroupID, claim.Code, claim.ExpiresAt, claim.ClaimedBy, claim.ClaimedAt,
-	)
-	return err
-}
-
-// GetPendingClaimByCode retrieves a pending claim by its code.
-func (r *GroupRepository) GetPendingClaimByCode(ctx context.Context, code string) (*models.PendingClaim, error) {
-	query := `
-		SELECT id, group_id, code, expires_at, claimed_by, claimed_at
-		FROM pending_claims
-		WHERE code = $1
-	`
-	row := r.pool.QueryRow(ctx, query, code)
-
-	var c models.PendingClaim
-	err := row.Scan(&c.ID, &c.GroupID, &c.Code, &c.ExpiresAt, &c.ClaimedBy, &c.ClaimedAt)
-	if err != nil {
-		return nil, err
-	}
-	return &c, nil
-}
-
-// DeletePendingClaim hard-deletes a pending claim by ID.
-func (r *GroupRepository) DeletePendingClaim(ctx context.Context, id uuid.UUID) error {
-	query := `DELETE FROM pending_claims WHERE id = $1`
-	_, err := r.pool.Exec(ctx, query, id)
-	return err
-}
-
 // ListMembershipsByGroup returns the active memberships for a group, ordered by user_id for determinism.
 func (r *GroupRepository) ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error) {
 	query := `
@@ -735,12 +681,23 @@ func (r *GroupRepository) ListMembershipsByGroup(ctx context.Context, groupID uu
 // finance summary and chore history still need their names.
 func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMemberProfile, error) {
 	query := `
-		SELECT u.id, trim(u.first_name || ' ' || u.last_name) AS display_name, gm.role,
+		SELECT u.id, trim(u.first_name || ' ' || u.last_name) AS display_name,
+		       -- Older apps read role (D-82): the longest-standing member
+		       -- living there is "admin", as they would have shown it.
+		       CASE WHEN gm.left_at IS NULL AND row_number() OVER (
+		                PARTITION BY gm.left_at IS NULL
+		                ORDER BY COALESCE(gm.first_joined_at, gm.joined_at), gm.user_id) = 1
+		            THEN 'admin' ELSE 'member' END,
 		       EXISTS (
 		           SELECT 1 FROM billing_supporter_purchases sp
 		           WHERE sp.user_id = u.id AND sp.status = 'paid'
 		       ) AS supporter,
-		       gm.left_at, CASE WHEN gm.left_at IS NULL THEN to_char(gm.leaves_on, 'YYYY-MM-DD') END
+		       gm.left_at, CASE WHEN gm.left_at IS NULL THEN to_char(gm.leaves_on, 'YYYY-MM-DD') END,
+		       COALESCE(gm.first_joined_at, gm.joined_at), u.is_guest,
+		       CASE WHEN u.is_guest THEN COALESCE(u.guest_last_seen_at, u.created_at) END,
+		       CASE WHEN gm.left_at IS NULL THEN gm.leave_requested_by END,
+		       CASE WHEN gm.left_at IS NULL THEN gm.leave_contested_at END,
+		       CASE WHEN gm.left_at IS NOT NULL THEN gm.removed_by END
 		FROM group_memberships gm
 		JOIN users u ON u.id = gm.user_id
 		WHERE gm.group_id = $1
@@ -755,7 +712,8 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 	var profiles []models.GroupMemberProfile
 	for rows.Next() {
 		var p models.GroupMemberProfile
-		if err := rows.Scan(&p.UserID, &p.DisplayName, &p.Role, &p.Supporter, &p.LeftAt, &p.LeavesOn); err != nil {
+		if err := rows.Scan(&p.UserID, &p.DisplayName, &p.Role, &p.Supporter, &p.LeftAt, &p.LeavesOn,
+			&p.FirstJoinedAt, &p.IsGuest, &p.LastSeenAt, &p.LeaveRequestedBy, &p.LeaveContestedAt, &p.RemovedBy); err != nil {
 			return nil, err
 		}
 		profiles = append(profiles, p)
@@ -764,51 +722,6 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 		return nil, err
 	}
 	return profiles, nil
-}
-
-// GetPendingClaimByID retrieves a pending claim by its ID.
-func (r *GroupRepository) GetPendingClaimByID(ctx context.Context, id uuid.UUID) (*models.PendingClaim, error) {
-	query := `
-		SELECT id, group_id, code, expires_at, claimed_by, claimed_at
-		FROM pending_claims
-		WHERE id = $1
-	`
-	row := r.pool.QueryRow(ctx, query, id)
-
-	var c models.PendingClaim
-	err := row.Scan(&c.ID, &c.GroupID, &c.Code, &c.ExpiresAt, &c.ClaimedBy, &c.ClaimedAt)
-	if err != nil {
-		return nil, err
-	}
-	return &c, nil
-}
-
-// ListPendingClaimsByGroup returns all pending claims for a group.
-func (r *GroupRepository) ListPendingClaimsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.PendingClaim, error) {
-	query := `
-		SELECT id, group_id, code, expires_at, claimed_by, claimed_at
-		FROM pending_claims
-		WHERE group_id = $1
-		ORDER BY expires_at DESC
-	`
-	rows, err := r.pool.Query(ctx, query, groupID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var claims []models.PendingClaim
-	for rows.Next() {
-		var c models.PendingClaim
-		if err := rows.Scan(&c.ID, &c.GroupID, &c.Code, &c.ExpiresAt, &c.ClaimedBy, &c.ClaimedAt); err != nil {
-			return nil, err
-		}
-		claims = append(claims, c)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return claims, nil
 }
 
 // ListMemberEmailsByGroup returns, by user, the address and app language of
@@ -848,3 +761,177 @@ func (r *GroupRepository) ListMemberEmailsByGroup(ctx context.Context, groupID u
 var (
 	_ = pgx.ErrNoRows
 )
+
+// ListMemberStanding returns the household's active members in move-in order
+// (D-82): first move-in (a rejoin keeps it), ties by user id, each with
+// whether they are a guest and when a guest was last seen, and any "Moved out"
+// asked about them.
+func (r *GroupRepository) ListMemberStanding(ctx context.Context, groupID uuid.UUID) ([]models.MemberStanding, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT gm.user_id, COALESCE(gm.first_joined_at, gm.joined_at), u.is_guest,
+		       CASE WHEN u.is_guest THEN COALESCE(u.guest_last_seen_at, u.created_at) END,
+		       gm.leaves_on::timestamp, gm.leave_requested_by, gm.leave_requested_at, gm.leave_contested_at
+		FROM group_memberships gm
+		JOIN users u ON u.id = gm.user_id
+		WHERE gm.group_id = $1 AND gm.left_at IS NULL
+		ORDER BY 2, gm.user_id`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("list member standing: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.MemberStanding, error) {
+		var m models.MemberStanding
+		err := row.Scan(&m.UserID, &m.MovedInAt, &m.IsGuest, &m.LastSeenAt, &m.LeavesOn,
+			&m.LeaveRequestedBy, &m.LeaveRequestedAt, &m.LeaveContestedAt)
+		return m, err
+	})
+}
+
+// GetPastMembership returns userID's ended membership of groupID, or
+// pgx.ErrNoRows when they never lived there or still do.
+func (r *GroupRepository) GetPastMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.PastMembership, error) {
+	if !inGroupScope(ctx, groupID) {
+		return nil, pgx.ErrNoRows
+	}
+	var m models.PastMembership
+	err := r.pool.QueryRow(ctx, `
+		SELECT id, group_id, user_id, COALESCE(first_joined_at, joined_at), left_at, removed_by
+		FROM group_memberships
+		WHERE group_id = $1 AND user_id = $2 AND left_at IS NOT NULL`, groupID, userID).
+		Scan(&m.ID, &m.GroupID, &m.UserID, &m.MovedInAt, &m.LeftAt, &m.RemovedBy)
+	if err != nil {
+		return nil, err
+	}
+	return &m, nil
+}
+
+// RemoveMembership ends a membership the way leaving does and keeps who
+// removed the person, for the 24-hour Undo and the feed.
+func (r *GroupRepository) RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error {
+	if _, err := endMemberships(ctx, r.pool, "id = $1", id); err != nil {
+		return err
+	}
+	_, err := r.pool.Exec(ctx, `UPDATE group_memberships SET removed_by = $2 WHERE id = $1`, id, removedBy)
+	return err
+}
+
+// RestoreMembership undoes a removal: the membership is active again with
+// the move-in day and stay it had. pgx.ErrNoRows when it is not ended.
+func (r *GroupRepository) RestoreMembership(ctx context.Context, id uuid.UUID) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE group_memberships
+		SET left_at = NULL, removed_by = NULL, leaves_on = NULL, leave_reminded_on = NULL,
+		    leave_requested_by = NULL, leave_requested_at = NULL
+		WHERE id = $1 AND left_at IS NOT NULL`, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+// AskMovedOut sets userID's last day to leavesOn as a "Moved out" askedBy
+// asked (D-82). pgx.ErrNoRows when they do not live there.
+func (r *GroupRepository) AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE group_memberships
+		SET leaves_on = $3::date, leave_reminded_on = NULL,
+		    leave_requested_by = $4, leave_requested_at = now()
+		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`, groupID, userID, leavesOn, askedBy)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+// EndMovedOutAsk takes back a "Moved out" asked about userID: they stay. When
+// contested (they said "I still live here"), nobody may ask again for a while
+// (leave_contested_at).
+func (r *GroupRepository) EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error {
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE group_memberships
+		SET leaves_on = NULL, leave_reminded_on = NULL,
+		    leave_requested_by = NULL, leave_requested_at = NULL,
+		    leave_contested_at = CASE WHEN $3 THEN now() ELSE leave_contested_at END
+		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL AND leave_requested_by IS NOT NULL`,
+		groupID, userID, contested)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
+}
+
+// RecordHouseholdChange keeps a change to the household for the feed.
+func (r *GroupRepository) RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error {
+	var detail *string
+	if c.Detail != "" {
+		detail = &c.Detail
+	}
+	_, err := r.pool.Exec(ctx, `
+		INSERT INTO household_changes (group_id, kind, actor_id, target_user_id, title, detail, due_on)
+		VALUES ($1, $2, $3, $4, $5, $6, $7::date)`,
+		c.GroupID, c.Kind, c.ActorID, c.TargetUserID, c.Title, detail, c.DueOn)
+	if err != nil {
+		return fmt.Errorf("record household change: %w", err)
+	}
+	return nil
+}
+
+// ListFormerHouseholds returns the households userID used to live in and
+// still has money in (an expense they paid or share, or a payment of
+// theirs), newest departure first (D-82).
+func (r *GroupRepository) ListFormerHouseholds(ctx context.Context, userID uuid.UUID) ([]models.FormerHousehold, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT g.id, g.name, g.currency, gm.left_at
+		FROM group_memberships gm
+		JOIN groups g ON g.id = gm.group_id
+		WHERE gm.user_id = $1 AND gm.left_at IS NOT NULL
+		  AND (EXISTS (SELECT 1 FROM expenses e WHERE e.group_id = g.id AND e.payer_id = $1)
+		    OR EXISTS (SELECT 1 FROM splits s WHERE s.group_id = g.id AND s.user_id = $1)
+		    OR EXISTS (SELECT 1 FROM settlements st WHERE st.group_id = g.id AND (st.from_user_id = $1 OR st.to_user_id = $1)))
+		ORDER BY gm.left_at DESC, g.id`, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list former households: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.FormerHousehold, error) {
+		h := models.FormerHousehold{People: []models.MoneyPerson{}}
+		err := row.Scan(&h.GroupID, &h.Name, &h.Currency, &h.LeftAt)
+		return h, err
+	})
+}
+
+// ListMoneyPeople names the people userID has money with in groupID: the
+// payers and sharers of the expenses they are in, and the other side of
+// their payments.
+func (r *GroupRepository) ListMoneyPeople(ctx context.Context, groupID, userID uuid.UUID) ([]models.MoneyPerson, error) {
+	rows, err := r.pool.Query(ctx, `
+		WITH mine AS (
+			SELECT e.id, e.payer_id FROM expenses e
+			WHERE e.group_id = $1
+			  AND (e.payer_id = $2 OR EXISTS (SELECT 1 FROM splits s WHERE s.expense_id = e.id AND s.user_id = $2))
+		), people AS (
+			SELECT payer_id AS id FROM mine
+			UNION SELECT s.user_id FROM splits s JOIN mine ON mine.id = s.expense_id
+			UNION SELECT CASE WHEN from_user_id = $2 THEN to_user_id ELSE from_user_id END
+			      FROM settlements WHERE group_id = $1 AND (from_user_id = $2 OR to_user_id = $2)
+		)
+		SELECT u.id, trim(u.first_name || ' ' || u.last_name)
+		FROM people JOIN users u ON u.id = people.id
+		WHERE u.id <> $2
+		ORDER BY 2, 1`, groupID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list money people: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.MoneyPerson, error) {
+		var p models.MoneyPerson
+		err := row.Scan(&p.UserID, &p.DisplayName)
+		return p, err
+	})
+}
