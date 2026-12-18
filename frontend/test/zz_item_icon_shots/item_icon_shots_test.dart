@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -17,7 +16,7 @@ import 'package:mitlist/widgets/list/list_item_line.dart';
 
 /// A long shopping list drawn with the app's fonts, as PNGs for looking at
 /// item pictures (light and dark, English and German, 360 wide). Runs only
-/// with ITEM_SHOTS=<dir>: `ITEM_SHOTS=.shots/after flutter test
+/// with `ITEM_SHOTS=dir`: `ITEM_SHOTS=.shots/after flutter test
 /// test/zz_item_icon_shots`.
 final _out = Platform.environment['ITEM_SHOTS'];
 
@@ -128,8 +127,7 @@ void main() {
         if (scale != 1.0 && dark) continue;
         final name = '$lang-${dark ? 'dark' : 'light'}'
             '${scale == 1.0 ? '' : '-x${scale.toStringAsFixed(1)}'}';
-        testWidgets('item pictures: $name', skip: _out == null,
-            (tester) async {
+        testWidgets('item pictures: $name', skip: _out == null, (tester) async {
           const width = 360.0;
           final height = scale == 1.0 ? 1880.0 : 3200.0;
           tester.view.physicalSize = Size(width, height) * 2;
@@ -195,13 +193,12 @@ void main() {
             await tester.pump(const Duration(milliseconds: 300));
           }
           await tester.runAsync(() async {
-            final boundary =
-                key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+            final boundary = key.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary;
             final image = await boundary.toImage(pixelRatio: 2);
             final bytes =
                 await image.toByteData(format: ui.ImageByteFormat.png);
-            final file = File('$_out/$name.png')
-              ..createSync(recursive: true);
+            final file = File('$_out/$name.png')..createSync(recursive: true);
             file.writeAsBytesSync(bytes!.buffer.asUint8List());
             image.dispose();
           });

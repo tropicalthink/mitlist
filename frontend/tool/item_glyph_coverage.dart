@@ -30,7 +30,8 @@ class GlyphCoverage {
   /// Ids of the items households buy most often (see [loadHead]).
   final Set<String> head;
 
-  ({int item, int category, int none, int total}) linked({bool headOnly = false}) {
+  ({int item, int category, int none, int total}) linked(
+      {bool headOnly = false}) {
     var item = 0, category = 0, none = 0, total = 0;
     for (final it in items) {
       if (headOnly && !head.contains(it.id)) continue;
@@ -74,7 +75,9 @@ class GlyphCoverage {
         final name = it.names[lang]!;
         if (name.isEmpty) continue;
         final found = itemGlyphFor(name: name);
-        if (found?.match == ItemGlyphMatch.item) seen[lang] = found!.glyph.emoji;
+        if (found?.match == ItemGlyphMatch.item) {
+          seen[lang] = found!.glyph.emoji;
+        }
       }
       final pictures = {
         ...seen.values,
@@ -103,8 +106,8 @@ List<CatalogItem> loadCatalog({String root = '.'}) {
       for (final r in db.select(
           'SELECT canonical_item_id, alias_text FROM item_aliases_table '
           "WHERE lang = 'nl' ORDER BY rowid")) {
-        dutch.putIfAbsent(r['canonical_item_id'] as String,
-            () => r['alias_text'] as String);
+        dutch.putIfAbsent(
+            r['canonical_item_id'] as String, () => r['alias_text'] as String);
       }
       return [
         for (final r in db.select('SELECT id, name_en, name_de, name_fr, '
@@ -164,7 +167,8 @@ void main(List<String> args) {
       final t = cover.typed(lang, headOnly: headOnly);
       return '$lang ${pct(t.item, t.total)}';
     }).join(', ')}');
-    stdout.writeln('  disagreements: ${cover.disagreements(headOnly: headOnly).length}');
+    stdout.writeln(
+        '  disagreements: ${cover.disagreements(headOnly: headOnly).length}');
   }
   final dump = args.indexOf('--dump');
   if (dump >= 0) {
