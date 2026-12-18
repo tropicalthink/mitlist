@@ -145,6 +145,7 @@ flutter:
 
   assets:
     - assets/animations/lottie/
+    - assets/fonts/NotoEmoji-OFL.txt
     # Each grocery file is listed so seed.json (4.7 MB, read only by the web
     # build's GrocerySeedLoader) stays out of the phone builds and the native
     # reference database out of the web build.
@@ -181,3 +182,8 @@ flutter:
     - family: JetBrains Mono
       fonts:
         - asset: assets/fonts/JetBrainsMono.ttf
+    # Item pictures (ItemIcon): Noto Emoji cut to the pictures the glyph table
+    # names by tool/subset_item_font.py.
+    - family: Noto Emoji Items
+      fonts:
+        - asset: assets/fonts/NotoEmoji-ItemIcons.ttf

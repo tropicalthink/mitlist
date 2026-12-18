@@ -12,6 +12,7 @@ import 'services/app_check_service.dart';
 import 'services/error_reporter.dart';
 import 'services/fcm_service.dart';
 import 'utils/url_strategy.dart';
+import 'widgets/item_icon.dart';
 
 /// Must be a top-level function so the OS can invoke it in a separate isolate.
 @pragma('vm:entry-point')
@@ -27,6 +28,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ItemIcon.prepare();
 
   // Web routes on the URL path, not the default `#/` fragment. Every link
   // that reaches the web app from outside — recipe share links (/r/<token>),
