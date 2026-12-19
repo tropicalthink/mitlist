@@ -9408,6 +9408,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get listShowCodeAction => 'Code zeigen';
 
   @override
+  String get listShareJustMe => 'Nur ich';
+
+  @override
+  String get listShareJustMeDone =>
+      'Alles klar. Teilen kannst du später über das Listenmenü.';
+
+  @override
   String get listSignInInsteadTitle => 'Mit einem anderen Konto anmelden?';
 
   @override

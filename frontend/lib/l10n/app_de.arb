@@ -2897,6 +2897,8 @@
   "listShareLine": "Mit wem wohnst du zusammen? Teile diese Liste mit ihnen.",
   "listShareAction": "Liste teilen",
   "listShowCodeAction": "Code zeigen",
+  "listShareJustMe": "Nur ich",
+  "listShareJustMeDone": "Alles klar. Teilen kannst du später über das Listenmenü.",
   "listSignInInsteadTitle": "Mit einem anderen Konto anmelden?",
   "listSignInInsteadBody": "Diese Liste gehört zu dem Gastkonto, das du gerade nutzt. Wenn du dich anmeldest, bleibt sie zurück.",
   "listSplitShopLine": "Diesen Einkauf mit dem Haushalt teilen?",

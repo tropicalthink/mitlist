@@ -9289,6 +9289,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listShowCodeAction => 'Show a code';
 
   @override
+  String get listShareJustMe => 'Just me';
+
+  @override
+  String get listShareJustMeDone =>
+      'Got it. To share it later, open the list menu.';
+
+  @override
   String get listSignInInsteadTitle => 'Sign in to another account?';
 
   @override

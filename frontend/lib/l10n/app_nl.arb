@@ -6075,6 +6075,8 @@
   "listShareLine": "Met wie woon je samen? Deel deze lijst met ze.",
   "listShareAction": "Lijst delen",
   "listShowCodeAction": "Code tonen",
+  "listShareJustMe": "Alleen ik",
+  "listShareJustMeDone": "Begrepen. Later delen kan via het menu van de lijst.",
   "listSignInInsteadTitle": "Inloggen met een ander account?",
   "listSignInInsteadBody": "Deze lijst hoort bij het gastaccount dat je nu gebruikt. Als je inlogt, blijft hij achter.",
   "listSplitShopLine": "Deze boodschappen met het huishouden delen?",

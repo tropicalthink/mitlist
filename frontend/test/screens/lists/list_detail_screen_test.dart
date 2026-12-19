@@ -368,6 +368,15 @@ void main() {
     expect(find.text('Check all'), findsOneWidget);
   });
 
+  testWidgets(
+      'Share this list is always in the menu, so "Just me" never hides it',
+      (tester) async {
+    await _open(tester, [_item('a', 'Milk', 0)]);
+    await tester.tap(find.byTooltip('List options'));
+    await _settle(tester);
+    expect(find.text('Share this list'), findsOneWidget);
+  });
+
   testWidgets('a list of a big household goes into a kitchen from the menu',
       (tester) async {
     final sections = _Sections();

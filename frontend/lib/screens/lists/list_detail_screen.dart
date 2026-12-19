@@ -52,7 +52,10 @@ import '../../widgets/household_tab_title.dart'
     show householdNameUnderTitleProvider;
 import '../../providers/auth_provider.dart'
     show authServiceProviderAsync, authStateProvider, isGuestProvider;
-import '../../providers/group_provider.dart' show householdMemberCountProvider;
+import '../../providers/group_provider.dart'
+    show cachedGroupsProvider, householdMemberCountProvider;
+import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
+import '../../utils/list_share.dart' show shareList;
 import '../../services/first_home.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../widgets/list/list_household_lines.dart';
@@ -539,6 +542,35 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             context, AppLocalizations.of(context)!.listItemFailedSave);
       }
     }
+  }
+
+  /// Share this list from the menu: always here, so someone who said "Just
+  /// me" to the list's share line, or put it away, can still share it.
+  Future<void> _shareThisList() async {
+    final groupId = _controller.groupId;
+    if (groupId == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final householdName = ref
+            .read(cachedGroupsProvider)
+            .valueOrNull
+            ?.where((g) => g.id == groupId)
+            .firstOrNull
+            ?.name ??
+        l10n.coldStartHouseholdName;
+    await shareList(
+      context,
+      ref,
+      groupId: groupId,
+      householdName: householdName,
+      listName: _controller.listName,
+      openItems: [
+        for (final i in _controller.items)
+          if (!i.checked) i
+      ],
+      currency: _controller.groupCurrency,
+      spokenInvites:
+          ref.read(serverFeaturesProvider).valueOrNull?.spokenInvites ?? false,
+    );
   }
 
   /// "I have an invite" from a guest's first list: the code sheet, which
@@ -1436,6 +1468,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       case 'have_invite':
         unawaited(_haveInvite());
         break;
+      case 'share':
+        unawaited(_shareThisList());
+        break;
       case 'sign_in':
         unawaited(_signInInstead());
         break;
@@ -1770,6 +1805,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       ),
                       const PopupMenuDivider(),
                     ],
+                    if (_controller.groupId != null)
+                      PopupMenuItem(
+                        value: 'share',
+                        child: Text(l10n.listShareAction),
+                      ),
                     PopupMenuItem(
                       value: 'reminder',
                       child: Text(

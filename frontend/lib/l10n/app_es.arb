@@ -6075,6 +6075,8 @@
   "listShareLine": "¿Con quién vives? Compárteles esta lista.",
   "listShareAction": "Compartir la lista",
   "listShowCodeAction": "Mostrar un código",
+  "listShareJustMe": "Solo yo",
+  "listShareJustMeDone": "Entendido. Para compartirla más tarde, abre el menú de la lista.",
   "listSignInInsteadTitle": "¿Iniciar sesión con otra cuenta?",
   "listSignInInsteadBody": "Esta lista pertenece a la cuenta de invitado que usas ahora. Si inicias sesión, se queda atrás.",
   "listSplitShopLine": "¿Repartir esta compra con el hogar?",

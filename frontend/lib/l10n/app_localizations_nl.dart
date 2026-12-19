@@ -9377,6 +9377,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listShowCodeAction => 'Code tonen';
 
   @override
+  String get listShareJustMe => 'Alleen ik';
+
+  @override
+  String get listShareJustMeDone =>
+      'Begrepen. Later delen kan via het menu van de lijst.';
+
+  @override
   String get listSignInInsteadTitle => 'Inloggen met een ander account?';
 
   @override
