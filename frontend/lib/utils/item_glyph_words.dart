@@ -4042,4 +4042,129 @@ const _glyphWords = <_Words>[
     'figue de barbarie|figues de barbarie|higo chumbo|higos chumbos|'
     'nopal|nopales|nopal fresco',
   ),
+  // Names the catalog gives in several languages that the words above read
+  // as something else ("Crema batida" is no cocktail, "Pasta de espelta"
+  // is pasta, "Crème caillée" no quail).
+  _Words(
+    ItemGlyph('🥛', 'dairy'),
+    'crema batida|nata batida|creme caillee|clotted cream|sweet cream|'
+    'plant based cream|vegetable fat cream|oat cream|crema de avena|'
+    'creme d avoine|hafercreme|coffee cream|creme a cafe|crema para cafe|'
+    'crema de cafe|koffieroom|kaffee sahne|light cream sweet',
+  ),
+  _Words(
+    ItemGlyph('🍝', 'pantry'),
+    'pasta de semola|pasta de espelta|pasta de trigo|pasta de verduras|'
+    'pasta de hierbas|pasta de arroz|pasta de huevo|pasta integral',
+    form: true,
+  ),
+  _Words(
+    ItemGlyph('🥩', 'meat'),
+    'viande en gelee|carne en gelatina|sulze|aspic',
+  ),
+  _Words(
+    ItemGlyph('🥛', 'dairy'),
+    'kakaogetrank|kaffeesahneersatz|eierpunsch|ponche de huevo|'
+    'mousse de lait',
+  ),
+  _Words(
+    ItemGlyph('🧈', 'dairy'),
+    'sweet cream butter|sour cream butter|sussrahmbutter|sauerrahmbutter',
+    form: true,
+  ),
+  _Words(ItemGlyph('🧀', 'dairy'), 'parmesano|requeson|requeson granulado'),
+  _Words(
+    ItemGlyph('🥣', 'dairy'),
+    'coconut yogurt|coconut yoghurt|kokosjoghurt|kokosyoghurt',
+    form: true,
+  ),
+  _Words(ItemGlyph('🍳', 'dairy'), 'tortilla francesa'),
+  _Words(
+    ItemGlyph('🍯', 'spreads'),
+    'tartinade|tartinades|pasta para untar',
+    form: true,
+  ),
+  _Words(ItemGlyph('🥩', 'meat'), 'cola de cordero|cola de buey|ochsenschwanz'),
+  _Words(ItemGlyph('🐟', 'fish'), 'cola de rape|rape|solla|colin'),
+  _Words(ItemGlyph('🦑', 'fish'), 'calmar|calmars'),
+  _Words(ItemGlyph('🫓', 'bakery'), 'pain naan|pan naan|pain pita|pan pita'),
+  _Words(
+    ItemGlyph('🥖', 'bakery'),
+    'hefekranz|yeast wreath|couronne a la levure|corona de levadura',
+  ),
+  _Words(
+    ItemGlyph('🥐', 'bakery'),
+    'cuerno|cuernos|crescent|crescents|swirl|swirls|'
+    'petit pain au chocolat|masa de hojaldre',
+    form: true,
+  ),
+  _Words(ItemGlyph('🍪', 'snacks'), 'makrone|makronen'),
+  _Words(ItemGlyph('🍰', 'bakery'), 'fond de gateau|fonds de gateau'),
+  _Words(
+    ItemGlyph('🥞', 'bakery'),
+    'galette de pommes de terre|galettes de pommes de terre|'
+    'tortitas de patata|tortita de patata',
+    form: true,
+  ),
+  _Words(ItemGlyph('🍺', 'beverages'), 'bierschorle'),
+  _Words(
+    ItemGlyph('🥃', 'beverages'),
+    'branntwein|hidromiel|hydromel|honigwein',
+  ),
+  _Words(ItemGlyph('☕', 'beverages'), 'cafe helado'),
+  _Words(
+    ItemGlyph('🌸', 'flowers'),
+    'fleur de courgette|fleurs de courgette|flor de calabaza|'
+    'flores de calabaza|flor de calabacin|zucchiniblute|kurbisblute',
+  ),
+  _Words(
+    ItemGlyph('🌿', 'produce'),
+    'apio de monte|fenouil vert|hinojo verde',
+  ),
+  _Words(ItemGlyph('🪻', 'flowers'), 'hierba de san juan'),
+  _Words(ItemGlyph('🥬', 'produce'), 'pan de azucar|rosenkohlsprosse'),
+  _Words(
+    ItemGlyph('💊', 'health'),
+    'tableta|tabletas',
+    form: true,
+  ),
+  _Words(
+      ItemGlyph('🍫', 'snacks'), 'tableta de chocolate|tabletas de chocolate'),
+  _Words(
+    ItemGlyph('🍜', 'international'),
+    'udonnudeln|udon nudeln|nouilles udon|fideos udon|sobanudeln|'
+    'soba nudeln|nouilles soba|fideos soba|ramennudeln|ramen nudeln|'
+    'nouilles ramen|fideos ramen',
+    form: true,
+  ),
+  _Words(
+    ItemGlyph('🍼', 'baby'),
+    'babymilchpulver|lait maternise|lait infantile',
+    form: true,
+  ),
+  _Words(
+    ItemGlyph('💄', 'personal care'),
+    'crayon a sourcils|crayon eye liner|crayon khol|kohl pencil|'
+    'lapiz de kohl|kajal',
+    form: true,
+  ),
+  _Words(
+    ItemGlyph('🧴', 'personal care'),
+    'crema de ojos|crema para ojos|creme contour des yeux|tooth cream|'
+    'zahncreme|kinderzahncreme|creme dentaire|crema dental|pasta dental',
+    form: true,
+  ),
+  _Words(
+    ItemGlyph('🪒', 'personal care'),
+    'hair removal cream|enthaarungscreme',
+    form: true,
+  ),
+  _Words(ItemGlyph('🫧', 'personal care'), 'facial cleansing cream'),
+  _Words(
+    ItemGlyph('🍫', 'snacks'),
+    'chocolate tablet|tablette de chocolat|tablettes de chocolat|'
+    'chocolate en tableta',
+    form: true,
+  ),
+  _Words(ItemGlyph('🌭', 'meat'), 'cervelas|tea sausage'),
 ];
