@@ -178,6 +178,16 @@ function messagesFor(m, copy, language) {
       return [m.notificationMovedOutTitle, m.notificationMovedOutBody,
         { actorName: actor, groupName: group, date }];
     }
+    case 'member_claim_asked': {
+      const guest = value('guest_name');
+      if (!actor || !guest || !group) return null;
+      return [m.notificationMemberClaimTitle, m.notificationMemberClaimBody,
+        { actorName: actor, guestName: guest, groupName: group }];
+    }
+    case 'member_claim_you':
+      if (!actor || !group) return null;
+      return [m.notificationMemberClaimYouTitle, m.notificationMemberClaimYouBody,
+        { actorName: actor, groupName: group }];
     case 'meal_plan_changed':
       if (!actor || !group) return null;
       return [m.notificationMealPlanTitle, m.notificationMealPlanBody, { actorName: actor, groupName: group }];

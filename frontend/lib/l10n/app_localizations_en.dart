@@ -8912,6 +8912,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notificationMemberClaimTitle(String guestName, String actorName) {
+    return 'Was $guestName $actorName?';
+  }
+
+  @override
+  String notificationMemberClaimBody(
+      String actorName, String guestName, String groupName) {
+    return '$actorName says the guest account $guestName in $groupName was theirs, on another phone. Say whether that\'s right in the household settings.';
+  }
+
+  @override
+  String get notificationMemberClaimYouTitle => 'Is this still you?';
+
+  @override
+  String notificationMemberClaimYouBody(String actorName, String groupName) {
+    return '$actorName says this guest account in $groupName was theirs. If it\'s yours, open mitlist and it stays yours.';
+  }
+
+  @override
   String get recurringSplitEveryone => 'Split among everyone living here';
 
   @override
@@ -9453,5 +9472,216 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String activitySectionEdited(String name, String when) {
     return 'Changed the section $name · $when';
+  }
+
+  @override
+  String get memberClaimAction => 'That was me';
+
+  @override
+  String get memberClaimTakeBack => 'Take back';
+
+  @override
+  String get memberClaimReview => 'Review';
+
+  @override
+  String get memberClaimMineWaiting =>
+      'You said this was you, a housemate confirms it';
+
+  @override
+  String memberClaimMineOn(String date) {
+    return 'You said this was you, yours on $date';
+  }
+
+  @override
+  String memberClaimTheirs(String person) {
+    return '$person says this was them';
+  }
+
+  @override
+  String memberClaimLine(String person, String guest) {
+    return '$person says $guest was them, on another phone.';
+  }
+
+  @override
+  String thatWasMeTitle(String guest) {
+    return 'Was $guest you?';
+  }
+
+  @override
+  String thatWasMeConfirmTitle(String guest, String person) {
+    return 'Was $guest $person?';
+  }
+
+  @override
+  String thatWasMeIntro(String guest) {
+    return 'If you used mitlist as $guest on another phone, everything $guest did here becomes yours.';
+  }
+
+  @override
+  String thatWasMeConfirmIntro(String person, String guest) {
+    return '$person says they used mitlist as $guest on another phone. If that’s right, everything $guest did here becomes $person’s.';
+  }
+
+  @override
+  String get thatWasMeMovesLabel => 'What moves';
+
+  @override
+  String thatWasMeItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things on lists',
+      one: '1 thing on a list',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String thatWasMeExpenses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expenses',
+      one: '1 expense',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String thatWasMeChores(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chores to do',
+      one: '1 chore to do',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String thatWasMeRecipes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recipes',
+      one: '1 recipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String thatWasMeNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notes',
+      one: '1 note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get thatWasMeNothing => 'Nothing yet besides their place here';
+
+  @override
+  String thatWasMeBalanceOwed(String guest, String amount) {
+    return '$guest is owed $amount';
+  }
+
+  @override
+  String thatWasMeBalanceOwes(String guest, String amount) {
+    return '$guest owes $amount';
+  }
+
+  @override
+  String thatWasMeBalanceEven(String guest) {
+    return '$guest is settled up';
+  }
+
+  @override
+  String get thatWasMeBalanceNoteYou =>
+      'That is added to your balance. Payments between you two are dropped.';
+
+  @override
+  String thatWasMeBalanceNoteThem(String person) {
+    return 'That is added to $person’s balance. Payments between the two are dropped.';
+  }
+
+  @override
+  String thatWasMeMovedInYou(String date) {
+    return 'You count as moved in since $date.';
+  }
+
+  @override
+  String thatWasMeMovedInThem(String person, String date) {
+    return '$person counts as moved in since $date.';
+  }
+
+  @override
+  String thatWasMeWaits(String guest) {
+    return 'A housemate confirms it. If $guest uses mitlist again, it is cancelled.';
+  }
+
+  @override
+  String thatWasMeCompletesOn(String date, String guest) {
+    return 'It happens on $date unless $guest uses mitlist again.';
+  }
+
+  @override
+  String get thatWasMeNoUndo => 'This can’t be undone.';
+
+  @override
+  String get thatWasMeYes => 'Yes, that was me';
+
+  @override
+  String thatWasMeConfirmYes(String person) {
+    return 'Yes, it was $person';
+  }
+
+  @override
+  String get thatWasMeConfirmNo => 'No';
+
+  @override
+  String get thatWasMeAskedToast => 'Your housemates are asked';
+
+  @override
+  String thatWasMePairToast(String date) {
+    return 'It happens on $date';
+  }
+
+  @override
+  String thatWasMeMergedToast(String guest, String person) {
+    return '$guest is now $person';
+  }
+
+  @override
+  String get thatWasMeRefusedToast => 'Nothing changes';
+
+  @override
+  String get thatWasMeTakenBackToast => 'Taken back';
+
+  @override
+  String thatWasMeSeenRecently(String guest) {
+    return '$guest used mitlist in the last hour, so it is still in use.';
+  }
+
+  @override
+  String thatWasMeReturned(String guest) {
+    return '$guest used mitlist since, so it is someone else.';
+  }
+
+  @override
+  String thatWasMeRefusedRecently(String guest) {
+    return 'A housemate said no about $guest recently. You can ask again in a month.';
+  }
+
+  @override
+  String activityClaimedMember(String person, String when) {
+    return 'Said $person was them · $when';
+  }
+
+  @override
+  String activityMergedMember(String person, String when) {
+    return 'Was $person on another phone · $when';
   }
 }

@@ -123,6 +123,7 @@ void main() {
                   guestStart: false,
                   spokenInvites: false,
                   householdSeniority: seniority,
+                  memberMerge: false,
                 )),
           groceryExpenseCategoryServiceProvider.overrideWithValue(
             GroceryExpenseCategoryService.withResolver(

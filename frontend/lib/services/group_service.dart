@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import '../models/group_models.dart';
+import '../models/member_claim_models.dart';
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'auth_service.dart' show refusedUnknownField;
@@ -249,6 +250,66 @@ class GroupService {
       await _dio.delete('/groups/$groupId/members/$userId/moved-out');
     } on DioException catch (e) {
       _logger.e('Cancel moved out failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// The household's open "That was me" claims and the guests the reader may
+  /// say were them (D-83). Only a server with `member_merge`.
+  Future<MemberClaims> memberClaims(String groupId) async {
+    try {
+      final response = await _dio.get('/groups/$groupId/claims');
+      final data = response.data;
+      return data is Map<String, dynamic>
+          ? MemberClaims.fromJson(data)
+          : const MemberClaims();
+    } on DioException catch (e) {
+      _logger.e('Member claims failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// What saying [guestId] was someone would move, and the guest's balance.
+  Future<MemberClaimPreview> memberClaimPreview(
+      String groupId, String guestId) async {
+    try {
+      final response =
+          await _dio.get('/groups/$groupId/members/$guestId/claim');
+      return MemberClaimPreview.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      _logger.e('Member claim preview failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// "That was me": the reader says [guestId] was them.
+  Future<MemberClaim> claimMember(String groupId, String guestId) async {
+    try {
+      final response =
+          await _dio.post('/groups/$groupId/members/$guestId/claim');
+      return MemberClaim.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      _logger.e('Claim member failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// A housemate says yes: the guest becomes the claimer.
+  Future<void> confirmMemberClaim(String groupId, String guestId) async {
+    try {
+      await _dio.post('/groups/$groupId/members/$guestId/claim/confirm');
+    } on DioException catch (e) {
+      _logger.e('Confirm member claim failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// The claimer takes it back, or anyone else says no.
+  Future<void> refuseMemberClaim(String groupId, String guestId) async {
+    try {
+      await _dio.delete('/groups/$groupId/members/$guestId/claim');
+    } on DioException catch (e) {
+      _logger.e('Refuse member claim failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

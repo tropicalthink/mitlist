@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/models/member_claim_models.dart';
 import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
@@ -30,7 +31,7 @@ const _mira = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 const _sam = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 const _otter = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
 
-ServerFeatures features({bool seniority = true}) => (
+ServerFeatures features({bool seniority = true, bool merge = false}) => (
       email: true,
       pinwallReminderEdit: true,
       memberStay: true,
@@ -42,6 +43,7 @@ ServerFeatures features({bool seniority = true}) => (
       guestStart: false,
       spokenInvites: false,
       householdSeniority: seniority,
+      memberMerge: merge,
     );
 
 /// The roster as the server sends it to [reader]: Mira moved in first, Sam
@@ -124,6 +126,36 @@ class FakeGroups implements GroupService {
     return leavesOn;
   }
 
+  /// "That was me" (D-83).
+  MemberClaims claims = const MemberClaims();
+  MemberClaimPreview? preview;
+
+  @override
+  Future<MemberClaims> memberClaims(String groupId) async => claims;
+
+  @override
+  Future<MemberClaimPreview> memberClaimPreview(
+          String groupId, String guestId) async =>
+      preview ?? MemberClaimPreview(guestId: guestId, claimerId: '');
+
+  @override
+  Future<MemberClaim> claimMember(String groupId, String guestId) async {
+    calls.add('claim $guestId');
+    return MemberClaim(
+        guestId: guestId,
+        claimerId: '',
+        createdAt: DateTime.now(),
+        lapsesAt: DateTime.now());
+  }
+
+  @override
+  Future<void> confirmMemberClaim(String groupId, String guestId) async =>
+      calls.add('confirm $guestId');
+
+  @override
+  Future<void> refuseMemberClaim(String groupId, String guestId) async =>
+      calls.add('refuse $guestId');
+
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');
@@ -146,6 +178,7 @@ Future<void> openSettings(
   FakeGroups groups, {
   required String me,
   bool seniority = true,
+  bool merge = false,
   Locale? locale,
   ThemeMode themeMode = ThemeMode.light,
   Size size = const Size(800, 1600),
@@ -166,8 +199,8 @@ Future<void> openSettings(
       attachmentServiceProviderAsync.overrideWith((ref) async => _NoStorage()),
       currentUserIdProvider.overrideWith((ref) async => me),
       authStateProvider.overrideWith((ref) => true),
-      serverFeaturesProvider
-          .overrideWith((ref) async => features(seniority: seniority)),
+      serverFeaturesProvider.overrideWith(
+          (ref) async => features(seniority: seniority, merge: merge)),
     ],
     child: RepaintBoundary(
       key: boundary,
@@ -345,5 +378,135 @@ void main() {
     expect(find.byTooltip('Remove Sam Rivera'), findsOneWidget);
     expect(find.text('Remove'), findsNothing,
         reason: 'the old icon, not the new row action');
+  });
+
+  // "That was me" (D-83, plans/071).
+  group('That was me', () {
+    testWidgets(
+        'on a quiet guest: the review shows what moves, the balance and the '
+        'move-in day before anything happens', (tester) async {
+      final groups = FakeGroups(roster(_sam))
+        ..claims = const MemberClaims(claimable: {_otter})
+        ..preview = MemberClaimPreview(
+          guestId: _otter,
+          claimerId: _sam,
+          items: 3,
+          expenses: 1,
+          balance: -1250,
+          currency: 'EUR',
+          movedInAt: DateTime(2025, 1, 15),
+        );
+      await openSettings(tester, groups, me: _sam, merge: true);
+
+      final claim = find.descendant(
+          of: rowOf('Happy Otter'), matching: find.text('That was me'));
+      expect(claim, findsOneWidget);
+      expect(
+          find.descendant(
+              of: rowOf('Happy Otter'), matching: find.text('Remove')),
+          findsOneWidget,
+          reason: 'removing the guest stays offered beside it');
+      expect(find.text('That was me'), findsOneWidget,
+          reason: 'only on a guest the reader may claim');
+
+      await tester.tap(claim);
+      await tester.pumpAndSettle();
+      expect(find.text('Was Happy Otter you?'), findsOneWidget);
+      expect(find.text('3 things on lists · 1 expense'), findsOneWidget);
+      expect(find.text('Happy Otter owes €12.50'), findsOneWidget);
+      expect(find.text('You count as moved in since January 2025.'),
+          findsOneWidget);
+      expect(find.text('This can’t be undone.'), findsOneWidget);
+      expect(groups.calls, isEmpty, reason: 'nothing before the yes');
+
+      await tester.tap(find.text('Yes, that was me'));
+      await tester.pumpAndSettle();
+      expect(groups.calls, ['claim $_otter']);
+      expect(find.text('Your housemates are asked'), findsOneWidget);
+    });
+
+    testWidgets('a housemate is asked on the page and says yes',
+        (tester) async {
+      final groups = FakeGroups(roster(_mira))
+        ..claims = MemberClaims(claims: [
+          MemberClaim(
+            guestId: _otter,
+            claimerId: _sam,
+            createdAt: DateTime.now(),
+            lapsesAt: DateTime.now().add(const Duration(days: 14)),
+            canConfirm: true,
+            canRefuse: true,
+          ),
+        ]);
+      await openSettings(tester, groups, me: _mira, merge: true);
+
+      expect(find.text('Sam says Happy Otter was them, on another phone.'),
+          findsOneWidget);
+      expect(
+          find.textContaining('Sam Rivera says this was them'), findsOneWidget);
+      expect(find.text('That was me'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('member-claim-review')));
+      await tester.pumpAndSettle();
+      expect(find.text('Was Happy Otter Sam?'), findsOneWidget);
+      await tester.tap(find.text('Yes, it was Sam'));
+      await tester.pumpAndSettle();
+      expect(groups.calls, ['confirm $_otter']);
+      expect(find.text('Happy Otter is now Sam'), findsOneWidget);
+    });
+
+    testWidgets('a housemate says no', (tester) async {
+      final groups = FakeGroups(roster(_mira))
+        ..claims = MemberClaims(claims: [
+          MemberClaim(
+            guestId: _otter,
+            claimerId: _sam,
+            createdAt: DateTime.now(),
+            lapsesAt: DateTime.now().add(const Duration(days: 14)),
+            canConfirm: true,
+            canRefuse: true,
+          ),
+        ]);
+      await openSettings(tester, groups, me: _mira, merge: true);
+      await tester.tap(find.descendant(
+          of: rowOf('Happy Otter'), matching: find.text('Review')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('No'));
+      await tester.pumpAndSettle();
+      expect(groups.calls, ['refuse $_otter']);
+      expect(find.text('Nothing changes'), findsOneWidget);
+    });
+
+    testWidgets('the claimer sees it waiting and can take it back',
+        (tester) async {
+      final groups = FakeGroups(roster(_sam))
+        ..claims = MemberClaims(claims: [
+          MemberClaim(
+            guestId: _otter,
+            claimerId: _sam,
+            createdAt: DateTime.now(),
+            lapsesAt: DateTime.now().add(const Duration(days: 14)),
+            canWithdraw: true,
+          ),
+        ]);
+      await openSettings(tester, groups, me: _sam, merge: true);
+      expect(
+          find.textContaining('You said this was you, a housemate confirms it'),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey('member-claim-line')), findsNothing,
+          reason: 'nobody asks the claimer to confirm their own word');
+      await tester.tap(find.text('Take back'));
+      await tester.pumpAndSettle();
+      expect(groups.calls, ['refuse $_otter']);
+      expect(find.text('Taken back'), findsOneWidget);
+    });
+
+    testWidgets('a server without member_merge offers none of it',
+        (tester) async {
+      final groups = FakeGroups(roster(_sam))
+        ..claims = const MemberClaims(claimable: {_otter});
+      await openSettings(tester, groups, me: _sam);
+      expect(find.text('That was me'), findsNothing);
+    });
   });
 }

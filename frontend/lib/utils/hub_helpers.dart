@@ -156,6 +156,11 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
     // they are about by name, the reader's own "moved out" as "you".
     case 'member_removed':
       return l10n.activityRemovedMember(target(), when);
+    // "That was me" (D-83, include=member_merge).
+    case 'member_claimed':
+      return l10n.activityClaimedMember(target(), when);
+    case 'member_merged':
+      return l10n.activityMergedMember(target(), when);
     case 'member_restored':
       return l10n.activityRestoredMember(target(), when);
     case 'moved_out_asked':

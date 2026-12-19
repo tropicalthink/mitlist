@@ -128,6 +128,11 @@ func (s *MemberClaimService) ListClaims(ctx context.Context, reader, groupID uui
 		return out, err
 	}
 	for _, c := range claims {
+		// The guest has used the app since: it was not them. The job ends
+		// it; until then nobody is asked about it.
+		if g, ok := st.member(c.GuestID); ok && g.LastSeenAt != nil && g.LastSeenAt.After(c.CreatedAt) {
+			continue
+		}
 		v := models.MemberClaimView{
 			GuestID: c.GuestID, ClaimerID: c.ClaimerID, CreatedAt: c.CreatedAt,
 			LapsesAt:    c.CreatedAt.Add(claimLapseAfter),

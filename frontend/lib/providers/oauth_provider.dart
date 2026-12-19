@@ -111,7 +111,9 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// [householdSeniority]: a household has no admin (D-82): who moved in first
 /// decides, members carry what the reader may do with them (remove, "Moved
 /// out"), and a former member keeps their money. Without it the app keeps
-/// the admin role's screens as they were.
+/// the admin role's screens as they were. [memberMerge]: "That was me"
+/// (D-83): someone who came back can say a lost guest was them, and a
+/// housemate confirms; without it the app offers nothing of it.
 typedef ServerFeatures = ({
   bool email,
   bool pinwallReminderEdit,
@@ -124,6 +126,7 @@ typedef ServerFeatures = ({
   bool? guestStart,
   bool spokenInvites,
   bool householdSeniority,
+  bool memberMerge,
 });
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
@@ -143,5 +146,6 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     guestStart: data == null ? null : data['guest_start'] == true,
     spokenInvites: data?['spoken_invites'] == true,
     householdSeniority: data?['household_seniority'] == true,
+    memberMerge: data?['member_merge'] == true,
   );
 });

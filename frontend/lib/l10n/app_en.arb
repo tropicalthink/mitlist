@@ -11827,5 +11827,352 @@
         "type": "String"
       }
     }
+  },
+  "memberClaimAction": "That was me",
+  "@memberClaimAction": {
+    "description": "Household settings: on a guest's row, say that guest account was you, on another phone (\"That was me\", D-83)",
+    "placeholders": {}
+  },
+  "memberClaimTakeBack": "Take back",
+  "@memberClaimTakeBack": {
+    "description": "Household settings: withdraw your own \"That was me\"",
+    "placeholders": {}
+  },
+  "memberClaimReview": "Review",
+  "@memberClaimReview": {
+    "description": "Household settings and Home: open a housemate's \"That was me\" to say yes or no",
+    "placeholders": {}
+  },
+  "memberClaimMineWaiting": "You said this was you, a housemate confirms it",
+  "@memberClaimMineWaiting": {
+    "description": "Under a guest's row: the reader said this guest was them; another housemate has to confirm",
+    "placeholders": {}
+  },
+  "memberClaimMineOn": "You said this was you, yours on {date}",
+  "@memberClaimMineOn": {
+    "description": "Under a guest's row in a household of only the two: the guest becomes the reader on that date and time unless the guest uses the app",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memberClaimTheirs": "{person} says this was them",
+  "@memberClaimTheirs": {
+    "description": "Under a guest's row: a housemate says this guest account was theirs",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "memberClaimLine": "{person} says {guest} was them, on another phone.",
+  "@memberClaimLine": {
+    "description": "Home and household settings: a housemate says a guest account was them on another phone; the reader can review it",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeTitle": "Was {guest} you?",
+  "@thatWasMeTitle": {
+    "description": "Review sheet title: the reader is about to say a guest account was theirs",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeConfirmTitle": "Was {guest} {person}?",
+  "@thatWasMeConfirmTitle": {
+    "description": "Review sheet title for a housemate confirming someone's \"That was me\"",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      },
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeIntro": "If you used mitlist as {guest} on another phone, everything {guest} did here becomes yours.",
+  "@thatWasMeIntro": {
+    "description": "Review sheet: what saying \"That was me\" does",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeConfirmIntro": "{person} says they used mitlist as {guest} on another phone. If that’s right, everything {guest} did here becomes {person}’s.",
+  "@thatWasMeConfirmIntro": {
+    "description": "Review sheet for a housemate: what saying yes does",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeMovesLabel": "What moves",
+  "@thatWasMeMovesLabel": {
+    "description": "Review sheet: heading over the list of what moves from the guest",
+    "placeholders": {}
+  },
+  "thatWasMeItems": "{count, plural, =1{1 thing on a list} other{{count} things on lists}}",
+  "@thatWasMeItems": {
+    "description": "Review sheet: list items the guest added",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thatWasMeExpenses": "{count, plural, =1{1 expense} other{{count} expenses}}",
+  "@thatWasMeExpenses": {
+    "description": "Review sheet: expenses the guest paid, added or shares",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thatWasMeChores": "{count, plural, =1{1 chore to do} other{{count} chores to do}}",
+  "@thatWasMeChores": {
+    "description": "Review sheet: open chore turns of the guest",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thatWasMeRecipes": "{count, plural, =1{1 recipe} other{{count} recipes}}",
+  "@thatWasMeRecipes": {
+    "description": "Review sheet: recipes the guest saved in the household",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thatWasMeNotes": "{count, plural, =1{1 note} other{{count} notes}}",
+  "@thatWasMeNotes": {
+    "description": "Review sheet: pinwall notes the guest wrote",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thatWasMeNothing": "Nothing yet besides their place here",
+  "@thatWasMeNothing": {
+    "description": "Review sheet: the guest did nothing that moves",
+    "placeholders": {}
+  },
+  "thatWasMeBalanceOwed": "{guest} is owed {amount}",
+  "@thatWasMeBalanceOwed": {
+    "description": "Review sheet: the guest's balance, owed money",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeBalanceOwes": "{guest} owes {amount}",
+  "@thatWasMeBalanceOwes": {
+    "description": "Review sheet: the guest's balance, owes money",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeBalanceEven": "{guest} is settled up",
+  "@thatWasMeBalanceEven": {
+    "description": "Review sheet: the guest's balance is even",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeBalanceNoteYou": "That is added to your balance. Payments between you two are dropped.",
+  "@thatWasMeBalanceNoteYou": {
+    "description": "Review sheet: the guest's balance joins the reader's",
+    "placeholders": {}
+  },
+  "thatWasMeBalanceNoteThem": "That is added to {person}’s balance. Payments between the two are dropped.",
+  "@thatWasMeBalanceNoteThem": {
+    "description": "Review sheet for a housemate: the guest's balance joins the claimer's",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeMovedInYou": "You count as moved in since {date}.",
+  "@thatWasMeMovedInYou": {
+    "description": "Review sheet: the move-in date the reader keeps (the earlier of the two; seniority, D-82)",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeMovedInThem": "{person} counts as moved in since {date}.",
+  "@thatWasMeMovedInThem": {
+    "description": "Review sheet for a housemate: the move-in date the claimer keeps",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeWaits": "A housemate confirms it. If {guest} uses mitlist again, it is cancelled.",
+  "@thatWasMeWaits": {
+    "description": "Review sheet: another housemate has to confirm; the guest using the app cancels it",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeCompletesOn": "It happens on {date} unless {guest} uses mitlist again.",
+  "@thatWasMeCompletesOn": {
+    "description": "Review sheet in a household of only the two: when it happens on its own",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeNoUndo": "This can’t be undone.",
+  "@thatWasMeNoUndo": {
+    "description": "Review sheet: a merge has no undo",
+    "placeholders": {}
+  },
+  "thatWasMeYes": "Yes, that was me",
+  "@thatWasMeYes": {
+    "description": "Review sheet: the solid button to say the guest was the reader",
+    "placeholders": {}
+  },
+  "thatWasMeConfirmYes": "Yes, it was {person}",
+  "@thatWasMeConfirmYes": {
+    "description": "Review sheet: a housemate says yes",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeConfirmNo": "No",
+  "@thatWasMeConfirmNo": {
+    "description": "Review sheet: a housemate says no",
+    "placeholders": {}
+  },
+  "thatWasMeAskedToast": "Your housemates are asked",
+  "@thatWasMeAskedToast": {
+    "description": "Toast after \"That was me\": the other housemates are asked",
+    "placeholders": {}
+  },
+  "thatWasMePairToast": "It happens on {date}",
+  "@thatWasMePairToast": {
+    "description": "Toast after \"That was me\" in a household of only the two: when it happens",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeMergedToast": "{guest} is now {person}",
+  "@thatWasMeMergedToast": {
+    "description": "Toast after a housemate said yes: the guest is now that person",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      },
+      "person": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeRefusedToast": "Nothing changes",
+  "@thatWasMeRefusedToast": {
+    "description": "Toast after saying no",
+    "placeholders": {}
+  },
+  "thatWasMeTakenBackToast": "Taken back",
+  "@thatWasMeTakenBackToast": {
+    "description": "Toast after withdrawing your own \"That was me\"",
+    "placeholders": {}
+  },
+  "thatWasMeSeenRecently": "{guest} used mitlist in the last hour, so it is still in use.",
+  "@thatWasMeSeenRecently": {
+    "description": "Refusal: the guest used the app in the last hour",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeReturned": "{guest} used mitlist since, so it is someone else.",
+  "@thatWasMeReturned": {
+    "description": "Refusal: the guest used the app after the claim, so it was not the claimer",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "thatWasMeRefusedRecently": "A housemate said no about {guest} recently. You can ask again in a month.",
+  "@thatWasMeRefusedRecently": {
+    "description": "Refusal: a housemate said no in the last 30 days",
+    "placeholders": {
+      "guest": {
+        "type": "String"
+      }
+    }
+  },
+  "activityClaimedMember": "Said {person} was them · {when}",
+  "@activityClaimedMember": {
+    "description": "Home feed: the actor said a guest account was them (D-83)",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityMergedMember": "Was {person} on another phone · {when}",
+  "@activityMergedMember": {
+    "description": "Home feed: the guest became the actor (D-83)",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

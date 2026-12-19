@@ -284,6 +284,7 @@ void main() {
             guestStart: false,
             spokenInvites: false,
             householdSeniority: false,
+            memberMerge: false,
           )),
       sectionServiceProvider.overrideWith((ref) async => sections),
     ]);
@@ -319,6 +320,7 @@ void main() {
             guestStart: false,
             spokenInvites: false,
             householdSeniority: false,
+            memberMerge: false,
           )),
       sectionServiceProvider
           .overrideWith((ref) async => _FakeSectionService(none: true)),
