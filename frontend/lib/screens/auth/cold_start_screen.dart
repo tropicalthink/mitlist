@@ -186,16 +186,18 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     final lines = _openLines;
     var itemIds = const <String>[];
     var leftOver = const <String>[];
+    var shown = list;
+    var shownItems = const <ListItem>[];
     try {
-      itemIds = await writeFirstLines(
-        await app.read(listRepositoryProvider.future),
-        list.id,
-        lines,
-        addedBy: addedBy,
-      );
+      final repo = await app.read(listRepositoryProvider.future);
+      itemIds = await writeFirstLines(repo, list.id, lines, addedBy: addedBy);
+      // What the list screen draws first, so the swap shows nothing new.
+      final saved = await repo.getListWithItemsOnce(list.id);
+      shown = saved.list ?? list;
+      shownItems = saved.items;
     } catch (_) {
       // The list's own add line takes them instead.
-      leftOver = lines;
+      if (itemIds.isEmpty) leftOver = lines;
     }
     unawaited(ColdStartLines.write(const []));
     ProductEvents.instance.track(
@@ -212,6 +214,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         lines: leftOver,
         itemIds: itemIds,
         composerText: _composer.text,
+        list: shown,
+        items: shownItems,
       );
       app.read(pendingAuthNavigationProvider.notifier).state =
           firstListPath(list.id);

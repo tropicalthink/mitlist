@@ -105,10 +105,23 @@ class ListDetailController extends ChangeNotifier {
     required this.ref,
     required String listId,
     String? initialListName,
+    ItemList? initialList,
+    List<ListItem> initialItems = const [],
   })  : _listId = listId,
         _listName = (initialListName != null && initialListName.isNotEmpty)
             ? initialListName
-            : '';
+            : '' {
+    // Handed over with the route (the first launch's list): the first frame
+    // shows it, and the load refreshes it like any cached list.
+    if (initialList != null) {
+      _hasLocalSnapshot = true;
+      _isLoading = false;
+      _items.addAll(initialItems);
+      if (initialList.name.isNotEmpty) _listName = initialList.name;
+      _listType = initialList.type;
+      _groupId = initialList.groupId;
+    }
+  }
 
   final WidgetRef ref;
 
