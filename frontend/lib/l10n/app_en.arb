@@ -11125,6 +11125,50 @@
       }
     }
   },
+  "notificationMemberClaimTitle": "Was {guestName} {actorName}?",
+  "@notificationMemberClaimTitle": {
+    "description": "Notification title: a housemate says a guest account in the household was theirs, on another phone (\"That was me\", D-83); guestName is the guest's shown name",
+    "placeholders": {
+      "guestName": {
+        "type": "String"
+      },
+      "actorName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationMemberClaimBody": "{actorName} says the guest account {guestName} in {groupName} was theirs, on another phone. Say whether that's right in the household settings.",
+  "@notificationMemberClaimBody": {
+    "description": "Notification body to the other housemates: they confirm or refuse the claim in the household settings",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      },
+      "guestName": {
+        "type": "String"
+      },
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationMemberClaimYouTitle": "Is this still you?",
+  "@notificationMemberClaimYouTitle": {
+    "description": "Notification title to the guest account someone says was theirs",
+    "placeholders": {}
+  },
+  "notificationMemberClaimYouBody": "{actorName} says this guest account in {groupName} was theirs. If it's yours, open mitlist and it stays yours.",
+  "@notificationMemberClaimYouBody": {
+    "description": "Notification body to that guest: opening the app keeps the account theirs (it cancels the claim)",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      },
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
   "recurringSplitEveryone": "Split among everyone living here",
   "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"},
   "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}",

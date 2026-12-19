@@ -101,6 +101,8 @@ var emailEligibleTypes = map[string]bool{
 	models.NotificationTypePinwallReminder:         true,
 	models.NotificationTypeListReminder:            true,
 	models.NotificationTypeMovedOut:                true,
+	models.NotificationTypeMemberClaim:             true,
+	models.NotificationTypeMemberClaimYou:          true,
 }
 
 // mustReachTypes go out by push and email whatever the person's switches
@@ -108,6 +110,9 @@ var emailEligibleTypes = map[string]bool{
 // answer, so it must not be lost to a switch turned off long ago.
 var mustReachTypes = map[string]bool{
 	models.NotificationTypeMovedOut: true,
+	// A guest someone says was them keeps the account only by opening the
+	// app (D-83).
+	models.NotificationTypeMemberClaimYou: true,
 }
 
 // NotificationDispatcher is the interface implemented by NotificationService.

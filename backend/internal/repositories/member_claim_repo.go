@@ -180,7 +180,8 @@ func (r *MemberClaimRepository) MergeMember(ctx context.Context, groupID, guestI
 }
 
 // mergeSteps run in order with $1 the household, $2 the guest, $3 the
-// claimer.
+// claimer; each names all three (Postgres refuses a parameter it cannot
+// type).
 var mergeSteps = []struct{ name, sql string }{
 	{"list items", `
 		UPDATE list_items li SET
@@ -190,28 +191,26 @@ var mergeSteps = []struct{ name, sql string }{
 		FROM lists l
 		WHERE l.id = li.list_id AND l.group_id = $1
 		  AND $2 IN (li.added_by, li.checked_by, li.claimed_by)`},
+	// Where both follow a list, the claimer's own row stays.
 	{"list follows", `
+		WITH moved AS (
+		  DELETE FROM list_notification_follows f USING lists l
+		  WHERE l.id = f.list_id AND l.group_id = $1 AND f.user_id = $2
+		  RETURNING f.list_id, f.opened_at, f.notify)
 		INSERT INTO list_notification_follows (list_id, user_id, opened_at, notify)
-		SELECT f.list_id, $3, f.opened_at, f.notify
-		FROM list_notification_follows f JOIN lists l ON l.id = f.list_id
-		WHERE l.group_id = $1 AND f.user_id = $2
+		SELECT list_id, $3, opened_at, notify FROM moved
 		ON CONFLICT (list_id, user_id) DO NOTHING`},
-	{"the guest's list follows", `
-		DELETE FROM list_notification_follows f USING lists l
-		WHERE l.id = f.list_id AND l.group_id = $1 AND f.user_id = $2`},
 	// Before the shares move, so only expenses the guest was in are marked
 	// changed.
 	{"expenses", `
 		UPDATE expenses SET
 		  payer_id   = CASE WHEN payer_id   = $2 THEN $3 ELSE payer_id END,
-		  created_by = CASE WHEN created_by = $2 THEN $3 ELSE created_by END,
+		  -- created_by is kept only when someone other than the payer added it.
+		  created_by = NULLIF(CASE WHEN created_by = $2 THEN $3 ELSE created_by END,
+		                      CASE WHEN payer_id   = $2 THEN $3 ELSE payer_id END),
 		  updated_at = now()
 		WHERE group_id = $1 AND (payer_id = $2 OR created_by = $2
 		  OR EXISTS (SELECT 1 FROM splits s WHERE s.expense_id = expenses.id AND s.user_id = $2))`},
-	// created_by is kept only when someone other than the payer added it.
-	{"expenses added by their payer", `
-		UPDATE expenses SET created_by = NULL
-		WHERE group_id = $1 AND created_by = $3 AND payer_id = $3`},
 	// Shares: where both are in one expense, the claimer's share takes the
 	// guest's on top; elsewhere the guest's share becomes theirs.
 	{"shares in the same expense", `
@@ -276,14 +275,13 @@ var mergeSteps = []struct{ name, sql string }{
 	{"attachments", `
 		UPDATE attachments SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"sections", `
+		WITH moved AS (
+		  DELETE FROM household_section_members m USING household_sections s
+		  WHERE s.id = m.section_id AND s.group_id = $1 AND m.user_id = $2
+		  RETURNING m.section_id)
 		INSERT INTO household_section_members (section_id, user_id)
-		SELECT m.section_id, $3
-		FROM household_section_members m JOIN household_sections s ON s.id = m.section_id
-		WHERE s.group_id = $1 AND m.user_id = $2
+		SELECT section_id, $3 FROM moved
 		ON CONFLICT DO NOTHING`},
-	{"the guest's sections", `
-		DELETE FROM household_section_members m USING household_sections s
-		WHERE s.id = m.section_id AND s.group_id = $1 AND m.user_id = $2`},
 	{"activity", `
 		UPDATE activity_logs SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"household changes", `
@@ -390,6 +388,32 @@ func MergeSplitInputs(inputs []models.RecurringSplitInput, guestID, claimerID uu
 		out = append(out, in)
 	}
 	return out
+}
+
+// ShownNames returns each user's shown first name (the placeholder for a
+// guest who has none), and the household's name.
+func (r *MemberClaimRepository) ShownNames(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]string, string, error) {
+	names := map[uuid.UUID]string{}
+	rows, err := r.db.Query(ctx, `SELECT id, COALESCE(NULLIF(TRIM(first_name), ''), '') FROM users WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, "", err
+	}
+	for rows.Next() {
+		var id uuid.UUID
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			rows.Close()
+			return nil, "", err
+		}
+		names[id] = name
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, "", err
+	}
+	var group string
+	err = r.db.QueryRow(ctx, `SELECT COALESCE(NULLIF(TRIM(name), ''), '') FROM groups WHERE id = $1`, groupID).Scan(&group)
+	return names, group, err
 }
 
 // InsertHouseholdChange records a feed line (household_changes).

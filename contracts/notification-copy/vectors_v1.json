@@ -1225,6 +1225,73 @@
           "body": "Sam zegt dat je uit Maple House bent verhuisd. Je vertrekt op 25 dec, tenzij je er nog woont."
         }
       }
+    },
+    {
+      "name": "member_claim_asked",
+      "copy": {
+        "version": 1,
+        "template": "member_claim_asked",
+        "params": {
+          "actor_name": "Sam",
+          "group_name": "Maple House",
+          "guest_name": "Happy Otter"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "War Happy Otter Sam?",
+          "body": "Sam sagt, das Gastkonto Happy Otter in Maple House sei das eigene gewesen, auf einem anderen Handy. Sag in den Haushaltseinstellungen, ob das stimmt."
+        },
+        "en": {
+          "title": "Was Happy Otter Sam?",
+          "body": "Sam says the guest account Happy Otter in Maple House was theirs, on another phone. Say whether that's right in the household settings."
+        },
+        "es": {
+          "title": "¿Happy Otter era Sam?",
+          "body": "Sam dice que la cuenta de invitado Happy Otter en Maple House era suya, en otro teléfono. Di si es cierto en los ajustes del hogar."
+        },
+        "fr": {
+          "title": "Happy Otter, c’était Sam ?",
+          "body": "Sam dit que le compte invité Happy Otter dans Maple House était le sien, sur un autre téléphone. Dis si c’est vrai dans les réglages du foyer."
+        },
+        "nl": {
+          "title": "Was Happy Otter Sam?",
+          "body": "Sam zegt dat het gastaccount Happy Otter in Maple House van hen was, op een andere telefoon. Zeg in de huishoudinstellingen of dat klopt."
+        }
+      }
+    },
+    {
+      "name": "member_claim_you",
+      "copy": {
+        "version": 1,
+        "template": "member_claim_you",
+        "params": {
+          "actor_name": "Sam",
+          "group_name": "Maple House"
+        }
+      },
+      "expected": {
+        "de": {
+          "title": "Bist du das noch?",
+          "body": "Sam sagt, dieses Gastkonto in Maple House sei das eigene gewesen. Wenn es deins ist, öffne mitlist, dann bleibt es deins."
+        },
+        "en": {
+          "title": "Is this still you?",
+          "body": "Sam says this guest account in Maple House was theirs. If it's yours, open mitlist and it stays yours."
+        },
+        "es": {
+          "title": "¿Sigues siendo tú?",
+          "body": "Sam dice que esta cuenta de invitado en Maple House era suya. Si es tuya, abre mitlist y seguirá siendo tuya."
+        },
+        "fr": {
+          "title": "C’est encore toi ?",
+          "body": "Sam dit que ce compte invité dans Maple House était le sien. S’il est à toi, ouvre mitlist et il reste à toi."
+        },
+        "nl": {
+          "title": "Ben jij dit nog?",
+          "body": "Sam zegt dat dit gastaccount in Maple House van hen was. Is het van jou, open dan mitlist en het blijft van jou."
+        }
+      }
     }
   ]
 }

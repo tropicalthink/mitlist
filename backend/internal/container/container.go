@@ -499,6 +499,7 @@ func (c *Container) MemberClaimService() *services.MemberClaimService {
 		c.memberClaim = services.NewMemberClaimService(repositories.NewMemberClaimRepository(c.DB()), c.FinanceRepo(), c.GroupRepo())
 		c.memberClaim.SetHub(c.SSEHub())
 		c.memberClaim.SetMemberOrderSyncer(c.ChoreService())
+		c.memberClaim.SetDispatcher(c.NotificationService())
 	})
 	return c.memberClaim
 }

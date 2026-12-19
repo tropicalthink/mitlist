@@ -50,6 +50,10 @@ type messages struct {
 	notificationStayEndingHousemateBody          string
 	notificationMovedOutTitle                    string
 	notificationMovedOutBody                     string
+	notificationMemberClaimTitle                 string
+	notificationMemberClaimBody                  string
+	notificationMemberClaimYouTitle              string
+	notificationMemberClaimYouBody               string
 	notificationMealPlanTitle                    string
 	notificationMealPlanBody                     string
 	notificationMealPlanDigestBody               string
@@ -120,6 +124,10 @@ var catalog = map[string]messages{
 		notificationStayEndingHousemateBody:          "{actorName} verlässt {groupName} bald. Gleicht vorher aus, was offen ist.",
 		notificationMovedOutTitle:                    "Aus {groupName} ausgezogen?",
 		notificationMovedOutBody:                     "{actorName} sagt, du bist aus {groupName} ausgezogen. Dein letzter Tag ist der {date}, außer du wohnst noch dort.",
+		notificationMemberClaimTitle:                 "War {guestName} {actorName}?",
+		notificationMemberClaimBody:                  "{actorName} sagt, das Gastkonto {guestName} in {groupName} sei das eigene gewesen, auf einem anderen Handy. Sag in den Haushaltseinstellungen, ob das stimmt.",
+		notificationMemberClaimYouTitle:              "Bist du das noch?",
+		notificationMemberClaimYouBody:               "{actorName} sagt, dieses Gastkonto in {groupName} sei das eigene gewesen. Wenn es deins ist, öffne mitlist, dann bleibt es deins.",
 		notificationMealPlanTitle:                    "Essensplan aktualisiert",
 		notificationMealPlanBody:                     "{actorName} hat den Essensplan in {groupName} aktualisiert.",
 		notificationMealPlanDigestBody:               "{actorName} hat {count} Änderungen am Essensplan in {groupName} vorgenommen.",
@@ -188,6 +196,10 @@ var catalog = map[string]messages{
 		notificationStayEndingHousemateBody:          "{actorName} leaves {groupName} soon. Settle up before they go.",
 		notificationMovedOutTitle:                    "Moved out of {groupName}?",
 		notificationMovedOutBody:                     "{actorName} says you moved out of {groupName}. You leave on {date} unless you still live here.",
+		notificationMemberClaimTitle:                 "Was {guestName} {actorName}?",
+		notificationMemberClaimBody:                  "{actorName} says the guest account {guestName} in {groupName} was theirs, on another phone. Say whether that's right in the household settings.",
+		notificationMemberClaimYouTitle:              "Is this still you?",
+		notificationMemberClaimYouBody:               "{actorName} says this guest account in {groupName} was theirs. If it's yours, open mitlist and it stays yours.",
 		notificationMealPlanTitle:                    "Meal plan updated",
 		notificationMealPlanBody:                     "{actorName} updated the meal plan in {groupName}.",
 		notificationMealPlanDigestBody:               "{actorName} made {count} changes to the meal plan in {groupName}.",
@@ -256,6 +268,10 @@ var catalog = map[string]messages{
 		notificationStayEndingHousemateBody:          "{actorName} deja {groupName} pronto. Saldad lo pendiente antes de que se vaya.",
 		notificationMovedOutTitle:                    "¿Te mudaste de {groupName}?",
 		notificationMovedOutBody:                     "{actorName} dice que te mudaste de {groupName}. Te vas el {date}, salvo que sigas viviendo allí.",
+		notificationMemberClaimTitle:                 "¿{guestName} era {actorName}?",
+		notificationMemberClaimBody:                  "{actorName} dice que la cuenta de invitado {guestName} en {groupName} era suya, en otro teléfono. Di si es cierto en los ajustes del hogar.",
+		notificationMemberClaimYouTitle:              "¿Sigues siendo tú?",
+		notificationMemberClaimYouBody:               "{actorName} dice que esta cuenta de invitado en {groupName} era suya. Si es tuya, abre mitlist y seguirá siendo tuya.",
 		notificationMealPlanTitle:                    "Plan de comidas actualizado",
 		notificationMealPlanBody:                     "{actorName} actualizó el plan de comidas de {groupName}.",
 		notificationMealPlanDigestBody:               "{actorName} hizo {count} cambios en el plan de comidas de {groupName}.",
@@ -324,6 +340,10 @@ var catalog = map[string]messages{
 		notificationStayEndingHousemateBody:          "{actorName} quitte {groupName} bientôt. Réglez ce qui reste avant son départ.",
 		notificationMovedOutTitle:                    "Tu as quitté {groupName} ?",
 		notificationMovedOutBody:                     "{actorName} indique que tu as quitté {groupName}. Tu pars le {date}, sauf si tu y vis encore.",
+		notificationMemberClaimTitle:                 "{guestName}, c’était {actorName} ?",
+		notificationMemberClaimBody:                  "{actorName} dit que le compte invité {guestName} dans {groupName} était le sien, sur un autre téléphone. Dis si c’est vrai dans les réglages du foyer.",
+		notificationMemberClaimYouTitle:              "C’est encore toi ?",
+		notificationMemberClaimYouBody:               "{actorName} dit que ce compte invité dans {groupName} était le sien. S’il est à toi, ouvre mitlist et il reste à toi.",
 		notificationMealPlanTitle:                    "Menu mis à jour",
 		notificationMealPlanBody:                     "{actorName} a mis à jour le menu dans {groupName}.",
 		notificationMealPlanDigestBody:               "{actorName} a apporté {count} modifications au menu dans {groupName}.",
@@ -392,6 +412,10 @@ var catalog = map[string]messages{
 		notificationStayEndingHousemateBody:          "{actorName} verlaat {groupName} binnenkort. Verreken alles voor die gaat.",
 		notificationMovedOutTitle:                    "Verhuisd uit {groupName}?",
 		notificationMovedOutBody:                     "{actorName} zegt dat je uit {groupName} bent verhuisd. Je vertrekt op {date}, tenzij je er nog woont.",
+		notificationMemberClaimTitle:                 "Was {guestName} {actorName}?",
+		notificationMemberClaimBody:                  "{actorName} zegt dat het gastaccount {guestName} in {groupName} van hen was, op een andere telefoon. Zeg in de huishoudinstellingen of dat klopt.",
+		notificationMemberClaimYouTitle:              "Ben jij dit nog?",
+		notificationMemberClaimYouBody:               "{actorName} zegt dat dit gastaccount in {groupName} van hen was. Is het van jou, open dan mitlist en het blijft van jou.",
 		notificationMealPlanTitle:                    "Maaltijdplanning bijgewerkt",
 		notificationMealPlanBody:                     "{actorName} heeft de maaltijdplanning in {groupName} bijgewerkt.",
 		notificationMealPlanDigestBody:               "{actorName} heeft {count} wijzigingen gemaakt in de maaltijdplanning van {groupName}.",

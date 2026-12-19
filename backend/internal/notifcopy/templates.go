@@ -117,6 +117,16 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 			return m.notificationMovedOutTitle, m.notificationMovedOutBody,
 				map[string]string{"actorName": actor, "groupName": group, "date": date}, true
 		}
+	case models.NotificationTemplateMemberClaimAsked:
+		if guest := value("guest_name"); actor != "" && guest != "" && group != "" {
+			return m.notificationMemberClaimTitle, m.notificationMemberClaimBody,
+				map[string]string{"actorName": actor, "guestName": guest, "groupName": group}, true
+		}
+	case models.NotificationTemplateMemberClaimYou:
+		if actor != "" && group != "" {
+			return m.notificationMemberClaimYouTitle, m.notificationMemberClaimYouBody,
+				map[string]string{"actorName": actor, "groupName": group}, true
+		}
 	case models.NotificationTemplateMealPlanChanged:
 		if actor != "" && group != "" {
 			return m.notificationMealPlanTitle, m.notificationMealPlanBody,

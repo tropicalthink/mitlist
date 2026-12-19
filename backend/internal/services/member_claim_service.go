@@ -54,6 +54,7 @@ type MemberClaimService struct {
 	balances     memberClaimBalances
 	groups       memberClaimGroups
 	memberOrders memberOrderSyncer
+	dispatcher   NotificationDispatcher
 	hub          *sse.Hub
 	now          func() time.Time
 }
@@ -65,6 +66,9 @@ func NewMemberClaimService(repo *repositories.MemberClaimRepository, balances me
 
 // SetHub sets the household event hub.
 func (s *MemberClaimService) SetHub(h *sse.Hub) { s.hub = h }
+
+// SetDispatcher lets a claim ask the housemates and tell the guest.
+func (s *MemberClaimService) SetDispatcher(d NotificationDispatcher) { s.dispatcher = d }
 
 // SetMemberOrderSyncer lets chore rotations follow a merge.
 func (s *MemberClaimService) SetMemberOrderSyncer(m memberOrderSyncer) { s.memberOrders = m }
@@ -203,6 +207,7 @@ func (s *MemberClaimService) Preview(ctx context.Context, reader, groupID, guest
 // a housemate (Confirm).
 func (s *MemberClaimService) Claim(ctx context.Context, reader, groupID, guestID uuid.UUID) (models.MemberClaimView, error) {
 	var view models.MemberClaimView
+	var housemates []uuid.UUID
 	err := s.repo.WithTx(ctx, func(repo *repositories.MemberClaimRepository) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
 			return err
@@ -225,6 +230,11 @@ func (s *MemberClaimService) Claim(ctx context.Context, reader, groupID, guestID
 			at := c.CreatedAt.Add(claimPairAfter)
 			view.CompletesAt = &at
 		}
+		for _, m := range st.members {
+			if m.UserID != reader && m.UserID != guestID {
+				housemates = append(housemates, m.UserID)
+			}
+		}
 		target := guestID
 		return repo.InsertHouseholdChange(ctx, models.HouseholdChange{
 			GroupID: groupID, Kind: models.HouseholdChangeMemberClaimed, ActorID: reader, TargetUserID: &target,
@@ -234,12 +244,63 @@ func (s *MemberClaimService) Claim(ctx context.Context, reader, groupID, guestID
 		return view, err
 	}
 	s.publishClaimChanged(groupID)
+	s.tellClaim(ctx, groupID, reader, guestID, housemates)
 	return view, nil
+}
+
+// tellClaim asks the other housemates whether the guest was the claimer, and
+// tells the guest, whose next use of the app ends the claim.
+func (s *MemberClaimService) tellClaim(ctx context.Context, groupID, claimerID, guestID uuid.UUID, housemates []uuid.UUID) {
+	if s.dispatcher == nil {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	names, group, err := s.repo.ShownNames(ctx, groupID, []uuid.UUID{claimerID, guestID})
+	if err != nil {
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("claim notices not sent")
+		return
+	}
+	claimer, guest := names[claimerID], names[guestID]
+	if claimer == "" {
+		claimer = "Someone"
+	}
+	if guest == "" {
+		guest = "a guest"
+	}
+	if group == "" {
+		group = "your household"
+	}
+	key := "member-claim:" + groupID.String() + ":" + guestID.String() + ":" + claimerID.String()
+	if len(housemates) > 0 {
+		payload := models.NotificationPayload{
+			Screen: models.ScreenHouseholdHub, GroupID: groupID.String(), ActorName: claimer, DedupeKey: key,
+			Copy: models.NewNotificationCopy(models.NotificationTemplateMemberClaimAsked, map[string]string{
+				"actor_name": claimer, "guest_name": guest, "group_name": group,
+			}),
+		}
+		title := "Was " + guest + " " + claimer + "?"
+		body := claimer + " says the guest account " + guest + " in " + group + " was theirs, on another phone. Say whether that's right in the household settings."
+		if err := s.dispatcher.DispatchToUsers(ctx, housemates, groupID, models.NotificationTypeMemberClaim, title, body, payload); err != nil {
+			log.Warn().Err(err).Str("group_id", groupID.String()).Msg("claim question not sent")
+		}
+	}
+	payload := models.NotificationPayload{
+		Screen: models.ScreenHouseholdHub, GroupID: groupID.String(), ActorName: claimer, DedupeKey: key + ":you",
+		Copy: models.NewNotificationCopy(models.NotificationTemplateMemberClaimYou, map[string]string{
+			"actor_name": claimer, "group_name": group,
+		}),
+	}
+	title := "Is this still you?"
+	body := claimer + " says this guest account in " + group + " was theirs. If it's yours, open mitlist and it stays yours."
+	if err := s.dispatcher.DispatchToUsers(ctx, []uuid.UUID{guestID}, groupID, models.NotificationTypeMemberClaimYou, title, body, payload); err != nil {
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("claim notice to the guest not sent")
+	}
 }
 
 // Confirm is a housemate saying yes: the guest becomes the claimer.
 func (s *MemberClaimService) Confirm(ctx context.Context, reader, groupID, guestID uuid.UUID) error {
 	var merged *models.MemberClaim
+	returned := false
 	err := s.repo.WithTx(ctx, func(repo *repositories.MemberClaimRepository) error {
 		if err := repo.LockGroup(ctx, groupID); err != nil {
 			return err
@@ -261,10 +322,10 @@ func (s *MemberClaimService) Confirm(ctx context.Context, reader, groupID, guest
 		if reader == c.ClaimerID || reader == c.GuestID {
 			return &api.PermissionDeniedError{Message: "a housemate confirms it, not the two of them"}
 		}
+		// The guest used the app since: it was not them. The claim ends
+		// (committed), and the caller hears why.
 		if ended, err := s.endIfReturned(ctx, repo, c); err != nil || ended {
-			if err == nil {
-				err = &api.ConflictError{Reason: ReasonGuestReturned, Message: "this guest has used mitlist since; it was not them"}
-			}
+			returned = ended
 			return err
 		}
 		if st.rank(c.ClaimerID) < 0 {
@@ -278,10 +339,11 @@ func (s *MemberClaimService) Confirm(ctx context.Context, reader, groupID, guest
 		return nil
 	})
 	if err != nil {
-		if _, ok := err.(*api.ConflictError); ok {
-			s.publishClaimChanged(groupID)
-		}
 		return err
+	}
+	if returned {
+		s.publishClaimChanged(groupID)
+		return &api.ConflictError{Reason: ReasonGuestReturned, Message: "this guest has used mitlist since; it was not them"}
 	}
 	s.afterMerge(ctx, *merged)
 	return nil
