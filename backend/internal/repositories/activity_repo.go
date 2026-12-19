@@ -142,6 +142,10 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		if q.Kinds.Household {
 			removals = " AND lm.removed_by IS NULL"
 		}
+		if q.Kinds.Household && q.Kinds.MemberMerge {
+			// A merge is its own line (member_merged, D-83).
+			removals += " AND lm.merged_into IS NULL"
+		}
 		sources = append(sources, `(SELECT 'left:' || lm.id::text, 'member_left', COALESCE(NULLIF(TRIM(lu.first_name), ''), ''), lm.left_at, lm.user_id, lm.group_id, 'member', lm.user_id::text, NULL::text, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
 		FROM group_memberships lm
 		JOIN users lu ON lu.id = lm.user_id
@@ -207,6 +211,12 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		JOIN chores tch ON tch.id = tc.chore_id)`)
 	}
 	if q.Kinds.Household {
+		// "That was me" lines only for an app that asks (D-83); an older one
+		// would print their kind raw.
+		mergeKinds := " AND kind NOT IN ('member_claimed', 'member_merged')"
+		if q.Kinds.MemberMerge {
+			mergeKinds = ""
+		}
 		sources = append(sources, `(SELECT 'hc:' || hc.id::text, hc.kind,
 		        CASE WHEN hc.target_user_id IS NOT NULL THEN COALESCE(NULLIF(TRIM(hu.first_name), ''), '') ELSE hc.title END,
 		        hc.created_at, hc.actor_id, hc.group_id,
@@ -216,7 +226,7 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		FROM (
 			SELECT id, group_id, kind, actor_id, target_user_id, title, detail, due_on, created_at
 			FROM household_changes
-			WHERE group_id = $1`+upTo("created_at")+`
+			WHERE group_id = $1`+mergeKinds+upTo("created_at")+`
 			ORDER BY created_at DESC, id
 			LIMIT $2
 		) hc

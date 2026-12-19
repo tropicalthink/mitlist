@@ -138,6 +138,11 @@ func (r *Runner) RegisterAll() {
 	ms.SetHub(r.hub)
 	r.register("member-stays", "5 * * * *", ms.Run, true)
 
+	// "That was me" (plans/071, D-83): claims whose guest came back end,
+	// unanswered ones lapse, and a household of only the two completes after
+	// a day. Every ten minutes.
+	r.register("member-claims", "*/10 * * * *", NewMemberClaims(r.db, r.hub, r.log).Run, true)
+
 	// Guest lifecycle — daily at 03:15. Guests are locked after 30 days without
 	// activity and retained for a 180-day recovery grace period before cleanup.
 	gc := NewGuestCleanup(r.db, r.log)

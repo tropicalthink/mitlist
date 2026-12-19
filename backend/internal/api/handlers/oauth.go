@@ -134,6 +134,9 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// can_ask_moved_out; .../moved-out and .../restore exist; former
 		// members read their own money (GET /finance/former-households).
 		"household_seniority": true,
+		// "That was me" (plans/071, D-83): GET /groups/{id}/claims and
+		// /groups/{id}/members/{user_id}/claim (GET, POST, DELETE, /confirm).
+		"member_merge": true,
 		// Meal plans take kind and note (leftovers, eating out) on
 		// POST/PATCH /meal-plans, and include=entries returns them on
 		// GET /meal-plans, /calendar and /groups/{id}/home.
