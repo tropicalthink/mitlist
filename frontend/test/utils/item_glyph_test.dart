@@ -236,23 +236,23 @@ void main() {
         'non-groceries given an item picture $falseItem of $notGroceries');
     const floors = {
       false: (
-        item: 0.942,
+        item: 0.943,
         en: 0.947,
         de: 0.905,
-        fr: 0.889,
-        es: 0.887,
+        fr: 0.890,
+        es: 0.890,
         nl: 0.976
       ),
       true: (
         item: 0.949,
         en: 0.949,
         de: 0.937,
-        fr: 0.934,
-        es: 0.928,
+        fr: 0.937,
+        es: 0.931,
         nl: 0.982
       ),
     };
-    const ceilings = {false: 554, true: 11};
+    const ceilings = {false: 365, true: 9};
     for (final head in [false, true]) {
       final l = cover.linked(headOnly: head);
       final t = {

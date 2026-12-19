@@ -7,7 +7,17 @@
 # a mirror must follow a rewrite, not fight it.
 #
 # Needs one repository secret: MIRROR_GITHUB_TOKEN, a fine-grained GitHub
-# token scoped to tropicalthink/mitlist with "Contents: read and write".
+# token scoped to tropicalthink/mitlist with "Contents: read and write" AND
+# "Workflows: read and write" (a classic token: the `repo` and `workflow`
+# scopes). Without the second, GitHub refuses every push whose history
+# changes a file under .github/workflows/ ("refusing to allow a Personal
+# Access Token to create or update workflow ... without `workflow` scope"),
+# and since one such commit is in every later push, the mirror stays stuck
+# behind it: from 0f99555a0 (2026-12-10, .github/workflows/release-images.yml)
+# every push to new-main-fr and prod failed here, and GitHub never got the
+# workflow that builds the official self-host images. The job names that
+# cause when it happens. Without the secret (a fork) it says so and stops
+# without failing, as release-images.yml does.
 name: mirror-github
 
 on:
@@ -29,7 +39,10 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           set -eu
-          test -n "$MIRROR_GITHUB_TOKEN"
+          if [ -z "${MIRROR_GITHUB_TOKEN:-}" ]; then
+            echo "MIRROR_GITHUB_TOKEN is not set: not mirroring."
+            exit 0
+          fi
           git remote add github \
             "https://x-access-token:${MIRROR_GITHUB_TOKEN}@github.com/tropicalthink/mitlist.git"
           # Refuse to ship anything that is not a branch or a tag.
@@ -37,4 +50,13 @@ jobs:
             refs/heads/*|refs/tags/*) ;;
             *) echo "not mirroring $REF" >&2; exit 0 ;;
           esac
-          git push --force github "HEAD:$REF"
+          log=$(mktemp)
+          if git push --force github "HEAD:$REF" >"$log" 2>&1; then
+            cat "$log"
+            exit 0
+          fi
+          cat "$log"
+          if grep -q 'without .workflow. scope' "$log"; then
+            echo "::error::GitHub refused the mirror: MIRROR_GITHUB_TOKEN may not write .github/workflows/. Give it \"Workflows: read and write\" (fine-grained) or the workflow scope (classic); the next push then catches GitHub up."
+          fi
+          exit 1

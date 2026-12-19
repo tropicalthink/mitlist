@@ -60,6 +60,13 @@ const (
 	// NotificationTemplateMovedOutAsked tells someone a housemate said they
 	// moved out (D-82): actor_name, group_name, leaves_on (YYYY-MM-DD).
 	NotificationTemplateMovedOutAsked = "moved_out_asked"
+	// NotificationTemplateMemberClaimAsked asks the other housemates whether
+	// a guest account was the claimer's ("That was me", D-83): actor_name
+	// (the claimer), guest_name, group_name.
+	NotificationTemplateMemberClaimAsked = "member_claim_asked"
+	// NotificationTemplateMemberClaimYou tells the guest someone says their
+	// account was theirs: actor_name, group_name.
+	NotificationTemplateMemberClaimYou = "member_claim_you"
 )
 
 func NewNotificationCopy(template string, params map[string]string) *NotificationCopy {

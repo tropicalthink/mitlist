@@ -14144,6 +14144,31 @@ abstract class AppLocalizations {
   String notificationMovedOutBody(
       String actorName, String groupName, String date);
 
+  /// Notification title: a housemate says a guest account in the household was theirs, on another phone ("That was me", D-83); guestName is the guest's shown name
+  ///
+  /// In en, this message translates to:
+  /// **'Was {guestName} {actorName}?'**
+  String notificationMemberClaimTitle(String guestName, String actorName);
+
+  /// Notification body to the other housemates: they confirm or refuse the claim in the household settings
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} says the guest account {guestName} in {groupName} was theirs, on another phone. Say whether that\'s right in the household settings.'**
+  String notificationMemberClaimBody(
+      String actorName, String guestName, String groupName);
+
+  /// Notification title to the guest account someone says was theirs
+  ///
+  /// In en, this message translates to:
+  /// **'Is this still you?'**
+  String get notificationMemberClaimYouTitle;
+
+  /// Notification body to that guest: opening the app keeps the account theirs (it cancels the claim)
+  ///
+  /// In en, this message translates to:
+  /// **'{actorName} says this guest account in {groupName} was theirs. If it\'s yours, open mitlist and it stays yours.'**
+  String notificationMemberClaimYouBody(String actorName, String groupName);
+
   /// Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it
   ///
   /// In en, this message translates to:
@@ -14612,6 +14637,18 @@ abstract class AppLocalizations {
   /// **'Show a code'**
   String get listShowCodeAction;
 
+  /// Answer on the list's "Who do you live with?" line for someone who lives alone: the line goes away for good for this person and household.
+  ///
+  /// In en, this message translates to:
+  /// **'Just me'**
+  String get listShareJustMe;
+
+  /// Toast after "Just me": where sharing the list still is.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it. To share it later, open the list menu.'**
+  String get listShareJustMeDone;
+
   /// A guest with a list chose Sign in.
   ///
   /// In en, this message translates to:
@@ -14833,6 +14870,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changed the section {name} · {when}'**
   String activitySectionEdited(String name, String when);
+
+  /// Household settings: on a guest's row, say that guest account was you, on another phone ("That was me", D-83)
+  ///
+  /// In en, this message translates to:
+  /// **'That was me'**
+  String get memberClaimAction;
+
+  /// Household settings: withdraw your own "That was me"
+  ///
+  /// In en, this message translates to:
+  /// **'Take back'**
+  String get memberClaimTakeBack;
+
+  /// Household settings and Home: open a housemate's "That was me" to say yes or no
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get memberClaimReview;
+
+  /// Under a guest's row: the reader said this guest was them; another housemate has to confirm
+  ///
+  /// In en, this message translates to:
+  /// **'You said this was you, a housemate confirms it'**
+  String get memberClaimMineWaiting;
+
+  /// Under a guest's row in a household of only the two: the guest becomes the reader on that date and time unless the guest uses the app
+  ///
+  /// In en, this message translates to:
+  /// **'You said this was you, yours on {date}'**
+  String memberClaimMineOn(String date);
+
+  /// Under a guest's row: a housemate says this guest account was theirs
+  ///
+  /// In en, this message translates to:
+  /// **'{person} says this was them'**
+  String memberClaimTheirs(String person);
+
+  /// Home and household settings: a housemate says a guest account was them on another phone; the reader can review it
+  ///
+  /// In en, this message translates to:
+  /// **'{person} says {guest} was them, on another phone.'**
+  String memberClaimLine(String person, String guest);
+
+  /// Review sheet title: the reader is about to say a guest account was theirs
+  ///
+  /// In en, this message translates to:
+  /// **'Was {guest} you?'**
+  String thatWasMeTitle(String guest);
+
+  /// Review sheet title for a housemate confirming someone's "That was me"
+  ///
+  /// In en, this message translates to:
+  /// **'Was {guest} {person}?'**
+  String thatWasMeConfirmTitle(String guest, String person);
+
+  /// Review sheet: what saying "That was me" does
+  ///
+  /// In en, this message translates to:
+  /// **'If you used mitlist as {guest} on another phone, everything {guest} did here becomes yours.'**
+  String thatWasMeIntro(String guest);
+
+  /// Review sheet for a housemate: what saying yes does
+  ///
+  /// In en, this message translates to:
+  /// **'{person} says they used mitlist as {guest} on another phone. If that’s right, everything {guest} did here becomes {person}’s.'**
+  String thatWasMeConfirmIntro(String person, String guest);
+
+  /// Review sheet: heading over the list of what moves from the guest
+  ///
+  /// In en, this message translates to:
+  /// **'What moves'**
+  String get thatWasMeMovesLabel;
+
+  /// Review sheet: list items the guest added
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing on a list} other{{count} things on lists}}'**
+  String thatWasMeItems(int count);
+
+  /// Review sheet: expenses the guest paid, added or shares
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 expense} other{{count} expenses}}'**
+  String thatWasMeExpenses(int count);
+
+  /// Review sheet: open chore turns of the guest
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chore to do} other{{count} chores to do}}'**
+  String thatWasMeChores(int count);
+
+  /// Review sheet: recipes the guest saved in the household
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 recipe} other{{count} recipes}}'**
+  String thatWasMeRecipes(int count);
+
+  /// Review sheet: pinwall notes the guest wrote
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 note} other{{count} notes}}'**
+  String thatWasMeNotes(int count);
+
+  /// Review sheet: the guest did nothing that moves
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing yet besides their place here'**
+  String get thatWasMeNothing;
+
+  /// Review sheet: the guest's balance, owed money
+  ///
+  /// In en, this message translates to:
+  /// **'{guest} is owed {amount}'**
+  String thatWasMeBalanceOwed(String guest, String amount);
+
+  /// Review sheet: the guest's balance, owes money
+  ///
+  /// In en, this message translates to:
+  /// **'{guest} owes {amount}'**
+  String thatWasMeBalanceOwes(String guest, String amount);
+
+  /// Review sheet: the guest's balance is even
+  ///
+  /// In en, this message translates to:
+  /// **'{guest} is settled up'**
+  String thatWasMeBalanceEven(String guest);
+
+  /// Review sheet: the guest's balance joins the reader's
+  ///
+  /// In en, this message translates to:
+  /// **'That is added to your balance. Payments between you two are dropped.'**
+  String get thatWasMeBalanceNoteYou;
+
+  /// Review sheet for a housemate: the guest's balance joins the claimer's
+  ///
+  /// In en, this message translates to:
+  /// **'That is added to {person}’s balance. Payments between the two are dropped.'**
+  String thatWasMeBalanceNoteThem(String person);
+
+  /// Review sheet: the move-in date the reader keeps (the earlier of the two; seniority, D-82)
+  ///
+  /// In en, this message translates to:
+  /// **'You count as moved in since {date}.'**
+  String thatWasMeMovedInYou(String date);
+
+  /// Review sheet for a housemate: the move-in date the claimer keeps
+  ///
+  /// In en, this message translates to:
+  /// **'{person} counts as moved in since {date}.'**
+  String thatWasMeMovedInThem(String person, String date);
+
+  /// Review sheet: another housemate has to confirm; the guest using the app cancels it
+  ///
+  /// In en, this message translates to:
+  /// **'A housemate confirms it. If {guest} uses mitlist again, it is cancelled.'**
+  String thatWasMeWaits(String guest);
+
+  /// Review sheet in a household of only the two: when it happens on its own
+  ///
+  /// In en, this message translates to:
+  /// **'It happens on {date} unless {guest} uses mitlist again.'**
+  String thatWasMeCompletesOn(String date, String guest);
+
+  /// Review sheet: a merge has no undo
+  ///
+  /// In en, this message translates to:
+  /// **'This can’t be undone.'**
+  String get thatWasMeNoUndo;
+
+  /// Review sheet: the solid button to say the guest was the reader
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, that was me'**
+  String get thatWasMeYes;
+
+  /// Review sheet: a housemate says yes
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, it was {person}'**
+  String thatWasMeConfirmYes(String person);
+
+  /// Review sheet: a housemate says no
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get thatWasMeConfirmNo;
+
+  /// Toast after "That was me": the other housemates are asked
+  ///
+  /// In en, this message translates to:
+  /// **'Your housemates are asked'**
+  String get thatWasMeAskedToast;
+
+  /// Toast after "That was me" in a household of only the two: when it happens
+  ///
+  /// In en, this message translates to:
+  /// **'It happens on {date}'**
+  String thatWasMePairToast(String date);
+
+  /// Toast after a housemate said yes: the guest is now that person
+  ///
+  /// In en, this message translates to:
+  /// **'{guest} is now {person}'**
+  String thatWasMeMergedToast(String guest, String person);
+
+  /// Toast after saying no
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changes'**
+  String get thatWasMeRefusedToast;
+
+  /// Toast after withdrawing your own "That was me"
+  ///
+  /// In en, this message translates to:
+  /// **'Taken back'**
+  String get thatWasMeTakenBackToast;
+
+  /// Refusal: the guest used the app in the last hour
+  ///
+  /// In en, this message translates to:
+  /// **'{guest} used mitlist in the last hour, so it is still in use.'**
+  String thatWasMeSeenRecently(String guest);
+
+  /// Refusal: the guest used the app after the claim, so it was not the claimer
+  ///
+  /// In en, this message translates to:
+  /// **'{guest} used mitlist since, so it is someone else.'**
+  String thatWasMeReturned(String guest);
+
+  /// Refusal: a housemate said no in the last 30 days
+  ///
+  /// In en, this message translates to:
+  /// **'A housemate said no about {guest} recently. You can ask again in a month.'**
+  String thatWasMeRefusedRecently(String guest);
+
+  /// Home feed: the actor said a guest account was them (D-83)
+  ///
+  /// In en, this message translates to:
+  /// **'Said {person} was them · {when}'**
+  String activityClaimedMember(String person, String when);
+
+  /// Home feed: the guest became the actor (D-83)
+  ///
+  /// In en, this message translates to:
+  /// **'Was {person} on another phone · {when}'**
+  String activityMergedMember(String person, String when);
 }
 
 class _AppLocalizationsDelegate

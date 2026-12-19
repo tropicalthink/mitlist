@@ -92,4 +92,5 @@ var everyTemplate = []string{
 	models.NotificationTemplatePinwallReminder, models.NotificationTemplateListReminder,
 	models.NotificationTemplateStayEndingYou, models.NotificationTemplateStayEndingHousemate,
 	models.NotificationTemplateMovedOutAsked,
+	models.NotificationTemplateMemberClaimAsked, models.NotificationTemplateMemberClaimYou,
 }

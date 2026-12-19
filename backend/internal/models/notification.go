@@ -38,6 +38,12 @@ const (
 	// NotificationTypeMovedOut tells someone a housemate said they moved out
 	// and when they leave unless they still live there (D-82).
 	NotificationTypeMovedOut = "moved_out"
+	// NotificationTypeMemberClaim asks housemates whether a guest account
+	// was the claimer's (D-83).
+	NotificationTypeMemberClaim = "member_claim"
+	// NotificationTypeMemberClaimYou tells a guest someone says their
+	// account was theirs; opening the app keeps it (D-83).
+	NotificationTypeMemberClaimYou = "member_claim_you"
 )
 
 // ActivityNotificationBatch is one interactive event queued for coalescing.

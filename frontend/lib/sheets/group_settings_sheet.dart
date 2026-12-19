@@ -7,12 +7,14 @@ import 'package:intl/intl.dart';
 
 import '../models/attachment_models.dart';
 import '../models/group_models.dart';
+import '../models/member_claim_models.dart';
 import '../providers/attachment_provider.dart';
 import '../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../providers/group_provider.dart';
 import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../providers/household_departure_provider.dart';
+import '../providers/member_claims_provider.dart';
 import '../providers/presence_provider.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
@@ -36,9 +38,11 @@ import '../services/response_cache_interceptor.dart';
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 import 'moved_out_sheet.dart';
+import 'that_was_me_sheet.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/household_sections_card.dart';
+import '../widgets/member_claim_line.dart';
 import '../widgets/moved_out_ask_line.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
@@ -133,6 +137,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     var liveLanded = false;
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
+      // Claims follow the roster (D-83); not before the first frame.
+      if (mounted) ref.invalidate(memberClaimsProvider(widget.groupId));
       final repo = await ref.read(groupRepositoryProvider.future);
       final attachmentSvc =
           await ref.read(attachmentServiceProviderAsync.future);
@@ -718,6 +724,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
             onAnswered: _loadData,
           ),
+          MemberClaimLine(
+            groupId: widget.groupId,
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+            onAnswered: _loadData,
+          ),
           _buildDetailsSection(),
           if (_storageUsage != null) ...[
             const SizedBox(height: MitlistSpacing.lg),
@@ -1112,12 +1123,101 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     } else {
       head = l10n.householdRoleMember;
     }
+    final claim = _claims?.on(member.userId);
+    final String headWithClaim;
+    if (claim == null) {
+      headWithClaim = head;
+    } else if (claim.claimerId == _meId) {
+      final at = claim.completesAt;
+      headWithClaim = at == null
+          ? l10n.memberClaimMineWaiting
+          : l10n.memberClaimMineOn(_when(at));
+    } else {
+      headWithClaim = l10n.memberClaimTheirs(_nameOf(claim.claimerId, l10n));
+    }
     final day = member.leavesOn;
-    if (day == null) return head;
+    if (day == null) return headWithClaim;
     final leaves = _seniority && member.isAskedAbout
         ? l10n.memberAskedMovedOut(_day(day))
         : l10n.memberLeavesOn(_day(day));
-    return '$head · $leaves';
+    return '$headWithClaim · $leaves';
+  }
+
+  /// The household's open "That was me" claims (D-83); null on a server
+  /// without `member_merge`.
+  MemberClaims? get _claims =>
+      ref.watch(memberClaimsProvider(widget.groupId)).valueOrNull;
+
+  String _nameOf(String userId, AppLocalizations l10n) {
+    final name = _members
+        .where((m) => m.userId == userId)
+        .map((m) => m.displayName.trim())
+        .firstOrNull;
+    return name == null || name.isEmpty ? l10n.activityMember : name;
+  }
+
+  String _when(DateTime at) =>
+      DateFormat.MMMEd(Localizations.localeOf(context).toLanguageTag())
+          .add_jm()
+          .format(at.toLocal());
+
+  /// "That was me" about [member], a guest the reader may claim: the review
+  /// sheet first, as a merge has no undo.
+  Future<void> _claimMember(GroupMemberProfile member) async {
+    final l10n = AppLocalizations.of(context)!;
+    final pair = _members.where((m) => m.isActive).length == 2;
+    final outcome = await ThatWasMeSheet.show(
+      context,
+      groupId: widget.groupId,
+      guestId: member.userId,
+      guestName: member.displayName,
+    );
+    if (!mounted || outcome != ThatWasMeOutcome.claimed) return;
+    AppToast.success(
+      context,
+      pair
+          ? l10n.thatWasMePairToast(
+              _when(DateTime.now().add(const Duration(days: 1))))
+          : l10n.thatWasMeAskedToast,
+    );
+    unawaited(_loadData());
+  }
+
+  /// A housemate's "That was me": yes or no, after the same review.
+  Future<void> _reviewClaim(
+      GroupMemberProfile member, MemberClaim claim) async {
+    final l10n = AppLocalizations.of(context)!;
+    final person = _nameOf(claim.claimerId, l10n);
+    final outcome = await ThatWasMeSheet.show(
+      context,
+      groupId: widget.groupId,
+      guestId: member.userId,
+      guestName: member.displayName,
+      claimerName: person,
+    );
+    if (!mounted || outcome == ThatWasMeOutcome.none) return;
+    AppToast.success(
+      context,
+      outcome == ThatWasMeOutcome.merged
+          ? l10n.thatWasMeMergedToast(member.displayName, person)
+          : l10n.thatWasMeRefusedToast,
+    );
+    unawaited(_loadData());
+  }
+
+  /// The reader takes their own "That was me" back.
+  Future<void> _takeBackClaim(GroupMemberProfile member) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final svc = await ref.read(groupServiceProviderAsync.future);
+      await svc.refuseMemberClaim(widget.groupId, member.userId);
+      if (!mounted) return;
+      AppToast.success(context, l10n.thatWasMeTakenBackToast);
+      unawaited(_loadData());
+    } catch (e) {
+      if (!mounted) return;
+      AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
   }
 
   /// The one thing the reader may do with [member]'s row besides their last
@@ -1136,6 +1236,43 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       return tooltip == null ? child : Tooltip(message: tooltip, child: child);
     }
 
+    // "That was me" (D-83): an open claim on this guest decides the row;
+    // else a guest the reader may claim offers it beside the rest.
+    final claims = _claims;
+    if (member.isActive && claims != null) {
+      final claim = claims.on(member.userId);
+      if (claim != null) {
+        if (claim.canWithdraw) {
+          return button('member-claim-take-back', l10n.memberClaimTakeBack,
+              () => _takeBackClaim(member));
+        }
+        if (claim.canConfirm) {
+          return button('member-claim-review', l10n.memberClaimReview,
+              () => _reviewClaim(member, claim));
+        }
+        return null;
+      }
+      if (claims.claimable.contains(member.userId)) {
+        final claimButton = button(
+            'member-claim', l10n.memberClaimAction, () => _claimMember(member));
+        final other = _plainAction(member, l10n, button);
+        return other == null
+            ? claimButton
+            : Wrap(children: [claimButton, other]);
+      }
+    }
+    return _plainAction(member, l10n, button);
+  }
+
+  /// The row's D-82 action (restore, withdraw a "Moved out", remove, ask
+  /// "Moved out"), null when none.
+  Widget? _plainAction(
+    GroupMemberProfile member,
+    AppLocalizations l10n,
+    Widget Function(String key, String text, VoidCallback onPressed,
+            {String? tooltip})
+        button,
+  ) {
     if (!member.isActive) {
       return member.canRestore
           ? button('member-restore', l10n.memberRestoreAction,

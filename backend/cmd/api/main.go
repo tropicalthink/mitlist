@@ -100,6 +100,7 @@ func main() {
 	runner := jobs.NewRunnerWithDispatcher(pool, cnt.NotificationService(), log)
 	runner.EnableSentryMonitoring(sentryOn)
 	runner.SetHub(cnt.SSEHub())
+	runner.SetAbandonedHouseholdMode(jobs.ParseAbandonedHouseholdMode(cfg.AbandonedHouseholdCleanup))
 	runner.RegisterAll()
 	runner.RegisterAttachmentCleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -347,6 +348,8 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			// Groups
 			groupHandler := handlers.NewGroupHandler(cnt.GroupService())
 			groupHandler.RegisterRoutes(r)
+			// "That was me" (plans/071, D-83)
+			handlers.NewMemberClaimHandler(cnt.MemberClaimService()).RegisterRoutes(r)
 
 			// Billing (household premium)
 			billingHandler := handlers.NewBillingHandler(cnt.BillingService())

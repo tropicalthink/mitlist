@@ -123,6 +123,11 @@ class ExpensesTable extends Table {
   /// "you owe" offline. Null until a list read has brought them (schema v20).
   TextColumn get splitsJson => text().named('splits_json').nullable()();
 
+  /// Who added it when that was not its payer (D-82: they may delete it),
+  /// so the Money row keeps its Delete offline. Null until a list read has
+  /// brought it, and from an older server (schema v23).
+  TextColumn get createdBy => text().named('created_by').nullable()();
+
   @override
   Set<Column<Object>>? get primaryKey => {id};
 }
@@ -479,7 +484,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -933,6 +938,19 @@ FROM recipes_table;
               WHERE last_attempt_at IS NOT NULL
                 AND (last_error IS NULL OR last_error NOT IN ($refusals))
             ''');
+            }
+          }
+          if (from < 23) {
+            // Who added an expense someone else paid (D-82). Rows cached
+            // before read null until the next list refresh. Guarded like
+            // v19: migration tests build partial databases.
+            final hasExpenses = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'expenses_table';",
+            ).get();
+            if (hasExpenses.isNotEmpty &&
+                !await hasColumn('expenses_table', 'created_by')) {
+              await m.addColumn(expensesTable, expensesTable.createdBy);
             }
           }
         },

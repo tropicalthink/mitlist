@@ -29,6 +29,8 @@ class ListQuietLine extends StatelessWidget {
     this.onAction,
     this.secondaryLabel,
     this.onSecondary,
+    this.answerLabel,
+    this.onAnswer,
     this.onDismiss,
     this.icon,
     this.leading,
@@ -44,6 +46,11 @@ class ListQuietLine extends StatelessWidget {
   /// A second, quieter choice on the same line ("Show a code").
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
+
+  /// A plain answer that settles the ask for good ("Just me"), quiet like
+  /// [secondaryLabel] and after it.
+  final String? answerLabel;
+  final VoidCallback? onAnswer;
   final VoidCallback? onDismiss;
   final String? icon;
 
@@ -85,7 +92,8 @@ class ListQuietLine extends StatelessWidget {
             ? null
             : AppIcon(name: icon!, size: 20, color: scheme.onSurfaceVariant));
 
-    final hasActions = actionLabel != null || secondaryLabel != null;
+    final hasActions =
+        actionLabel != null || secondaryLabel != null || answerLabel != null;
     final words = Padding(
       padding: EdgeInsets.only(top: (rowHeight - lineHeight) / 2),
       // No line cap: the line sits in the list's scroll view, and an ask
@@ -119,6 +127,14 @@ class ListQuietLine extends StatelessWidget {
                     color: AppButtonColor.neutral,
                     size: AppButtonSize.sm,
                     onPressed: onSecondary,
+                  ),
+                if (answerLabel != null)
+                  AppButton(
+                    text: answerLabel!,
+                    variant: AppButtonVariant.ghost,
+                    color: AppButtonColor.neutral,
+                    size: AppButtonSize.sm,
+                    onPressed: onAnswer,
                   ),
               ],
             ),

@@ -88,6 +88,10 @@ const (
 	// Context says how (created, renamed, deleted, members). EntityType
 	// "section".
 	ActivityTypeSectionEdited ActivityType = "section_edited"
+	// "That was me" (plans/071, D-83): someone said a guest was them, and
+	// the guest became them. Only with include=member_merge.
+	ActivityTypeMemberClaimed ActivityType = "member_claimed"
+	ActivityTypeMemberMerged  ActivityType = "member_merged"
 )
 
 // The include tokens of GET /activity and GET /groups/{id}/home: each asks
@@ -102,6 +106,7 @@ const (
 	ActivityIncludePinwall        = "pinwall_post_created"
 	ActivityIncludeGrouped        = "grouped"
 	ActivityIncludeHousehold      = "household"
+	ActivityIncludeMemberMerge    = "member_merge"
 )
 
 // ActivityKinds are the optional kinds a feed read includes.
@@ -113,6 +118,8 @@ type ActivityKinds struct {
 	ChoreTurns     bool
 	Pinwall        bool
 	Household      bool
+	// MemberMerge adds member_claimed and member_merged to Household's.
+	MemberMerge bool
 }
 
 // ActivityQuery is one read of a household's feed: at most Limit events,
@@ -185,6 +192,8 @@ func ParseActivityIncludes(include string) ActivityIncludes {
 			in.Kinds.Pinwall = true
 		case ActivityIncludeHousehold:
 			in.Kinds.Household = true
+		case ActivityIncludeMemberMerge:
+			in.Kinds.MemberMerge = true
 		case ActivityIncludeGrouped:
 			in.Grouped = true
 		}

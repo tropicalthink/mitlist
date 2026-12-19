@@ -280,6 +280,26 @@ func TestSeniority_DeleteAnExpense(t *testing.T) {
 	assert.Equal(t, 204, del(theirs, w.aliceTok), "alice paid it")
 }
 
+// The expense list says who added an expense someone else paid, so the app
+// can offer them Delete; an expense its payer added names nobody.
+func TestSeniority_TheExpenseListSaysWhoAddedIt(t *testing.T) {
+	w := newSeniorityWorld(t)
+	forAlice := w.expense(t, w.carolTok, w.alice, w.alice, w.bob)
+	own := w.expense(t, w.aliceTok, w.alice, w.alice, w.bob)
+	rec := execRequest(t, w.money, http.MethodGet, "/api/v1/expenses?group_id="+w.group.ID.String(), nil, w.carolTok)
+	requireStatus(t, rec, http.StatusOK)
+	var listed []map[string]any
+	parseJSONResponse(t, rec, &listed)
+	byID := map[string]map[string]any{}
+	for _, e := range listed {
+		byID[e["id"].(string)] = e
+	}
+	require.Contains(t, byID, forAlice.ID.String())
+	assert.Equal(t, w.carol.ID.String(), byID[forAlice.ID.String()]["created_by"])
+	require.Contains(t, byID, own.ID.String())
+	assert.NotContains(t, byID[own.ID.String()], "created_by")
+}
+
 // Change the split of someone else's expense: anyone whose money is in it.
 func TestSeniority_ChangeTheSplitOfSomeoneElsesExpense(t *testing.T) {
 	w := newSeniorityWorld(t)

@@ -30,9 +30,9 @@ type Expense struct {
 	// own math, without a request per row.
 	Splits []Split `json:"splits,omitempty" db:"-"`
 	// CreatedBy is who added the expense when it was not its payer (D-82:
-	// they may delete it too); nil otherwise and for older expenses. Read
-	// by GetExpenseByID only.
-	CreatedBy *uuid.UUID `json:"-" db:"-"`
+	// they may delete it too); nil otherwise and for older expenses. Sent so
+	// the app can offer them Delete; an older server sends none.
+	CreatedBy *uuid.UUID `json:"created_by,omitempty" db:"created_by"`
 }
 
 // Split represents an expense split among users.

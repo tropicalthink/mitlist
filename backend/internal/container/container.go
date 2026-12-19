@@ -106,6 +106,8 @@ type Container struct {
 	userService     *services.UserService
 
 	groupServiceOnce sync.Once
+	memberClaimOnce  sync.Once
+	memberClaim      *services.MemberClaimService
 	groupService     *services.GroupService
 
 	googleClientOnce sync.Once
@@ -491,6 +493,17 @@ func (c *Container) InviteGuessGuard() *services.InviteGuessGuard {
 	return c.inviteGuessGuard
 }
 
+// MemberClaimService returns the singleton "That was me" service (plans/071).
+func (c *Container) MemberClaimService() *services.MemberClaimService {
+	c.memberClaimOnce.Do(func() {
+		c.memberClaim = services.NewMemberClaimService(repositories.NewMemberClaimRepository(c.DB()), c.FinanceRepo(), c.GroupRepo())
+		c.memberClaim.SetHub(c.SSEHub())
+		c.memberClaim.SetMemberOrderSyncer(c.ChoreService())
+		c.memberClaim.SetDispatcher(c.NotificationService())
+	})
+	return c.memberClaim
+}
+
 // GroupService returns the singleton group service.
 func (c *Container) GroupService() *services.GroupService {
 	c.groupServiceOnce.Do(func() {
@@ -613,8 +626,9 @@ func (c *Container) GuestService() *services.GuestService {
 		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
 		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.guestService.SetLimits(services.GuestLimits{
-			PerIPHour:    c.cfg.GuestCreateIPHourlyLimit,
-			PerDeviceDay: c.cfg.GuestCreateDeviceDailyLimit,
+			PerIPHour:            c.cfg.GuestCreateIPHourlyLimit,
+			PerDeviceDay:         c.cfg.GuestCreateDeviceDailyLimit,
+			PerIPHourWithInstall: c.cfg.GuestCreateIPHourlyLimitWithInstall,
 		})
 	})
 	return c.guestService

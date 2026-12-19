@@ -71,9 +71,18 @@ type Config struct {
 	GuestStartEnabled bool `env:"GUEST_START_ENABLED" default:"true"`
 	// New guests one IP address may create an hour, and one install (the
 	// app's X-Mitlist-Install-ID) a day, on top of the fixed 30 a day per IP
-	// and 3 a month per attested install. 0 leaves that budget out.
+	// (150 for requests that carry an install id) and 3 a month per attested
+	// install. 0 leaves that budget out.
 	GuestCreateIPHourlyLimit    int `env:"GUEST_CREATE_IP_HOURLY_LIMIT" default:"10"`
 	GuestCreateDeviceDailyLimit int `env:"GUEST_CREATE_DEVICE_DAILY_LIMIT" default:"5"`
+	// GuestCreateIPHourlyLimitWithInstall is an address's hourly limit for
+	// requests the per-install budget holds (phones behind one carrier
+	// address); 0 turns it off. The address's daily ceiling stays.
+	GuestCreateIPHourlyLimitWithInstall int `env:"GUEST_CREATE_IP_HOURLY_LIMIT_WITH_INSTALL" default:"50"`
+	// AbandonedHouseholdCleanup: what the nightly cleanup of households only
+	// retired guests ever lived in does: "dry_run" (default) logs them,
+	// "delete" deletes them, "off" does nothing.
+	AbandonedHouseholdCleanup string `env:"ABANDONED_HOUSEHOLD_CLEANUP" default:"dry_run"`
 	// Spoken invite codes are 4 characters, so guessing them is held back:
 	// spoken codes that match nothing, per IP address an hour and across the
 	// whole server an hour. Past either, spoken codes are refused (429) until

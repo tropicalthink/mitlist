@@ -75,12 +75,16 @@ var householdContent = map[string]bool{
 	"expenses.payer_id":                    true,
 	"group_invites.created_by":             true,
 	"group_memberships.leave_requested_by": true, // a "Moved out" they asked (D-82)
+	"group_memberships.merged_into":        true, // who a lost guest turned out to be (D-83)
 	"group_memberships.removed_by":         true,
 	"group_memberships.user_id":            true, // ended, so balances keep former members
 	"groups.created_by":                    true,
 	"household_changes.actor_id":           true, // the household feed (D-82)
 	"household_changes.target_user_id":     true,
 	"list_items.added_by":                  true,
+	"member_claims.claimer_id":             true, // "That was me" history (D-83)
+	"member_claims.ended_by":               true,
+	"member_claims.guest_id":               true,
 	"list_items.checked_by":                true,
 	"list_items.claimed_by":                true,
 	"meal_plans.cook_user_id":              true,
@@ -130,6 +134,10 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO users (id, email, password_hash, first_name, last_name) VALUES ($1, $2, '', 'Former', '')`, former, "former-"+former.String()+"@example.com")
 	exec(`INSERT INTO group_memberships (group_id, user_id, role, joined_at, left_at, removed_by) VALUES ($1, $3, 'member', now() - interval '9 days', now() - interval '8 days', $2)`, g, u, former)
 	exec(`INSERT INTO household_changes (group_id, kind, actor_id, target_user_id) VALUES ($1, 'member_removed', $2, $2)`, g, u)
+	lost := uuid.New()
+	exec(`INSERT INTO users (id, email, password_hash, first_name, last_name, is_guest) VALUES ($1, $2, '', 'Happy Otter', '', true)`, lost, "lost-"+lost.String()+"@example.com")
+	exec(`INSERT INTO group_memberships (group_id, user_id, role, joined_at, left_at, merged_into) VALUES ($1, $3, 'member', now() - interval '20 days', now() - interval '1 day', $2)`, g, u, lost)
+	exec(`INSERT INTO member_claims (group_id, guest_id, claimer_id, ended_at, outcome, ended_by) VALUES ($1, $3, $2, now(), 'merged', $2), ($1, $2, $4, now(), 'refused', $2)`, g, u, lost, v)
 	exec(`INSERT INTO group_invites (group_id, code, expires_at, created_by) VALUES ($1, 'DELCODE1', $2, $3)`, g, later, u)
 	exec(`INSERT INTO pending_claims (group_id, code, expires_at, claimed_by) VALUES ($1, 'DELCLM1', $2, $3)`, g, later, u)
 	exec(`INSERT INTO lists (id, group_id, name, type) VALUES ($1, $2, 'Groceries', 'shopping')`, list, g)
@@ -375,8 +383,9 @@ func TestDataExport_EverythingTheirsAndNoSecrets(t *testing.T) {
 	require.Len(t, export.Households, 1)
 	h := export.Households[0]
 	require.Equal(t, "Flat", h.Household.Name)
-	// Everyone who lived there, the former housemate too.
-	require.Len(t, h.Members, 3)
+	// Everyone who lived there: the former housemate and the merged guest
+	// too.
+	require.Len(t, h.Members, 4)
 	require.Len(t, h.Lists, 1)
 	require.Equal(t, "Groceries", h.Lists[0].Name)
 	require.Equal(t, []named{{Name: "Milk"}}, h.Lists[0].Items)

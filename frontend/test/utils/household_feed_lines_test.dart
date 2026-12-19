@@ -66,4 +66,15 @@ void main() {
             _line('section_edited', title: 'Floor 2', target: null), en),
         'Changed the section Floor 2 · today');
   });
+
+  test('"That was me" lines (D-83) are asked for and read as what happened',
+      () {
+    expect(activityFeedInclude.split(','), contains('member_merge'));
+    expect(formatActivityLine(_line('member_claimed'), en),
+        'Said Alex was them · today');
+    expect(formatActivityLine(_line('member_merged'), en),
+        'Was Alex on another phone · today');
+    expect(formatActivityLine(_line('member_merged'), de),
+        'War Alex auf einem anderen Handy · heute');
+  });
 }
