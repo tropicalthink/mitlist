@@ -205,11 +205,17 @@ func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID
 // notifications go too: the foreign key only clears their household, and a
 // notification of no household stays in every former member's inbox.
 func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
+	return DeleteGroupWith(ctx, r.pool, id)
+}
+
+// DeleteGroupWith is DeleteGroup on db, which may be a transaction (the
+// abandoned household cleanup checks and deletes in one).
+func DeleteGroupWith(ctx context.Context, db DBTX, id uuid.UUID) ([]string, error) {
 	// The select reads the attachments as they were before this statement's
 	// delete cascaded to them. An upload still in flight can land its file
 	// after the delete: its key is also queued for a second delete once its
 	// upload URL (5 minutes, 10 for a slow transfer) can no longer write.
-	rows, err := r.pool.Query(ctx, `
+	rows, err := db.Query(ctx, `
 		WITH gone AS (DELETE FROM groups WHERE id = $1 RETURNING id),
 		notes AS (DELETE FROM notifications WHERE group_id = $1),
 		late AS (

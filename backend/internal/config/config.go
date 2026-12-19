@@ -79,6 +79,10 @@ type Config struct {
 	// requests the per-install budget holds (phones behind one carrier
 	// address); 0 turns it off. The address's daily ceiling stays.
 	GuestCreateIPHourlyLimitWithInstall int `env:"GUEST_CREATE_IP_HOURLY_LIMIT_WITH_INSTALL" default:"50"`
+	// AbandonedHouseholdCleanup: what the nightly cleanup of households only
+	// retired guests ever lived in does: "dry_run" (default) logs them,
+	// "delete" deletes them, "off" does nothing.
+	AbandonedHouseholdCleanup string `env:"ABANDONED_HOUSEHOLD_CLEANUP" default:"dry_run"`
 	// Spoken invite codes are 4 characters, so guessing them is held back:
 	// spoken codes that match nothing, per IP address an hour and across the
 	// whole server an hour. Past either, spoken codes are refused (429) until
