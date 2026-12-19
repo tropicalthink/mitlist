@@ -1,0 +1,349 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/attachment_models.dart';
+import 'package:mitlist/models/group_models.dart';
+import 'package:mitlist/providers/attachment_provider.dart';
+import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/external_calendar_provider.dart';
+import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/repositories/group_repository.dart';
+import 'package:mitlist/router.dart' show currentGroupIdProvider;
+import 'package:mitlist/screens/you/household_settings_screen.dart';
+import 'package:mitlist/services/attachment_service.dart';
+import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/sheets/group_settings_sheet.dart';
+import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/widgets/app_input.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/grocery_seed_test_helper.dart';
+
+// Household settings without an admin (D-82): who moved in first decides.
+// Each row offers only what the server says the reader may do.
+
+const _groupId = '11111111-1111-1111-1111-111111111111';
+const _mira = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+const _sam = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+const _otter = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+
+ServerFeatures features({bool seniority = true}) => (
+      email: true,
+      pinwallReminderEdit: true,
+      memberStay: true,
+      mealPlanEntries: true,
+      sections: false,
+      expenseSplitEdit: true,
+      recipeContentEdit: true,
+      recurringAnchorDay: false,
+      guestStart: false,
+      spokenInvites: false,
+      householdSeniority: seniority,
+    );
+
+/// The roster as the server sends it to [reader]: Mira moved in first, Sam
+/// after, and a guest nobody has seen for nine days.
+List<GroupMemberProfile> roster(String reader, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  return [
+    // Out of order on purpose: the page sorts by move-in.
+    GroupMemberProfile(
+      userId: _sam,
+      displayName: 'Sam Rivera',
+      role: 'member',
+      firstJoinedAt: DateTime(2025, 6, 2),
+      canRemove: reader == _mira,
+      canAskMovedOut: false,
+    ),
+    GroupMemberProfile(
+      userId: _mira,
+      displayName: 'Mira Okafor',
+      role: 'admin',
+      firstJoinedAt: DateTime(2025, 3, 4),
+      canAskMovedOut: reader == _sam,
+    ),
+    GroupMemberProfile(
+      userId: _otter,
+      displayName: 'Happy Otter',
+      role: 'member',
+      firstJoinedAt: DateTime(2026, 11, 20),
+      lastSeenAt: today.subtract(const Duration(days: 9)),
+      canRemove: true,
+    ),
+  ];
+}
+
+class FakeGroups implements GroupService {
+  FakeGroups(this.members);
+
+  List<GroupMemberProfile> members;
+  final calls = <String>[];
+
+  @override
+  Future<Group> getGroup(String groupId) async => Group(
+        id: groupId,
+        name: 'Linden Street',
+        memberCount: members.where((m) => m.isActive).length,
+        createdAt: DateTime.utc(2025, 3, 4),
+        updatedAt: DateTime.utc(2025, 3, 4),
+      );
+
+  @override
+  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async =>
+      [await getGroup(_groupId)];
+
+  @override
+  Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
+      List.of(members);
+
+  @override
+  Future<void> removeMember(String groupId, String userId) async =>
+      calls.add('remove $userId');
+
+  @override
+  Future<void> restoreMember(String groupId, String userId) async =>
+      calls.add('restore $userId');
+
+  @override
+  Future<DateTime?> askMovedOut(String groupId, String userId) async {
+    calls.add('moved-out $userId');
+    return DateTime(2026, 12, 25);
+  }
+
+  @override
+  Future<void> cancelMovedOut(String groupId, String userId) async =>
+      calls.add('still-here $userId');
+
+  @override
+  Future<DateTime?> setMemberStay(
+      String groupId, String userId, DateTime? leavesOn) async {
+    calls.add('stay $userId ${leavesOn?.toIso8601String().substring(0, 10)}');
+    return leavesOn;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class _NoStorage implements AttachmentService {
+  @override
+  Future<StorageUsage> getStorageUsage({required String groupId}) async =>
+      throw Exception('no storage');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+/// Opens household settings as [me] at [size] (a phone, 360 wide, unless
+/// a test wants room).
+Future<void> openSettings(
+  WidgetTester tester,
+  FakeGroups groups, {
+  required String me,
+  bool seniority = true,
+  Locale? locale,
+  ThemeMode themeMode = ThemeMode.light,
+  Size size = const Size(800, 1600),
+  GlobalKey? boundary,
+}) async {
+  if (boundary == null) {
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
+  SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
+  final db = memoryDb();
+  addTearDown(db.close);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      groupServiceProviderAsync.overrideWith((ref) async => groups),
+      groupRepositoryProvider
+          .overrideWith((ref) async => GroupRepository(db: db, groups: groups)),
+      attachmentServiceProviderAsync.overrideWith((ref) async => _NoStorage()),
+      currentUserIdProvider.overrideWith((ref) async => me),
+      authStateProvider.overrideWith((ref) => true),
+      serverFeaturesProvider
+          .overrideWith((ref) async => features(seniority: seniority)),
+    ],
+    child: RepaintBoundary(
+      key: boundary,
+      child: MaterialApp.router(
+        debugShowCheckedModeBanner: false,
+        locale: locale,
+        themeMode: themeMode,
+        theme: MitlistTheme.light,
+        darkTheme: MitlistTheme.dark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: GoRouter(
+          initialLocation: '/you/household?id=$_groupId',
+          routes: [
+            GoRoute(
+              path: '/you/household',
+              name: 'householdSettings',
+              builder: (context, state) => HouseholdSettingsScreen(
+                  groupId: state.uri.queryParameters['id']),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ));
+  final container = ProviderScope.containerOf(
+      tester.element(find.byType(GroupSettingsSheet)));
+  await container.read(currentGroupIdProvider.notifier).ensureLoaded();
+  await tester.pumpAndSettle();
+}
+
+Finder rowOf(String name) =>
+    find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+      'the longest-standing member: move-in order, Remove on later rows, '
+      'the quiet guest faded', (tester) async {
+    final groups = FakeGroups(roster(_mira));
+    await openSettings(tester, groups, me: _mira);
+
+    // Move-in order: Mira, Sam, then the guest.
+    final names = ['Mira Okafor', 'Sam Rivera', 'Happy Otter'];
+    final ys = [for (final n in names) tester.getTopLeft(find.text(n)).dy];
+    expect(ys, orderedEquals([...ys]..sort()));
+    expect(find.text('Moved in March 2025'), findsOneWidget);
+    expect(find.text('Moved in June 2025'), findsOneWidget);
+    expect(find.text('Last here 9 days ago'), findsOneWidget);
+    expect(find.text('Admin'), findsNothing, reason: 'no roles any more');
+
+    // Remove on the two who came later, nothing on the reader's own row.
+    expect(
+        find.descendant(of: rowOf('Sam Rivera'), matching: find.text('Remove')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: rowOf('Happy Otter'), matching: find.text('Remove')),
+        findsOneWidget);
+    expect(find.text('Moved out'), findsNothing);
+
+    // Remove is at once, with Undo in the toast; Undo puts them back.
+    await tester.tap(find.descendant(
+        of: rowOf('Sam Rivera'), matching: find.text('Remove')));
+    await tester.pumpAndSettle();
+    expect(groups.calls, ['remove $_sam']);
+    expect(find.text('Sam Rivera removed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(groups.calls, ['remove $_sam', 'restore $_sam']);
+  });
+
+  testWidgets(
+      'the newest member: "Moved out" on an earlier row opens a sheet naming '
+      'the week; anyone edits the name', (tester) async {
+    final groups = FakeGroups(roster(_sam));
+    await openSettings(tester, groups, me: _sam);
+
+    expect(
+        find.descendant(
+            of: rowOf('Mira Okafor'), matching: find.text('Remove')),
+        findsNothing);
+    final movedOut = find.descendant(
+        of: rowOf('Mira Okafor'), matching: find.text('Moved out'));
+    expect(movedOut, findsOneWidget);
+    // The guest unseen for a week: anyone may remove them.
+    expect(
+        find.descendant(
+            of: rowOf('Happy Otter'), matching: find.text('Remove')),
+        findsOneWidget);
+
+    // Name, description and currency are open to everyone; deleting is for
+    // the last member only.
+    final name = tester.widget<AppInput>(find.byType(AppInput).first);
+    expect(name.enabled, isTrue);
+    expect(find.text('Delete household'), findsNothing);
+
+    await tester.tap(movedOut);
+    await tester.pumpAndSettle();
+    expect(find.text('Did Mira Okafor move out?'), findsOneWidget);
+    expect(find.textContaining('has 7 days to answer'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('moved-out-sheet-confirm')));
+    await tester.pumpAndSettle();
+    expect(groups.calls, ['moved-out $_mira']);
+    expect(find.text('Moved in March 2025 · Moved out? Leaves on Dec 25'),
+        findsOneWidget);
+    // The one who asked can take it back.
+    await tester.tap(find.descendant(
+        of: rowOf('Mira Okafor'), matching: find.text('Take back')));
+    await tester.pumpAndSettle();
+    expect(groups.calls.last, 'still-here $_mira');
+  });
+
+  testWidgets('the person asked about sees the line and can stay',
+      (tester) async {
+    final members = roster(_mira);
+    final i = members.indexWhere((m) => m.userId == _mira);
+    members[i] = GroupMemberProfile(
+      userId: _mira,
+      displayName: 'Mira Okafor',
+      role: 'admin',
+      firstJoinedAt: DateTime(2025, 3, 4),
+      leavesOn: DateTime(2026, 12, 25),
+      leaveRequestedBy: _sam,
+      leaveRequestedAt: DateTime(2026, 12, 18),
+    );
+    final groups = FakeGroups(members);
+    await openSettings(tester, groups, me: _mira);
+
+    expect(find.text('Sam says you moved out. You leave on Dec 25'),
+        findsOneWidget);
+    await tester.tap(find.text('I still live here'));
+    await tester.pumpAndSettle();
+    expect(groups.calls, ['still-here $_mira']);
+  });
+
+  testWidgets('"That\'s right" keeps the day as the person\'s own',
+      (tester) async {
+    final members = roster(_mira);
+    final i = members.indexWhere((m) => m.userId == _mira);
+    members[i] = GroupMemberProfile(
+      userId: _mira,
+      displayName: 'Mira Okafor',
+      role: 'admin',
+      firstJoinedAt: DateTime(2025, 3, 4),
+      leavesOn: DateTime(2026, 12, 25),
+      leaveRequestedBy: _sam,
+    );
+    final groups = FakeGroups(members);
+    await openSettings(tester, groups, me: _mira);
+    await tester.tap(find.text("That's right"));
+    await tester.pumpAndSettle();
+    expect(groups.calls, ['stay $_mira 2026-12-25']);
+  });
+
+  testWidgets('an older server keeps the admin screens as they were',
+      (tester) async {
+    // No household_seniority: roles, the admin's remove icon, a member's
+    // read-only name, no "Moved out", no move-in days.
+    final groups = FakeGroups(roster(_sam));
+    await openSettings(tester, groups, me: _sam, seniority: false);
+    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Moved out'), findsNothing);
+    expect(find.text('Remove'), findsNothing);
+    expect(find.textContaining('Moved in'), findsNothing);
+    final name = tester.widget<AppInput>(find.byType(AppInput).first);
+    expect(name.enabled, isFalse);
+  });
+
+  testWidgets('an older server: the admin keeps the remove icon',
+      (tester) async {
+    final admin = FakeGroups(roster(_mira));
+    await openSettings(tester, admin, me: _mira, seniority: false);
+    expect(find.byTooltip('Remove Sam Rivera'), findsOneWidget);
+    expect(find.text('Remove'), findsNothing,
+        reason: 'the old icon, not the new row action');
+  });
+}

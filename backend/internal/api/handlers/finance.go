@@ -32,6 +32,7 @@ func (h *FinanceHandler) RegisterRoutes(r chi.Router) {
 	r.Get("/finance/export/json", h.ExportExpensesJSON)
 	r.Get("/finance/export/csv", h.ExportExpensesCSV)
 	r.Get("/finance/settlements", h.ListSettlements)
+	r.Get("/finance/former-households", h.ListFormerHouseholds)
 	r.Post("/finance/settlements", h.CreateGroupSettlement)
 	r.Post("/finance/settlements/{id}/confirm", h.ConfirmSettlement)
 	r.Post("/finance/settlements/{id}/decline", h.DeclineSettlement)
@@ -630,6 +631,24 @@ func (h *FinanceHandler) ListSettlements(w http.ResponseWriter, r *http.Request)
 		settlements = []models.Settlement{}
 	}
 	api.RespondJSON(w, http.StatusOK, settlements)
+}
+
+// ListFormerHouseholds GET /api/v1/finance/former-households: the
+// households the caller used to live in and still has money in, each with
+// the people they have money with there (D-82). The money routes answer them
+// for those households, kept to their own expenses and payments.
+func (h *FinanceHandler) ListFormerHouseholds(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.userID(r)
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
+		return
+	}
+	households, err := h.service.FormerHouseholds(r.Context(), userID)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	api.RespondJSON(w, http.StatusOK, households)
 }
 
 // ConfirmSettlement POST /api/v1/finance/settlements/{id}/confirm

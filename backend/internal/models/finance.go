@@ -29,6 +29,10 @@ type Expense struct {
 	// each expense means for the reader ("you owe €12") with the balance's
 	// own math, without a request per row.
 	Splits []Split `json:"splits,omitempty" db:"-"`
+	// CreatedBy is who added the expense when it was not its payer (D-82:
+	// they may delete it too); nil otherwise and for older expenses. Read
+	// by GetExpenseByID only.
+	CreatedBy *uuid.UUID `json:"-" db:"-"`
 }
 
 // Split represents an expense split among users.

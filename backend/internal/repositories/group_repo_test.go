@@ -260,15 +260,11 @@ func TestGroupRepository_EndMembership(t *testing.T) {
 
 	// Soft removal: the row is stamped, never deleted, so the person's
 	// history in the group keeps its name. The same statement drops their
-	// calendar shares with the household, and a household left without an
-	// admin gets one.
+	// calendar shares with the household. Nobody is handed a role (D-82).
 	mock.ExpectExec("SELECT 1 FROM groups .* FOR UPDATE").WithArgs(id).WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("(?s)WITH ended AS \\(\\s*UPDATE group_memberships SET left_at = now\\(\\) WHERE left_at IS NULL AND id = .*DELETE FROM external_calendar_shares").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"group_id", "user_id"}).AddRow(groupID, userID))
-	mock.ExpectExec("UPDATE group_memberships gm SET role = 'admin'").
-		WithArgs([]uuid.UUID{groupID}).
-		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	// Their chore turns pass on: rotations pruned, turns handed on, the rest dropped.
 	for _, query := range []string{"WITH pruned AS", "WITH turn AS", "DELETE FROM chore_assignments"} {
 		mock.ExpectExec(query).WithArgs([]uuid.UUID{groupID}).WillReturnResult(pgxmock.NewResult("UPDATE", 0))
@@ -381,71 +377,6 @@ func TestGroupRepository_GetInviteByCode_NotFound(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestGroupRepository_CreatePendingClaim(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroupRepository(mock)
-
-	claim := &models.PendingClaim{
-		GroupID:   fixedUUID(),
-		Code:      "claim123",
-		ExpiresAt: fixedTime(),
-	}
-
-	mock.ExpectExec("INSERT INTO pending_claims").
-		WithArgs(pgxmock.AnyArg(), claim.GroupID, claim.Code, claim.ExpiresAt, pgxmock.AnyArg(), pgxmock.AnyArg()).
-		WillReturnResult(pgxmock.NewResult("INSERT", 1))
-
-	err := repo.CreatePendingClaim(context.Background(), claim)
-	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroupRepository_GetPendingClaimByCode(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroupRepository(mock)
-
-	id := fixedUUID()
-	rows := pgxmock.NewRows([]string{"id", "group_id", "code", "expires_at", "claimed_by", "claimed_at"}).
-		AddRow(id, fixedUUID(), "claim123", fixedTime(), nil, nil)
-
-	mock.ExpectQuery("SELECT .* FROM pending_claims WHERE code = .*").
-		WithArgs("claim123").
-		WillReturnRows(rows)
-
-	claim, err := repo.GetPendingClaimByCode(context.Background(), "claim123")
-	require.NoError(t, err)
-	assert.Equal(t, "claim123", claim.Code)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroupRepository_GetPendingClaimByCode_NotFound(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroupRepository(mock)
-
-	mock.ExpectQuery("SELECT .* FROM pending_claims WHERE code = .*").
-		WithArgs("missing").
-		WillReturnError(pgx.ErrNoRows)
-
-	claim, err := repo.GetPendingClaimByCode(context.Background(), "missing")
-	require.Error(t, err)
-	assert.Nil(t, claim)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroupRepository_DeletePendingClaim(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroupRepository(mock)
-	id := fixedUUID()
-
-	mock.ExpectExec("DELETE FROM pending_claims WHERE id = .*").
-		WithArgs(id).
-		WillReturnResult(pgxmock.NewResult("DELETE", 1))
-
-	err := repo.DeletePendingClaim(context.Background(), id)
-	require.NoError(t, err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
 func TestGroupRepository_ListMembershipsByGroup(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewGroupRepository(mock)
@@ -462,42 +393,6 @@ func TestGroupRepository_ListMembershipsByGroup(t *testing.T) {
 	memberships, err := repo.ListMembershipsByGroup(context.Background(), gid)
 	require.NoError(t, err)
 	assert.Len(t, memberships, 2)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroupRepository_ListPendingClaimsByGroup(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroupRepository(mock)
-	gid := fixedUUID()
-
-	rows := pgxmock.NewRows([]string{"id", "group_id", "code", "expires_at", "claimed_by", "claimed_at"}).
-		AddRow(fixedUUID(), gid, "claim1", fixedTime(), nil, nil)
-
-	mock.ExpectQuery("SELECT .* FROM pending_claims WHERE group_id = .*").
-		WithArgs(gid).
-		WillReturnRows(rows)
-
-	claims, err := repo.ListPendingClaimsByGroup(context.Background(), gid)
-	require.NoError(t, err)
-	assert.Len(t, claims, 1)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGroupRepository_GetPendingClaimByID(t *testing.T) {
-	mock := newMockDB(t)
-	repo := NewGroupRepository(mock)
-	id := fixedUUID()
-
-	rows := pgxmock.NewRows([]string{"id", "group_id", "code", "expires_at", "claimed_by", "claimed_at"}).
-		AddRow(id, fixedUUID(), "claim1", fixedTime(), nil, nil)
-
-	mock.ExpectQuery("SELECT .* FROM pending_claims WHERE id = .*").
-		WithArgs(id).
-		WillReturnRows(rows)
-
-	claim, err := repo.GetPendingClaimByID(context.Background(), id)
-	require.NoError(t, err)
-	assert.Equal(t, id, claim.ID)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

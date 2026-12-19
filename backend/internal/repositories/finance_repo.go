@@ -56,13 +56,13 @@ func (r *FinanceRepo) CreateExpense(ctx context.Context, e *models.Expense) erro
 // GetExpenseByID retrieves an expense by its ID.
 func (r *FinanceRepo) GetExpenseByID(ctx context.Context, id uuid.UUID) (*models.Expense, error) {
 	row := r.pool.QueryRow(ctx, `
-		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at
+		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by
 		FROM expenses
 		WHERE id = $1
 	`, id)
 
 	var e models.Expense
-	err := row.Scan(&e.ID, &e.GroupID, &e.PayerID, &e.Amount, &e.BaseAmount, &e.FxRate, &e.Description, &e.Category, &e.Currency, &e.Notes, &e.Date, &e.CreatedAt, &e.UpdatedAt)
+	err := row.Scan(&e.ID, &e.GroupID, &e.PayerID, &e.Amount, &e.BaseAmount, &e.FxRate, &e.Description, &e.Category, &e.Currency, &e.Notes, &e.Date, &e.CreatedAt, &e.UpdatedAt, &e.CreatedBy)
 	if err != nil {
 		if err == pgx.ErrNoRows {
 			return nil, fmt.Errorf("expense not found: %w", pgx.ErrNoRows)
@@ -83,6 +83,28 @@ func (r *FinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID
 		ORDER BY date DESC, created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Expense])
+}
+
+// ListExpensesInvolving returns, paginated like ListExpensesByGroup, the
+// group's expenses userID paid or shares: what a former member still reads
+// (D-82).
+func (r *FinanceRepo) ListExpensesInvolving(ctx context.Context, groupID, userID uuid.UUID, limit, offset int) ([]models.Expense, error) {
+	limit = clampLimit(limit)
+
+	rows, err := r.pool.Query(ctx, `
+		SELECT e.id, e.group_id, e.payer_id, e.amount, e.base_amount, e.fx_rate, e.description, e.category, e.currency, e.notes, e.date, e.created_at, e.updated_at
+		FROM expenses e
+		WHERE e.group_id = $1
+		  AND (e.payer_id = $2 OR EXISTS (SELECT 1 FROM splits s WHERE s.expense_id = e.id AND s.user_id = $2))
+		ORDER BY e.date DESC, e.created_at DESC, e.id DESC
+		LIMIT $3 OFFSET $4
+	`, groupID, userID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -431,6 +453,27 @@ func (r *FinanceRepo) ListSettlementsByGroup(ctx context.Context, groupID uuid.U
 		ORDER BY created_at DESC, id DESC
 		LIMIT $2 OFFSET $3
 	`, groupID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Settlement])
+}
+
+// ListSettlementsInvolving returns, paginated like ListSettlementsByGroup,
+// the group's settlements userID paid or received: what a former member still
+// reads (D-82).
+func (r *FinanceRepo) ListSettlementsInvolving(ctx context.Context, groupID, userID uuid.UUID, limit, offset int) ([]models.Settlement, error) {
+	limit = clampLimit(limit)
+
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, group_id, from_user_id, to_user_id, amount, status, created_by, responded_at, created_at
+		FROM settlements
+		WHERE group_id = $1 AND (from_user_id = $2 OR to_user_id = $2)
+		ORDER BY created_at DESC, id DESC
+		LIMIT $3 OFFSET $4
+	`, groupID, userID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -848,9 +891,9 @@ func (r *FinanceRepo) CreateExpenseWithSplits(ctx context.Context, e *models.Exp
 	}
 
 	_, err = tx.Exec(ctx, `
-		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
-	`, e.ID, e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.CreatedAt, e.UpdatedAt)
+		INSERT INTO expenses (id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+	`, e.ID, e.GroupID, e.PayerID, e.Amount, e.BaseAmount, e.FxRate, e.Description, e.Category, e.Currency, e.Notes, e.Date, e.CreatedAt, e.UpdatedAt, e.CreatedBy)
 	if err != nil {
 		return err
 	}

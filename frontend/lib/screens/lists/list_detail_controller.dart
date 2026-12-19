@@ -1394,6 +1394,28 @@ class ListDetailController extends ChangeNotifier {
     _dirty = true;
   }
 
+  /// Lines written to this list before its screen opened (the first
+  /// launch's, D-79): recognised like ones typed here, quietly, with no
+  /// undo step (they were not added on this visit).
+  Future<void> recognizeItems(Iterable<String> itemIds) async {
+    if (_groupId == null) return;
+    final repo = await ref.read(listRepositoryProvider.future);
+    for (final id in itemIds) {
+      if (_disposed) return;
+      final item = _items.where((i) => i.id == id).firstOrNull;
+      if (item == null || item.canonicalItemId != null) continue;
+      try {
+        final resolved = await _resolveHighConfidence(item.name);
+        if (resolved != null && !_disposed) {
+          await repo.setCanonicalItemIdLocal(listId, id, resolved);
+        }
+      } catch (_) {
+        // Recognition is fail-soft; the line stays as typed.
+      }
+    }
+    repo.triggerAutoSync();
+  }
+
   Future<String?> _resolveHighConfidence(
     String name, {
     List<String>? listContext,

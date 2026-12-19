@@ -87,6 +87,28 @@ class _Groups implements GroupService {
 
 class _Lists implements ListRepository {
   CreateListRequest? created;
+  final items = <CreateListItemRequest>[];
+
+  @override
+  Future<ListItem> createItemOfflineFirst(
+    String listId,
+    CreateListItemRequest req, {
+    bool deferImmediateSync = false,
+    String? addedBy,
+  }) async {
+    items.add(req);
+    return ListItem(
+      id: 'item-${items.length}',
+      listId: listId,
+      name: req.name,
+      quantity: req.quantity,
+      unit: req.unit,
+      checked: false,
+      position: items.length,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+  }
 
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => const [];
@@ -185,8 +207,7 @@ void main() {
     expect(find.byType(ColdStartScreen), findsOneWidget);
     expect(find.text('Groceries'), findsOneWidget);
     // Whose list it is, under its name: the household being made.
-    expect(find.byKey(const ValueKey('cold-start-household-name')),
-        findsOneWidget);
+    expect(find.byKey(const ValueKey('list-household-name')), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('What do you need?'), findsOneWidget);
     expect(_composer(tester).focusNode.hasFocus, isTrue);
@@ -232,7 +253,10 @@ void main() {
     expect(s.lists.created?.name, 'Groceries');
     final handoff = s.container.read(coldStartHandoffProvider);
     expect(handoff?.listId, 'local-l1');
-    expect(handoff?.lines, ['Oat milk', 'Bread']);
+    // Written to the list before it opens, so it shows them at once.
+    expect(s.lists.items.map((i) => i.name), ['Oat milk', 'Bread']);
+    expect(handoff?.itemIds, ['item-1', 'item-2']);
+    expect(handoff?.lines, isEmpty);
     expect(handoff?.composerText, 'cof');
     expect(s.container.read(pendingAuthNavigationProvider),
         '/lists/local-l1?add=1&start=1');

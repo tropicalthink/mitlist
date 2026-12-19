@@ -24,6 +24,7 @@ import 'screens/home/groups_list_screen.dart';
 import 'screens/lists/lists_screen.dart';
 import 'screens/chores/chores_screen.dart';
 import 'screens/money/expenses_screen.dart';
+import 'screens/money/former_household_money_screen.dart';
 import 'screens/money/recurring_expenses_screen.dart';
 import 'screens/calendar/calendar_screen.dart';
 import 'screens/you/account_screen.dart';
@@ -617,6 +618,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'calendars',
             name: 'sharedCalendars',
             builder: (context, state) => const SharedCalendarsScreen(),
+          ),
+          // A former member's money with a household they left (D-82).
+          GoRoute(
+            path: 'former-money',
+            name: 'formerHouseholdMoney',
+            builder: (context, state) => FormerHouseholdMoneyScreen(
+              groupId: state.uri.queryParameters['id'] ?? '',
+              householdName: state.uri.queryParameters['name'] ?? '',
+              currency: state.uri.queryParameters['currency'] ?? 'USD',
+            ),
           ),
           GoRoute(
             path: 'products',

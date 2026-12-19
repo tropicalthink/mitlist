@@ -12,6 +12,7 @@ import '../../providers/auth_provider.dart'
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/oauth_provider.dart';
+import '../../providers/outbox_provider.dart' show sendQueuedChangesNow;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../screens/lists/invite_code_screen.dart';
 import '../../services/api_client.dart' show dioProvider;
@@ -375,6 +376,9 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
 
   void _onMemberJoined(String userId) {
     if (_arrived.contains(userId)) return;
+    // Someone new is about to open this list: what is still queued here
+    // goes now, not when the person leaves it.
+    sendQueuedChangesNow(ref, reason: 'a housemate joined');
     unawaited(Haptics.light());
     ref.invalidate(boardMembersProvider(widget.groupId));
     unawaited(ref.read(refreshCachedGroupsProvider)());
@@ -481,6 +485,8 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   Future<void> _showCode() async {
     final l10n = AppLocalizations.of(context)!;
     if (!await ensureShownName(context, ref) || !mounted) return;
+    // As with Share this list: whoever types the code lands in this list.
+    sendQueuedChangesNow(ref, reason: 'showing an invite code');
     await InviteCodeScreen.show(
       context,
       groupId: widget.groupId,

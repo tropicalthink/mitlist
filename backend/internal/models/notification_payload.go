@@ -57,6 +57,9 @@ const (
 	NotificationTemplateListReminder        = "list_reminder"
 	NotificationTemplateStayEndingYou       = "stay_ending_you"
 	NotificationTemplateStayEndingHousemate = "stay_ending_housemate"
+	// NotificationTemplateMovedOutAsked tells someone a housemate said they
+	// moved out (D-82): actor_name, group_name, leaves_on (YYYY-MM-DD).
+	NotificationTemplateMovedOutAsked = "moved_out_asked"
 )
 
 func NewNotificationCopy(template string, params map[string]string) *NotificationCopy {

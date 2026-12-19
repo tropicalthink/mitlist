@@ -17,6 +17,7 @@ class SyncScheduler {
   void Function()? _target;
   bool _missedWrite = false;
   final Set<SyncHold> _holds = {};
+  final Set<SyncHold> _live = {};
   final List<void Function(bool held)> _holdListeners = [];
 
   /// Routes future local-write signals to [target]. Replays one signal if a
@@ -59,8 +60,23 @@ class SyncScheduler {
   }
 
   void _release(SyncHold hold) {
+    if (_live.remove(hold)) return;
     if (!_holds.remove(hold)) return;
     if (!isHeld) _notifyHold(false);
+  }
+
+  /// True while at least one live handle ([live]) is active.
+  bool get isLive => _live.isNotEmpty;
+
+  /// Asks for the device's writes to go out within moments rather than after
+  /// the idle window (`kLiveSessionWindow`): someone else is looking at the
+  /// same things right now (a housemate on the list's household). Released
+  /// like a hold, with [SyncHold.release]; a hold still wins while one is
+  /// active.
+  SyncHold live(String reason) {
+    final handle = SyncHold._(this, reason);
+    _live.add(handle);
+    return handle;
   }
 
   /// Called with true when the first hold is taken and with false when the

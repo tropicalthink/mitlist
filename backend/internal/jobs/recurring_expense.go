@@ -240,7 +240,7 @@ func (j *RecurringExpenseJob) notify(ctx context.Context, re models.RecurringExp
 }
 
 // notifyPaused tells the household the job paused a recurring expense
-// instead of writing it, and why, so an admin knows to fix and resume it;
+// instead of writing it, and why, so someone knows to fix and resume it;
 // otherwise the bill silently stops.
 func (j *RecurringExpenseJob) notifyPaused(ctx context.Context, re models.RecurringExpense, reason error) {
 	if j.dispatcher == nil {
@@ -248,10 +248,10 @@ func (j *RecurringExpenseJob) notifyPaused(ctx context.Context, re models.Recurr
 	}
 	// A rule drops people who leave from its split (splitAt), so only the
 	// payer leaving pauses it.
-	why := "the person who pays it has left the household. An admin can choose who pays now and resume it."
+	why := "the person who pays it has left the household. Choose who pays now to resume it."
 	reasonKey := "member_left"
 	if errors.Is(reason, errRecurringForeignCurrency) {
-		why = "it is not in the household's currency. An admin can fix it and resume it."
+		why = "it is not in the household's currency. Change it to the household's to resume it."
 		reasonKey = "currency"
 	}
 	payload := models.NotificationPayload{
@@ -394,13 +394,13 @@ func splitAt(rule models.RecurringExpense, members []householdMember, period tim
 // errRecurringPartyLeft reports a due recurring expense whose payer or split
 // user is no longer a member of its household. Writing it would leave a debt
 // to or from someone gone, so it is paused instead, where the household sees
-// it and an admin can name a current member and resume it.
+// it and anyone can name a current member and resume it.
 var errRecurringPartyLeft = errors.New("recurring expense names someone who left the household")
 
 // errRecurringForeignCurrency reports a due recurring expense kept in a
 // currency other than its household's, left from before such rules were
 // refused. Written at rate 1 it would count as the household's own money,
-// so it is paused for an admin to move to the household currency.
+// so it is paused for someone to move to the household currency.
 var errRecurringForeignCurrency = errors.New("recurring expense is not in its household's currency")
 
 // errRecurringAlreadyProcessed: another run (the other server) moved the

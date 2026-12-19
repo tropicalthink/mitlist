@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/stretchr/testify/mock"
@@ -144,32 +145,6 @@ func (m *MockGroupRepo) NewestOpenListID(ctx context.Context, groupID uuid.UUID)
 	return nil, args.Error(1)
 }
 
-func (m *MockGroupRepo) CreatePendingClaim(ctx context.Context, claim *models.PendingClaim) error {
-	args := m.Called(ctx, claim)
-	return args.Error(0)
-}
-
-func (m *MockGroupRepo) GetPendingClaimByCode(ctx context.Context, code string) (*models.PendingClaim, error) {
-	args := m.Called(ctx, code)
-	if c := args.Get(0); c != nil {
-		return c.(*models.PendingClaim), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
-func (m *MockGroupRepo) GetPendingClaimByID(ctx context.Context, id uuid.UUID) (*models.PendingClaim, error) {
-	args := m.Called(ctx, id)
-	if c := args.Get(0); c != nil {
-		return c.(*models.PendingClaim), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
-func (m *MockGroupRepo) DeletePendingClaim(ctx context.Context, id uuid.UUID) error {
-	args := m.Called(ctx, id)
-	return args.Error(0)
-}
-
 func (m *MockGroupRepo) ListMembershipsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMembership, error) {
 	args := m.Called(ctx, groupID)
 	if mm := args.Get(0); mm != nil {
@@ -186,18 +161,86 @@ func (m *MockGroupRepo) ListMemberProfilesByGroup(ctx context.Context, groupID u
 	return nil, args.Error(1)
 }
 
-func (m *MockGroupRepo) ListPendingClaimsByGroup(ctx context.Context, groupID uuid.UUID) ([]models.PendingClaim, error) {
-	args := m.Called(ctx, groupID)
-	if c := args.Get(0); c != nil {
-		return c.([]models.PendingClaim), args.Error(1)
-	}
-	return nil, args.Error(1)
-}
-
 func (m *MockGroupRepo) ListMemberEmailsByGroup(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]models.MemberEmail, error) {
 	args := m.Called(ctx, groupID)
 	if em := args.Get(0); em != nil {
 		return em.(map[uuid.UUID]models.MemberEmail), args.Error(1)
 	}
 	return nil, args.Error(1)
+}
+
+func (m *MockGroupRepo) ListMemberStanding(ctx context.Context, groupID uuid.UUID) ([]models.MemberStanding, error) {
+	args := m.Called(ctx, groupID)
+	if s := args.Get(0); s != nil {
+		return s.([]models.MemberStanding), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
+// GetPastMembership answers "never lived there" unless a test sets an
+// expectation for it, so tests of refusals to outsiders need not.
+func (m *MockGroupRepo) GetPastMembership(ctx context.Context, groupID, userID uuid.UUID) (*models.PastMembership, error) {
+	if !m.expects("GetPastMembership") {
+		return nil, pgx.ErrNoRows
+	}
+	args := m.Called(ctx, groupID, userID)
+	if p := args.Get(0); p != nil {
+		return p.(*models.PastMembership), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
+func (m *MockGroupRepo) RemoveMembership(ctx context.Context, id, removedBy uuid.UUID) error {
+	args := m.Called(ctx, id, removedBy)
+	return args.Error(0)
+}
+
+func (m *MockGroupRepo) RestoreMembership(ctx context.Context, id uuid.UUID) error {
+	args := m.Called(ctx, id)
+	return args.Error(0)
+}
+
+func (m *MockGroupRepo) AskMovedOut(ctx context.Context, groupID, userID, askedBy uuid.UUID, leavesOn time.Time) error {
+	args := m.Called(ctx, groupID, userID, askedBy, leavesOn)
+	return args.Error(0)
+}
+
+func (m *MockGroupRepo) EndMovedOutAsk(ctx context.Context, groupID, userID uuid.UUID, contested bool) error {
+	args := m.Called(ctx, groupID, userID, contested)
+	return args.Error(0)
+}
+
+// RecordHouseholdChange records nothing unless a test sets an expectation
+// for it, so tests that do not look at the feed need not.
+func (m *MockGroupRepo) RecordHouseholdChange(ctx context.Context, c models.HouseholdChange) error {
+	if !m.expects("RecordHouseholdChange") {
+		return nil
+	}
+	args := m.Called(ctx, c)
+	return args.Error(0)
+}
+
+func (m *MockGroupRepo) ListFormerHouseholds(ctx context.Context, userID uuid.UUID) ([]models.FormerHousehold, error) {
+	args := m.Called(ctx, userID)
+	if h := args.Get(0); h != nil {
+		return h.([]models.FormerHousehold), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
+func (m *MockGroupRepo) ListMoneyPeople(ctx context.Context, groupID, userID uuid.UUID) ([]models.MoneyPerson, error) {
+	args := m.Called(ctx, groupID, userID)
+	if p := args.Get(0); p != nil {
+		return p.([]models.MoneyPerson), args.Error(1)
+	}
+	return nil, args.Error(1)
+}
+
+func (m *MockGroupRepo) expects(method string) bool {
+	for _, call := range m.ExpectedCalls {
+		if call.Method == method {
+			return true
+		}
+	}
+	return false
 }

@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import '../models/finance_models.dart';
 import '../models/expense_receipt_models.dart';
+import '../models/group_models.dart' show FormerHousehold;
 import 'api_client.dart';
 import 'api_error_mapper.dart';
 import 'group_id_validator.dart';
@@ -99,6 +100,27 @@ class FinanceService {
               : <Expense>[]);
     } on DioException catch (e) {
       _logger.e('List expenses failed: ${e.response?.data}');
+      throw apiException(e);
+    }
+  }
+
+  /// The households the reader has left where their money still is
+  /// (D-82), with the people they have money with there. An older server
+  /// has no such list: none.
+  Future<List<FormerHousehold>> listFormerHouseholds() async {
+    try {
+      final response = await _dio.get('/finance/former-households');
+      final data = response.data;
+      if (data is! List) return const [];
+      return [
+        for (final json in data)
+          if (json is Map)
+            FormerHousehold.fromJson(json.cast<String, dynamic>()),
+      ];
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 405) return const [];
+      _logger.e('List former households failed: ${e.response?.data}');
       throw apiException(e);
     }
   }

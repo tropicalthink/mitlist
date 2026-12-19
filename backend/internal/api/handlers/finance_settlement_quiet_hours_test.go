@@ -98,7 +98,7 @@ func TestFinanceSettlementNewsHeldOvernightFollowsThePayment(t *testing.T) {
 	router := chi.NewRouter()
 	router.Use(testAuthMiddleware)
 	router.Route("/api/v1", NewFinanceHandler(svc).RegisterRoutes)
-	memberTok, otherTok, adminTok := generateTestToken(h.member.ID), generateTestToken(h.other.ID), generateTestToken(h.admin.ID)
+	memberTok, otherTok := generateTestToken(h.member.ID), generateTestToken(h.other.ID)
 
 	rec := execRequest(t, router, "POST", "/api/v1/expenses", map[string]any{
 		"group_id": h.group.ID, "payer_id": h.other.ID, "amount": 6000, "currency": "USD", "description": "Taxi",
@@ -116,12 +116,12 @@ func TestFinanceSettlementNewsHeldOvernightFollowsThePayment(t *testing.T) {
 	require.Equal(t, http.StatusCreated, code)
 	rec = execRequest(t, router, "POST", "/api/v1/finance/settlements/"+declined.ID.String()+"/decline", nil, otherTok)
 	requireStatus(t, rec, http.StatusOK)
-	// Confirmed, then deleted by an admin.
+	// Confirmed, then deleted by its receiver.
 	code, deleted := recordSettlement(t, router, h.group.ID, h.member.ID, h.other.ID, 500, memberTok)
 	require.Equal(t, http.StatusCreated, code)
 	rec = execRequest(t, router, "POST", "/api/v1/finance/settlements/"+deleted.ID.String()+"/confirm", nil, otherTok)
 	requireStatus(t, rec, http.StatusOK)
-	rec = execRequest(t, router, "DELETE", "/api/v1/finance/settlements/"+deleted.ID.String(), nil, adminTok)
+	rec = execRequest(t, router, "DELETE", "/api/v1/finance/settlements/"+deleted.ID.String(), nil, otherTok)
 	require.Less(t, rec.Code, 300)
 
 	count := func(user uuid.UUID, nType string) int {

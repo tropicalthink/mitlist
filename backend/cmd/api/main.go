@@ -313,9 +313,12 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			activityHandler.RegisterRoutes(r)
 
 			// Sections of a big household: floors, kitchens (plans/064)
-			handlers.NewSectionHandler(services.NewSectionService(
+			sections := services.NewSectionService(
 				repositories.NewSectionRepository(cnt.DB()), cnt.GroupRepo(), cnt.SSEHub(),
-			)).RegisterRoutes(r)
+			)
+			// Anyone edits sections (D-82); each edit is a feed line.
+			sections.SetChangeRecorder(cnt.GroupRepo())
+			handlers.NewSectionHandler(sections).RegisterRoutes(r)
 
 			// Initial Home payload (group, activity, pinwall, and today's meals)
 			homeHandler := handlers.NewHomeHandler(cnt.HomeService())

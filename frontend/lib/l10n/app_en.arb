@@ -5811,7 +5811,7 @@
     }
   },
   "notificationRecurringExpensePausedTitle": "Recurring expense paused",
-  "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: the person who pays it has left the household. An admin can choose who pays now and resume it.",
+  "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: the person who pays it has left the household. Choose who pays now to resume it.",
   "@notificationRecurringExpensePausedMemberLeft": {
     "description": "Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)",
     "placeholders": {
@@ -5820,7 +5820,7 @@
       }
     }
   },
-  "notificationRecurringExpensePausedCurrency": "{expense} was paused: it is not in the household's currency. An admin can fix it and resume it.",
+  "notificationRecurringExpensePausedCurrency": "{expense} was paused: it is not in the household's currency. Change it to the household's currency to resume it.",
   "@notificationRecurringExpensePausedCurrency": {
     "description": "Notification body when the recurring expense job paused a rule not in the household's currency",
     "placeholders": {
@@ -6670,9 +6670,9 @@
   "notificationSettlementRequestTitle": "Settlement to confirm",
   "notificationSettlementPaidYouBody": "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
   "notificationSettlementYouPaidBody": "{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.",
-  "notificationSettlementMemberLeftBody": "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so an admin confirms it.",
+  "notificationSettlementMemberLeftBody": "{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so you can confirm it.",
   "@notificationSettlementMemberLeftBody": {
-    "description": "Notification to the household's admins: a member says they paid someone who has since left the household, so an admin confirms it",
+    "description": "Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place",
     "placeholders": {
       "actorName": {"type": "String"},
       "otherName": {"type": "String"},
@@ -11101,6 +11101,30 @@
       }
     }
   },
+  "notificationMovedOutTitle": "Moved out of {groupName}?",
+  "@notificationMovedOutTitle": {
+    "description": "Notification title: a housemate says the reader moved out of the household (D-82)",
+    "placeholders": {
+      "groupName": {
+        "type": "String"
+      }
+    }
+  },
+  "notificationMovedOutBody": "{actorName} says you moved out of {groupName}. You leave on {date} unless you still live here.",
+  "@notificationMovedOutBody": {
+    "description": "Notification body: a housemate says the reader moved out; date is their last day (a short date such as 25 Dec), unless they answer that they still live here",
+    "placeholders": {
+      "actorName": {
+        "type": "String"
+      },
+      "groupName": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "recurringSplitEveryone": "Split among everyone living here",
   "@recurringSplitEveryone": {"description":"Under a repeating expense split equally between whoever lives in the household when it runs; people who move in join it, people who move out leave it"},
   "activityAddedManyToList": "Added {count, plural, =1{1 thing} other{{count} things}} to {list} · {when}",
@@ -11505,5 +11529,251 @@
   "listNameAskAction": "Add your name",
   "@listNameAskAction": {
     "description": "Opens the name sheet."
+  },
+  "movedOutAskLine": "{name} says you moved out. You leave on {date}",
+  "@movedOutAskLine": {
+    "description": "Home and household settings: someone else said the reader moved out (D-82)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "movedOutAskStillHere": "I still live here",
+  "@movedOutAskStillHere": {
+    "description": "Answer to the moved-out line: cancels it"
+  },
+  "movedOutAskConfirm": "That's right",
+  "@movedOutAskConfirm": {
+    "description": "Answer to the moved-out line: the day stands"
+  },
+  "movedOutStillHereDone": "Got it: you still live here",
+  "@movedOutStillHereDone": {
+    "description": "Toast after I still live here"
+  },
+  "movedOutSheetTitle": "Did {name} move out?",
+  "@movedOutSheetTitle": {
+    "description": "Title of the Moved out sheet about a housemate",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "movedOutSheetBody": "{name} is told and has 7 days to answer “I still live here”. Without an answer, {date} is their last day.",
+  "@movedOutSheetBody": {
+    "description": "Moved out sheet: what happens, with the last day a week from now",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "movedOutSheetMoney": "What they owe or are owed stays with them, and they can still settle up.",
+  "@movedOutSheetMoney": {
+    "description": "Moved out sheet: their money stays theirs"
+  },
+  "movedOutSheetConfirm": "Yes, moved out",
+  "@movedOutSheetConfirm": {
+    "description": "Moved out sheet's button"
+  },
+  "movedOutAskedToast": "{name} has until {date} to answer",
+  "@movedOutAskedToast": {
+    "description": "Toast after Moved out",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "movedOutWithdraw": "Take back",
+  "@movedOutWithdraw": {
+    "description": "The one who said Moved out takes it back (member row)"
+  },
+  "movedOutWithdrawnToast": "{name} stays",
+  "@movedOutWithdrawnToast": {
+    "description": "Toast after taking a Moved out back",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberRestoreAction": "Put back",
+  "@memberRestoreAction": {
+    "description": "Former member row: put someone removed in the last day back"
+  },
+  "memberRestoredToast": "{name} is back",
+  "@memberRestoredToast": {
+    "description": "Toast after putting a removed member back",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memberLastHere": "{count, plural, =1{Last here yesterday} other{Last here {count} days ago}}",
+  "@memberLastHere": {
+    "description": "Member row: a guest nobody has seen for a week or more",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "memberMovedIn": "Moved in {month}",
+  "@memberMovedIn": {
+    "description": "Member row: when they first moved in, a month and year (March 2025)",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "memberAskedMovedOut": "Moved out? Leaves on {date}",
+  "@memberAskedMovedOut": {
+    "description": "Member row: someone said they moved out; their last day unless they answer",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "memberMovedOutAction": "Moved out",
+  "@memberMovedOutAction": {
+    "description": "Member row button for someone who moved in before the reader"
+  },
+  "formerMoneyTitle": "Your money with {name}",
+  "@formerMoneyTitle": {
+    "description": "A former member's money with a household they left (title and You row)",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "formerMoneyIntro": "You no longer live here. You still see what you owe and are owed, and can settle up.",
+  "@formerMoneyIntro": {
+    "description": "Top of a former member's money page"
+  },
+  "formerMoneyPayments": "Payments",
+  "@formerMoneyPayments": {
+    "description": "Former member's money page: payments section"
+  },
+  "formerMoneyExpenses": "Expenses you're in",
+  "@formerMoneyExpenses": {
+    "description": "Former member's money page: the expenses they are in"
+  },
+  "formerHouseholdsSection": "Households you left",
+  "@formerHouseholdsSection": {
+    "description": "You screen: households left with money still in them"
+  },
+  "activityRemovedMember": "Removed {person} · {when}",
+  "@activityRemovedMember": {
+    "description": "Home feed: the actor removed a member (D-82)",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityRestoredMember": "Put {person} back · {when}",
+  "@activityRestoredMember": {
+    "description": "Home feed: the actor undid a member's removal",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityAskedMovedOut": "Said {person} moved out · {when}",
+  "@activityAskedMovedOut": {
+    "description": "Home feed: the actor said a housemate moved out",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityAskedMovedOutYou": "Said you moved out · {when}",
+  "@activityAskedMovedOutYou": {
+    "description": "Home feed: the actor said the reader moved out",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityStillLivesHere": "Still lives here · {when}",
+  "@activityStillLivesHere": {
+    "description": "Home feed: the actor answered I still live here",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityMovedOutWithdrawn": "{person} stays after all · {when}",
+  "@activityMovedOutWithdrawn": {
+    "description": "Home feed: the actor took back their Moved out about person",
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHouseholdRenamed": "Renamed the household to {name} · {when}",
+  "@activityHouseholdRenamed": {
+    "description": "Home feed: the actor renamed the household",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activityHouseholdEdited": "Changed the household's settings · {when}",
+  "@activityHouseholdEdited": {
+    "description": "Home feed: the actor changed the household's description, currency or time zone",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySectionEdited": "Changed the section {name} · {when}",
+  "@activitySectionEdited": {
+    "description": "Home feed: the actor changed a section of a big household",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

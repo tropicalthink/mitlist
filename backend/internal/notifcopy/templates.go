@@ -112,6 +112,11 @@ func messagesFor(m messages, c models.NotificationCopy, language string) (titleM
 			return m.notificationStayEndingHousemateTitle, m.notificationStayEndingHousemateBody,
 				map[string]string{"actorName": actor, "groupName": group}, true
 		}
+	case models.NotificationTemplateMovedOutAsked:
+		if date := shortDate(value("leaves_on"), language); actor != "" && group != "" && date != "" {
+			return m.notificationMovedOutTitle, m.notificationMovedOutBody,
+				map[string]string{"actorName": actor, "groupName": group, "date": date}, true
+		}
 	case models.NotificationTemplateMealPlanChanged:
 		if actor != "" && group != "" {
 			return m.notificationMealPlanTitle, m.notificationMealPlanBody,

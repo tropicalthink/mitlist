@@ -108,6 +108,10 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
 /// the household's list; null when the server could not be asked, false on
 /// an older server, which keeps the account-first welcome. [spokenInvites]:
 /// an invite also answers a short spoken code (4 letters, 48 hours).
+/// [householdSeniority]: a household has no admin (D-82): who moved in first
+/// decides, members carry what the reader may do with them (remove, "Moved
+/// out"), and a former member keeps their money. Without it the app keeps
+/// the admin role's screens as they were.
 typedef ServerFeatures = ({
   bool email,
   bool pinwallReminderEdit,
@@ -119,6 +123,7 @@ typedef ServerFeatures = ({
   bool recurringAnchorDay,
   bool? guestStart,
   bool spokenInvites,
+  bool householdSeniority,
 });
 
 final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
@@ -137,5 +142,6 @@ final serverFeaturesProvider = FutureProvider<ServerFeatures>((ref) async {
     recurringAnchorDay: data?['recurring_anchor_day'] == true,
     guestStart: data == null ? null : data['guest_start'] == true,
     spokenInvites: data?['spoken_invites'] == true,
+    householdSeniority: data?['household_seniority'] == true,
   );
 });

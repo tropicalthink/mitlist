@@ -104,6 +104,9 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // server refuses the field, so the app offers the change only when told.
 // "member_stay" says PUT/DELETE /groups/{id}/members/{user_id}/stay exist
 // (a temporary member's last day, D-62); the app offers it only when told.
+// "household_seniority" says a household has no admin (D-82): the app
+// offers what each member list row's can_remove and can_ask_moved_out say,
+// and without it keeps the admin UI it had.
 // "meal_plan_entries" says a planned meal can be leftovers or eating out; an
 // older server refuses kind and note, so the app sends them only when told.
 // "expense_split_edit" says an expense's edit takes fx_rate, base_amount,
@@ -126,6 +129,11 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		"pinwall_reminder_edit": true,
 		// PUT/DELETE /groups/{id}/members/{user_id}/stay.
 		"member_stay": true,
+		// A household without an admin (D-82): who moved in first decides.
+		// GET /groups/{id}/members sends first_joined_at, can_remove and
+		// can_ask_moved_out; .../moved-out and .../restore exist; former
+		// members read their own money (GET /finance/former-households).
+		"household_seniority": true,
 		// Meal plans take kind and note (leftovers, eating out) on
 		// POST/PATCH /meal-plans, and include=entries returns them on
 		// GET /meal-plans, /calendar and /groups/{id}/home.

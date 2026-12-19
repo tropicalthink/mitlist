@@ -501,6 +501,8 @@ func (c *Container) GroupService() *services.GroupService {
 		// Chore rotations follow membership, so a chore created before
 		// someone joined still reaches them (plans/048 stage 1).
 		c.groupService.SetMemberOrderSyncer(c.ChoreService())
+		// "Moved out" tells the person asked about (D-82).
+		c.groupService.SetDispatcher(c.NotificationService())
 		// Only gate household growth when billing is actually configured; a
 		// self-hosted instance without it keeps unlimited households.
 		if c.BillingService().Enabled() {

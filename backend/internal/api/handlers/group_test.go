@@ -373,11 +373,12 @@ func TestGroup_RemoveMember_ByPlainMember(t *testing.T) {
 	rec := execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+other.ID.String(), nil, outsiderToken)
 	requireStatus(t, rec, http.StatusForbidden)
 
-	// Only an admin removes someone else (D-21): a plain member cannot remove
-	// another member or the admin.
-	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+other.ID.String(), nil, memberToken)
-	requireStatus(t, rec, http.StatusForbidden)
+	// Who moved in first decides (D-82): someone who moved in before you
+	// cannot be removed by you, only asked about.
 	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+owner.ID.String(), nil, memberToken)
+	requireStatus(t, rec, http.StatusForbidden)
+	assert.Equal(t, "moved_in_before_you", parseErrorResponse(t, rec)["reason"])
+	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+member.ID.String(), nil, generateTestToken(other.ID))
 	requireStatus(t, rec, http.StatusForbidden)
 
 	membersURL := "/api/v1/groups/" + group.ID.String() + "/members"
@@ -386,6 +387,10 @@ func TestGroup_RemoveMember_ByPlainMember(t *testing.T) {
 	var roster []models.GroupMemberProfile
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &roster))
 	assert.Len(t, roster, 3, "nobody was removed")
+
+	// Someone who moved in after you, you can.
+	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+other.ID.String(), nil, memberToken)
+	requireStatus(t, rec, http.StatusNoContent)
 
 	// Anyone can still leave.
 	rec = execRequest(t, router, "DELETE", "/api/v1/groups/"+group.ID.String()+"/members/"+member.ID.String(), nil, memberToken)
@@ -418,7 +423,8 @@ func TestGroup_UpdateMemberRole(t *testing.T) {
 		JoinedAt: time.Now().UTC(),
 	}))
 
+	// A household has no roles any more (D-82).
 	body := map[string]any{"role": "admin"}
 	rec := execRequest(t, router, "PATCH", "/api/v1/groups/"+group.ID.String()+"/members/"+member.ID.String(), body, ownerToken)
-	requireStatus(t, rec, http.StatusNoContent)
+	requireStatus(t, rec, http.StatusGone)
 }

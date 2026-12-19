@@ -38,9 +38,9 @@ func (h *GroupHandler) RegisterRoutes(r chi.Router) {
 	r.Patch("/groups/{id}/members/{user_id}", h.UpdateMemberRole)
 	r.Put("/groups/{id}/members/{user_id}/stay", h.SetMemberStay)
 	r.Delete("/groups/{id}/members/{user_id}/stay", h.SetMemberStay)
-	r.Get("/groups/{id}/pending-claims", h.GetPendingClaims)
-	r.Post("/groups/{id}/pending-claims/{claim_id}/approve", h.ApproveClaim)
-	r.Post("/groups/{id}/pending-claims/{claim_id}/reject", h.RejectClaim)
+	r.Post("/groups/{id}/members/{user_id}/moved-out", h.MovedOut)
+	r.Delete("/groups/{id}/members/{user_id}/moved-out", h.MovedOut)
+	r.Post("/groups/{id}/members/{user_id}/restore", h.RestoreMember)
 }
 
 // RegisterPublicRoutes mounts the group routes a signed-out visitor may call.
@@ -341,35 +341,73 @@ func (h *GroupHandler) RemoveMember(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// UpdateMemberRole handles PATCH /api/v1/groups/{id}/members/{user_id}.
+// UpdateMemberRole handles PATCH /api/v1/groups/{id}/members/{user_id}: a
+// household has no roles any more (D-82), so it answers 410 for the older
+// apps that still offer it.
 func (h *GroupHandler) UpdateMemberRole(w http.ResponseWriter, r *http.Request) {
+	api.RespondError(w, &api.GoneError{Message: "a household has no admin any more; who moved in first decides"})
+}
+
+// memberPath reads the household and member of a /groups/{id}/members/{user_id}
+// route, answering 400 itself when either is not a UUID.
+func memberPath(w http.ResponseWriter, r *http.Request) (groupID, targetUserID uuid.UUID, ok bool) {
+	groupID, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid UUID"})
+		return uuid.Nil, uuid.Nil, false
+	}
+	targetUserID, err = uuid.Parse(chi.URLParam(r, "user_id"))
+	if err != nil {
+		api.RespondError(w, &api.ValidationError{Field: "user_id", Message: "invalid UUID"})
+		return uuid.Nil, uuid.Nil, false
+	}
+	return groupID, targetUserID, true
+}
+
+// MovedOut handles POST /api/v1/groups/{id}/members/{user_id}/moved-out (the
+// caller says that member moved out: their last day becomes seven days from
+// the household's today; answers 200 {"user_id", "leaves_on"}) and DELETE on
+// the same path ("I still live here" from the member themselves, or the
+// asker taking it back; answers 204). D-82.
+func (h *GroupHandler) MovedOut(w http.ResponseWriter, r *http.Request) {
 	user, ok := api.UserFromContext(r.Context())
 	if !ok {
 		api.RespondError(w, api.ErrUnauthorized)
 		return
 	}
-
-	groupID, err := uuid.Parse(chi.URLParam(r, "id"))
+	groupID, targetUserID, ok := memberPath(w, r)
+	if !ok {
+		return
+	}
+	if r.Method == http.MethodDelete {
+		if err := h.service.AnswerMovedOut(r.Context(), user.ID, groupID, targetUserID); err != nil {
+			api.RespondError(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	leavesOn, err := h.service.AskMovedOut(r.Context(), user.ID, groupID, targetUserID)
 	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid UUID"})
+		api.RespondError(w, err)
 		return
 	}
+	api.RespondJSON(w, http.StatusOK, map[string]any{"user_id": targetUserID, "leaves_on": leavesOn})
+}
 
-	targetUserID, err := uuid.Parse(chi.URLParam(r, "user_id"))
-	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "user_id", Message: "invalid UUID"})
+// RestoreMember handles POST /api/v1/groups/{id}/members/{user_id}/restore:
+// the 24-hour Undo of a removal (D-82). Answers 204.
+func (h *GroupHandler) RestoreMember(w http.ResponseWriter, r *http.Request) {
+	user, ok := api.UserFromContext(r.Context())
+	if !ok {
+		api.RespondError(w, api.ErrUnauthorized)
 		return
 	}
-
-	var req struct {
-		Role string `json:"role"`
-	}
-	if err := decodeJSON(r, &req); err != nil {
-		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
+	groupID, targetUserID, ok := memberPath(w, r)
+	if !ok {
 		return
 	}
-
-	if err := h.service.UpdateMemberRole(r.Context(), user.ID, groupID, targetUserID, req.Role); err != nil {
+	if err := h.service.RestoreMember(r.Context(), user.ID, groupID, targetUserID); err != nil {
 		api.RespondError(w, err)
 		return
 	}
@@ -413,80 +451,4 @@ func (h *GroupHandler) SetMemberStay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	api.RespondJSON(w, http.StatusOK, map[string]any{"user_id": targetUserID, "leaves_on": saved})
-}
-
-// GetPendingClaims handles GET /api/v1/groups/{id}/pending-claims.
-func (h *GroupHandler) GetPendingClaims(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
-	if !ok {
-		api.RespondError(w, api.ErrUnauthorized)
-		return
-	}
-
-	groupID, err := uuid.Parse(chi.URLParam(r, "id"))
-	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid UUID"})
-		return
-	}
-
-	claims, err := h.service.GetPendingClaims(r.Context(), user.ID, groupID)
-	if err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	api.RespondJSON(w, http.StatusOK, claims)
-}
-
-// ApproveClaim handles POST /api/v1/groups/{id}/pending-claims/{claim_id}/approve.
-func (h *GroupHandler) ApproveClaim(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
-	if !ok {
-		api.RespondError(w, api.ErrUnauthorized)
-		return
-	}
-
-	groupID, err := uuid.Parse(chi.URLParam(r, "id"))
-	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid UUID"})
-		return
-	}
-
-	claimID, err := uuid.Parse(chi.URLParam(r, "claim_id"))
-	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "claim_id", Message: "invalid UUID"})
-		return
-	}
-
-	if err := h.service.ApproveClaim(r.Context(), user.ID, groupID, claimID); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-// RejectClaim handles POST /api/v1/groups/{id}/pending-claims/{claim_id}/reject.
-func (h *GroupHandler) RejectClaim(w http.ResponseWriter, r *http.Request) {
-	user, ok := api.UserFromContext(r.Context())
-	if !ok {
-		api.RespondError(w, api.ErrUnauthorized)
-		return
-	}
-
-	groupID, err := uuid.Parse(chi.URLParam(r, "id"))
-	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "id", Message: "invalid UUID"})
-		return
-	}
-
-	claimID, err := uuid.Parse(chi.URLParam(r, "claim_id"))
-	if err != nil {
-		api.RespondError(w, &api.ValidationError{Field: "claim_id", Message: "invalid UUID"})
-		return
-	}
-
-	if err := h.service.RejectClaim(r.Context(), user.ID, groupID, claimID); err != nil {
-		api.RespondError(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }

@@ -15,6 +15,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
+import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../repositories/finance_repository.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
@@ -54,6 +55,10 @@ class ExpenseDisplay {
   /// (splits not known yet) says nothing. Same math as the balance.
   final int? myNetMinor;
 
+  /// Whether the reader's money is in it (they paid or share it); null when
+  /// the split is not known.
+  final bool? involvesMe;
+
   const ExpenseDisplay({
     required this.id,
     required this.description,
@@ -69,6 +74,7 @@ class ExpenseDisplay {
     required this.date,
     required this.createdAt,
     this.myNetMinor,
+    this.involvesMe,
   });
 
   /// True when this expense was recorded in a currency other than the
@@ -239,6 +245,10 @@ class ExpensesController extends ChangeNotifier {
   /// The household's members as last read, former ones included.
   List<GroupMemberProfile> get members => _members;
 
+  /// Whether this server runs households without an admin (D-82).
+  bool get _seniority =>
+      ref.read(serverFeaturesProvider).valueOrNull?.householdSeniority ?? false;
+
   /// False until the household records its first expense or settlement (the
   /// summary only has entries for members with money activity). "Nothing to
   /// settle" and "nothing recorded yet" are different empty states.
@@ -306,7 +316,8 @@ class ExpensesController extends ChangeNotifier {
             toIsMe: me != null && s.toUserId == me,
             amount: s.amount / 100.0,
             status: s.status,
-            needsMyResponse: canAnswerSettlement(s, me, _members),
+            needsMyResponse:
+                canAnswerSettlement(s, me, _members, seniority: _seniority),
             isMine: me != null && s.createdBy == me,
             createdAt: s.createdAt,
             isPendingSync: s.isLocal,
@@ -733,6 +744,7 @@ class ExpensesController extends ChangeNotifier {
       date: exp.date,
       createdAt: exp.createdAt,
       myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
+      involvesMe: _currentUserId == null ? null : exp.involves(_currentUserId!),
     );
   }
 

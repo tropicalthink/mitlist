@@ -63,7 +63,7 @@ func (h *churnHouse) join(name string) {
 		h.addPerson(name)
 	}
 	var admin churnPerson
-	require.NoError(h.t, testDB.QueryRow(context.Background(), "SELECT user_id FROM group_memberships WHERE group_id = $1 AND role = 'admin' AND left_at IS NULL ORDER BY joined_at LIMIT 1", h.gid).Scan(&admin.id))
+	require.NoError(h.t, testDB.QueryRow(context.Background(), "SELECT user_id FROM group_memberships WHERE group_id = $1 AND left_at IS NULL ORDER BY COALESCE(first_joined_at, joined_at), user_id LIMIT 1", h.gid).Scan(&admin.id))
 	for _, p := range h.people {
 		if p.id == admin.id {
 			admin = p

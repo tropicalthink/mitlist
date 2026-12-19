@@ -13,44 +13,198 @@ import '../screens/you/feature_board_widgets.dart'
     show featureBoardRelativeTime;
 import '../sheets/failed_changes_sheet.dart';
 import '../storage/app_database.dart';
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/outbox_op_label.dart';
 import 'app_card.dart';
 import 'app_bottom_sheet.dart';
 
-/// A small banner that shows offline, syncing, or sync-error states.
-class OfflineBanner extends ConsumerWidget {
-  const OfflineBanner({super.key});
+/// How long a problem must last before the bar says so. A network handover
+/// that drops the connection for half a second, or a change refused and
+/// retried at once, never moves the screen.
+const kSyncBarSettle = Duration(seconds: 1);
+
+/// What the bar is saying, if anything.
+enum _BarKind { outbox, refreshFailed }
+
+/// The sync bar above every screen. It speaks only when something went
+/// wrong: offline, a change the server refused, a conflict, or the launch
+/// refresh that did not land. Changes going out, however slowly, and a
+/// refresh still running show nothing.
+///
+/// A problem shows once it has lasted [kSyncBarSettle]. The bar then grows
+/// in from nothing and the screen eases down with it, and leaves quicker
+/// than it came; reduced motion makes both instant. Given a [child] (the
+/// routed pages, see `AppFrame`), the bar takes the status-bar strip from
+/// it as it grows, so the content moves down by the bar's own height and no
+/// more, smoothly, never in a jump.
+class OfflineBanner extends ConsumerStatefulWidget {
+  const OfflineBanner({super.key, this.child});
+
+  /// The screen under the bar.
+  final Widget? child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final stateAsync = ref.watch(outboxStateProvider);
-    final initialSync = ref.watch(initialSyncProvider);
+  ConsumerState<OfflineBanner> createState() => _OfflineBannerState();
+}
 
-    return stateAsync.when(
-      data: (state) {
-        if (state.status == OutboxStatus.online) {
-          // Outbox is quiet — give the bar to the cold-start refresh, so a
-          // launch on stale cache is visibly syncing (or visibly failed).
-          return switch (initialSync) {
-            InitialSyncStatus.syncing =>
-              const _InitialSyncBanner(failed: false),
-            // A screen that already shows its own load error (and Retry)
-            // says it once; a red bar above it would say it twice.
-            InitialSyncStatus.failed => ValueListenableBuilder<int>(
-                valueListenable: ScreenErrorShown._shown,
-                builder: (context, shown, _) => shown > 0
-                    ? const SizedBox.shrink()
-                    : const _InitialSyncBanner(failed: true),
+class _OfflineBannerState extends ConsumerState<OfflineBanner>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: MitlistAnimations.banner,
+    reverseDuration: MitlistAnimations.fast,
+  )..addStatusListener(_onMotionStatus);
+  late final Animation<double> _height = CurvedAnimation(
+    parent: _motion,
+    curve: MitlistAnimations.easeEnter,
+    reverseCurve: MitlistAnimations.easeExit,
+  );
+
+  /// What the bar shows now (also while it leaves); null when it is gone.
+  _BarKind? _shown;
+  OutboxState? _shownState;
+
+  /// What the states ask for, waiting out [kSyncBarSettle].
+  _BarKind? _wanted;
+  Timer? _settle;
+
+  @override
+  void initState() {
+    super.initState();
+    ScreenErrorShown._shown.addListener(_onScreenError);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _motion
+      ..duration = MitlistAnimations.resolve(context, MitlistAnimations.banner)
+      ..reverseDuration =
+          MitlistAnimations.resolve(context, MitlistAnimations.fast);
+  }
+
+  @override
+  void dispose() {
+    ScreenErrorShown._shown.removeListener(_onScreenError);
+    _settle?.cancel();
+    _motion.dispose();
+    super.dispose();
+  }
+
+  void _onScreenError() {
+    if (mounted) setState(() {});
+  }
+
+  void _onMotionStatus(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted) {
+      setState(() {
+        _shown = null;
+        _shownState = null;
+      });
+    }
+  }
+
+  /// The bar these states call for, or null when all is well.
+  _BarKind? _kindFor(OutboxState? state, InitialSyncStatus initial) {
+    if (state != null && state.status != OutboxStatus.online) {
+      return _BarKind.outbox;
+    }
+    // A screen that already shows its own load error (and Retry) says it
+    // once; a bar above it would say it twice.
+    if (initial == InitialSyncStatus.failed &&
+        ScreenErrorShown._shown.value == 0) {
+      return _BarKind.refreshFailed;
+    }
+    return null;
+  }
+
+  /// Follows what the states ask for: a problem waits out the settle time
+  /// before the bar comes in, all well again sends it away at once.
+  void _follow(_BarKind? want, OutboxState? state) {
+    if (want == _BarKind.outbox && _shown == _BarKind.outbox) {
+      _shownState = state;
+    }
+    if (want == _wanted) return;
+    _wanted = want;
+    _settle?.cancel();
+    _settle = null;
+    if (want == null) {
+      // Not during build: with reduced motion the bar is gone at once,
+      // which rebuilds this.
+      if (_shown != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _wanted == null) _motion.reverse();
+        });
+      }
+      return;
+    }
+    if (_shown != null && _motion.status != AnimationStatus.reverse) {
+      // Already showing one problem: it becomes the other in place.
+      _shown = want;
+      _shownState = state;
+      return;
+    }
+    _settle = Timer(kSyncBarSettle, () {
+      if (!mounted || _wanted != want) return;
+      setState(() {
+        _shown = want;
+        _shownState = ref.read(outboxStateProvider).valueOrNull;
+      });
+      _motion.forward();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(outboxStateProvider).valueOrNull;
+    final initial = ref.watch(initialSyncProvider);
+    _follow(_kindFor(state, initial), state);
+
+    final bar = switch (_shown) {
+      _BarKind.outbox when _shownState != null => _Banner(state: _shownState!),
+      _BarKind.refreshFailed => const _RefreshFailedBar(),
+      _ => null,
+    };
+    final child = widget.child;
+    return AnimatedBuilder(
+      animation: _height,
+      builder: (context, _) {
+        final t = bar == null ? 0.0 : _height.value.clamp(0.0, 1.0);
+        final slot = bar == null || t == 0
+            ? const SizedBox.shrink()
+            : ClipRect(
+                child: Align(
+                  // Slides down from behind the status bar.
+                  alignment: Alignment.bottomCenter,
+                  heightFactor: t,
+                  child: bar,
+                ),
+              );
+        if (child == null) return slot;
+        // The bar covers the status-bar strip (its own top padding), so the
+        // screen gives that strip up as the bar grows: the content moves by
+        // the bar's height alone, frame by frame.
+        final media = MediaQuery.of(context);
+        final top = media.padding.top * (1 - t);
+        return Column(
+          children: [
+            slot,
+            Expanded(
+              child: MediaQuery(
+                data: media.copyWith(
+                  padding: media.padding.copyWith(top: top),
+                  viewPadding: media.viewPadding.copyWith(
+                    top: media.viewPadding.top * (1 - t),
+                  ),
+                ),
+                child: child,
               ),
-            _ => const SizedBox.shrink(),
-          };
-        }
-        return _Banner(state: state);
+            ),
+          ],
+        );
       },
-      loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
     );
   }
 }
@@ -212,14 +366,6 @@ class _Banner extends ConsumerWidget {
           colorScheme.onSecondary,
           Icons.cloud_off,
           l10n.offlineBannerBarOffline,
-        ),
-      OutboxStatus.syncing => (
-          colorScheme.primary,
-          colorScheme.onPrimary,
-          Icons.sync,
-          state.pendingCount > 1
-              ? l10n.offlineBannerSyncingCount(state.pendingCount)
-              : l10n.offlineBannerSyncing,
         ),
       OutboxStatus.error => (
           colorScheme.error,
@@ -521,71 +667,36 @@ class _LastUpdatedLine extends ConsumerWidget {
   }
 }
 
-/// The cold-start refresh bar. Quiet on purpose: every screen already shows
-/// its saved copy, so a refresh still out, or one that did not land, is a
-/// normal moment on a weak signal, not an alarm. Nothing shows for the
-/// first [_quietFor] of a refresh; after that a neutral "Refreshing…". A
-/// failed one says how old the saved copy is and retries on a tap.
-class _InitialSyncBanner extends ConsumerStatefulWidget {
-  const _InitialSyncBanner({required this.failed});
-
-  final bool failed;
+/// The launch refresh that did not land. Quiet on purpose: every screen
+/// already shows its saved copy, so this is a normal moment on a weak
+/// signal, not an alarm. It says how old the saved copy is and retries on a
+/// tap. A refresh still running says nothing.
+class _RefreshFailedBar extends ConsumerWidget {
+  const _RefreshFailedBar();
 
   @override
-  ConsumerState<_InitialSyncBanner> createState() => _InitialSyncBannerState();
-}
-
-class _InitialSyncBannerState extends ConsumerState<_InitialSyncBanner> {
-  static const _quietFor = Duration(seconds: 5);
-
-  Timer? _quiet;
-  bool _slow = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (!widget.failed) {
-      _quiet = Timer(_quietFor, () {
-        if (mounted) setState(() => _slow = true);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _quiet?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final failed = widget.failed;
-    if (!failed && !_slow) return const SizedBox.shrink();
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final topInset = MediaQuery.paddingOf(context).top;
     final savedState = ref.watch(lastServerContactProvider);
     // Not before the saved copy's age is known: one wording, no flicker.
-    if (failed && !savedState.hasValue && !savedState.hasError) {
+    if (!savedState.hasValue && !savedState.hasError) {
       return const SizedBox.shrink();
     }
     final saved = savedState.valueOrNull;
-    final message = !failed
-        ? l10n.initialSyncRefreshing
-        : saved == null
-            ? l10n.initialSyncFailed
-            : l10n.initialSyncSavedCopy(featureBoardRelativeTime(l10n, saved));
+    final message = saved == null
+        ? l10n.initialSyncFailed
+        : l10n.initialSyncSavedCopy(featureBoardRelativeTime(l10n, saved));
     final ink = colorScheme.onSurfaceVariant;
 
     return Material(
       color: colorScheme.surfaceContainerHighest,
       child: InkWell(
-        onTap: failed
-            ? () => ref.read(initialSyncProvider.notifier).retry()
-            : null,
+        onTap: () => ref.read(initialSyncProvider.notifier).retry(),
         child: Semantics(
-          button: failed,
-          hint: failed ? l10n.offlineBannerRetry : null,
+          button: true,
+          hint: l10n.offlineBannerRetry,
           child: Padding(
             padding: EdgeInsets.only(top: topInset),
             child: Container(
@@ -596,8 +707,7 @@ class _InitialSyncBannerState extends ConsumerState<_InitialSyncBanner> {
               ),
               child: Row(
                 children: [
-                  Icon(failed ? Icons.history : Icons.sync,
-                      size: 16, color: ink),
+                  Icon(Icons.history, size: 16, color: ink),
                   const SizedBox(width: MitlistSpacing.sm),
                   Expanded(
                     child: Text(
@@ -610,7 +720,7 @@ class _InitialSyncBannerState extends ConsumerState<_InitialSyncBanner> {
                           ?.copyWith(color: ink),
                     ),
                   ),
-                  if (failed) Icon(Icons.refresh, size: 14, color: ink),
+                  Icon(Icons.refresh, size: 14, color: ink),
                 ],
               ),
             ),

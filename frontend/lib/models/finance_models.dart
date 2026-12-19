@@ -88,6 +88,16 @@ class Expense {
   /// payer is credited the whole (household-currency) amount and everyone
   /// owes their split. Positive: they lent that much; negative: they owe it;
   /// 0: not involved or even. Null when the splits are not known.
+  /// Whether [userId]'s money is in this expense: they paid it or share it.
+  /// Null when the split is not known (an older server's list). With
+  /// `household_seniority` (D-82) only they may delete it or change its split.
+  bool? involves(String userId) {
+    if (payerId == userId) return true;
+    final splits = this.splits;
+    if (splits == null) return null;
+    return splits.any((s) => s.userId == userId);
+  }
+
   int? netFor(String userId) {
     final splits = this.splits;
     if (splits == null) return null;

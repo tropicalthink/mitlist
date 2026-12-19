@@ -17,7 +17,8 @@ import 'member_search.dart';
 
 /// Household settings' sections (plans/064): floors or kitchens of a big
 /// household. Shown only for a big household, on a server that has them. Anyone may join
-/// or leave one; an admin adds, renames and deletes them.
+/// or leave one; [isAdmin] adds, renames and deletes them: anyone on a server
+/// without an admin (D-82), else the household's admin.
 class HouseholdSectionsCard extends ConsumerWidget {
   const HouseholdSectionsCard({
     super.key,

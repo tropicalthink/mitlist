@@ -7,7 +7,9 @@ import '../models/group_models.dart';
 import '../models/list_models.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
+import '../repositories/list_repository.dart' show ListRepository;
 import '../router.dart' show currentGroupIdProvider;
+import '../utils/list_composer_parser.dart' show parseComposerItem;
 import '../widgets/app_currency_dropdown.dart' show deviceCurrency;
 
 /// The lines typed into the first list before it exists on the server
@@ -33,18 +35,26 @@ abstract final class ColdStartLines {
 }
 
 /// What the first list screen picks up when the cold start hands over: the
-/// lines typed before the list existed (added through the list's own add
-/// path, so they are recognised and pictured like any other) and what was
-/// still in the add line.
+/// lines typed before the list existed (already written to it by
+/// [writeFirstLines], so the list opens with them; it recognises and
+/// pictures them like any other) and what was still in the add line.
 class ColdStartHandoff {
   const ColdStartHandoff({
     required this.listId,
     this.lines = const [],
+    this.itemIds = const [],
     this.composerText = '',
   });
 
   final String listId;
+
+  /// Lines still to add through the list's own add path.
   final List<String> lines;
+
+  /// Lines already written to the list (the cold start writes them before
+  /// it hands over, so the list opens with them on its first frame); the
+  /// list recognises them.
+  final List<String> itemIds;
   final String composerText;
 }
 
@@ -63,9 +73,13 @@ String firstListPath(String listId) =>
 /// "Groceries" list, made offline-first so it can be opened at once. Returns
 /// the list. Reuses a household the person already has (a retry after the
 /// household was made but the list was not).
-Future<ItemList> makeFirstHome(WidgetRef ref, AppLocalizations l10n,
+/// Reads a provider: a widget's `ref.read` or the app's container's, for
+/// work that must finish when the screen that started it has gone.
+typedef ProviderReader = T Function<T>(ProviderListenable<T> provider);
+
+Future<ItemList> makeFirstHome(ProviderReader read, AppLocalizations l10n,
     {required Locale locale}) async {
-  final groups = await ref.read(groupServiceProviderAsync.future);
+  final groups = await read(groupServiceProviderAsync.future);
   Group? group;
   try {
     final existing = await groups.listGroups();
@@ -78,10 +92,10 @@ Future<ItemList> makeFirstHome(WidgetRef ref, AppLocalizations l10n,
     name: l10n.coldStartHouseholdName,
     currency: deviceCurrency(locale.languageCode),
   ));
-  await refreshCachedGroups(ref, ensure: group);
-  await ref.read(currentGroupIdProvider.notifier).set(group.id);
+  await read(refreshCachedGroupsProvider)(ensure: group);
+  await read(currentGroupIdProvider.notifier).set(group.id);
 
-  final lists = await ref.read(listRepositoryProvider.future);
+  final lists = await read(listRepositoryProvider.future);
   if (!made) {
     try {
       await lists.refreshLists(group.id);
@@ -97,4 +111,37 @@ Future<ItemList> makeFirstHome(WidgetRef ref, AppLocalizations l10n,
     groupId: group.id,
     name: l10n.coldStartListName,
   ));
+}
+
+/// Writes the lines typed on the cold start into the first list, in order,
+/// once each (a repeat adds nothing), as the list's own add line would:
+/// "2 kg rice" is two kilos of rice. They go out with the list's next sync
+/// like anything added on it. Answers the new items' ids.
+Future<List<String>> writeFirstLines(
+  ListRepository repo,
+  String listId,
+  List<String> lines, {
+  String? addedBy,
+}) async {
+  if (lines.isEmpty) return const [];
+  final seen = <String>{};
+  final ids = <String>[];
+  for (final line in lines) {
+    final parsed = parseComposerItem(line);
+    if (parsed.name.trim().isEmpty) continue;
+    if (!seen.add(parsed.name.trim().toLowerCase())) continue;
+    final item = await repo.createItemOfflineFirst(
+      listId,
+      CreateListItemRequest(
+        name: parsed.name,
+        quantity: parsed.quantity,
+        unit: parsed.unit,
+      ),
+      // The list recognises them (and sends them) once it is open.
+      deferImmediateSync: true,
+      addedBy: addedBy,
+    );
+    ids.add(item.id);
+  }
+  return ids;
 }

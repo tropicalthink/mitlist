@@ -4700,12 +4700,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String notificationRecurringExpensePausedMemberLeft(String expense) {
-    return 'Dépense mise en pause : $expense. La personne qui la paie a quitté le foyer. Un admin peut choisir qui la paie désormais et la reprendre.';
+    return 'Dépense mise en pause : $expense. La personne qui la paie a quitté le foyer. Choisis qui la paie désormais pour la reprendre.';
   }
 
   @override
   String notificationRecurringExpensePausedCurrency(String expense) {
-    return 'Dépense mise en pause : $expense. Elle n\'est pas dans la devise du foyer. Un admin peut la corriger et la reprendre.';
+    return 'Dépense mise en pause : $expense. Elle n\'est pas dans la devise du foyer. Passe-la dans la devise du foyer pour la reprendre.';
   }
 
   @override
@@ -5388,7 +5388,7 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String notificationSettlementMemberLeftBody(
       String actorName, String otherName, String amount, String groupName) {
-    return '$actorName indique avoir payé $amount à $otherName dans $groupName. $otherName a quitté le foyer, un admin le confirme donc.';
+    return '$actorName indique avoir payé $amount à $otherName dans $groupName. $otherName a quitté le foyer, tu peux donc le confirmer.';
   }
 
   @override
@@ -9002,6 +9002,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String notificationMovedOutTitle(String groupName) {
+    return 'Tu as quitté $groupName ?';
+  }
+
+  @override
+  String notificationMovedOutBody(
+      String actorName, String groupName, String date) {
+    return '$actorName indique que tu as quitté $groupName. Tu pars le $date, sauf si tu y vis encore.';
+  }
+
+  @override
   String get recurringSplitEveryone => 'Partagé entre tous ceux qui vivent ici';
 
   @override
@@ -9397,4 +9408,143 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get listNameAskAction => 'Ajouter ton nom';
+
+  @override
+  String movedOutAskLine(String name, String date) {
+    return '$name dit que tu as déménagé. Tu pars le $date';
+  }
+
+  @override
+  String get movedOutAskStillHere => 'J’habite toujours ici';
+
+  @override
+  String get movedOutAskConfirm => 'C’est exact';
+
+  @override
+  String get movedOutStillHereDone => 'C’est noté : tu habites toujours ici';
+
+  @override
+  String movedOutSheetTitle(String name) {
+    return '$name a déménagé ?';
+  }
+
+  @override
+  String movedOutSheetBody(String name, String date) {
+    return 'On prévient $name, qui a 7 jours pour répondre « J’habite toujours ici ». Sans réponse, son dernier jour sera le $date.';
+  }
+
+  @override
+  String get movedOutSheetMoney =>
+      'Ses comptes restent visibles et peuvent toujours être réglés.';
+
+  @override
+  String get movedOutSheetConfirm => 'Oui, c’est le cas';
+
+  @override
+  String movedOutAskedToast(String name, String date) {
+    return '$name a jusqu’au $date pour répondre';
+  }
+
+  @override
+  String get movedOutWithdraw => 'Retirer';
+
+  @override
+  String movedOutWithdrawnToast(String name) {
+    return '$name reste';
+  }
+
+  @override
+  String get memberRestoreAction => 'Réintégrer';
+
+  @override
+  String memberRestoredToast(String name) {
+    return '$name est de retour';
+  }
+
+  @override
+  String memberLastHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dernière visite il y a $count jours',
+      one: 'Dernière visite hier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String memberMovedIn(String month) {
+    return 'Ici depuis $month';
+  }
+
+  @override
+  String memberAskedMovedOut(String date) {
+    return 'A déménagé ? Part le $date';
+  }
+
+  @override
+  String get memberMovedOutAction => 'A déménagé';
+
+  @override
+  String formerMoneyTitle(String name) {
+    return 'Tes comptes avec $name';
+  }
+
+  @override
+  String get formerMoneyIntro =>
+      'Tu n’habites plus ici. Tu vois toujours ce que tu dois et ce qu’on te doit, et tu peux régler.';
+
+  @override
+  String get formerMoneyPayments => 'Paiements';
+
+  @override
+  String get formerMoneyExpenses => 'Dépenses qui te concernent';
+
+  @override
+  String get formerHouseholdsSection => 'Foyers que tu as quittés';
+
+  @override
+  String activityRemovedMember(String person, String when) {
+    return 'A retiré $person · $when';
+  }
+
+  @override
+  String activityRestoredMember(String person, String when) {
+    return 'A réintégré $person · $when';
+  }
+
+  @override
+  String activityAskedMovedOut(String person, String when) {
+    return 'Dit que $person a déménagé · $when';
+  }
+
+  @override
+  String activityAskedMovedOutYou(String when) {
+    return 'Dit que tu as déménagé · $when';
+  }
+
+  @override
+  String activityStillLivesHere(String when) {
+    return 'Habite toujours ici · $when';
+  }
+
+  @override
+  String activityMovedOutWithdrawn(String person, String when) {
+    return '$person reste finalement · $when';
+  }
+
+  @override
+  String activityHouseholdRenamed(String name, String when) {
+    return 'A renommé le foyer en $name · $when';
+  }
+
+  @override
+  String activityHouseholdEdited(String when) {
+    return 'A modifié les réglages du foyer · $when';
+  }
+
+  @override
+  String activitySectionEdited(String name, String when) {
+    return 'A modifié la section $name · $when';
+  }
 }
