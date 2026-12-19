@@ -79,16 +79,21 @@ func TestFinanceRepo_ListExpensesByGroup(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	gid := fixedUUID()
 
-	cols := []string{"id", "group_id", "payer_id", "amount", "base_amount", "fx_rate", "description", "category", "currency", "notes", "date", "created_at", "updated_at"}
-	rows := pgxmock.NewRows(cols).AddRow(fixedUUID(), gid, fixedUUID(), 1000, int64(1000), 1.0, "Dinner", "food", "USD", "", fixedTime(), fixedTime(), fixedTime())
+	// created_by: who added an expense someone else paid (D-82), so the app
+	// can offer them Delete.
+	creator := uuid.New()
+	cols := []string{"id", "group_id", "payer_id", "amount", "base_amount", "fx_rate", "description", "category", "currency", "notes", "date", "created_at", "updated_at", "created_by"}
+	rows := pgxmock.NewRows(cols).AddRow(fixedUUID(), gid, fixedUUID(), 1000, int64(1000), 1.0, "Dinner", "food", "USD", "", fixedTime(), fixedTime(), fixedTime(), &creator)
 
-	mock.ExpectQuery("SELECT .* FROM expenses WHERE group_id = .*").
+	mock.ExpectQuery("SELECT .*created_by FROM expenses WHERE group_id = .*").
 		WithArgs(gid, 50, 0).
 		WillReturnRows(rows)
 
 	expenses, err := repo.ListExpensesByGroup(context.Background(), gid, 50, 0)
 	require.NoError(t, err)
-	assert.Len(t, expenses, 1)
+	require.Len(t, expenses, 1)
+	require.NotNil(t, expenses[0].CreatedBy)
+	assert.Equal(t, creator, *expenses[0].CreatedBy)
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

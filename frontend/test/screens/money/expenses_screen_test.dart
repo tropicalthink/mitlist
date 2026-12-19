@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +25,7 @@ import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart'
     show appDatabaseProvider, sseServiceProvider;
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/providers/outbox_provider.dart'
     show connectivityServiceProvider;
 import 'package:mitlist/repositories/finance_repository.dart';
@@ -189,6 +190,102 @@ void main() {
     }
     expect(find.text('Photograph the receipt'), findsOneWidget);
     expect(find.text('Take a photo'), findsOneWidget);
+  });
+
+  // Without an admin (D-82) whoever added an expense someone else paid may
+  // delete it, as may anyone whose money is in it; nobody else is offered it.
+  testWidgets('Delete is offered to whoever added an expense, not to others',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+        closeStreamsSynchronously: true));
+    addTearDown(() => db.close());
+    const samId = '44444444-4444-4444-4444-444444444444';
+    Expense samPaid(String id, String description, {String? createdBy}) =>
+        Expense(
+          id: id,
+          groupId: groupId,
+          payerId: samId,
+          amount: 2000,
+          baseAmount: 2000,
+          description: description,
+          category: 'dining',
+          currency: 'USD',
+          date: DateTime.utc(2026, 1, 15),
+          createdAt: DateTime.utc(2026, 1, 15),
+          splits: [
+            Split(
+              id: 's-$id',
+              expenseId: id,
+              userId: samId,
+              amount: 2000,
+              isSettled: true,
+              createdAt: DateTime.utc(2026, 1, 15),
+            ),
+          ],
+          createdBy: createdBy,
+        );
+    final financeService = FakeFinanceService(expenses: [
+      samPaid('a1111111-1111-1111-1111-111111111111', 'Added for Sam',
+          createdBy: userId),
+      samPaid('b2222222-2222-2222-2222-222222222222', 'Sam on his own'),
+    ]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authStateProvider.overrideWith((ref) => true),
+          groupServiceProviderAsync.overrideWith((ref) async =>
+              FakeGroupService(groups: [group], groupDetail: group)),
+          authServiceProviderAsync
+              .overrideWith((ref) async => FakeAuthService(currentUser: user)),
+          financeServiceProviderAsync
+              .overrideWith((ref) async => financeService),
+          financeRepositoryProvider.overrideWith(
+              (ref) async => FakeFinanceRepository(financeService)),
+          appDatabaseProvider.overrideWithValue(db),
+          sseServiceProvider.overrideWithValue(_FakeSse()),
+          serverFeaturesProvider.overrideWith((ref) async => (
+                email: true,
+                pinwallReminderEdit: true,
+                memberStay: true,
+                mealPlanEntries: true,
+                sections: false,
+                expenseSplitEdit: true,
+                recipeContentEdit: true,
+                recurringAnchorDay: false,
+                guestStart: false,
+                spokenInvites: false,
+                householdSeniority: true,
+              )),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const ExpensesScreen(),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    Future<bool> offersDelete(String description) async {
+      await tester.tap(find.text(description));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text('Edit'), findsOneWidget, reason: description);
+      final offered = find.text('Delete expense').evaluate().isNotEmpty;
+      Navigator.of(tester.element(find.text('Edit'))).pop();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      return offered;
+    }
+
+    expect(await offersDelete('Added for Sam'), isTrue);
+    expect(await offersDelete('Sam on his own'), isFalse);
   });
 
   testWidgets(

@@ -363,6 +363,7 @@ class FinanceRepository {
           : DateTime.parse(patch['date'] as String),
       createdAt: old.createdAt,
       updatedAt: old.updatedAt,
+      createdBy: old.createdBy,
     );
     if (patch['splits'] is List) {
       return _withSplits(
@@ -618,6 +619,7 @@ class FinanceRepository {
         createdAt: e.createdAt,
         updatedAt: e.updatedAt,
         splits: splits,
+        createdBy: e.createdBy,
       );
 
   // ---------------------------------------------------------------------------
@@ -1973,6 +1975,7 @@ class FinanceRepository {
       splitsJson: Value(e.splits == null
           ? null
           : jsonEncode([for (final s in e.splits!) s.toJson()])),
+      createdBy: Value(e.createdBy),
     );
   }
 
@@ -1992,6 +1995,7 @@ class FinanceRepository {
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
       splits: _splitsFrom(row.splitsJson),
+      createdBy: row.createdBy,
     );
   }
 

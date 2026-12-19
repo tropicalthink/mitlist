@@ -22,6 +22,8 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/list_provider.dart'
     show grocerySeedProvider, sseServiceProvider;
+import 'package:mitlist/providers/oauth_provider.dart'
+    show serverFeaturesProvider;
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/screens/money/recurring_expenses_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
@@ -78,6 +80,7 @@ void main() {
     Future<String?> Function(String, String)? resolver,
     List<GroupMemberProfile> roster = members,
     _FakeSse? sse,
+    bool? seniority,
   }) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -107,6 +110,20 @@ void main() {
               (ref) async => FinanceRepository(db: db, remote: finance)),
           grocerySeedProvider.overrideWith((ref) async {}),
           sseServiceProvider.overrideWithValue(sse ?? _FakeSse()),
+          if (seniority != null)
+            serverFeaturesProvider.overrideWith((ref) async => (
+                  email: true,
+                  pinwallReminderEdit: true,
+                  memberStay: true,
+                  mealPlanEntries: true,
+                  sections: false,
+                  expenseSplitEdit: true,
+                  recipeContentEdit: true,
+                  recurringAnchorDay: false,
+                  guestStart: false,
+                  spokenInvites: false,
+                  householdSeniority: seniority,
+                )),
           groceryExpenseCategoryServiceProvider.overrideWithValue(
             GroceryExpenseCategoryService.withResolver(
               resolver ?? (text, groupId) async => 'canonical-milk',
@@ -369,6 +386,58 @@ void main() {
     expect(finance.lastUpdate?.splitInputs?.map((s) => s.userId).toSet(),
         {userId, otherId});
   });
+
+  // Without an admin (D-82) only someone in a repeating expense may delete
+  // it: the menu offers Delete to them and leaves it out for anyone else.
+  for (final (name, rule, seniority, offered) in [
+    (
+      'not in it',
+      internet(
+          payerId: otherId,
+          splitEveryone: false,
+          splitInputs: const [RecurringSplitInput(userId: otherId)]),
+      true,
+      false,
+    ),
+    (
+      'named in it',
+      internet(payerId: otherId, splitEveryone: false),
+      true,
+      true,
+    ),
+    (
+      'split among everyone',
+      internet(
+          payerId: otherId,
+          splitEveryone: true,
+          splitInputs: const [RecurringSplitInput(userId: otherId)]),
+      true,
+      true,
+    ),
+    (
+      'not in it, on a server with an admin',
+      internet(
+          payerId: otherId,
+          splitEveryone: false,
+          splitInputs: const [RecurringSplitInput(userId: otherId)]),
+      false,
+      true,
+    ),
+  ]) {
+    testWidgets('Delete in the menu of a rule: $name', (tester) async {
+      final finance = _FakeRecurringFinanceService(groupId, userId)
+        ..items = [rule];
+      await pumpScreen(tester, finance, seniority: seniority);
+      final l10n = lookupAppLocalizations(const Locale('en'));
+
+      await tester.tap(find.byTooltip(l10n.commonOptions));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.recurringPauseTooltip), findsOneWidget);
+      expect(find.text(l10n.recurringDeleteTooltip),
+          offered ? findsOneWidget : findsNothing);
+    });
+  }
 
   testWidgets('a rule between chosen people does not claim everyone',
       (tester) async {

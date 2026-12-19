@@ -77,7 +77,7 @@ func (r *FinanceRepo) ListExpensesByGroup(ctx context.Context, groupID uuid.UUID
 	limit = clampLimit(limit)
 
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at
+		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by
 		FROM expenses
 		WHERE group_id = $1
 		ORDER BY date DESC, created_at DESC, id DESC
@@ -98,7 +98,7 @@ func (r *FinanceRepo) ListExpensesInvolving(ctx context.Context, groupID, userID
 	limit = clampLimit(limit)
 
 	rows, err := r.pool.Query(ctx, `
-		SELECT e.id, e.group_id, e.payer_id, e.amount, e.base_amount, e.fx_rate, e.description, e.category, e.currency, e.notes, e.date, e.created_at, e.updated_at
+		SELECT e.id, e.group_id, e.payer_id, e.amount, e.base_amount, e.fx_rate, e.description, e.category, e.currency, e.notes, e.date, e.created_at, e.updated_at, e.created_by
 		FROM expenses e
 		WHERE e.group_id = $1
 		  AND (e.payer_id = $2 OR EXISTS (SELECT 1 FROM splits s WHERE s.expense_id = e.id AND s.user_id = $2))
@@ -116,7 +116,7 @@ func (r *FinanceRepo) ListExpensesInvolving(ctx context.Context, groupID, userID
 // ListAllExpensesByGroup returns every expense for group-level financial projections.
 func (r *FinanceRepo) ListAllExpensesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.Expense, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at
+		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by
 		FROM expenses
 		WHERE group_id = $1
 		ORDER BY date DESC, created_at DESC
@@ -131,7 +131,7 @@ func (r *FinanceRepo) ListAllExpensesByGroup(ctx context.Context, groupID uuid.U
 
 func (r *FinanceRepo) ListExpensesByDateRange(ctx context.Context, groupID uuid.UUID, from, to time.Time) ([]models.Expense, error) {
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at
+		SELECT id, group_id, payer_id, amount, base_amount, fx_rate, description, category, currency, notes, date, created_at, updated_at, created_by
 		FROM expenses
 		WHERE group_id = $1
 		  AND date >= $2

@@ -55,9 +55,9 @@ class ExpenseDisplay {
   /// (splits not known yet) says nothing. Same math as the balance.
   final int? myNetMinor;
 
-  /// Whether the reader's money is in it (they paid or share it); null when
-  /// the split is not known.
-  final bool? involvesMe;
+  /// Whether the reader may delete it without an admin (D-82): their money
+  /// is in it, or they added it. Null when that is not known.
+  final bool? deletableByMe;
 
   const ExpenseDisplay({
     required this.id,
@@ -74,7 +74,7 @@ class ExpenseDisplay {
     required this.date,
     required this.createdAt,
     this.myNetMinor,
-    this.involvesMe,
+    this.deletableByMe,
   });
 
   /// True when this expense was recorded in a currency other than the
@@ -744,7 +744,8 @@ class ExpensesController extends ChangeNotifier {
       date: exp.date,
       createdAt: exp.createdAt,
       myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
-      involvesMe: _currentUserId == null ? null : exp.involves(_currentUserId!),
+      deletableByMe:
+          _currentUserId == null ? null : exp.deletableBy(_currentUserId!),
     );
   }
 
