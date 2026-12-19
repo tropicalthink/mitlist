@@ -23,6 +23,7 @@ import 'package:mitlist/providers/outbox_provider.dart'
 import 'package:mitlist/router.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
+import 'package:mitlist/widgets/list/list_detail_skeleton.dart';
 import 'package:mitlist/screens/lists/lists_screen.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/auth_service.dart';
@@ -573,6 +574,35 @@ void main() {
     expect(phone.server.items, hasLength(1));
     expect(phone.tallestBar, 0);
     expect(find.textContaining('Syncing'), findsNothing);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'the list shows the lines, its title and the add line on its first '
+      'frame: nothing flashes as it takes over', (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText).first, 'Bre');
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    final list = find.byType(ListDetailScreen);
+    for (var i = 0; i < 2000 && !tester.any(list); i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    // The first frame of the list: no read of its own has answered yet.
+    expect(list, findsOneWidget);
+    Finder onList(Finder f) => find.descendant(of: list, matching: f);
+    expect(onList(find.text('Oat milk')), findsOneWidget);
+    expect(onList(find.text('Groceries')), findsWidgets);
+    expect(onList(find.byType(ListDetailSkeleton)), findsNothing);
+    final field =
+        tester.widget<EditableText>(onList(find.byType(EditableText)).first);
+    expect(field.controller.text, 'Bre');
+    await phone.settle(tester, 8);
     await phone.close(tester);
   });
 }

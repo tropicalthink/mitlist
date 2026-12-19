@@ -44,9 +44,18 @@ class ColdStartHandoff {
     this.lines = const [],
     this.itemIds = const [],
     this.composerText = '',
+    this.list,
+    this.items = const [],
   });
 
   final String listId;
+
+  /// The list and its rows as written, read right before the hand-over: the
+  /// list screen shows them on its first frame (title, lines, the shopping
+  /// list's staples, the add line's focus) instead of a blank body until its
+  /// own read answers. On the web that read takes long enough to flash.
+  final ItemList? list;
+  final List<ListItem> items;
 
   /// Lines still to add through the list's own add path.
   final List<String> lines;

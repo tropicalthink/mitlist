@@ -294,15 +294,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _fromColdStart =
-        ref.read(coldStartHandoffProvider)?.listId == widget.listId;
+    final handoff = ref.read(coldStartHandoffProvider);
+    _fromColdStart = handoff?.listId == widget.listId;
     _controller = ListDetailController(
       ref: ref,
       listId: widget.listId,
       initialListName: widget.initialListName,
+      initialList: _fromColdStart ? handoff?.list : null,
+      initialItems: _fromColdStart ? handoff!.items : const [],
     )
       ..addListener(_onControllerChanged)
       ..onItemIdAdopted = _onItemIdAdopted;
+    // The add line as the cold start left it, from the first frame.
+    final carried = _fromColdStart ? handoff!.composerText : '';
+    if (carried.isNotEmpty) {
+      _newItemController.value = TextEditingValue(
+        text: carried,
+        selection: TextSelection.collapsed(offset: carried.length),
+      );
+    }
     _scheduler = ref.read(syncSchedulerProvider);
     _composerFocusNode.addListener(_onComposerFocusChanged);
     _newItemController.addListener(_onComposerTextChanged);
@@ -601,15 +611,31 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// has the focus: a page that has just come in (the first launch's list
   /// taking over, D-79) focuses its own scope as it is pushed, which would
   /// otherwise take the add line's focus straight back.
+  bool _isOnThisPage(FocusNode node) {
+    final at = node.context;
+    if (at == null || !at.mounted) return false;
+    return ModalRoute.of(at) == ModalRoute.of(context);
+  }
+
   void _requestComposerFocus([int frames = 0]) {
-    if (_composerFocusNode.context != null) {
+    if (!_composerFocusNode.hasFocus && _composerFocusNode.context != null) {
       FocusScope.of(context).requestFocus(_composerFocusNode);
     }
     if (frames >= 10) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _composerFocusNode.hasFocus) return;
+      if (!mounted) return;
       final focused = FocusManager.instance.primaryFocus;
-      if (focused != null && focused is! FocusScopeNode) return;
+      // Someone chose another field on this page: theirs. A field still
+      // focused on the page this one replaced (the cold start's add line,
+      // on the frame of the swap) is not a choice, and neither is the page
+      // taking focus for itself as its push completes: the add line takes it
+      // back, so it never drops the keyboard.
+      if (!_composerFocusNode.hasFocus &&
+          focused != null &&
+          focused is! FocusScopeNode &&
+          _isOnThisPage(focused)) {
+        return;
+      }
       _requestComposerFocus(frames + 1);
     });
   }
