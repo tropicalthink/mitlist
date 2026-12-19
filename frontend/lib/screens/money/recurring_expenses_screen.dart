@@ -6,9 +6,12 @@ import 'package:intl/intl.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/finance_models.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
+import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../services/sse_service.dart';
@@ -364,6 +367,14 @@ class _RecurringExpensesScreenState
       );
     }
     final divider = Theme.of(context).colorScheme.outlineVariant;
+    // Without an admin (D-82) only someone in a repeating expense deletes
+    // it; a person who cannot is not offered it.
+    final seniority =
+        ref.watch(serverFeaturesProvider).valueOrNull?.householdSeniority ??
+            false;
+    final me = ref.watch(currentUserIdProvider).valueOrNull;
+    bool mayDelete(RecurringExpense item) =>
+        !seniority || me == null || item.deletableBy(me) != false;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
@@ -386,7 +397,9 @@ class _RecurringExpensesScreenState
                   formatFrequency: _formatFrequency,
                   onEdit: () => _openSheet(existing: _items[i]),
                   onToggle: () => _toggleActive(_items[i]),
-                  onDelete: () => _deleteItem(_items[i].id),
+                  onDelete: mayDelete(_items[i])
+                      ? () => _deleteItem(_items[i].id)
+                      : null,
                   isSubmitting: _submittingId == _items[i].id,
                 ),
               ],
@@ -423,7 +436,9 @@ class _RecurringRow extends StatelessWidget {
   final String Function(String frequency) formatFrequency;
   final VoidCallback onEdit;
   final VoidCallback onToggle;
-  final VoidCallback onDelete;
+
+  /// Null when the reader may not delete the rule: the menu leaves it out.
+  final VoidCallback? onDelete;
   final bool isSubmitting;
 
   const _RecurringRow({
@@ -432,7 +447,7 @@ class _RecurringRow extends StatelessWidget {
     required this.formatFrequency,
     required this.onEdit,
     required this.onToggle,
-    required this.onDelete,
+    this.onDelete,
     required this.isSubmitting,
   });
 
@@ -458,7 +473,7 @@ class _RecurringRow extends StatelessWidget {
         ),
       ],
     );
-    if (confirmed == true) onDelete();
+    if (confirmed == true) onDelete?.call();
   }
 
   @override
@@ -568,13 +583,14 @@ class _RecurringRow extends StatelessWidget {
                             : l10n.recurringResumeTooltip,
                       ),
                     ),
-                    PopupMenuItem(
-                      value: _RecurringAction.delete,
-                      child: Text(
-                        l10n.recurringDeleteTooltip,
-                        style: TextStyle(color: scheme.error),
+                    if (onDelete != null)
+                      PopupMenuItem(
+                        value: _RecurringAction.delete,
+                        child: Text(
+                          l10n.recurringDeleteTooltip,
+                          style: TextStyle(color: scheme.error),
+                        ),
                       ),
-                    ),
                   ],
                 ),
             ],

@@ -35,10 +35,26 @@ type GuestProfile struct {
 // GuestLimits are the creation budgets beyond the fixed ones: guests per IP
 // address an hour and per install a day (GUEST_CREATE_IP_HOURLY_LIMIT,
 // GUEST_CREATE_DEVICE_DAILY_LIMIT). Zero leaves that budget out.
+//
+// PerIPHourWithInstall (GUEST_CREATE_IP_HOURLY_LIMIT_WITH_INSTALL) is the
+// looser hourly ceiling of an address for requests the per-install budget
+// already holds: many phones share one address behind a mobile carrier
+// (carrier-grade NAT), and a busy one would otherwise lock all of them out
+// after ten guests. Install ids are made by the client, so the address keeps
+// a ceiling: zero leaves the hourly one out for such requests, and the daily
+// one stays (guestIPDayLimitWithInstall).
 type GuestLimits struct {
-	PerIPHour    int
-	PerDeviceDay int
+	PerIPHour            int
+	PerDeviceDay         int
+	PerIPHourWithInstall int
 }
+
+// Guests one address may make a day: without an install id, and when the
+// request carries one the per-install budget holds (see GuestLimits).
+const (
+	guestIPDayLimit            = 30
+	guestIPDayLimitWithInstall = 150
+)
 
 // GuestService manages guest user lifecycle.
 type GuestService struct {
@@ -122,16 +138,27 @@ func (s *GuestService) CreateGuestForIdentity(ctx context.Context, ip, installID
 			window time.Duration
 		}
 		var budgets []budget
+		// Held per install: the address's own budgets can be looser.
+		perInstall := false
 		if installID != "" {
 			budgets = append(budgets, budget{guestQuotaKey("install", installID), 3, 30 * 24 * time.Hour})
+			perInstall = true
 		}
 		if device := deviceQuotaIdentity(rawInstallID); device != "" && s.limits.PerDeviceDay > 0 {
 			budgets = append(budgets, budget{guestQuotaKey("device", device), s.limits.PerDeviceDay, 24 * time.Hour})
+			perInstall = true
 		}
-		if s.limits.PerIPHour > 0 {
-			budgets = append(budgets, budget{guestQuotaKey("ip-hour", ip), s.limits.PerIPHour, time.Hour})
+		// One count per address whatever the request carries, checked against
+		// the limit of its kind: requests without an install id stop at the
+		// strict limit even when phones behind the address made more.
+		ipHour, ipDay := s.limits.PerIPHour, guestIPDayLimit
+		if perInstall {
+			ipHour, ipDay = s.limits.PerIPHourWithInstall, guestIPDayLimitWithInstall
 		}
-		budgets = append(budgets, budget{guestQuotaKey("ip", ip), 30, 24 * time.Hour})
+		if ipHour > 0 {
+			budgets = append(budgets, budget{guestQuotaKey("ip-hour", ip), ipHour, time.Hour})
+		}
+		budgets = append(budgets, budget{guestQuotaKey("ip", ip), ipDay, 24 * time.Hour})
 		for _, b := range budgets {
 			allowed, err := s.authRepo.ReserveLoginAttempt(ctx, b.key, b.limit, b.window)
 			if err != nil {

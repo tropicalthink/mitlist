@@ -12,7 +12,7 @@ func TestRunner_RegisterAll(t *testing.T) {
 	r := NewRunner(nil, nil, log)
 	r.RegisterAll()
 
-	assert.Len(t, r.jobs, 11)
+	assert.Len(t, r.jobs, 12)
 
 	expected := map[string]struct {
 		schedule string
@@ -25,6 +25,7 @@ func TestRunner_RegisterAll(t *testing.T) {
 		"pinwall-reminder":     {"* * * * *", true},
 		"list-reminder":        {"* * * * *", true},
 		"guest-cleanup":        {"15 3 * * *", true},
+		"abandoned-households": {"30 3 * * *", true},
 		"member-stays":         {"5 * * * *", true},
 		"dead-row-prune":       {"40 3 * * *", true},
 		"activation-report":    {"0 8 * * 1", true},
@@ -39,12 +40,33 @@ func TestRunner_RegisterAll(t *testing.T) {
 	}
 }
 
+// Off, the abandoned household cleanup is registered but never runs.
+func TestRunner_AbandonedHouseholdsOff(t *testing.T) {
+	r := NewRunner(nil, nil, logger.New("test"))
+	r.SetAbandonedHouseholdMode(AbandonedHouseholdsOff)
+	r.RegisterAll()
+	for _, j := range r.jobs {
+		if j.Name == "abandoned-households" {
+			assert.False(t, j.Enabled)
+			return
+		}
+	}
+	t.Fatal("abandoned-households not registered")
+}
+
+func TestParseAbandonedHouseholdMode(t *testing.T) {
+	assert.Equal(t, AbandonedHouseholdsDelete, ParseAbandonedHouseholdMode("delete"))
+	assert.Equal(t, AbandonedHouseholdsOff, ParseAbandonedHouseholdMode("off"))
+	assert.Equal(t, AbandonedHouseholdsDryRun, ParseAbandonedHouseholdMode(""))
+	assert.Equal(t, AbandonedHouseholdsDryRun, ParseAbandonedHouseholdMode("yes please"))
+}
+
 func TestRunner_RegisterAll_WithDispatcherRegistersListDigest(t *testing.T) {
 	log := logger.New("test")
 	r := NewRunnerWithDispatcher(nil, &capturedDispatch{}, log)
 	r.RegisterAll()
 
-	assert.Len(t, r.jobs, 12)
+	assert.Len(t, r.jobs, 13)
 	found := false
 	for _, job := range r.jobs {
 		if job.Name == "list-notification-digest" {

@@ -20,8 +20,9 @@ import (
 //
 // Never a household, nor anything in one: a retired guest's lists, items,
 // expenses, chores, notes and recipes stay for the people who live there
-// (repositories.AnonymizeAccounts deletes only what was the guest's alone),
-// and a household nobody else used stays too, as account deletion leaves it.
+// (repositories.AnonymizeAccounts deletes only what was the guest's alone).
+// A household nobody but retired guests ever used is AbandonedHouseholds'
+// to delete, later.
 type GuestCleanup struct {
 	db  repositories.DBTX
 	log *logger.Logger
@@ -122,9 +123,16 @@ func (j *GuestCleanup) Run() {
 		}
 		return
 	}
-	_, left, err := repositories.AnonymizeAccounts(ctx, tx, retiredIDs, time.Now().UTC())
+	now := time.Now().UTC()
+	_, left, err := repositories.AnonymizeAccounts(ctx, tx, retiredIDs, now)
 	if err != nil {
 		j.log.WithError(err).Error().Msg("retire expired guests failed")
+		return
+	}
+	// Marked, as an anonymized account otherwise looks like a deleted one:
+	// AbandonedHouseholds reads it.
+	if _, err := tx.Exec(ctx, `UPDATE users SET guest_retired_at = $1 WHERE id = ANY($2)`, now, retiredIDs); err != nil {
+		j.log.WithError(err).Error().Msg("mark retired guests failed")
 		return
 	}
 	if err := tx.Commit(ctx); err != nil {
