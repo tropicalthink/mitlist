@@ -25,6 +25,7 @@ func TestRunner_RegisterAll(t *testing.T) {
 		"pinwall-reminder":     {"* * * * *", true},
 		"list-reminder":        {"* * * * *", true},
 		"guest-cleanup":        {"15 3 * * *", true},
+		"abandoned-households": {"30 3 * * *", true},
 		"member-stays":         {"5 * * * *", true},
 		"member-claims":        {"*/10 * * * *", true},
 		"dead-row-prune":       {"40 3 * * *", true},
@@ -38,6 +39,27 @@ func TestRunner_RegisterAll(t *testing.T) {
 		assert.Equal(t, exp.schedule, j.Schedule, "job %s schedule mismatch", j.Name)
 		assert.Equal(t, exp.enabled, j.Enabled, "job %s enabled mismatch", j.Name)
 	}
+}
+
+// Off, the abandoned household cleanup is registered but never runs.
+func TestRunner_AbandonedHouseholdsOff(t *testing.T) {
+	r := NewRunner(nil, nil, logger.New("test"))
+	r.SetAbandonedHouseholdMode(AbandonedHouseholdsOff)
+	r.RegisterAll()
+	for _, j := range r.jobs {
+		if j.Name == "abandoned-households" {
+			assert.False(t, j.Enabled)
+			return
+		}
+	}
+	t.Fatal("abandoned-households not registered")
+}
+
+func TestParseAbandonedHouseholdMode(t *testing.T) {
+	assert.Equal(t, AbandonedHouseholdsDelete, ParseAbandonedHouseholdMode("delete"))
+	assert.Equal(t, AbandonedHouseholdsOff, ParseAbandonedHouseholdMode("off"))
+	assert.Equal(t, AbandonedHouseholdsDryRun, ParseAbandonedHouseholdMode(""))
+	assert.Equal(t, AbandonedHouseholdsDryRun, ParseAbandonedHouseholdMode("yes please"))
 }
 
 func TestRunner_RegisterAll_WithDispatcherRegistersListDigest(t *testing.T) {

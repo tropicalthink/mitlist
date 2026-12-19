@@ -27,6 +27,10 @@ class Expense {
   /// older server's list).
   final List<Split>? splits;
 
+  /// Who added it when that was not its payer (D-82: they may delete it
+  /// too). Null otherwise, for older expenses, and from an older server.
+  final String? createdBy;
+
   const Expense({
     required this.id,
     required this.groupId,
@@ -42,6 +46,7 @@ class Expense {
     required this.createdAt,
     this.updatedAt,
     this.splits,
+    this.createdBy,
   });
 
   factory Expense.fromJson(Map<String, dynamic> json) => Expense(
@@ -65,6 +70,7 @@ class Expense {
         splits: (json['splits'] as List?)
             ?.map((s) => Split.fromJson(s as Map<String, dynamic>))
             .toList(),
+        createdBy: json['created_by'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -82,6 +88,7 @@ class Expense {
         'created_at': createdAt.toIso8601String(),
         if (updatedAt != null) 'updated_at': updatedAt!.toIso8601String(),
         if (splits != null) 'splits': [for (final s in splits!) s.toJson()],
+        if (createdBy != null) 'created_by': createdBy,
       };
 
   /// What this expense means for [userId], with the balance's own math: the
@@ -96,6 +103,14 @@ class Expense {
     final splits = this.splits;
     if (splits == null) return null;
     return splits.any((s) => s.userId == userId);
+  }
+
+  /// Whether [userId] may delete it without an admin (D-82): someone whose
+  /// money is in it, or whoever added it. Null when the split is not known
+  /// and they did not add it: the server decides.
+  bool? deletableBy(String userId) {
+    if (createdBy == userId) return true;
+    return involves(userId);
   }
 
   int? netFor(String userId) {
@@ -610,6 +625,17 @@ class RecurringExpense {
 
   /// True while this rule exists only in the local outbox.
   bool get isLocal => id.startsWith('local-');
+
+  /// Whether [userId] may delete it without an admin (D-82): someone in it
+  /// (its payer, someone it names, or anyone when it is split among
+  /// everyone living there). Null when that is not known (an older server,
+  /// or a rule still in the outbox): the server decides.
+  bool? deletableBy(String userId) {
+    if (payerId == userId) return true;
+    if (splitInputs.any((s) => s.userId == userId)) return true;
+    if (isLocal || splitEveryone == null) return null;
+    return splitEveryone!;
+  }
 }
 
 class CreateRecurringExpenseRequest {

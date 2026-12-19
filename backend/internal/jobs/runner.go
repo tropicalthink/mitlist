@@ -24,11 +24,18 @@ type Runner struct {
 	sentryOn   bool
 	// hub carries the events jobs publish to open apps; nil publishes none.
 	hub *sse.Hub
+	// abandonedMode: what the abandoned household cleanup does.
+	abandonedMode AbandonedHouseholdMode
 }
 
 // SetHub gives jobs that change a household the SSE hub to tell it with.
 // Call before RegisterAll.
 func (r *Runner) SetHub(h *sse.Hub) { r.hub = h }
+
+// SetAbandonedHouseholdMode sets what the abandoned household cleanup does
+// (ABANDONED_HOUSEHOLD_CLEANUP). Call before RegisterAll; unset, it is a dry
+// run.
+func (r *Runner) SetAbandonedHouseholdMode(m AbandonedHouseholdMode) { r.abandonedMode = m }
 
 // EnableSentryMonitoring turns on GlitchTip cron check-ins and panic capture for
 // scheduled jobs. Call before Start. It is a no-op unless Sentry is initialized.
@@ -148,6 +155,11 @@ func (r *Runner) RegisterAll() {
 	gc := NewGuestCleanup(r.db, r.log)
 	gc.SetHub(r.hub)
 	r.register("guest-cleanup", "15 3 * * *", gc.Run, true)
+
+	// Abandoned households (only retired guests ever lived there) — daily at
+	// 03:30, after the guest cleanup retires guests.
+	abandoned := ParseAbandonedHouseholdMode(string(r.abandonedMode))
+	r.register("abandoned-households", "30 3 * * *", NewAbandonedHouseholds(r.db, abandoned, r.log).Run, abandoned != AbandonedHouseholdsOff)
 
 	// Expired auth and replay rows — daily at 03:40.
 	r.register("dead-row-prune", "40 3 * * *", NewDeadRowPrune(r.db, r.log).Run, true)

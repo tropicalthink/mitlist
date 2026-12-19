@@ -625,8 +625,9 @@ func (c *Container) GuestService() *services.GuestService {
 		c.guestService.SetFrontendURL(c.cfg.FrontendURL)
 		c.guestService.SetEmailConfigured(c.cfg.EmailConfigured())
 		c.guestService.SetLimits(services.GuestLimits{
-			PerIPHour:    c.cfg.GuestCreateIPHourlyLimit,
-			PerDeviceDay: c.cfg.GuestCreateDeviceDailyLimit,
+			PerIPHour:            c.cfg.GuestCreateIPHourlyLimit,
+			PerDeviceDay:         c.cfg.GuestCreateDeviceDailyLimit,
+			PerIPHourWithInstall: c.cfg.GuestCreateIPHourlyLimitWithInstall,
 		})
 	})
 	return c.guestService

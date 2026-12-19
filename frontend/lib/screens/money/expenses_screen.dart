@@ -268,12 +268,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           : null,
       payer: expense.payer,
       createdAt: expense.createdAt,
-      // Without an admin (D-82) only someone whose money is in it deletes
-      // it; when the split is not known the server decides.
+      // Without an admin (D-82) someone whose money is in it, or whoever
+      // added it, deletes it; when that is not known the server decides.
       onDelete:
           (ref.read(serverFeaturesProvider).valueOrNull?.householdSeniority ??
                       false) &&
-                  expense.involvesMe == false
+                  expense.deletableByMe == false
               ? null
               : () => _confirmDeleteExpense(expense),
       onEdit: () => _editExpense(expense),

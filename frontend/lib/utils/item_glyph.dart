@@ -179,8 +179,11 @@ const _fold = {
 
 /// A name found inside longer words, from token [start] to [end].
 class _Hit {
-  const _Hit(this.glyph, this.start, this.end, this.rank);
+  const _Hit(this.glyph, this.start, this.end, this.rank, [this.key = '']);
   final ItemGlyph glyph;
+
+  /// The known word it was found by ('' for a name of several words).
+  final String key;
   final int start;
   final int end;
 
@@ -254,7 +257,8 @@ class _GlyphIndex {
       final token = tokens[start];
       if (_stop.contains(token) ||
           _joins.contains(token) ||
-          _modifiers.contains(token)) {
+          _modifiers.contains(token) ||
+          (start > 0 && _afterwards.contains(token))) {
         continue;
       }
       for (var size = tokens.length - start < 4 ? tokens.length - start : 4;
@@ -273,22 +277,36 @@ class _GlyphIndex {
       final paste = token == 'pasta' &&
           start + 1 < tokens.length &&
           tokens[start + 1] == 'de';
-      final rank = _forms.contains(word.key)
-          ? 0
-          : paste || _kindWords.contains(word.key)
-              ? 2
+      final rank = paste || _kindWords.contains(word.key)
+          ? 2
+          : _forms.contains(word.key)
+              ? 0
               : 1;
-      hits.add(_Hit(word.glyph, start, start, rank));
+      hits.add(_Hit(word.glyph, start, start, rank, word.key));
       if (_romance.contains(word.key)) romance = true;
     }
     if (hits.isEmpty) return null;
     if (hits.length == 1) return hits.single.glyph;
 
     // What comes before "de", "with", "mit" is the thing, what follows says
-    // what it is made of or with ("jus de pomme", "cream cheese with herbs").
+    // what it is made of or with ("jus de pomme", "cream cheese with herbs",
+    // "Filet de hareng à la sauce tomate" is herring): the first part that
+    // names something wins. A word that only says which kind ("Filet de
+    // saumon", "Carne de almeja", "Barra de chocolate") leaves the thing to
+    // what follows, unless it says no picture fits ("Graines de tournesol").
     // English, German and Dutch name the thing last ("whole milk"), French
     // and Spanish first ("Yaourt fraise", "Melon miel").
-    final cut = tokens.indexWhere(_joins.contains, 1);
+    final joins = [
+      for (var i = 1; i < tokens.length; i++)
+        if (_joins.contains(tokens[i])) i,
+    ];
+    int part(_Hit hit) {
+      if (hit.rank == 2 && !identical(hit.glyph, _kindOnly)) {
+        return joins.length + 1;
+      }
+      return joins.where((j) => j <= hit.end).length;
+    }
+
     int order(_Hit a, _Hit b) {
       if (romance) {
         if (a.start != b.start) return a.start - b.start;
@@ -299,13 +317,20 @@ class _GlyphIndex {
     }
 
     hits.sort((a, b) {
-      if (cut > 0) {
-        final aHead = a.end < cut, bHead = b.end < cut;
-        if (aHead != bHead) return aHead ? -1 : 1;
-      }
+      final byPart = part(a) - part(b);
+      if (byPart != 0) return byPart;
       return a.rank != b.rank ? a.rank - b.rank : order(a, b);
     });
-    return hits.first.glyph;
+    // A salad of something is a dish ("Salade de thon", "Tuna salad",
+    // "Ensalada de pasta"); a salad alone is the leaves.
+    final top = hits.first;
+    if (_saladWords.contains(top.key) &&
+        hits.any((h) =>
+            !identical(h.glyph, _kindOnly) &&
+            h.glyph.emoji != top.glyph.emoji)) {
+      return _saladDish;
+    }
+    return top.glyph;
   }
 
   ItemGlyph? _phraseOf(List<String> tokens, int from, int size) {
@@ -416,7 +441,27 @@ const _kindWords = {
   'baby', 'babys', 'frikadelle', 'frikadellen', 'conserva', 'conservas', //
   'konserve', 'konserven', 'seeds', 'samen', 'graines', 'graine', //
   'semillas', 'zaden', 'pitten', 'kerne',
+  // The flesh, a cut or a form of something named after it ("Chair de
+  // crabe", "Bistec de pavo", "Barre de céréales", "Cola de rape").
+  'chair', 'bistec', 'bistecs', 'barra', 'barras', 'barrita', 'barritas', //
+  'barre', 'barres', 'cola', 'colas', 'hackfleisch', 'gehacktes', 'hack', //
+  // A cream of something is that thing ("Almond cream", "Crème d'amande",
+  // "Mandelcreme"), as a cream alone is cream.
+  'cream', 'creams', 'creme', 'cremes', 'crema', 'cremas',
+  // Offal says which animal's by the animal ("Foie de poulet", "Putenleber").
+  'liver', 'livers', 'leber', 'foie', 'foies', 'higado', 'higados', 'lever',
+  'abats', 'lomo', 'sahne',
 };
+
+const _saladWords = {
+  'salad', 'salads', 'salade', 'salades', 'ensalada', 'ensaladas', 'salat', //
+  'salate', 'sla',
+};
+const _saladDish = ItemGlyph('🥗', 'produce');
+
+/// Words that name a thing on their own but only say how it was made after
+/// another word ("Tostadas" is toast, "Semillas de girasol tostadas" seeds).
+const _afterwards = {'tostado', 'tostada', 'tostados', 'tostadas'};
 
 /// How a thing is kept, which says nothing about what it is.
 const _modifiers = {

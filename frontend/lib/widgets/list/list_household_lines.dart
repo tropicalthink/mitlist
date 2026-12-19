@@ -234,8 +234,9 @@ class _Arrive extends StatelessWidget {
 ///   placeholder name once someone else lives there;
 /// - for a guest in a shared household, "Keep Home safe" ([SaveAccountLine]);
 /// - in a household of one, once the list has two lines: "Who do you live
-///   with?" with Share this list (the screen's one solid button) and Show a
-///   code.
+///   with?" with Share this list (the screen's one solid button), Show a
+///   code and "Just me", which quiets it for good for that person and
+///   household ([ListShareStore.markAlone]).
 ///
 /// Each sits on the list's columns ([ListQuietLine]); an ask arrives and
 /// leaves in one motion ([QuietLineSlot]).
@@ -331,11 +332,28 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   @override
   void initState() {
     super.initState();
-    unawaited(ListShareStore.done(widget.groupId).then((done) {
-      if (mounted) setState(() => _shared = done);
-    }));
+    unawaited(_readShared());
     _listen();
     unawaited(_checkName());
+  }
+
+  /// Shared already, put away, or "Just me" said by this person.
+  Future<void> _readShared() async {
+    final meId = widget.meId;
+    final done = await ListShareStore.done(widget.groupId) ||
+        (meId != null && await ListShareStore.alone(meId, widget.groupId));
+    if (mounted) setState(() => _shared = done);
+  }
+
+  /// "Just me": they live alone, so the list stops asking, for good, for
+  /// this person and household. Sharing is still in the list menu.
+  void _justMe() {
+    setState(() => _shared = true);
+    final meId = widget.meId;
+    unawaited(meId == null
+        ? ListShareStore.markDone(widget.groupId)
+        : ListShareStore.markAlone(meId, widget.groupId));
+    AppToast.info(context, AppLocalizations.of(context)!.listShareJustMeDone);
   }
 
   /// Reads the signed-in person from memory only: a guest still under the
@@ -392,6 +410,10 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   @override
   void didUpdateWidget(covariant ListHouseholdLines oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Who is signed in came after the list opened: their "Just me" counts.
+    if (oldWidget.meId == null && widget.meId != null) {
+      unawaited(_readShared());
+    }
     _noticeHousemateChange();
   }
 
@@ -574,6 +596,8 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
           onAction: _sharing ? null : _share,
           secondaryLabel: l10n.listShowCodeAction,
           onSecondary: _showCode,
+          answerLabel: l10n.listShareJustMe,
+          onAnswer: _justMe,
           onDismiss: () {
             setState(() => _shared = true);
             unawaited(ListShareStore.markDone(widget.groupId));

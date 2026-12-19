@@ -14612,6 +14612,18 @@ abstract class AppLocalizations {
   /// **'Show a code'**
   String get listShowCodeAction;
 
+  /// Answer on the list's "Who do you live with?" line for someone who lives alone: the line goes away for good for this person and household.
+  ///
+  /// In en, this message translates to:
+  /// **'Just me'**
+  String get listShareJustMe;
+
+  /// Toast after "Just me": where sharing the list still is.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it. To share it later, open the list menu.'**
+  String get listShareJustMeDone;
+
   /// A guest with a list chose Sign in.
   ///
   /// In en, this message translates to:

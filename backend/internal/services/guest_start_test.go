@@ -107,6 +107,97 @@ func TestGuestService_CreateGuestForIdentity_HourlyAndDeviceBudgets(t *testing.T
 	})
 }
 
+// countingLimits counts in memory, as auth_login_limits does in Postgres.
+type countingLimits struct {
+	*mocks.MockAuthRepo
+	counts map[string]int
+}
+
+func (c *countingLimits) ReserveLoginAttempt(_ context.Context, id string, limit int, _ time.Duration) (bool, error) {
+	c.counts[id]++
+	return c.counts[id] <= limit, nil
+}
+
+// Phones behind one carrier address (carrier-grade NAT) each start a guest:
+// the per-install budget holds them, so the address's hourly limit for them
+// is looser than for requests without an install id, which still stop at
+// the strict one. Install ids are made by the client, so rotating them still
+// meets a ceiling.
+func TestGuestService_CreateGuestForIdentity_SharedAddress(t *testing.T) {
+	ctx := context.Background()
+	userRepo := new(mocks.MockUserRepo)
+	jwtSvc := new(mocks.MockJWTService)
+	limits := &countingLimits{MockAuthRepo: new(mocks.MockAuthRepo), counts: map[string]int{}}
+	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits, nil)
+	svc.SetLimits(GuestLimits{PerIPHour: 10, PerDeviceDay: 5, PerIPHourWithInstall: 50})
+	userRepo.On("Create", ctx, mock.AnythingOfType("*models.User")).Return(nil)
+	jwtSvc.On("GenerateTokenPair", mock.Anything, mock.Anything).Return("access", "refresh", nil)
+	const carrier = "198.51.100.7"
+
+	for i := range 30 {
+		_, _, _, err := svc.CreateGuestForIdentity(ctx, carrier, "", uuid.NewString(), GuestProfile{})
+		require.NoError(t, err, "phone %d", i+1)
+	}
+	_, _, _, err := svc.CreateGuestForIdentity(ctx, carrier, "", "", GuestProfile{})
+	require.ErrorIs(t, err, ErrGuestCreationLimit, "without an install id the strict limit holds")
+
+	for range 19 {
+		_, _, _, err := svc.CreateGuestForIdentity(ctx, carrier, "", uuid.NewString(), GuestProfile{})
+		require.NoError(t, err)
+	}
+	_, _, _, err = svc.CreateGuestForIdentity(ctx, carrier, "", uuid.NewString(), GuestProfile{})
+	require.ErrorIs(t, err, ErrGuestCreationLimit, "fresh install ids still meet the address's ceiling")
+
+	// Another address is not touched, and the strict limits still apply
+	// to it without an install id.
+	for range 10 {
+		_, _, _, err := svc.CreateGuestForIdentity(ctx, "203.0.113.9", "", "", GuestProfile{})
+		require.NoError(t, err)
+	}
+	_, _, _, err = svc.CreateGuestForIdentity(ctx, "203.0.113.9", "", "", GuestProfile{})
+	require.ErrorIs(t, err, ErrGuestCreationLimit)
+}
+
+// The day's ceiling of an address holds requests with an install id too,
+// with the hourly one turned off.
+func TestGuestService_CreateGuestForIdentity_SharedAddressDailyCeiling(t *testing.T) {
+	ctx := context.Background()
+	userRepo := new(mocks.MockUserRepo)
+	jwtSvc := new(mocks.MockJWTService)
+	limits := &countingLimits{MockAuthRepo: new(mocks.MockAuthRepo), counts: map[string]int{}}
+	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits, nil)
+	svc.SetLimits(GuestLimits{PerIPHour: 10, PerDeviceDay: 5})
+	userRepo.On("Create", ctx, mock.AnythingOfType("*models.User")).Return(nil)
+	jwtSvc.On("GenerateTokenPair", mock.Anything, mock.Anything).Return("access", "refresh", nil)
+
+	for range guestIPDayLimitWithInstall {
+		_, _, _, err := svc.CreateGuestForIdentity(ctx, "198.51.100.7", "", uuid.NewString(), GuestProfile{})
+		require.NoError(t, err)
+	}
+	_, _, _, err := svc.CreateGuestForIdentity(ctx, "198.51.100.7", "", uuid.NewString(), GuestProfile{})
+	require.ErrorIs(t, err, ErrGuestCreationLimit)
+}
+
+// With the per-install budget off, an install id is no reason to loosen
+// the address's limits.
+func TestGuestService_CreateGuestForIdentity_NoDeviceBudgetNoLooserAddress(t *testing.T) {
+	ctx := context.Background()
+	userRepo := new(mocks.MockUserRepo)
+	jwtSvc := new(mocks.MockJWTService)
+	limits := &countingLimits{MockAuthRepo: new(mocks.MockAuthRepo), counts: map[string]int{}}
+	svc := NewGuestServiceWithAuth(userRepo, jwtSvc, nil, limits, nil)
+	svc.SetLimits(GuestLimits{PerIPHour: 10, PerIPHourWithInstall: 50})
+	userRepo.On("Create", ctx, mock.AnythingOfType("*models.User")).Return(nil)
+	jwtSvc.On("GenerateTokenPair", mock.Anything, mock.Anything).Return("access", "refresh", nil)
+
+	for range 10 {
+		_, _, _, err := svc.CreateGuestForIdentity(ctx, "198.51.100.7", "", uuid.NewString(), GuestProfile{})
+		require.NoError(t, err)
+	}
+	_, _, _, err := svc.CreateGuestForIdentity(ctx, "198.51.100.7", "", uuid.NewString(), GuestProfile{})
+	require.ErrorIs(t, err, ErrGuestCreationLimit)
+}
+
 func TestSpokenInviteCode_Shape(t *testing.T) {
 	seen := map[string]bool{}
 	for range 2000 {
