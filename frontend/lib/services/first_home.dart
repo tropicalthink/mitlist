@@ -126,6 +126,30 @@ Future<ItemList> makeFirstHome(ProviderReader read, AppLocalizations l10n,
 /// once each (a repeat adds nothing), as the list's own add line would:
 /// "2 kg rice" is two kilos of rice. They go out with the list's next sync
 /// like anything added on it. Answers the new items' ids.
+/// Writes one line typed on the cold start to [listId]; null for a line
+/// with no name.
+Future<String?> writeFirstLine(
+  ListRepository repo,
+  String listId,
+  String line, {
+  String? addedBy,
+}) async {
+  final parsed = parseComposerItem(line);
+  if (parsed.name.trim().isEmpty) return null;
+  final item = await repo.createItemOfflineFirst(
+    listId,
+    CreateListItemRequest(
+      name: parsed.name,
+      quantity: parsed.quantity,
+      unit: parsed.unit,
+    ),
+    // The list recognises them (and sends them) once it is open.
+    deferImmediateSync: true,
+    addedBy: addedBy,
+  );
+  return item.id;
+}
+
 Future<List<String>> writeFirstLines(
   ListRepository repo,
   String listId,
