@@ -106,6 +106,8 @@ type Container struct {
 	userService     *services.UserService
 
 	groupServiceOnce sync.Once
+	memberClaimOnce  sync.Once
+	memberClaim      *services.MemberClaimService
 	groupService     *services.GroupService
 
 	googleClientOnce sync.Once
@@ -489,6 +491,17 @@ func (c *Container) InviteGuessGuard() *services.InviteGuessGuard {
 		c.inviteGuessGuard = services.NewInviteGuessGuard(c.AuthRepo(), c.cfg.InviteCodeGuessesPerIPHour, c.cfg.InviteCodeGuessesPerHour)
 	})
 	return c.inviteGuessGuard
+}
+
+// MemberClaimService returns the singleton "That was me" service (plans/071).
+func (c *Container) MemberClaimService() *services.MemberClaimService {
+	c.memberClaimOnce.Do(func() {
+		c.memberClaim = services.NewMemberClaimService(repositories.NewMemberClaimRepository(c.DB()), c.FinanceRepo(), c.GroupRepo())
+		c.memberClaim.SetHub(c.SSEHub())
+		c.memberClaim.SetMemberOrderSyncer(c.ChoreService())
+		c.memberClaim.SetDispatcher(c.NotificationService())
+	})
+	return c.memberClaim
 }
 
 // GroupService returns the singleton group service.

@@ -257,6 +257,7 @@ void main() {
                 guestStart: false,
                 spokenInvites: false,
                 householdSeniority: true,
+                memberMerge: false,
               )),
         ],
         child: MaterialApp(

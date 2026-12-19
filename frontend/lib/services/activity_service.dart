@@ -10,7 +10,8 @@ import 'api_client.dart';
 /// and pinned notes, with runs merged into one line (plans/069). An older
 /// server ignores what it does not know.
 const activityFeedInclude = 'member_left,expense_deleted,settlements,'
-    'list_item_checked,chore_turns,pinwall_post_created,household,grouped';
+    'list_item_checked,chore_turns,pinwall_post_created,household,grouped,'
+    'member_merge';
 
 class ActivityService {
   final Dio _dio;

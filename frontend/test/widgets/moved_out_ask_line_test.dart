@@ -28,6 +28,7 @@ ServerFeatures _features(bool seniority) => (
       guestStart: false,
       spokenInvites: false,
       householdSeniority: seniority,
+      memberMerge: false,
     );
 
 class _Groups implements GroupService {

@@ -348,6 +348,8 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 			// Groups
 			groupHandler := handlers.NewGroupHandler(cnt.GroupService())
 			groupHandler.RegisterRoutes(r)
+			// "That was me" (plans/071, D-83)
+			handlers.NewMemberClaimHandler(cnt.MemberClaimService()).RegisterRoutes(r)
 
 			// Billing (household premium)
 			billingHandler := handlers.NewBillingHandler(cnt.BillingService())

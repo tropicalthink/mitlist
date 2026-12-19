@@ -1,6 +1,6 @@
 # 071: "That was me": merging a lost guest into the person who comes back
 
-Status: decided 2026-12-19 (owner's calls at the bottom, with the quiet time changed to 1 hour); to build. Follows plans/070 ("Not decided here"), D-82.
+Status: decided 2026-12-19 (owner's calls at the bottom, with the quiet time changed to 1 hour); built 2026-12-19 on feat/071-that-was-me (server: migration 000126, `services/member_claim_service.go`, job `member-claims`; app: household settings, `MemberClaimLine`, `sheets/that_was_me_sheet.dart`). Follows plans/070 ("Not decided here"), D-82.
 
 ## The problem
 

@@ -193,6 +193,23 @@ NotificationText resolveNotificationText({
         );
       }
       break;
+    case 'member_claim_asked':
+      final guest = value('guest_name');
+      if (actor != null && guest != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationMemberClaimTitle(guest, actor),
+          body: l10n.notificationMemberClaimBody(actor, guest, group),
+        );
+      }
+      break;
+    case 'member_claim_you':
+      if (actor != null && group != null) {
+        return NotificationText(
+          title: l10n.notificationMemberClaimYouTitle,
+          body: l10n.notificationMemberClaimYouBody(actor, group),
+        );
+      }
+      break;
     case 'settlement_requested_you_paid':
       if (actor != null && amount != null && group != null) {
         return NotificationText(

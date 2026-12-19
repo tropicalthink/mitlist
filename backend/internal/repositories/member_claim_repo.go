@@ -1,0 +1,426 @@
+package repositories
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/mitlist-app/mitlist/internal/models"
+)
+
+// MemberClaimRepository stores "That was me" claims (plans/071, D-83) and
+// merges a lost guest into the person who came back.
+type MemberClaimRepository struct {
+	db DBTX
+}
+
+// NewMemberClaimRepository creates the repository over a pool or a
+// transaction.
+func NewMemberClaimRepository(db DBTX) *MemberClaimRepository {
+	return &MemberClaimRepository{db: db}
+}
+
+// WithTx runs fn with a transaction-scoped repository and commits when fn
+// returns nil.
+func (r *MemberClaimRepository) WithTx(ctx context.Context, fn func(tx *MemberClaimRepository) error) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
+	if err := fn(NewMemberClaimRepository(tx)); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// LockGroup holds the household's row, as GroupRepository.LockGroup does, so
+// membership changes and claims on it happen one at a time.
+func (r *MemberClaimRepository) LockGroup(ctx context.Context, groupID uuid.UUID) error {
+	var id uuid.UUID
+	return r.db.QueryRow(ctx, `SELECT id FROM groups WHERE id = $1 FOR UPDATE`, groupID).Scan(&id)
+}
+
+// ListMemberStanding reads the household's active members in move-in order
+// (GroupRepository.ListMemberStanding).
+func (r *MemberClaimRepository) ListMemberStanding(ctx context.Context, groupID uuid.UUID) ([]models.MemberStanding, error) {
+	return NewGroupRepository(r.db).ListMemberStanding(ctx, groupID)
+}
+
+const memberClaimColumns = `id, group_id, guest_id, claimer_id, created_at, ended_at, COALESCE(outcome, ''), ended_by`
+
+func scanMemberClaim(row pgx.Row) (models.MemberClaim, error) {
+	var c models.MemberClaim
+	err := row.Scan(&c.ID, &c.GroupID, &c.GuestID, &c.ClaimerID, &c.CreatedAt, &c.EndedAt, &c.Outcome, &c.EndedBy)
+	return c, err
+}
+
+// OpenClaim returns the open claim on guestID in groupID, or pgx.ErrNoRows.
+func (r *MemberClaimRepository) OpenClaim(ctx context.Context, groupID, guestID uuid.UUID) (models.MemberClaim, error) {
+	return scanMemberClaim(r.db.QueryRow(ctx, `
+		SELECT `+memberClaimColumns+`
+		FROM member_claims
+		WHERE group_id = $1 AND guest_id = $2 AND ended_at IS NULL`, groupID, guestID))
+}
+
+// ListOpenClaims returns the household's open claims, oldest first.
+func (r *MemberClaimRepository) ListOpenClaims(ctx context.Context, groupID uuid.UUID) ([]models.MemberClaim, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+memberClaimColumns+`
+		FROM member_claims
+		WHERE group_id = $1 AND ended_at IS NULL
+		ORDER BY created_at, id`, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("list open claims: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.MemberClaim, error) { return scanMemberClaim(row) })
+}
+
+// LastRefusedAt is when a claim on guestID in groupID was last refused, nil
+// when none was.
+func (r *MemberClaimRepository) LastRefusedAt(ctx context.Context, groupID, guestID uuid.UUID) (*time.Time, error) {
+	var at *time.Time
+	err := r.db.QueryRow(ctx, `
+		SELECT max(ended_at) FROM member_claims
+		WHERE group_id = $1 AND guest_id = $2 AND outcome = 'refused'`, groupID, guestID).Scan(&at)
+	return at, err
+}
+
+// CreateClaim opens a claim.
+func (r *MemberClaimRepository) CreateClaim(ctx context.Context, groupID, guestID, claimerID uuid.UUID) (models.MemberClaim, error) {
+	return scanMemberClaim(r.db.QueryRow(ctx, `
+		INSERT INTO member_claims (group_id, guest_id, claimer_id)
+		VALUES ($1, $2, $3)
+		RETURNING `+memberClaimColumns, groupID, guestID, claimerID))
+}
+
+// EndClaim closes an open claim with its outcome. It reports whether the
+// claim was still open.
+func (r *MemberClaimRepository) EndClaim(ctx context.Context, id uuid.UUID, outcome string, endedBy *uuid.UUID) (bool, error) {
+	tag, err := r.db.Exec(ctx, `
+		UPDATE member_claims SET ended_at = now(), outcome = $2, ended_by = $3
+		WHERE id = $1 AND ended_at IS NULL`, id, outcome, endedBy)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// GuestLastSeenAt is when a guest last used the app (users.guest_last_seen_at,
+// else when the account was made); nil for an account that is not a guest.
+func (r *MemberClaimRepository) GuestLastSeenAt(ctx context.Context, userID uuid.UUID) (*time.Time, error) {
+	var at *time.Time
+	err := r.db.QueryRow(ctx, `
+		SELECT CASE WHEN is_guest THEN COALESCE(guest_last_seen_at, created_at) END
+		FROM users WHERE id = $1`, userID).Scan(&at)
+	return at, err
+}
+
+// ClaimsToSettle returns the open claims the job looks at now: those older
+// than pairAfter (in a household of only the two they complete), and those
+// whose guest was seen after the claim was made. At most 200 at a time.
+func (r *MemberClaimRepository) ClaimsToSettle(ctx context.Context, now time.Time, pairAfter time.Duration) ([]models.MemberClaim, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT `+memberClaimColumns+`
+		FROM member_claims mc
+		WHERE mc.ended_at IS NULL
+		  AND (mc.created_at < $1
+		       OR EXISTS (SELECT 1 FROM users u WHERE u.id = mc.guest_id
+		                  AND u.guest_last_seen_at > mc.created_at))
+		ORDER BY mc.created_at, mc.id
+		LIMIT 200`, now.Add(-pairAfter))
+	if err != nil {
+		return nil, fmt.Errorf("claims to settle: %w", err)
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (models.MemberClaim, error) { return scanMemberClaim(row) })
+}
+
+// ClaimPreview counts what a merge of guestID would move in groupID.
+func (r *MemberClaimRepository) ClaimPreview(ctx context.Context, groupID, guestID uuid.UUID) (models.MemberClaimPreview, error) {
+	var p models.MemberClaimPreview
+	err := r.db.QueryRow(ctx, `
+		SELECT
+		  (SELECT count(*) FROM list_items li JOIN lists l ON l.id = li.list_id
+		    WHERE l.group_id = $1 AND li.added_by = $2 AND li.deleted_at IS NULL),
+		  (SELECT count(*) FROM expenses e WHERE e.group_id = $1 AND (e.payer_id = $2 OR e.created_by = $2
+		    OR EXISTS (SELECT 1 FROM splits s WHERE s.expense_id = e.id AND s.user_id = $2))),
+		  (SELECT count(*) FROM chore_assignments a JOIN chores c ON c.id = a.chore_id
+		    WHERE c.group_id = $1 AND a.user_id = $2 AND a.status = 'pending'),
+		  (SELECT count(*) FROM recipes WHERE group_id = $1 AND user_id = $2),
+		  (SELECT count(*) FROM pinwall_posts WHERE group_id = $1 AND user_id = $2)`,
+		groupID, guestID).Scan(&p.Items, &p.Expenses, &p.ChoreTurns, &p.Recipes, &p.Notes)
+	return p, err
+}
+
+// MergeMember makes guestID's part of groupID claimerID's (plans/071, D-83):
+// every row of that household naming the guest names the claimer instead;
+// where both are in one expense their shares add up; payments between the two
+// are dropped; the claimer keeps the earlier of the two move-in dates; and the
+// guest's membership ends as merged. Rows of other households, and the
+// guest's own account, are left alone. Run it in a transaction holding the
+// household (LockGroup).
+//
+// Every other member's balance is unchanged, and the claimer's becomes the
+// sum of the two: a payment between them cancels out of that sum.
+func (r *MemberClaimRepository) MergeMember(ctx context.Context, groupID, guestID, claimerID uuid.UUID) error {
+	if guestID == claimerID {
+		return errors.New("merge a member into themselves")
+	}
+	for _, step := range mergeSteps {
+		if _, err := r.db.Exec(ctx, step.sql, groupID, guestID, claimerID); err != nil {
+			return fmt.Errorf("merge %s: %w", step.name, err)
+		}
+	}
+	return r.mergeRecurringSplits(ctx, groupID, guestID, claimerID)
+}
+
+// mergeSteps run in order with $1 the household, $2 the guest, $3 the
+// claimer; each names all three (Postgres refuses a parameter it cannot
+// type).
+var mergeSteps = []struct{ name, sql string }{
+	{"list items", `
+		UPDATE list_items li SET
+		  added_by   = CASE WHEN li.added_by   = $2 THEN $3 ELSE li.added_by END,
+		  checked_by = CASE WHEN li.checked_by = $2 THEN $3 ELSE li.checked_by END,
+		  claimed_by = CASE WHEN li.claimed_by = $2 THEN $3 ELSE li.claimed_by END
+		FROM lists l
+		WHERE l.id = li.list_id AND l.group_id = $1
+		  AND $2 IN (li.added_by, li.checked_by, li.claimed_by)`},
+	// Where both follow a list, the claimer's own row stays.
+	{"list follows", `
+		WITH moved AS (
+		  DELETE FROM list_notification_follows f USING lists l
+		  WHERE l.id = f.list_id AND l.group_id = $1 AND f.user_id = $2
+		  RETURNING f.list_id, f.opened_at, f.notify)
+		INSERT INTO list_notification_follows (list_id, user_id, opened_at, notify)
+		SELECT list_id, $3, opened_at, notify FROM moved
+		ON CONFLICT (list_id, user_id) DO NOTHING`},
+	// Before the shares move, so only expenses the guest was in are marked
+	// changed.
+	{"expenses", `
+		UPDATE expenses SET
+		  payer_id   = CASE WHEN payer_id   = $2 THEN $3 ELSE payer_id END,
+		  -- created_by is kept only when someone other than the payer added it.
+		  created_by = NULLIF(CASE WHEN created_by = $2 THEN $3 ELSE created_by END,
+		                      CASE WHEN payer_id   = $2 THEN $3 ELSE payer_id END),
+		  updated_at = now()
+		WHERE group_id = $1 AND (payer_id = $2 OR created_by = $2
+		  OR EXISTS (SELECT 1 FROM splits s WHERE s.expense_id = expenses.id AND s.user_id = $2))`},
+	// Shares: where both are in one expense, the claimer's share takes the
+	// guest's on top; elsewhere the guest's share becomes theirs.
+	{"shares in the same expense", `
+		UPDATE splits c SET amount = c.amount + g.amount
+		FROM splits g JOIN expenses e ON e.id = g.expense_id
+		WHERE e.group_id = $1 AND g.user_id = $2
+		  AND c.expense_id = g.expense_id AND c.user_id = $3`},
+	{"the guest's doubled shares", `
+		DELETE FROM splits g USING expenses e
+		WHERE e.id = g.expense_id AND e.group_id = $1 AND g.user_id = $2
+		  AND EXISTS (SELECT 1 FROM splits c WHERE c.expense_id = g.expense_id AND c.user_id = $3)`},
+	{"shares", `
+		UPDATE splits g SET user_id = $3
+		FROM expenses e
+		WHERE e.id = g.expense_id AND e.group_id = $1 AND g.user_id = $2`},
+	{"expense history", `
+		UPDATE expense_edits SET edited_by = $3 WHERE group_id = $1 AND edited_by = $2`},
+	{"deleted expenses", `
+		UPDATE expense_deletions SET
+		  deleted_by = CASE WHEN deleted_by = $2 THEN $3 ELSE deleted_by END,
+		  payer_id   = CASE WHEN payer_id   = $2 THEN $3 ELSE payer_id END
+		WHERE group_id = $1 AND $2 IN (deleted_by, payer_id)`},
+	{"payments between the two", `
+		DELETE FROM settlements
+		WHERE group_id = $1
+		  AND ((from_user_id = $2 AND to_user_id = $3) OR (from_user_id = $3 AND to_user_id = $2))`},
+	{"payments", `
+		UPDATE settlements SET
+		  from_user_id = CASE WHEN from_user_id = $2 THEN $3 ELSE from_user_id END,
+		  to_user_id   = CASE WHEN to_user_id   = $2 THEN $3 ELSE to_user_id END,
+		  created_by   = CASE WHEN created_by   = $2 THEN $3 ELSE created_by END
+		WHERE group_id = $1 AND $2 IN (from_user_id, to_user_id, created_by)`},
+	{"repeating expenses' payer", `
+		UPDATE recurring_expenses SET payer_id = $3 WHERE group_id = $1 AND payer_id = $2`},
+	{"chore rotations", `
+		UPDATE chores SET assignment_config =
+		  CASE WHEN $3 = ANY(assignment_config) THEN array_remove(assignment_config, $2)
+		       ELSE array_replace(assignment_config, $2, $3) END
+		WHERE group_id = $1 AND $2 = ANY(assignment_config)`},
+	{"chore turns", `
+		UPDATE chore_assignments a SET user_id = $3
+		FROM chores c
+		WHERE c.id = a.chore_id AND c.group_id = $1 AND a.user_id = $2`},
+	{"chores done", `
+		UPDATE chore_completions SET completed_by = $3 WHERE group_id = $1 AND completed_by = $2`},
+	{"chore turn changes", `
+		UPDATE chore_turn_changes SET
+		  assignee_before = CASE WHEN assignee_before = $2 THEN $3 ELSE assignee_before END,
+		  assignee_after  = CASE WHEN assignee_after  = $2 THEN $3 ELSE assignee_after END,
+		  changed_by      = CASE WHEN changed_by      = $2 THEN $3 ELSE changed_by END
+		WHERE group_id = $1 AND $2 IN (assignee_before, assignee_after, changed_by)`},
+	{"time away", `
+		UPDATE member_away SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
+	{"dinners to cook", `
+		UPDATE meal_plans SET cook_user_id = $3 WHERE group_id = $1 AND cook_user_id = $2`},
+	{"cooks", `
+		UPDATE recipe_cooks SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
+	{"recipes", `
+		UPDATE recipes SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
+	{"pinwall notes", `
+		UPDATE pinwall_posts SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
+	{"attachments", `
+		UPDATE attachments SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
+	{"sections", `
+		WITH moved AS (
+		  DELETE FROM household_section_members m USING household_sections s
+		  WHERE s.id = m.section_id AND s.group_id = $1 AND m.user_id = $2
+		  RETURNING m.section_id)
+		INSERT INTO household_section_members (section_id, user_id)
+		SELECT section_id, $3 FROM moved
+		ON CONFLICT DO NOTHING`},
+	{"activity", `
+		UPDATE activity_logs SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
+	{"household changes", `
+		UPDATE household_changes SET
+		  actor_id       = CASE WHEN actor_id       = $2 THEN $3 ELSE actor_id END,
+		  target_user_id = CASE WHEN target_user_id = $2 THEN $3 ELSE target_user_id END
+		WHERE group_id = $1 AND $2 IN (actor_id, target_user_id)`},
+	{"invites", `
+		UPDATE group_invites SET created_by = $3 WHERE group_id = $1 AND created_by = $2`},
+	{"the household's maker", `
+		UPDATE groups SET created_by = $3 WHERE id = $1 AND created_by = $2`},
+	{"what the guest asked or did about members", `
+		UPDATE group_memberships SET
+		  leave_requested_by = CASE WHEN leave_requested_by = $2 THEN $3 ELSE leave_requested_by END,
+		  removed_by         = CASE WHEN removed_by         = $2 THEN $3 ELSE removed_by END
+		WHERE group_id = $1 AND $2 IN (leave_requested_by, removed_by)`},
+	{"move-in date", `
+		UPDATE group_memberships c SET first_joined_at =
+		  LEAST(COALESCE(c.first_joined_at, c.joined_at), COALESCE(g.first_joined_at, g.joined_at))
+		FROM group_memberships g
+		WHERE c.group_id = $1 AND c.user_id = $3 AND c.left_at IS NULL
+		  AND g.group_id = $1 AND g.user_id = $2`},
+	{"the guest's membership", `
+		UPDATE group_memberships SET left_at = now(), merged_into = $3
+		WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL`},
+}
+
+// mergeRecurringSplits moves the guest's place in each repeating expense's
+// chosen split (split_inputs) to the claimer.
+func (r *MemberClaimRepository) mergeRecurringSplits(ctx context.Context, groupID, guestID, claimerID uuid.UUID) error {
+	rows, err := r.db.Query(ctx, `
+		SELECT id, split_inputs FROM recurring_expenses
+		WHERE group_id = $1 AND split_inputs @> jsonb_build_array(jsonb_build_object('user_id', $2::text))`,
+		groupID, guestID)
+	if err != nil {
+		return fmt.Errorf("merge repeating splits: %w", err)
+	}
+	type rule struct {
+		id     uuid.UUID
+		inputs []models.RecurringSplitInput
+	}
+	var rules []rule
+	for rows.Next() {
+		var id uuid.UUID
+		var raw []byte
+		if err := rows.Scan(&id, &raw); err != nil {
+			rows.Close()
+			return err
+		}
+		var inputs []models.RecurringSplitInput
+		if err := json.Unmarshal(raw, &inputs); err != nil {
+			rows.Close()
+			return fmt.Errorf("repeating expense %s split: %w", id, err)
+		}
+		rules = append(rules, rule{id, inputs})
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, ru := range rules {
+		raw, err := json.Marshal(MergeSplitInputs(ru.inputs, guestID, claimerID))
+		if err != nil {
+			return err
+		}
+		if _, err := r.db.Exec(ctx, `UPDATE recurring_expenses SET split_inputs = $2 WHERE id = $1`, ru.id, raw); err != nil {
+			return fmt.Errorf("merge repeating split %s: %w", ru.id, err)
+		}
+	}
+	return nil
+}
+
+// MergeSplitInputs gives guestID's place in a chosen split to claimerID: the
+// claimer's own entry takes the guest's amount, shares and percentage on top,
+// or, where the claimer had none, the guest's entry becomes theirs. The order
+// is kept.
+func MergeSplitInputs(inputs []models.RecurringSplitInput, guestID, claimerID uuid.UUID) []models.RecurringSplitInput {
+	var guest *models.RecurringSplitInput
+	hasClaimer := false
+	for i := range inputs {
+		switch inputs[i].UserID {
+		case guestID:
+			g := inputs[i]
+			guest = &g
+		case claimerID:
+			hasClaimer = true
+		}
+	}
+	if guest == nil {
+		return inputs
+	}
+	out := make([]models.RecurringSplitInput, 0, len(inputs))
+	for _, in := range inputs {
+		switch {
+		case in.UserID == guestID && hasClaimer:
+			continue
+		case in.UserID == guestID:
+			in.UserID = claimerID
+		case in.UserID == claimerID:
+			in.Amount += guest.Amount
+			in.Shares += guest.Shares
+			in.Percentage += guest.Percentage
+		}
+		out = append(out, in)
+	}
+	return out
+}
+
+// ShownNames returns each user's shown first name (the placeholder for a
+// guest who has none), and the household's name.
+func (r *MemberClaimRepository) ShownNames(ctx context.Context, groupID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]string, string, error) {
+	names := map[uuid.UUID]string{}
+	rows, err := r.db.Query(ctx, `SELECT id, COALESCE(NULLIF(TRIM(first_name), ''), '') FROM users WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, "", err
+	}
+	for rows.Next() {
+		var id uuid.UUID
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			rows.Close()
+			return nil, "", err
+		}
+		names[id] = name
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, "", err
+	}
+	var group string
+	err = r.db.QueryRow(ctx, `SELECT COALESCE(NULLIF(TRIM(name), ''), '') FROM groups WHERE id = $1`, groupID).Scan(&group)
+	return names, group, err
+}
+
+// InsertHouseholdChange records a feed line (household_changes).
+func (r *MemberClaimRepository) InsertHouseholdChange(ctx context.Context, c models.HouseholdChange) error {
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO household_changes (group_id, kind, actor_id, target_user_id, title, detail, due_on)
+		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), $7)`,
+		c.GroupID, c.Kind, c.ActorID, c.TargetUserID, c.Title, c.Detail, c.DueOn)
+	return err
+}
