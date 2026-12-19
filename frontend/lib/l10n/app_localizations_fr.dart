@@ -9389,6 +9389,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get listShowCodeAction => 'Afficher un code';
 
   @override
+  String get listShareJustMe => 'Juste moi';
+
+  @override
+  String get listShareJustMeDone =>
+      'C\'est noté. Pour la partager plus tard, ouvre le menu de la liste.';
+
+  @override
   String get listSignInInsteadTitle => 'Se connecter à un autre compte ?';
 
   @override

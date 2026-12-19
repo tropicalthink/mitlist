@@ -107,7 +107,8 @@ Future<_Household> _pump(WidgetTester tester,
   return _Household(container, sse, roster);
 }
 
-Future<void> _show(WidgetTester tester, _Household h, List<ListItem> items) =>
+Future<void> _show(WidgetTester tester, _Household h, List<ListItem> items,
+        {String meId = 'me'}) =>
     tester.pumpWidget(UncontrolledProviderScope(
       container: h.container,
       child: MaterialApp(
@@ -119,7 +120,7 @@ Future<void> _show(WidgetTester tester, _Household h, List<ListItem> items) =>
               groupId: 'g1',
               listName: 'Groceries',
               items: items,
-              meId: 'me',
+              meId: meId,
               currency: 'EUR',
             ),
           ),
@@ -201,6 +202,43 @@ void main() {
     await _show(tester, h, const []);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('save-account-line')), findsNothing);
+  });
+
+  testWidgets(
+      '"Just me" puts the share line away for good, for that person and '
+      'household only', (tester) async {
+    final h = await _pump(tester, guest: false);
+    final at = DateTime.now().subtract(const Duration(minutes: 2));
+    final items = [
+      _item('i1', 'Milk', 'me', at),
+      _item('i2', 'Bread', 'me', at),
+    ];
+    await _show(tester, h, items);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('share-list-line')), findsOneWidget);
+
+    await tester.tap(find.text('Just me'));
+    await tester.pump();
+    expect(find.text('Got it. To share it later, open the list menu.'),
+        findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    expect(find.byKey(const ValueKey('share-list-line')), findsNothing);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('list_share_alone:me:g1'), isTrue);
+    // Not the household's "shared": someone else on this phone is asked.
+    expect(prefs.getBool('list_share_done:g1'), isNull);
+
+    // The next visit, and a third and fourth item, still ask nothing.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _show(tester, h, [...items, _item('i3', 'Eggs', 'me', at)]);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('share-list-line')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _show(tester, h, items, meId: 'someone-else');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('share-list-line')), findsOneWidget);
   });
 
   test('the save-account line is for a guest who lives with someone', () {

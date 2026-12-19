@@ -11501,6 +11501,14 @@
   "@listShowCodeAction": {
     "description": "Opens the big invite code page."
   },
+  "listShareJustMe": "Just me",
+  "@listShareJustMe": {
+    "description": "Answer on the list's \"Who do you live with?\" line for someone who lives alone: the line goes away for good for this person and household."
+  },
+  "listShareJustMeDone": "Got it. To share it later, open the list menu.",
+  "@listShareJustMeDone": {
+    "description": "Toast after \"Just me\": where sharing the list still is."
+  },
   "listSignInInsteadTitle": "Sign in to another account?",
   "@listSignInInsteadTitle": {
     "description": "A guest with a list chose Sign in."

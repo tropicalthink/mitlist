@@ -6075,6 +6075,8 @@
   "listShareLine": "Avec qui vis-tu ? Partage-leur cette liste.",
   "listShareAction": "Partager la liste",
   "listShowCodeAction": "Afficher un code",
+  "listShareJustMe": "Juste moi",
+  "listShareJustMeDone": "C'est noté. Pour la partager plus tard, ouvre le menu de la liste.",
   "listSignInInsteadTitle": "Se connecter à un autre compte ?",
   "listSignInInsteadBody": "Cette liste appartient au compte invité que tu utilises. En te connectant, tu la laisses derrière toi.",
   "listSplitShopLine": "Partager ces courses avec le foyer ?",

@@ -82,6 +82,22 @@ abstract final class ListShareStore {
 
   static Future<void> markDone(String groupId) async =>
       (await SharedPreferences.getInstance()).setBool(key(groupId), true);
+
+  /// "Just me": this person lives alone in this household, so the list
+  /// stops asking them who they live with. Per person and household, like
+  /// the tabs' intro lines; sharing stays in the list menu and household
+  /// settings.
+  static String aloneKey(String userId, String groupId) =>
+      'list_share_alone:$userId:$groupId';
+
+  static Future<bool> alone(String userId, String groupId) async =>
+      (await SharedPreferences.getInstance())
+          .getBool(aloneKey(userId, groupId)) ??
+      false;
+
+  static Future<void> markAlone(String userId, String groupId) async =>
+      (await SharedPreferences.getInstance())
+          .setBool(aloneKey(userId, groupId), true);
 }
 
 /// Makes sure housemates will see a name: a guest made at the first launch
