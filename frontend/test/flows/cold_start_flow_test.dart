@@ -24,6 +24,7 @@ import 'package:mitlist/router.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/widgets/list/list_detail_skeleton.dart';
+import 'package:mitlist/widgets/list/staple_chips.dart';
 import 'package:mitlist/screens/lists/lists_screen.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/auth_service.dart';
@@ -603,6 +604,80 @@ void main() {
         tester.widget<EditableText>(onList(find.byType(EditableText)).first);
     expect(field.controller.text, 'Bre');
     await phone.settle(tester, 8);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'nothing added around the swap is lost: a line typed on every frame '
+      'while the list takes over is on it', (tester) async {
+    final phone = _Phone(latency: const Duration(milliseconds: 300));
+    await phone.open(tester);
+    final typed = <String>[];
+    var n = 0;
+    String name() {
+      final k = n++;
+      final word = String.fromCharCodes(
+          [97 + k ~/ 676 % 26, 97 + k ~/ 26 % 26, 97 + k % 26]);
+      return 'Thing $word';
+    }
+
+    Future<void> addLine() async {
+      final line = name();
+      await tester.enterText(find.byType(EditableText).first, line);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      typed.add(line);
+    }
+
+    await addLine();
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    final list = find.byType(ListDetailScreen);
+    for (var i = 0; i < 400 && !tester.any(list); i++) {
+      await addLine();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(list, findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await addLine();
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await phone.settle(tester, 8);
+    final listId = phone.container
+        .read(routerProvider)
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .pathSegments
+        .last;
+    final repo = await tester
+        .runAsync(() => phone.container.read(listRepositoryProvider.future));
+    final saved =
+        await tester.runAsync(() => repo!.getListWithItemsOnce(listId));
+    expect(saved!.items.map((i) => i.name).toSet(), typed.toSet());
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'the staples under the add line are there on the list\'s first '
+      'frame, as they were on the cold start', (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.byType(StapleChips), findsOneWidget);
+    phone.auth.guestMade.complete();
+    final list = find.byType(ListDetailScreen);
+    for (var i = 0; i < 2000 && !tester.any(list); i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.descendant(of: list, matching: find.byType(StapleChips)),
+        findsOneWidget);
+    await phone.settle(tester, 8);
+    expect(find.descendant(of: list, matching: find.byType(StapleChips)),
+        findsOneWidget);
     await phone.close(tester);
   });
 }

@@ -680,6 +680,18 @@ class ListDetailController extends ChangeNotifier {
   }
 
   /// Names the signed-in user from the profile saved on this device.
+  /// Who is adding: known once the load has read the saved user, else the
+  /// signed-in person as the app already knows them (an add before that).
+  /// Never waits.
+  String? _authorNow() {
+    if (_userId != null) return _userId;
+    try {
+      return ref.read(authServiceProviderAsync).valueOrNull?.cachedMe?.id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _adoptSavedUser() async {
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
@@ -930,9 +942,8 @@ class ListDetailController extends ChangeNotifier {
     bool value, {
     required bool disableAnimations,
   }) async {
-    final service = _service;
-    if (service == null) return;
-
+    // Like an add, a tick needs only the device: it works from the first
+    // frame, before the list's load has answered.
     if (value && !disableAnimations) {
       // Hold the row in place while the strike draws, then collapse it away
       // into the done section instead of jump-cutting on the next rebuild.
@@ -1006,7 +1017,6 @@ class ListDetailController extends ChangeNotifier {
   Future<void> completeAll() => _setAllChecked(true);
 
   Future<void> _setAllChecked(bool checked) async {
-    if (_service == null) return;
     final repo = await ref.read(listRepositoryProvider.future);
     final at = DateTime.now();
     final changed = await repo.setAllCheckedOfflineFirst(
@@ -1069,10 +1079,9 @@ class ListDetailController extends ChangeNotifier {
     String? canonicalItemId,
     String? pickedFromQuery,
   }) async {
-    final service = _service;
-    if (service == null) {
-      throw StateError('list detail is not ready');
-    }
+    // No wait for the list's load: an add is written on the device first, so
+    // a line typed on the first frame (the cold start handing over, a quick
+    // add from a widget) lands like any other.
     final parsed = parseComposerItem(text);
     final bareAdd = parsed.quantity == 1 && parsed.unit.isEmpty;
     final match = matchingLineFor(parsed);
@@ -1105,6 +1114,7 @@ class ListDetailController extends ChangeNotifier {
 
     try {
       final repo = await ref.read(listRepositoryProvider.future);
+      final author = _authorNow();
       final shouldResolve = canonicalItemId == null && _groupId != null;
       ListItem created;
       if (bareAdd) {
@@ -1115,7 +1125,7 @@ class ListDetailController extends ChangeNotifier {
             canonicalItemId: canonicalItemId,
           ),
           deferImmediateSync: shouldResolve,
-          addedBy: _userId,
+          addedBy: author,
         );
       } else {
         created = await repo.addItemAmountOfflineFirst(
@@ -1126,7 +1136,7 @@ class ListDetailController extends ChangeNotifier {
           unit: parsed.unit,
           canonicalItemId: canonicalItemId,
           deferImmediateSync: shouldResolve,
-          addedBy: _userId,
+          addedBy: author,
         );
       }
       _itemsAddedThisSession = true;
@@ -1300,7 +1310,6 @@ class ListDetailController extends ChangeNotifier {
   }
 
   Future<void> clearItems({required bool onlyChecked}) async {
-    if (_service == null) return;
     final repo = await ref.read(listRepositoryProvider.future);
     final cleared = await repo.clearItemsOfflineFirst(
       listId,
@@ -1319,7 +1328,6 @@ class ListDetailController extends ChangeNotifier {
 
   Future<void> deleteItem(ListItem item) async {
     _cancelSettle(item.id);
-    if (_service == null) return;
     // Optimistic removal so the row disappears instantly; the offline-first
     // delete + background sync follow. On failure the screen surfaces the error
     // and the next stream emit restores the row from the unchanged DB.

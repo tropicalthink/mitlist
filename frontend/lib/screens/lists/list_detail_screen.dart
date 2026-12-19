@@ -198,7 +198,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   bool get _offerStaples =>
       _shoppingList &&
-      _startedEmpty == true &&
+      // Handed over by the cold start: offered from the first frame, as
+      // they were there.
+      (_startedEmpty ?? _fromColdStart) &&
       !_typingAnItem &&
       _controller.openItemsSorted.length < 3;
 

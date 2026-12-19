@@ -164,6 +164,13 @@ Future<void> _reconcileActiveGroupAfterAuth(Ref ref) async {
   } catch (_) {}
 }
 
+/// The first launch's list is one page from the cold start (`/welcome`) to
+/// the real list (`?start=1`): the same key and kind of page, so the
+/// navigator updates it in place instead of pushing a new one. Nothing slides
+/// or blinks, and the add line keeps the keyboard: a pushed page cannot take
+/// focus on its first frame, so a keystroke there would be lost.
+const _firstListPageKey = ValueKey<String>('first-list-page');
+
 final routerProvider = Provider<GoRouter>((ref) {
   ref.watch(authBootstrapListenerProvider);
   ref.listen<bool>(authStateProvider, (previous, next) {
@@ -228,7 +235,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/welcome',
         name: 'welcome',
-        builder: (context, state) => const WelcomeScreen(),
+        pageBuilder: (context, state) => const NoTransitionPage<void>(
+          key: _firstListPageKey,
+          child: WelcomeScreen(),
+        ),
       ),
       GoRoute(
         path: '/login',
@@ -535,7 +545,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       // nothing slides in.
                       if (state.uri.queryParameters['start'] == '1') {
                         return NoTransitionPage<void>(
-                            key: state.pageKey, child: screen);
+                            key: _firstListPageKey, child: screen);
                       }
                       return MaterialPage<void>(
                           key: state.pageKey, child: screen);

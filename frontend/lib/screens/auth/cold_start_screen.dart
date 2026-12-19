@@ -10,6 +10,7 @@ import '../../models/list_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/list_provider.dart' show listRepositoryProvider;
 import '../../providers/oauth_provider.dart';
+import '../../repositories/list_repository.dart' show ListRepository;
 import '../../services/device_time_zone.dart';
 import '../../services/first_home.dart';
 import '../../services/product_events.dart';
@@ -49,6 +50,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   bool _offline = false;
   bool _handedOff = false;
 
+  // Set once the list exists (see [_syncToList]).
+  ListRepository? _repo;
+  String? _listId;
+  String? _addedBy;
+  Future<void> _writes = Future<void>.value();
+
+  /// Lines on the list by their place here, and the tick each was saved with.
+  final Map<int, String> _written = {};
+  final Map<int, bool> _writtenTicked = {};
+
   /// The back arrow was tapped before the household existed: it is answered
   /// (with Lists) the moment the list is made. A second tap takes it back.
   bool _backWanted = false;
@@ -69,6 +80,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       props: {'path': 'cold_start'},
     );
     unawaited(_restoreLines());
+    _composer.addListener(_onComposerText);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _composerFocus.requestFocus();
@@ -76,8 +88,22 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     });
   }
 
+  bool get _typingAWord {
+    final text = _composer.text;
+    return text.trim().isNotEmpty && !text.contains('\n');
+  }
+
+  void _onComposerText() {
+    if (_typingAWord != _typedAWord) {
+      setState(() => _typedAWord = _typingAWord);
+    }
+  }
+
+  bool _typedAWord = false;
+
   @override
   void dispose() {
+    _composer.removeListener(_onComposerText);
     _composer.dispose();
     _composerFocus.dispose();
     super.dispose();
@@ -85,7 +111,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
 
   Future<void> _restoreLines() async {
     final saved = await ColdStartLines.read();
-    if (!mounted || saved.isEmpty) return;
+    // Once the list exists its lines are on it, by their places here.
+    if (!mounted || saved.isEmpty || _listId != null) return;
     setState(() => _lines.insertAll(0, saved));
   }
 
@@ -106,7 +133,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (lines.isEmpty) return;
     unawaited(Haptics.light());
     setState(() => _lines.addAll(lines));
-    unawaited(ColdStartLines.write(_openLines));
+    _keepLines();
   }
 
   /// Makes the guest, the household and the list, retrying with backoff
@@ -183,22 +210,35 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   Future<void> _handOff(ItemList list, {String? addedBy}) async {
     _handedOff = true;
     final app = _app;
-    final lines = _openLines;
-    var itemIds = const <String>[];
-    var leftOver = const <String>[];
-    var shown = list;
+    ItemList? shown;
     var shownItems = const <ListItem>[];
     try {
       final repo = await app.read(listRepositoryProvider.future);
-      itemIds = await writeFirstLines(repo, list.id, lines, addedBy: addedBy);
-      // What the list screen draws first, so the swap shows nothing new.
-      final saved = await repo.getListWithItemsOnce(list.id);
-      shown = saved.list ?? list;
-      shownItems = saved.items;
+      _repo = repo;
+      _listId = list.id;
+      _addedBy = addedBy;
+      _syncToList();
+      // Every write done, those of lines added or ticked meanwhile too, then
+      // the list read as its screen will first draw it.
+      while (true) {
+        final pending = _writes;
+        await pending;
+        final saved = await repo.getListWithItemsOnce(list.id);
+        if (!identical(pending, _writes)) continue;
+        shown = saved.list ?? list;
+        shownItems = saved.items;
+        break;
+      }
     } catch (_) {
-      // The list's own add line takes them instead.
-      if (itemIds.isEmpty) leftOver = lines;
+      // The list loads itself; lines not written go in through its add line.
+      shown = null;
     }
+    // From here to the list's first frame nothing waits: what is on this
+    // screen now is what the list shows.
+    final leftOver = [
+      for (final (i, line) in _lines.indexed)
+        if (!_written.containsKey(i) && !_ticked.contains(i)) line,
+    ];
     unawaited(ColdStartLines.write(const []));
     ProductEvents.instance.track(
       ProductEventName.signupCompleted,
@@ -212,7 +252,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       app.read(coldStartHandoffProvider.notifier).state = ColdStartHandoff(
         listId: list.id,
         lines: leftOver,
-        itemIds: itemIds,
+        itemIds: _written.values.toList(),
         composerText: _composer.text,
         list: shown,
         items: shownItems,
@@ -224,6 +264,47 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     app.read(authStateProvider.notifier).state = true;
   }
 
+  /// Once the list exists, every line goes straight onto it, in order and
+  /// with its tick, so a line added or ticked while the hand-over runs (or
+  /// in the moment before the list takes over) is never lost. One pass at a
+  /// time, each reading the screen as it is then.
+  void _syncToList() {
+    final repo = _repo, listId = _listId;
+    if (repo == null || listId == null) return;
+    _writes = _writes.then((_) async {
+      for (var i = 0; i < _lines.length; i++) {
+        final ticked = _ticked.contains(i);
+        try {
+          var id = _written[i];
+          if (id == null) {
+            id = await writeFirstLine(repo, listId, _lines[i],
+                addedBy: _addedBy);
+            if (id == null) continue;
+            _written[i] = id;
+            _writtenTicked[i] = false;
+          }
+          if (_writtenTicked[i] != ticked) {
+            await repo.updateItemOfflineFirst(
+                listId, id, UpdateListItemRequest(checked: ticked));
+            _writtenTicked[i] = ticked;
+          }
+        } catch (_) {
+          // Left for the list's own add line (see [_handOff]).
+        }
+      }
+    });
+  }
+
+  /// Saves the lines for a later launch until the list exists; after that
+  /// they are on it.
+  void _keepLines() {
+    if (_repo != null) {
+      _syncToList();
+    } else {
+      unawaited(ColdStartLines.write(_openLines));
+    }
+  }
+
   void _back() {
     unawaited(Haptics.selection());
     setState(() => _backWanted = !_backWanted);
@@ -231,10 +312,24 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
 
   void _checkAll() {
     setState(() => _ticked.addAll(List.generate(_lines.length, (i) => i)));
-    unawaited(ColdStartLines.write(_openLines));
+    _keepLines();
   }
 
   void _clear() {
+    final repo = _repo, listId = _listId;
+    if (repo != null && listId != null) {
+      // Already on the list: cleared there too.
+      final ids = _written.values.toList();
+      _written.clear();
+      _writtenTicked.clear();
+      _writes = _writes.then((_) async {
+        for (final id in ids) {
+          try {
+            await repo.deleteItemOfflineFirst(listId, id);
+          } catch (_) {}
+        }
+      });
+    }
     setState(() {
       _lines.clear();
       _ticked.clear();
@@ -349,9 +444,11 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
             onAdd: _add,
             hint: l10n.coldStartComposerHint,
           ),
-          if (open.length < 3)
+          // As the list offers them (list_detail_screen.dart `_offerStaples`),
+          // so the row is the same across the swap.
+          if (open.length < 3 && !_typingAWord)
             StapleChips(
-              onList: {for (final l in open) l.toLowerCase()},
+              onList: {for (final l in _lines) l.toLowerCase()},
               onAdd: (word) => _addLines([word]),
             ),
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
@@ -376,7 +473,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                     showPicture: true,
                     onToggle: (_) => setState(() {
                       _ticked.contains(i) ? _ticked.remove(i) : _ticked.add(i);
-                      unawaited(ColdStartLines.write(_openLines));
+                      _keepLines();
                     }),
                     onEdit: () {},
                   ),
