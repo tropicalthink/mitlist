@@ -79,32 +79,47 @@ class RecipePatinaPainter extends CustomPainter {
     if (dogEar) _corner(canvas, size);
   }
 
+  /// A pot's ring left on the page: a whole circle, wider than the row is
+  /// tall, so the row's edge cuts it as a page edge would (a partial arc
+  /// alone reads as a spinner). Its tide line is darker on one side.
   void _rings(Canvas canvas, Size size) {
-    final r = math.min(size.height * 0.36, 22.0);
+    final r = math.min(size.height * 0.62, 40.0);
+    // Scrambled, so ids that differ by a letter still land apart.
+    final s = (seed * 2654435761) & 0x7fffffff;
     // Behind the quiet end of the row, clear of the title's first words.
-    final x = size.width * (0.62 + 0.18 * ((seed % 97) / 97));
+    final x = size.width * (0.5 + 0.28 * ((s % 97) / 97));
     final cx = rtl ? size.width - x : x;
-    final cy = size.height * (0.42 + 0.16 * ((seed % 89) / 89));
-    final start = (seed % 360) * math.pi / 180;
+    final cy = size.height * (0.3 + 0.6 * (((s >> 8) % 89) / 89));
+    final tide = ((s >> 4) % 360) * math.pi / 180;
+    final alpha = mark.a * (level >= 2 ? 1 : 0.75);
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
-    paint
-      ..color = mark.withValues(alpha: mark.a * (level >= 2 ? 1 : 0.7))
-      ..strokeWidth = 1.6;
-    canvas.drawArc(Rect.fromCircle(center: Offset(cx, cy), radius: r), start,
-        math.pi * 1.45, false, paint);
-    if (level >= 2) {
-      paint.strokeWidth = 1.1;
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
+    void ring(Offset c, double radius) {
+      final box = Rect.fromCircle(center: c, radius: radius);
+      canvas.drawCircle(
+          c,
+          radius,
+          paint
+            ..color = mark.withValues(alpha: alpha * 0.8)
+            ..strokeWidth = 2.4);
       canvas.drawArc(
-        Rect.fromCircle(center: Offset(cx + r * 0.35, cy - r * 0.2), radius: r),
-        start + 2.1,
-        math.pi * 0.9,
-        false,
-        paint,
-      );
+          box.deflate(0.8),
+          tide,
+          math.pi * 0.8,
+          false,
+          paint
+            ..color = mark.withValues(alpha: alpha)
+            ..strokeWidth = 1.2);
     }
+
+    ring(Offset(cx, cy), r);
+    if (level >= 2) ring(Offset(cx + (rtl ? -r : r) * 0.45, cy - r * 0.3), r);
+    canvas.restore();
   }
 
   void _corner(Canvas canvas, Size size) {

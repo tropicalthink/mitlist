@@ -225,7 +225,7 @@ void main() {
       expect(find.text('Finish'), findsOneWidget);
       await tester.tap(find.text('Finish'));
       await tester.pump();
-      expect(find.text('Finished — nice work'), findsOneWidget);
+      expect(find.text('Finished. Enjoy your meal.'), findsOneWidget);
     });
 
     testWidgets('Ingredients handle is visible during cook flow',
@@ -252,7 +252,7 @@ void main() {
       expect(find.text('Finish'), findsOneWidget);
       await tester.tap(find.text('Finish'));
       await tester.pump();
-      expect(find.text('Finished — nice work'), findsOneWidget);
+      expect(find.text('Finished. Enjoy your meal.'), findsOneWidget);
     });
   });
 

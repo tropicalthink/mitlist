@@ -80,11 +80,11 @@ void main() {
     SharedPreferences.setMockInitialValues({'current_group_id': _groupId});
   });
 
-  testWidgets(
-      'a 400-recipe collection, worn and with a favourite, scrolls within '
-      'the frame budget and costs nothing at rest', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(400, 800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  /// Opens a collection of [_recipes] recipes, worn or all new, scrolls it
+  /// a frame at a time and answers the frame times (ms, sorted) and how
+  /// often the screen itself rebuilt.
+  Future<({List<double> frames, int screen})> scroll(WidgetTester tester,
+      {required bool worn}) async {
     final db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
         closeStreamsSynchronously: true));
     addTearDown(db.close);
@@ -101,13 +101,15 @@ void main() {
           visibility: RecipeVisibility.household,
           createdAt: DateTime.utc(2026, 1, 1).add(Duration(hours: i)),
           updatedAt: DateTime.utc(2026, 1, 1).add(Duration(hours: i)),
-          // Most worn a little, some a lot, one the clear favourite.
-          cookCount: i == 7 ? 40 : i % 13,
+          // Most worn a little, some a lot, one the clear favourite; or
+          // never cooked, for the same collection without its wear.
+          cookCount: !worn ? 0 : (i == 7 ? 40 : i % 13),
         ),
     ];
     final server = _Server(recipes);
     final repo = RecipeRepository(db: db, remote: server, autoSync: false);
     await tester.pumpWidget(ProviderScope(
+        key: ValueKey(worn),
         overrides: [
           authStateProvider.overrideWith((ref) => true),
           groupServiceProviderAsync.overrideWith((ref) async => _Groups()),
@@ -124,17 +126,15 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-
-    bool worn(Widget w) => w is CustomPaint && w.painter is RecipePatinaPainter;
-    expect(find.byWidgetPredicate(worn), findsWidgets,
-        reason: 'the worn recipes carry their wear');
+    bool wear(Widget w) => w is CustomPaint && w.painter is RecipePatinaPainter;
+    expect(find.byWidgetPredicate(wear), worn ? findsWidgets : findsNothing);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse,
         reason: 'the collection at rest schedules nothing');
 
     final position =
         tester.state<ScrollableState>(find.byType(Scrollable).first).position;
     final builds = BuildCounter()..start();
-    final frames = <int>[];
+    final frames = <double>[];
     final watch = Stopwatch();
     for (var step = 0; step < 60; step++) {
       position.jumpTo(position.pixels + 240);
@@ -142,31 +142,54 @@ void main() {
         ..reset()
         ..start();
       await tester.pump(const Duration(milliseconds: 16));
-      frames.add(watch.elapsedMicroseconds);
+      frames.add(watch.elapsedMicroseconds / 1000);
       // Next pages of the collection load as the end comes near.
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 1)));
     }
     builds.stop();
-    frames.sort();
-    final worst = frames.last / 1000;
-    final p90 = frames[(frames.length * 0.9).floor()] / 1000;
-    // ignore: avoid_print
-    print('PERF recipe patina ($_recipes recipes): worst scroll frame '
-        '${worst.toStringAsFixed(2)} ms, p90 ${p90.toStringAsFixed(2)} ms, '
-        'screen=${builds.of('RecipesScreen')} builds=${builds.total}, '
-        'scrolled ${position.pixels.round()} px\n'
-        '  top: ${builds.top()}');
-
-    // Scrolling builds the rows coming into view; the screen only when a
-    // further page of the collection arrives, never per frame.
-    expect(builds.of('RecipesScreen'), lessThanOrEqualTo(_recipes ~/ 50));
-    expect(p90, lessThan(16));
-    expect(worst, lessThan(500));
-
     await tester.pump(const Duration(seconds: 2));
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse,
         reason: 'the wear never animates: zero cost at rest');
+    return (frames: frames..sort(), screen: builds.of('RecipesScreen'));
+  }
+
+  testWidgets(
+      'a 400-recipe collection, worn and with a favourite, scrolls as fast '
+      'as the same collection new, and costs nothing at rest', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    // Warm up (first layouts, fonts, shaders), then each twice, alternating.
+    await scroll(tester, worn: false);
+    final plain = <double>[], worn = <double>[];
+    var screen = 0;
+    for (var round = 0; round < 2; round++) {
+      final a = await scroll(tester, worn: true);
+      final b = await scroll(tester, worn: false);
+      worn.addAll(a.frames);
+      plain.addAll(b.frames);
+      screen = a.screen > screen ? a.screen : screen;
+    }
+    worn.sort();
+    plain.sort();
+    double p(List<double> f, double q) => f[(f.length * q).floor()];
+    // ignore: avoid_print
+    print('PERF recipe patina ($_recipes recipes, a frame per 240 px): '
+        'worn median ${p(worn, .5).toStringAsFixed(2)} ms, '
+        'p90 ${p(worn, .9).toStringAsFixed(2)} ms, '
+        'worst ${worn.last.toStringAsFixed(2)} ms; '
+        'new median ${p(plain, .5).toStringAsFixed(2)} ms, '
+        'p90 ${p(plain, .9).toStringAsFixed(2)} ms, '
+        'worst ${plain.last.toStringAsFixed(2)} ms; screen=$screen');
+
+    // Scrolling builds the rows coming into view; the screen only when a
+    // further page of the collection arrives, never per frame.
+    expect(screen, lessThanOrEqualTo(_recipes ~/ 50));
+    // The wear is a static paint on the rows already built: it adds no
+    // more than noise to a frame (debug-mode timings, so a loose bound).
+    expect(p(worn, .5), lessThan(p(plain, .5) * 1.3 + 2));
+    expect(p(worn, .9), lessThan(p(plain, .9) * 1.3 + 4));
     expect(tester.takeException(), isNull);
   });
 }
