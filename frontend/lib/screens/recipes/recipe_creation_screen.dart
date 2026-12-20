@@ -43,6 +43,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/recipe_import_queue_listener.dart';
 import '../scanner/document_photo_reader.dart';
+import '../../utils/silent_failure.dart';
 
 /// The title a server before the fix sends for a page without one ("Untitled
 /// Recipe" from v1.0.5). Read as no title, in any case, so the recipe is
@@ -183,7 +184,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     try {
       final groups = await ref.read(cachedGroupsProvider.future);
       if (mounted) setState(() => _groups = groups);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   // Scraped metadata
@@ -1719,7 +1722,9 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 );
         if (!mounted || generation != _suggestGeneration) return;
         setState(() => _suggestions = suggestions);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     });
   }
 

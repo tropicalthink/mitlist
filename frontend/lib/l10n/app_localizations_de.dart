@@ -1830,6 +1830,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookModeRecordedCooked => 'Als gekocht vermerkt';
 
   @override
+  String get cookModeCouldNotRecord =>
+      'Das Kochen konnte nicht vermerkt werden.';
+
+  @override
   String get cookModeFinishCooking => 'Kochen beenden';
 
   @override

@@ -28,6 +28,7 @@ import '../../widgets/empty_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/recipe_ingredient_rows.dart';
 import '../../widgets/skeleton.dart';
+import '../../utils/silent_failure.dart';
 
 enum _Phase { loading, ready, saving, notFound, error }
 
@@ -88,7 +89,9 @@ class _SharedRecipeScreenState extends ConsumerState<SharedRecipeScreen> {
     try {
       final groups = await ref.read(cachedGroupsProvider.future);
       if (mounted) setState(() => _groups = groups);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   bool _isNotFound(Object e) {

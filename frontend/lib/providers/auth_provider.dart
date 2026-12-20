@@ -7,6 +7,7 @@ import '../exceptions.dart';
 import 'list_provider.dart' show appDatabaseProvider;
 import '../services/widgets/widget_bridge.dart';
 import 'home_widgets_provider.dart' show widgetBridgeProvider;
+import '../utils/silent_failure.dart';
 
 /// Provider for the AuthService instance.
 final authServiceProvider = Provider<AuthService>((ref) {
@@ -87,7 +88,9 @@ final authBootstrapListenerProvider = Provider<void>((ref) {
           }
           final user = await authService.getMe();
           ref.read(isGuestProvider.notifier).state = user.isGuest;
-        } catch (_) {}
+        } catch (e, st) {
+          reportSilentFailure(e, st);
+        }
       } else {
         ref.read(isGuestProvider.notifier).state = false;
         // No session on this start (signed out, or one that was not to be

@@ -14,6 +14,7 @@ import '../storage/app_database.dart';
 import '../exceptions.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
+import '../utils/silent_failure.dart';
 
 class FinanceRepository {
   final AppDatabase _db;
@@ -295,7 +296,9 @@ class FinanceRepository {
       if (old == null || old.groupId != groupId) continue;
       try {
         byId[id] = _applyExpensePatch(old, patch.cast<String, dynamic>());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return byId.values
         .where((expense) =>
@@ -314,7 +317,9 @@ class FinanceRepository {
       if (!outboxChangeShows(op)) continue;
       try {
         result = _applyExpensePatch(result, patch.cast<String, dynamic>());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return result;
   }
@@ -1056,7 +1061,9 @@ class FinanceRepository {
       if (id is! String || before is! Map || out.containsKey(id)) continue;
       try {
         out[id] = api.Expense.fromJson(before.cast<String, dynamic>());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return out;
   }
@@ -1083,7 +1090,9 @@ class FinanceRepository {
       try {
         final s = api.Settlement.fromJson(before.cast<String, dynamic>());
         settlements.putIfAbsent(s.id, () => s);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return (expenses: expenses, settlements: settlements);
   }
@@ -1415,7 +1424,9 @@ class FinanceRepository {
         final summary = await _remote.getFinanceSummary(groupId);
         await _db.upsertFinanceSummary(
             groupId: groupId, summaryJson: summary.toJson());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
   }
 
@@ -1886,7 +1897,9 @@ class FinanceRepository {
     try {
       final decoded = jsonDecode(payloadJson);
       if (decoded is Map) return decoded.cast<String, dynamic>();
-    } catch (_) {}
+    } on FormatException {
+      // Not in the expected format: nothing to read.
+    }
     return null;
   }
 

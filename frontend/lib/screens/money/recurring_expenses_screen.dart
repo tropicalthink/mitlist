@@ -34,6 +34,7 @@ import '../../widgets/load_error_state.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/money_text.dart';
+import '../../utils/silent_failure.dart';
 
 class RecurringExpensesScreen extends ConsumerStatefulWidget {
   const RecurringExpensesScreen({super.key});
@@ -176,7 +177,9 @@ class _RecurringExpensesScreenState
         final service = await ref.read(financeServiceProviderAsync.future);
         summary = await service.getFinanceSummary(groupId);
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     return {
       for (final e in summary?.balances ?? const <BalanceEntry>[])
         e.userId: e.displayName,
@@ -192,7 +195,9 @@ class _RecurringExpensesScreenState
         for (final m in members)
           if (m.isActive) m.userId,
       };
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Repaints from the local cache after a queued write, without waiting on

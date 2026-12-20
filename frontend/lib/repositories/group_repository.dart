@@ -270,6 +270,7 @@ class GroupRepository {
     if (onLocalWrite != null) {
       onLocalWrite();
     } else {
+      // The write stays in the outbox and is retried, so a failed drain has nothing to show.
       unawaited(drainOutboxOnce().catchError((_) {}));
     }
     return result;

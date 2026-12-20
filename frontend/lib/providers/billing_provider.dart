@@ -142,7 +142,9 @@ class SupporterPerksNotifier extends StateNotifier<bool> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_key, unlocked);
-    } catch (_) {}
+    } catch (_) {
+      // The unlock is already applied; this copy only serves the next cold start.
+    }
   }
 }
 

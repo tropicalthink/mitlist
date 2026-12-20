@@ -1821,6 +1821,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeRecordedCooked => 'Genoteerd als gekookt';
 
   @override
+  String get cookModeCouldNotRecord =>
+      'Kon niet noteren dat je dit gekookt hebt.';
+
+  @override
   String get cookModeFinishCooking => 'Koken afronden';
 
   @override

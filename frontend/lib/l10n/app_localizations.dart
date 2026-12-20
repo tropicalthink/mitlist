@@ -2840,6 +2840,12 @@ abstract class AppLocalizations {
   /// **'Recorded as cooked'**
   String get cookModeRecordedCooked;
 
+  /// No description provided for @cookModeCouldNotRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t record that you cooked this.'**
+  String get cookModeCouldNotRecord;
+
   /// Semantics: finish cooking
   ///
   /// In en, this message translates to:

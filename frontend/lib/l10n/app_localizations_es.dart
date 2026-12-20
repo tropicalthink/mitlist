@@ -1805,6 +1805,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeRecordedCooked => 'Anotado como cocinado';
 
   @override
+  String get cookModeCouldNotRecord => 'No se pudo anotar que lo cocinaste.';
+
+  @override
   String get cookModeFinishCooking => 'Terminar de cocinar';
 
   @override

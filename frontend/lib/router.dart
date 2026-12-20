@@ -69,6 +69,7 @@ import 'screens/shopping/shopping_trip_screen.dart';
 import 'screens/scanner/scanner_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'router_redirect.dart';
+import 'utils/silent_failure.dart';
 
 final currentGroupIdProvider =
     StateNotifierProvider<CurrentGroupIdNotifier, String?>(
@@ -161,7 +162,9 @@ Future<void> _reconcileActiveGroupAfterAuth(Ref ref) async {
     if (resolved != ref.read(currentGroupIdProvider)) {
       await ref.read(currentGroupIdProvider.notifier).set(resolved);
     }
-  } catch (_) {}
+  } catch (e, st) {
+    reportSilentFailure(e, st);
+  }
 }
 
 /// The first launch's list is one page from the cold start (`/welcome`) to

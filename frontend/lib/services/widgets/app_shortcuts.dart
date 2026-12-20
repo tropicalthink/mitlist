@@ -3,6 +3,7 @@ import 'package:quick_actions/quick_actions.dart';
 
 import '../../l10n/app_localizations.dart';
 import 'widget_snapshot_sync.dart';
+import '../../utils/silent_failure.dart';
 
 /// Long-press app icon shortcuts (plans/047, stage 6): Add item, Scan, Log
 /// expense, Chores today. iOS shows at most four. Each opens a C5 link, so a
@@ -50,7 +51,9 @@ class AppShortcuts {
         ShortcutItem(
             type: choresToday, localizedTitle: l10n.shortcutChoresToday),
       ]);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Signed out: no shortcuts into a household.
@@ -59,7 +62,9 @@ class AppShortcuts {
     _defaults = null;
     try {
       await _quickActions.clearShortcutItems();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// The C5 link a shortcut opens.

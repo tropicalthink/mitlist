@@ -52,6 +52,7 @@ void uploadPinwallPhotos({
           postId: serverId,
           attachmentId: attachmentId,
         );
+        // The attach has landed; the list refresh is best-effort.
         await repo.refreshPosts(groupId).catchError((_) {});
       },
     );
