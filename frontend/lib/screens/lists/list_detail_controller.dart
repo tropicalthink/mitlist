@@ -305,6 +305,10 @@ class ListDetailController extends ChangeNotifier {
   /// The household's member ids, for each person's ink colour.
   Iterable<String> get rosterIds => _memberNames.keys;
 
+  /// Who no longer lives there: their ticks keep their ink, faded.
+  Set<String> get formerIds => _formerIds;
+  Set<String> _formerIds = const {};
+
   /// Notices housemates' ticks in a fresh read of the list: a line that was
   /// open and is now ticked, not by this device. A few arrive in their ink
   /// with their name, holding their place like a tick made here; more at
@@ -779,6 +783,10 @@ class ListDetailController extends ChangeNotifier {
         (service) => service.listMembers(groupId),
         (members) {
           _memberNames = {for (final m in members) m.userId: m.displayName};
+          _formerIds = {
+            for (final m in members)
+              if (!m.isActive) m.userId,
+          };
           _activeMemberCount = members.where((m) => m.isActive).length;
         },
       ),

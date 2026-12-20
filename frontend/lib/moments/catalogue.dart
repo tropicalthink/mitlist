@@ -151,11 +151,23 @@ const List<MomentCard> momentCatalogue = [
   MomentCard(
     kind: 'household.joined',
     tier: MomentTier.together,
-    what: 'Someone moved in.',
+    what: 'Someone moved in: their ink is seen for the first time.',
     forWhom: 'Everyone in the household.',
-    whyNow: 'They joined just now.',
+    whyNow: 'They joined while the list is open, or the list is the first one '
+        'opened since.',
     next: 'Nothing.',
-    where: 'Lists, Home',
+    where: 'Lists: the people line (the one buzz, D-84); a ring in their ink '
+        'on household settings and the who\'s-around card',
+  ),
+  MomentCard(
+    kind: 'household.reinked',
+    tier: MomentTier.closed,
+    what: "A guest's marks are someone's now (\"That was me\").",
+    forWhom: 'The person, and everyone who saw the guest\'s marks.',
+    whyNow: 'The first visit to each feature after the merge.',
+    next: 'Nothing.',
+    where: 'Lists, Chores, Money, Home feed, Kitchen, Calendar, household '
+        'settings',
   ),
   MomentCard(
     kind: 'pinwall.keepsake',
@@ -309,7 +321,7 @@ const List<MomentCard> momentCatalogue = [
     forWhom: 'Everyone else in the household.',
     whyNow: 'The first visit to the feature after the change.',
     next: 'Nothing.',
-    where: 'Chores, Money',
+    where: 'Chores, Money, Lists (who joined)',
   ),
 ];
 

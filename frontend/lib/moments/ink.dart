@@ -130,6 +130,13 @@ abstract final class InkColor {
   /// underline): a pencil, never a filled colour.
   static const double faint = 0.55;
 
+  /// The ink of someone who no longer lives there (plan 072, thread 8):
+  /// their colour stays on everything they did, faded toward the pencil
+  /// grey, never removed. Between two inks that each hold 3:1 on the
+  /// surface, so the mark still reads.
+  static Color faded(Color ink, ColorScheme scheme) =>
+      Color.lerp(ink, plain(scheme), 0.5)!;
+
   static Color _ink(Color note, Brightness brightness, Color surface) {
     final hsl = HSLColor.fromColor(note);
     final dark = brightness == Brightness.dark;

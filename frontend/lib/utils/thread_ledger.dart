@@ -104,3 +104,49 @@ class ShopThreadNote {
           SharedPreferences prefs, String userId, String groupId) =>
       prefs.remove(prefKey(userId, groupId));
 }
+
+/// The person's balance in a household as Money last showed it (plan 072,
+/// thread 4): pref `balance_seen:<userId>:<groupId>`, in minor units, with
+/// whom it was owed. A balance that was not zero then and is zero now
+/// reached even while Money was closed (a payment confirmed on the other
+/// phone): the two inks meet the next time Money opens, on each phone.
+class BalanceSeen {
+  const BalanceSeen({required this.cents, this.withIds = const {}});
+
+  final int cents;
+
+  /// Whom it was owed to or by while it was not zero.
+  final Set<String> withIds;
+
+  static String prefKey(String userId, String groupId) =>
+      'balance_seen:$userId:$groupId';
+
+  static BalanceSeen? read(
+      SharedPreferences prefs, String userId, String groupId) {
+    final raw = prefs.getString(prefKey(userId, groupId));
+    if (raw == null) return null;
+    final parts = raw.split('|');
+    final cents = int.tryParse(parts.first);
+    if (cents == null) return null;
+    return BalanceSeen(
+      cents: cents,
+      withIds: parts.length < 2 || parts[1].isEmpty
+          ? const {}
+          : parts[1].split(',').toSet(),
+    );
+  }
+
+  static Future<void> write(SharedPreferences prefs, String userId,
+      String groupId, BalanceSeen seen) {
+    final ids =
+        seen.cents == 0 ? '' : (seen.withIds.toList()..sort()).join(',');
+    return prefs.setString(prefKey(userId, groupId), '${seen.cents}|$ids');
+  }
+
+  /// Whether the balance reached even since [before] was seen: then with
+  /// whom it was even.
+  static Set<String>? evenSince(BalanceSeen? before, int nowCents) =>
+      before != null && before.cents != 0 && nowCents == 0
+          ? before.withIds
+          : null;
+}

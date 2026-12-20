@@ -43,6 +43,9 @@ class ExpenseTimelineBody extends StatefulWidget {
   final Map<String, String> initials;
   final Iterable<String> roster;
 
+  /// Payers who no longer live there: their colour stays, faded (plan 072).
+  final Set<String> former;
+
   const ExpenseTimelineBody({
     super.key,
     required this.groups,
@@ -54,6 +57,7 @@ class ExpenseTimelineBody extends StatefulWidget {
     required this.onOpenExpense,
     this.initials = const {},
     this.roster = const [],
+    this.former = const {},
     this.header = const [],
     this.intro,
   });
@@ -220,6 +224,7 @@ class _ExpenseTimelineBodyState extends State<ExpenseTimelineBody> {
                         initials: widget.initials[expense.payerId] ??
                             avatarInitials(expense.payer),
                         roster: widget.roster,
+                        faded: widget.former.contains(expense.payerId),
                         onTap: () => widget.onOpenExpense(expense),
                         stacked: stacked,
                       ),
@@ -373,6 +378,7 @@ class _ExpenseRow extends ConsumerWidget {
   final ExpenseDisplay expense;
   final String initials;
   final Iterable<String> roster;
+  final bool faded;
   final VoidCallback onTap;
 
   /// The amounts go under the words instead of beside them; decided for
@@ -383,6 +389,7 @@ class _ExpenseRow extends ConsumerWidget {
     required this.expense,
     required this.initials,
     required this.roster,
+    this.faded = false,
     required this.onTap,
     required this.stacked,
   });
@@ -493,6 +500,7 @@ class _ExpenseRow extends ConsumerWidget {
                   initials: initials,
                   roster: roster,
                   size: MitlistSpacing.space10,
+                  faded: faded,
                 ),
                 const SizedBox(width: MitlistSpacing.md),
                 Expanded(

@@ -10,6 +10,7 @@ import '../ink.dart';
 import '../ink_shaders.dart';
 import '../moment_director.dart';
 import '../pen.dart';
+import 're_ink.dart';
 
 /// A mark drawn over time in a person's hand (plan 072): a tick, a strike
 /// through words, a line under a whole.
@@ -232,6 +233,16 @@ class _InkStrokeState extends State<InkStroke> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // A merge playing above re-inks this mark if it is the guest's or the
+    // person's: its colour is read at paint time (plan 072, thread 9).
+    final reInk = ReInk.of(context);
+    Color Function(Color)? tint;
+    Listenable repaint = _repaint;
+    if (reInk != null && reInk.coversHand(widget.hand)) {
+      final (from, to) = reInk.inks(Theme.of(context));
+      tint = (_) => reInk.blend(from, to);
+      repaint = Listenable.merge([_repaint, reInk.progress]);
+    }
     final painter = InkStrokePainter(
       kind: widget.kind,
       hand: widget.hand,
@@ -240,7 +251,8 @@ class _InkStrokeState extends State<InkStroke> with TickerProviderStateMixin {
       progress: () => _progress,
       wetness: () => _wetness,
       rim: () => _rim,
-      repaint: _repaint,
+      tint: tint,
+      repaint: repaint,
     );
     return RepaintBoundary(
       child: CustomPaint(size: widget.size ?? Size.infinite, painter: painter),
@@ -263,6 +275,7 @@ class InkStrokePainter extends CustomPainter {
     required this.progress,
     required this.wetness,
     this.rim,
+    this.tint,
     super.repaint,
   });
 
@@ -274,6 +287,10 @@ class InkStrokePainter extends CustomPainter {
   final double Function() wetness;
   final ui.FragmentShader? Function()? rim;
 
+  /// The colour to paint in instead of [ink], read each frame (a merge
+  /// re-inking the mark).
+  final Color Function(Color ink)? tint;
+
   @override
   void paint(Canvas canvas, Size size) {
     final t = progress().clamp(0.0, 1.0);
@@ -282,7 +299,9 @@ class InkStrokePainter extends CustomPainter {
     final path = stroke.pathAt(t);
     if (path == null) return;
     final wet = wetness().clamp(0.0, 1.0);
-    paintInk(canvas, path, ink, strength + (1 - strength) * wet * 0.7);
+    final ink = tint?.call(this.ink) ?? this.ink;
+    paintInk(
+        canvas, path, ink, (strength + (1 - strength) * wet * 0.7) * ink.a);
     final shader = rim?.call();
     if (shader != null && wet > 0.01) {
       shader
@@ -332,5 +351,6 @@ class InkStrokePainter extends CustomPainter {
       old.kind != kind ||
       old.hand != hand ||
       old.ink != ink ||
-      old.strength != strength;
+      old.strength != strength ||
+      old.tint != tint;
 }

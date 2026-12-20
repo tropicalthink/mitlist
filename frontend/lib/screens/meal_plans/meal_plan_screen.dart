@@ -63,6 +63,8 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/skeleton.dart';
 import '../../exceptions.dart';
 import '../../utils/connection_trouble.dart';
+import '../../moments/re_ink_host.dart';
+import '../../utils/ripples.dart';
 
 class MealPlanScreen extends ConsumerStatefulWidget {
   final String groupId;
@@ -1293,11 +1295,16 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     };
     final me = ref.watch(currentUserIdProvider).valueOrNull;
     final roster = [for (final m in _members) m.userId];
+    final former = {
+      for (final m in _members)
+        if (!m.isActive) m.userId,
+    };
     LineInk inkOf(String? userId) => LineInk.of(
           makerId: userId == null || userId.isEmpty ? null : userId,
           meId: me,
           roster: roster,
           theme: Theme.of(context),
+          former: former,
         );
     // Plan 072, thread 1: meals whose list lines are all ticked, told the
     // first time the plan shows them; yesterday's leftovers, offered once.
@@ -1324,182 +1331,189 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
         title: Text(l10n.mealPlanAppBarTitle),
         showStandardActions: false,
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: MitlistSpacing.md, vertical: MitlistSpacing.sm),
-            child: Row(
-              children: [
-                IconButton(
-                  icon: const AppIcon(name: 'chevronLeft'),
-                  tooltip: l10n.mealPlanPreviousWeek,
-                  onPressed: _prevWeek,
-                ),
-                Expanded(
-                  child: Text(
-                    _weekLabel(_weekStart, weekEnd, locale),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  icon: const AppIcon(name: 'chevronRight'),
-                  tooltip: l10n.mealPlanNextWeek,
-                  onPressed: _nextWeek,
-                ),
-              ],
-            ),
-          ),
-          // The week's two actions side by side, each on its own line when
-          // they do not fit (German): shopping is reachable without
-          // scrolling past the week.
-          if (!_isLoading &&
-              _error == null &&
-              (_emptyDinnerDays.isNotEmpty || _hasMealsAhead))
+      body: ReInkHost(
+        groupId: groupId,
+        feature: RippleFeature.kitchen,
+        ready: !_isLoading,
+        child: Column(
+          children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md, 0, MitlistSpacing.md, MitlistSpacing.sm),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Wrap(
-                  spacing: MitlistSpacing.sm,
-                  runSpacing: MitlistSpacing.sm,
-                  children: [
-                    if (_emptyDinnerDays.isNotEmpty)
-                      AppButton(
-                        variant: AppButtonVariant.outline,
-                        size: AppButtonSize.sm,
-                        text: l10n.mealPlanFillDinners,
-                        isLoading: _activeOperations.contains('fill'),
-                        onPressed: _fillDinners,
-                      ),
-                    if (_hasMealsAhead)
-                      AppButton(
-                        variant: AppButtonVariant.outline,
-                        size: AppButtonSize.sm,
-                        text: l10n.mealPlanShopForWeek,
-                        isLoading: _activeOperations.contains('generate'),
-                        onPressed: _activeOperations.contains('generate')
-                            ? null
-                            : _shopForWeek,
-                      ),
-                  ],
-                ),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: MitlistSpacing.md, vertical: MitlistSpacing.sm),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const AppIcon(name: 'chevronLeft'),
+                    tooltip: l10n.mealPlanPreviousWeek,
+                    onPressed: _prevWeek,
+                  ),
+                  Expanded(
+                    child: Text(
+                      _weekLabel(_weekStart, weekEnd, locale),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const AppIcon(name: 'chevronRight'),
+                    tooltip: l10n.mealPlanNextWeek,
+                    onPressed: _nextWeek,
+                  ),
+                ],
               ),
             ),
-          // Every dinner to the week's end planned (plan 072, Closed): one
-          // ink line under the week in the planner's hand, one line.
-          if (_weekClosing case final closing?
-              when !_isLoading && _error == null && _emptyDinnerDays.isEmpty)
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-              child: Builder(builder: (context) {
-                final ink = inkOf(closing.maker);
-                final undo = closing.undo;
-                return ClosingLine(
-                  key: const ValueKey('meal-plan-week-closing'),
-                  hand: ink.hand,
-                  ink: ink.ink,
-                  text: closing.words,
-                  play: closing.play,
-                  pictures: false,
-                  actionLabel: undo == null ? null : l10n.commonUndo,
-                  onAction: undo == null
-                      ? null
-                      : () {
-                          MomentDirector.of(context).touch();
-                          setState(() => _weekClosing = null);
-                          undo();
+            // The week's two actions side by side, each on its own line when
+            // they do not fit (German): shopping is reachable without
+            // scrolling past the week.
+            if (!_isLoading &&
+                _error == null &&
+                (_emptyDinnerDays.isNotEmpty || _hasMealsAhead))
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    MitlistSpacing.md, 0, MitlistSpacing.md, MitlistSpacing.sm),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    spacing: MitlistSpacing.sm,
+                    runSpacing: MitlistSpacing.sm,
+                    children: [
+                      if (_emptyDinnerDays.isNotEmpty)
+                        AppButton(
+                          variant: AppButtonVariant.outline,
+                          size: AppButtonSize.sm,
+                          text: l10n.mealPlanFillDinners,
+                          isLoading: _activeOperations.contains('fill'),
+                          onPressed: _fillDinners,
+                        ),
+                      if (_hasMealsAhead)
+                        AppButton(
+                          variant: AppButtonVariant.outline,
+                          size: AppButtonSize.sm,
+                          text: l10n.mealPlanShopForWeek,
+                          isLoading: _activeOperations.contains('generate'),
+                          onPressed: _activeOperations.contains('generate')
+                              ? null
+                              : _shopForWeek,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            // Every dinner to the week's end planned (plan 072, Closed): one
+            // ink line under the week in the planner's hand, one line.
+            if (_weekClosing case final closing?
+                when !_isLoading && _error == null && _emptyDinnerDays.isEmpty)
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                child: Builder(builder: (context) {
+                  final ink = inkOf(closing.maker);
+                  final undo = closing.undo;
+                  return ClosingLine(
+                    key: const ValueKey('meal-plan-week-closing'),
+                    hand: ink.hand,
+                    ink: ink.ink,
+                    text: closing.words,
+                    play: closing.play,
+                    pictures: false,
+                    actionLabel: undo == null ? null : l10n.commonUndo,
+                    onAction: undo == null
+                        ? null
+                        : () {
+                            MomentDirector.of(context).touch();
+                            setState(() => _weekClosing = null);
+                            undo();
+                          },
+                  );
+                }),
+              ),
+            if (_isLoading)
+              const Expanded(
+                child: _MealPlanLoadingBody(),
+              )
+            else if (_error != null)
+              Expanded(
+                child: Center(
+                  child: AppEmptyState(
+                    title: l10n.commonSomethingWentWrong,
+                    description: _error,
+                    action: AppButton(
+                      variant: AppButtonVariant.outline,
+                      text: l10n.commonRetry,
+                      onPressed: _load,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: MitlistSpacing.md),
+                    itemCount: 7,
+                    itemBuilder: (context, index) {
+                      final date = addDays(_weekStart, index);
+                      final card = _DayCard(
+                        date: date,
+                        plans: _plansFor(date),
+                        recipeCache: _recipeCache,
+                        onAdd: (free) => _addMeal(date, free),
+                        onRemove: _removePlan,
+                        onEdit: _editPlan,
+                        onNote: _editNote,
+                        onServings: _changeServings,
+                        cookOf: cookOf,
+                        onCooked: (plan) =>
+                            _toggleCooked(plan, cookOf(plan.id)),
+                        cookInkOf: (planId) => inkOf(cookOf(planId)?.userId ??
+                            // A cook made on this phone carries no maker until
+                            // the server's copy comes back: it is the reader's.
+                            (_cookedNow.containsKey(planId) ? me : null)),
+                        cookedHere: _cookedHere,
+                        home: {
+                          for (final slot in _DayCard.slots)
+                            if (_homeFor(date, slot) case final home?)
+                              slot: home,
                         },
-                );
-              }),
-            ),
-          if (_isLoading)
-            const Expanded(
-              child: _MealPlanLoadingBody(),
-            )
-          else if (_error != null)
-            Expanded(
-              child: Center(
-                child: AppEmptyState(
-                  title: l10n.commonSomethingWentWrong,
-                  description: _error,
-                  action: AppButton(
-                    variant: AppButtonVariant.outline,
-                    text: l10n.commonRetry,
-                    onPressed: _load,
+                        nameOf: (id) =>
+                            firstNames[id] ?? l10n.calendarExternalSomeone,
+                        allIn: allIn,
+                        allInDrawing: _allInDrawing,
+                        allInWords: allInWords,
+                        allInWordsShown: _allInWordsShown,
+                        onAllInLifted: (id) {
+                          if (allInWords?.id == id && !_allInWordsShown) {
+                            setState(() => _allInWordsShown = true);
+                          }
+                        },
+                        offer: index != 0 || leftovers == null
+                            ? null
+                            : LeftoversOfferLine(
+                                text: leftovers.text,
+                                actionLabel: l10n.momentLeftoversPlan,
+                                onPlan: _planLeftovers,
+                                onDismiss: () =>
+                                    setState(() => _leftovers = null),
+                              ),
+                      );
+                      final day = _formatDate(date);
+                      if (!_filledDays.contains(day)) return card;
+                      // The days Fill empty dinners planned enter once.
+                      return ListEntrance(
+                        key: ValueKey('fill-$_fills-$day'),
+                        index: index,
+                        child: card,
+                      );
+                    },
                   ),
                 ),
               ),
-            )
-          else
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: _load,
-                child: ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-                  itemCount: 7,
-                  itemBuilder: (context, index) {
-                    final date = addDays(_weekStart, index);
-                    final card = _DayCard(
-                      date: date,
-                      plans: _plansFor(date),
-                      recipeCache: _recipeCache,
-                      onAdd: (free) => _addMeal(date, free),
-                      onRemove: _removePlan,
-                      onEdit: _editPlan,
-                      onNote: _editNote,
-                      onServings: _changeServings,
-                      cookOf: cookOf,
-                      onCooked: (plan) => _toggleCooked(plan, cookOf(plan.id)),
-                      cookInkOf: (planId) => inkOf(cookOf(planId)?.userId ??
-                          // A cook made on this phone carries no maker until
-                          // the server's copy comes back: it is the reader's.
-                          (_cookedNow.containsKey(planId) ? me : null)),
-                      cookedHere: _cookedHere,
-                      home: {
-                        for (final slot in _DayCard.slots)
-                          if (_homeFor(date, slot) case final home?) slot: home,
-                      },
-                      nameOf: (id) =>
-                          firstNames[id] ?? l10n.calendarExternalSomeone,
-                      allIn: allIn,
-                      allInDrawing: _allInDrawing,
-                      allInWords: allInWords,
-                      allInWordsShown: _allInWordsShown,
-                      onAllInLifted: (id) {
-                        if (allInWords?.id == id && !_allInWordsShown) {
-                          setState(() => _allInWordsShown = true);
-                        }
-                      },
-                      offer: index != 0 || leftovers == null
-                          ? null
-                          : LeftoversOfferLine(
-                              text: leftovers.text,
-                              actionLabel: l10n.momentLeftoversPlan,
-                              onPlan: _planLeftovers,
-                              onDismiss: () =>
-                                  setState(() => _leftovers = null),
-                            ),
-                    );
-                    final day = _formatDate(date);
-                    if (!_filledDays.contains(day)) return card;
-                    // The days Fill empty dinners planned enter once.
-                    return ListEntrance(
-                      key: ValueKey('fill-$_fills-$day'),
-                      index: index,
-                      child: card,
-                    );
-                  },
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
