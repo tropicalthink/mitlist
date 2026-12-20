@@ -404,11 +404,11 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 }
 
 // listItemColumns are the list_items columns listItemFields scans, in order.
-const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id`
+const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, checked_by`
 
 // listItemFields are the scan destinations of listItemColumns in i.
 func listItemFields(i *models.ListItem) []any {
-	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID}
+	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.CheckedBy}
 }
 
 // GetItemByID retrieves a list item by its ID.

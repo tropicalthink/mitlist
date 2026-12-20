@@ -56,9 +56,10 @@ type ListItem struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 
-	// CheckedBy is who ticks the item in this update, for the household
-	// feed; written, never read back.
-	CheckedBy *uuid.UUID `json:"-"`
+	// CheckedBy is who ticked the item: written by a tick, for the
+	// household feed, and read back so the app draws each tick in its
+	// maker's ink (plan 072). Absent while the item is open.
+	CheckedBy *uuid.UUID `json:"checked_by,omitempty"`
 }
 
 // OpenListItems is the start of a list's open items and how many open items

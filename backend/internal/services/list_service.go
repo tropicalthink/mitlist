@@ -127,9 +127,14 @@ func (s *ListService) queueListItemNotification(ctx context.Context, list *model
 
 // publishItem emits an SSE event for a list item mutation made in ctx.
 func (s *ListService) publishItem(ctx context.Context, eventType string, groupID uuid.UUID, item *models.ListItem) {
-	publishDomainEventFrom(ctx, s.hub, eventType, groupID, map[string]string{
+	payload := map[string]string{
 		"list_id": item.ListID.String(), "item_id": item.ID.String(),
-	})
+	}
+	// Who ticked it, so open lists draw the tick in their ink (plan 072).
+	if item.Checked && item.CheckedBy != nil {
+		payload["checked_by"] = item.CheckedBy.String()
+	}
+	publishDomainEventFrom(ctx, s.hub, eventType, groupID, payload)
 }
 
 // publishListEvent emits an SSE event for a list-level mutation made in ctx
