@@ -9906,4 +9906,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get momentKeepsakeTakeDown => 'Take it down';
+
+  @override
+  String momentLineForMeal(String day, String recipe) {
+    return 'for $day’s $recipe';
+  }
+
+  @override
+  String momentLineForMealToday(String recipe) {
+    return 'for today’s $recipe';
+  }
+
+  @override
+  String momentMealAllIn(String day, String recipe) {
+    return 'Everything for $day’s $recipe is in.';
+  }
+
+  @override
+  String momentMealAllInToday(String recipe) {
+    return 'Everything for today’s $recipe is in.';
+  }
+
+  @override
+  String get momentMealAllInLabel => 'Everything for it is in';
+
+  @override
+  String momentLeftoversOffer(String recipe) {
+    return '$recipe leftovers for lunch?';
+  }
+
+  @override
+  String get momentLeftoversPlan => 'Plan for lunch';
+
+  @override
+  String momentShopInBalance(String list, String day) {
+    return '+ $list, $day';
+  }
+
+  @override
+  String momentReceiptTicked(num count, String list, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The receipt ticked $count things on $list and split $amount.',
+      one: 'The receipt ticked one thing on $list and split $amount.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentReceiptTickedLists(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The receipt ticked $count things off the lists and split $amount.',
+      one: 'The receipt ticked one thing off the lists and split $amount.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentSuppliesIn => 'Supplies are in';
+
+  @override
+  String momentRippleRotaFrom(String name, String day) {
+    return '$name’s on the rota from $day.';
+  }
+
+  @override
+  String momentRippleRotaNow(String name) {
+    return '$name’s on the rota now.';
+  }
+
+  @override
+  String momentRippleTurnsPassed(String name) {
+    return '$name’s turns go to the rest of you now.';
+  }
+
+  @override
+  String momentRippleAway(String name, String date) {
+    return '$name’s away till $date. Their turns go to the rest of you.';
+  }
+
+  @override
+  String momentRippleBillsJoin(String name) {
+    return 'Repeating bills include $name from the next one.';
+  }
+
+  @override
+  String momentRippleBillsLeave(String name) {
+    return 'Repeating bills go on without $name from the next one.';
+  }
 }

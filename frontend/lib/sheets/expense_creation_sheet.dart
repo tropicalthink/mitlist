@@ -116,7 +116,11 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     this.initialExpense,
     this.offerReceiptScan = false,
     this.quiet = false,
+    this.onCreated,
   });
+
+  /// The new expense, once saved (a receipt's thread tells what it split).
+  final ValueChanged<Expense>? onCreated;
 
   /// The caller shows the saved expense itself (the Money screen: the row
   /// lands and the balance rolls), so the save says nothing more (plan
@@ -141,6 +145,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     List<String> receiptListItemNames = const [],
     ValueNotifier<bool>? tickReceiptListItems,
     bool quiet = false,
+    ValueChanged<Expense>? onCreated,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final dirty = ValueNotifier<bool>(false);
@@ -161,6 +166,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
         tickReceiptListItems: tickReceiptListItems,
         dirtyNotifier: dirty,
         quiet: quiet,
+        onCreated: onCreated,
       ),
     );
     unawaited(future.whenComplete(dirty.dispose));
@@ -1615,6 +1621,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       );
       unawaited(ProductEvents.instance.noteItemAdded(groupId, 'expense'));
       _rememberItemSplit(groupId);
+      widget.onCreated?.call(expense);
 
       final receipt = widget.receiptImage;
       if (receipt != null) {

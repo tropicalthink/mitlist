@@ -40,6 +40,14 @@ class ExpenseBalanceCard extends StatelessWidget {
   /// The balance reached zero during this visit.
   final BalanceEvenLine? even;
 
+  /// The figure rolls from this balance to [balance] (plan 072, thread 2:
+  /// Money opened after a shop's expense moved it).
+  final double? rollFrom;
+
+  /// A thread's words under the figure: the shop that moved it ("+
+  /// Groceries, Tuesday"), what a receipt did.
+  final String? note;
+
   const ExpenseBalanceCard({
     super.key,
     required this.balance,
@@ -53,6 +61,8 @@ class ExpenseBalanceCard extends StatelessWidget {
     this.onExplain,
     this.onRolled,
     this.even,
+    this.rollFrom,
+    this.note,
   });
 
   String _headline(AppLocalizations l10n) {
@@ -113,6 +123,9 @@ class ExpenseBalanceCard extends StatelessWidget {
         RollingFigure(
           key: const ValueKey('expense-balance-amount'),
           text: formatExpenseCurrency(balance.abs(), currency: currency),
+          from: rollFrom == null
+              ? null
+              : formatExpenseCurrency(rollFrom!.abs(), currency: currency),
           onLocked: onRolled,
           style: textTheme.headlineMedium?.copyWith(
             fontFeatures: const [FontFeature.tabularFigures()],
@@ -122,6 +135,18 @@ class ExpenseBalanceCard extends StatelessWidget {
         if (even case final even?) ...[
           const SizedBox(height: MitlistSpacing.xs),
           _EvenBar(key: const ValueKey('balance-even-bar'), even: even),
+        ],
+        if (note case final note?) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          Text(
+            note,
+            key: const ValueKey('balance-thread-note'),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ],
         // With a Settle up button the button says it; the line would only
         // repeat it.

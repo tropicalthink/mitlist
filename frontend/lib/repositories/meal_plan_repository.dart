@@ -283,6 +283,20 @@ class MealPlanRepository {
         groupId: groupId, from: from, to: to);
   }
 
+  /// Every meal of [groupId] this device knows, from every saved window with
+  /// the queued changes applied: what a list line's meal link can name
+  /// (plan 072 threads) without asking the server.
+  Future<List<MealPlan>> knownPlans(String groupId) async {
+    final byId = <String, MealPlan>{};
+    for (final row in await _db.getMealPlanRanges(groupId)) {
+      for (final plan in _decodePlans(row.plansJson) ?? const <MealPlan>[]) {
+        byId[plan.id] = plan;
+      }
+    }
+    return applyPending(byId.values.toList(), await pendingChanges(_db),
+        groupId: groupId, from: '0000-01-01', to: '9999-12-31');
+  }
+
   /// A cached range that is recent enough to reuse without another request.
   /// The Home aggregate writes this range immediately before its widgets are
   /// built, avoiding a duplicate meal-plan GET on the same screen load.

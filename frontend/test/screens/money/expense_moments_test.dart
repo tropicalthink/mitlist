@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -25,6 +27,7 @@ import 'package:mitlist/screens/money/expenses_screen.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/utils/thread_ledger.dart';
 
 import '../../support/fakes.dart' as fakes;
 import 'expenses_screen_test.dart'
@@ -136,8 +139,12 @@ class Money {
     Locale? locale,
     Size size = const Size(390, 844),
     List<Expense> expenses = const [],
+    Map<String, Object> prefs = const {},
+    int settleFrames = 10,
+    Widget Function(Widget child)? wrap,
   }) async {
-    SharedPreferences.setMockInitialValues({'current_group_id': groupId});
+    SharedPreferences.setMockInitialValues(
+        {'current_group_id': groupId, ...prefs});
     tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'HapticFeedback.vibrate') {
@@ -210,19 +217,21 @@ class Money {
         darkTheme: MitlistTheme.dark,
         themeMode: mode,
         locale: locale,
+        debugShowCheckedModeBanner: false,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(builder: (context) {
           l10n = AppLocalizations.of(context)!;
-          return MediaQuery(
+          final screen = MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(disableAnimations: reduceMotion),
             child: const ExpensesScreen(),
           );
+          return wrap?.call(screen) ?? screen;
         }),
       ),
     ));
-    await frames(tester, 10);
+    await frames(tester, settleFrames);
   }
 
   Future<void> frames(WidgetTester tester, int n) async {
@@ -283,6 +292,102 @@ void main() {
     expect(find.text('You and Jonas are even.'), findsOneWidget);
     await money.frames(tester, 10);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+  });
+
+  group('threads (plan 072)', () {
+    Expense shop() => Expense(
+          id: 'e-shop',
+          groupId: groupId,
+          payerId: jonas,
+          amount: 2000,
+          baseAmount: 2000,
+          description: 'Groceries',
+          category: 'groceries',
+          currency: 'EUR',
+          date: DateTime.now(),
+          createdAt: DateTime.now(),
+          splits: [
+            Split(
+                id: 's1',
+                expenseId: 'e-shop',
+                userId: me,
+                amount: 1000,
+                isSettled: false,
+                createdAt: DateTime.now()),
+            Split(
+                id: 's2',
+                expenseId: 'e-shop',
+                userId: jonas,
+                amount: 1000,
+                isSettled: false,
+                createdAt: DateTime.now()),
+          ],
+        );
+    Map<String, Object> note(DateTime at) => {
+          ShopThreadNote.prefKey(me, groupId): jsonEncode({
+            'expense_id': 'e-shop',
+            'list': 'Groceries',
+            'at': at.toUtc().toIso8601String(),
+          }),
+        };
+
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      final tag = mode == ThemeMode.dark ? 'dark' : 'light';
+      testWidgets(
+          'a shop split since the last visit rolls the balance from '
+          'before it and names the shop, once ($tag)', (tester) async {
+        final at = DateTime.now().subtract(const Duration(hours: 2));
+        final money = Money();
+        money.haptics.clear();
+        await money.pump(tester,
+            summary: owing(1000),
+            mode: mode,
+            expenses: [shop()],
+            prefs: note(at));
+        final words = money.l10n
+            .momentShopInBalance('Groceries', DateFormat.EEEE('en').format(at));
+        expect(find.text(words), findsOneWidget);
+        expect(
+            find.byKey(const ValueKey('balance-thread-note')), findsOneWidget);
+        await money.frames(tester, 30);
+        expect(find.text('€10.00'), findsWidgets);
+        expect(money.haptics, isEmpty, reason: 'nobody\'s hand moved it here');
+        expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString(ShopThreadNote.prefKey(me, groupId)), isNull,
+            reason: 'told once');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('reduced motion: no roll, the words still say it',
+        (tester) async {
+      final at = DateTime.now().subtract(const Duration(hours: 2));
+      final money = Money();
+      await money.pump(tester,
+          summary: owing(1000),
+          reduceMotion: true,
+          expenses: [shop()],
+          prefs: note(at));
+      expect(
+          find.descendant(
+              of: find.byType(RollingFigure),
+              matching: find.byType(CustomPaint)),
+          findsNothing);
+      expect(
+          find.text(money.l10n.momentShopInBalance(
+              'Groceries', DateFormat.EEEE('en').format(at))),
+          findsOneWidget);
+    });
+
+    testWidgets('a week-old shop is history: nothing said', (tester) async {
+      final money = Money();
+      await money.pump(tester,
+          summary: owing(1000),
+          expenses: [shop()],
+          prefs: note(DateTime.now().subtract(const Duration(days: 8))));
+      expect(find.byKey(const ValueKey('balance-thread-note')), findsNothing);
+    });
   });
 
   testWidgets('a payment to you arrives with the payer\'s name, no buzz',

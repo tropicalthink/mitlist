@@ -19,7 +19,13 @@ class RollingFigure extends StatefulWidget {
     this.semanticsLabel,
     this.speed = 1,
     this.onLocked,
+    this.from,
   });
+
+  /// Rolls from this figure rather than the one shown before (a thread's
+  /// start, plan 072: Money opened after a shop moved the balance rolls
+  /// from where it was). Read when it is first given or changes.
+  final String? from;
 
   /// The figure as written ("€42.80", "1 204").
   final String text;
@@ -40,18 +46,44 @@ class _RollingFigureState extends State<RollingFigure>
   late String _shown;
   final _repaint = _Ping();
 
+  /// A [RollingFigure.from] to roll from once the figure can read whether
+  /// motion is on.
+  String? _rollFromStart;
+
   @override
   void initState() {
     super.initState();
     _shown = widget.text;
+    final from = widget.from;
+    if (from != null && from != widget.text) _rollFromStart = from;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final from = _rollFromStart;
+    if (from == null) return;
+    _rollFromStart = null;
+    _roll(from);
   }
 
   @override
   void didUpdateWidget(RollingFigure old) {
     super.didUpdateWidget(old);
+    final start = widget.from;
+    if (start != null && start != old.from && start != widget.text) {
+      _shown = widget.text;
+      _roll(start);
+      return;
+    }
     if (old.text == widget.text) return;
     final from = _shown;
     _shown = widget.text;
+    _roll(from);
+  }
+
+  /// Rolls each place from [from]'s digit to the figure's.
+  void _roll(String from) {
     if (!MitlistAnimations.enabled(context)) {
       for (final wheel in _wheels) {
         wheel.dispose();

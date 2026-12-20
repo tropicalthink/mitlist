@@ -1901,6 +1901,15 @@ FROM recipes_table;
     await _pruneRangeCache('calendar_caches', groupId);
   }
 
+  /// Every cached meal-plan window of [groupId], oldest write first, so a
+  /// meal seen in several windows ends on its newest copy.
+  Future<List<MealPlanCache>> getMealPlanRanges(String groupId) {
+    return (select(mealPlanCaches)
+          ..where((t) => t.groupId.equals(groupId))
+          ..orderBy([(t) => OrderingTerm.asc(t.updatedAt)]))
+        .get();
+  }
+
   Future<MealPlanCache?> getMealPlanRange(String groupId, String rangeKey) {
     return (select(mealPlanCaches)
           ..where(
