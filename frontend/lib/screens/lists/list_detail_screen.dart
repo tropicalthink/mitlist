@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
@@ -8,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+
 import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/list_provider.dart' show syncSchedulerProvider;
@@ -66,6 +68,7 @@ import '../../widgets/hub/widget_promo_sheet.dart'
 import '../../widgets/list/staple_chips.dart';
 import 'list_detail_controller.dart';
 import 'list_undo_stack.dart' show listItemWithId;
+import '../../utils/silent_failure.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -275,7 +278,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         words = full.isEmpty
             ? l10n.momentListFinished(count)
             : l10n.momentListFinishedWith(
-                count, full.split(RegExp(r'\s+')).first);
+                count,
+                full.split(RegExp(r'\s+')).first,
+              );
       } else {
         words = l10n.momentListFinishedTogether(count);
       }
@@ -508,8 +513,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _syncOutboxHold();
     }
 
-    ref.listen<AsyncValue<Set<String>>>(onlineMemberIdsProvider(groupId),
-        (_, next) => update(next.valueOrNull));
+    ref.listen<AsyncValue<Set<String>>>(
+      onlineMemberIdsProvider(groupId),
+      (_, next) => update(next.valueOrNull),
+    );
     if (_presenceGroupId != groupId) {
       _presenceGroupId = groupId;
       // Already known from elsewhere in the app: no event will repeat it.
@@ -649,7 +656,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (mounted) {
         AppToast.error(
-            context, AppLocalizations.of(context)!.listItemFailedSave);
+          context,
+          AppLocalizations.of(context)!.listItemFailedSave,
+        );
       }
     }
   }
@@ -675,7 +684,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       listName: _controller.listName,
       openItems: [
         for (final i in _controller.items)
-          if (!i.checked) i
+          if (!i.checked) i,
       ],
       currency: _controller.groupCurrency,
       spokenInvites:
@@ -715,7 +724,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     try {
       final auth = await ref.read(authServiceProviderAsync.future);
       await auth.logout();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     ref.read(isGuestProvider.notifier).state = false;
     ref.read(authStateProvider.notifier).state = false;
     router.go('/login');
@@ -736,17 +747,20 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         // from before the app went to the background, and then ignores a
         // plain show.
         SystemChannels.textInput.invokeMethod<void>('TextInput.hide').then(
-            (_) =>
-                SystemChannels.textInput.invokeMethod<void>('TextInput.show'));
+              (_) =>
+                  SystemChannels.textInput.invokeMethod<void>('TextInput.show'),
+            );
       }
     }
 
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       late final AppLifecycleListener listener;
-      listener = AppLifecycleListener(onResume: () {
-        listener.dispose();
-        Future<void>.delayed(const Duration(milliseconds: 250), show);
-      });
+      listener = AppLifecycleListener(
+        onResume: () {
+          listener.dispose();
+          Future<void>.delayed(const Duration(milliseconds: 250), show);
+        },
+      );
     }
     Future<void>.delayed(const Duration(milliseconds: 600), show);
   }
@@ -833,11 +847,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _hideSuggestionsAfterPointer = false;
     // After the tap this pointer ends has run: a pick puts focus back on the
     // add line, and then nothing is hidden.
-    unawaited(Future<void>.microtask(() {
-      if (!mounted || _composerFocusNode.hasFocus) return;
-      setState(() => _showProductSuggestions = false);
-      _typing.value = _typingAnItem;
-    }));
+    unawaited(
+      Future<void>.microtask(() {
+        if (!mounted || _composerFocusNode.hasFocus) return;
+        setState(() => _showProductSuggestions = false);
+        _typing.value = _typingAnItem;
+      }),
+    );
   }
 
   void _onComposerTextChanged() {
@@ -857,8 +873,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   void _startEditingTitle() {
     final name = _controller.listName;
     _titleController.text = name;
-    _titleController.selection =
-        TextSelection(baseOffset: 0, extentOffset: name.length);
+    _titleController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: name.length,
+    );
     setState(() => _editingTitle = true);
     _titleFocusNode.requestFocus();
   }
@@ -983,10 +1001,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         AppToast.error(
-            context,
-            _needsConnection(e)
-                ? l10n.commonCheckConnection
-                : l10n.listDetailCouldNotAddPhoto);
+          context,
+          _needsConnection(e)
+              ? l10n.commonCheckConnection
+              : l10n.listDetailCouldNotAddPhoto,
+        );
       }
     } finally {
       _finishOperation(operation);
@@ -1002,10 +1021,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         AppToast.error(
-            context,
-            _needsConnection(e)
-                ? l10n.commonCheckConnection
-                : l10n.listDetailCouldNotRemovePhoto);
+          context,
+          _needsConnection(e)
+              ? l10n.commonCheckConnection
+              : l10n.listDetailCouldNotRemovePhoto,
+        );
       }
     } finally {
       _finishOperation(operation);
@@ -1030,8 +1050,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         : 1.0;
     if (!value) director.touch();
     try {
-      await _controller.toggleItem(item, value,
-          disableAnimations: disableAnimations, speed: speed);
+      await _controller.toggleItem(
+        item,
+        value,
+        disableAnimations: disableAnimations,
+        speed: speed,
+      );
       if (offerUndo && mounted) {
         _offerUndo(
           AppLocalizations.of(context)!.listItemCheckedToast(item.name),
@@ -1107,8 +1131,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // The new line flies from the add line to its place (plan 072); its
       // haptic plays as it lands.
       final speed = MomentDirector.of(context)
-          .play(ItemAdded(added.last),
-              reduceMotion: !MitlistAnimations.enabled(context))
+          .play(
+            ItemAdded(added.last),
+            reduceMotion: !MitlistAnimations.enabled(context),
+          )
           .speed;
       for (final id in added) {
         final key = _controller.rowKeyFor(id);
@@ -1147,8 +1173,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // typed the next item into the cleared composer.
       if (_newItemController.text.trim().isEmpty) {
         _newItemController.text = text;
-        _newItemController.selection =
-            TextSelection.collapsed(offset: text.length);
+        _newItemController.selection = TextSelection.collapsed(
+          offset: text.length,
+        );
         _pendingCanonicalId = canonicalId;
         _pendingTypedQuery = typedQuery;
       }
@@ -1174,8 +1201,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // One moment for the block (plan 072, law 4): the lines grow in where
       // they land, one haptic as the last one lands. No toast: the lines
       // are on screen.
-      MomentDirector.of(context).play(ItemsAdded(added.length),
-          reduceMotion: !MitlistAnimations.enabled(context));
+      MomentDirector.of(context).play(
+        ItemsAdded(added.length),
+        reduceMotion: !MitlistAnimations.enabled(context),
+      );
       _entering.addAll(added.map(_controller.rowKeyFor));
       _landsWithContact.add(_controller.rowKeyFor(added.last));
       _reveal(added.last);
@@ -1186,7 +1215,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       AppToast.error(
-          context, AppLocalizations.of(context)!.listDetailCouldNotAddItem);
+        context,
+        AppLocalizations.of(context)!.listDetailCouldNotAddItem,
+      );
     }
   }
 
@@ -1225,31 +1256,38 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       } else {
         return;
       }
-      final clamped =
-          target.clamp(position.minScrollExtent, position.maxScrollExtent);
+      final clamped = target.clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
       if (MediaQuery.of(context).disableAnimations) {
         position.jumpTo(clamped);
       } else {
         // The list glides there on the settle spring (plan 072).
-        unawaited(position.animateTo(
-          clamped,
-          duration: SpringCurve.settleTime(MitlistSprings.settle),
-          curve: const SpringCurve(MitlistSprings.settle),
-        ));
+        unawaited(
+          position.animateTo(
+            clamped,
+            duration: SpringCurve.settleTime(MitlistSprings.settle),
+            curve: const SpringCurve(MitlistSprings.settle),
+          ),
+        );
       }
       return;
     }
     if (attempts <= 0) return;
     // A long list builds its lines lazily: jump near the line by its place
     // among the open lines, then aim exactly once it is built.
-    final index = _controller.openItemsSorted
-        .indexWhere((item) => _controller.rowKeyFor(item.id) == key);
+    final index = _controller.openItemsSorted.indexWhere(
+      (item) => _controller.rowKeyFor(item.id) == key,
+    );
     final estimate =
         index < 0 ? position.maxScrollExtent : index * _averageLineHeight();
     position.jumpTo(
-        estimate.clamp(position.minScrollExtent, position.maxScrollExtent));
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => _scrollTo(key, attempts - 1));
+      estimate.clamp(position.minScrollExtent, position.maxScrollExtent),
+    );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _scrollTo(key, attempts - 1),
+    );
   }
 
   double _averageLineHeight() {
@@ -1320,9 +1358,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final confirmed = await showAppDialog<bool>(
         context: context,
         title: l10n.listDetailClearTitle,
-        body: Text(
-          l10n.listDetailClearBody(count),
-        ),
+        body: Text(l10n.listDetailClearBody(count)),
         actions: [
           AppButton(
             text: l10n.commonCancel,
@@ -1371,12 +1407,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // can be taken back (with its id, position and photos).
       if (mounted) {
         _offerUndo(
-            AppLocalizations.of(context)!.listItemRemovedToast(item.name));
+          AppLocalizations.of(context)!.listItemRemovedToast(item.name),
+        );
       }
     } catch (e) {
       if (mounted) {
         AppToast.error(
-            context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+          context,
+          friendlyErrorMessage(e, AppLocalizations.of(context)!),
+        );
       }
     } finally {
       _finishOperation(operation);
@@ -1433,7 +1472,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         case ListUndoOutcome.applied when result.restoredCount > 1:
           // The toast plays the haptic.
           AppToast.success(
-              context, l10n.listUndoRestoredItems(result.restoredCount));
+            context,
+            l10n.listUndoRestoredItems(result.restoredCount),
+          );
         case ListUndoOutcome.applied:
           // The step plays backwards on its line (plan 072, law 4).
           director.play(const Undone());
@@ -1551,10 +1592,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           context,
           l10n.listDetailExpenseAlreadyRecorded(generated.description),
           actionLabel: l10n.notificationsOpenMoney,
-          onAction: () => context.goNamed('money', queryParameters: {
-            'tab': 'timeline',
-            if (generated.id.isNotEmpty) 'item': generated.id,
-          }),
+          onAction: () => context.goNamed(
+            'money',
+            queryParameters: {
+              'tab': 'timeline',
+              if (generated.id.isNotEmpty) 'item': generated.id,
+            },
+          ),
         );
       } else if (generated != null &&
           totalCents != null &&
@@ -1563,9 +1607,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         // Part of the list was already in an earlier expense: only the rest
         // was charged.
         AppToast.success(
-            context,
-            l10n.listDetailExpenseGeneratedNewOnly(formatCurrency(
-                generated.amountCents, _controller.groupCurrency)));
+          context,
+          l10n.listDetailExpenseGeneratedNewOnly(
+            formatCurrency(generated.amountCents, _controller.groupCurrency),
+          ),
+        );
       } else {
         AppToast.success(context, l10n.listDetailExpenseGenerated);
       }
@@ -1573,12 +1619,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
         AppToast.error(
-            context,
-            e is ListChangesFailedException
-                ? l10n.listItemFailedSave
-                : _needsConnection(e)
-                    ? l10n.commonCheckConnection
-                    : friendlyErrorMessage(e, l10n));
+          context,
+          e is ListChangesFailedException
+              ? l10n.listItemFailedSave
+              : _needsConnection(e)
+                  ? l10n.commonCheckConnection
+                  : friendlyErrorMessage(e, l10n),
+        );
       }
     } finally {
       _finishOperation(operation);
@@ -1671,7 +1718,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       await _controller.setReminder(picked);
       if (!mounted) return;
       AppToast.success(
-          context, l10n.listReminderSaved(_formatReminder(picked)));
+        context,
+        l10n.listReminderSaved(_formatReminder(picked)),
+      );
     } catch (_) {
       if (!mounted) return;
       AppToast.error(context, l10n.listReminderCouldNotSave);
@@ -1691,10 +1740,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       await _controller.setNotify(notify);
       if (!mounted) return;
       AppToast.info(
-          context,
-          notify
-              ? l10n.listNotifyMeOn(_controller.listName)
-              : l10n.listNotifyMeOff(_controller.listName));
+        context,
+        notify
+            ? l10n.listNotifyMeOn(_controller.listName)
+            : l10n.listNotifyMeOff(_controller.listName),
+      );
     } catch (_) {
       if (!mounted) return;
       AppToast.error(context, l10n.listNotifyMeFailed);
@@ -1888,8 +1938,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // it has room (as the first launch decides, ListGuestDoors.fit).
     final guestDoors = !_guestAlone
         ? _GuestDoors.none
-        : ListGuestDoors.fit(context,
-                title: _controller.listName, otherActions: 0)
+        : ListGuestDoors.fit(
+            context,
+            title: _controller.listName,
+            otherActions: 0,
+          )
             ? _GuestDoors.inBar
             : _GuestDoors.inMenu;
     return Scaffold(
@@ -2075,8 +2128,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       name: _controller.listName,
       // A new household's name (or, among several, which one) under the
       // list's: the first list says whose it is without a line of its own.
-      household:
-          ref.watch(householdNameUnderTitleProvider(_controller.groupId)),
+      household: ref.watch(
+        householdNameUnderTitleProvider(_controller.groupId),
+      ),
       done: _controller.items.where((i) => i.checked).length,
       total: _controller.items.length,
       onEditName: _startEditingTitle,
@@ -2114,27 +2168,31 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // Rows this device holds arrive a frame or two into the push: the
       // skeleton fades in only once a load has run long enough to notice,
       // instead of flashing before them.
-      return _wrapForRefresh(TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: 1),
-        duration: MitlistAnimations.skeletonReveal,
-        // Under reduced motion it still waits, then appears without a fade.
-        curve: MitlistAnimations.enabled(context)
-            ? const Interval(0.6, 1)
-            : const Threshold(0.6),
-        builder: (context, opacity, skeleton) =>
-            Opacity(opacity: opacity, child: skeleton),
-        child: const ListDetailSkeleton(),
-      ));
+      return _wrapForRefresh(
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: MitlistAnimations.skeletonReveal,
+          // Under reduced motion it still waits, then appears without a fade.
+          curve: MitlistAnimations.enabled(context)
+              ? const Interval(0.6, 1)
+              : const Threshold(0.6),
+          builder: (context, opacity, skeleton) =>
+              Opacity(opacity: opacity, child: skeleton),
+          child: const ListDetailSkeleton(),
+        ),
+      );
     }
     if (_controller.hasError) {
-      return _wrapForRefresh(ListDetailErrorView(
-        message: AppLocalizations.of(context)!.listDetailCouldNotLoad,
-        onRetry: _runLoad,
-        // With no usable local snapshot, dismissing into an empty composer
-        // produces a screen whose actions cannot succeed. Leave the detail
-        // instead; cached lists never enter this full-screen error state.
-        onDismiss: () => Navigator.of(context).maybePop(),
-      ));
+      return _wrapForRefresh(
+        ListDetailErrorView(
+          message: AppLocalizations.of(context)!.listDetailCouldNotLoad,
+          onRetry: _runLoad,
+          // With no usable local snapshot, dismissing into an empty composer
+          // produces a screen whose actions cannot succeed. Leave the detail
+          // instead; cached lists never enter this full-screen error state.
+          onDismiss: () => Navigator.of(context).maybePop(),
+        ),
+      );
     }
 
     final open = _controller.openItemsSorted;
@@ -2287,8 +2345,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       onAdd: (word) => unawaited(_addStaple(word)),
                     ),
                   ListenableBuilder(
-                    listenable: Listenable.merge(
-                        [_controller.suggestionsRevision, _typing]),
+                    listenable: Listenable.merge([
+                      _controller.suggestionsRevision,
+                      _typing,
+                    ]),
                     builder: (context, _) => _typingAnItem
                         ? TapRegion(
                             groupId: _composerTapGroup,
@@ -2352,8 +2412,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
     final cached = _lineCache[item.id];
     if (cached != null && cached.inputs == inputs) return cached.line;
-    final line =
-        _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
+    final line = _buildLine(
+      item,
+      reorderIndex: reorderIndex,
+      openCount: openCount,
+    );
     _lineCache[item.id] = (inputs: inputs, line: line);
     return line;
   }
@@ -2427,9 +2490,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       background: Container(
         color: Theme.of(context).colorScheme.error,
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(
-          horizontal: MitlistSpacing.md,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
         child: AppIcon(
           name: 'trash',
           color: Theme.of(context).colorScheme.onError,

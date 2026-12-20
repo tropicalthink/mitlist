@@ -32,6 +32,7 @@ import '../../widgets/app_input.dart';
 import '../../widgets/mitlist_app_bar.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../utils/silent_failure.dart';
 
 const _uuid = Uuid();
 const _newListSentinel = '__new__';
@@ -196,7 +197,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   /// Infers the aisle name for the position around [flatIdx] in [entries].
   String _aisleForInsertionPoint(
-      int flatIdx, List<_FlatEntry> entries, int nearFlat) {
+    int flatIdx,
+    List<_FlatEntry> entries,
+    int nearFlat,
+  ) {
     // Scan backwards from the flat destination for the nearest header.
     for (int i = nearFlat; i >= 0; i--) {
       if (entries[i].isHeader) return entries[i].aisleLabel!;
@@ -217,16 +221,20 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     final groceryRepo = await ref.read(groceryRepositoryProvider.future);
     final entries = _items
         .where((p) => p.canonicalItemId != null)
-        .map((p) => AisleFeedbackEntry(
-              id: _uuid.v4(),
-              canonicalItemId: p.canonicalItemId!,
-              storeId: storeId,
-              aisle: p.aisle ?? _otherAisle,
-              sortOrder: p.aisleSortOrder,
-            ))
+        .map(
+          (p) => AisleFeedbackEntry(
+            id: _uuid.v4(),
+            canonicalItemId: p.canonicalItemId!,
+            storeId: storeId,
+            aisle: p.aisle ?? _otherAisle,
+            sortOrder: p.aisleSortOrder,
+          ),
+        )
         .toList();
     await groceryRepo.updateAisleFeedback(
-        groupId: widget.groupId, entries: entries);
+      groupId: widget.groupId,
+      entries: entries,
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -257,8 +265,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     );
     setState(() {
       _items.add(newItem);
-      _suggestions
-          .removeWhere((s) => s.canonicalItemId == suggestion.canonicalItemId);
+      _suggestions.removeWhere(
+        (s) => s.canonicalItemId == suggestion.canonicalItemId,
+      );
     });
   }
 
@@ -282,12 +291,14 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     });
     if (item.canonicalItemId != null) {
       final svc = ref.read(correctionMemoryProvider);
-      unawaited(svc.recordReject(
-        groupId: widget.groupId,
-        userId: widget.userId,
-        rawText: item.cleanName,
-        rejectedCanonicalItemId: item.canonicalItemId,
-      ));
+      unawaited(
+        svc.recordReject(
+          groupId: widget.groupId,
+          userId: widget.userId,
+          rawText: item.cleanName,
+          rejectedCanonicalItemId: item.canonicalItemId,
+        ),
+      );
       unawaited(_uploadReject(item));
     }
   }
@@ -350,11 +361,13 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             rawText: item.cleanName,
             canonicalItemId: item.canonicalItemId!,
           );
-          unawaited(groceryRepo.uploadCorrection(
-            groupId: widget.groupId,
-            rawText: item.cleanName,
-            canonicalItemId: item.canonicalItemId!,
-          ));
+          unawaited(
+            groceryRepo.uploadCorrection(
+              groupId: widget.groupId,
+              rawText: item.cleanName,
+              canonicalItemId: item.canonicalItemId!,
+            ),
+          );
         }
       }
 
@@ -368,8 +381,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       for (final p in _items) {
         if (!seen.add(normaliseText(p.listName))) continue;
         final bare = p.quantity == 1 && p.unit.isEmpty;
-        final match =
-            matchingLine(lines, p.listName, unit: bare ? null : p.unit);
+        final match = matchingLine(
+          lines,
+          p.listName,
+          unit: bare ? null : p.unit,
+        );
         final ListItem written;
         if (bare && match != null) {
           if (!match.checked) {
@@ -377,7 +393,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             continue;
           }
           final last = lines.fold<int>(
-              -1, (max, line) => line.position > max ? line.position : max);
+            -1,
+            (max, line) => line.position > max ? line.position : max,
+          );
           written = await repo.updateItemOfflineFirst(
             targetListId,
             match.id,
@@ -425,13 +443,17 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             engine: widget.scanResult.engine,
             items: _items,
           );
-        } catch (_) {}
+        } catch (e, st) {
+          reportSilentFailure(e, st);
+        }
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isAdding = false);
       AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+        context,
+        friendlyErrorMessage(e, AppLocalizations.of(context)!),
+      );
       return;
     }
 
@@ -455,7 +477,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
         );
       } else if (alreadyOnList.length == 1) {
         AppToast.info(
-            context, l10n.listDetailItemAlreadyOnList(alreadyOnList.single));
+          context,
+          l10n.listDetailItemAlreadyOnList(alreadyOnList.single),
+        );
       } else if (alreadyOnList.isNotEmpty) {
         AppToast.info(context, l10n.scanAllAlreadyOnList(alreadyOnList.length));
       }
@@ -506,11 +530,13 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ...lists.map((list) => ListTile(
-                leading: const AppIcon(name: 'listBullet'),
-                title: Text(list.name),
-                onTap: () => Navigator.of(context).pop(list.id),
-              )),
+          ...lists.map(
+            (list) => ListTile(
+              leading: const AppIcon(name: 'listBullet'),
+              title: Text(list.name),
+              onTap: () => Navigator.of(context).pop(list.id),
+            ),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           ListTile(
             leading: const AppIcon(name: 'plus'),
@@ -578,13 +604,18 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                   : null;
               return Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    MitlistSpacing.md, MitlistSpacing.sm, MitlistSpacing.md, 0),
+                  MitlistSpacing.md,
+                  MitlistSpacing.sm,
+                  MitlistSpacing.md,
+                  0,
+                ),
                 child: Row(
                   children: [
                     AppIcon(
-                        name: 'storeOutline',
-                        size: 16,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      name: 'storeOutline',
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: MitlistSpacing.xs),
                     Text(
                       l10n.scanReviewStoreLabel,
@@ -599,10 +630,12 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                         value: selectedId,
                         hint: l10n.scannerChooseStore,
                         items: stores
-                            .map((s) => DropdownMenuItem(
-                                  value: s.id,
-                                  child: Text(s.label),
-                                ))
+                            .map(
+                              (s) => DropdownMenuItem(
+                                value: s.id,
+                                child: Text(s.label),
+                              ),
+                            )
                             .toList(),
                         onChanged: _onStoreChanged,
                       ),
@@ -756,10 +789,7 @@ class _NewListSheetState extends State<_NewListSheet> {
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: MitlistSpacing.md),
-        AppButton(
-          text: l10n.scanReviewCreateList,
-          onPressed: _submit,
-        ),
+        AppButton(text: l10n.scanReviewCreateList, onPressed: _submit),
       ],
     );
   }
@@ -799,7 +829,9 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(
-          top: MitlistSpacing.lg, bottom: MitlistSpacing.xs),
+        top: MitlistSpacing.lg,
+        bottom: MitlistSpacing.xs,
+      ),
       child: _HeadingText(label),
     );
   }
@@ -852,14 +884,16 @@ class _SuggestionRow extends StatelessWidget {
         spacing: MitlistSpacing.xs,
         runSpacing: MitlistSpacing.xs,
         children: suggestions
-            .map((s) => Tooltip(
-                  message: s.reason,
-                  child: AppChip(
-                    label: s.displayName,
-                    leading: const AppIcon(name: 'plus', size: 14),
-                    onSelected: (_) => onAdd(s),
-                  ),
-                ))
+            .map(
+              (s) => Tooltip(
+                message: s.reason,
+                child: AppChip(
+                  label: s.displayName,
+                  leading: const AppIcon(name: 'plus', size: 14),
+                  onSelected: (_) => onAdd(s),
+                ),
+              ),
+            )
             .toList(),
       ),
     );
@@ -919,7 +953,8 @@ class _PredictionTile extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant),
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
           ),
           constraints: const BoxConstraints(minHeight: 56),
@@ -929,8 +964,9 @@ class _PredictionTile extends StatelessWidget {
               ReorderableDragStartListener(
                 index: index,
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: MitlistSpacing.sm,
+                  ),
                   child: AppIcon(
                     name: 'dragHandle',
                     size: 18,
@@ -994,18 +1030,20 @@ class _PredictionTile extends StatelessWidget {
                           runSpacing: MitlistSpacing.xs,
                           children: prediction.alternatives
                               .take(3)
-                              .map((alt) => AppChip(
-                                    label: alt.displayName,
-                                    onSelected: (_) => onChanged(
-                                      prediction.copyWith(
-                                        displayName: alt.displayName,
-                                        canonicalItemId: alt.canonicalItemId,
-                                        confidenceLevel:
-                                            ConfidenceLevel.autoAccept,
-                                        confidenceScore: 1.0,
-                                      ),
+                              .map(
+                                (alt) => AppChip(
+                                  label: alt.displayName,
+                                  onSelected: (_) => onChanged(
+                                    prediction.copyWith(
+                                      displayName: alt.displayName,
+                                      canonicalItemId: alt.canonicalItemId,
+                                      confidenceLevel:
+                                          ConfidenceLevel.autoAccept,
+                                      confidenceScore: 1.0,
                                     ),
-                                  ))
+                                  ),
+                                ),
+                              )
                               .toList(),
                         ),
                       ),
@@ -1017,14 +1055,18 @@ class _PredictionTile extends StatelessWidget {
                 AppIcon(name: 'editOutline', size: 18, color: stateColor)
               else
                 AppIcon(
-                    name: 'checkCircleOutline', size: 18, color: stateColor),
+                  name: 'checkCircleOutline',
+                  size: 18,
+                  color: stateColor,
+                ),
               IconButton(
                 tooltip: l10n.scanReviewRemoveItem(prediction.displayName),
                 onPressed: onRemove,
                 icon: AppIcon(
-                    name: 'xMark',
-                    size: 18,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  name: 'xMark',
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -1063,8 +1105,11 @@ class _IgnoredTile extends StatelessWidget {
   final GroceryPrediction prediction;
   final VoidCallback onRestore;
 
-  const _IgnoredTile(
-      {super.key, required this.prediction, required this.onRestore});
+  const _IgnoredTile({
+    super.key,
+    required this.prediction,
+    required this.onRestore,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1073,9 +1118,10 @@ class _IgnoredTile extends StatelessWidget {
       child: Row(
         children: [
           AppIcon(
-              name: 'removeDoneOutline',
-              size: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant),
+            name: 'removeDoneOutline',
+            size: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: MitlistSpacing.sm),
           Expanded(
             child: Text(
@@ -1131,9 +1177,10 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     _nameCtrl = TextEditingController(text: widget.prediction.displayName);
     _nameCtrl.addListener(_clearSelectedAlternative);
     _qtyCtrl = TextEditingController(
-        text: widget.prediction.quantity == 1
-            ? ''
-            : _fmtQty(widget.prediction.quantity));
+      text: widget.prediction.quantity == 1
+          ? ''
+          : _fmtQty(widget.prediction.quantity),
+    );
     _unitCtrl = TextEditingController(text: widget.prediction.unit);
   }
 
@@ -1150,15 +1197,17 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) return;
     final qty = double.tryParse(_qtyCtrl.text.replaceAll(',', '.')) ?? 1;
-    widget.onSave(widget.prediction.copyWith(
-      displayName: name,
-      canonicalItemId: _selectedAltId ?? widget.prediction.canonicalItemId,
-      quantity: qty,
-      unit: _unitCtrl.text.trim(),
-      confidenceLevel: ConfidenceLevel.autoAccept,
-      confidenceScore: 1.0,
-      userConfirmed: true,
-    ));
+    widget.onSave(
+      widget.prediction.copyWith(
+        displayName: name,
+        canonicalItemId: _selectedAltId ?? widget.prediction.canonicalItemId,
+        quantity: qty,
+        unit: _unitCtrl.text.trim(),
+        confidenceLevel: ConfidenceLevel.autoAccept,
+        confidenceScore: 1.0,
+        userConfirmed: true,
+      ),
+    );
     Navigator.of(context).pop();
   }
 
@@ -1211,8 +1260,11 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(
-                child: AppInput(
-                    controller: _unitCtrl, label: l10n.scanReviewUnit)),
+              child: AppInput(
+                controller: _unitCtrl,
+                label: l10n.scanReviewUnit,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: MitlistSpacing.md),
@@ -1227,10 +1279,12 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
           Wrap(
             spacing: MitlistSpacing.xs,
             children: widget.prediction.alternatives
-                .map((alt) => AppChip(
-                      label: alt.displayName,
-                      onSelected: (_) => _selectAlternative(alt),
-                    ))
+                .map(
+                  (alt) => AppChip(
+                    label: alt.displayName,
+                    onSelected: (_) => _selectAlternative(alt),
+                  ),
+                )
                 .toList(),
           ),
           const SizedBox(height: MitlistSpacing.md),

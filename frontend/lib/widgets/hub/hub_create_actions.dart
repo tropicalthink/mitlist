@@ -17,6 +17,7 @@ import '../../theme/spacing.dart';
 import '../app_bottom_sheet.dart';
 import '../app_icon.dart';
 import '../app_toast.dart';
+import '../../utils/silent_failure.dart';
 
 // Create actions shared by the hub's quick-start checklist, Quick add and the
 // empty states, so every entry point opens the same sheet and lands in the
@@ -57,11 +58,13 @@ Future<void> startShoppingList(
   final l10n = AppLocalizations.of(context)!;
   try {
     final repo = await ref.read(listRepositoryProvider.future);
-    final created = await repo.createListOfflineFirst(CreateListRequest(
-      groupId: groupId,
-      name: l10n.listNewShoppingName,
-      type: 'shopping',
-    ));
+    final created = await repo.createListOfflineFirst(
+      CreateListRequest(
+        groupId: groupId,
+        name: l10n.listNewShoppingName,
+        type: 'shopping',
+      ),
+    );
     if (!context.mounted) return;
     await openListComposer(context, created);
   } catch (e) {
@@ -160,6 +163,8 @@ Future<void> addExpenseAndNotify(
     try {
       final service = await ref.read(financeServiceProviderAsync.future);
       await service.flushExpenseNotifications(groupId);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }());
 }

@@ -13,6 +13,7 @@ import '../app_icon.dart';
 import '../item_icon.dart';
 import '../motion_size.dart';
 import 'list_suggestion_line.dart';
+import '../../utils/silent_failure.dart';
 
 /// What the household will probably need soon, folded at the end of a
 /// shopping list into one quiet row ("3 things running low"). Opening it
@@ -76,11 +77,14 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
         if (split <= 0) continue;
         final at = int.tryParse(entry.substring(split + 1));
         if (at == null) continue;
-        parsed[entry.substring(0, split)] =
-            DateTime.fromMillisecondsSinceEpoch(at);
+        parsed[entry.substring(0, split)] = DateTime.fromMillisecondsSinceEpoch(
+          at,
+        );
       }
       if (mounted) setState(() => _dismissed = parsed);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _dismiss(RestockSuggestion suggestion) async {
@@ -94,7 +98,9 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
         for (final e in _dismissed.entries)
           '${e.key}|${e.value.millisecondsSinceEpoch}',
       ]);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Swiped away less than one buying cycle ago (at least a few days).
@@ -111,10 +117,12 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
     final suggestions = asyncValue.valueOrNull;
     if (suggestions == null) return const SizedBox.shrink();
     final shown = suggestions
-        .where((s) =>
-            !widget.currentItemNames.contains(s.name.toLowerCase()) &&
-            !widget.currentCanonicalIds.contains(s.canonicalItemId) &&
-            !_isDismissed(s))
+        .where(
+          (s) =>
+              !widget.currentItemNames.contains(s.name.toLowerCase()) &&
+              !widget.currentCanonicalIds.contains(s.canonicalItemId) &&
+              !_isDismissed(s),
+        )
         .take(widget.maxLines)
         .toList();
     if (shown.isEmpty) return const SizedBox.shrink();
@@ -136,10 +144,12 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
               key: const ValueKey('running-low-toggle'),
               onTap: () => setState(() => _open = !_open),
               child: Container(
-                constraints:
-                    const BoxConstraints(minHeight: MitlistSpacing.space11),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+                constraints: const BoxConstraints(
+                  minHeight: MitlistSpacing.space11,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MitlistSpacing.md,
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -147,16 +157,20 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
                         l10n.runningLowCount(shown.length),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            theme.textTheme.labelMedium?.copyWith(color: muted),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: muted,
+                        ),
                       ),
                     ),
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
                       duration: motion,
                       curve: const SpringCurve(MitlistSprings.snap),
-                      child:
-                          AppIcon(name: 'chevronDown', size: 16, color: muted),
+                      child: AppIcon(
+                        name: 'chevronDown',
+                        size: 16,
+                        color: muted,
+                      ),
                     ),
                   ],
                 ),

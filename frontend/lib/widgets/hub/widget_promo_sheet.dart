@@ -15,6 +15,7 @@ import '../app_bottom_sheet.dart';
 import '../app_button.dart';
 import '../app_icon.dart';
 import '../home_widget_preview.dart';
+import '../../utils/silent_failure.dart';
 
 enum WidgetPromoChoice { add, notNow }
 
@@ -101,7 +102,9 @@ Future<void> addHomeWidget(
     var canPin = false;
     try {
       canPin = await ref.read(pinWidgetSupportedProvider.future);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     if (canPin && await ref.read(widgetBridgeProvider).pinWidget(kind.id)) {
       return;
     }
@@ -150,10 +153,7 @@ class _WidgetPromoBody extends ConsumerWidget {
         AppButton(
           key: const ValueKey('widgetPromo-add'),
           text: canPin ? l10n.widgetPromoAdd : l10n.widgetPromoShowMe,
-          icon: AppIcon(
-            name: canPin ? 'plus' : 'devicePhoneMobile',
-            size: 18,
-          ),
+          icon: AppIcon(name: canPin ? 'plus' : 'devicePhoneMobile', size: 18),
           onPressed: () => Navigator.of(context).pop(WidgetPromoChoice.add),
         ),
         const SizedBox(height: MitlistSpacing.sm),

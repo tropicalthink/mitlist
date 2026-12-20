@@ -26,6 +26,7 @@ import '../moments/ink_makers.dart';
 import 'grocery_repository.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
+import '../utils/silent_failure.dart';
 
 /// A list created on this device that the server has now accepted: [from] is
 /// the temporary id it carried while it only existed locally, [to] the
@@ -56,20 +57,22 @@ class ClearedListItems {
 typedef _QueuedPurchases = ({
   OutboxOp op,
   String groupId,
-  List<Map<String, dynamic>> events
+  List<Map<String, dynamic>> events,
 });
 
 typedef _QueuedListOp = ({
   OutboxOp op,
   Map<String, dynamic> payload,
-  ListOp request
+  ListOp request,
 });
 
 /// Sends [ops] one request each, with [ListService.sendListOps]'s outcomes:
 /// how an app talks to a server that predates the batch route. Stops after an
 /// op to retry later, as the server does.
 Future<List<ListOpOutcome>> sendListOpsOneByOne(
-    ListService service, List<ListOp> ops) async {
+  ListService service,
+  List<ListOp> ops,
+) async {
   final outcomes = <ListOpOutcome>[];
   for (final op in ops) {
     try {
@@ -143,14 +146,16 @@ class ListRepository {
   /// event log stays small), so each one triggers a refetch of the list's
   /// items. A burst of events for one list is coalesced into a single fetch,
   /// and events arriving while a fetch is in flight queue exactly one more.
-  late final _sseRefreshes =
-      CoalescedRefresh<String>((listId) => refreshItems(listId));
+  late final _sseRefreshes = CoalescedRefresh<String>(
+    (listId) => refreshItems(listId),
+  );
 
   /// List events (a housemate's new, renamed, archived or deleted list) carry
   /// only the list id: each refetches the household's lists, coalesced the
   /// same way per household.
-  late final _sseListRefreshes =
-      CoalescedRefresh<String>((groupId) => refreshLists(groupId));
+  late final _sseListRefreshes = CoalescedRefresh<String>(
+    (groupId) => refreshLists(groupId),
+  );
 
   /// Lists whose whole item set has been fetched since this repository was
   /// created (opened, or refreshed by a live event). Others may only hold the
@@ -295,7 +300,8 @@ class ListRepository {
   /// The cached row of [listId] and its items, in one statement: opening a
   /// list waits on one trip to the database, not one per field.
   Future<({ItemList? list, List<ListItem> items})> getListWithItemsOnce(
-      String listId) async {
+    String listId,
+  ) async {
     final lists = _db.listsTable, items = _db.listItemsTable;
     final rows = await (_db.select(lists).join([
       leftOuterJoin(items, items.listId.equalsExp(lists.id)),
@@ -314,8 +320,9 @@ class ListRepository {
 
   /// The cached row of [listId], or null when it is not in the local cache.
   Future<ItemList?> getListOnce(String listId) async {
-    final row = await (_db.select(_db.listsTable)
-          ..where((t) => t.id.equals(resolveListId(listId))))
+    final row = await (_db.select(
+      _db.listsTable,
+    )..where((t) => t.id.equals(resolveListId(listId))))
         .getSingleOrNull();
     return row == null ? null : _toItemList(row);
   }
@@ -363,8 +370,11 @@ class ListRepository {
     return local;
   }
 
-  Future<int> refreshLists(String groupId,
-      {int limit = 200, int offset = 0}) async {
+  Future<int> refreshLists(
+    String groupId, {
+    int limit = 200,
+    int offset = 0,
+  }) async {
     // Taken before the fetch: a create that syncs while it is in flight leaves
     // the outbox, and the server answer may predate it — its new server id
     // must not be pruned as "deleted elsewhere".
@@ -376,7 +386,8 @@ class ListRepository {
     // cache and pruned against; offline the refresh fails and the cache
     // stands.
     final remote = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.listLists(groupId, limit: limit, offset: offset));
+      () => _remote.listLists(groupId, limit: limit, offset: offset),
+    );
     // Upsert first, never wipe-then-repopulate: a clear before the upsert made
     // the Drift watch stream emit an empty frame, flashing the whole lists
     // grid away on every refresh. Stale local rows (deleted on another device)
@@ -392,14 +403,11 @@ class ListRepository {
     if (offset == 0 && remote.length < limit) {
       // Lists created here and not yet on the server (or only just) are no
       // stale rows.
-      await _db.deleteListsForGroupExcluding(
-        groupId,
-        {
-          ...remote.map((l) => l.id),
-          ...pendingCreates,
-          ...pendingCreates.map(resolveListId),
-        },
-      );
+      await _db.deleteListsForGroupExcluding(groupId, {
+        ...remote.map((l) => l.id),
+        ...pendingCreates,
+        ...pendingCreates.map(resolveListId),
+      });
     }
     unawaited(_hydrateMissingListPreviews(remote));
     return remote.length;
@@ -413,8 +421,13 @@ class ListRepository {
     List<ItemList> lists,
   ) async {
     final pending = await (_db.select(_db.outboxOps)
-          ..where((t) =>
-              t.type.isIn(const ['updateList', 'archiveList', 'deleteList'])))
+          ..where(
+            (t) => t.type.isIn(const [
+              'updateList',
+              'archiveList',
+              'deleteList',
+            ]),
+          ))
         .get();
     final removed = <String>{};
     final edited = <String>{};
@@ -429,8 +442,9 @@ class ListRepository {
       if (removed.contains(list.id)) continue;
       var row = _toListsRow(list);
       if (edited.contains(list.id)) {
-        final local = await (_db.select(_db.listsTable)
-              ..where((t) => t.id.equals(list.id)))
+        final local = await (_db.select(
+          _db.listsTable,
+        )..where((t) => t.id.equals(list.id)))
             .getSingleOrNull();
         if (local != null) {
           row = row.copyWith(name: Value(local.name), type: Value(local.type));
@@ -447,8 +461,11 @@ class ListRepository {
   Future<void> renameListLocal(String listId, String name) =>
       _db.updateListName(resolveListId(listId), name);
 
-  Future<int> refreshItems(String listId,
-      {int limit = 500, int offset = 0}) async {
+  Future<int> refreshItems(
+    String listId, {
+    int limit = 500,
+    int offset = 0,
+  }) async {
     listId = resolveListId(listId);
     // Not on the server yet: the local rows are the whole list.
     if (isLocalListId(listId)) {
@@ -466,7 +483,8 @@ class ListRepository {
       return remote.length;
     }
     final remote = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.listItems(listId, limit: limit, offset: offset));
+      () => _remote.listItems(listId, limit: limit, offset: offset),
+    );
     _noteInkMakers(remote);
     await _db.upsertListItemsRows(remote.map(_toListItemsRow));
     await _patchListPreviewFromLocalItems(listId);
@@ -484,13 +502,16 @@ class ListRepository {
 
   /// Every item of [listId] on the server, a page of [pageSize] at a time
   /// until a page comes back short.
-  Future<List<ListItem>> _fetchAllItems(String listId,
-      {int pageSize = 500}) async {
+  Future<List<ListItem>> _fetchAllItems(
+    String listId, {
+    int pageSize = 500,
+  }) async {
     final all = <ListItem>[];
     // Bounded, in case a server answers every page in full.
     for (var pages = 0; pages < 40; pages++) {
       final page = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.listItems(listId, limit: pageSize, offset: all.length));
+        () => _remote.listItems(listId, limit: pageSize, offset: all.length),
+      );
       all.addAll(page);
       if (page.length < pageSize) break;
     }
@@ -548,18 +569,21 @@ class ListRepository {
   /// the queued whole-list clears and reorders. Taken before a refresh's GET
   /// and again after it (see [_reconcileListItems]).
   Future<_PendingListWrites> _pendingListWrites(String listId) async {
-    final itemOps = await (_db.select(_db.outboxOps)
-          ..where((t) => t.entityType.equals('listItem')))
+    final itemOps = await (_db.select(
+      _db.outboxOps,
+    )..where((t) => t.entityType.equals('listItem')))
         .get();
     final itemIds = {for (final op in _shownItemOps(itemOps)) op.entityId!};
     // A queued clear or reorder of the whole list is not tied to any one item,
     // so the server copy (or, offline, the cached copy of it) still shows the
     // rows the clear removed and the order before the reorder.
     final listOps = await (_db.select(_db.outboxOps)
-          ..where((t) =>
-              t.entityType.equals('list') &
-              t.entityId.equals(listId) &
-              t.type.isIn(const ['clearItems', 'reorderItems'])))
+          ..where(
+            (t) =>
+                t.entityType.equals('list') &
+                t.entityId.equals(listId) &
+                t.type.isIn(const ['clearItems', 'reorderItems']),
+          ))
         .get();
     var clearsAll = false;
     var clearsChecked = false;
@@ -612,13 +636,15 @@ class ListRepository {
     final beforeRefresh = await _db.getItemsByListOnce(listId);
     final localById = {for (final row in beforeRefresh) row.id: row};
     final enrichedServerItems = serverItems
-        .map((item) => switch (localById[item.id]) {
-              final local?
-                  when item.canonicalItemId == null &&
-                      _sameItemWords(local.name, item.name) =>
-                _withCanonicalItemId(item, local.canonicalItemId),
-              _ => item,
-            })
+        .map(
+          (item) => switch (localById[item.id]) {
+            final local?
+                when item.canonicalItemId == null &&
+                    _sameItemWords(local.name, item.name) =>
+              _withCanonicalItemId(item, local.canonicalItemId),
+            _ => item,
+          },
+        )
         .toList(growable: false);
     final now = await _pendingListWrites(listId);
     final pendingIds = {
@@ -646,19 +672,32 @@ class ListRepository {
     await _db.upsertListItemsRows([
       for (final item in enrichedServerItems)
         if ((editedFields[item.id], localById[item.id])
-            case (final fields?, final local?))
-          _toListItemsRow(_withLocalFields(
-              item, _toListItem(local), {...fields, if (reorders) 'position'})),
+            case (
+              final fields?,
+              final local?,
+            ))
+          _toListItemsRow(
+            _withLocalFields(item, _toListItem(local), {
+              ...fields,
+              if (reorders) 'position',
+            }),
+          ),
     ]);
-    await _db.upsertListItemsRows(enrichedServerItems
-        .where((item) => !pendingIds.contains(item.id))
-        .where((item) => !(clearsAll || (clearsChecked && item.checked)))
-        .map((item) => switch (localPositions[item.id]) {
-              final position? when position != item.position =>
-                _withPosition(item, position),
+    await _db.upsertListItemsRows(
+      enrichedServerItems
+          .where((item) => !pendingIds.contains(item.id))
+          .where((item) => !(clearsAll || (clearsChecked && item.checked)))
+          .map(
+            (item) => switch (localPositions[item.id]) {
+              final position? when position != item.position => _withPosition(
+                  item,
+                  position,
+                ),
               _ => item,
-            })
-        .map(_toListItemsRow));
+            },
+          )
+          .map(_toListItemsRow),
+    );
 
     final serverIds = serverItems.map((i) => i.id).toSet();
     final localRows = await _db.getItemsByListOnce(listId);
@@ -675,7 +714,9 @@ class ListRepository {
     // position so they never collide with a synced position and stay
     // appended at the bottom until they sync, matching prior behavior.
     final pendingRows = localRows
-        .where((r) => !serverIds.contains(r.id) && pendingIds.contains(r.id))
+        .where(
+          (r) => !serverIds.contains(r.id) && pendingIds.contains(r.id),
+        )
         .toList()
       ..sort((a, b) => a.position.compareTo(b.position));
     if (pendingRows.isNotEmpty) {
@@ -745,10 +786,12 @@ class ListRepository {
       );
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
       await _patchListPreviewFromItems(
-        listId,
-        [...existingRows.map(_toListItem), local],
-        itemCount: existingRows.length + 1,
-      );
+          listId,
+          [
+            ...existingRows.map(_toListItem),
+            local,
+          ],
+          itemCount: existingRows.length + 1);
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'createItem',
@@ -783,6 +826,7 @@ class ListRepository {
   Future<void> _noteFirstItem(String listId) async {
     final events = ProductEvents.instance;
     if (!events.isEnabled) return;
+    // Analytics: a missed first-item event costs nothing the person sees.
     try {
       await events.noteItemAdded(await _db.getListGroupId(listId), 'list_item');
     } catch (_) {}
@@ -957,8 +1001,9 @@ class ListRepository {
     listId = resolveListId(listId);
     itemId = resolveItemId(itemId);
     // Optimistic local patch
-    final existingRow = await (_db.select(_db.listItemsTable)
-          ..where((t) => t.id.equals(itemId)))
+    final existingRow = await (_db.select(
+      _db.listItemsTable,
+    )..where((t) => t.id.equals(itemId)))
         .getSingleOrNull();
     if (existingRow == null || existingRow.listId != listId) {
       throw StateError('list item $itemId not found in local cache');
@@ -1043,24 +1088,26 @@ class ListRepository {
     if (row == null || row.checked) return;
     final item = _toListItem(row);
     await _db.upsertListItemsRows([
-      _toListItemsRow(ListItem(
-        id: item.id,
-        listId: item.listId,
-        name: item.name,
-        quantity: item.quantity,
-        unit: item.unit,
-        note: item.note,
-        checked: true,
-        position: item.position,
-        priceCents: item.priceCents,
-        canonicalItemId: item.canonicalItemId,
-        claimedBy: item.claimedBy,
-        addedBy: item.addedBy,
-        forMealPlanId: item.forMealPlanId,
-        forChoreId: item.forChoreId,
-        createdAt: item.createdAt,
-        updatedAt: DateTime.now(),
-      )),
+      _toListItemsRow(
+        ListItem(
+          id: item.id,
+          listId: item.listId,
+          name: item.name,
+          quantity: item.quantity,
+          unit: item.unit,
+          note: item.note,
+          checked: true,
+          position: item.position,
+          priceCents: item.priceCents,
+          canonicalItemId: item.canonicalItemId,
+          claimedBy: item.claimedBy,
+          addedBy: item.addedBy,
+          forMealPlanId: item.forMealPlanId,
+          forChoreId: item.forChoreId,
+          createdAt: item.createdAt,
+          updatedAt: DateTime.now(),
+        ),
+      ),
     ]);
     await _patchListPreviewFromLocalItems(listId);
     // A check-off from the widget is a purchase like one in the app.
@@ -1094,18 +1141,20 @@ class ListRepository {
     }
     final now = DateTime.now();
     await _db.upsertListItemsRows([
-      _toListItemsRow(ListItem(
-        id: tempId,
-        listId: listId,
-        name: name,
-        quantity: 1,
-        unit: '',
-        note: '',
-        checked: false,
-        position: maxPos + 1,
-        createdAt: now,
-        updatedAt: now,
-      )),
+      _toListItemsRow(
+        ListItem(
+          id: tempId,
+          listId: listId,
+          name: name,
+          quantity: 1,
+          unit: '',
+          note: '',
+          checked: false,
+          position: maxPos + 1,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ),
     ]);
     await _patchListPreviewFromLocalItems(listId);
   }
@@ -1134,8 +1183,9 @@ class ListRepository {
 
   Future<void> deleteListLocal(String listId) async {
     await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId))).go();
-    await (_db.delete(_db.listItemsTable)
-          ..where((t) => t.listId.equals(listId)))
+    await (_db.delete(
+      _db.listItemsTable,
+    )..where((t) => t.listId.equals(listId)))
         .go();
   }
 
@@ -1205,8 +1255,9 @@ class ListRepository {
     await _holdDrains(() async {
       final canWithdraw = !_isDraining;
       await _db.transaction(() async {
-        await (_db.delete(_db.listItemsTable)
-              ..where((t) => t.id.equals(itemId)))
+        await (_db.delete(
+          _db.listItemsTable,
+        )..where((t) => t.id.equals(itemId)))
             .go();
         await _patchListPreviewFromLocalItems(listId);
         if (canWithdraw && await _withdrawNeverSentItem(itemId)) return;
@@ -1241,10 +1292,12 @@ class ListRepository {
   /// it did.
   Future<bool> _withdrawUnsentRestore(String itemId) async =>
       await (_db.delete(_db.outboxOps)
-            ..where((t) =>
-                t.type.equals('restoreItem') &
-                t.entityId.equals(itemId) &
-                t.sent.equals(false)))
+            ..where(
+              (t) =>
+                  t.type.equals('restoreItem') &
+                  t.entityId.equals(itemId) &
+                  t.sent.equals(false),
+            ))
           .go() >
       0;
 
@@ -1254,19 +1307,23 @@ class ListRepository {
   /// transaction, with no drain running. Returns whether it did.
   Future<bool> _withdrawNeverSentItem(String itemId) async {
     final ops = await (_db.select(_db.outboxOps)
-          ..where((t) =>
-              t.entityType.equals('listItem') & t.entityId.equals(itemId))
+          ..where(
+            (t) => t.entityType.equals('listItem') & t.entityId.equals(itemId),
+          )
           ..orderBy([(t) => OrderingTerm.asc(t.createdAt)]))
         .get();
-    final create = ops.firstWhereOrNull((op) =>
-        op.type == 'createItem' ||
-        (op.type == 'addItemAmount' &&
-            _decodePayload(op.payloadJson)?['tempId'] == itemId));
+    final create = ops.firstWhereOrNull(
+      (op) =>
+          op.type == 'createItem' ||
+          (op.type == 'addItemAmount' &&
+              _decodePayload(op.payloadJson)?['tempId'] == itemId),
+    );
     if (create == null || !await dropCreateIfUnsent(_db, create)) {
       return false;
     }
-    await (_db.delete(_db.outboxOps)
-          ..where((t) => t.id.isIn([for (final op in ops) op.id])))
+    await (_db.delete(
+      _db.outboxOps,
+    )..where((t) => t.id.isIn([for (final op in ops) op.id])))
         .go();
     _withdrawnItemOps[itemId] = ops;
     return true;
@@ -1309,52 +1366,58 @@ class ListRepository {
     final patched = <ListItemsTableCompanion>[];
     for (final r in targets) {
       final existing = _toListItem(r);
-      patched.add(_toListItemsRow(ListItem(
-        id: existing.id,
-        listId: existing.listId,
-        name: existing.name,
-        quantity: existing.quantity,
-        unit: existing.unit,
-        note: existing.note,
-        checked: checked,
-        position: existing.position,
-        priceCents: existing.priceCents,
-        canonicalItemId: existing.canonicalItemId,
-        claimedBy: existing.claimedBy,
-        addedBy: existing.addedBy,
-        forMealPlanId: existing.forMealPlanId,
-        forChoreId: existing.forChoreId,
-        createdAt: existing.createdAt,
-        updatedAt: now,
-      )));
+      patched.add(
+        _toListItemsRow(
+          ListItem(
+            id: existing.id,
+            listId: existing.listId,
+            name: existing.name,
+            quantity: existing.quantity,
+            unit: existing.unit,
+            note: existing.note,
+            checked: checked,
+            position: existing.position,
+            priceCents: existing.priceCents,
+            canonicalItemId: existing.canonicalItemId,
+            claimedBy: existing.claimedBy,
+            addedBy: existing.addedBy,
+            forMealPlanId: existing.forMealPlanId,
+            forChoreId: existing.forChoreId,
+            createdAt: existing.createdAt,
+            updatedAt: now,
+          ),
+        ),
+      );
     }
     // The rows and their sync intents are one atomic change, as for a single
     // edit: a process death between them must not leave checks the server
     // never hears about. A tick (or untick) still queued and unsent that this
     // change takes straight back is withdrawn instead: the server never hears
     // of either (the undo arrow on a tick, while the list holds the outbox).
-    await _holdDrains(() => _db.transaction(() async {
-          final canWithdraw = !_isDraining;
-          await _db.upsertListItemsRows(patched);
-          await _patchListPreviewFromLocalItems(listId);
-          for (final r in targets) {
-            if (canWithdraw && await _withdrawQueuedCheck(r.id, !checked)) {
-              continue;
-            }
-            await _db.enqueueOutbox(
-              id: _uuid.v4(),
-              type: 'updateItem',
-              payload: {
-                'listId': listId,
-                'itemId': r.id,
-                'patch': UpdateListItemRequest(checked: checked).toJson(),
-              },
-              idempotencyKey: 'updateItem:${r.id}:${now.toIso8601String()}',
-              entityType: 'listItem',
-              entityId: r.id,
-            );
+    await _holdDrains(
+      () => _db.transaction(() async {
+        final canWithdraw = !_isDraining;
+        await _db.upsertListItemsRows(patched);
+        await _patchListPreviewFromLocalItems(listId);
+        for (final r in targets) {
+          if (canWithdraw && await _withdrawQueuedCheck(r.id, !checked)) {
+            continue;
           }
-        }));
+          await _db.enqueueOutbox(
+            id: _uuid.v4(),
+            type: 'updateItem',
+            payload: {
+              'listId': listId,
+              'itemId': r.id,
+              'patch': UpdateListItemRequest(checked: checked).toJson(),
+            },
+            idempotencyKey: 'updateItem:${r.id}:${now.toIso8601String()}',
+            entityType: 'listItem',
+            entityId: r.id,
+          );
+        }
+      }),
+    );
 
     // Purchase telemetry runs after the commit, for the reason given in
     // [updateItemOfflineFirst].
@@ -1380,8 +1443,9 @@ class ListRepository {
   /// caller's transaction, with no drain running. Returns whether it did.
   Future<bool> _withdrawQueuedCheck(String itemId, bool checked) async {
     final newest = await (_db.select(_db.outboxOps)
-          ..where((t) =>
-              t.entityType.equals('listItem') & t.entityId.equals(itemId))
+          ..where(
+            (t) => t.entityType.equals('listItem') & t.entityId.equals(itemId),
+          )
           ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
           ..limit(1))
         .getSingleOrNull();
@@ -1429,10 +1493,9 @@ class ListRepository {
     });
 
     _afterLocalWrite();
-    return ClearedListItems(
-      [for (final row in targets) _toListItem(row)],
-      opId,
-    );
+    return ClearedListItems([
+      for (final row in targets) _toListItem(row),
+    ], opId);
   }
 
   // ---------------------------------------------------------------------------
@@ -1483,7 +1546,8 @@ class ListRepository {
         if (canWithdraw && clearOpId != null) {
           clearWithdrawn = await (_db.delete(_db.outboxOps)
                     ..where(
-                        (t) => t.id.equals(clearOpId) & t.sent.equals(false)))
+                      (t) => t.id.equals(clearOpId) & t.sent.equals(false),
+                    ))
                   .go() >
               0;
         }
@@ -1505,10 +1569,12 @@ class ListRepository {
           }
           if (canWithdraw) {
             final withdrawn = await (_db.delete(_db.outboxOps)
-                  ..where((t) =>
-                      t.type.equals('deleteItem') &
-                      t.entityId.equals(item.id) &
-                      t.sent.equals(false)))
+                  ..where(
+                    (t) =>
+                        t.type.equals('deleteItem') &
+                        t.entityId.equals(item.id) &
+                        t.sent.equals(false),
+                  ))
                 .go();
             if (withdrawn > 0) continue;
           }
@@ -1557,7 +1623,9 @@ class ListRepository {
     await _holdDrains(() async {
       final canWithdraw = !_isDraining;
       await _db.transaction(() async {
-        await (_db.delete(_db.listItemsTable)..where((t) => t.id.isIn(ids)))
+        await (_db.delete(
+          _db.listItemsTable,
+        )..where((t) => t.id.isIn(ids)))
             .go();
         await _patchListPreviewFromLocalItems(listId);
         for (final itemId in ids) {
@@ -1610,10 +1678,12 @@ class ListRepository {
           if (eventId != null) {
             journalled.add(eventId);
             final removed = await (_db.delete(_db.outboxOps)
-                  ..where((t) =>
-                      t.type.equals('recordPurchase') &
-                      t.entityId.equals(eventId) &
-                      t.sent.equals(false)))
+                  ..where(
+                    (t) =>
+                        t.type.equals('recordPurchase') &
+                        t.entityId.equals(eventId) &
+                        t.sent.equals(false),
+                  ))
                 .go();
             // Already sent: the server counts it, so this device does too.
             if (removed == 0) continue;
@@ -1626,21 +1696,26 @@ class ListRepository {
         // Purchases recorded before this repository's journal (another
         // instance, a restart): withdraw the row and op as before.
         final rows = await (_db.select(_db.purchaseHistoryTable)
-              ..where((t) =>
-                  t.listItemId.isIn({...ids, ...asked}.toList()) &
-                  t.purchasedAt.isBiggerOrEqualValue(since)))
+              ..where(
+                (t) =>
+                    t.listItemId.isIn({...ids, ...asked}.toList()) &
+                    t.purchasedAt.isBiggerOrEqualValue(since),
+              ))
             .get();
         for (final row in rows) {
           if (journalled.contains(row.id)) continue;
           final removed = await (_db.delete(_db.outboxOps)
-                ..where((t) =>
-                    t.type.equals('recordPurchase') &
-                    t.entityId.equals(row.id) &
-                    t.sent.equals(false)))
+                ..where(
+                  (t) =>
+                      t.type.equals('recordPurchase') &
+                      t.entityId.equals(row.id) &
+                      t.sent.equals(false),
+                ))
               .go();
           if (removed == 0) continue;
-          await (_db.delete(_db.purchaseHistoryTable)
-                ..where((t) => t.id.equals(row.id)))
+          await (_db.delete(
+            _db.purchaseHistoryTable,
+          )..where((t) => t.id.equals(row.id)))
               .go();
           withdrawn++;
         }
@@ -1687,11 +1762,15 @@ class ListRepository {
     if (patch.isEmpty) return;
     var queued = false;
     await _db.transaction(() async {
-      await (_db.update(_db.listsTable)..where((t) => t.id.equals(listId)))
-          .write(ListsTableCompanion(
-        name: req.name == null ? const Value.absent() : Value(req.name!),
-        type: req.type == null ? const Value.absent() : Value(req.type!),
-      ));
+      await (_db.update(
+        _db.listsTable,
+      )..where((t) => t.id.equals(listId)))
+          .write(
+        ListsTableCompanion(
+          name: req.name == null ? const Value.absent() : Value(req.name!),
+          type: req.type == null ? const Value.absent() : Value(req.type!),
+        ),
+      );
 
       final create = await _queuedCreateList(listId);
       if (create != null && !outboxOpMayHaveLanded(create)) {
@@ -1735,7 +1814,9 @@ class ListRepository {
   Future<void> archiveListOfflineFirst(String listId) async {
     listId = resolveListId(listId);
     await _db.transaction(() async {
-      await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
+      await (_db.delete(
+        _db.listsTable,
+      )..where((t) => t.id.equals(listId)))
           .go();
       await _db.enqueueOutbox(
         id: _uuid.v4(),
@@ -1760,7 +1841,9 @@ class ListRepository {
     listId = resolveListId(listId);
     var queue = !isLocalListId(listId);
     await _db.transaction(() async {
-      await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
+      await (_db.delete(
+        _db.listsTable,
+      )..where((t) => t.id.equals(listId)))
           .go();
       await _db.deleteItemsForList(listId);
       for (final op in await _queuedOpsForList(listId)) {
@@ -1867,7 +1950,8 @@ class ListRepository {
       for (final listId in serverIds) listId: await _pendingListWrites(listId),
     };
     final result = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.getShoppingTrip(serverIds, groupId: groupId));
+      () => _remote.getShoppingTrip(serverIds, groupId: groupId),
+    );
     final rawLists = result['lists'];
     if (rawLists is! List) return;
     for (final raw in rawLists.whereType<Map>()) {
@@ -1926,15 +2010,17 @@ class ListRepository {
       final payload = _decodePayload(op.payloadJson);
       final request = payload?['request'];
       if (request is! Map || request['group_id'] != groupId) continue;
-      products.add(Product(
-        id: payload?['tempId'] as String? ?? op.id,
-        groupId: groupId,
-        name: request['name'] as String? ?? '',
-        barcode: request['barcode'] as String? ?? '',
-        unit: request['unit'] as String? ?? '',
-        createdAt: op.createdAt,
-        updatedAt: op.createdAt,
-      ));
+      products.add(
+        Product(
+          id: payload?['tempId'] as String? ?? op.id,
+          groupId: groupId,
+          name: request['name'] as String? ?? '',
+          barcode: request['barcode'] as String? ?? '',
+          unit: request['unit'] as String? ?? '',
+          createdAt: op.createdAt,
+          updatedAt: op.createdAt,
+        ),
+      );
     }
     return products;
   }
@@ -1965,22 +2051,22 @@ class ListRepository {
   }
 
   /// Shopping locations of [groupId] still waiting in the outbox.
-  Future<List<ShoppingLocation>> queuedShoppingLocations(
-    String groupId,
-  ) async {
+  Future<List<ShoppingLocation>> queuedShoppingLocations(String groupId) async {
     final locations = <ShoppingLocation>[];
     for (final op in await _db.getOutboxOpsByType('createShoppingLocation')) {
       final payload = _decodePayload(op.payloadJson);
       final request = payload?['request'];
       if (request is! Map || request['group_id'] != groupId) continue;
-      locations.add(ShoppingLocation(
-        id: payload?['tempId'] as String? ?? op.id,
-        groupId: groupId,
-        name: request['name'] as String? ?? '',
-        sortOrder: (request['sort_order'] as num?)?.toInt() ?? 0,
-        createdAt: op.createdAt,
-        updatedAt: op.createdAt,
-      ));
+      locations.add(
+        ShoppingLocation(
+          id: payload?['tempId'] as String? ?? op.id,
+          groupId: groupId,
+          name: request['name'] as String? ?? '',
+          sortOrder: (request['sort_order'] as num?)?.toInt() ?? 0,
+          createdAt: op.createdAt,
+          updatedAt: op.createdAt,
+        ),
+      );
     }
     return locations;
   }
@@ -1994,7 +2080,8 @@ class ListRepository {
     if (!isLocalListId(listId)) return null;
     return (_db.select(_db.outboxOps)
           ..where(
-              (t) => t.type.equals('createList') & t.entityId.equals(listId))
+            (t) => t.type.equals('createList') & t.entityId.equals(listId),
+          )
           ..limit(1))
         .getSingleOrNull();
   }
@@ -2004,7 +2091,8 @@ class ListRepository {
   Future<List<OutboxOp>> _queuedOpsForList(String listId) async {
     final ops = await (_db.select(_db.outboxOps)
           ..where(
-              (t) => t.type.isIn(const ['createList', ..._listScopedOpTypes])))
+            (t) => t.type.isIn(const ['createList', ..._listScopedOpTypes]),
+          ))
         .get();
     return ops.where((op) {
       if (op.entityId == listId) return true;
@@ -2017,8 +2105,9 @@ class ListRepository {
     String opId,
     Map<String, dynamic> payload,
   ) async {
-    await (_db.update(_db.outboxOps)..where((t) => t.id.equals(opId)))
-        .write(OutboxOpsCompanion(payloadJson: Value(jsonEncode(payload))));
+    await (_db.update(_db.outboxOps)..where((t) => t.id.equals(opId))).write(
+      OutboxOpsCompanion(payloadJson: Value(jsonEncode(payload))),
+    );
   }
 
   /// Called after a write has queued an op (always after its transaction).
@@ -2091,7 +2180,8 @@ class ListRepository {
   /// Sends every queued change of [listId] now, after any drain already
   /// under way: what the server sums (Generate expense) must include them.
   Future<void> sendListOpsNow(String listId) => sendQueuedOpsNow(
-      (op) => _decodePayload(op.payloadJson)?['listId'] == listId);
+        (op) => _decodePayload(op.payloadJson)?['listId'] == listId,
+      );
 
   /// Ops that change what the server sums for a list's cost summary.
   static const _sumOpTypes = {
@@ -2123,9 +2213,11 @@ class ListRepository {
   /// queued (offline, or the list itself is not on the server yet).
   Future<String> sendItemCreateNow(String itemId) async {
     final current = resolveItemId(itemId);
-    await sendQueuedOpsNow((op) =>
-        op.entityId == current &&
-        (op.type == 'createItem' || op.type == 'addItemAmount'));
+    await sendQueuedOpsNow(
+      (op) =>
+          op.entityId == current &&
+          (op.type == 'createItem' || op.type == 'addItemAmount'),
+    );
     return resolveItemId(current);
   }
 
@@ -2134,13 +2226,17 @@ class ListRepository {
   Future<bool> hasQueuedCreate(String itemId) async {
     final id = resolveItemId(itemId);
     final ops = await (_db.select(_db.outboxOps)
-          ..where((t) =>
-              t.entityId.equals(id) &
-              t.type.isIn(const ['createItem', 'addItemAmount'])))
+          ..where(
+            (t) =>
+                t.entityId.equals(id) &
+                t.type.isIn(const ['createItem', 'addItemAmount']),
+          ))
         .get();
-    return ops.any((op) =>
-        op.type == 'createItem' ||
-        _decodePayload(op.payloadJson)?['tempId'] == id);
+    return ops.any(
+      (op) =>
+          op.type == 'createItem' ||
+          _decodePayload(op.payloadJson)?['tempId'] == id,
+    );
   }
 
   Future<bool> _drainPass({bool Function(OutboxOp op)? where}) async {
@@ -2186,16 +2282,32 @@ class ListRepository {
             if (await _heldForItemAdd(op, payload)) return;
             await _syncListOpAlone(op, payload);
           }),
-        'updateList': _afterListSynced(_unlessListDeleted((op, payload) =>
-            _syncUpdateList(op.id, payload, op.idempotencyKey))),
-        'archiveList': _afterListSynced(_unlessListDeleted((op, payload) =>
-            _syncArchiveList(op.id, payload, op.idempotencyKey))),
-        'deleteList': _afterListSynced((op, payload) =>
-            _syncDeleteList(op.id, payload, op.idempotencyKey)),
-        'setListReminder': _afterListSynced(_unlessListDeleted((op, payload) =>
-            _syncSetListReminder(op.id, payload, op.idempotencyKey))),
-        'restoreItem': _afterListSynced(_unlessListDeleted((op, payload) =>
-            _syncRestoreItem(op.id, payload, op.idempotencyKey))),
+        'updateList': _afterListSynced(
+          _unlessListDeleted(
+            (op, payload) => _syncUpdateList(op.id, payload, op.idempotencyKey),
+          ),
+        ),
+        'archiveList': _afterListSynced(
+          _unlessListDeleted(
+            (op, payload) =>
+                _syncArchiveList(op.id, payload, op.idempotencyKey),
+          ),
+        ),
+        'deleteList': _afterListSynced(
+          (op, payload) => _syncDeleteList(op.id, payload, op.idempotencyKey),
+        ),
+        'setListReminder': _afterListSynced(
+          _unlessListDeleted(
+            (op, payload) =>
+                _syncSetListReminder(op.id, payload, op.idempotencyKey),
+          ),
+        ),
+        'restoreItem': _afterListSynced(
+          _unlessListDeleted(
+            (op, payload) =>
+                _syncRestoreItem(op.id, payload, op.idempotencyKey),
+          ),
+        ),
         'createProduct': (op, payload) =>
             _syncCreateProduct(op.id, payload, op.idempotencyKey),
         'createShoppingLocation': (op, payload) =>
@@ -2207,9 +2319,10 @@ class ListRepository {
       types: const ['recordPurchase'],
       limit: _maxPurchaseEvents,
       batch: OutboxBatch(
-          take: _takePurchases,
-          send: _sendPurchases,
-          maxOps: _maxPurchaseEvents),
+        take: _takePurchases,
+        send: _sendPurchases,
+        maxOps: _maxPurchaseEvents,
+      ),
       handlers: {
         'recordPurchase': (op, payload) =>
             _syncRecordPurchase(op.id, payload, op.idempotencyKey),
@@ -2252,7 +2365,9 @@ class ListRepository {
   /// Retry of the add alone releases it once the add lands
   /// ([AppDatabase.rewriteOutboxPayloadIds]); discarding the add drops it.
   Future<bool> _heldForItemAdd(
-      OutboxOp op, Map<String, dynamic> payload) async {
+    OutboxOp op,
+    Map<String, dynamic> payload,
+  ) async {
     if (!_waitsForItemAdd(op, payload)) return false;
     await holdOutboxOp(_db, op);
     final itemId = payload['itemId'];
@@ -2261,9 +2376,11 @@ class ListRepository {
           ? add.id
           : _itemAddedBy(add.type, _decodePayload(add.payloadJson));
       if (added != itemId) continue;
-      await _db.markOutboxPermanentFailure(op.id,
-          error: add.lastError ?? 'Sync failed.',
-          threshold: kOutboxMaxAttempts);
+      await _db.markOutboxPermanentFailure(
+        op.id,
+        error: add.lastError ?? 'Sync failed.',
+        threshold: kOutboxMaxAttempts,
+      );
       return true;
     }
     return _widgetAddsQueued.contains(itemId);
@@ -2337,7 +2454,10 @@ class ListRepository {
   /// names the temporary id (payload and entity id). The ops behind it in the
   /// same drain pass then re-read their payload and target the server list.
   Future<void> _syncCreateList(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final tempId = payload['tempId'] as String?;
     final groupId = payload['groupId'] as String?;
     final name = payload['name'] as String?;
@@ -2359,10 +2479,13 @@ class ListRepository {
       // Gone means the user deleted the list while this request was in
       // flight; deleting it took the op and every op behind it along.
       final stillQueued = await _db.getOutboxOpById(opId) != null;
-      final local = await (_db.select(_db.listsTable)
-            ..where((t) => t.id.equals(tempId)))
+      final local = await (_db.select(
+        _db.listsTable,
+      )..where((t) => t.id.equals(tempId)))
           .getSingleOrNull();
-      await (_db.delete(_db.listsTable)..where((t) => t.id.equals(tempId)))
+      await (_db.delete(
+        _db.listsTable,
+      )..where((t) => t.id.equals(tempId)))
           .go();
       // No local row (but the op still queued) means the list was archived
       // before it synced: the queued archive follows, so don't show it again.
@@ -2444,7 +2567,10 @@ class ListRepository {
   }
 
   Future<void> _syncUpdateList(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final listId = payload['listId'] as String?;
     final patch = payload['patch'];
     if (listId == null || patch is! Map) {
@@ -2457,8 +2583,9 @@ class ListRepository {
     // the app guessed would be stored for everyone (D-51).
     var type = patch['type'] as String?;
     if (type == null) {
-      final row = await (_db.select(_db.listsTable)
-            ..where((t) => t.id.equals(listId)))
+      final row = await (_db.select(
+        _db.listsTable,
+      )..where((t) => t.id.equals(listId)))
           .getSingleOrNull();
       if (row != null && row.type.isNotEmpty) type = row.type;
     }
@@ -2472,7 +2599,10 @@ class ListRepository {
   }
 
   Future<void> _syncArchiveList(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final listId = payload['listId'] as String?;
     if (listId == null) {
       await _db.deleteOutboxOp(opId);
@@ -2485,7 +2615,10 @@ class ListRepository {
   }
 
   Future<void> _syncDeleteList(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final listId = payload['listId'] as String?;
     if (listId == null) {
       await _db.deleteOutboxOp(opId);
@@ -2503,7 +2636,10 @@ class ListRepository {
   }
 
   Future<void> _syncSetListReminder(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final listId = payload['listId'] as String?;
     if (listId == null) {
       await _db.deleteOutboxOp(opId);
@@ -2519,7 +2655,10 @@ class ListRepository {
   }
 
   Future<void> _syncCreateProduct(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final request = payload['request'];
     if (request is! Map ||
         request['group_id'] is! String ||
@@ -2543,7 +2682,10 @@ class ListRepository {
   }
 
   Future<void> _syncCreateShoppingLocation(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final request = payload['request'];
     if (request is! Map ||
         request['group_id'] is! String ||
@@ -2585,15 +2727,19 @@ class ListRepository {
   }
 
   Future<void> _syncRestoreItem(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final listId = payload['listId'] as String?;
     final itemId = payload['itemId'] as String?;
     if (listId == null || itemId == null) {
       await _db.deleteOutboxOp(opId);
       return;
     }
-    final local = await (_db.select(_db.listItemsTable)
-          ..where((t) => t.id.equals(itemId)))
+    final local = await (_db.select(
+      _db.listItemsTable,
+    )..where((t) => t.id.equals(itemId)))
         .getSingleOrNull();
     final snapshot = payload['item'] is Map
         ? (payload['item'] as Map).cast<String, dynamic>()
@@ -2603,8 +2749,11 @@ class ListRepository {
 
     ListItem server;
     try {
-      server = await _remote.restoreItem(listId, itemId,
-          idempotencyKey: idempotencyKey);
+      server = await _remote.restoreItem(
+        listId,
+        itemId,
+        idempotencyKey: idempotencyKey,
+      );
     } catch (error) {
       if (!_isMissingRoute(error)) rethrow;
       // An older server (self-hosted) without the restore route: put the row
@@ -2651,13 +2800,15 @@ class ListRepository {
     // its own edit queued behind this op.
     final hasPendingEdit =
         await _db.pendingOpCountForEntity('updateItem', itemId) > 0;
-    final stillShown = await (_db.select(_db.listItemsTable)
-              ..where((t) => t.id.equals(itemId)))
+    final stillShown = await (_db.select(
+          _db.listItemsTable,
+        )..where((t) => t.id.equals(itemId)))
             .getSingleOrNull() !=
         null;
     if (stillShown && !hasPendingEdit) {
-      await _db.upsertListItemsRows(
-          [_toListItemsRow(_withCanonicalItemId(server, canonicalId))]);
+      await _db.upsertListItemsRows([
+        _toListItemsRow(_withCanonicalItemId(server, canonicalId)),
+      ]);
     }
     await _db.deleteOutboxOp(opId);
     await _patchListPreviewFromLocalItems(listId);
@@ -2668,8 +2819,9 @@ class ListRepository {
   /// delete, a clear) is not brought back: the op that removed it is queued
   /// too, now aimed at the server id, and the server copy goes with it.
   Future<void> _adoptServerItemId(String tempId, ListItem server) async {
-    final stillShown = await (_db.select(_db.listItemsTable)
-              ..where((t) => t.id.equals(tempId)))
+    final stillShown = await (_db.select(
+          _db.listItemsTable,
+        )..where((t) => t.id.equals(tempId)))
             .getSingleOrNull() !=
         null;
     if (stillShown) {
@@ -2743,8 +2895,10 @@ class ListRepository {
   /// link on the device; [adoptLinkTarget] tells the server once the meal or
   /// chore syncs.
   Future<void> _withholdUnsendableLinks() async {
-    for (final op in await _db
-        .getOutboxOpsByTypes(const ['createItem', 'addItemAmount'])) {
+    for (final op in await _db.getOutboxOpsByTypes(const [
+      'createItem',
+      'addItemAmount',
+    ])) {
       if (op.lastAttemptAt != null) continue;
       final payload = _decodePayload(op.payloadJson);
       if (payload == null) continue;
@@ -2777,7 +2931,10 @@ class ListRepository {
   /// [_withholdUnsendableLinks] has already taken off what cannot go, so the
   /// key ([key], kept) always meets the body it was first sent with.
   ({String? meal, String? chore, String? key}) _linksToSend(
-      Object? meal, Object? chore, String? key) {
+    Object? meal,
+    Object? chore,
+    String? key,
+  ) {
     bool sends(Object? id) => _itemLinks && id is String && isApiUuid(id);
     return (
       meal: sends(meal) ? meal as String : null,
@@ -2796,8 +2953,11 @@ class ListRepository {
       case 'createItem':
         final name = payload['name'];
         if (payload['tempId'] is! String || name is! String) return null;
-        final links =
-            _linksToSend(payload['forMealPlanId'], payload['forChoreId'], key);
+        final links = _linksToSend(
+          payload['forMealPlanId'],
+          payload['forChoreId'],
+          key,
+        );
         return ListOp.createItem(
           listId,
           CreateListItemRequest(
@@ -2816,12 +2976,16 @@ class ListRepository {
         final itemId = payload['itemId'];
         final patch = payload['patch'];
         if (itemId is! String || patch is! Map) return null;
-        final links =
-            _linksToSend(patch['for_meal_plan_id'], patch['for_chore_id'], key);
+        final links = _linksToSend(
+          patch['for_meal_plan_id'],
+          patch['for_chore_id'],
+          key,
+        );
         // A change of nothing but links goes nowhere a server cannot take
         // them: the line stays as it is there.
-        if (patch.keys
-                .every((k) => k == 'for_meal_plan_id' || k == 'for_chore_id') &&
+        if (patch.keys.every(
+              (k) => k == 'for_meal_plan_id' || k == 'for_chore_id',
+            ) &&
             links.meal == null &&
             links.chore == null) {
           return null;
@@ -2855,9 +3019,10 @@ class ListRepository {
         final link = payload['canonicalItemId'] as String?;
         final unlinked = isApiUuid(link) && _addAmountTakesLink == false;
         final links = _linksToSend(
-            payload['forMealPlanId'],
-            payload['forChoreId'],
-            unlinked && key != null ? '$key:unlinked' : key);
+          payload['forMealPlanId'],
+          payload['forChoreId'],
+          unlinked && key != null ? '$key:unlinked' : key,
+        );
         return ListOp.addItemAmount(
           listId,
           AddListItemAmountRequest(
@@ -2874,16 +3039,19 @@ class ListRepository {
           idempotencyKey: links.key,
         );
       case 'clearItems':
-        return ListOp.clearItems(listId,
-            onlyChecked: payload['onlyChecked'] as bool? ?? false,
-            idempotencyKey: key);
+        return ListOp.clearItems(
+          listId,
+          onlyChecked: payload['onlyChecked'] as bool? ?? false,
+          idempotencyKey: key,
+        );
       case 'reorderItems':
         final rawIds = payload['itemIds'];
         if (rawIds is! List) return null;
         return ListOp.reorderItems(
           listId,
           ReorderItemsRequest(
-              itemIds: rawIds.map((e) => e.toString()).toList()),
+            itemIds: rawIds.map((e) => e.toString()).toList(),
+          ),
           idempotencyKey: key,
         );
     }
@@ -2896,7 +3064,10 @@ class ListRepository {
   /// learns from the answer. Ops on a list that only exists on this device go
   /// through [_afterListSynced].
   _QueuedListOp? _takeListOp(
-      OutboxOp op, Map<String, dynamic> payload, List<_QueuedListOp> gathered) {
+    OutboxOp op,
+    Map<String, dynamic> payload,
+    List<_QueuedListOp> gathered,
+  ) {
     if (!_batchedOpTypes.contains(op.type)) return null;
     if (_waitsForItemAdd(op, payload)) return null;
     if (gathered.any(_asksWhetherAddsTakeLinks)) return null;
@@ -2919,14 +3090,17 @@ class ListRepository {
 
   /// The handler of a list item op sent on its own (see [_takeListOp]).
   Future<void> _syncListOpAlone(
-      OutboxOp op, Map<String, dynamic> payload) async {
+    OutboxOp op,
+    Map<String, dynamic> payload,
+  ) async {
     final request = _listOpFor(op, payload);
     if (request == null) {
       await _db.deleteOutboxOp(op.id);
       return;
     }
-    final errors =
-        await _sendListOps([(op: op, payload: payload, request: request)]);
+    final errors = await _sendListOps([
+      (op: op, payload: payload, request: request),
+    ]);
     final error = errors.firstOrNull;
     if (error != null) Error.throwWithStackTrace(error, StackTrace.current);
   }
@@ -2935,8 +3109,9 @@ class ListRepository {
   /// [OutboxBatch.send]).
   Future<List<Object?>> _sendListOps(List<_QueuedListOp> ops) async {
     ops = List.of(ops);
-    final outcomes =
-        List.of(await _sendListOpRequests([for (final op in ops) op.request]));
+    final outcomes = List.of(
+      await _sendListOpRequests([for (final op in ops) op.request]),
+    );
     await _settleAddLinks(ops, outcomes);
     await _storeListOpOutcomes(ops, outcomes);
     // The server stops at an op to retry later: the ops after it have no
@@ -2978,7 +3153,9 @@ class ListRepository {
   /// An add it refused over its link (a v1.0.5 server applies nothing) goes
   /// again at once without it, in its place in [ops] and [outcomes].
   Future<void> _settleAddLinks(
-      List<_QueuedListOp> ops, List<ListOpOutcome> outcomes) async {
+    List<_QueuedListOp> ops,
+    List<ListOpOutcome> outcomes,
+  ) async {
     for (var i = 0; i < outcomes.length; i++) {
       final queued = ops[i];
       if (queued.op.type != 'addItemAmount' ||
@@ -3017,7 +3194,9 @@ class ListRepository {
   /// older value never goes out after a newer one. An edit queued before
   /// `base` was recorded keeps asking, as it always did.
   Future<void> _mergeDisjointEdits(
-      List<_QueuedListOp> ops, List<Object?> errors) async {
+    List<_QueuedListOp> ops,
+    List<Object?> errors,
+  ) async {
     for (var i = 0; i < errors.length; i++) {
       final error = errors[i];
       final queued = ops[i];
@@ -3035,9 +3214,11 @@ class ListRepository {
           itemId is! String) {
         continue;
       }
-      final clash = patch.keys.cast<String>().any((field) =>
-          !_sameFieldValue(field, current[field], base[field]) &&
-          !_sameFieldValue(field, current[field], patch[field]));
+      final clash = patch.keys.cast<String>().any(
+            (field) =>
+                !_sameFieldValue(field, current[field], base[field]) &&
+                !_sameFieldValue(field, current[field], patch[field]),
+          );
       if (clash) continue;
 
       final later = <String>{
@@ -3057,19 +3238,27 @@ class ListRepository {
         for (final entry in patch.entries)
           if (!later.contains(entry.key) &&
               !_sameFieldValue(
-                  entry.key as String, current[entry.key], entry.value))
+                entry.key as String,
+                current[entry.key],
+                entry.value,
+              ))
             entry.key as String: entry.value,
       };
       final serverVersion = current['updated_at'] as String?;
       await _db.transaction(() async {
-        final row = await (_db.select(_db.listItemsTable)
-              ..where((t) => t.id.equals(itemId)))
+        final row = await (_db.select(
+          _db.listItemsTable,
+        )..where((t) => t.id.equals(itemId)))
             .getSingleOrNull();
         if (row != null) {
           final theirs = ListItem.fromJson(current);
           await _db.upsertListItemsRows([
-            _toListItemsRow(_withLocalFields(theirs, _toListItem(row),
-                {...patch.keys.cast<String>(), ...later}))
+            _toListItemsRow(
+              _withLocalFields(theirs, _toListItem(row), {
+                ...patch.keys.cast<String>(),
+                ...later,
+              }),
+            ),
           ]);
           await _patchListPreviewFromLocalItems(row.listId);
         }
@@ -3077,18 +3266,25 @@ class ListRepository {
           await _db.deleteOutboxOp(queued.op.id);
           return;
         }
-        await (_db.update(_db.outboxOps)
-              ..where((t) => t.id.equals(queued.op.id)))
-            .write(OutboxOpsCompanion(
-          payloadJson: Value(jsonEncode({
-            ...queued.payload,
-            'patch': remaining,
-            'expectedUpdatedAt': serverVersion,
-            'base': {for (final field in remaining.keys) field: current[field]},
-          })),
-          // The server answers the old key with its 409 again.
-          idempotencyKey: Value('merge:${queued.op.id}:$serverVersion'),
-        ));
+        await (_db.update(
+          _db.outboxOps,
+        )..where((t) => t.id.equals(queued.op.id)))
+            .write(
+          OutboxOpsCompanion(
+            payloadJson: Value(
+              jsonEncode({
+                ...queued.payload,
+                'patch': remaining,
+                'expectedUpdatedAt': serverVersion,
+                'base': {
+                  for (final field in remaining.keys) field: current[field],
+                },
+              }),
+            ),
+            // The server answers the old key with its 409 again.
+            idempotencyKey: Value('merge:${queued.op.id}:$serverVersion'),
+          ),
+        );
       });
       errors[i] = null;
       _drainRequested = true;
@@ -3099,10 +3295,12 @@ class ListRepository {
   /// queued ops are all edits (a queued create, delete or restore keeps the
   /// row as this device has it).
   Future<Map<String, Set<String>>> _queuedEditFields(
-      Set<String> itemIds) async {
+    Set<String> itemIds,
+  ) async {
     if (itemIds.isEmpty) return const {};
-    final ops = await (_db.select(_db.outboxOps)
-          ..where((t) => t.entityId.isIn(itemIds)))
+    final ops = await (_db.select(
+      _db.outboxOps,
+    )..where((t) => t.entityId.isIn(itemIds)))
         .get();
     final fields = <String, Set<String>>{};
     final other = <String>{};
@@ -3113,12 +3311,13 @@ class ListRepository {
         continue;
       }
       final patch = _decodePayload(op.payloadJson)?['patch'];
-      (fields[id] ??= {})
-          .addAll(patch is Map ? patch.keys.cast<String>() : const []);
+      (fields[id] ??= {}).addAll(
+        patch is Map ? patch.keys.cast<String>() : const [],
+      );
     }
     return {
       for (final e in fields.entries)
-        if (!other.contains(e.key)) e.key: e.value
+        if (!other.contains(e.key)) e.key: e.value,
     };
   }
 
@@ -3130,11 +3329,13 @@ class ListRepository {
   static Iterable<OutboxOp> _shownItemOps(List<OutboxOp> ops) {
     final madeHere = {
       for (final op in ops)
-        _itemAddedBy(op.type, _decodePayload(op.payloadJson))
+        _itemAddedBy(op.type, _decodePayload(op.payloadJson)),
     };
-    return ops.where((op) =>
-        op.entityId != null &&
-        outboxChangeShows(op, madeHere: madeHere.contains(op.entityId)));
+    return ops.where(
+      (op) =>
+          op.entityId != null &&
+          outboxChangeShows(op, madeHere: madeHere.contains(op.entityId)),
+    );
   }
 
   /// The server's row in a 409 answer, or null.
@@ -3146,10 +3347,12 @@ class ListRepository {
     return current is Map ? current.cast<String, dynamic>() : null;
   }
 
-  Future<List<OutboxOp>> _queuedEditsOf(String itemId) => (_db
-          .select(_db.outboxOps)
-        ..where((t) => t.type.equals('updateItem') & t.entityId.equals(itemId)))
-      .get();
+  Future<List<OutboxOp>> _queuedEditsOf(String itemId) =>
+      (_db.select(_db.outboxOps)
+            ..where(
+              (t) => t.type.equals('updateItem') & t.entityId.equals(itemId),
+            ))
+          .get();
 
   /// An item's editable fields as the API names them.
   static Map<String, Object?> _itemFields(ListItem item) => {
@@ -3176,7 +3379,10 @@ class ListRepository {
   /// fields this device has edited and not yet synced. Keeps [mine]'s
   /// version, so the next edit still chains onto the queued ones.
   static ListItem _withLocalFields(
-      ListItem theirs, ListItem mine, Set<String> fields) {
+    ListItem theirs,
+    ListItem mine,
+    Set<String> fields,
+  ) {
     final ownName = fields.contains('name');
     return ListItem(
       id: mine.id,
@@ -3224,7 +3430,9 @@ class ListRepository {
   /// and the row leaves this device. Their errors become successes in
   /// [errors] so the pass goes on.
   Future<void> _dropOpsOfDeletedLists(
-      List<_QueuedListOp> ops, List<Object?> errors) async {
+    List<_QueuedListOp> ops,
+    List<Object?> errors,
+  ) async {
     final asked = <String, bool?>{};
     for (var i = 0; i < errors.length; i++) {
       final error = errors[i];
@@ -3234,7 +3442,7 @@ class ListRepository {
     }
     final gone = {
       for (final e in asked.entries)
-        if (e.value == true) e.key
+        if (e.value == true) e.key,
     };
     final goneItemOps = <int>[
       for (var i = 0; i < errors.length; i++)
@@ -3285,7 +3493,9 @@ class ListRepository {
   /// leave the outbox, and each list's card preview is patched once. Then
   /// announces the new item ids.
   Future<void> _storeListOpOutcomes(
-      List<_QueuedListOp> ops, List<ListOpOutcome> outcomes) async {
+    List<_QueuedListOp> ops,
+    List<ListOpOutcome> outcomes,
+  ) async {
     final done = [
       for (var i = 0; i < outcomes.length; i++)
         if (outcomes[i].error == null) (op: ops[i], value: outcomes[i].value),
@@ -3312,8 +3522,9 @@ class ListRepository {
       if (edited.isNotEmpty) {
         // The server's copy of an edit must not paint over a row deleted, or
         // edited again, while it was on the way.
-        final rows = await (_db.select(_db.listItemsTable)
-              ..where((t) => t.id.isIn(edited.keys)))
+        final rows = await (_db.select(
+          _db.listItemsTable,
+        )..where((t) => t.id.isIn(edited.keys)))
             .get();
         final shown = rows.map((row) => row.id).toSet();
         // A link the phone found itself (after a rename the server drops
@@ -3326,18 +3537,22 @@ class ListRepository {
               row.id: row.canonicalItemId!,
         };
         final editedAgain = (await (_db.select(_db.outboxOps)
-                  ..where((t) =>
-                      t.type.equals('updateItem') &
-                      t.entityId.isIn(edited.keys)))
+                  ..where(
+                    (t) =>
+                        t.type.equals('updateItem') &
+                        t.entityId.isIn(edited.keys),
+                  ))
                 .get())
             .map((op) => op.entityId)
             .toSet();
         await _db.upsertListItemsRows([
           for (final item in edited.values)
             if (shown.contains(item.id) && !editedAgain.contains(item.id))
-              _toListItemsRow(item.canonicalItemId != null
-                  ? item
-                  : _withCanonicalItemId(item, localCanonical[item.id])),
+              _toListItemsRow(
+                item.canonicalItemId != null
+                    ? item
+                    : _withCanonicalItemId(item, localCanonical[item.id]),
+              ),
         ]);
       }
       // A clear is not echoed back to this device (it skips its own
@@ -3359,11 +3574,13 @@ class ListRepository {
       };
       if (deleted.isNotEmpty) {
         final restored = await (_db.select(_db.outboxOps)
-              ..where((t) =>
-                  t.type.equals('restoreItem') & t.entityId.isIn(deleted)))
+              ..where(
+                (t) => t.type.equals('restoreItem') & t.entityId.isIn(deleted),
+              ))
             .get();
-        await _db.deleteListItemsByIds(deleted
-            .difference({for (final op in restored) op.entityId}).toList());
+        await _db.deleteListItemsByIds(
+          deleted.difference({for (final op in restored) op.entityId}).toList(),
+        );
       }
       for (final listId in {for (final d in done) d.op.payload['listId']}) {
         await _patchListPreviewFromLocalItems(listId as String);
@@ -3394,20 +3611,29 @@ class ListRepository {
     final lookup = purchasePeerLinksLookup;
     if (lookup == null) return;
     purchasePeerLinksLookup = null;
-    unawaited(lookup().then((links) => purchasePeerLinks = links,
-        onError: (Object _) => purchasePeerLinksLookup = lookup));
+    unawaited(
+      lookup().then(
+        (links) => purchasePeerLinks = links,
+        onError: (Object _) => purchasePeerLinksLookup = lookup,
+      ),
+    );
   }
 
   static int _peerLinks(List<Map<String, dynamic>> events) => events.fold(
-      0, (sum, event) => sum + ((event['peers'] as List?)?.length ?? 0));
+        0,
+        (sum, event) => sum + ((event['peers'] as List?)?.length ?? 0),
+      );
 
   /// What a queued `recordPurchase` adds to the upload a drain pass is
   /// gathering (see [OutboxBatch.take]): a week of offline ticks goes out in
   /// a few requests instead of one per tick. Null when it belongs to another
   /// household or would pass the server's caps (it starts the next upload),
   /// or when its payload is unreadable (its handler drops it).
-  _QueuedPurchases? _takePurchases(OutboxOp op, Map<String, dynamic> payload,
-      List<_QueuedPurchases> gathered) {
+  _QueuedPurchases? _takePurchases(
+    OutboxOp op,
+    Map<String, dynamic> payload,
+    List<_QueuedPurchases> gathered,
+  ) {
     final groupId = payload['groupId'];
     final rawEvents = payload['events'];
     if (groupId is! String || rawEvents is! List) return null;
@@ -3436,15 +3662,21 @@ class ListRepository {
       final only = queued.single;
       await _syncRecordPurchase(
           only.op.id,
-          {'groupId': only.groupId, 'events': only.events},
+          {
+            'groupId': only.groupId,
+            'events': only.events,
+          },
           only.op.idempotencyKey);
       return const [null];
     }
     final events = [for (final q in queued) ...q.events];
     try {
-      await _remote.recordGroceryPurchases(queued.first.groupId, events,
-          idempotencyKey: 'recordPurchases:${events.first['id']}:'
-              '${events.last['id']}:${events.length}');
+      await _remote.recordGroceryPurchases(
+        queued.first.groupId,
+        events,
+        idempotencyKey: 'recordPurchases:${events.first['id']}:'
+            '${events.last['id']}:${events.length}',
+      );
     } catch (error) {
       if (classifyOutboxError(error) != OutboxErrorDisposition.permanent) {
         rethrow;
@@ -3452,8 +3684,13 @@ class ListRepository {
       final errors = <Object?>[];
       for (final q in queued) {
         try {
-          await _syncRecordPurchase(q.op.id,
-              {'groupId': q.groupId, 'events': q.events}, q.op.idempotencyKey);
+          await _syncRecordPurchase(
+              q.op.id,
+              {
+                'groupId': q.groupId,
+                'events': q.events,
+              },
+              q.op.idempotencyKey);
           errors.add(null);
         } catch (alone) {
           errors.add(alone);
@@ -3472,7 +3709,10 @@ class ListRepository {
   }
 
   Future<void> _syncRecordPurchase(
-      String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
+    String opId,
+    Map<String, dynamic> payload,
+    String? idempotencyKey,
+  ) async {
     final groupId = payload['groupId'] as String?;
     final rawEvents = payload['events'];
     if (groupId == null || rawEvents is! List) {
@@ -3483,8 +3723,11 @@ class ListRepository {
         .whereType<Map>()
         .map((event) => event.cast<String, dynamic>())
         .toList(growable: false);
-    await _remote.recordGroceryPurchases(groupId, events,
-        idempotencyKey: idempotencyKey);
+    await _remote.recordGroceryPurchases(
+      groupId,
+      events,
+      idempotencyKey: idempotencyKey,
+    );
     await _db.deleteOutboxOp(opId);
   }
 
@@ -3521,7 +3764,7 @@ class ListRepository {
         final patch = local['patch'];
         if (patch is Map) {
           local['base'] = {
-            for (final field in patch.keys) field: server[field]
+            for (final field in patch.keys) field: server[field],
           };
         }
         await _db.enqueueOutbox(
@@ -3616,7 +3859,9 @@ class ListRepository {
         _sseListRefreshes.schedule(event.groupId);
       case 'list:deleted':
         // Unambiguous, so it goes at once, even when the refetch fails.
-        await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
+        await (_db.delete(
+          _db.listsTable,
+        )..where((t) => t.id.equals(listId)))
             .go();
         _sseListRefreshes.schedule(event.groupId);
       case 'list:item_created':
@@ -3633,8 +3878,9 @@ class ListRepository {
         // still queued): the event is the late echo of the delete it undid.
         if (itemId != null &&
             await _db.pendingOpCountForEntity('restoreItem', itemId) == 0) {
-          await (_db.delete(_db.listItemsTable)
-                ..where((t) => t.id.equals(itemId)))
+          await (_db.delete(
+            _db.listItemsTable,
+          )..where((t) => t.id.equals(itemId)))
               .go();
           await _patchListPreviewFromLocalItems(listId);
         }
@@ -3646,7 +3892,11 @@ class ListRepository {
   /// lists (names, counts, previews, lists deleted elsewhere) and the items
   /// of every list of it this run has fetched.
   Future<void> _resync(String groupId) async {
-    unawaited(refreshLists(groupId).then<void>((_) {}).catchError((_) {}));
+    unawaited(
+      refreshLists(groupId)
+          .then<void>((_) {})
+          .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
+    );
     for (final listId in [..._itemsFetched]) {
       if (await _db.getListGroupId(listId) == groupId) {
         _sseRefreshes.schedule(listId);
@@ -3862,14 +4112,16 @@ class ListRepository {
             if (byId[peer] case final item?) _purchaseStub(item),
         ],
       });
-      rows.add(PurchaseHistoryTableCompanion.insert(
-        id: eventId,
-        groupId: groupId,
-        canonicalItemId: Value(id),
-        quantity: Value(purchase.quantity),
-        version: const Value(0),
-        purchasedAt: purchasedAt,
-      ));
+      rows.add(
+        PurchaseHistoryTableCompanion.insert(
+          id: eventId,
+          groupId: groupId,
+          canonicalItemId: Value(id),
+          quantity: Value(purchase.quantity),
+          version: const Value(0),
+          purchasedAt: purchasedAt,
+        ),
+      );
       for (final peer in peers) {
         pairs.add((id, peer));
       }
@@ -3882,7 +4134,10 @@ class ListRepository {
       }
       for (final (a, b) in pairs) {
         await _db.incrementCooccurrence(
-            groupId: groupId, itemAId: a, itemBId: b);
+          groupId: groupId,
+          itemAId: a,
+          itemBId: b,
+        );
       }
       final firstId = events.first['id'] as String;
       await _db.enqueueOutbox(
@@ -3971,14 +4226,18 @@ class ListRepository {
         final signalBefore = normalized.isEmpty
             ? null
             : await _db.getLocalItemSignal(
-                groupId: groupId, normalizedName: normalized);
+                groupId: groupId,
+                normalizedName: normalized,
+              );
         final promoted = await _promotionService.recordUnresolvedCheckoff(
           groupId: groupId,
           rawName: row.name,
         );
         if (normalized.isNotEmpty) {
           final signalAfter = await _db.getLocalItemSignal(
-              groupId: groupId, normalizedName: normalized);
+            groupId: groupId,
+            normalizedName: normalized,
+          );
           if (signalAfter != null && signalAfter != signalBefore) {
             record.signal = (
               normalized: normalized,
@@ -4018,11 +4277,13 @@ class ListRepository {
         since: purchasedAt.subtract(kSameTripWindow),
       );
       final peerCanonicalIds = tripPurchases
-          .where((p) =>
-              p.listItemId != itemId &&
-              !excludedPeerItemIds.contains(p.listItemId) &&
-              p.canonicalItemId != null &&
-              p.canonicalItemId != canonicalId)
+          .where(
+            (p) =>
+                p.listItemId != itemId &&
+                !excludedPeerItemIds.contains(p.listItemId) &&
+                p.canonicalItemId != null &&
+                p.canonicalItemId != canonicalId,
+          )
           .map((p) => p.canonicalItemId!)
           .toSet()
           .toList();
@@ -4048,16 +4309,18 @@ class ListRepository {
 
       final journal = record;
       await _db.transaction(() async {
-        await _db.insertPurchaseHistory(PurchaseHistoryTableCompanion.insert(
-          id: eventId,
-          groupId: groupId,
-          canonicalItemId: Value(canonicalId),
-          listItemId: Value(itemId),
-          quantity: Value(row.quantity),
-          unit: Value(row.unit),
-          version: const Value(0),
-          purchasedAt: purchasedAt,
-        ));
+        await _db.insertPurchaseHistory(
+          PurchaseHistoryTableCompanion.insert(
+            id: eventId,
+            groupId: groupId,
+            canonicalItemId: Value(canonicalId),
+            listItemId: Value(itemId),
+            quantity: Value(row.quantity),
+            unit: Value(row.unit),
+            version: const Value(0),
+            purchasedAt: purchasedAt,
+          ),
+        );
         for (final peerId in peerCanonicalIds) {
           journal.pairs.add((
             a: canonicalId,
@@ -4075,7 +4338,7 @@ class ListRepository {
           type: 'recordPurchase',
           payload: {
             'groupId': groupId,
-            'events': [event]
+            'events': [event],
           },
           idempotencyKey: 'recordPurchase:$eventId',
           entityType: 'groceryPurchase',
@@ -4100,7 +4363,9 @@ class ListRepository {
         _purchaseJournal.add(record);
         if (_purchaseJournal.length > _purchaseJournalCapacity) {
           _purchaseJournal.removeRange(
-              0, _purchaseJournal.length - _purchaseJournalCapacity);
+            0,
+            _purchaseJournal.length - _purchaseJournalCapacity,
+          );
         }
       }
     }
@@ -4115,10 +4380,12 @@ class ListRepository {
     final first = a.compareTo(b) <= 0 ? a : b;
     final second = a.compareTo(b) <= 0 ? b : a;
     return (_db.select(_db.itemCooccurrenceTable)
-          ..where((t) =>
-              t.groupId.equals(groupId) &
-              t.itemAId.equals(first) &
-              t.itemBId.equals(second)))
+          ..where(
+            (t) =>
+                t.groupId.equals(groupId) &
+                t.itemAId.equals(first) &
+                t.itemBId.equals(second),
+          ))
         .getSingleOrNull();
   }
 
@@ -4131,8 +4398,9 @@ class ListRepository {
   Future<void> _reverseSignal(_PurchaseSignalRecord record) async {
     final eventId = record.eventId;
     if (eventId != null) {
-      await (_db.delete(_db.purchaseHistoryTable)
-            ..where((t) => t.id.equals(eventId)))
+      await (_db.delete(
+        _db.purchaseHistoryTable,
+      )..where((t) => t.id.equals(eventId)))
           .go();
     }
     for (final pair in record.pairs.reversed) {
@@ -4145,15 +4413,19 @@ class ListRepository {
       final where = _db.itemCooccurrenceTable;
       if (untouched && before == null) {
         await (_db.delete(where)
-              ..where((t) =>
-                  t.groupId.equals(now.groupId) &
-                  t.itemAId.equals(now.itemAId) &
-                  t.itemBId.equals(now.itemBId)))
+              ..where(
+                (t) =>
+                    t.groupId.equals(now.groupId) &
+                    t.itemAId.equals(now.itemAId) &
+                    t.itemBId.equals(now.itemBId),
+              ))
             .go();
       } else {
-        await _db.into(where).insertOnConflictUpdate(untouched
-            ? before!
-            : now.copyWith(count: now.count > 0 ? now.count - 1 : 0));
+        await _db.into(where).insertOnConflictUpdate(
+              untouched
+                  ? before!
+                  : now.copyWith(count: now.count > 0 ? now.count - 1 : 0),
+            );
       }
     }
     // A promotion this tick minted is taken back while no other device can
@@ -4165,46 +4437,60 @@ class ListRepository {
         _pendingAliasUploads.remove(minted) == null;
     if (minted != null && !keepPromotion) {
       await (_db.delete(_db.itemAliasesTable)
-            ..where((t) =>
-                t.groupId.equals(record.groupId) &
-                t.canonicalItemId.equals(minted) &
-                t.source.equals('local_promotion')))
+            ..where(
+              (t) =>
+                  t.groupId.equals(record.groupId) &
+                  t.canonicalItemId.equals(minted) &
+                  t.source.equals('local_promotion'),
+            ))
           .go();
-      await (_db.delete(_db.canonicalItemsTable)
-            ..where((t) => t.id.equals(minted)))
+      await (_db.delete(
+        _db.canonicalItemsTable,
+      )..where((t) => t.id.equals(minted)))
           .go();
     }
     final signal = record.signal;
     if (signal != null) {
       final now = await _db.getLocalItemSignal(
-          groupId: record.groupId, normalizedName: signal.normalized);
+        groupId: record.groupId,
+        normalizedName: signal.normalized,
+      );
       if (now != null && now == signal.after && !keepPromotion) {
         final before = signal.before;
         if (before == null) {
           await (_db.delete(_db.localItemSignalsTable)
-                ..where((t) =>
-                    t.groupId.equals(record.groupId) &
-                    t.normalizedName.equals(signal.normalized)))
+                ..where(
+                  (t) =>
+                      t.groupId.equals(record.groupId) &
+                      t.normalizedName.equals(signal.normalized),
+                ))
               .go();
         } else {
           await _db.upsertLocalItemSignal(before.toCompanion(false));
         }
       } else if (now != null) {
-        await _db.upsertLocalItemSignal(now
-            .copyWith(count: now.count > 0 ? now.count - 1 : 0)
-            .toCompanion(false));
+        await _db.upsertLocalItemSignal(
+          now
+              .copyWith(count: now.count > 0 ? now.count - 1 : 0)
+              .toCompanion(false),
+        );
       }
     }
     final linked = record.linkedCanonicalId;
     if (linked != null && linked != record.canonicalBefore && !keepPromotion) {
-      final row = await (_db.select(_db.listItemsTable)
-            ..where((t) => t.id.equals(record.itemId)))
+      final row = await (_db.select(
+        _db.listItemsTable,
+      )..where((t) => t.id.equals(record.itemId)))
           .getSingleOrNull();
       if (row != null && row.canonicalItemId == linked) {
-        await (_db.update(_db.listItemsTable)
-              ..where((t) => t.id.equals(record.itemId)))
-            .write(ListItemsTableCompanion(
-                canonicalItemId: Value(record.canonicalBefore)));
+        await (_db.update(
+          _db.listItemsTable,
+        )..where((t) => t.id.equals(record.itemId)))
+            .write(
+          ListItemsTableCompanion(
+            canonicalItemId: Value(record.canonicalBefore),
+          ),
+        );
         await _db.updatePendingListItemCanonicalId(
           entityId: record.itemId,
           canonicalItemId: record.canonicalBefore,
@@ -4326,8 +4612,9 @@ class ListRepository {
   }
 
   Future<String?> _listIdForItem(String itemId) async {
-    final row = await (_db.select(_db.listItemsTable)
-          ..where((t) => t.id.equals(itemId)))
+    final row = await (_db.select(
+      _db.listItemsTable,
+    )..where((t) => t.id.equals(itemId)))
         .getSingleOrNull();
     return row?.listId;
   }
