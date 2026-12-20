@@ -134,14 +134,15 @@ void main() {
     expect((await row('Bleach')).forChoreId, _chore);
   });
 
-  test('ticking keeps the link', () async {
+  test('ticking keeps the link, whatever the server answers', () async {
     await repo.createItemOfflineFirst(_listId,
         const CreateListItemRequest(name: 'Basil', forMealPlanId: _meal));
     final id = (await row('Basil')).id;
     await repo.updateItemOfflineFirst(
         _listId, id, const UpdateListItemRequest(checked: true));
     await repo.drainOutboxOnce();
-    final r = await row('Basil');
+    // The fake server answers the tick with a copy that has no links.
+    final r = (await db.getItemsByListOnce(_listId)).single;
     expect(r.checked, isTrue);
     expect(r.forMealPlanId, _meal);
   });

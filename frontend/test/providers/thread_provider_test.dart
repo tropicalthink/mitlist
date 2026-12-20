@@ -85,18 +85,21 @@ void main() {
     await line('tortillas', meal: 'tacos');
     await line('rice', meal: 'curry');
     const key = (groupId: 'g1', mealPlanId: 'tacos');
-    final seen = <bool>[];
-    final sub = container.listen(mealLinesProvider(key),
-        (_, next) => next.whenData((t) => seen.add(t.allTicked)),
-        fireImmediately: true);
-    addTearDown(sub.close);
     await container.read(threadTalliesProvider('g1').future);
-    await tick('tortillas');
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final told = <LinkTally?>[];
+    final sub = container.listen(
+        mealLinesProvider(key), (_, next) => told.add(next.valueOrNull));
+    addTearDown(sub.close);
+    expect(sub.read().value, const LinkTally(total: 1, ticked: 0));
+
     await tick('rice');
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(seen, [false, true],
+    await pumpEventQueue();
+    expect(told, isEmpty,
         reason: 'ticking curry\'s rice does not wake the tacos');
+
+    await tick('tortillas');
+    await pumpEventQueue();
+    expect(told, [const LinkTally(total: 1, ticked: 1)]);
     expect(sub.read().value?.allTicked, isTrue);
   });
 
