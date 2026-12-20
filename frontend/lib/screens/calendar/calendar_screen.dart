@@ -53,6 +53,10 @@ import '../../widgets/tab_intro_line.dart';
 import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
 import '../../widgets/money_text.dart';
+import '../../moments/pieces/ink_ring.dart';
+import '../../moments/re_ink_host.dart';
+import '../../providers/ripple_provider.dart';
+import '../../utils/ripples.dart';
 
 enum _CalendarView { week, month, agenda }
 
@@ -225,6 +229,36 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   /// Members who share a calendar with this household, in roster order.
+  /// Who moved in since this person last opened the calendar and is on the
+  /// who's-around card: drawn in their ink there, once (plan 072).
+  Set<String> _drawIn = const {};
+  final Set<String> _ripplesHandled = {};
+
+  /// The calendar's part of a join: the newcomer's colour drawn onto the
+  /// who's-around card ([onCard]: who it shows). Without the card, or for a
+  /// rejoin, there is nothing new to show, and the ripple is told as seen.
+  void _reviewRipples(String groupId, Set<String> onCard) {
+    final unseen = ref
+        .read(unseenRipplesProvider(
+            (groupId: groupId, feature: RippleFeature.calendar)))
+        .valueOrNull;
+    if (unseen == null) return;
+    final joins = [
+      for (final r in unseen)
+        if (r.kind == RippleKind.join && _ripplesHandled.add(r.id)) r,
+    ];
+    if (joins.isEmpty) return;
+    final draw = {
+      for (final r in joins)
+        if (!r.rejoined && r.personId != null && onCard.contains(r.personId))
+          r.personId!,
+    };
+    unawaited(ref
+        .read(rippleLedgerProvider(groupId).notifier)
+        .markSeen(RippleFeature.calendar, joins));
+    if (draw.isNotEmpty) setState(() => _drawIn = {..._drawIn, ...draw});
+  }
+
   List<String> _sharers(String? groupId) {
     final ids = <String>{
       for (final e in _lastEvents ?? const <CalendarEvent>[])
@@ -639,7 +673,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: ReInkHost(
+        groupId: _liveGroupId,
+        feature: RippleFeature.calendar,
+        child: _buildBody(),
+      ),
     );
   }
 
@@ -929,6 +967,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             now: selected == todayDay ? now : null,
           )
         : const <MemberAround>[];
+    if (!_rangePending && _activeMemberIds.isNotEmpty) {
+      final onCard = {for (final m in around) m.userId};
+      final groupId = _liveGroupId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && groupId != null) _reviewRipples(groupId, onCard);
+      });
+    }
     final screenHeight = MediaQuery.sizeOf(context).height;
     return Column(
       children: [
@@ -948,6 +993,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       now: selected == todayDay ? now : null),
                   nameFor: (id) => _personName(id, l10n),
                   roster: _roster,
+                  drawIn: _drawIn,
                   expanded: ref.watch(whosAroundExpandedProvider),
                   onToggle: () => ref
                       .read(whosAroundExpandedProvider.notifier)
@@ -1780,19 +1826,28 @@ class _PersonBadge extends StatelessWidget {
     required this.userId,
     required this.name,
     required this.roster,
+    this.drawIn = false,
   });
 
   final String userId;
   final String name;
   final List<String> roster;
 
+  /// Someone new: their ink is drawn round the badge, once.
+  final bool drawIn;
+
   @override
-  Widget build(BuildContext context) => MemberBadge(
+  Widget build(BuildContext context) => InkRing(
         userId: userId,
-        initials: name.isEmpty ? '?' : avatarInitials(name),
         roster: roster,
-        // Who's around shows each person in their own ink (plan 072).
-        inked: true,
+        play: drawIn,
+        child: MemberBadge(
+          userId: userId,
+          initials: name.isEmpty ? '?' : avatarInitials(name),
+          roster: roster,
+          // Who's around shows each person in their own ink (plan 072).
+          inked: true,
+        ),
       );
 }
 
@@ -1957,7 +2012,12 @@ class _WhosAroundCard extends StatelessWidget {
     required this.roster,
     required this.expanded,
     required this.onToggle,
+    this.drawIn = const {},
   });
+
+  /// Who moved in since this person last opened the calendar: their colour
+  /// is drawn onto the card in their ink (plan 072, thread 7).
+  final Set<String> drawIn;
 
   final bool expanded;
   final VoidCallback onToggle;
@@ -2112,7 +2172,8 @@ class _WhosAroundCard extends StatelessWidget {
                     _PersonBadge(
                         userId: m.userId,
                         name: nameFor(m.userId),
-                        roster: roster),
+                        roster: roster,
+                        drawIn: drawIn.contains(m.userId)),
                     Positioned(
                       right: -3,
                       bottom: -3,
@@ -2148,7 +2209,10 @@ class _WhosAroundCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _PersonBadge(
-                    userId: m.userId, name: nameFor(m.userId), roster: roster),
+                    userId: m.userId,
+                    name: nameFor(m.userId),
+                    roster: roster,
+                    drawIn: drawIn.contains(m.userId)),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   flex: 4,

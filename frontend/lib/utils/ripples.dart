@@ -7,8 +7,9 @@ import '../models/activity_models.dart';
 /// person opens it after the change.
 enum RippleKind { join, leave, away, merge, rename, currency, timeZone }
 
-/// The places a ripple can be told.
-enum RippleFeature { home, lists, chores, money, calendar, kitchen }
+/// The places a ripple can be told. [household] is the roster in household
+/// settings.
+enum RippleFeature { home, lists, chores, money, calendar, kitchen, household }
 
 /// The features each kind of change actually changes; never the others.
 /// Someone new is in the list's roster, the chore rota, the repeating
@@ -16,13 +17,15 @@ enum RippleFeature { home, lists, chores, money, calendar, kitchen }
 /// moves chore turns and shows on the calendar; "That was me" re-inks
 /// everything the guest touched, meals included; the household's name is
 /// Home's; its currency is Money's; its time zone moves chore days,
-/// calendar days and the day repeating bills arrive.
+/// calendar days and the day repeating bills arrive. Someone new, and a
+/// merge, also show in the household's roster; a merge re-inks Home's feed.
 const Map<RippleKind, Set<RippleFeature>> rippleFeatures = {
   RippleKind.join: {
     RippleFeature.lists,
     RippleFeature.chores,
     RippleFeature.money,
     RippleFeature.calendar,
+    RippleFeature.household,
   },
   RippleKind.leave: {
     RippleFeature.lists,
@@ -32,11 +35,13 @@ const Map<RippleKind, Set<RippleFeature>> rippleFeatures = {
   },
   RippleKind.away: {RippleFeature.chores, RippleFeature.calendar},
   RippleKind.merge: {
+    RippleFeature.home,
     RippleFeature.lists,
     RippleFeature.chores,
     RippleFeature.money,
     RippleFeature.calendar,
     RippleFeature.kitchen,
+    RippleFeature.household,
   },
   RippleKind.rename: {RippleFeature.home},
   RippleKind.currency: {RippleFeature.money},
@@ -62,6 +67,7 @@ class Ripple {
     this.from,
     this.until,
     this.householdName,
+    this.rejoined = false,
   });
 
   final String id;
@@ -86,6 +92,10 @@ class Ripple {
   /// A rename: the household's name now.
   final String? householdName;
 
+  /// A join by someone who lived there before (the feed's `rejoined`):
+  /// their ink is not new to the house.
+  final bool rejoined;
+
   Set<RippleFeature> get features => rippleFeatures[kind] ?? const {};
 
   @override
@@ -106,14 +116,19 @@ const rippleFeedInclude =
     'household,member_merge,member_left,member_away,household_only';
 
 /// The ripples in [events] (newest first, as the feed sends them) that
-/// concern [me]: not my own doing, not about me.
+/// concern [me]: not my own doing, not about me. A merge is the exception:
+/// the person whose guest it was sees their old marks become theirs too.
 List<Ripple> ripplesFromFeed(List<ActivityLogModel> events,
     {required String? me}) {
   final out = <Ripple>[];
   for (final e in events) {
     final ripples = _ripplesOf(e);
     for (final r in ripples) {
-      if (me != null && (r.actorId == me || r.personId == me)) continue;
+      if (me != null &&
+          r.kind != RippleKind.merge &&
+          (r.actorId == me || r.personId == me)) {
+        continue;
+      }
       out.add(r);
     }
   }
@@ -122,7 +137,10 @@ List<Ripple> ripplesFromFeed(List<ActivityLogModel> events,
 
 List<Ripple> _ripplesOf(ActivityLogModel e) {
   Ripple member(RippleKind kind, String? person, String? name,
-          {String? other, DateTime? from, DateTime? until}) =>
+          {String? other,
+          DateTime? from,
+          DateTime? until,
+          bool rejoined = false}) =>
       Ripple(
         id: e.id,
         kind: kind,
@@ -133,12 +151,18 @@ List<Ripple> _ripplesOf(ActivityLogModel e) {
         otherId: other,
         from: from,
         until: until,
+        rejoined: rejoined,
       );
   switch (e.action) {
     case 'member_joined':
-      return [member(RippleKind.join, e.userId, e.title ?? e.userName)];
+      return [
+        member(RippleKind.join, e.userId, e.title ?? e.userName,
+            rejoined: e.context == 'rejoined'),
+      ];
     case 'member_restored':
-      return [member(RippleKind.join, e.targetUserId, e.title)];
+      return [
+        member(RippleKind.join, e.targetUserId, e.title, rejoined: true),
+      ];
     case 'member_left':
       return [member(RippleKind.leave, e.userId, e.title ?? e.userName)];
     case 'member_removed':

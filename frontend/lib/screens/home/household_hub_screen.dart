@@ -53,6 +53,8 @@ import '../../sheets/invite_household_sheet.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../sheets/group_settings_sheet.dart';
 import '../../utils/silent_failure.dart';
+import '../../moments/re_ink_host.dart';
+import '../../utils/ripples.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -849,7 +851,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
               text: l10n.hubQuickAdd,
               tooltip: l10n.hubQuickAdd,
             ),
-      body: DismissKeyboardOnTap(child: _buildBody(l10n)),
+      // The feed re-inks a merged guest's lines once (plan 072).
+      body: ReInkHost(
+        groupId: _resolvedGroupId,
+        feature: RippleFeature.home,
+        ready: !_isLoading,
+        child: DismissKeyboardOnTap(child: _buildBody(l10n)),
+      ),
     );
   }
 
@@ -965,6 +973,14 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                             const <GroupMemberProfile>[])
                                           m.userId,
                                       ],
+                                      former: {
+                                        for (final m in ref
+                                                .watch(boardMembersProvider(
+                                                    _resolvedGroupId!))
+                                                .valueOrNull ??
+                                            const <GroupMemberProfile>[])
+                                          if (!m.isActive) m.userId,
+                                      },
                                     ),
                                   ],
                                   // Clear the Quick add FAB so it never sits

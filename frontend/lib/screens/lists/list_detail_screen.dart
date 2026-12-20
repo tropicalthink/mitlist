@@ -67,6 +67,8 @@ import '../../widgets/list/staple_chips.dart';
 import 'list_detail_controller.dart';
 import 'list_undo_stack.dart' show listItemWithId;
 import '../../utils/silent_failure.dart';
+import '../../moments/re_ink_host.dart';
+import '../../utils/ripples.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -238,6 +240,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       arrivalName: name,
       announcement: announcement,
       own: mine,
+      former: c.formerIds,
     );
   }
 
@@ -1880,7 +1883,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           _titleFocusNode.unfocus();
         }
       },
-      child: _buildScaffold(l10n),
+      // "That was me" re-inks the guest's ticks here once (plan 072).
+      child: ReInkHost(
+        groupId: _controller.groupId,
+        feature: RippleFeature.lists,
+        ready: _controller.isReady && !_controller.isLoading,
+        child: _buildScaffold(l10n),
+      ),
     );
   }
 

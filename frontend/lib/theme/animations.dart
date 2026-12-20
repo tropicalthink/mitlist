@@ -67,6 +67,10 @@ class MitlistAnimations {
   // A housemate's first name beside their mark, for a moment.
   static const Duration inkArrivalName = Duration(milliseconds: 1800);
 
+  // "That was me" re-inks a guest's marks: the guest's ink holds this long
+  // first, so the change is seen happening.
+  static const Duration reInkHold = Duration(milliseconds: 500);
+
   // ---- Offsets -------------------------------------------------------------
 
   static const double fadeOffset = 10.0;
@@ -133,6 +137,11 @@ abstract final class MitlistSprings {
   /// One digit of a figure rolling to its place. Ratio 0.85, about 520 ms.
   static const SpringDescription roll =
       SpringDescription(mass: 1, stiffness: 160, damping: 21.5);
+
+  /// One ink clouding into another ("That was me"): slow enough to be seen,
+  /// like a drop spreading in water. Ratio 0.9, about 1.1 s.
+  static const SpringDescription reInk =
+      SpringDescription(mass: 1, stiffness: 60, damping: 14);
 
   /// [spring] played [speed] times faster (tempo, law 4): stiffness grows
   /// with the square and damping with the speed, so the damping ratio, and

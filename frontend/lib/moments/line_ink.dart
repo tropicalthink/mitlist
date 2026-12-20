@@ -33,7 +33,8 @@ class LineInk {
 
   /// [makerId]'s ink in a household of [roster], drawn for [meId]. [own]
   /// says whose change it is when that is known otherwise (a tick made on
-  /// this screen before the person's id is known).
+  /// this screen before the person's id is known). A maker in [former] no
+  /// longer lives there: their ink stays, faded ([InkColor.faded]).
   static LineInk of({
     required String? makerId,
     required String? meId,
@@ -44,6 +45,7 @@ class LineInk {
     String? arrivalName,
     String? announcement,
     bool? own,
+    Set<String> former = const {},
   }) {
     if (makerId == null) {
       return LineInk(
@@ -54,14 +56,17 @@ class LineInk {
         speed: speed,
       );
     }
+    final ink = InkColor.of(
+      makerId,
+      theme.brightness,
+      roster: roster,
+      surface: theme.colorScheme.surface,
+    );
     return LineInk(
       hand: InkHand.of(makerId),
-      ink: InkColor.of(
-        makerId,
-        theme.brightness,
-        roster: roster,
-        surface: theme.colorScheme.surface,
-      ),
+      ink: former.contains(makerId)
+          ? InkColor.faded(ink, theme.colorScheme)
+          : ink,
       own: own ?? makerId == meId,
       animate: animate,
       speed: speed,

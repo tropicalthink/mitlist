@@ -12,6 +12,10 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
+import 'package:mitlist/providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
+import 'package:mitlist/providers/ripple_provider.dart';
+import 'package:mitlist/utils/ripples.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/widgets/list/list_household_lines.dart';
@@ -302,5 +306,85 @@ void main() {
     expect(memberInitial('alex'), 'A');
     expect(memberInitial('  Émile  Zola '), 'É');
     expect(memberInitial(''), '?');
+  });
+
+  testWidgets(
+      'someone who moved in since the last visit: drawn into the roster '
+      'with the one buzz, once (plan 072, thread 7)', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      RippleLedger.prefKey('me', 'g1'):
+          RippleLedger(since: DateTime.utc(2026, 1, 1)).encode(),
+    });
+    final haptics = <String>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') {
+        haptics.add('${call.arguments}');
+      }
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    final sse = _Sse();
+    addTearDown(sse.controller.close);
+    final joined = Ripple(
+      id: 'j1',
+      kind: RippleKind.join,
+      at: DateTime.now().subtract(const Duration(hours: 2)),
+      actorId: 'alex',
+      personId: 'alex',
+      personName: 'Alex',
+    );
+    final rejoined = Ripple(
+      id: 'j2',
+      kind: RippleKind.join,
+      at: DateTime.now().subtract(const Duration(hours: 1)),
+      actorId: 'kim',
+      personId: 'kim',
+      personName: 'Kim',
+      rejoined: true,
+    );
+    final container = ProviderContainer(overrides: [
+      sseServiceProvider.overrideWithValue(sse),
+      authServiceProviderAsync.overrideWith((ref) async => _Auth(null)),
+      currentUserIdProvider.overrideWith((ref) async => 'me'),
+      householdRipplesProvider
+          .overrideWith((ref, id) async => [joined, rejoined]),
+      boardMembersProvider.overrideWith((ref, id) async => [
+            _me,
+            _alex,
+            const GroupMemberProfile(
+                userId: 'kim', displayName: 'Kim Lee', role: 'member'),
+          ]),
+      cachedGroupsProvider.overrideWith((ref) async => [
+            Group(
+              id: 'g1',
+              name: 'Home',
+              memberCount: 3,
+              createdAt: DateTime.now().subtract(const Duration(days: 30)),
+              updatedAt: DateTime.now(),
+            ),
+          ]),
+    ]);
+    addTearDown(container.dispose);
+    final h = _Household(container, sse, const []);
+    final items = [
+      _item('i1', 'Milk', 'me', DateTime.now()),
+    ];
+    await _show(tester, h, items);
+    await tester.pumpAndSettle();
+    expect(haptics, hasLength(1), reason: 'someone moving in keeps its buzz');
+    expect(find.text('Alex joined'), findsOneWidget);
+    expect(find.text('Kim joined'), findsNothing,
+        reason: 'a rejoin is no news');
+    final ledger = container.read(rippleLedgerProvider('g1')).valueOrNull;
+    expect(ledger?.seen[RippleFeature.lists], containsAll(['j1', 'j2']));
+
+    // The next visit: told already, nothing again.
+    await tester.pumpWidget(const SizedBox());
+    await _show(tester, h, items);
+    await tester.pumpAndSettle();
+    expect(haptics, hasLength(1));
+    expect(find.text('Alex joined'), findsNothing);
   });
 }

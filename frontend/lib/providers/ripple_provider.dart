@@ -62,7 +62,10 @@ class RippleLedgerNotifier extends FamilyAsyncNotifier<RippleLedger, String> {
 
   /// Records [ripples] as told in [feature]: each is told there once.
   Future<void> markSeen(RippleFeature feature, Iterable<Ripple> ripples) async {
-    final ledger = await future;
+    final loaded = await future;
+    // Two features' screens (or two consumers on one) may mark at once: build
+    // on whatever the other has already recorded.
+    final ledger = state.valueOrNull ?? loaded;
     final current = ref.read(householdRipplesProvider(arg)).valueOrNull;
     final next =
         ledger.markSeen(feature, ripples.map((r) => r.id), current: current);

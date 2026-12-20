@@ -74,6 +74,7 @@ import '../../theme/theme.dart';
 import '../../utils/connection_trouble.dart';
 import '../../utils/silent_failure.dart';
 import '../../utils/thread_ledger.dart';
+import '../../moments/re_ink_host.dart';
 
 enum _ChoreMenuAction { starter, howItSplits, away, manageZones }
 
@@ -676,6 +677,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         meId: _myUserId,
         roster: _memberNames.keys,
         theme: Theme.of(context),
+        former: {
+          for (final m in _members)
+            if (!m.isActive) m.userId,
+        },
       );
 
   /// The line that slides into a done row: who has the turn next and when.
@@ -942,6 +947,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   /// A household change in the rota's own words (law 9), or null while it
   /// cannot be said yet; [RippleWords.drop] once it no longer holds.
   RippleWords? _rippleWords(Ripple ripple, AppLocalizations l10n) {
+    // A merge is told by its re-ink (ReInkHost), never in words here.
+    if (ripple.kind == RippleKind.merge) return null;
     final name = _firstName(ripple.personName) ??
         _firstName(_memberNames[ripple.personId ?? '']);
     if (name == null || _chores.isEmpty) return RippleWords.drop;
@@ -2044,418 +2051,424 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               text: l10n.choreAddChore,
               tooltip: l10n.choreAddChore,
             ),
-      body: RefreshIndicator(
-        color: Theme.of(context).colorScheme.primary,
-        onRefresh: _onRefresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            if (_isLoading) ...[
-              const SliverToBoxAdapter(child: _HeaderSkeleton()),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: MitlistSpacing.md,
+      body: ReInkHost(
+        groupId: _groupId,
+        feature: RippleFeature.chores,
+        ready: !_isLoading,
+        child: RefreshIndicator(
+          color: Theme.of(context).colorScheme.primary,
+          onRefresh: _onRefresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              if (_isLoading) ...[
+                const SliverToBoxAdapter(child: _HeaderSkeleton()),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: MitlistSpacing.md,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        return const Padding(
+                          padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
+                          child: _ChoreSkeletonItem(),
+                        );
+                      },
+                      childCount: 5,
+                    ),
+                  ),
                 ),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      return const Padding(
-                        padding: EdgeInsets.only(bottom: MitlistSpacing.sm),
-                        child: _ChoreSkeletonItem(),
-                      );
+              ] else if (_hasError) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: LoadErrorState(
+                    title: l10n.loadErrorChores,
+                    onRetry: () => _loadChores(),
+                  ),
+                ),
+              ] else if (!_hasHousehold) ...[
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(MitlistSpacing.md),
+                      child: AppEmptyState(
+                        title: l10n.choreNoHouseholdTitle,
+                        description: l10n.choreNoHouseholdDesc,
+                        action: AppButton(
+                          text: l10n.choreGoToHouseholds,
+                          onPressed: () => context.goNamed('groupsList'),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ] else if (!hasAny) ...[
+                if (showIntro)
+                  SliverToBoxAdapter(child: _intro(l10n, introScope!)),
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(MitlistSpacing.md),
+                      child: AppEmptyState(
+                        // The line above says what chores are for; the
+                        // empty state keeps only its ways in.
+                        title: showIntro ? '' : l10n.choreNoChoresTitle,
+                        description: showIntro ? null : l10n.choreNoChoresDesc,
+                        // The common chores by room, ticked: a home set up in
+                        // two taps. Writing one's own stays one tap away.
+                        action: AppButton(
+                          text: l10n.choreStarterOpen,
+                          onPressed: _openStarter,
+                        ),
+                        secondaryAction: AppButton(
+                          text: l10n.choreAddAChore,
+                          variant: AppButtonVariant.outline,
+                          icon: AppIcon(
+                            name: 'plus',
+                            size: 16,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          onPressed: _addChore,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ] else ...[
+                SliverToBoxAdapter(
+                  child: RippleLine(
+                    groupId: _groupId,
+                    feature: RippleFeature.chores,
+                    ready: !_isLoading && _members.isNotEmpty,
+                    visible: visible,
+                    wordsFor: (r) => _rippleWords(r, l10n),
+                    onTold: (r) {
+                      if (mounted) setState(() => _rippleShown = r);
                     },
-                    childCount: 5,
                   ),
                 ),
-              ),
-            ] else if (_hasError) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: LoadErrorState(
-                  title: l10n.loadErrorChores,
-                  onRetry: () => _loadChores(),
-                ),
-              ),
-            ] else if (!_hasHousehold) ...[
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(MitlistSpacing.md),
-                    child: AppEmptyState(
-                      title: l10n.choreNoHouseholdTitle,
-                      description: l10n.choreNoHouseholdDesc,
-                      action: AppButton(
-                        text: l10n.choreGoToHouseholds,
-                        onPressed: () => context.goNamed('groupsList'),
+                if (_awayBackLine case final back? when _myAway == null)
+                  SliverToBoxAdapter(child: _AwayLine(text: back))
+                else if (_awayLine(l10n) case final away?
+                    when away.mine || _rippleShown?.kind != RippleKind.away)
+                  SliverToBoxAdapter(
+                    child: _AwayLine(
+                      text: away.text,
+                      actionLabel: away.mine
+                          ? (_myAway?.covers(DateTime.now()) ?? false)
+                              ? l10n.choreAwayBack
+                              : l10n.commonCancel
+                          : null,
+                      onAction: away.mine ? _endAway : null,
+                    ),
+                  ),
+                if (_memberNames.length >= 2)
+                  if (stayLine(
+                    l10n: l10n,
+                    members: _members,
+                    myUserId: _myUserId,
+                  )
+                      case final leaving?)
+                    SliverToBoxAdapter(child: _AwayLine(text: leaving)),
+                if (_refreshFailed)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        MitlistSpacing.md,
+                        MitlistSpacing.md,
+                        MitlistSpacing.md,
+                        0,
+                      ),
+                      child: _StaleNotice(
+                        message: l10n.choreRefreshFailed,
+                        retryLabel: l10n.commonRetry,
+                        onRetry: _refreshQuietly,
                       ),
                     ),
                   ),
-                ),
-              ),
-            ] else if (!hasAny) ...[
-              if (showIntro)
-                SliverToBoxAdapter(child: _intro(l10n, introScope!)),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(MitlistSpacing.md),
-                    child: AppEmptyState(
-                      // The line above says what chores are for; the
-                      // empty state keeps only its ways in.
-                      title: showIntro ? '' : l10n.choreNoChoresTitle,
-                      description: showIntro ? null : l10n.choreNoChoresDesc,
-                      // The common chores by room, ticked: a home set up in
-                      // two taps. Writing one's own stays one tap away.
-                      action: AppButton(
-                        text: l10n.choreStarterOpen,
-                        onPressed: _openStarter,
+                if (showHeader)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        MitlistSpacing.md,
+                        MitlistSpacing.md,
+                        MitlistSpacing.md,
+                        MitlistSpacing.sm,
                       ),
-                      secondaryAction: AppButton(
-                        text: l10n.choreAddAChore,
-                        variant: AppButtonVariant.outline,
-                        icon: AppIcon(
-                          name: 'plus',
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                        onPressed: _addChore,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ] else ...[
-              SliverToBoxAdapter(
-                child: RippleLine(
-                  groupId: _groupId,
-                  feature: RippleFeature.chores,
-                  ready: !_isLoading && _members.isNotEmpty,
-                  visible: visible,
-                  wordsFor: (r) => _rippleWords(r, l10n),
-                  onTold: (r) {
-                    if (mounted) setState(() => _rippleShown = r);
-                  },
-                ),
-              ),
-              if (_awayBackLine case final back? when _myAway == null)
-                SliverToBoxAdapter(child: _AwayLine(text: back))
-              else if (_awayLine(l10n) case final away?
-                  when away.mine || _rippleShown?.kind != RippleKind.away)
-                SliverToBoxAdapter(
-                  child: _AwayLine(
-                    text: away.text,
-                    actionLabel: away.mine
-                        ? (_myAway?.covers(DateTime.now()) ?? false)
-                            ? l10n.choreAwayBack
-                            : l10n.commonCancel
-                        : null,
-                    onAction: away.mine ? _endAway : null,
-                  ),
-                ),
-              if (_memberNames.length >= 2)
-                if (stayLine(
-                  l10n: l10n,
-                  members: _members,
-                  myUserId: _myUserId,
-                )
-                    case final leaving?)
-                  SliverToBoxAdapter(child: _AwayLine(text: leaving)),
-              if (_refreshFailed)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MitlistSpacing.md,
-                      MitlistSpacing.md,
-                      MitlistSpacing.md,
-                      0,
-                    ),
-                    child: _StaleNotice(
-                      message: l10n.choreRefreshFailed,
-                      retryLabel: l10n.commonRetry,
-                      onRetry: _refreshQuietly,
-                    ),
-                  ),
-                ),
-              if (showHeader)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MitlistSpacing.md,
-                      MitlistSpacing.md,
-                      MitlistSpacing.md,
-                      MitlistSpacing.sm,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _TurnHero(
-                          myTurn: myTurn,
-                          myActiveCount: myActive,
-                          totalActiveCount: totalActive,
-                          houseOverdueCount: houseOverdue,
-                          onTap: _openLoadSheet,
-                        ),
-                        const SizedBox(height: MitlistSpacing.sm),
-                        // Whose queue you're looking at — a view control, so
-                        // it lives with the list rather than inside the
-                        // status hero.
-                        Wrap(
-                          spacing: MitlistSpacing.sm,
-                          runSpacing: MitlistSpacing.sm,
-                          children: [
-                            AppChip(
-                              label: l10n.choreMeLabel(myActive),
-                              selected: _showMine,
-                              onSelected: (_) => _setFilterMe(true),
-                            ),
-                            AppChip(
-                              label: l10n.choreEveryoneLabel(totalActive),
-                              selected: !_showMine,
-                              onSelected: (_) => _setFilterMe(false),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _TurnHero(
+                            myTurn: myTurn,
+                            myActiveCount: myActive,
+                            totalActiveCount: totalActive,
+                            houseOverdueCount: houseOverdue,
+                            onTap: _openLoadSheet,
+                          ),
+                          const SizedBox(height: MitlistSpacing.sm),
+                          // Whose queue you're looking at — a view control, so
+                          // it lives with the list rather than inside the
+                          // status hero.
+                          Wrap(
+                            spacing: MitlistSpacing.sm,
+                            runSpacing: MitlistSpacing.sm,
+                            children: [
+                              AppChip(
+                                label: l10n.choreMeLabel(myActive),
+                                selected: _showMine,
+                                onSelected: (_) => _setFilterMe(true),
+                              ),
+                              AppChip(
+                                label: l10n.choreEveryoneLabel(totalActive),
+                                selected: !_showMine,
+                                onSelected: (_) => _setFilterMe(false),
+                              ),
+                            ],
+                          ),
+                          // Where in the home. The household's zones are a
+                          // second cut across whichever queue is showing, and
+                          // the same chips the chore editor files under.
+                          if (zones.isNotEmpty) ...[
+                            const SizedBox(height: MitlistSpacing.sm),
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              clipBehavior: Clip.none,
+                              child: Row(
+                                children: [
+                                  AppChip(
+                                    label: l10n.choreZoneAll,
+                                    selected: _zoneFilter == null,
+                                    onSelected: (_) => _setZoneFilter(null),
+                                  ),
+                                  for (final zone in zones) ...[
+                                    const SizedBox(width: MitlistSpacing.sm),
+                                    AppChip(
+                                      label: zone,
+                                      leading: const AppIcon(
+                                          name: 'tagOutline', size: 14),
+                                      selected: _zoneFilter == zone,
+                                      onSelected: (_) => _setZoneFilter(
+                                          _zoneFilter == zone ? null : zone),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
                           ],
+                        ],
+                      ),
+                    ),
+                  ),
+                // Every turn of the week done (plan 072, Closed): one ink line
+                // over the queue in the hand that finished it, one line.
+                if (_weekClosing case final closing?)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MitlistSpacing.md,
+                      ),
+                      child: Builder(builder: (context) {
+                        final ink = _inkOf(closing.maker);
+                        return ClosingLine(
+                          key: const ValueKey('chores-week-closing'),
+                          hand: ink.hand,
+                          ink: ink.ink,
+                          text: closing.words,
+                          play: closing.play,
+                          pictures: false,
+                        );
+                      }),
+                    ),
+                  ),
+                if (filtered.isEmpty && _zoneFilter != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        MitlistSpacing.md,
+                        MitlistSpacing.xl,
+                        MitlistSpacing.md,
+                        MitlistSpacing.md,
+                      ),
+                      child: AppEmptyState(
+                        title: l10n.choreZoneEmpty(_zoneFilter!),
+                        description: l10n.choreZoneEmptyDesc,
+                        action: AppButton(
+                          text: l10n.choreZoneShowAll,
+                          variant: AppButtonVariant.outline,
+                          onPressed: () => _setZoneFilter(null),
                         ),
-                        // Where in the home. The household's zones are a
-                        // second cut across whichever queue is showing, and
-                        // the same chips the chore editor files under.
-                        if (zones.isNotEmpty) ...[
-                          const SizedBox(height: MitlistSpacing.sm),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            clipBehavior: Clip.none,
-                            child: Row(
-                              children: [
-                                AppChip(
-                                  label: l10n.choreZoneAll,
-                                  selected: _zoneFilter == null,
-                                  onSelected: (_) => _setZoneFilter(null),
-                                ),
-                                for (final zone in zones) ...[
-                                  const SizedBox(width: MitlistSpacing.sm),
-                                  AppChip(
-                                    label: zone,
-                                    leading: const AppIcon(
-                                        name: 'tagOutline', size: 14),
-                                    selected: _zoneFilter == zone,
-                                    onSelected: (_) => _setZoneFilter(
-                                        _zoneFilter == zone ? null : zone),
-                                  ),
-                                ],
-                              ],
+                      ),
+                    ),
+                  )
+                else if (filtered.isEmpty && _showMine)
+                  // One line: the Everyone chip right above is the way out.
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MitlistSpacing.md,
+                        vertical: MitlistSpacing.lg,
+                      ),
+                      child: Row(
+                        children: [
+                          AppIcon(
+                            name: 'checkCircle',
+                            size: 20,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: MitlistSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              l10n.choreNothingOnYou,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),
                         ],
-                      ],
-                    ),
-                  ),
-                ),
-              // Every turn of the week done (plan 072, Closed): one ink line
-              // over the queue in the hand that finished it, one line.
-              if (_weekClosing case final closing?)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: MitlistSpacing.md,
-                    ),
-                    child: Builder(builder: (context) {
-                      final ink = _inkOf(closing.maker);
-                      return ClosingLine(
-                        key: const ValueKey('chores-week-closing'),
-                        hand: ink.hand,
-                        ink: ink.ink,
-                        text: closing.words,
-                        play: closing.play,
-                        pictures: false,
-                      );
-                    }),
-                  ),
-                ),
-              if (filtered.isEmpty && _zoneFilter != null)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MitlistSpacing.md,
-                      MitlistSpacing.xl,
-                      MitlistSpacing.md,
-                      MitlistSpacing.md,
-                    ),
-                    child: AppEmptyState(
-                      title: l10n.choreZoneEmpty(_zoneFilter!),
-                      description: l10n.choreZoneEmptyDesc,
-                      action: AppButton(
-                        text: l10n.choreZoneShowAll,
-                        variant: AppButtonVariant.outline,
-                        onPressed: () => _setZoneFilter(null),
                       ),
                     ),
-                  ),
-                )
-              else if (filtered.isEmpty && _showMine)
-                // One line: the Everyone chip right above is the way out.
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: MitlistSpacing.md,
-                      vertical: MitlistSpacing.lg,
-                    ),
-                    child: Row(
-                      children: [
-                        AppIcon(
-                          name: 'checkCircle',
-                          size: 20,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            l10n.choreNothingOnYou,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                for (final section in _dueOrder)
-                  if (sections[section]!.isNotEmpty) ...[
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _StickyHeaderDelegate(
-                        height: sectionHeaderHeight,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerLow,
-                            border: Border(
-                              bottom: BorderSide(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .outlineVariant,
-                              ),
-                            ),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: MitlistSpacing.md,
-                            vertical: MitlistSpacing.sm,
-                          ),
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            _sectionTitle(section),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelMedium
-                                ?.copyWith(
+                  )
+                else
+                  for (final section in _dueOrder)
+                    if (sections[section]!.isNotEmpty) ...[
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _StickyHeaderDelegate(
+                          height: sectionHeaderHeight,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLow,
+                              border: Border(
+                                bottom: BorderSide(
                                   color: Theme.of(context)
                                       .colorScheme
-                                      .onSurfaceVariant,
+                                      .outlineVariant,
                                 ),
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: MitlistSpacing.md,
+                              vertical: MitlistSpacing.sm,
+                            ),
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _sectionTitle(section),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
                           ),
                         ),
                       ),
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MitlistSpacing.md,
+                        ),
+                        sliver: SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final chore = sections[section]![index];
+                              return ListEntrance(
+                                index: index,
+                                child: _ChoreRow(
+                                  key: ValueKey('chore-${chore.id}'),
+                                  chore: chore,
+                                  inkOf: _inkOf,
+                                  nextLine: _nextLineFor,
+                                  onToggle: () => _toggleComplete(chore.id),
+                                  onTap: () => _openChoreDetail(chore.id),
+                                  onLongPress: () {
+                                    MomentDirector.of(context).press();
+                                    _editChore(chore.id);
+                                  },
+                                  onRelease: () => _releaseHeld(chore.id),
+                                  arrivalName: chore.arriving
+                                      ? _firstName(_memberNames[chore.doneBy])
+                                      : null,
+                                  suppliesIn: suppliesIn.contains(chore.id),
+                                ),
+                              );
+                            },
+                            childCount: sections[section]!.length,
+                          ),
+                        ),
+                      ),
+                    ],
+                // How the work splits, said in one line where the chores are
+                // (it used to live only behind the options menu). Shown once
+                // someone else lives here and something has been done.
+                if (_splitLine(l10n) case final split?)
+                  SliverToBoxAdapter(
+                    child: _SplitLine(text: split, onTap: _openLoadSheet),
+                  ),
+                // The accountability ledger: who did what in the last 48h, and
+                // when each chore comes back around. Deliberately unfiltered by
+                // Me/Everyone — checking on the household is its whole point.
+                if (_recentlyDone.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+                      child: _DoneRecentlyHeader(
+                        count: _recentlyDone.length,
+                        expanded: _doneSectionExpanded,
+                        onToggle: () {
+                          MomentDirector.of(context).touch();
+                          setState(() =>
+                              _doneSectionExpanded = !_doneSectionExpanded);
+                        },
+                      ),
                     ),
+                  ),
+                  if (_doneSectionExpanded)
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.md,
+                      padding: const EdgeInsets.fromLTRB(
+                        MitlistSpacing.md,
+                        MitlistSpacing.sm,
+                        MitlistSpacing.md,
+                        0,
                       ),
                       sliver: SliverList(
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {
-                            final chore = sections[section]![index];
-                            return ListEntrance(
-                              index: index,
-                              child: _ChoreRow(
-                                key: ValueKey('chore-${chore.id}'),
-                                chore: chore,
-                                inkOf: _inkOf,
-                                nextLine: _nextLineFor,
-                                onToggle: () => _toggleComplete(chore.id),
-                                onTap: () => _openChoreDetail(chore.id),
-                                onLongPress: () {
-                                  MomentDirector.of(context).press();
-                                  _editChore(chore.id);
-                                },
-                                onRelease: () => _releaseHeld(chore.id),
-                                arrivalName: chore.arriving
-                                    ? _firstName(_memberNames[chore.doneBy])
-                                    : null,
-                                suppliesIn: suppliesIn.contains(chore.id),
-                              ),
+                            final entry = _recentlyDone[index];
+                            final row = _DoneEntryRow(
+                              entry: entry,
+                              onTap: () => _openChoreDetail(entry.choreId),
                             );
+                            // The just-completed chore lands visibly — the other
+                            // half of the queue card's settle-out.
+                            if (entry.choreId == _justLandedChoreId) {
+                              return _LedgerLanding(
+                                key: ValueKey('landed-${entry.choreId}'),
+                                child: row,
+                              );
+                            }
+                            return row;
                           },
-                          childCount: sections[section]!.length,
+                          childCount: _recentlyDone.length,
                         ),
                       ),
                     ),
-                  ],
-              // How the work splits, said in one line where the chores are
-              // (it used to live only behind the options menu). Shown once
-              // someone else lives here and something has been done.
-              if (_splitLine(l10n) case final split?)
-                SliverToBoxAdapter(
-                  child: _SplitLine(text: split, onTap: _openLoadSheet),
-                ),
-              // The accountability ledger: who did what in the last 48h, and
-              // when each chore comes back around. Deliberately unfiltered by
-              // Me/Everyone — checking on the household is its whole point.
-              if (_recentlyDone.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: MitlistSpacing.sm),
-                    child: _DoneRecentlyHeader(
-                      count: _recentlyDone.length,
-                      expanded: _doneSectionExpanded,
-                      onToggle: () {
-                        MomentDirector.of(context).touch();
-                        setState(
-                            () => _doneSectionExpanded = !_doneSectionExpanded);
-                      },
-                    ),
-                  ),
-                ),
-                if (_doneSectionExpanded)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      MitlistSpacing.md,
-                      MitlistSpacing.sm,
-                      MitlistSpacing.md,
-                      0,
-                    ),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final entry = _recentlyDone[index];
-                          final row = _DoneEntryRow(
-                            entry: entry,
-                            onTap: () => _openChoreDetail(entry.choreId),
-                          );
-                          // The just-completed chore lands visibly — the other
-                          // half of the queue card's settle-out.
-                          if (entry.choreId == _justLandedChoreId) {
-                            return _LedgerLanding(
-                              key: ValueKey('landed-${entry.choreId}'),
-                              child: row,
-                            );
-                          }
-                          return row;
-                        },
-                        childCount: _recentlyDone.length,
-                      ),
-                    ),
-                  ),
+                ],
               ],
+              SliverToBoxAdapter(
+                child: SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
+              ),
             ],
-            SliverToBoxAdapter(
-              child: SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
-            ),
-          ],
+          ),
         ),
       ),
     );

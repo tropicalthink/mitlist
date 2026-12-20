@@ -14,6 +14,9 @@ enum StrokeKind {
 
   /// A line under a whole (a finished list).
   underline,
+
+  /// A ring drawn round someone's badge: their ink seen for the first time.
+  ring,
 }
 
 /// A modelled pen stroke (plan 072, law 5): a variable-width outline built
@@ -59,7 +62,7 @@ class PenStroke {
   static PenStroke of(InkHand hand, StrokeKind kind, Size size) {
     // Strikes vary by word length: bucket their width to 4 px so a list of
     // names shares a handful of strokes.
-    final w = kind == StrokeKind.tick
+    final w = kind == StrokeKind.tick || kind == StrokeKind.ring
         ? (size.width * 2).round()
         : (size.width / 4).round();
     final h = (size.height * 2).round();
@@ -73,6 +76,7 @@ class PenStroke {
       StrokeKind.tick => _tick(hand, size),
       StrokeKind.strike => _line(hand, Size(w * 4.0, size.height), 1),
       StrokeKind.underline => _line(hand, Size(w * 4.0, size.height), 1.6),
+      StrokeKind.ring => _ring(hand, size),
     };
     _cache[key] = built;
     if (_cache.length > _cacheLimit) _cache.remove(_cache.keys.first);
@@ -266,6 +270,40 @@ class PenStroke {
       final press = 1.0 - 0.32 * ((speed - 0.32) / 1.05).clamp(0.0, 1.0);
       final lift = 1 - _smoothstep(1 - hand.taper, 1.0, at) * 0.9;
       widths.add(base * landing * press * lift);
+    }
+    return PenStroke._(points, widths, arc, _timeOf(arc, speeds));
+  }
+
+  /// A ring round a badge, as a pen circles a name on a paper list: it
+  /// lands near the top, runs once round and a little past where it began,
+  /// never quite a circle (the hand's lean squeezes it, its angle turns it).
+  static PenStroke _ring(InkHand hand, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final s = math.min(size.width, size.height);
+    final base = s * 0.045 * hand.weight;
+    final radius = s / 2 - base;
+    // Clockwise from a little left of the top; once round and past.
+    final start = -math.pi / 2 - 0.5 + hand.angle * 4;
+    final sweep = math.pi * 2 * (1.06 + hand.overshoot);
+    final squeeze = 0.94 + (hand.lean - 0.30) * 0.5;
+    const count = 72;
+    final points = <Offset>[];
+    for (var i = 0; i <= count; i++) {
+      final t = i / count;
+      final a = start + sweep * t;
+      // The pen drifts outward a hair as it comes round, so the ends cross
+      // rather than meet.
+      final r = radius * (0.97 + 0.05 * t);
+      points.add(centre + Offset(math.cos(a) * r, math.sin(a) * r * squeeze));
+    }
+    final arc = _arcOf(points);
+    final widths = <double>[];
+    final speeds = <double>[];
+    for (final at in arc) {
+      final land = 0.6 + 0.4 * _smoothstep(0.0, 0.08, at);
+      final lift = 1 - 0.8 * _smoothstep(1 - hand.taper * 0.5, 1.0, at);
+      widths.add(base * land * lift);
+      speeds.add(0.55 + 0.6 * _smoothstep(0.0, 0.3, at));
     }
     return PenStroke._(points, widths, arc, _timeOf(arc, speeds));
   }

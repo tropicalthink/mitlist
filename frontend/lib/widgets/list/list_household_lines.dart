@@ -24,6 +24,9 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
+import '../../moments/pieces/ink_ring.dart';
+import '../../providers/ripple_provider.dart';
+import '../../utils/ripples.dart';
 import '../../utils/list_share.dart';
 import '../app_toast.dart';
 import '../item_icon.dart';
@@ -125,9 +128,14 @@ class ListPeopleLine extends ConsumerWidget {
                     for (final (i, m) in shown.indexed)
                       Positioned(
                         left: firstLeft + i * step,
-                        child: _Arrive(
+                        // Someone new: their ink drawn round their badge,
+                        // the first time it is seen here (plan 072).
+                        child: InkRing(
                           key: ValueKey('member-badge-${m.userId}'),
-                          animate: arrived.contains(m.userId),
+                          userId: m.userId,
+                          roster: ids,
+                          play: arrived.contains(m.userId),
+                          size: size,
                           child: MemberBadge(
                             userId: m.userId,
                             initials: memberInitial(m.displayName),
@@ -200,28 +208,6 @@ String firstNameOf(GroupMemberProfile? member) {
   final name = member?.displayName.trim() ?? '';
   if (name.isEmpty) return '';
   return name.split(RegExp(r'\s+')).first;
-}
-
-class _Arrive extends StatelessWidget {
-  const _Arrive({super.key, required this.animate, required this.child});
-
-  final bool animate;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!animate || !MitlistAnimations.enabled(context)) return child;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: MitlistAnimations.medium,
-      curve: MitlistAnimations.easeEnter,
-      builder: (context, t, child) => Opacity(
-        opacity: t,
-        child: Transform.scale(scale: 0.6 + 0.4 * t, child: child),
-      ),
-      child: child,
-    );
-  }
 }
 
 /// The quiet lines under a list in its first days (D-79): news of who
@@ -330,12 +316,71 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   /// unknown.
   String? _placeholderName;
 
+  /// Arrivals told by a ripple (plan 072, law 9) whose words the day's
+  /// budget did not allow: their ink is drawn in, without a line.
+  final Set<String> _quietArrivals = {};
+
   @override
   void initState() {
     super.initState();
     unawaited(_readShared());
     _listen();
     unawaited(_checkName());
+    // Someone who moved in since this person last opened a list: their ink
+    // is drawn into the roster now, once (thread 7).
+    ref.listenManual(
+      unseenRipplesProvider(
+          (groupId: widget.groupId, feature: RippleFeature.lists)),
+      (_, __) => _reviewRipples(),
+    );
+    ref.listenManual(
+      boardMembersProvider(widget.groupId),
+      (_, __) => _reviewRipples(),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reviewRipples());
+  }
+
+  /// The list's own part of a join: the newcomer's ink in its roster, with
+  /// the one buzz someone moving in keeps (D-84). One a visit; the rest
+  /// wait. A rejoin is not new ink, someone who left is not in the roster,
+  /// and an arrival already seen live is told: those are only marked.
+  void _reviewRipples() {
+    if (!mounted) return;
+    final unseen = ref
+        .read(unseenRipplesProvider(
+            (groupId: widget.groupId, feature: RippleFeature.lists)))
+        .valueOrNull;
+    final roster = ref.read(boardMembersProvider(widget.groupId)).valueOrNull;
+    if (unseen == null || unseen.isEmpty || roster == null) return;
+    final told = <Ripple>[];
+    Ripple? arrival;
+    for (final r in unseen) {
+      if (r.kind != RippleKind.join && r.kind != RippleKind.leave) continue;
+      final person = r.personId;
+      final fresh = r.kind == RippleKind.join &&
+          !r.rejoined &&
+          person != null &&
+          person != widget.meId &&
+          !_arrived.contains(person) &&
+          roster.any((m) => m.userId == person && m.isActive);
+      if (!fresh) {
+        told.add(r);
+      } else if (arrival == null) {
+        arrival = r;
+        told.add(r);
+      }
+    }
+    if (told.isEmpty) return;
+    unawaited(ref
+        .read(rippleLedgerProvider(widget.groupId).notifier)
+        .markSeen(RippleFeature.lists, told));
+    if (arrival == null) return;
+    final director = MomentDirector.of(context);
+    final words = director
+        .play(RippleTold(arrival.id, RippleFeature.lists.name),
+            reduceMotion: !MitlistAnimations.enabled(context))
+        .words;
+    _onMemberJoined(arrival.personId!, live: false, words: words);
   }
 
   /// Shared already, put away, or "Just me" said by this person.
@@ -393,18 +438,25 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     }
   }
 
-  void _onMemberJoined(String userId) {
+  /// [live]: they joined while the list is open (else a ripple tells it on
+  /// the first visit since). [words]: the day's budget let the line show.
+  void _onMemberJoined(String userId, {bool live = true, bool words = true}) {
     if (_arrived.contains(userId)) return;
-    // Someone new is about to open this list: what is still queued here
-    // goes now, not when the person leaves it.
-    sendQueuedChangesNow(ref, reason: 'a housemate joined');
+    if (live) {
+      // Someone new is about to open this list: what is still queued here
+      // goes now, not when the person leaves it.
+      sendQueuedChangesNow(ref, reason: 'a housemate joined');
+    }
     // A housemate joining keeps its one buzz (D-84).
     MomentDirector.of(context).play(HousemateJoined(userId));
-    ref.invalidate(boardMembersProvider(widget.groupId));
-    unawaited(ref.read(refreshCachedGroupsProvider)());
+    if (live) {
+      ref.invalidate(boardMembersProvider(widget.groupId));
+      unawaited(ref.read(refreshCachedGroupsProvider)());
+    }
     setState(() {
       _arrived.add(userId);
       _arrivedAt[userId] = DateTime.now();
+      if (!words) _quietArrivals.add(userId);
     });
     widget.onArrived?.call(Set.of(_arrived));
   }
@@ -528,6 +580,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final news = <Widget>[];
 
     for (final userId in _arrived) {
+      if (_quietArrivals.contains(userId)) continue;
       final member = roster?.where((m) => m.userId == userId).firstOrNull;
       final name = firstNameOf(member);
       final since = _arrivedAt[userId]!;

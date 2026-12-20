@@ -48,6 +48,7 @@ import 'widgets/expense_states.dart';
 import 'widgets/expense_timeline_body.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../moments/re_ink_host.dart';
 // ---------------------------------------------------------------------------
 // Screen
 // ---------------------------------------------------------------------------
@@ -196,10 +197,12 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       _owedWith = c.counterparts();
       _even = null;
       _evenOwed = false;
+      unawaited(_recallBalance(gid, cents));
       return;
     }
     final last = _lastBalanceCents;
     _lastBalanceCents = cents;
+    if (last != cents) unawaited(_rememberBalance(gid, cents));
     if (cents != 0) {
       _owedWith = c.counterparts();
       _even = null;
@@ -207,6 +210,35 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       return;
     }
     if (last != null && last != 0 && _even == null) _evenOwed = true;
+  }
+
+  /// Thread 4: the balance reached zero while Money was closed (the other
+  /// side confirmed a payment on their phone): the two inks meet now, the
+  /// first time Money shows it, on each phone. Then this visit's balance is
+  /// the one remembered.
+  Future<void> _recallBalance(String gid, int cents) async {
+    final me = _controller.currentUserId;
+    if (me == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final before = BalanceSeen.read(prefs, me, gid);
+    // What this visit shows now (a live change may have come meanwhile).
+    await _rememberBalance(gid, _lastBalanceCents ?? cents);
+    final evenWith = BalanceSeen.evenSince(before, cents);
+    if (evenWith == null || !mounted || gid != _controller.groupId) return;
+    if (_lastBalanceCents != 0 || _even != null) return;
+    _owedWith = evenWith;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _even != null || _lastBalanceCents != 0) return;
+      _playEven(MomentDirector.of(context));
+    });
+  }
+
+  Future<void> _rememberBalance(String gid, int cents) async {
+    final me = _controller.currentUserId;
+    if (me == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await BalanceSeen.write(prefs, me, gid,
+        BalanceSeen(cents: cents, withIds: _controller.counterparts()));
   }
 
   /// Thread 2: the list's "Split this shop" made an expense since Money was
@@ -273,6 +305,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// A household change Money's way (law 9): repeating bills split between
   /// everyone follow who lives here.
   RippleWords? _rippleWords(Ripple ripple) {
+    // A merge is told by its re-ink (ReInkHost), never in words here.
+    if (ripple.kind == RippleKind.merge) return null;
     if (!_recurringLoaded) return null;
     final name = _firstName(ripple.personName) ??
         _firstName(_controller.userLabels[ripple.personId ?? '']);
@@ -864,7 +898,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       ),
       // Stretch: the Scaffold hands its body a loose width, and an empty
       // state alone would otherwise shrink the whole column to its own width.
-      body: Column(
+      body: ReInkHost(
+        groupId: _controller.groupId,
+        feature: RippleFeature.money,
+        ready: !_controller.isLoading,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Sticky top section
@@ -880,7 +918,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               onSettleUp: mySuggestion == null
                   ? null
                   : () => _recordSettlement(mySuggestion),
-              onExplain: _controller.hasMoneyActivity ? _explainBalance : null,
+                onExplain:
+                    _controller.hasMoneyActivity ? _explainBalance : null,
               onRolled: _onBalanceRolled,
               even: _evenLine(),
               rollFrom: _rollFrom,
@@ -926,14 +965,20 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 onOpenExpense: _openExpenseDetail,
                                 initials: _controller.initialsByMember,
                                 roster: _controller.roster,
+                                  former: {
+                                    for (final m in _controller.members)
+                                      if (!m.isActive) m.userId,
+                                  },
                                 header: _timelineHeader(l10n),
                                 intro: !showIntro
                                     ? null
                                     : TabIntroLine(
-                                        key: const ValueKey('money-tab-intro'),
+                                          key:
+                                              const ValueKey('money-tab-intro'),
                                         text: l10n.tabIntroMoney,
                                         onDismiss: () => unawaited(
-                                            markTabIntroDone(ref, introScope!)),
+                                              markTabIntroDone(
+                                                  ref, introScope!)),
                                         action: AppButton(
                                           text: l10n.expenseAddExpense,
                                           variant: AppButtonVariant.outline,
@@ -962,7 +1007,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 currentUserId: _controller.currentUserId,
                                 initials: _controller.initialsByMember,
                                 roster: _controller.roster,
-                                hasMoneyActivity: _controller.hasMoneyActivity,
+                                  hasMoneyActivity:
+                                      _controller.hasMoneyActivity,
                                 isSettling: _controller.isSettling,
                                 isResponding:
                                     _controller.isRespondingToSettlement,
@@ -989,6 +1035,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                               ),
           ),
         ],
+      ),
       ),
       // The "No expenses yet" state carries its own add button; one primary
       // action per screen, so the FAB waits for the first expense.

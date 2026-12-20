@@ -294,6 +294,42 @@ void main() {
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
   });
 
+  group('thread 4: even while Money was closed', () {
+    testWidgets('the inks meet the next time Money opens, once',
+        (tester) async {
+      final money = Money();
+      await money.pump(tester,
+          summary: owing(0),
+          prefs: {BalanceSeen.prefKey(me, groupId): '-2000|$jonas'});
+      await money.frames(tester, 10);
+      expect(find.byType(InkFlow), findsOneWidget);
+      expect(find.text('You and Jonas are even.'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(BalanceSeen.read(prefs, me, groupId)?.cents, 0,
+          reason: 'the next visit is not told again');
+      await money.frames(tester, 20);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('even when it was last seen: nothing', (tester) async {
+      final money = Money();
+      await money.pump(tester,
+          summary: owing(0), prefs: {BalanceSeen.prefKey(me, groupId): '0|'});
+      await money.frames(tester, 10);
+      expect(find.byType(InkFlow), findsNothing);
+    });
+
+    testWidgets('owing now: remembered for the next visit', (tester) async {
+      final money = Money();
+      await money.pump(tester, summary: owing(2000));
+      await money.frames(tester, 5);
+      final prefs = await SharedPreferences.getInstance();
+      final seen = BalanceSeen.read(prefs, me, groupId);
+      expect(seen?.cents, -2000);
+      expect(seen?.withIds, {jonas});
+    });
+  });
+
   group('threads (plan 072)', () {
     Expense shop() => Expense(
           id: 'e-shop',

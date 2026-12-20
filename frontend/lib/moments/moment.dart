@@ -459,6 +459,28 @@ final class RippleTold extends Moment {
   String get budgetKey => 'ripple:$rippleId:$feature';
 }
 
+/// "That was me" merged a guest into someone (plan 072, thread 9): the
+/// guest's marks cloud into the person's ink, told once per feature on its
+/// next visit, seen happening, then settled. No words (the feed says it),
+/// no haptic (nobody's hand here made it).
+final class MarksReInked extends Moment {
+  const MarksReInked(this.rippleId, this.feature);
+  final String rippleId;
+
+  /// The feature's name (`RippleFeature.name`).
+  final String feature;
+  @override
+  String get kind => 'household.reinked';
+  @override
+  MomentTier get tier => MomentTier.closed;
+  @override
+  MomentPriority get priority => MomentPriority.ripple;
+  @override
+  bool get buzzes => false;
+  @override
+  String get budgetKey => 'reink:$rippleId:$feature';
+}
+
 /// Every concrete moment once, for the catalogue's completeness test.
 const List<Moment> momentSamples = [
   Touch(),
@@ -490,4 +512,5 @@ const List<Moment> momentSamples = [
   ShopInBalance('e'),
   ReceiptApplied(),
   RippleTold('r', 'chores'),
+  MarksReInked('r', 'lists'),
 ];

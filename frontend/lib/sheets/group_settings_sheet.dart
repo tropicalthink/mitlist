@@ -48,6 +48,11 @@ import '../widgets/app_toast.dart';
 import '../widgets/household_sections_card.dart';
 import '../widgets/member_claim_line.dart';
 import '../widgets/moved_out_ask_line.dart';
+import '../moments/pieces/ink_ring.dart';
+import '../moments/re_ink_host.dart';
+import '../providers/ripple_provider.dart';
+import '../utils/ripples.dart';
+import '../widgets/member_badge.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -87,10 +92,19 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// This device's IANA zone, offered when the household's differs.
   String? _deviceZone;
 
+  /// Who moved in since this person last looked at the roster: their ink is
+  /// drawn round their badge, once (plan 072, Together + First).
+  Set<String> _drawIn = const {};
+
   @override
   void initState() {
     super.initState();
     _loadData();
+    ref.listenManual(
+      unseenRipplesProvider(
+          (groupId: widget.groupId, feature: RippleFeature.household)),
+      (_, __) => _reviewRipples(),
+    );
     deviceTimeZone().then((zone) {
       if (mounted) setState(() => _deviceZone = zone);
     });
@@ -116,6 +130,36 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       _storageUsage = storageUsage;
       _isLoading = false;
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reviewRipples());
+  }
+
+  /// The roster's part of a join: a ring in the newcomer's ink, the first
+  /// time this person sees them here. A rejoin is not new ink; whoever no
+  /// longer lives there has nothing to draw. Each is told once.
+  void _reviewRipples() {
+    if (!mounted || _isLoading) return;
+    final unseen = ref
+        .read(unseenRipplesProvider(
+            (groupId: widget.groupId, feature: RippleFeature.household)))
+        .valueOrNull;
+    if (unseen == null || unseen.isEmpty) return;
+    final joins = [
+      for (final r in unseen)
+        if (r.kind == RippleKind.join) r,
+    ];
+    if (joins.isEmpty) return;
+    final draw = <String>{
+      for (final r in joins)
+        if (!r.rejoined &&
+            r.personId != null &&
+            _members.any((m) => m.userId == r.personId && m.isActive))
+          r.personId!,
+    };
+    unawaited(ref
+        .read(rippleLedgerProvider(widget.groupId).notifier)
+        .markSeen(RippleFeature.household, joins));
+    if (draw.isEmpty) return;
+    setState(() => _drawIn = {..._drawIn, ...draw});
   }
 
   Future<void> _loadData() async {
@@ -734,26 +778,30 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     // Who lives here first: it is what people come for. Then the
     // household's details as one list of rows, each opening its own small
     // sheet or page, and leaving at the end.
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MovedOutAskLine(
-          groupId: widget.groupId,
-          padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-          onAnswered: _loadData,
-        ),
-        MemberClaimLine(
-          groupId: widget.groupId,
-          padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-          onAnswered: _loadData,
-        ),
-        _buildMembersSection(),
-        const SizedBox(height: MitlistSpacing.lg),
-        _buildSettingsSection(),
-        const SizedBox(height: MitlistSpacing.lg),
-        _buildDangerZone(),
-      ],
+    return ReInkHost(
+      groupId: widget.groupId,
+      feature: RippleFeature.household,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MovedOutAskLine(
+            groupId: widget.groupId,
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+            onAnswered: _loadData,
+          ),
+          MemberClaimLine(
+            groupId: widget.groupId,
+            padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+            onAnswered: _loadData,
+          ),
+          _buildMembersSection(),
+          const SizedBox(height: MitlistSpacing.lg),
+          _buildSettingsSection(),
+          const SizedBox(height: MitlistSpacing.lg),
+          _buildDangerZone(),
+        ],
+      ),
     );
   }
 
@@ -1172,6 +1220,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ? l10n.thatWasMeMergedToast(member.displayName, person)
           : l10n.thatWasMeRefusedToast,
     );
+    // The merge is seen happening: the roster re-inks as soon as the feed
+    // has it (plan 072, thread 9).
+    if (outcome == ThatWasMeOutcome.merged) {
+      ref.invalidate(householdRipplesProvider(widget.groupId));
+    }
     unawaited(_loadData());
   }
 
@@ -1266,6 +1319,14 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     return null;
   }
 
+  /// Everyone who ever lived there: the colours' slots.
+  List<String> get _rosterIds => [for (final m in _members) m.userId];
+
+  static String _firstNameOf(GroupMemberProfile member) {
+    final name = member.displayName.trim();
+    return name.isEmpty ? name : name.split(RegExp(r'\s+')).first;
+  }
+
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
@@ -1281,23 +1342,25 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     final tile = ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: stayByTap ? () => _editStay(member) : null,
+      // Each person in their own colour and ink (plan 072); whoever no
+      // longer lives there keeps theirs, faded.
       leading: Opacity(
         opacity: quiet ? 0.5 : 1,
-        child: Container(
-          width: MitlistSpacing.space10,
-          height: MitlistSpacing.space10,
-          decoration: BoxDecoration(
-            color: scheme.primaryContainer,
-            border: Border.all(color: scheme.outlineVariant),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            member.displayName.isNotEmpty
+        child: InkRing(
+          userId: member.userId,
+          roster: _rosterIds,
+          play: _drawIn.contains(member.userId),
+          size: MitlistSpacing.space10,
+          announcement: l10n.listMemberJoined(_firstNameOf(member)),
+          child: MemberBadge(
+            userId: member.userId,
+            initials: member.displayName.isNotEmpty
                 ? String.fromCharCode(member.displayName.runes.first)
                 : '?',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: scheme.onPrimaryContainer,
-                ),
+            roster: _rosterIds,
+            size: MitlistSpacing.space10,
+            inked: member.isActive,
+            faded: !member.isActive,
           ),
         ),
       ),
