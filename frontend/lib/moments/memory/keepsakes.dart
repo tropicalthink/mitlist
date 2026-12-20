@@ -68,8 +68,8 @@ const keepsakeCookCounts = [10, 25, 50, 100];
 DateTime addMonths(DateTime from, int months) {
   final target = DateTime(from.year, from.month + months, 1);
   final last = DateTime(target.year, target.month + 1, 0).day;
-  return DateTime(target.year, target.month,
-      from.day > last ? last : from.day, from.hour, from.minute);
+  return DateTime(target.year, target.month, from.day > last ? last : from.day,
+      from.hour, from.minute);
 }
 
 /// The household's month and years, up to [now]. [createdAt] is when the

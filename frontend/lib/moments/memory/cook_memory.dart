@@ -24,7 +24,8 @@ final class CookedTimes extends CookMemory {
   final int times;
 
   @override
-  bool operator ==(Object other) => other is CookedTimes && other.times == times;
+  bool operator ==(Object other) =>
+      other is CookedTimes && other.times == times;
 
   @override
   int get hashCode => times;
@@ -32,7 +33,8 @@ final class CookedTimes extends CookMemory {
 
 /// The counts worth a word: the 5th, the 10th, then every 10th. Every
 /// other cook says nothing (Restraint: words are rare).
-bool isCookMilestone(int times) => times == 5 || (times >= 10 && times % 10 == 0);
+bool isCookMilestone(int times) =>
+    times == 5 || (times >= 10 && times % 10 == 0);
 
 /// What to say after one more cook of a recipe, or null.
 ///

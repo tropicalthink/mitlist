@@ -26,11 +26,7 @@ import '../../providers/list_provider.dart'
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
-import '../../providers/external_calendar_provider.dart'
-    show currentUserIdProvider;
 import '../../providers/thread_provider.dart';
-import '../../moments/moment.dart';
-import '../../moments/moment_director.dart';
 import '../../theme/animations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'meal_thread_marks.dart';
@@ -41,7 +37,6 @@ import '../../router.dart' show currentGroupIdProvider;
 import '../../services/response_cache_interceptor.dart';
 import '../../services/sse_service.dart';
 import '../../sheets/list_plan_review_sheet.dart';
-import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
