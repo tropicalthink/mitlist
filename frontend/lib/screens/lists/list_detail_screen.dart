@@ -17,7 +17,9 @@ import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/format_currency.dart';
-import '../../utils/haptics.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/reminder_picker.dart';
 import '../../widgets/app_button.dart';
@@ -64,6 +66,9 @@ import '../../widgets/hub/widget_promo_sheet.dart'
 import '../../widgets/list/staple_chips.dart';
 import 'list_detail_controller.dart';
 import 'list_undo_stack.dart' show listItemWithId;
+import '../../utils/silent_failure.dart';
+import '../../moments/re_ink_host.dart';
+import '../../utils/ripples.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -157,7 +162,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           bool canMoveDown,
           bool collapsing,
           bool enters,
-          bool flashes,
+          LineInk ink,
           ListItemPhoto? photo,
           Uint8List? photoBytes,
           bool photoSending,
@@ -180,9 +185,116 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// just ticked into an open Checked off section.
   final Set<String> _entering = {};
 
-  /// The line a tap in the add line pointed at, washed for a moment.
-  String? _flashId;
+  /// The line a tap in the add line pointed at, washed for a moment. A
+  /// notifier, so the wash rebuilds that line and not the screen.
+  final ValueNotifier<String?> _flash = ValueNotifier(null);
   Timer? _flashTimer;
+
+  /// Where an entering line comes from (plan 072): the add line for an add,
+  /// its old place for a tick settling into Checked off.
+  final Map<String, Offset> _enterFrom = {};
+
+  /// The add line, whose place a new line flies from.
+  final GlobalKey _addLineKey = GlobalKey();
+
+  /// The tempo an entering line settles at.
+  final Map<String, double> _enterSpeed = {};
+
+  /// Entering lines whose landing is the add's contact (its haptic).
+  final Set<String> _landsWithContact = {};
+
+  /// Where the add line's words start, globally: a new line's words fly
+  /// from there.
+  Offset? _addLineOrigin() {
+    if (!MitlistAnimations.enabled(context)) return null;
+    final box = _addLineKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return null;
+    return box.localToGlobal(Offset.zero);
+  }
+
+  /// How a line's tick and strike are drawn: in the hand and ink of whoever
+  /// ticked it (this person for an open line, whose tick would be theirs),
+  /// with the housemate's name while their tick arrives (plan 072).
+  LineInk _lineInkFor(ListItem item) {
+    final c = _controller;
+    final mine = !item.checked || c.tickedHere(item.id);
+    final maker = mine ? c.userId : c.makerOf(item.id);
+    final arriving = item.checked ? c.arrivingFrom(item.id) : null;
+    String? name;
+    String? announcement;
+    if (arriving != null) {
+      final full = c.memberName(arriving)?.trim() ?? '';
+      if (full.isNotEmpty) {
+        name = full.split(RegExp(r'\s+')).first;
+        announcement =
+            AppLocalizations.of(context)!.momentTickedBy(item.name, name);
+      }
+    }
+    return LineInk.of(
+      makerId: maker,
+      meId: c.userId,
+      roster: c.rosterIds,
+      theme: Theme.of(context),
+      animate: !c.markIsStill(item.id),
+      speed: c.markSpeed(item.id),
+      arrivalName: name,
+      announcement: announcement,
+      own: mine,
+      former: c.formerIds,
+    );
+  }
+
+  /// Notices the last open line being ticked while the list is open, and
+  /// decides its Closed line once (plan 072): an ink line under the list in
+  /// the last ticker's hand, and words when the director lets it speak.
+  void _noticeFinished() {
+    if (_controller.isLoading || !_controller.isReady) return;
+    final open = _controller.openItemsSorted.length;
+    final done = _controller.doneItemsSorted;
+    final last = _lastOpenCount;
+    _lastOpenCount = open;
+    if (open > 0) {
+      _closing = null;
+      return;
+    }
+    if (last == null || last == 0 || done.isEmpty || _closing != null) return;
+    final play = MomentDirector.of(context).play(
+      ListFinished(_controller.listId),
+      reduceMotion: !MitlistAnimations.enabled(context),
+    );
+    final me = _controller.userId;
+    final makers = <String>{
+      for (final item in done)
+        if (_controller.makerOf(item.id) case final m?) m,
+    };
+    final others = makers.where((m) => m != me).toList();
+    String? words;
+    if (play.words) {
+      final l10n = AppLocalizations.of(context)!;
+      final count = done.length;
+      if (others.isEmpty) {
+        words = l10n.momentListFinished(count);
+      } else if (others.length == 1) {
+        final full = _controller.memberName(others.single)?.trim() ?? '';
+        words = full.isEmpty
+            ? l10n.momentListFinished(count)
+            : l10n.momentListFinishedWith(
+                count, full.split(RegExp(r'\s+')).first);
+      } else {
+        words = l10n.momentListFinishedTogether(count);
+      }
+    }
+    _closing = (play: true, words: words, maker: me);
+  }
+
+  /// The open items' count at the last build of the list, to notice the
+  /// moment it reaches nothing.
+  int? _lastOpenCount;
+
+  /// The finished list's Closed line, decided once when the last open line
+  /// is ticked during this visit (plan 072): whether its ink line draws now,
+  /// and its words when the director let it speak.
+  ({bool play, String? words, String? maker})? _closing;
 
   /// The line to bring into view again once it has finished growing open.
   String? _revealAfterEnter;
@@ -479,6 +591,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _dropEditFocus();
       return;
     }
+    _noticeFinished();
     setState(() {});
     // Quick-add (autoFocusComposer) should let you type the moment the composer
     // appears — i.e. right after the cached items load — not after the whole
@@ -530,10 +643,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     try {
       final outcome = await _controller.addItem(word);
       if (!mounted) return;
-      // One haptic for the tap: a toast about the add plays its own.
+      // One haptic for the tap (the add's contact, plan 072); a toast about
+      // the add stands in for it.
       if (outcome == AddItemOutcome.created ||
           outcome == AddItemOutcome.increased) {
-        unawaited(Haptics.light());
+        MomentDirector.of(context).contact();
       }
       _reportAddOutcome(outcome, word);
     } catch (_) {
@@ -605,7 +719,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     try {
       final auth = await ref.read(authServiceProviderAsync.future);
       await auth.logout();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     ref.read(isGuestProvider.notifier).state = false;
     ref.read(authStateProvider.notifier).state = false;
     router.go('/login');
@@ -837,6 +953,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ..dispose();
     _newItemController.dispose();
     _flashTimer?.cancel();
+    _flash.dispose();
     _itemsScroll.dispose();
     _typing.dispose();
     _titleController.dispose();
@@ -907,15 +1024,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!_beginOperation(operation)) return;
     final disableAnimations = MediaQuery.of(context).disableAnimations;
     // A tick into a folded Done section leaves the view: its toast offers
-    // Undo (and plays the haptic). In view, unticking is the undo.
+    // Undo. In view, unticking is the undo.
     final offerUndo = value && !_controller.doneSectionExpanded;
-    if (!offerUndo) unawaited(Haptics.light());
+    final director = MomentDirector.of(context);
+    // A tick is drawn in the person's hand (plan 072): its haptic plays as
+    // the pen lifts, so the toast adds none. An untick is a touch.
+    final speed = value
+        ? director
+            .play(ItemTicked(item.id), reduceMotion: disableAnimations)
+            .speed
+        : 1.0;
+    if (!value) director.touch();
     try {
       await _controller.toggleItem(item, value,
-          disableAnimations: disableAnimations);
+          disableAnimations: disableAnimations, speed: speed);
       if (offerUndo && mounted) {
         _offerUndo(
-            AppLocalizations.of(context)!.listItemCheckedToast(item.name));
+          AppLocalizations.of(context)!.listItemCheckedToast(item.name),
+          haptic: false,
+        );
       }
     } catch (e) {
       if (!mounted) return;
@@ -962,7 +1089,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final typedQuery = _pendingTypedQuery;
     _pendingCanonicalId = null;
     _pendingTypedQuery = null;
-    unawaited(Haptics.light());
+    final flight = _addLineOrigin();
     final before = {for (final item in _controller.items) item.id};
     // addItem publishes a pending row synchronously before its first database
     // await, so by the time this returns the future the row is already visible.
@@ -983,8 +1110,22 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         .map((item) => item.id)
         .toList();
     if (added.isNotEmpty) {
-      _entering.addAll(added.map(_controller.rowKeyFor));
+      // The new line flies from the add line to its place (plan 072); its
+      // haptic plays as it lands.
+      final speed = MomentDirector.of(context)
+          .play(ItemAdded(added.last),
+              reduceMotion: !MitlistAnimations.enabled(context))
+          .speed;
+      for (final id in added) {
+        final key = _controller.rowKeyFor(id);
+        _entering.add(key);
+        if (flight != null) _enterFrom[key] = flight;
+        _enterSpeed[key] = speed;
+        _landsWithContact.add(key);
+      }
       _reveal(added.last);
+    } else {
+      MomentDirector.of(context).touch();
     }
     if (mounted) _composerFocusNode.requestFocus();
     // Release the submit guard now — the row is on screen and the field is
@@ -1036,16 +1177,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         .map((item) => item.id)
         .toList();
     if (added.isNotEmpty) {
+      // One moment for the block (plan 072, law 4): the lines grow in where
+      // they land, one haptic as the last one lands. No toast: the lines
+      // are on screen.
+      MomentDirector.of(context).play(ItemsAdded(added.length),
+          reduceMotion: !MitlistAnimations.enabled(context));
       _entering.addAll(added.map(_controller.rowKeyFor));
+      _landsWithContact.add(_controller.rowKeyFor(added.last));
       _reveal(added.last);
     }
-    if (mounted) {
-      _composerFocusNode.requestFocus();
-      // The lines are already on screen; the count says the block was read
-      // as items, not as one long name.
-      AppToast.info(context,
-          AppLocalizations.of(context)!.listDetailItemsAdded(names.length));
-    }
+    if (mounted) _composerFocusNode.requestFocus();
     try {
       await Future.wait(adds);
     } catch (_) {
@@ -1063,9 +1204,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final key = _controller.rowKeyFor(itemId);
     if (flash) {
       _flashTimer?.cancel();
-      setState(() => _flashId = key);
+      _flash.value = key;
       _flashTimer = Timer(_flashHold, () {
-        if (mounted) setState(() => _flashId = null);
+        if (mounted) _flash.value = null;
       });
     }
     if (_entering.contains(key)) _revealAfterEnter = key;
@@ -1095,10 +1236,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       if (MediaQuery.of(context).disableAnimations) {
         position.jumpTo(clamped);
       } else {
+        // The list glides there on the settle spring (plan 072).
         unawaited(position.animateTo(
           clamped,
-          duration: MitlistAnimations.medium,
-          curve: MitlistAnimations.easeMove,
+          duration: SpringCurve.settleTime(MitlistSprings.settle),
+          curve: const SpringCurve(MitlistSprings.settle),
         ));
       }
       return;
@@ -1137,7 +1279,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final message = switch (outcome) {
       AddItemOutcome.restored => l10n.listDetailItemRestored(name),
       AddItemOutcome.alreadyOnList =>
-        _flashId == null ? l10n.listDetailItemAlreadyOnList(name) : null,
+        _flash.value == null ? l10n.listDetailItemAlreadyOnList(name) : null,
       AddItemOutcome.created || AddItemOutcome.increased => null,
     };
     if (message == null) return;
@@ -1156,11 +1298,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           .map((item) => item.id)
           .toList();
       if (added.isNotEmpty) {
-        setState(() => _entering.addAll(added.map(_controller.rowKeyFor)));
+        final key = _controller.rowKeyFor(added.last);
+        setState(() {
+          _entering.addAll(added.map(_controller.rowKeyFor));
+          _landsWithContact.add(key);
+        });
         _reveal(added.last);
+      } else if (outcome != AddItemOutcome.alreadyOnList) {
+        MomentDirector.of(context).touch();
       }
       _reportAddOutcome(outcome, suggestion.name);
-      unawaited(Haptics.light());
     } catch (_) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -1205,6 +1352,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
     try {
       await _controller.clearItems(onlyChecked: onlyChecked);
+      // The ticked lines are gone: one light contact, no words (plan 072).
+      if (mounted && onlyChecked) {
+        final director = MomentDirector.of(context);
+        director.play(TickedCleared(_controller.listId));
+        director.contact();
+      }
     } catch (e) {
       if (mounted) {
         final l10n = AppLocalizations.of(context)!;
@@ -1238,12 +1391,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// A toast for the change just made, whose Undo takes back exactly that
   /// change: nothing, when something newer has been recorded since.
-  void _offerUndo(String message) {
+  void _offerUndo(String message, {bool haptic = true}) {
     final step = _controller.undoStack.nextUndo;
     if (step == null) return;
     AppToast.undo(
       context,
       message: message,
+      haptic: haptic,
       onUndo: () {
         if (!mounted || _controller.undoStack.nextUndo != step) return;
         unawaited(_undoOrRedo(undo: true));
@@ -1256,8 +1410,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Future<void> _undoOrRedo({required bool undo}) async {
     final operation = _operationKey('undo');
     if (!_beginOperation(operation)) return;
-    unawaited(Haptics.light());
     final l10n = AppLocalizations.of(context)!;
+    final director = MomentDirector.of(context);
     try {
       if (_editingItemId != null) {
         final commit = _commitEdit();
@@ -1283,11 +1437,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 : l10n.listUndoRedoChangedElsewhere,
           );
         case ListUndoOutcome.applied when result.restoredCount > 1:
+          // The toast plays the haptic.
           AppToast.success(
               context, l10n.listUndoRestoredItems(result.restoredCount));
         case ListUndoOutcome.applied:
+          // The step plays backwards on its line (plan 072, law 4).
+          director.play(const Undone());
+          director.contact();
         case ListUndoOutcome.nothing:
-          break;
+          director.touch();
       }
     } catch (_) {
       if (!mounted) return;
@@ -1554,7 +1712,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (!_beginOperation(operation)) return;
     final l10n = AppLocalizations.of(context)!;
     try {
-      unawaited(Haptics.light());
+      MomentDirector.of(context).touch();
       await _controller.setReminder(null);
       if (!mounted) return;
       AppToast.info(context, l10n.listReminderCleared);
@@ -1725,7 +1883,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           _titleFocusNode.unfocus();
         }
       },
-      child: _buildScaffold(l10n),
+      // "That was me" re-inks the guest's ticks here once (plan 072).
+      child: ReInkHost(
+        groupId: _controller.groupId,
+        feature: RippleFeature.lists,
+        ready: _controller.isReady && !_controller.isLoading,
+        child: _buildScaffold(l10n),
+      ),
     );
   }
 
@@ -2063,6 +2227,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               // household of two or more can split it in one tap (D-79).
               onSplitShop: _offerSplitShop ? _generateExpense : null,
               pictures: _shoppingList,
+              closing: _closing?.words,
+              drawNow: _closing?.play ?? false,
+              ink: LineInk.of(
+                makerId: _closing?.maker ?? _controller.userId,
+                meId: _controller.userId,
+                roster: _controller.rosterIds,
+                theme: Theme.of(context),
+              ),
             ),
           ),
         if (done.isNotEmpty)
@@ -2107,6 +2279,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ListAddLine(
+                    key: _addLineKey,
+                    pictures: _shoppingList,
                     controller: _newItemController,
                     focusNode: _composerFocusNode,
                     tapRegionGroupId: _composerTapGroup,
@@ -2179,7 +2353,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       canMoveDown: reorderIndex != null && reorderIndex < openCount - 1,
       collapsing: _controller.isCollapsing(item.id),
       enters: _entering.contains(_controller.rowKeyFor(item.id)),
-      flashes: _flashId == _controller.rowKeyFor(item.id),
+      ink: _lineInkFor(item),
       photo: (photos != null && photos.isNotEmpty) ? photos.first : null,
       photoBytes: _controller.photoBytesFor(item.id),
       photoSending: pending != null && !pending.failed,
@@ -2202,21 +2376,37 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       key: ValueKey(rowKey),
       collapsed: _controller.isCollapsing(item.id),
       onCollapsed: () {
-        // It folds away here and grows open in Checked off, so the eye can
-        // follow it there.
-        if (_controller.doneSectionExpanded) _entering.add(rowKey);
+        // It folds away here and grows open in Checked off, its words
+        // gliding there from where they were, so the eye can follow it.
+        if (_controller.doneSectionExpanded) {
+          _entering.add(rowKey);
+          final box = _lineContexts[rowKey]?.findRenderObject();
+          if (box is RenderBox && box.attached) {
+            _enterFrom[rowKey] = box.localToGlobal(Offset.zero);
+          }
+          _enterSpeed[rowKey] = _controller.markSpeed(item.id);
+        }
         _controller.finishSettle(item.id);
       },
       child: ListLineMotion(
         itemId: rowKey,
         enters: _entering.contains(rowKey),
-        flashes: _flashId == rowKey,
+        from: _entering.contains(rowKey) ? _enterFrom[rowKey] : null,
+        speed: _enterSpeed[rowKey] ?? 1,
+        flash: _flash,
         onAttach: (id, context) => _lineContexts[id] = context,
         onDetach: (id, context) {
           if (identical(_lineContexts[id], context)) _lineContexts.remove(id);
         },
         onEntered: () {
           _entering.remove(rowKey);
+          _enterFrom.remove(rowKey);
+          _enterSpeed.remove(rowKey);
+          // The add's contact: the line has landed.
+          if (_landsWithContact.remove(rowKey) &&
+              MitlistAnimations.enabled(context)) {
+            MomentDirector.of(context).contact();
+          }
           if (_revealAfterEnter == rowKey) {
             _revealAfterEnter = null;
             _scrollTo(rowKey, 0);
@@ -2301,6 +2491,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       claimed: item.claimedBy != null,
       showPicture: _shoppingList,
       category: _controller.categoryFor(item),
+      ink: _lineInkFor(item),
       reorderIndex: index,
       onMoveUp: index != null && index > 0
           ? () => _onReorder(index, index - 1)

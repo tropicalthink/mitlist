@@ -689,13 +689,19 @@ class AppLocalizationsNl extends AppLocalizations {
       one: '$total open klusje',
     );
     String _temp1 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Geen van de $total open klusjes is van jou',
+      one: 'Het ene open klusje is niet van jou',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
       my,
       locale: localeName,
       other: '$my van de $total open klusjes zijn van jou',
       one: '$my van $_temp0 is van jou',
-      zero: 'Geen van de $total open klusjes is van jou',
+      zero: '$_temp1',
     );
-    return '$_temp1';
+    return '$_temp2';
   }
 
   @override
@@ -1815,10 +1821,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookModeIngredients => 'Ingrediënten';
 
   @override
-  String get cookModeFinished => 'Klaar, goed gedaan';
+  String get cookModeFinished => 'Klaar. Eet smakelijk.';
 
   @override
   String get cookModeRecordedCooked => 'Genoteerd als gekookt';
+
+  @override
+  String get cookModeCouldNotRecord =>
+      'Kon niet noteren dat je dit gekookt hebt.';
 
   @override
   String get cookModeFinishCooking => 'Koken afronden';
@@ -7099,9 +7109,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je beurten in die tijd gaan naar je huisgenoten';
 
   @override
-  String get choreAwayEnded => 'Je beurten lopen weer';
-
-  @override
   String get choreAwayOffline =>
       'Maak verbinding met internet om dit in te stellen';
 
@@ -9772,4 +9779,330 @@ class AppLocalizationsNl extends AppLocalizations {
   String activityMergedMember(String person, String when) {
     return 'Was $person op een andere telefoon · $when';
   }
+
+  @override
+  String get accountGuestSaveRow => 'Je account bewaren';
+
+  @override
+  String get accountSwitchHousehold => 'Ander huishouden kiezen';
+
+  @override
+  String get accountNotificationsRow => 'Meldingen';
+
+  @override
+  String get accountConnectionsRow => 'Koppelingen';
+
+  @override
+  String get accountAccountSection => 'Account';
+
+  @override
+  String get accountYourDataRow => 'Je gegevens';
+
+  @override
+  String get accountYourDataRowValue =>
+      'Exporteren, privacy, account verwijderen';
+
+  @override
+  String get accountYourDataTitle => 'Je gegevens';
+
+  @override
+  String get accountAboutSupportRow => 'Over mitlist en hulp';
+
+  @override
+  String householdChoreZonesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zones',
+      one: '1 zone',
+      zero: 'Nog geen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String householdSectionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count afdelingen',
+      one: '1 afdeling',
+      zero: 'Nog geen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinished(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count klaar.',
+      two: 'Allebei klaar.',
+      one: 'Dat was de laatste.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedWith(num count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count klaar, samen met $name.',
+      two: 'Allebei klaar, samen met $name.',
+      one: 'Klaar, samen met $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedTogether(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count klaar, met z\'n allen.',
+      two: 'Allebei klaar, met z\'n allen.',
+      one: 'Klaar, met z\'n allen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTripFinished(num count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dingen',
+      one: 'Eén ding',
+    );
+    return 'De boodschappen zijn gedaan. $_temp0, $total.';
+  }
+
+  @override
+  String momentTripFinishedNoTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dingen.',
+      one: 'Eén ding.',
+    );
+    return 'De boodschappen zijn gedaan. $_temp0';
+  }
+
+  @override
+  String momentScanAdded(num count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dingen staan nu op $list.',
+      one: 'Eén ding staat nu op $list.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTickedBy(String item, String name) {
+    return '$item, afgevinkt door $name';
+  }
+
+  @override
+  String momentChoreNext(String name, String day) {
+    return 'Hierna: $name, $day';
+  }
+
+  @override
+  String momentChoreNextYou(String day) {
+    return 'Hierna: jij, $day';
+  }
+
+  @override
+  String momentChoreNextDay(String day) {
+    return 'Volgende keer: $day';
+  }
+
+  @override
+  String get momentDayToday => 'vandaag';
+
+  @override
+  String get momentDayTomorrow => 'morgen';
+
+  @override
+  String get momentChoresWeekDone => 'Deze week is alles gedaan.';
+
+  @override
+  String momentChoreDoneBy(String chore, String name) {
+    return '$chore, gedaan door $name';
+  }
+
+  @override
+  String momentBalanceEven(String name) {
+    return 'Jij en $name staan quitte.';
+  }
+
+  @override
+  String get momentBalanceEvenAll => 'Je staat quitte met iedereen.';
+
+  @override
+  String momentPaidYou(String name, String amount) {
+    return '$name heeft je $amount betaald';
+  }
+
+  @override
+  String get momentCookFirst => 'Voor het eerst hier gekookt.';
+
+  @override
+  String momentCookTimes(String nth) {
+    return 'Hier voor de $nth keer gekookt.';
+  }
+
+  @override
+  String momentCookedOn(String date) {
+    return 'Gekookt op $date';
+  }
+
+  @override
+  String momentDinnersPlanned(String day) {
+    return 'Avondeten gepland tot en met $day.';
+  }
+
+  @override
+  String get momentKeepsakeMonth => 'Al een maand hier.';
+
+  @override
+  String momentKeepsakeYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Al $count jaar hier.',
+      one: 'Al een jaar hier.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentKeepsakeCooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hier $count keer gekookt.',
+      one: 'Hier één keer gekookt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentKeepsakeTakeDown => 'Weghalen';
+
+  @override
+  String momentLineForMeal(String day, String recipe) {
+    return 'voor $day: $recipe';
+  }
+
+  @override
+  String momentLineForMealToday(String recipe) {
+    return 'voor vandaag: $recipe';
+  }
+
+  @override
+  String momentMealAllIn(String day, String recipe) {
+    return 'Alles voor $day is in huis: $recipe.';
+  }
+
+  @override
+  String momentMealAllInToday(String recipe) {
+    return 'Alles voor vandaag is in huis: $recipe.';
+  }
+
+  @override
+  String get momentMealAllInLabel => 'Alles is in huis';
+
+  @override
+  String momentLeftoversOffer(String recipe) {
+    return 'Restjes van $recipe als lunch?';
+  }
+
+  @override
+  String get momentLeftoversPlan => 'Inplannen als lunch';
+
+  @override
+  String momentShopInBalance(String list, String day) {
+    return '+ $list, $day';
+  }
+
+  @override
+  String momentReceiptTicked(num count, String list, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De bon heeft $count dingen op $list afgevinkt en $amount verdeeld.',
+      one: 'De bon heeft één ding op $list afgevinkt en $amount verdeeld.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentReceiptTickedLists(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De bon heeft $count dingen op de lijsten afgevinkt en $amount verdeeld.',
+      one: 'De bon heeft één ding op de lijsten afgevinkt en $amount verdeeld.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentSuppliesIn => 'Benodigdheden in huis';
+
+  @override
+  String momentRippleRotaFrom(String name, String day) {
+    return '$name staat vanaf $day op het rooster.';
+  }
+
+  @override
+  String momentRippleRotaNow(String name) {
+    return '$name staat nu ook op het rooster.';
+  }
+
+  @override
+  String momentRippleTurnsPassed(String name) {
+    return 'De beurten van $name gaan nu naar de rest.';
+  }
+
+  @override
+  String momentRippleAway(String name, String date) {
+    return '$name is weg tot $date; de anderen nemen de beurten over.';
+  }
+
+  @override
+  String momentRippleBillsJoin(String name) {
+    return 'Terugkerende rekeningen zijn vanaf de volgende ook voor $name.';
+  }
+
+  @override
+  String momentRippleBillsLeave(String name) {
+    return 'Terugkerende rekeningen gaan vanaf de volgende zonder $name verder.';
+  }
+
+  @override
+  String get listItemTickedByReceipt => 'Afgevinkt door de bon';
+
+  @override
+  String get listItemReceiptOpen => 'Uitgave openen';
+
+  @override
+  String momentAwayHandedDay(String name, String day) {
+    return '$name is weg, deze beurt is van jou tot $day.';
+  }
+
+  @override
+  String momentAwayHandedDate(String name, String date) {
+    return '$name is weg, deze beurt is van jou tot $date.';
+  }
+
+  @override
+  String get momentAwayBack => 'Je beurten zijn weer van jou.';
 }

@@ -127,18 +127,22 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
     }
   }
 
+  /// Who no longer lives there: their lines keep their colour, faded.
+  Set<String> _former = const {};
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final groupId = _groupId;
-    final roster = groupId == null
-        ? const <String>[]
-        : [
-            for (final m
-                in ref.watch(boardMembersProvider(groupId)).valueOrNull ??
-                    const <GroupMemberProfile>[])
-              m.userId,
-          ];
+    final members = groupId == null
+        ? const <GroupMemberProfile>[]
+        : ref.watch(boardMembersProvider(groupId)).valueOrNull ??
+            const <GroupMemberProfile>[];
+    final roster = [for (final m in members) m.userId];
+    _former = {
+      for (final m in members)
+        if (!m.isActive) m.userId,
+    };
 
     return Scaffold(
       appBar: MitlistAppBar.titleText(
@@ -193,6 +197,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
                 item: _events[i],
                 currentUserId: _me,
                 roster: roster,
+                former: _former,
               ),
             ),
           ],

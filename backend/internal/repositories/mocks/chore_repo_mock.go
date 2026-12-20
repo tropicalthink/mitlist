@@ -74,6 +74,12 @@ func (m *MockChoreRepo) RotationContext(ctx context.Context, groupID uuid.UUID, 
 	return choreschedule.NewLedger(today), nil
 }
 
+func (m *MockChoreRepo) ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error) {
+	args := m.Called(ctx, groupID, userID, from, today)
+	away, _ := args.Get(0).([]models.MemberAway)
+	return away, args.Error(1)
+}
+
 func (m *MockChoreRepo) ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error) {
 	args := m.Called(ctx, groupID, from)
 	away, _ := args.Get(0).([]models.MemberAway)
@@ -94,8 +100,8 @@ func (m *MockChoreRepo) ListPendingTurnsOf(ctx context.Context, groupID, userID 
 	return turns, args.Error(1)
 }
 
-func (m *MockChoreRepo) PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, state *models.ChoreRotationState) (bool, error) {
-	args := m.Called(ctx, assignmentID, from, to, state)
+func (m *MockChoreRepo) PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, reason string, state *models.ChoreRotationState) (bool, error) {
+	args := m.Called(ctx, assignmentID, from, to, reason, state)
 	return args.Bool(0), args.Error(1)
 }
 

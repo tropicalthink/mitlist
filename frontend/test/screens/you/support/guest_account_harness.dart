@@ -13,6 +13,7 @@ import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/providers/notification_provider.dart';
 import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/you/account_screen.dart';
+import 'package:mitlist/screens/you/your_data_screen.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/widgets/app_input.dart';
 
@@ -116,7 +117,13 @@ Future<void> pumpGuestAccount(
   ));
   addTearDown(db.close);
   final router = GoRouter(initialLocation: '/you', routes: [
-    GoRoute(path: '/you', builder: (_, __) => const AccountScreen()),
+    GoRoute(path: '/you', builder: (_, __) => const AccountScreen(), routes: [
+      GoRoute(
+        path: 'data',
+        name: 'yourData',
+        builder: (_, __) => const YourDataScreen(),
+      ),
+    ]),
   ]);
   addTearDown(router.dispose);
   await tester.pumpWidget(ProviderScope(
@@ -146,16 +153,17 @@ Future<void> pumpGuestAccount(
   await settle(tester);
 }
 
-/// Opens the email upgrade sheet from the guest card, fills it in and sends
-/// it.
+/// Opens the email upgrade sheet from the guest's "Save your account" line,
+/// fills it in and sends it.
 Future<void> upgradeWithEmail(
   WidgetTester tester,
   String email, {
   Locale locale = const Locale('en'),
   String password = 'Password123!',
 }) async {
-  await tapText(
-      tester, lookupAppLocalizations(locale).accountCreateFullAccount);
+  final l10n = lookupAppLocalizations(locale);
+  await tapText(tester, l10n.accountGuestSaveRow);
+  await tapText(tester, l10n.accountCreateFullAccount);
   await fillUpgradeSheet(tester, email, locale: locale, password: password);
 }
 

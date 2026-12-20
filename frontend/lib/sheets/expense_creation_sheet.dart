@@ -20,7 +20,8 @@ import '../providers/group_provider.dart';
 import '../providers/section_provider.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/list_provider.dart' show grocerySeedProvider;
-import '../providers/oauth_provider.dart' show serverFeaturesProvider;
+import '../providers/oauth_provider.dart'
+    show serverFeaturesProvider, serverProvidersAnswerProvider;
 import '../repositories/finance_repository.dart';
 import '../services/background_uploads.dart';
 import '../router.dart' show currentGroupIdProvider;
@@ -40,7 +41,7 @@ import '../services/response_cache_interceptor.dart';
 import '../screens/scanner/document_photo_reader.dart'
     show canReadDocumentPhotos;
 import '../theme/theme.dart';
-import '../utils/haptics.dart';
+import '../moments/moment_director.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/animated_check_toggle.dart';
@@ -55,6 +56,7 @@ import '../widgets/skeleton.dart';
 
 import '../widgets/app_switch.dart';
 import '../widgets/app_toast.dart';
+import '../utils/silent_failure.dart';
 
 /// What the sheet closes with when the person chose to scan a receipt.
 const Object _scanReceiptInstead = Object();
@@ -114,7 +116,23 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     this.recurringOnly = false,
     this.initialExpense,
     this.offerReceiptScan = false,
+    this.quiet = false,
+    this.onCreated,
+    this.listItemIds = const [],
   });
+
+  /// The shopping trip's priced lines this expense pays for (plans/072):
+  /// sent to a server that says `trip_expense_lists`, which links the
+  /// expense to their lists.
+  final List<String> listItemIds;
+
+  /// The new expense, once saved (a receipt's thread tells what it split).
+  final ValueChanged<Expense>? onCreated;
+
+  /// The caller shows the saved expense itself (the Money screen: the row
+  /// lands and the balance rolls), so the save says nothing more (plan
+  /// 072).
+  final bool quiet;
 
   /// Shows "Scan a receipt" while nothing is typed: the person holding a
   /// receipt finds the scanner where they add the expense, not only behind
@@ -133,6 +151,9 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     ValueNotifier<bool>? rememberReceiptPurchases,
     List<String> receiptListItemNames = const [],
     ValueNotifier<bool>? tickReceiptListItems,
+    bool quiet = false,
+    ValueChanged<Expense>? onCreated,
+    List<String> listItemIds = const [],
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final dirty = ValueNotifier<bool>(false);
@@ -152,6 +173,9 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
         receiptListItemNames: receiptListItemNames,
         tickReceiptListItems: tickReceiptListItems,
         dirtyNotifier: dirty,
+        quiet: quiet,
+        onCreated: onCreated,
+        listItemIds: listItemIds,
       ),
     );
     unawaited(future.whenComplete(dirty.dispose));
@@ -165,14 +189,22 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
 
   /// Opens the sheet on a saved expense: the same form, filled in, saving the
   /// changes as one edit.
-  static Future<bool?> showEdit(BuildContext context, Expense expense) async {
+  static Future<bool?> showEdit(
+    BuildContext context,
+    Expense expense, {
+    bool quiet = false,
+  }) async {
     final l10n = AppLocalizations.of(context)!;
     final dirty = ValueNotifier<bool>(false);
     final future = showAppBottomSheet<bool>(
       context: context,
       title: l10n.expenseEditTitle,
       isDirtyListenable: dirty,
-      body: ExpenseCreationSheet(dirtyNotifier: dirty, initialExpense: expense),
+      body: ExpenseCreationSheet(
+        dirtyNotifier: dirty,
+        initialExpense: expense,
+        quiet: quiet,
+      ),
     );
     unawaited(future.whenComplete(dirty.dispose));
     return future;
@@ -479,7 +511,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       try {
         cachedMembers = await ResponseCacheInterceptor.savedOnly(
             () => groupService.listMembers(groupId));
-      } catch (_) {}
+      } catch (_) {
+        // Cache first: a miss leaves the live list to load below.
+      }
       if (!mounted) return;
       final cachedMe = authService.cachedMe;
       var appliedFromCache = false;
@@ -641,7 +675,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         byId[b.userId] = GroupMemberProfile(
             userId: b.userId, displayName: b.displayName, role: 'member');
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     byId.putIfAbsent(
       me.id,
       () => GroupMemberProfile(
@@ -666,7 +702,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         ruleKeys = {
           for (final r in rules ?? const []) expenseKey(r.description)
         };
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
       final prefs = await SharedPreferences.getInstance();
       final dismissed =
           prefs.getStringList(_repeatDismissedPref(groupId)) ?? const [];
@@ -1059,7 +1097,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     if (lines.isEmpty || groupId == null || total == null || total <= 0) {
       return;
     }
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final members = [for (final m in _itemParticipants) m.userId];
     final same = _itemPeople != null &&
         _itemLines.length == lines.length &&
@@ -1210,7 +1248,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final groupId = _groupId;
     final key = expenseKey(_descriptionController.text);
     if (groupId == null) return;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     setState(() => _dismissedRepeat = {..._dismissedRepeat, key});
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(
@@ -1224,7 +1262,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     unawaited(ref
         .read(lineSplitSourceProvider)
         .remember(groupId, _itemKeys, people)
-        .catchError((_) {}));
+        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
   }
 
   /// Shows [pattern] in the split editor, or puts back the plain "everyone,
@@ -1273,7 +1311,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   /// Brings a blocked submit's cause into view — the live split summary shows
   /// the reason in red, but it may be scrolled off or folded away.
   void _revealSplitProblem() {
-    unawaited(Haptics.medium());
+    MomentDirector.of(context).press();
     final summaryContext = _splitSummaryKey.currentContext;
     if (summaryContext != null) {
       unawaited(
@@ -1401,7 +1439,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
       Navigator.of(context).pop(true);
-      AppToast.success(context, l10n.expenseEditSaved);
+      if (!widget.quiet) AppToast.success(context, l10n.expenseEditSaved);
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -1571,6 +1609,16 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       final payerId = await _resolvePayerId();
       final splitUserIds = _selectedMemberIds.toList();
       final splitRequests = _buildSplitRequests();
+      // A trip's lines go only to a server that takes them (plans/072);
+      // asked once, the answer is cached.
+      final tripLines = widget.listItemIds.isEmpty
+          ? const <String>[]
+          : await ref
+                  .read(serverProvidersAnswerProvider.future)
+                  .then((answer) => answer?['trip_expense_lists'] == true)
+                  .catchError((Object _) => false)
+              ? widget.listItemIds
+              : const <String>[];
       // Offline-first: the row lands in the local cache (which every money
       // surface watches) and the POST queues for the sync session.
       final expense = await financeRepo.createExpenseOfflineFirst(
@@ -1588,10 +1636,12 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           splitMode: _splitMode,
           splitUserIds: _splitMode == 'equal' ? splitUserIds : const [],
           splits: _splitMode == 'equal' ? const [] : splitRequests,
+          listItemIds: tripLines,
         ),
       );
       unawaited(ProductEvents.instance.noteItemAdded(groupId, 'expense'));
       _rememberItemSplit(groupId);
+      widget.onCreated?.call(expense);
 
       final receipt = widget.receiptImage;
       if (receipt != null) {
@@ -1603,7 +1653,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
       Navigator.of(context).pop(true);
-      AppToast.success(context, l10n.expenseCreationExpenseAdded);
+      if (!widget.quiet) {
+        AppToast.success(context, l10n.expenseCreationExpenseAdded);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _isSaving = false);
@@ -1976,7 +2028,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               icon: const AppIcon(name: 'camera'),
               text: l10n.expenseScanReceiptTooltip,
               onPressed: () {
-                unawaited(Haptics.light());
+                MomentDirector.of(context).touch();
                 Navigator.of(context).pop(_scanReceiptInstead);
               },
             ),

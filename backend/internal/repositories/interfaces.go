@@ -226,10 +226,11 @@ type ChoreRepo interface {
 	OpenTurnPointsByMember(ctx context.Context, groupID uuid.UUID) (map[uuid.UUID]int, error)
 	RotationContext(ctx context.Context, groupID uuid.UUID, today time.Time) (*choreschedule.Ledger, error)
 	ListMemberAway(ctx context.Context, groupID uuid.UUID, from time.Time) ([]models.MemberAway, error)
+	ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error)
 	SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error
 	ClearMemberAway(ctx context.Context, groupID, userID uuid.UUID, today time.Time) error
 	ListPendingTurnsOf(ctx context.Context, groupID, userID uuid.UUID) ([]models.ChoreAssignment, error)
-	PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, state *models.ChoreRotationState) (bool, error)
+	PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, reason string, state *models.ChoreRotationState) (bool, error)
 	UpdateChore(ctx context.Context, chore *models.Chore) error
 	DeleteChore(ctx context.Context, id uuid.UUID) error
 	CreateRotationState(ctx context.Context, state *models.ChoreRotationState) error

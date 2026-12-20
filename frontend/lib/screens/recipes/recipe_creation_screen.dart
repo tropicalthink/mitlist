@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
 import '../../models/recipe_models.dart';
@@ -26,7 +27,6 @@ import '../../services/scan/scan_models.dart' show OcrLine;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
-import '../../utils/haptics.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/recipe_inference.dart';
@@ -43,6 +43,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/recipe_import_queue_listener.dart';
 import '../scanner/document_photo_reader.dart';
+import '../../utils/silent_failure.dart';
 
 /// The title a server before the fix sends for a page without one ("Untitled
 /// Recipe" from v1.0.5). Read as no title, in any case, so the recipe is
@@ -183,7 +184,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     try {
       final groups = await ref.read(cachedGroupsProvider.future);
       if (mounted) setState(() => _groups = groups);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   // Scraped metadata
@@ -785,7 +788,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   }
 
   void _removeSuggestion(RecipeTagConcept concept) {
-    unawaited(Haptics.selection());
+    MomentDirector.of(context).touch();
     setState(() {
       _removedSuggestions.add(concept);
       _suggestedTags =
@@ -828,7 +831,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   }
 
   Future<void> _openDuplicate(Recipe recipe) async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await context.pushNamed(
       'recipeDetail',
       pathParameters: {'recipeId': recipe.id},
@@ -1112,7 +1115,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   }
 
   void _choose(_RecipeEntryMode mode) {
-    unawaited(Haptics.selection());
+    MomentDirector.of(context).touch();
     setState(() => _mode = mode);
   }
 
@@ -1202,8 +1205,8 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                   AnimatedRotation(
                     turns: _showMoreDetails ? 0.5 : 0,
                     duration: MitlistAnimations.resolve(
-                        context, MitlistAnimations.fast),
-                    curve: MitlistAnimations.easeMove,
+                        context, SpringCurve.settleTime(MitlistSprings.snap)),
+                    curve: const SpringCurve(MitlistSprings.snap),
                     child: Icon(
                       Icons.expand_more,
                       size: 18,
@@ -1216,8 +1219,9 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           ),
         ),
         AnimatedSize(
-          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
-          curve: MitlistAnimations.easeMove,
+          duration: MitlistAnimations.resolve(
+              context, SpringCurve.settleTime(MitlistSprings.settle)),
+          curve: const SpringCurve(MitlistSprings.settle),
           alignment: Alignment.topCenter,
           child: _showMoreDetails
               ? Padding(
@@ -1719,7 +1723,9 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 );
         if (!mounted || generation != _suggestGeneration) return;
         setState(() => _suggestions = suggestions);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     });
   }
 

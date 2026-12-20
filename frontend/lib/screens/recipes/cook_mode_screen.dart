@@ -4,11 +4,22 @@ import 'dart:convert';
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:uuid/uuid.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/group_models.dart' show GroupMemberProfile;
 import '../../models/recipe_models.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/memory/cook_memory.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
+import '../../moments/pen.dart' show StrokeKind;
+import '../../moments/pieces/ink_stroke.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
+import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
 import '../../services/cook_timer_alarms.dart';
@@ -18,9 +29,10 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart' show MitlistTheme, MitlistTones;
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart';
-import '../../utils/haptics.dart';
+import '../../utils/household_cooks.dart';
 import '../../utils/recipe_ingredient_sections.dart';
 import '../../utils/recipe_quantity.dart';
+import '../../utils/silent_failure.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
@@ -301,7 +313,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (!_inFront) {
       if (finished.any((f) => !_alarmIds.contains(_alarmId(f.step, f.timer)))) {
-        unawaited(Haptics.success());
+        MomentDirector.of(context).contact();
       }
       return;
     }
@@ -412,20 +424,20 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       setState(() => _currentStepIndex = _steps.length);
       return;
     }
-    unawaited(Haptics.light());
+    MomentDirector.of(context).contact();
     setState(() {
       _currentStepIndex++;
       _currentStepOffscreen = false;
     });
-    final duration =
-        MitlistAnimations.resolve(context, MitlistAnimations.medium);
+    final duration = MitlistAnimations.resolve(
+        context, SpringCurve.settleTime(MitlistSprings.settle));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final key = _stepKeys[_currentStepIndex];
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
           duration: duration,
-          curve: MitlistAnimations.easeMove,
+          curve: const SpringCurve(MitlistSprings.settle),
           alignment: 0.15,
         );
       }
@@ -437,15 +449,15 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       _currentStepIndex = index;
       _currentStepOffscreen = false;
     });
-    final duration =
-        MitlistAnimations.resolve(context, MitlistAnimations.medium);
+    final duration = MitlistAnimations.resolve(
+        context, SpringCurve.settleTime(MitlistSprings.settle));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final key = _stepKeys[index];
       if (key?.currentContext != null) {
         Scrollable.ensureVisible(
           key!.currentContext!,
           duration: duration,
-          curve: MitlistAnimations.easeMove,
+          curve: const SpringCurve(MitlistSprings.settle),
           alignment: 0.15,
         );
       }
@@ -453,14 +465,14 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
   }
 
   void _scrollToCurrentStep() {
-    final duration =
-        MitlistAnimations.resolve(context, MitlistAnimations.medium);
+    final duration = MitlistAnimations.resolve(
+        context, SpringCurve.settleTime(MitlistSprings.settle));
     final key = _stepKeys[_currentStepIndex];
     if (key?.currentContext != null) {
       Scrollable.ensureVisible(
         key!.currentContext!,
         duration: duration,
-        curve: MitlistAnimations.easeMove,
+        curve: const SpringCurve(MitlistSprings.settle),
         alignment: 0.15,
       );
     }
@@ -477,7 +489,9 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       if (decoded is List) {
         return decoded.whereType<String>().toList();
       }
-    } catch (_) {}
+    } on FormatException {
+      // Not in the expected format: nothing to read.
+    }
     return [];
   }
 
@@ -568,6 +582,7 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       return _FinishedView(
         cookId: _cookId,
         recipeId: widget.recipeId,
+        recipe: _recipe ?? widget.recipe,
         servings: _selectedServings,
         mealPlanId: widget.mealPlanId,
         onExit: () => Navigator.of(context).maybePop(),
@@ -1345,7 +1360,7 @@ class _TimerChip extends StatelessWidget {
         child: AnimatedContainer(
           duration:
               MitlistAnimations.resolve(context, MitlistAnimations.checkToggle),
-          curve: MitlistAnimations.easeMove,
+          curve: const SpringCurve(MitlistSprings.snap),
           constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
           padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
           decoration: BoxDecoration(
@@ -1541,12 +1556,16 @@ class _IngredientsHandle extends StatelessWidget {
 // Finished state
 // ---------------------------------------------------------------------------
 
-/// The end of cooking. Arriving here records the cook in the household's
-/// cooked history (plans/064), once per cooking, and says so in one toast
-/// with Undo.
+/// The end of cooking (plan 072, Done + Memory). The recipe gets its cooked
+/// mark: a tick drawn in the cook's hand and ink, dated. Arriving here
+/// records the cook in the household's cooked history (plans/064), once per
+/// cooking; the page carries its Undo, so there is one answer and no toast.
+/// When the household's count is known to be true it says what the house
+/// remembers: the first time anyone made it here, or a round number.
 class _FinishedView extends ConsumerStatefulWidget {
   final String cookId;
   final String recipeId;
+  final Recipe? recipe;
   final int servings;
   final String? mealPlanId;
   final VoidCallback onExit;
@@ -1554,6 +1573,7 @@ class _FinishedView extends ConsumerStatefulWidget {
   const _FinishedView({
     required this.cookId,
     required this.recipeId,
+    required this.recipe,
     required this.servings,
     required this.mealPlanId,
     required this.onExit,
@@ -1564,14 +1584,33 @@ class _FinishedView extends ConsumerStatefulWidget {
 }
 
 class _FinishedViewState extends ConsumerState<_FinishedView> {
+  /// The tick is drawn (false until the first frame, so it draws in).
+  bool _drawn = false;
+
+  /// The cook as recorded, until Undo takes it back.
+  RecipeCook? _cook;
+  RecipeRepository? _repo;
+  String? _groupId;
+
+  /// What the house remembers, when the director let it speak.
+  String? _memory;
+  bool _undoing = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      MomentDirector.of(context).play(
+        RecipeCooked(widget.recipeId),
+        reduceMotion: !MitlistAnimations.enabled(context),
+      );
+      setState(() => _drawn = true);
+    });
     unawaited(_record());
   }
 
   Future<void> _record() async {
-    // The toast's Undo can come after this page has closed.
     final container = ProviderScope.containerOf(context, listen: false);
     try {
       final groupId = await container.read(cookHouseholdProvider.future);
@@ -1586,16 +1625,92 @@ class _FinishedViewState extends ConsumerState<_FinishedView> {
       );
       container.invalidate(householdCooksProvider(groupId));
       if (!mounted) return;
-      AppToast.undo(
-        context,
-        message: AppLocalizations.of(context)!.cookModeRecordedCooked,
-        onUndo: () async {
-          await repo.undoCookOfflineFirst(cook);
-          container.invalidate(householdCooksProvider(groupId));
-        },
-      );
+      setState(() {
+        _cook = cook;
+        _repo = repo;
+        _groupId = groupId;
+      });
+      await _remember(container, groupId, cook);
+    } catch (e, st) {
+      // The cook did not save: say so. Cooking itself already finished.
+      reportSilentFailure(e, st);
+      if (mounted) {
+        AppToast.error(
+          context,
+          AppLocalizations.of(context)!.cookModeCouldNotRecord,
+        );
+      }
+    }
+  }
+
+  /// The memory line, only from counts known to be true (law 3).
+  Future<void> _remember(
+    ProviderContainer container,
+    String groupId,
+    RecipeCook cook,
+  ) async {
+    final recipe = widget.recipe;
+    if (recipe == null) return;
+    HouseholdCooks cooks;
+    try {
+      cooks = await container.read(householdCooksProvider(groupId).future);
     } catch (_) {
-      // Not recorded; cooking still finished.
+      return;
+    }
+    if (!mounted || _cook == null) return;
+    final memory = cookMemoryFor(
+      cooks,
+      recipeId: recipe.id,
+      recipeGroupId: recipe.groupId,
+      serverCount: recipe.cookCount,
+      cookId: cook.id,
+    );
+    if (memory == null) return;
+    final times = switch (memory) {
+      FirstCook() => 1,
+      CookedTimes(:final times) => times,
+    };
+    final play = MomentDirector.of(context).play(
+      CookRemembered(recipe.id, times),
+      reduceMotion: !MitlistAnimations.enabled(context),
+    );
+    if (!play.words) return;
+    final l10n = AppLocalizations.of(context)!;
+    final language = Localizations.localeOf(context).languageCode;
+    setState(() {
+      _memory = switch (memory) {
+        FirstCook() => l10n.momentCookFirst,
+        CookedTimes(:final times) =>
+          l10n.momentCookTimes(writtenOrdinal(times, language)),
+      };
+    });
+  }
+
+  Future<void> _undo() async {
+    final cook = _cook;
+    final repo = _repo;
+    final groupId = _groupId;
+    if (cook == null || repo == null || groupId == null || _undoing) return;
+    MomentDirector.of(context).touch();
+    final container = ProviderScope.containerOf(context, listen: false);
+    // The mark is taken back in the same ink: the pen runs backwards.
+    setState(() {
+      _undoing = true;
+      _drawn = false;
+      _memory = null;
+    });
+    try {
+      await repo.undoCookOfflineFirst(cook);
+      container.invalidate(householdCooksProvider(groupId));
+      if (mounted) setState(() => _cook = null);
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+      if (!mounted) return;
+      setState(() => _drawn = true);
+      AppToast.error(
+          context, AppLocalizations.of(context)!.commonSomethingWentWrong);
+    } finally {
+      if (mounted) setState(() => _undoing = false);
     }
   }
 
@@ -1604,18 +1719,52 @@ class _FinishedViewState extends ConsumerState<_FinishedView> {
     final onExit = widget.onExit;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final me = ref.watch(currentUserIdProvider).valueOrNull;
+    final groupId = _groupId;
+    final roster = groupId == null
+        ? const <String>[]
+        : [
+            for (final m
+                in ref.watch(boardMembersProvider(groupId)).valueOrNull ??
+                    const <GroupMemberProfile>[])
+              m.userId,
+          ];
+    final ink = LineInk.of(
+      makerId: me,
+      meId: me,
+      roster: roster,
+      theme: theme,
+      own: true,
+    );
+    final cook = _cook;
+    final dated = cook == null
+        ? null
+        : l10n.momentCookedOn(
+            DateFormat.MMMMEEEEd(locale).format(cook.cookedAt.toLocal()));
+    final calm = MitlistAnimations.enabled(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(MitlistSpacing.xl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(
-                  name: 'checkCircle',
-                  size: 64,
-                  color: MitlistTones.of(context).primaryText,
+                Semantics(
+                  label: dated,
+                  child: SizedBox.square(
+                    key: const ValueKey('cook-finished-mark'),
+                    dimension: MitlistSpacing.space16,
+                    child: InkStroke(
+                      kind: StrokeKind.tick,
+                      drawn: _drawn,
+                      hand: ink.hand,
+                      ink: ink.ink,
+                      own: true,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: MitlistSpacing.lg),
                 Text(
@@ -1623,11 +1772,54 @@ class _FinishedViewState extends ConsumerState<_FinishedView> {
                   style: theme.textTheme.headlineMedium,
                   textAlign: TextAlign.center,
                 ),
+                // The date the mark was made: the recipe's cooked mark.
+                AnimatedOpacity(
+                  opacity: dated == null ? 0 : 1,
+                  duration: calm ? MitlistAnimations.medium : Duration.zero,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: MitlistSpacing.sm),
+                    child: Text(
+                      dated ?? '',
+                      key: const ValueKey('cook-finished-date'),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+                if (_memory case final memory?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: MitlistSpacing.md),
+                    child: Text(
+                      memory,
+                      key: const ValueKey('cook-finished-memory'),
+                      textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
                 const SizedBox(height: MitlistSpacing.xl),
-                AppButton(
-                  text: l10n.commonDone,
-                  size: AppButtonSize.lg,
-                  onPressed: onExit,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: MitlistSpacing.sm,
+                  runSpacing: MitlistSpacing.sm,
+                  children: [
+                    if (cook != null)
+                      AppButton(
+                        text: l10n.commonUndo,
+                        variant: AppButtonVariant.ghost,
+                        size: AppButtonSize.lg,
+                        onPressed: _undoing ? null : _undo,
+                      ),
+                    AppButton(
+                      text: l10n.commonDone,
+                      size: AppButtonSize.lg,
+                      onPressed: onExit,
+                    ),
+                  ],
                 ),
               ],
             ),

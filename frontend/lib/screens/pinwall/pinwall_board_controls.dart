@@ -1,11 +1,11 @@
 // The board's floating controls: its label chip, Add a note and Close.
 
 import 'package:flutter/material.dart';
+import '../../moments/moment_director.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../l10n/app_localizations.dart';
-import '../../utils/haptics.dart';
 
 class BoardChip extends StatelessWidget {
   const BoardChip(
@@ -146,7 +146,7 @@ class BoardCloseButton extends StatelessWidget {
       label: l10n.pinwallCloseBoard,
       child: GestureDetector(
         onTap: () {
-          Haptics.light();
+          MomentDirector.of(context).touch();
           onClose();
         },
         child: Container(

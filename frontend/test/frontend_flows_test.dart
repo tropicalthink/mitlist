@@ -55,7 +55,9 @@ import 'package:mitlist/screens/lists/lists_screen.dart';
 import 'package:mitlist/screens/money/expenses_screen.dart';
 import 'package:mitlist/screens/recipes/recipe_detail_screen.dart';
 import 'package:mitlist/screens/recipes/recipes_screen.dart';
+import 'package:mitlist/screens/you/about_screen.dart';
 import 'package:mitlist/screens/you/account_screen.dart';
+import 'package:mitlist/screens/you/your_data_screen.dart';
 import 'package:mitlist/router.dart';
 import 'package:mitlist/router_redirect.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -950,7 +952,16 @@ void main() {
       'Newpassword123!',
     );
 
-    await tester.tap(find.text('About mitlist'));
+    // Terms live on About and support, one row away from You.
+    expect(find.text('About and support'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await _pumpScreen(
+      tester,
+      child: const AboutScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+      ],
+    );
     await _pumpAfter(tester);
     await tester.tap(find.text('Terms of Service'));
     await _pumpAfter(tester);
@@ -962,9 +973,9 @@ void main() {
     );
   });
 
-  testWidgets('You groups its rows; one Export; OCR training behind Advanced',
+  testWidgets('You groups its rows; exports and OCR training wait on Your data',
       (tester) async {
-    // plans/051 finding 19.
+    // plans/051 finding 19; shorter settings: Your data is a page of its own.
     await _setLargeSurface(tester);
     final authService = FakeAuthService(currentUser: user);
     await _pumpScreen(
@@ -980,21 +991,52 @@ void main() {
       ],
     );
 
-    for (final section in ['Household', 'Preferences', 'Data', 'About']) {
+    for (final section in ['Household', 'Preferences', 'Account']) {
       expect(find.text(section), findsOneWidget, reason: section);
+    }
+    for (final row in [
+      'Notifications',
+      'Display and language',
+      'What you use',
+      'Connections',
+      'Change password',
+      'Your data',
+      'About and support',
+    ]) {
+      expect(find.text(row), findsOneWidget, reason: row);
     }
     expect(find.text('Export expenses (CSV)'), findsNothing);
     expect(find.text('Improve offline handwriting OCR'), findsNothing);
+    expect(find.text('Delete account'), findsNothing);
 
-    await tester.tap(find.text('Advanced'));
-    await _pumpAfter(tester);
-    expect(find.text('Improve offline handwriting OCR'), findsOneWidget);
+    // Products and shops are the household's: in its settings now.
+    expect(find.text('Products'), findsNothing);
+    expect(find.text('Shopping locations'), findsNothing);
 
-    await tester.tap(find.text('Export'));
+    await tester.tap(find.text('Connections'));
     await _pumpAfter(tester);
+    expect(find.text('Shared calendars'), findsOneWidget);
+    expect(find.text('Integrations'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Shared calendars'))).pop();
+    await _pumpAfter(tester);
+
+    await tester.pumpWidget(const SizedBox());
+    await _pumpScreen(
+      tester,
+      child: const YourDataScreen(),
+      overrides: [
+        authServiceProviderAsync.overrideWith((ref) async => authService),
+        groupServiceProviderAsync.overrideWith(
+          (ref) async => FakeGroupService(groups: [group], groupDetail: group),
+        ),
+      ],
+    );
     expect(find.text('All my data (JSON)'), findsOneWidget);
     expect(find.text('Export expenses (CSV)'), findsOneWidget);
     expect(find.text('Export calendar (.ics)'), findsOneWidget);
+    expect(find.text('Improve offline handwriting OCR'), findsOneWidget);
+    await tester.ensureVisible(find.text('Delete account'));
+    expect(find.text('Delete account'), findsOneWidget);
   });
 
   testWidgets('You shows the household right under the profile',
@@ -1020,7 +1062,11 @@ void main() {
     expect(find.text('Household settings · 2 members'), findsOneWidget);
     // Above every person-level row and the About links.
     final householdY = tester.getTopLeft(household).dy;
-    for (final below in ['Preferences', 'Display and language', 'About']) {
+    for (final below in [
+      'Preferences',
+      'Display and language',
+      'About and support'
+    ]) {
       expect(tester.getTopLeft(find.text(below)).dy, greaterThan(householdY),
           reason: below);
     }
@@ -1032,7 +1078,7 @@ void main() {
     final authService = FakeAuthService(currentUser: user);
     await _pumpScreen(
       tester,
-      child: const AccountScreen(),
+      child: const YourDataScreen(),
       overrides: [
         authServiceProviderAsync.overrideWith((ref) async => authService),
         notificationServiceProviderAsync
@@ -1041,8 +1087,6 @@ void main() {
             .overrideWith((ref) async => FakeGroupService(groups: const [])),
       ],
     );
-
-    await tester.tap(find.text('Export'));
     await _pumpAfter(tester);
     expect(find.text('Export expenses (CSV)'), findsNothing);
 
@@ -4057,6 +4101,8 @@ class FakeListRepository implements ListRepository {
     String? canonicalItemId,
     bool deferImmediateSync = false,
     String? addedBy,
+    String? forMealPlanId,
+    String? forChoreId,
   }) async =>
       ListItem(
         id: '',

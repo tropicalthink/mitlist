@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/silent_failure.dart';
 
 /// How much bigger or smaller the person wants every bit of text, on top of
 /// whatever the OS text scaler already asks for.
@@ -40,7 +41,9 @@ class TextSizeNotifier extends StateNotifier<TextSizeOption> {
       final prefs = await SharedPreferences.getInstance();
       final loaded = TextSizeOption.fromName(prefs.getString(_key));
       if (mounted) state = loaded;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> set(TextSizeOption option) async {
@@ -48,7 +51,9 @@ class TextSizeNotifier extends StateNotifier<TextSizeOption> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, option.name);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 }
 
@@ -69,7 +74,9 @@ class BoldTextNotifier extends StateNotifier<bool> {
       final prefs = await SharedPreferences.getInstance();
       final loaded = prefs.getBool(_key) ?? false;
       if (mounted) state = loaded;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> set(bool enabled) async {
@@ -77,6 +84,8 @@ class BoldTextNotifier extends StateNotifier<bool> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_key, enabled);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 }

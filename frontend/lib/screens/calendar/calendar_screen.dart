@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../moments/moment_director.dart';
 import '../../models/calendar_models.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/group_models.dart';
@@ -32,7 +33,6 @@ import '../../l10n/app_localizations.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/haptics.dart';
 import '../../widgets/member_badge.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -53,6 +53,10 @@ import '../../widgets/tab_intro_line.dart';
 import '../../widgets/member_search.dart' show isBigHousehold;
 import '../../services/calendar_tour.dart' show calendarTourProvider;
 import '../../widgets/money_text.dart';
+import '../../moments/pieces/ink_ring.dart';
+import '../../moments/re_ink_host.dart';
+import '../../providers/ripple_provider.dart';
+import '../../utils/ripples.dart';
 
 enum _CalendarView { week, month, agenda }
 
@@ -225,6 +229,36 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   /// Members who share a calendar with this household, in roster order.
+  /// Who moved in since this person last opened the calendar and is on the
+  /// who's-around card: drawn in their ink there, once (plan 072).
+  Set<String> _drawIn = const {};
+  final Set<String> _ripplesHandled = {};
+
+  /// The calendar's part of a join: the newcomer's colour drawn onto the
+  /// who's-around card ([onCard]: who it shows). Without the card, or for a
+  /// rejoin, there is nothing new to show, and the ripple is told as seen.
+  void _reviewRipples(String groupId, Set<String> onCard) {
+    final unseen = ref
+        .read(unseenRipplesProvider(
+            (groupId: groupId, feature: RippleFeature.calendar)))
+        .valueOrNull;
+    if (unseen == null) return;
+    final joins = [
+      for (final r in unseen)
+        if (r.kind == RippleKind.join && _ripplesHandled.add(r.id)) r,
+    ];
+    if (joins.isEmpty) return;
+    final draw = {
+      for (final r in joins)
+        if (!r.rejoined && r.personId != null && onCard.contains(r.personId))
+          r.personId!,
+    };
+    unawaited(ref
+        .read(rippleLedgerProvider(groupId).notifier)
+        .markSeen(RippleFeature.calendar, joins));
+    if (draw.isNotEmpty) setState(() => _drawIn = {..._drawIn, ...draw});
+  }
+
   List<String> _sharers(String? groupId) {
     final ids = <String>{
       for (final e in _lastEvents ?? const <CalendarEvent>[])
@@ -440,7 +474,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _openSharedCalendars() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     context.pushNamed('sharedCalendars');
   }
 
@@ -462,7 +496,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       () => _monthStart = DateTime(_monthStart.year, _monthStart.month + 1, 1));
 
   void _next() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     if (_viewMode == _CalendarView.week) {
       _nextWeek();
     } else if (_viewMode == _CalendarView.month) {
@@ -471,7 +505,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _prev() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     if (_viewMode == _CalendarView.week) {
       _prevWeek();
     } else if (_viewMode == _CalendarView.month) {
@@ -480,7 +514,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _goToToday() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final now = DateTime.now();
     setState(() {
       _weekAnchor = DateTime(now.year, now.month, now.day);
@@ -493,7 +527,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   void _setViewMode(_CalendarView mode) {
     if (mode == _viewMode) return;
-    unawaited(Haptics.selection());
+    MomentDirector.of(context).touch();
     setState(() {
       _viewMode = mode;
       // A new week list opens on today, as the first one did.
@@ -520,7 +554,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// Selects [day] for "who's around" (pinned above the week) and brings
   /// its card into view.
   void _selectDay(DateTime day) {
-    unawaited(Haptics.selection());
+    MomentDirector.of(context).touch();
     setState(() => _selectedDay = day);
     _weekFollowsToday = false;
     _scrollToDay(day);
@@ -542,8 +576,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
           duration: MediaQuery.of(context).disableAnimations
               ? Duration.zero
-              : MitlistAnimations.medium,
-          curve: MitlistAnimations.easeMove,
+              : SpringCurve.settleTime(MitlistSprings.settle),
+          curve: const SpringCurve(MitlistSprings.settle),
         ),
       );
       unawaited(
@@ -639,7 +673,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: ReInkHost(
+        groupId: _liveGroupId,
+        feature: RippleFeature.calendar,
+        child: _buildBody(),
+      ),
     );
   }
 
@@ -795,6 +833,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       onRetry: () {
         // An explicit Retry means the user wants a real network attempt,
         // not the cache we already failed with.
+        // Retry asks the network; the error state above shows again if that fails too.
         unawaited(refreshCachedGroups(ref).catchError((_) {}));
         ref.invalidate(calendarEventsProvider);
       },
@@ -928,6 +967,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             now: selected == todayDay ? now : null,
           )
         : const <MemberAround>[];
+    if (!_rangePending && _activeMemberIds.isNotEmpty) {
+      final onCard = {for (final m in around) m.userId};
+      final groupId = _liveGroupId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && groupId != null) _reviewRipples(groupId, onCard);
+      });
+    }
     final screenHeight = MediaQuery.sizeOf(context).height;
     return Column(
       children: [
@@ -947,6 +993,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       now: selected == todayDay ? now : null),
                   nameFor: (id) => _personName(id, l10n),
                   roster: _roster,
+                  drawIn: _drawIn,
                   expanded: ref.watch(whosAroundExpandedProvider),
                   onToggle: () => ref
                       .read(whosAroundExpandedProvider.notifier)
@@ -1172,7 +1219,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     List<CalendarEvent> events,
     Offset position,
   ) {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final l10n = AppLocalizations.of(context)!;
     final dayLabel = DateFormat.yMMMMEEEEd(_localeName).format(day);
 
@@ -1271,7 +1318,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   /// The empty calendar's one action: chores are the most common dated item.
   void _addChore() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     ChoreCreationSheet.show(context);
   }
 
@@ -1526,6 +1573,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // Refetch the affected range(s). Invalidating the whole family is simple
       // and correct — the visible range reloads, others drop their cache.
       ref.invalidate(calendarEventsProvider);
+      // Done (plan 072): the chore leaves the day; no toast repeats it.
+      if (mounted) MomentDirector.of(context).contact();
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -1777,17 +1826,28 @@ class _PersonBadge extends StatelessWidget {
     required this.userId,
     required this.name,
     required this.roster,
+    this.drawIn = false,
   });
 
   final String userId;
   final String name;
   final List<String> roster;
 
+  /// Someone new: their ink is drawn round the badge, once.
+  final bool drawIn;
+
   @override
-  Widget build(BuildContext context) => MemberBadge(
+  Widget build(BuildContext context) => InkRing(
         userId: userId,
-        initials: name.isEmpty ? '?' : avatarInitials(name),
         roster: roster,
+        play: drawIn,
+        child: MemberBadge(
+          userId: userId,
+          initials: name.isEmpty ? '?' : avatarInitials(name),
+          roster: roster,
+          // Who's around shows each person in their own ink (plan 072).
+          inked: true,
+        ),
       );
 }
 
@@ -1952,7 +2012,12 @@ class _WhosAroundCard extends StatelessWidget {
     required this.roster,
     required this.expanded,
     required this.onToggle,
+    this.drawIn = const {},
   });
+
+  /// Who moved in since this person last opened the calendar: their colour
+  /// is drawn onto the card in their ink (plan 072, thread 7).
+  final Set<String> drawIn;
 
   final bool expanded;
   final VoidCallback onToggle;
@@ -2107,7 +2172,8 @@ class _WhosAroundCard extends StatelessWidget {
                     _PersonBadge(
                         userId: m.userId,
                         name: nameFor(m.userId),
-                        roster: roster),
+                        roster: roster,
+                        drawIn: drawIn.contains(m.userId)),
                     Positioned(
                       right: -3,
                       bottom: -3,
@@ -2143,7 +2209,10 @@ class _WhosAroundCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _PersonBadge(
-                    userId: m.userId, name: nameFor(m.userId), roster: roster),
+                    userId: m.userId,
+                    name: nameFor(m.userId),
+                    roster: roster,
+                    drawIn: drawIn.contains(m.userId)),
                 const SizedBox(width: MitlistSpacing.sm),
                 Expanded(
                   flex: 4,

@@ -254,6 +254,10 @@ var mergeSteps = []struct{ name, sql string }{
 		UPDATE chore_assignments a SET user_id = $3
 		FROM chores c
 		WHERE c.id = a.chore_id AND c.group_id = $1 AND a.user_id = $2`},
+	{"turns passed on", `
+		UPDATE chore_assignments a SET handed_from = $3
+		FROM chores c
+		WHERE c.id = a.chore_id AND c.group_id = $1 AND a.handed_from = $2`},
 	{"chores done", `
 		UPDATE chore_completions SET completed_by = $3 WHERE group_id = $1 AND completed_by = $2`},
 	{"chore turn changes", `

@@ -13,7 +13,7 @@ import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/group_service.dart';
-import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -350,18 +350,21 @@ void main() {
   ) async {
     await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
 
-    await tester.tap(find.byType(AnimatedCheckToggle));
+    await tester.tap(find.byType(InkCheck));
     await settle(tester);
 
     expect(repo.calls, contains('complete c1'));
-    // The turn was due in two days: a week after that.
+    // The turn was due in two days: a week after that. The row says it as
+    // the stamp lifts (plan 072); the toast carries Undo.
     final now = DateTime.now();
     final back =
         DateFormat.MMMd().format(DateTime(now.year, now.month, now.day + 9));
-    expect(
-      find.text(l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
-      findsOneWidget,
-    );
+    expect(find.text(l10n.momentChoreNext('Theo', back)), findsOneWidget);
+    expect(find.text(l10n.choreDoneSnackbar('Clean the bathroom')),
+        findsOneWidget);
+    // Then the row settles out into the ledger.
+    await tester.pump(const Duration(seconds: 3));
+    await settle(tester);
     // The ledger row shows the turn has moved on before the server answers
     // (the ledger starts folded).
     await tester.tap(find.text('Done recently'));
@@ -398,17 +401,16 @@ void main() {
             periodInterval: interval, weekdays: weekdays),
       ]);
 
-      await tester.tap(find.byType(AnimatedCheckToggle));
+      await tester.tap(find.byType(InkCheck));
       await settle(tester);
 
+      // Within the week ahead the row names the weekday, else the date.
       final now = DateTime.now();
-      final back = DateFormat.MMMd()
-          .format(DateTime(now.year, now.month, now.day + days));
-      expect(
-        find.text(
-            l10n.choreDoneNextSnackbar('Clean the bathroom', 'Theo', back)),
-        findsOneWidget,
-      );
+      final date = DateTime(now.year, now.month, now.day + days);
+      final back = days < 7
+          ? DateFormat.EEEE().format(date)
+          : DateFormat.MMMd().format(date);
+      expect(find.text(l10n.momentChoreNext('Theo', back)), findsOneWidget);
     });
   }
 
@@ -470,7 +472,7 @@ void main() {
       _chore('c1', 'Clean the bathroom', status: 'skipped'),
     ]);
 
-    await tester.tap(find.byType(AnimatedCheckToggle));
+    await tester.tap(find.byType(InkCheck));
     await settle(tester);
 
     final now = DateTime.now();
@@ -500,7 +502,9 @@ void main() {
     expect(repo.calls, contains('undo c1'));
   });
 
-  testWidgets('moving a chore to tomorrow confirms it', (tester) async {
+  // The row moves to tomorrow where the person is looking: no toast repeats
+  // it (plan 072).
+  testWidgets('moving a chore to tomorrow says nothing more', (tester) async {
     await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
 
     await tester.tap(find.text('Clean the bathroom'));
@@ -511,7 +515,7 @@ void main() {
     expect(repo.calls, contains('reschedule c1'));
     expect(
       find.text(l10n.choreMovedToTomorrowSnackbar('Clean the bathroom')),
-      findsOneWidget,
+      findsNothing,
     );
   });
 

@@ -15,6 +15,7 @@ import 'package:mitlist/providers/notification_provider.dart';
 import 'package:mitlist/repositories/account_repository.dart';
 import 'package:mitlist/repositories/outbox_error_classifier.dart';
 import 'package:mitlist/screens/you/account_screen.dart';
+import 'package:mitlist/screens/you/your_data_screen.dart';
 import 'package:mitlist/storage/app_database.dart';
 
 import '../../frontend_flows_test.dart'
@@ -57,7 +58,17 @@ void main() {
     await seed(db);
     final inbox = FakeNotificationService();
     final router = GoRouter(initialLocation: '/you', routes: [
-      GoRoute(path: '/you', builder: (_, __) => const AccountScreen()),
+      GoRoute(
+        path: '/you',
+        builder: (_, __) => const AccountScreen(),
+        routes: [
+          GoRoute(
+            path: 'data',
+            name: 'yourData',
+            builder: (_, __) => const YourDataScreen(),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/welcome',
         name: 'welcome',
@@ -161,6 +172,8 @@ void main() {
       await _queue(db, 'item-1', 'createItem', failed: true);
     });
 
+    // Deleting the account is at the end of Your data.
+    await tapText(tester, 'Your data');
     await tapText(tester, 'Delete account');
     await tapText(tester, 'Delete');
 

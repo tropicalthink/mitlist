@@ -13,6 +13,7 @@ import 'auth_provider.dart';
 import 'chore_provider.dart';
 import 'finance_provider.dart';
 import 'group_provider.dart';
+import '../utils/silent_failure.dart';
 
 /// The parts of mitlist a person can choose to use. Home is not one of them:
 /// it is always there. Declared in bottom-nav order.
@@ -76,7 +77,9 @@ class AppAreasNotifier extends StateNotifier<AppAreasState> {
       final chosen =
           userId == null ? null : _decode(prefs.getStringList(_key(userId)));
       if (mounted) state = AppAreasState(userId: userId, chosen: chosen);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Re-reads the signed-in user and their choice; for flows that save the
@@ -102,7 +105,9 @@ class AppAreasNotifier extends StateNotifier<AppAreasState> {
           ],
         );
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Turns one area on or off, starting from "everything" when the person

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../../models/finance_models.dart';
+import '../../../moments/pieces/ink_arrival.dart';
 import '../../../theme/animations.dart';
 import '../../../theme/spacing.dart';
 import '../../../widgets/app_button.dart';
@@ -48,6 +49,11 @@ class ExpenseSettlementsBody extends StatelessWidget {
   /// quiet line above the suggested payments; null for none.
   final String? stayLine;
 
+  /// Payments to the reader arriving from a housemate now (plan 072, tier
+  /// 3), by settlement id: the payer's first name shows on the row in
+  /// their ink for a moment.
+  final Map<String, PaymentArrival> arrivals;
+
   const ExpenseSettlementsBody({
     super.key,
     required this.suggestions,
@@ -68,7 +74,21 @@ class ExpenseSettlementsBody extends StatelessWidget {
     required this.onRespondSettlement,
     required this.onCancelSettlement,
     this.stayLine,
+    this.arrivals = const {},
   });
+
+  Widget _arriving(SettlementDisplay s, Widget row) {
+    final arrival = arrivals[s.id];
+    if (arrival == null) return row;
+    return InkArrival(
+      key: ValueKey('payment-arrival-${s.id}'),
+      name: arrival.name,
+      ink: arrival.ink,
+      show: true,
+      announcement: arrival.announcement,
+      child: row,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,12 +118,15 @@ class ExpenseSettlementsBody extends StatelessWidget {
               for (final s in needsMyResponse)
                 Padding(
                   padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                  child: _PendingApprovalCard(
-                    settlement: s,
-                    currency: currency,
-                    isResponding: isResponding,
-                    onConfirm: () => onRespondSettlement(s, true),
-                    onDecline: () => onRespondSettlement(s, false),
+                  child: _arriving(
+                    s,
+                    _PendingApprovalCard(
+                      settlement: s,
+                      currency: currency,
+                      isResponding: isResponding,
+                      onConfirm: () => onRespondSettlement(s, true),
+                      onDecline: () => onRespondSettlement(s, false),
+                    ),
                   ),
                 ),
               const SizedBox(height: MitlistSpacing.md),
@@ -155,7 +178,10 @@ class ExpenseSettlementsBody extends StatelessWidget {
               _Rows(
                 children: [
                   for (final s in recentSettlements)
-                    _ResolvedSettlementRow(settlement: s, currency: currency),
+                    _arriving(
+                      s,
+                      _ResolvedSettlementRow(settlement: s, currency: currency),
+                    ),
                 ],
               ),
             ],
@@ -166,6 +192,21 @@ class ExpenseSettlementsBody extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A housemate's payment arriving on its row: their first name, their ink,
+/// and what a screen reader hears.
+@immutable
+class PaymentArrival {
+  const PaymentArrival({
+    required this.name,
+    required this.ink,
+    required this.announcement,
+  });
+
+  final String name;
+  final Color ink;
+  final String announcement;
 }
 
 /// "Jonas paid you", "You paid Aylin", "Theo paid Aylin".

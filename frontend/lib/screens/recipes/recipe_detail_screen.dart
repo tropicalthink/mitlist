@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/external_calendar_provider.dart'
@@ -25,7 +26,6 @@ import '../../utils/cooked_summary.dart';
 import '../../utils/household_cooks.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/format_number.dart';
-import '../../utils/haptics.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/recipe_ingredient_sections.dart';
 import '../../utils/recipe_quantity.dart';
@@ -202,7 +202,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         try {
           final coordinator = await ref.read(outboxCoordinatorProvider.future);
           await coordinator.flushSession(reason: 'share recipe');
-        } catch (_) {}
+        } catch (_) {
+          // The check below shows the connection toast when the recipe is still unsaved.
+        }
         if (await repo.isPendingCreate(recipeId)) {
           if (mounted) AppToast.error(context, l10n.commonCheckConnection);
           return;
@@ -306,7 +308,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   Future<void> _addToList() async {
     final recipe = _recipe;
     if (recipe == null) return;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     // The recipe's own amounts and servings; the sheet opens at the servings
     // this page shows and scales from the recipe's.
     await RecipeAddToListSheet.show(
@@ -316,6 +318,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       recipeServings: recipe.servings,
       servings: _scalable ? _servings : null,
       ingredients: _ingredients,
+      mealPlanId: widget.plannedMealId,
     );
   }
 

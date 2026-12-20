@@ -278,6 +278,17 @@ class ChoreAssignment {
   /// (that was the reader).
   final String? completedBy;
 
+  /// Who the turn was passed on from and why (`away`, `leaving`), and the
+  /// last day of that time away while it is not over (plan 072, thread 6).
+  /// Null from a server that does not send them.
+  final String? handedFrom;
+  final String? handedReason;
+  final DateTime? awayEndsOn;
+
+  /// Passed on to its holder because [handedFrom] is away now.
+  bool get handedForAway =>
+      handedFrom != null && handedReason == 'away' && awayEndsOn != null;
+
   const ChoreAssignment({
     required this.id,
     required this.choreId,
@@ -288,6 +299,9 @@ class ChoreAssignment {
     required this.completedAt,
     this.skipReason,
     this.completedBy,
+    this.handedFrom,
+    this.handedReason,
+    this.awayEndsOn,
   });
 
   factory ChoreAssignment.fromJson(Map<String, dynamic> json) =>
@@ -307,7 +321,24 @@ class ChoreAssignment {
             : null,
         skipReason: json['skip_reason'] as String?,
         completedBy: json['completed_by'] as String?,
+        handedFrom: json['handed_from'] as String?,
+        handedReason: json['handed_reason'] as String?,
+        // A household date: kept as that day, not an instant.
+        awayEndsOn: switch (json['away_ends_on']) {
+          final String day => DateTime.tryParse(day),
+          _ => null,
+        },
       );
+
+  /// The handoff's fields as the server sends them, for the device's copy.
+  Map<String, dynamic> handoffJson() => {
+        if (handedFrom != null) 'handed_from': handedFrom,
+        if (handedReason != null) 'handed_reason': handedReason,
+        if (awayEndsOn case final day?)
+          'away_ends_on': '${day.year.toString().padLeft(4, '0')}-'
+              '${day.month.toString().padLeft(2, '0')}-'
+              '${day.day.toString().padLeft(2, '0')}',
+      };
 }
 
 class CurrentChore {
@@ -451,16 +482,22 @@ class MemberAway {
   final DateTime startsOn;
   final DateTime endsOn;
 
+  /// On the reader's own time away that has ended: how many turns were
+  /// passed on from them during it (plan 072, thread 6). 0 otherwise.
+  final int handed;
+
   const MemberAway({
     required this.userId,
     required this.startsOn,
     required this.endsOn,
+    this.handed = 0,
   });
 
   factory MemberAway.fromJson(Map<String, dynamic> json) => MemberAway(
         userId: json['user_id'] as String,
         startsOn: DateTime.parse(json['starts_on'] as String),
         endsOn: DateTime.parse(json['ends_on'] as String),
+        handed: (json['handed'] as num?)?.toInt() ?? 0,
       );
 
   /// Away on [day] (a local date).

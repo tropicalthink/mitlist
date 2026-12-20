@@ -27,7 +27,12 @@ class HouseholdSectionsCard extends ConsumerWidget {
     required this.meId,
     required this.isAdmin,
     required this.serverHasSections,
+    this.framed = true,
   });
+
+  /// False inside household settings' Sections sheet: no card and no title
+  /// of its own, the sheet has both.
+  final bool framed;
 
   final String groupId;
   final int activeMembers;
@@ -47,41 +52,45 @@ class HouseholdSectionsCard extends ConsumerWidget {
     }
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
-      child: AppCard(
-        variant: AppCardVariant.outlined,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(l10n.sectionsTitle,
+            Expanded(
+              child: framed
+                  ? Text(l10n.sectionsTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall),
-                ),
-                if (isAdmin)
-                  AppButton(
-                    size: AppButtonSize.sm,
-                    variant: AppButtonVariant.ghost,
-                    text: l10n.sectionsAdd,
-                    icon: const AppIcon(name: 'plus'),
-                    onPressed: () => _edit(context, ref, null),
-                  ),
-              ],
+                      style: textTheme.titleSmall)
+                  : Text(l10n.sectionsHint, style: textTheme.bodySmall),
             ),
-            const SizedBox(height: MitlistSpacing.xs),
-            Text(l10n.sectionsHint, style: textTheme.bodySmall),
-            if (sections.isNotEmpty) ...[
-              const SizedBox(height: MitlistSpacing.sm),
-              const AppDivider(),
-              for (final section in sections) _row(context, ref, section),
-            ],
+            if (isAdmin)
+              AppButton(
+                size: AppButtonSize.sm,
+                variant: AppButtonVariant.ghost,
+                text: l10n.sectionsAdd,
+                icon: const AppIcon(name: 'plus'),
+                onPressed: () => _edit(context, ref, null),
+              ),
           ],
         ),
-      ),
+        if (framed) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          Text(l10n.sectionsHint, style: textTheme.bodySmall),
+        ],
+        if (sections.isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          const AppDivider(),
+          for (final section in sections) _row(context, ref, section),
+        ],
+      ],
+    );
+    if (!framed) return content;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+      child: AppCard(variant: AppCardVariant.outlined, child: content),
     );
   }
 

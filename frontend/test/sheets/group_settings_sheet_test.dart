@@ -24,6 +24,7 @@ import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/widgets/app_currency_dropdown.dart';
 import 'package:mitlist/widgets/member_search.dart';
 import 'package:mitlist/widgets/app_input.dart';
+import 'package:mitlist/widgets/settings_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -77,11 +78,23 @@ class _FakeGroupService implements GroupService {
   Future<List<GroupMemberProfile>> listMembers(String groupId) async =>
       List.of(members);
 
+  final List<UpdateGroupRequest> updates = [];
+
   @override
   Future<Group> updateGroup(String groupId, UpdateGroupRequest request) async {
     final error = updateError;
     if (error != null) throw error;
-    return _group(groupId);
+    updates.add(request);
+    final group = _group(groupId);
+    return Group(
+      id: group.id,
+      name: request.name ?? group.name,
+      description: request.description ?? group.description,
+      memberCount: group.memberCount,
+      currency: request.currency ?? group.currency,
+      createdAt: group.createdAt,
+      updatedAt: group.updatedAt,
+    );
   }
 
   @override
@@ -187,6 +200,10 @@ Exception _currencyRefusal() {
   ));
 }
 
+/// The settings row named [label].
+Finder _row(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(SettingsRow));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -289,7 +306,11 @@ void main() {
       sectionServiceProvider.overrideWith((ref) async => sections),
     ]);
 
-    expect(find.text('Sections'), findsOneWidget);
+    // One row on the page, the sections themselves in its sheet.
+    expect(find.text('Kitchen 2'), findsNothing);
+    await tester.ensureVisible(find.text('Sections'));
+    await tester.tap(find.text('Sections'));
+    await tester.pumpAndSettle();
     expect(find.text('Kitchen 2'), findsOneWidget);
     expect(find.text('3 people'), findsOneWidget);
     await tester.ensureVisible(find.text('Join'));
@@ -342,6 +363,8 @@ void main() {
     final groups = _FakeGroupService()..updateError = _currencyRefusal();
     await _openSheetAsAdmin(tester, groups);
 
+    await tester.tap(find.text('Currency'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(AppCurrencyDropdown));
     await tester.pumpAndSettle();
     await tester.tap(find.text('EUR - Euro').last);
@@ -354,8 +377,10 @@ void main() {
             "The currency can't change once the household has recorded an expense, a payment or a recurring expense."),
         findsOneWidget);
     expect(find.textContaining('alidation error'), findsNothing);
-    // The refused currency is not left selected as if it could be saved.
+    // The refused currency is not left showing as if it were saved.
     expect(find.text('Save'), findsNothing);
+    expect(find.descendant(of: _row('Currency'), matching: find.text('EUR')),
+        findsNothing);
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -473,17 +498,15 @@ void main() {
     final groups = _FakeGroupService();
     await _openSheetAsAdmin(tester, groups, me: _memberId);
 
-    final name = tester.widget<TextField>(find.descendant(
-        of: find.byType(AppInput).first, matching: find.byType(TextField)));
-    expect(name.controller?.text, 'Test Household');
-    expect(name.enabled, isFalse);
+    // The name shows, but neither it nor the currency opens an editor.
     expect(
-        tester
-            .widget<AppCurrencyDropdown>(find.byType(AppCurrencyDropdown))
-            .onChanged,
-        isNull);
+        find.descendant(
+            of: _row('Name'), matching: find.text('Test Household')),
+        findsOneWidget);
+    expect(tester.widget<SettingsRow>(_row('Name')).onTap, isNull);
+    expect(tester.widget<SettingsRow>(_row('Currency')).onTap, isNull);
     expect(find.text('Delete household'), findsNothing);
-    expect(find.text('Manage zones'), findsOneWidget);
+    expect(tester.widget<SettingsRow>(_row('Chore zones')).onTap, isNotNull);
     await tester.ensureVisible(find.text('Leave household'));
     expect(find.text('Leave household'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
@@ -494,10 +517,43 @@ void main() {
     final groups = _FakeGroupService();
     await _openSheetAsAdmin(tester, groups);
 
+    expect(find.byType(AppInput), findsNothing,
+        reason: 'the details are rows; each opens its own sheet');
+    await tester.tap(find.text('Name'));
+    await tester.pumpAndSettle();
     final name = tester.widget<TextField>(find.descendant(
         of: find.byType(AppInput).first, matching: find.byType(TextField)));
-    expect(name.enabled, isTrue);
+    expect(name.controller?.text, 'Test Household');
+    await tester.enterText(find.byType(AppInput).first, 'Linden Street');
+    await tester.enterText(find.byType(AppInput).last, 'Top floor');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(groups.updates.single.name, 'Linden Street');
+    expect(groups.updates.single.description, 'Top floor');
+    expect(
+        find.descendant(of: _row('Name'), matching: find.text('Linden Street')),
+        findsOneWidget);
+    expect(find.text('Top floor'), findsOneWidget);
+    await tester.ensureVisible(find.text('Delete household'));
     expect(find.text('Delete household'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the details read as one row each with their value',
+      (tester) async {
+    await _openSheetAsAdmin(tester, _FakeGroupService());
+    for (final label in ['Name', 'Currency', 'Chore zones']) {
+      expect(_row(label), findsOneWidget, reason: label);
+    }
+    expect(find.descendant(of: _row('Currency'), matching: find.text('USD')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: _row('Chore zones'), matching: find.text('None yet')),
+        findsOneWidget);
+    // Members come first: what people open household settings for.
+    expect(tester.getTopLeft(find.text('Members')).dy,
+        lessThan(tester.getTopLeft(find.text('Name')).dy));
   });
 
   testWidgets('member roles read in the app language', (tester) async {

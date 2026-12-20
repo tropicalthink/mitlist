@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/group_provider.dart';
@@ -13,7 +14,6 @@ import '../../services/group_id_validator.dart';
 import '../../theme/spacing.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/haptics.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -149,7 +149,7 @@ class _CookbookAddRecipesScreenState
   }
 
   void _toggle(Recipe r) {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     setState(() {
       if (!_selectedIds.remove(r.id)) _selectedIds.add(r.id);
     });

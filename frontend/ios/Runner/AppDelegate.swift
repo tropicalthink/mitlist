@@ -1,4 +1,5 @@
 import AuthenticationServices
+import CoreHaptics
 import Flutter
 import UIKit
 import WidgetKit
@@ -39,6 +40,9 @@ import WidgetKit
     // Home screen widgets, Siri and the shopping-trip Live Activity
     // (plan 047, contract C4).
     WidgetChannel.register(with: messenger)
+
+    // Haptics that follow a motion (plan 072): the pen stroke and success.
+    InkHapticsChannel.register(with: messenger)
   }
 
   /// The silent "widgets stale" push (plan 047, C6): ask every widget to
@@ -143,5 +147,90 @@ extension AppDelegate: ASWebAuthenticationPresentationContextProviding {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
     return scene?.keyWindow ?? scene?.windows.first ?? ASPresentationAnchor()
+  }
+}
+
+/// me.mitlist/haptics (plan 072, law 5): haptics that follow a motion
+/// instead of a tap. Kept in this file so the Xcode project needs no new
+/// entry. Where Core Haptics is missing every call answers false and the
+/// app plays its plain haptic (lib/utils/haptics.dart).
+///
+/// - penStroke {durationMs, intensity}: a soft continuous grain for the
+///   stroke's length, swelling a little at the turn, ending in a crisp
+///   transient as the pen lifts.
+/// - success: the system's notification success.
+final class InkHapticsChannel {
+  private static var engine: CHHapticEngine?
+
+  static func register(with messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "me.mitlist/haptics", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "penStroke":
+        let args = call.arguments as? [String: Any]
+        let durationMs = (args?["durationMs"] as? NSNumber)?.doubleValue ?? 300
+        let intensity = (args?["intensity"] as? NSNumber)?.floatValue ?? 1
+        result(penStroke(seconds: min(max(durationMs, 60), 1200) / 1000, intensity: intensity))
+      case "success":
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+        result(true)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func readyEngine() -> CHHapticEngine? {
+    guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return nil }
+    if let engine = engine { return engine }
+    guard let made = try? CHHapticEngine() else { return nil }
+    made.playsHapticsOnly = true
+    made.isAutoShutdownEnabled = true
+    made.resetHandler = { [weak made] in try? made?.start() }
+    made.stoppedHandler = { _ in engine = nil }
+    engine = made
+    return made
+  }
+
+  private static func penStroke(seconds: Double, intensity: Float) -> Bool {
+    guard let engine = readyEngine() else { return false }
+    let strength = min(max(intensity, 0.2), 1)
+    let grain = CHHapticEvent(
+      eventType: .hapticContinuous,
+      parameters: [
+        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.22 * strength),
+        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.12),
+      ],
+      relativeTime: 0,
+      duration: seconds
+    )
+    // The pen presses into the turn and eases off up the long stroke.
+    let curve = CHHapticParameterCurve(
+      parameterID: .hapticIntensityControl,
+      controlPoints: [
+        CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: 0.7),
+        CHHapticParameterCurve.ControlPoint(relativeTime: seconds * 0.4, value: 1.0),
+        CHHapticParameterCurve.ControlPoint(relativeTime: seconds * 0.95, value: 0.35),
+      ],
+      relativeTime: 0
+    )
+    let lift = CHHapticEvent(
+      eventType: .hapticTransient,
+      parameters: [
+        CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.62 * strength),
+        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.72),
+      ],
+      relativeTime: seconds
+    )
+    do {
+      let pattern = try CHHapticPattern(events: [grain, lift], parameterCurves: [curve])
+      try engine.start()
+      let player = try engine.makePlayer(with: pattern)
+      try player.start(atTime: CHHapticTimeImmediate)
+      return true
+    } catch {
+      return false
+    }
   }
 }

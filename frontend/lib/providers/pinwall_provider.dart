@@ -53,7 +53,9 @@ final pinwallMediaByPostProvider = FutureProvider.family<List<PinwallMediaItem>,
     List<PinwallMediaItem>? cached;
     try {
       cached = await ResponseCacheInterceptor.savedOnly(fetch);
-    } catch (_) {}
+    } catch (_) {
+      // A failed cache read falls through to the live fetch, which reports its own errors.
+    }
     if (cached == null || cached.isNotEmpty) return fetch();
     var disposed = false;
     ref.onDispose(() => disposed = true);
@@ -79,6 +81,7 @@ final pinwallPostsByGroupProvider =
     yield cached;
     // Best-effort background refresh.
     unawaited(
+      // The cached notes are on screen; this refresh is best-effort.
       repo.refreshPosts(groupId).catchError((_) {}),
     );
     // Keep yielding cache updates.

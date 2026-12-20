@@ -13,6 +13,7 @@ import '../app_icon.dart';
 import '../item_icon.dart';
 import '../motion_size.dart';
 import 'list_suggestion_line.dart';
+import '../../utils/silent_failure.dart';
 
 /// What the household will probably need soon, folded at the end of a
 /// shopping list into one quiet row ("3 things running low"). Opening it
@@ -80,7 +81,9 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
             DateTime.fromMillisecondsSinceEpoch(at);
       }
       if (mounted) setState(() => _dismissed = parsed);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _dismiss(RestockSuggestion suggestion) async {
@@ -94,7 +97,9 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
         for (final e in _dismissed.entries)
           '${e.key}|${e.value.millisecondsSinceEpoch}',
       ]);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Swiped away less than one buying cycle ago (at least a few days).
@@ -154,7 +159,7 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
                       duration: motion,
-                      curve: MitlistAnimations.easeMove,
+                      curve: const SpringCurve(MitlistSprings.snap),
                       child:
                           AppIcon(name: 'chevronDown', size: 16, color: muted),
                     ),

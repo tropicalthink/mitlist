@@ -681,13 +681,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String choreCarryingShare(num my, num total) {
     String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Aucune des $total tâches en cours n\'est pour toi',
+      one: 'La seule tâche en cours n\'est pas pour toi',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       my,
       locale: localeName,
       other: '$my tâches sur $total en cours sont pour toi',
       one: '$my tâche sur $total en cours est pour toi',
-      zero: 'Aucune des $total tâches en cours n\'est pour toi',
+      zero: '$_temp0',
     );
-    return '$_temp0';
+    return '$_temp1';
   }
 
   @override
@@ -1800,10 +1806,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cookModeIngredients => 'Ingrédients';
 
   @override
-  String get cookModeFinished => 'Terminé, beau travail';
+  String get cookModeFinished => 'Terminé. Bon appétit.';
 
   @override
   String get cookModeRecordedCooked => 'Noté comme cuisiné';
+
+  @override
+  String get cookModeCouldNotRecord =>
+      'Impossible de noter que vous avez cuisiné.';
 
   @override
   String get cookModeFinishCooking => 'Terminer la cuisson';
@@ -7102,9 +7112,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tes tours pendant ton absence passent aux autres';
 
   @override
-  String get choreAwayEnded => 'Tes tours reprennent';
-
-  @override
   String get choreAwayOffline => 'Connecte-toi à Internet pour l’enregistrer';
 
   @override
@@ -9784,4 +9791,326 @@ class AppLocalizationsFr extends AppLocalizations {
   String activityMergedMember(String person, String when) {
     return 'Était $person sur un autre téléphone · $when';
   }
+
+  @override
+  String get accountGuestSaveRow => 'Enregistrer ton compte';
+
+  @override
+  String get accountSwitchHousehold => 'Changer de foyer';
+
+  @override
+  String get accountNotificationsRow => 'Notifications';
+
+  @override
+  String get accountConnectionsRow => 'Connexions';
+
+  @override
+  String get accountAccountSection => 'Compte';
+
+  @override
+  String get accountYourDataRow => 'Tes données';
+
+  @override
+  String get accountYourDataRowValue =>
+      'Export, confidentialité, suppression du compte';
+
+  @override
+  String get accountYourDataTitle => 'Tes données';
+
+  @override
+  String get accountAboutSupportRow => 'À propos et aide';
+
+  @override
+  String householdChoreZonesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zones',
+      one: '1 zone',
+      zero: 'Aucune pour l’instant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String householdSectionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sections',
+      one: '1 section',
+      zero: 'Aucune pour l’instant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinished(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tout y est, les $count.',
+      one: 'Tout y est.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedWith(num count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tout y est, les $count, avec $name.',
+      one: 'Tout y est, avec $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedTogether(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tout y est, les $count, grâce à vous tous.',
+      one: 'Tout y est, grâce à vous tous.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTripFinished(num count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses',
+      one: 'Une chose',
+    );
+    return 'Voilà les courses. $_temp0, $total.';
+  }
+
+  @override
+  String momentTripFinishedNoTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses prises.',
+      one: 'Une chose prise.',
+    );
+    return 'Voilà les courses. $_temp0';
+  }
+
+  @override
+  String momentScanAdded(num count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count choses ajoutées à $list.',
+      one: 'Une chose ajoutée à $list.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTickedBy(String item, String name) {
+    return '$item, coché par $name';
+  }
+
+  @override
+  String momentChoreNext(String name, String day) {
+    return 'Ensuite : $name, $day';
+  }
+
+  @override
+  String momentChoreNextYou(String day) {
+    return 'Ensuite : toi, $day';
+  }
+
+  @override
+  String momentChoreNextDay(String day) {
+    return 'La prochaine fois : $day';
+  }
+
+  @override
+  String get momentDayToday => 'aujourd’hui';
+
+  @override
+  String get momentDayTomorrow => 'demain';
+
+  @override
+  String get momentChoresWeekDone => 'Tout est fait pour cette semaine.';
+
+  @override
+  String momentChoreDoneBy(String chore, String name) {
+    return '$chore, fait par $name';
+  }
+
+  @override
+  String momentBalanceEven(String name) {
+    return '$name et toi, vous êtes quittes.';
+  }
+
+  @override
+  String get momentBalanceEvenAll => 'Tu es quitte avec tout le monde.';
+
+  @override
+  String momentPaidYou(String name, String amount) {
+    return '$name t’a payé $amount';
+  }
+
+  @override
+  String get momentCookFirst => 'Cuisiné ici pour la première fois.';
+
+  @override
+  String momentCookTimes(String nth) {
+    return 'Cuisiné ici pour la $nth fois.';
+  }
+
+  @override
+  String momentCookedOn(String date) {
+    return 'Cuisiné le $date';
+  }
+
+  @override
+  String momentDinnersPlanned(String day) {
+    return 'Dîners prévus jusqu’à $day.';
+  }
+
+  @override
+  String get momentKeepsakeMonth => 'Ici depuis un mois.';
+
+  @override
+  String momentKeepsakeYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ici depuis $count ans.',
+      one: 'Ici depuis un an.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentKeepsakeCooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cuisiné ici $count fois.',
+      one: 'Cuisiné ici une fois.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentKeepsakeTakeDown => 'Retirer';
+
+  @override
+  String momentLineForMeal(String day, String recipe) {
+    return 'pour $day : $recipe';
+  }
+
+  @override
+  String momentLineForMealToday(String recipe) {
+    return 'pour aujourd’hui : $recipe';
+  }
+
+  @override
+  String momentMealAllIn(String day, String recipe) {
+    return 'Tout est là pour $day : $recipe.';
+  }
+
+  @override
+  String momentMealAllInToday(String recipe) {
+    return 'Tout est là pour aujourd’hui : $recipe.';
+  }
+
+  @override
+  String get momentMealAllInLabel => 'Tout est là';
+
+  @override
+  String momentLeftoversOffer(String recipe) {
+    return 'Les restes de $recipe pour midi ?';
+  }
+
+  @override
+  String get momentLeftoversPlan => 'Prévoir pour midi';
+
+  @override
+  String momentShopInBalance(String list, String day) {
+    return '+ $list, $day';
+  }
+
+  @override
+  String momentReceiptTicked(num count, String list, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Le ticket a coché $count articles dans $list et partagé $amount.',
+      one: 'Le ticket a coché un article dans $list et partagé $amount.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentReceiptTickedLists(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Le ticket a coché $count articles dans les listes et partagé $amount.',
+      one: 'Le ticket a coché un article dans les listes et partagé $amount.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentSuppliesIn => 'Fournitures achetées';
+
+  @override
+  String momentRippleRotaFrom(String name, String day) {
+    return '$name rejoint le roulement dès $day.';
+  }
+
+  @override
+  String momentRippleRotaNow(String name) {
+    return '$name rejoint le roulement.';
+  }
+
+  @override
+  String momentRippleTurnsPassed(String name) {
+    return 'Les tours de $name passent maintenant aux autres.';
+  }
+
+  @override
+  String momentRippleAway(String name, String date) {
+    return '$name s’absente jusqu’au $date ; ses tours passent aux autres.';
+  }
+
+  @override
+  String momentRippleBillsJoin(String name) {
+    return 'Les factures récurrentes incluent $name dès la prochaine.';
+  }
+
+  @override
+  String momentRippleBillsLeave(String name) {
+    return 'Les factures récurrentes continuent sans $name dès la prochaine.';
+  }
+
+  @override
+  String get listItemTickedByReceipt => 'Coché par le ticket';
+
+  @override
+  String get listItemReceiptOpen => 'Ouvrir la dépense';
+
+  @override
+  String momentAwayHandedDay(String name, String day) {
+    return '$name s’absente : ce tour-ci est pour toi jusqu’à $day.';
+  }
+
+  @override
+  String momentAwayHandedDate(String name, String date) {
+    return '$name s’absente : ce tour-ci est pour toi jusqu’au $date.';
+  }
+
+  @override
+  String get momentAwayBack => 'Tes tours te reviennent.';
 }

@@ -803,7 +803,9 @@ class AuthService {
         final claims = jsonDecode(
             utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
         if (claims is Map && claims['sub'] is String) subject = claims['sub'];
-      } catch (_) {}
+      } on FormatException {
+        // Not in the expected format: nothing to read.
+      }
     }
     return '${ApiConfig.baseUrl} ${subject ?? ''}';
   }

@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -28,8 +30,16 @@ import '../../utils/friendly_error.dart';
 import '../../services/list_service.dart';
 import '../../services/shopping_trip_announcer.dart';
 import '../../services/store_walk.dart';
-import '../../utils/haptics.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import '../../utils/item_glyph.dart';
+import '../../models/finance_models.dart' show Expense;
+import '../../utils/silent_failure.dart';
+import '../../utils/thread_ledger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -84,6 +94,13 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// (the list, housemates and a killed app all see it); this set only keeps
   /// those lines on screen, struck through, so a mis-tap can be undone.
   final Set<String> _checkedItemIds = {};
+
+  /// Bumped on every tick: the ticked line and the basket bar listen, so a
+  /// tick redraws them and not the trip (plan 072, law 7).
+  final ValueNotifier<int> _ticks = ValueNotifier(0);
+
+  /// The tempo each fresh tick plays at (a run of ticks plays faster).
+  final Map<String, double> _tickSpeed = {};
 
   /// Ticked lines folding away after "Finish trip".
   final Set<String> _leaving = {};
@@ -151,6 +168,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
 
   @override
   void dispose() {
+    _ticks.dispose();
     _announcer.stop();
     _lifecycle.dispose();
     _loadGuard.dispose();
@@ -557,11 +575,19 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     final checked = !_checkedItemIds.contains(itemId);
     final tickedAt = checked ? DateTime.now() : _tickedAt.remove(itemId);
     if (checked) _tickedAt[itemId] = tickedAt!;
-    // The same light tick as ticking a line on the list itself.
-    unawaited(Haptics.light());
-    setState(() {
-      checked ? _checkedItemIds.add(itemId) : _checkedItemIds.remove(itemId);
-    });
+    // Drawn in the person's hand like a tick on the list itself; its
+    // haptic plays as the pen lifts (plan 072). An untick is a touch.
+    final director = MomentDirector.of(context);
+    if (checked) {
+      _tickSpeed[itemId] = director
+          .play(ItemTicked(itemId),
+              reduceMotion: !MitlistAnimations.enabled(context))
+          .speed;
+    } else {
+      director.touch();
+    }
+    checked ? _checkedItemIds.add(itemId) : _checkedItemIds.remove(itemId);
+    _ticks.value++;
     checked ? _tickOrder.add(itemId) : _tickOrder.remove(itemId);
     _syncLiveActivity();
     _tripFinished = false;
@@ -580,9 +606,8 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     } catch (e) {
       if (checked) _tickedAt.remove(itemId);
       if (!mounted) return;
-      setState(() {
-        checked ? _checkedItemIds.remove(itemId) : _checkedItemIds.add(itemId);
-      });
+      checked ? _checkedItemIds.remove(itemId) : _checkedItemIds.add(itemId);
+      _ticks.value++;
       _syncLiveActivity();
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
@@ -597,12 +622,15 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     var count = 0;
     var totalCents = 0;
     final listIds = <String>{};
+    // The priced lines the expense pays for (plans/072).
+    final pricedIds = <String>[];
     for (final entry in _itemsByList.entries) {
       for (final item in entry.value) {
         if (_checkedItemIds.contains(item.id)) {
           count++;
           totalCents += item.priceCents ?? 0;
           listIds.add(entry.key);
+          if ((item.priceCents ?? 0) > 0) pricedIds.add(item.id);
         }
       }
     }
@@ -612,18 +640,29 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     // One list names the expense; a trip across lists leaves it to the person.
     final description = listIds.length == 1 ? _listName(listIds.single) : null;
     _endLiveActivity(totalCents);
-    // The toast plays the haptic; the lines stay ticked while they fold.
+    // The lines stay ticked while they fold.
     setState(() => _leaving.addAll(_checkedItemIds));
     _tickedAt.clear();
     final l10n = AppLocalizations.of(context)!;
+    // The trip is closed (plan 072, tier 2): its one haptic, and its words
+    // when the day's words allow; else the plain count.
+    final play = MomentDirector.of(context).play(
+      TripFinished(listIds.length == 1 ? listIds.single : 'trip'),
+      reduceMotion: !MitlistAnimations.enabled(context),
+    );
+    final total = formatCurrency(totalCents, _currency);
     // Every trip ends at the till, priced or not: offer the expense straight
     // away, with the total when the items carried prices.
     AppToast.success(
       context,
-      totalCents > 0
-          ? l10n
-              .shoppingTripItemsWorthDone(formatCurrency(totalCents, _currency))
-          : l10n.shoppingTripItemsDone(count),
+      play.words
+          ? (totalCents > 0
+              ? l10n.momentTripFinished(count, total)
+              : l10n.momentTripFinishedNoTotal(count))
+          : totalCents > 0
+              ? l10n.shoppingTripItemsWorthDone(total)
+              : l10n.shoppingTripItemsDone(count),
+      haptic: false,
       actionLabel: l10n.shoppingTripAddExpense,
       onAction: () => ExpenseCreationSheet.show(
         context,
@@ -632,8 +671,35 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
             ? deviceDecimalText(
                 totalCents / 100, currencyDecimalDigits(_currency))
             : null,
+        listItemIds: pricedIds,
+        onCreated: (expense) => unawaited(_noteTripShop(expense, description)),
       ),
     );
+  }
+
+  /// The trip's expense is in (plans/072): Money's balance says where it
+  /// came from on the next visit, as after "Split this shop" ("+ Groceries,
+  /// Tuesday"). One list names it; a trip across lists says what the person
+  /// called the expense.
+  Future<void> _noteTripShop(Expense expense, String? listName) async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    try {
+      final me = await ref.read(currentUserIdProvider.future);
+      if (me == null) return;
+      await ShopThreadNote.save(
+        await SharedPreferences.getInstance(),
+        userId: me,
+        groupId: groupId,
+        note: ShopThreadNote(
+          expenseId: expense.id,
+          listName: listName ?? expense.description,
+          at: DateTime.now(),
+        ),
+      );
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// The kind of item a line is (produce, dairy...), from its catalog link or
@@ -664,7 +730,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// The trip's empty state: make a shopping list, put something on it, and
   /// come back to a trip that has items to shop for.
   Future<void> _createList() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await createListAndOpen(context, initialType: 'shopping');
     if (mounted) await _load();
   }
@@ -673,8 +739,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// one has, the trip is read back from the cache (the ticks are saved).
   void _lineLeft(String itemId) {
     if (!_leaving.contains(itemId)) return;
-    // Called from the fold's end, which can land inside a build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    void drop() {
       if (!mounted || !_leaving.remove(itemId)) return;
       setState(() {
         _checkedItemIds.remove(itemId);
@@ -684,15 +749,33 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         _itemsByList.removeWhere((_, items) => items.isEmpty);
       });
       if (_leaving.isEmpty) unawaited(_load());
-    });
+    }
+
+    // The fold's end can land inside a build: wait for the frame then.
+    // Otherwise (the spring's last tick, reduced motion's post-frame) the
+    // line goes in the next frame, not one later.
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => drop());
+    } else {
+      drop();
+    }
   }
 
   _TripLines get _lines => _TripLines(
         checkedIds: _checkedItemIds,
+        ticks: _ticks,
         leaving: _leaving,
         onToggle: _toggleItem,
         onLeft: _lineLeft,
         currency: _currency,
+        ink: (itemId) => LineInk.of(
+          makerId: ref.read(currentUserIdProvider).valueOrNull,
+          meId: ref.read(currentUserIdProvider).valueOrNull,
+          roster: const [],
+          theme: Theme.of(context),
+          speed: _tickSpeed[itemId] ?? 1,
+        ),
       );
 
   String _listName(String listId) {
@@ -756,13 +839,16 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       ),
       body: _buildBody(textTheme),
       bottomNavigationBar: _showBasketBar
-          ? _BasketBar(
-              checkedCount: _checkedCount,
-              totalCount: _totalItems,
-              totalCents: _checkedTotalCents,
-              currency: _currency,
-              onDone:
-                  _checkedCount > 0 && _leaving.isEmpty ? _finishTrip : null,
+          ? ValueListenableBuilder<int>(
+              valueListenable: _ticks,
+              builder: (context, _, __) => _BasketBar(
+                checkedCount: _checkedCount,
+                totalCount: _totalItems,
+                totalCents: _checkedTotalCents,
+                currency: _currency,
+                onDone:
+                    _checkedCount > 0 && _leaving.isEmpty ? _finishTrip : null,
+              ),
             )
           : null,
     );
@@ -1152,13 +1238,18 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
           key: ValueKey(item.id),
           collapsed: lines.leaving.contains(item.id),
           onCollapsed: () => lines.onLeft(item.id),
-          child: ListItemLine(
-            item: item,
-            checked: lines.checkedIds.contains(item.id),
-            currency: lines.currency,
-            showPicture: true,
-            onToggle: (_) => lines.onToggle(item.id),
-            onEdit: () => lines.onToggle(item.id),
+          child: _TickWatch(
+            ticks: lines.ticks,
+            checked: () => lines.checkedIds.contains(item.id),
+            builder: (checked) => ListItemLine(
+              item: item,
+              checked: checked,
+              currency: lines.currency,
+              showPicture: true,
+              ink: lines.ink(item.id),
+              onToggle: (_) => lines.onToggle(item.id),
+              onEdit: () => lines.onToggle(item.id),
+            ),
           ),
         ),
     ];
@@ -1167,13 +1258,17 @@ List<Widget> _tripLines(_TripLines lines, List<ListItem> items) => [
 class _TripLines {
   const _TripLines({
     required this.checkedIds,
+    required this.ticks,
     required this.leaving,
     required this.onToggle,
     required this.onLeft,
     required this.currency,
+    required this.ink,
   });
 
   final Set<String> checkedIds;
+  final ValueListenable<int> ticks;
+  final LineInk Function(String itemId) ink;
   final Set<String> leaving;
   final ValueChanged<String> onToggle;
   final ValueChanged<String> onLeft;
@@ -1237,4 +1332,55 @@ class _AisleSection extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rebuilds one trip line when its own tick changes, not when another
+/// line's does: a tick redraws its line (plan 072, law 7).
+class _TickWatch extends StatefulWidget {
+  const _TickWatch({
+    required this.ticks,
+    required this.checked,
+    required this.builder,
+  });
+
+  final ValueListenable<int> ticks;
+  final bool Function() checked;
+  final Widget Function(bool checked) builder;
+
+  @override
+  State<_TickWatch> createState() => _TickWatchState();
+}
+
+class _TickWatchState extends State<_TickWatch> {
+  late bool _checked = widget.checked();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.ticks.addListener(_onTick);
+  }
+
+  @override
+  void didUpdateWidget(_TickWatch old) {
+    super.didUpdateWidget(old);
+    if (old.ticks != widget.ticks) {
+      old.ticks.removeListener(_onTick);
+      widget.ticks.addListener(_onTick);
+    }
+    _checked = widget.checked();
+  }
+
+  void _onTick() {
+    final checked = widget.checked();
+    if (checked != _checked) setState(() => _checked = checked);
+  }
+
+  @override
+  void dispose() {
+    widget.ticks.removeListener(_onTick);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_checked);
 }

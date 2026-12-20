@@ -11,12 +11,14 @@ import '../../providers/list_provider.dart'
     show appDatabaseProvider, grocerySeedProvider, listRepositoryProvider;
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/error_reporter.dart';
+import '../../models/finance_models.dart' show Expense;
 import '../../services/scan/receipt_parser.dart';
 import '../../services/scan/receipt_purchase_matcher.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../utils/format_currency.dart';
 import '../../widgets/app_toast.dart';
 import '../scanner/document_photo_reader.dart';
+import '../../utils/silent_failure.dart';
 
 /// How old a printed date may be and still be taken as when the expense
 /// happened; anything older is far more likely a misread than a find.
@@ -29,6 +31,11 @@ const String kRememberReceiptPurchasesPref = 'receipt_remember_purchases';
 /// Whether the last receipt ticked off what it covered on the lists.
 const String kTickReceiptListItemsPref = 'receipt_tick_list_items';
 
+/// What a saved receipt did beyond its expense (plan 072, thread 3): the
+/// list lines it ticked, the one list they were on (null for several), and
+/// the expense it became.
+typedef ReceiptOutcome = ({int ticked, String? listName, Expense expense});
+
 /// Photographs a till receipt, reads it on the device and opens the expense
 /// sheet filled in from it: the store, the total, the date, the lines in the
 /// notes and the photo attached. When the receipt lists things the household
@@ -36,7 +43,16 @@ const String kTickReceiptListItemsPref = 'receipt_tick_list_items';
 /// the open shopping-list items they account for; both happen once the
 /// expense is saved. Everything stays editable; returns what the sheet
 /// returns.
-Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
+///
+/// [quiet] leaves the saved expense to the caller to show; [onApplied] hears
+/// what the receipt ticked once the expense is saved and the lines are
+/// ticked, so the caller tells the whole in one line.
+Future<bool?> scanReceiptToExpense(
+  BuildContext context,
+  WidgetRef ref, {
+  bool quiet = false,
+  ValueChanged<ReceiptOutcome>? onApplied,
+}) async {
   final l10n = AppLocalizations.of(context)!;
   final now = DateTime.now();
   final groupId = ref.read(currentGroupIdProvider);
@@ -89,6 +105,7 @@ Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
       ValueNotifier(prefs.getBool(kRememberReceiptPurchasesPref) ?? true);
   final tick = ValueNotifier(prefs.getBool(kTickReceiptListItemsPref) ?? true);
   final currency = await _householdCurrency(ref, groupId);
+  Expense? created;
   try {
     if (!context.mounted) return null;
     final saved = await ExpenseCreationSheet.show(
@@ -104,6 +121,8 @@ Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
       rememberReceiptPurchases: remember,
       receiptListItemNames: [for (final item in listItems) item.name],
       tickReceiptListItems: tick,
+      quiet: quiet,
+      onCreated: (expense) => created = expense,
     );
     if (saved == true && groupId != null && purchases.isNotEmpty) {
       await prefs.setBool(kRememberReceiptPurchasesPref, remember.value);
@@ -116,13 +135,39 @@ Future<bool?> scanReceiptToExpense(BuildContext context, WidgetRef ref) async {
         purchases: remember.value ? purchases : const [],
         listItems: tick.value ? listItems : const [],
         purchasedAt: receiptPurchaseTime(date, now: now),
+        expenseId: created?.id,
       );
+      final expense = created;
+      if (tick.value && listItems.isNotEmpty && expense != null) {
+        onApplied?.call((
+          ticked: listItems.length,
+          listName: await _oneListName(ref, groupId, listItems),
+          expense: expense,
+        ));
+      }
     }
     return saved;
   } finally {
     remember.dispose();
     tick.dispose();
   }
+}
+
+/// The name of the one list [items] are on; null when they are on several
+/// or it is not known here.
+Future<String?> _oneListName(
+    WidgetRef ref, String groupId, List<ReceiptListItem> items) async {
+  final ids = {for (final item in items) item.listId};
+  if (ids.length != 1) return null;
+  try {
+    final repo = await ref.read(listRepositoryProvider.future);
+    for (final list in await repo.getListsByGroupOnce(groupId)) {
+      if (list.id == ids.single) return list.name;
+    }
+  } catch (e, st) {
+    reportSilentFailure(e, st);
+  }
+  return null;
 }
 
 /// The receipt's date when it is a plausible "when this happened": not in
@@ -194,7 +239,9 @@ Future<String> _householdCurrency(WidgetRef ref, String? groupId) async {
     for (final group in groups) {
       if (group.id == groupId) return group.currency;
     }
-  } catch (_) {}
+  } catch (e, st) {
+    reportSilentFailure(e, st);
+  }
   return '';
 }
 
@@ -231,6 +278,7 @@ Future<void> _applyReceipt(
   required List<ReceiptPurchase> purchases,
   required List<ReceiptListItem> listItems,
   required DateTime purchasedAt,
+  String? expenseId,
 }) async {
   try {
     final repo = await ref.read(listRepositoryProvider.future);
@@ -240,7 +288,9 @@ Future<void> _applyReceipt(
       for (final item in listItems) {
         (byList[item.listId] ??= []).add(item.itemId);
       }
-      await repo.completeItemsOfflineFirst(byList);
+      // Each line keeps which receipt ticked it (plans/072 thread 3).
+      await repo.completeItemsOfflineFirst(byList,
+          tickedByExpenseId: expenseId);
     }
     final rest = purchasesBesides(purchases, listItems);
     if (rest.isNotEmpty) {

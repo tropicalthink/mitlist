@@ -29,14 +29,18 @@ import 'email_verification_sheet.dart';
 /// or an email address and its emailed code, through the same upgrade the
 /// You page offers (the server proves the address there). Never in the way:
 /// it opens from a quiet line, and closing it changes nothing.
+///
+/// [title] replaces "Keep {household} safe" where the sheet is not about one
+/// household (You).
 Future<void> showSaveAccountSheet(
   BuildContext context, {
   required String householdName,
+  String? title,
 }) {
   final l10n = AppLocalizations.of(context)!;
   return showAppBottomSheet<void>(
     context: context,
-    title: l10n.saveAccountTitle(householdName),
+    title: title ?? l10n.saveAccountTitle(householdName),
     body: const _SaveAccountBody(),
   );
 }

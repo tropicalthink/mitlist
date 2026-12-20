@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ import 'screens/money/expenses_screen.dart';
 import 'screens/money/former_household_money_screen.dart';
 import 'screens/money/recurring_expenses_screen.dart';
 import 'screens/calendar/calendar_screen.dart';
+import 'screens/you/about_screen.dart';
 import 'screens/you/account_screen.dart';
 import 'screens/you/household_settings_screen.dart';
 import 'screens/you/feature_board_detail_screen.dart';
@@ -35,6 +37,8 @@ import 'screens/you/weekly_summary_screen.dart';
 import 'screens/you/home_assistant_connections_screen.dart';
 import 'screens/you/shared_calendars_screen.dart';
 import 'screens/you/widgets_screen.dart';
+import 'screens/you/your_data_screen.dart';
+import 'moments/moments_page.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/premium/premium_screen.dart';
 import 'screens/auth/login_screen.dart';
@@ -69,6 +73,7 @@ import 'screens/shopping/shopping_trip_screen.dart';
 import 'screens/scanner/scanner_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'router_redirect.dart';
+import 'utils/silent_failure.dart';
 
 final currentGroupIdProvider =
     StateNotifierProvider<CurrentGroupIdNotifier, String?>(
@@ -161,7 +166,9 @@ Future<void> _reconcileActiveGroupAfterAuth(Ref ref) async {
     if (resolved != ref.read(currentGroupIdProvider)) {
       await ref.read(currentGroupIdProvider.notifier).set(resolved);
     }
-  } catch (_) {}
+  } catch (e, st) {
+    reportSilentFailure(e, st);
+  }
 }
 
 /// The first launch's list is one page from the cold start (`/welcome`) to
@@ -586,6 +593,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               groupId: state.uri.queryParameters['id'],
             ),
           ),
+          // Your data: exports, product events, OCR training, deleting the
+          // account. About and support: premium, feedback, terms, version.
+          GoRoute(
+            path: 'data',
+            name: 'yourData',
+            builder: (context, state) => const YourDataScreen(),
+          ),
+          GoRoute(
+            path: 'about',
+            name: 'about',
+            builder: (context, state) => const AboutScreen(),
+          ),
           GoRoute(
             path: 'notifications',
             name: 'notifications',
@@ -622,6 +641,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ref.read(widgetBridgeProvider).isSupported ? null : '/you',
             builder: (context, state) => const WidgetsScreen(),
           ),
+          // Plan 072's moments, played at every tempo: debug builds only.
+          if (kDebugMode)
+            GoRoute(
+              path: 'moments',
+              name: 'moments',
+              builder: (context, state) => const MomentsPage(),
+            ),
           // Shared household calendars: connect calendars, choose what each
           // household sees. A full page (more than a sheet's worth).
           GoRoute(

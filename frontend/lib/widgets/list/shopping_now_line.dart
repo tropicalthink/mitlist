@@ -92,8 +92,9 @@ class ShoppingNowLine extends ConsumerWidget {
       );
     }
     return AnimatedSize(
-      duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
-      curve: Curves.easeOutCubic,
+      duration: MitlistAnimations.resolve(
+          context, SpringCurve.settleTime(MitlistSprings.snap)),
+      curve: const SpringCurve(MitlistSprings.snap),
       alignment: Alignment.topCenter,
       child: child,
     );

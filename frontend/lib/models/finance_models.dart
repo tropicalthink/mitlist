@@ -303,6 +303,13 @@ class CreateExpenseRequest {
   final String splitMode;
   final List<CreateExpenseSplitRequest> splits;
 
+  /// The list lines a shopping trip charged in this expense (plans/072):
+  /// the server marks them as charged in it, as "Generate expense" does,
+  /// which links the expense to their lists. Sent only to a server that says
+  /// `trip_expense_lists` (the sheet decides); lines still made only on this
+  /// device are left out when it goes.
+  final List<String> listItemIds;
+
   const CreateExpenseRequest({
     required this.groupId,
     required this.payerId,
@@ -317,6 +324,7 @@ class CreateExpenseRequest {
     this.splitUserIds = const [],
     this.splitMode = 'equal',
     this.splits = const [],
+    this.listItemIds = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -333,6 +341,7 @@ class CreateExpenseRequest {
         'split_user_ids': splitUserIds,
         'split_mode': splitMode,
         if (splits.isNotEmpty) 'splits': splits.map((s) => s.toJson()).toList(),
+        if (listItemIds.isNotEmpty) 'list_item_ids': listItemIds,
       };
 }
 

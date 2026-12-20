@@ -18,7 +18,7 @@ import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/group_settings_sheet.dart';
 import 'package:mitlist/theme/theme.dart';
-import 'package:mitlist/widgets/app_input.dart';
+import 'package:mitlist/widgets/settings_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/grocery_seed_test_helper.dart';
@@ -235,6 +235,11 @@ Future<void> openSettings(
 Finder rowOf(String name) =>
     find.ancestor(of: find.text(name), matching: find.byType(ListTile));
 
+/// The household detail row labelled [label].
+SettingsRow _settingsRow(WidgetTester tester, String label) =>
+    tester.widget<SettingsRow>(find.ancestor(
+        of: find.text(label), matching: find.byType(SettingsRow)));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -295,8 +300,8 @@ void main() {
 
     // Name, description and currency are open to everyone; deleting is for
     // the last member only.
-    final name = tester.widget<AppInput>(find.byType(AppInput).first);
-    expect(name.enabled, isTrue);
+    expect(_settingsRow(tester, 'Name').onTap, isNotNull);
+    expect(_settingsRow(tester, 'Currency').onTap, isNotNull);
     expect(find.text('Delete household'), findsNothing);
 
     await tester.tap(movedOut);
@@ -367,8 +372,8 @@ void main() {
     expect(find.text('Moved out'), findsNothing);
     expect(find.text('Remove'), findsNothing);
     expect(find.textContaining('Moved in'), findsNothing);
-    final name = tester.widget<AppInput>(find.byType(AppInput).first);
-    expect(name.enabled, isFalse);
+    expect(_settingsRow(tester, 'Name').onTap, isNull);
+    expect(_settingsRow(tester, 'Currency').onTap, isNull);
   });
 
   testWidgets('an older server: the admin keeps the remove icon',

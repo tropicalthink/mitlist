@@ -29,7 +29,7 @@ import '../../utils/active_group_context.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
@@ -52,6 +52,9 @@ import '../../sheets/create_household_sheet.dart';
 import '../../sheets/invite_household_sheet.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../sheets/group_settings_sheet.dart';
+import '../../utils/silent_failure.dart';
+import '../../moments/re_ink_host.dart';
+import '../../utils/ripples.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -129,9 +132,12 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
     if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
-    unawaited(refreshCachedGroups(ref).catchError((_) {}));
+    unawaited(refreshCachedGroups(ref)
+        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
     unawaited(
-      _hubRepo?.refresh(groupId, activityLimit: 10).catchError((_) {}),
+      _hubRepo
+          ?.refresh(groupId, activityLimit: 10)
+          .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
     );
   }
 
@@ -259,7 +265,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       var households = <Group>[];
       try {
         households = await ref.read(cachedGroupsProvider.future);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
 
       var activities = <ActivityLogModel>[];
       var activityError = false;
@@ -278,7 +286,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         me = auth.cachedMe;
         unawaited(auth.getMe().then((fresh) {
           if (mounted) setState(() => _me = fresh);
-        }).catchError((_) {}));
+        }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
       } catch (_) {
         me = null;
       }
@@ -345,7 +353,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         final tuple = await repo.getActivitiesOnce(_resolvedGroupId!);
         activities = tuple.$1;
         activityError = tuple.$2;
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
 
       if (!mounted) return;
       setState(() {
@@ -411,7 +421,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             memberCount: memberCount,
             householdSince: group?.createdAt,
           );
-        } catch (_) {}
+        } catch (e, st) {
+          reportSilentFailure(e, st);
+        }
       }());
     });
   }
@@ -422,7 +434,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       if (mounted) repo.attachSse(ref.read(sseServiceProvider), groupId);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Needs you counts unchecked items across lists from the local cache; a
@@ -451,20 +465,26 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     try {
       final financeRepo = await ref.read(financeRepositoryProvider.future);
       await financeRepo.refreshGroup(_resolvedGroupId!, limit: 50, offset: 0);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     try {
       final listRepo = await ref.read(listRepositoryProvider.future);
       await listRepo.refreshLists(_resolvedGroupId!, limit: 50, offset: 0);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     try {
       final choreRepo = await ref.read(choreRepositoryProvider.future);
       await choreRepo.refreshCurrentChores(_resolvedGroupId!);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _openHouseholdSwitcher(BuildContext context) async {
-    // Not awaited: the sheet should not wait on the phone's haptic engine.
-    unawaited(Haptics.light());
+    // A touch (plan 072): the sheet does not wait on the haptic engine.
+    MomentDirector.of(context).touch();
     // Open on the cached households at once; switching works entirely from
     // the cache. Awaiting a refresh first held the sheet behind a network
     // round-trip, and offline behind a whole connect timeout. The refresh
@@ -473,7 +493,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     try {
       final cached = await ref.read(cachedGroupsProvider.future);
       if (cached.isNotEmpty) groups = cached;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     if (mounted && groups != _households) {
       setState(() => _households = groups);
     }
@@ -482,7 +504,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         await refreshCachedGroups(ref);
         final fresh = await ref.read(cachedGroupsProvider.future);
         if (mounted) setState(() => _households = fresh);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }());
     if (!context.mounted) return;
 
@@ -598,7 +622,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                 ? () {
                                     Navigator.of(sheetContext).pop();
                                     if (isActive) return;
-                                    unawaited(Haptics.selection());
+                                    MomentDirector.of(context).touch();
                                     _switchGroup(h.id);
                                   }
                                 : null,
@@ -827,7 +851,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
               text: l10n.hubQuickAdd,
               tooltip: l10n.hubQuickAdd,
             ),
-      body: DismissKeyboardOnTap(child: _buildBody(l10n)),
+      // The feed re-inks a merged guest's lines once (plan 072).
+      body: ReInkHost(
+        groupId: _resolvedGroupId,
+        feature: RippleFeature.home,
+        ready: !_isLoading,
+        child: DismissKeyboardOnTap(child: _buildBody(l10n)),
+      ),
     );
   }
 
@@ -943,6 +973,14 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                             const <GroupMemberProfile>[])
                                           m.userId,
                                       ],
+                                      former: {
+                                        for (final m in ref
+                                                .watch(boardMembersProvider(
+                                                    _resolvedGroupId!))
+                                                .valueOrNull ??
+                                            const <GroupMemberProfile>[])
+                                          if (!m.isActive) m.userId,
+                                      },
                                     ),
                                   ],
                                   // Clear the Quick add FAB so it never sits

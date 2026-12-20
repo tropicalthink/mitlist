@@ -20,8 +20,27 @@ enum AppPrompt {
 /// gets false. Its own rules (how often, to whom) still apply first; the
 /// budget only decides whether this session has room.
 class PromptBudget {
+  PromptBudget({DateTime Function()? now}) : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
   AppPrompt? _shown;
   bool _firstRun = false;
+  DateTime? _claimedAt;
+  DateTime? _lineAt;
+
+  /// How long a moment's line and a prompt keep apart (plan 072, Budgets):
+  /// a prompt asked for within this of a line waits for the next visit, and
+  /// a line within this of a prompt stays unsaid.
+  static const Duration apart = Duration(seconds: 8);
+
+  bool _within(DateTime? at) =>
+      at != null && _now().difference(at) < PromptBudget.apart;
+
+  /// A moment just said its line (lib/moments/moment_director.dart).
+  void noteLineShown() => _lineAt = _now();
+
+  /// Whether a prompt was claimed just now, so a moment keeps its words.
+  bool get promptJustShown => _within(_claimedAt);
 
   /// This session is the person's first run (sign-up, household setup, a
   /// join): no prompt for the rest of it.
@@ -33,8 +52,9 @@ class PromptBudget {
   /// Takes this session's one prompt for [prompt]. False when the session is
   /// a first run or another prompt already showed.
   bool tryClaim(AppPrompt prompt) {
-    if (!hasRoom) return false;
+    if (!hasRoom || _within(_lineAt)) return false;
     _shown = prompt;
+    _claimedAt = _now();
     return true;
   }
 
@@ -43,8 +63,9 @@ class PromptBudget {
   /// housemate changes their list), which may come in the first run too.
   /// Still one per run.
   bool tryClaimInContext(AppPrompt prompt) {
-    if (_shown != null) return false;
+    if (_shown != null || _within(_lineAt)) return false;
     _shown = prompt;
+    _claimedAt = _now();
     return true;
   }
 }

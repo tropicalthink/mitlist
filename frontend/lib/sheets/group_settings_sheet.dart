@@ -16,6 +16,11 @@ import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../providers/household_departure_provider.dart';
 import '../providers/member_claims_provider.dart';
 import '../providers/presence_provider.dart';
+import '../providers/section_provider.dart';
+import '../router.dart' show currentGroupIdProvider;
+import '../utils/active_group_context.dart';
+import '../widgets/app_bottom_sheet.dart';
+import '../widgets/settings_list.dart';
 import '../theme/spacing.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_button.dart';
@@ -26,7 +31,6 @@ import '../widgets/app_dialog.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_input.dart';
 import '../widgets/supporter_badge.dart';
-import '../widgets/chip.dart';
 import '../widgets/member_search.dart';
 import '../utils/format_number.dart';
 import '../utils/household_seniority.dart';
@@ -44,6 +48,11 @@ import '../widgets/app_toast.dart';
 import '../widgets/household_sections_card.dart';
 import '../widgets/member_claim_line.dart';
 import '../widgets/moved_out_ask_line.dart';
+import '../moments/pieces/ink_ring.dart';
+import '../moments/re_ink_host.dart';
+import '../providers/ripple_provider.dart';
+import '../utils/ripples.dart';
+import '../widgets/member_badge.dart';
 
 class GroupSettingsSheet extends ConsumerStatefulWidget {
   const GroupSettingsSheet({super.key, required this.groupId});
@@ -78,23 +87,24 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   bool _showAllMembers = false;
   bool _showFormerMembers = false;
 
-  late final TextEditingController _nameController;
-  late final TextEditingController _descriptionController;
   bool _isSaving = false;
-  bool _nameChanged = false;
-  bool _descChanged = false;
-  String _groupCurrency = 'USD';
-  bool _currencyChanged = false;
 
   /// This device's IANA zone, offered when the household's differs.
   String? _deviceZone;
 
+  /// Who moved in since this person last looked at the roster: their ink is
+  /// drawn round their badge, once (plan 072, Together + First).
+  Set<String> _drawIn = const {};
+
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _descriptionController = TextEditingController();
     _loadData();
+    ref.listenManual(
+      unseenRipplesProvider(
+          (groupId: widget.groupId, feature: RippleFeature.household)),
+      (_, __) => _reviewRipples(),
+    );
     deviceTimeZone().then((zone) {
       if (mounted) setState(() => _deviceZone = zone);
     });
@@ -102,31 +112,54 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _descriptionController.dispose();
     _memberSearch.dispose();
     super.dispose();
   }
 
-  /// Shows [group] and the rest, keeping whatever the person is editing.
+  /// Shows [group] and the rest.
   void _show(
     Group group,
     List<GroupMemberProfile> members,
     String? meId,
     StorageUsage? storageUsage,
   ) {
-    if (!_nameChanged) _nameController.text = group.name;
-    if (!_descChanged) {
-      _descriptionController.text = group.description ?? '';
-    }
     setState(() {
       _group = group;
-      if (!_currencyChanged) _groupCurrency = group.currency;
       _members = members;
       _meId = meId;
       _storageUsage = storageUsage;
       _isLoading = false;
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reviewRipples());
+  }
+
+  /// The roster's part of a join: a ring in the newcomer's ink, the first
+  /// time this person sees them here. A rejoin is not new ink; whoever no
+  /// longer lives there has nothing to draw. Each is told once.
+  void _reviewRipples() {
+    if (!mounted || _isLoading) return;
+    final unseen = ref
+        .read(unseenRipplesProvider(
+            (groupId: widget.groupId, feature: RippleFeature.household)))
+        .valueOrNull;
+    if (unseen == null || unseen.isEmpty) return;
+    final joins = [
+      for (final r in unseen)
+        if (r.kind == RippleKind.join) r,
+    ];
+    if (joins.isEmpty) return;
+    final draw = <String>{
+      for (final r in joins)
+        if (!r.rejoined &&
+            r.personId != null &&
+            _members.any((m) => m.userId == r.personId && m.isActive))
+          r.personId!,
+    };
+    unawaited(ref
+        .read(rippleLedgerProvider(widget.groupId).notifier)
+        .markSeen(RippleFeature.household, joins));
+    if (draw.isEmpty) return;
+    setState(() => _drawIn = {..._drawIn, ...draw});
   }
 
   Future<void> _loadData() async {
@@ -224,39 +257,23 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     }
   }
 
-  Future<void> _saveDetails() async {
+  /// Saves one change to the household's details (name and description,
+  /// currency, time zone). Online the server answers first (so a refusal
+  /// reaches the person who asked); offline the edit is applied to the
+  /// cached household and queued. A recorded expense fixes the currency for
+  /// good, which the toast says.
+  Future<void> _updateGroup(UpdateGroupRequest request) async {
     final l10n = AppLocalizations.of(context)!;
     if (_isSaving) return;
-    final newName = _nameController.text.trim();
-    final newDesc = _descriptionController.text.trim();
-    if (newName.isEmpty) return;
-
-    final oldName = _group?.name ?? '';
-    final oldDesc = _group?.description ?? '';
-
-    if (newName == oldName && newDesc == oldDesc && !_currencyChanged) return;
-
     setState(() => _isSaving = true);
     try {
-      // Online the server answers first (so "only admins can rename" reaches
-      // the person pressing Save); offline the edit is applied to the cached
-      // household and queued.
       final repo = await ref.read(groupRepositoryProvider.future);
-      final result = await repo.updateGroupOfflineFirst(
-        widget.groupId,
-        UpdateGroupRequest(
-          name: newName != oldName ? newName : null,
-          description: newDesc != oldDesc ? newDesc : null,
-          currency: _currencyChanged ? _groupCurrency : null,
-        ),
-      );
+      final result =
+          await repo.updateGroupOfflineFirst(widget.groupId, request);
       if (!mounted) return;
       setState(() {
         _group = result.group ?? _group;
         _isSaving = false;
-        _nameChanged = false;
-        _descChanged = false;
-        _currencyChanged = false;
       });
       if (result.queued) {
         // The cache is already patched; repaint its readers without waiting
@@ -270,49 +287,94 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       AppToast.success(context, l10n.sheetGroupSettingsSaved);
     } catch (e) {
       if (!mounted) return;
-      final currencyLocked = _isCurrencyRefusal(e);
-      setState(() {
-        _isSaving = false;
-        // A recorded expense fixes the currency for good, so the refused
-        // choice is put back rather than left ready to save again.
-        if (currencyLocked) {
-          _groupCurrency = _group?.currency ?? _groupCurrency;
-          _currencyChanged = false;
-        }
-      });
+      setState(() => _isSaving = false);
       AppToast.error(
           context,
-          currencyLocked
+          _isCurrencyRefusal(e)
               ? l10n.sheetGroupSettingsCurrencyLocked
               : friendlyErrorMessage(e, l10n));
     }
   }
 
-  /// Moves the household to [zone]: its chores fall due, and its recurring
-  /// expenses land, on that zone's days from now on.
-  Future<void> _saveTimeZone(String zone) async {
+  /// The name and description, edited together.
+  Future<void> _editName() async {
+    final group = _group;
+    if (group == null) return;
     final l10n = AppLocalizations.of(context)!;
-    if (_isSaving) return;
-    setState(() => _isSaving = true);
-    try {
-      final repo = await ref.read(groupRepositoryProvider.future);
-      final result = await repo.updateGroupOfflineFirst(
-        widget.groupId,
-        UpdateGroupRequest(timeZone: zone),
-      );
-      if (!mounted) return;
-      setState(() {
-        _group = result.group ?? _group;
-        _isSaving = false;
-      });
-      if (!mounted) return;
-      AppToast.success(context, l10n.sheetGroupSettingsSaved);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isSaving = false);
-      AppToast.error(context, friendlyErrorMessage(e, l10n));
-    }
+    final edit = await showAppBottomSheet<({String name, String description})>(
+      context: context,
+      title: l10n.sheetGroupSettingsName,
+      body: _NameForm(
+        name: group.name,
+        description: group.description ?? '',
+      ),
+    );
+    if (edit == null || !mounted) return;
+    final oldDesc = group.description ?? '';
+    if (edit.name == group.name && edit.description == oldDesc) return;
+    await _updateGroup(UpdateGroupRequest(
+      name: edit.name != group.name ? edit.name : null,
+      description: edit.description != oldDesc ? edit.description : null,
+    ));
   }
+
+  Future<void> _editCurrency() async {
+    final group = _group;
+    if (group == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final currency = await showAppBottomSheet<String>(
+      context: context,
+      title: l10n.currencyDropdownLabel,
+      body: _CurrencyForm(currency: group.currency),
+    );
+    if (currency == null || currency == group.currency || !mounted) return;
+    await _updateGroup(UpdateGroupRequest(currency: currency));
+  }
+
+  /// The household's time zone, what it decides, and this phone's when it
+  /// differs: the one change people need after moving or after a household
+  /// made elsewhere.
+  Future<void> _showTimeZone(String zone) async {
+    final l10n = AppLocalizations.of(context)!;
+    final device = _deviceZone;
+    final offerDevice = _mayAdminister && device != null && device != zone;
+    final useDevice = await showAppBottomSheet<bool>(
+      context: context,
+      title: l10n.sheetGroupSettingsTimeZone,
+      body: Builder(
+        builder: (sheetContext) {
+          final textTheme = Theme.of(sheetContext).textTheme;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(_readableZone(zone), style: textTheme.titleMedium),
+              const SizedBox(height: MitlistSpacing.xs),
+              Text(
+                l10n.sheetGroupSettingsTimeZoneDesc,
+                style: textTheme.bodySmall?.copyWith(
+                  color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (offerDevice) ...[
+                const SizedBox(height: MitlistSpacing.md),
+                AppButton(
+                  text: l10n.sheetGroupSettingsUseDeviceTimeZone(
+                      _readableZone(device)),
+                  variant: AppButtonVariant.outline,
+                  onPressed: () => Navigator.of(sheetContext).pop(true),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+    if (useDevice != true || device == null || !mounted) return;
+    await _updateGroup(UpdateGroupRequest(timeZone: device));
+  }
+
+  static String _readableZone(String zone) => zone.replaceAll('_', ' ');
 
   /// Whether [error] is the server refusing the currency field: it does once
   /// the household has recorded money.
@@ -713,8 +775,12 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.all(MitlistSpacing.md),
+    // Who lives here first: it is what people come for. Then the
+    // household's details as one list of rows, each opening its own small
+    // sheet or page, and leaving at the end.
+    return ReInkHost(
+      groupId: widget.groupId,
+      feature: RippleFeature.household,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -729,27 +795,9 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
             onAnswered: _loadData,
           ),
-          _buildDetailsSection(),
-          if (_storageUsage != null) ...[
-            const SizedBox(height: MitlistSpacing.lg),
-            _buildStorageSection(),
-          ],
-          const SizedBox(height: MitlistSpacing.lg),
-          _buildChoreZonesSection(),
-          const SizedBox(height: MitlistSpacing.lg),
-          HouseholdSectionsCard(
-            groupId: widget.groupId,
-            activeMembers: _members.where((m) => m.isActive).length,
-            meId: _meId,
-            // With seniority anyone edits sections (D-82).
-            isAdmin: _seniority || _iAmAdmin,
-            // A small household never asks the server about sections.
-            serverHasSections:
-                isBigHousehold(_members.where((m) => m.isActive).length) &&
-                    (ref.watch(serverFeaturesProvider).valueOrNull?.sections ??
-                        false),
-          ),
           _buildMembersSection(),
+          const SizedBox(height: MitlistSpacing.lg),
+          _buildSettingsSection(),
           const SizedBox(height: MitlistSpacing.lg),
           _buildDangerZone(),
         ],
@@ -757,197 +805,167 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     );
   }
 
-  Widget _buildStorageSection() {
-    final usage = _storageUsage!;
+  /// Sections are offered to a big household on a server that has them; a
+  /// small household never asks the server about sections.
+  bool get _showsSections =>
+      isBigHousehold(_members.where((m) => m.isActive).length) &&
+      (ref.watch(serverFeaturesProvider).valueOrNull?.sections ?? false);
+
+  /// The household's details, one row each with what it is set to. Products
+  /// and shops are the household in use's (their pages read it), so they
+  /// show on its settings only.
+  Widget _buildSettingsSection() {
     final l10n = AppLocalizations.of(context)!;
+    final group = _group;
+    final may = _mayAdminister;
+    final zones = group?.choreZones ?? const <String>[];
+    final zone = group?.timeZone;
+    final description = group?.description?.trim() ?? '';
+    final sections = _showsSections
+        ? ref.watch(householdSectionsProvider(widget.groupId)).valueOrNull
+        : null;
+    final inUse = resolveActiveGroupId(
+          ref.watch(cachedGroupsProvider).valueOrNull ?? const [],
+          ref.watch(currentGroupIdProvider),
+        ) ==
+        widget.groupId;
+    final storage = _storageUsage;
+
+    return SettingsSection(
+      children: [
+        SettingsRow(
+          icon: const AppIcon(name: 'homeOutline'),
+          label: l10n.commonName,
+          value: group?.name,
+          subtitle: description.isEmpty ? null : description,
+          onTap: may ? _editName : null,
+        ),
+        SettingsRow(
+          icon: const AppIcon(name: 'banknotes'),
+          label: l10n.currencyDropdownLabel,
+          value: group?.currency,
+          onTap: may ? _editCurrency : null,
+        ),
+        if (zone != null)
+          SettingsRow(
+            icon: const AppIcon(name: 'clockOutline'),
+            label: l10n.sheetGroupSettingsTimeZone,
+            value: _readableZone(zone),
+            onTap: () => _showTimeZone(zone),
+          ),
+        SettingsRow(
+          icon: const AppIcon(name: 'cleaningServices'),
+          label: l10n.sheetGroupSettingsChoreZonesLabel,
+          value: l10n.householdChoreZonesCount(zones.length),
+          onTap: () async {
+            await ChoreZonesSheet.show(context, groupId: widget.groupId);
+            if (mounted) await _loadData();
+          },
+        ),
+        if (sections != null)
+          SettingsRow(
+            icon: const AppIcon(name: 'squares2x2'),
+            label: l10n.sectionsTitle,
+            value: l10n.householdSectionsCount(sections.length),
+            onTap: _showSections,
+          ),
+        if (inUse) ...[
+          SettingsRow(
+            icon: const AppIcon(name: 'tagOutline'),
+            label: l10n.productsTitle,
+            onTap: () => context.pushNamed('products'),
+          ),
+          SettingsRow(
+            icon: const AppIcon(name: 'storeOutline'),
+            label: l10n.shoppingLocationsTitle,
+            onTap: () => context.pushNamed('shoppingLocations'),
+          ),
+        ],
+        if (storage != null)
+          SettingsRow(
+            icon: const AppIcon(name: 'paperclip'),
+            label: l10n.householdStorageTitle,
+            subtitle: _storageUsed(storage, l10n),
+            onTap: () => _showStorage(storage),
+          ),
+      ],
+    );
+  }
+
+  void _showSections() {
+    final l10n = AppLocalizations.of(context)!;
+    showAppBottomSheet<void>(
+      context: context,
+      title: l10n.sectionsTitle,
+      body: HouseholdSectionsCard(
+        groupId: widget.groupId,
+        activeMembers: _members.where((m) => m.isActive).length,
+        meId: _meId,
+        // With seniority anyone edits sections (D-82).
+        isAdmin: _seniority || _iAmAdmin,
+        serverHasSections: true,
+        framed: false,
+      ),
+    );
+  }
+
+  String _storageUsed(StorageUsage usage, AppLocalizations l10n) {
     final used = formatBytes(usage.usedBytes);
+    return usage.unlimited
+        ? l10n.householdStorageUsedUnlimited(used)
+        : l10n.householdStorageUsedOf(used, formatBytes(usage.limitBytes));
+  }
+
+  /// How full the household's photo storage is, and what uploads still
+  /// hold.
+  void _showStorage(StorageUsage usage) {
+    final l10n = AppLocalizations.of(context)!;
     final total = usage.usedBytes + usage.reservedBytes;
     final progress = usage.unlimited || usage.limitBytes <= 0
         ? 0.0
         : (total / usage.limitBytes).clamp(0.0, 1.0);
-
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.householdStorageTitle,
-              style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            usage.unlimited
-                ? l10n.householdStorageUsedUnlimited(used)
-                : l10n.householdStorageUsedOf(
-                    used, formatBytes(usage.limitBytes)),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          if (!usage.unlimited) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            LinearProgressIndicator(
-              value: progress,
-              minHeight: MitlistSpacing.xs,
-              semanticsLabel: l10n.householdStorageProgressLabel,
-            ),
-          ],
-          if (usage.reservedBytes > 0) ...[
-            const SizedBox(height: MitlistSpacing.sm),
+    showAppBottomSheet<void>(
+      context: context,
+      title: l10n.householdStorageTitle,
+      body: Builder(
+        builder: (sheetContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
-              l10n.householdStoragePending(formatBytes(usage.reservedBytes)),
+              _storageUsed(usage, l10n),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(sheetContext).textTheme.bodyMedium,
             ),
+            if (!usage.unlimited) ...[
+              const SizedBox(height: MitlistSpacing.sm),
+              LinearProgressIndicator(
+                value: progress,
+                minHeight: MitlistSpacing.xs,
+                semanticsLabel: l10n.householdStorageProgressLabel,
+              ),
+            ],
+            if (usage.reservedBytes > 0) ...[
+              const SizedBox(height: MitlistSpacing.sm),
+              Text(
+                l10n.householdStoragePending(formatBytes(usage.reservedBytes)),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
+                      color:
+                          Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 
   // Notification preferences are personal, not household settings: each
   // member sets their own under You > Notifications, one card per household.
-
-  Widget _buildDetailsSection() {
-    final l10n = AppLocalizations.of(context)!;
-    final hasChanges = _nameChanged || _descChanged || _currencyChanged;
-    final nameEmpty = _nameController.text.trim().isEmpty;
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppInput(
-            label: l10n.sheetGroupSettingsName,
-            hint: l10n.sheetGroupSettingsName,
-            controller: _nameController,
-            enabled: _mayAdminister,
-            textInputAction: TextInputAction.next,
-            onChanged: (_) => setState(() => _nameChanged = true),
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          AppInput(
-            label: l10n.commonDescription,
-            hint: l10n.sheetGroupSettingsDescriptionHint,
-            controller: _descriptionController,
-            enabled: _mayAdminister,
-            textInputAction: TextInputAction.done,
-            onChanged: (_) => setState(() => _descChanged = true),
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-          AppCurrencyDropdown(
-            value: _groupCurrency,
-            onChanged: !_mayAdminister
-                ? null
-                : (v) {
-                    if (v != null) {
-                      setState(() {
-                        _groupCurrency = v;
-                        _currencyChanged = true;
-                      });
-                    }
-                  },
-          ),
-          if (_group?.timeZone != null) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            _buildTimeZone(l10n, _group!.timeZone!),
-          ],
-          if (hasChanges) ...[
-            const SizedBox(height: MitlistSpacing.md),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                text: _isSaving ? l10n.commonSaving : l10n.commonSave,
-                isLoading: _isSaving,
-                onPressed: (nameEmpty || _isSaving) ? null : _saveDetails,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// The household's time zone, and this phone's when it differs: the one
-  /// change people need after moving or after a household made elsewhere.
-  Widget _buildTimeZone(AppLocalizations l10n, String zone) {
-    final textTheme = Theme.of(context).textTheme;
-    final device = _deviceZone;
-    String readable(String z) => z.replaceAll('_', ' ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.sheetGroupSettingsTimeZone, style: textTheme.titleSmall),
-        const SizedBox(height: MitlistSpacing.xs),
-        Text(
-          readable(zone),
-          style: textTheme.bodyMedium,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        Text(
-          l10n.sheetGroupSettingsTimeZoneDesc,
-          style: textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        if (_mayAdminister && device != null && device != zone) ...[
-          const SizedBox(height: MitlistSpacing.sm),
-          AppButton(
-            text: l10n.sheetGroupSettingsUseDeviceTimeZone(readable(device)),
-            variant: AppButtonVariant.outline,
-            onPressed: _isSaving ? null : () => _saveTimeZone(device),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildChoreZonesSection() {
-    final l10n = AppLocalizations.of(context)!;
-    final textTheme = Theme.of(context).textTheme;
-    final zones = _group?.choreZones ?? const <String>[];
-
-    return AppCard(
-      variant: AppCardVariant.outlined,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.sheetGroupSettingsChoreZonesLabel,
-              style: textTheme.titleSmall),
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            l10n.sheetGroupSettingsChoreZonesDesc,
-            style: textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          if (zones.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Wrap(
-              spacing: MitlistSpacing.sm,
-              runSpacing: MitlistSpacing.sm,
-              children: [
-                for (final zone in zones) AppChip(label: zone),
-              ],
-            ),
-          ],
-          const SizedBox(height: MitlistSpacing.md),
-          AppButton(
-            text: l10n.choreManageZones,
-            size: AppButtonSize.sm,
-            variant: AppButtonVariant.outline,
-            onPressed: () async {
-              await ChoreZonesSheet.show(context, groupId: widget.groupId);
-              if (mounted) await _loadData();
-            },
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildMembersSection() {
     final l10n = AppLocalizations.of(context)!;
@@ -1202,6 +1220,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ? l10n.thatWasMeMergedToast(member.displayName, person)
           : l10n.thatWasMeRefusedToast,
     );
+    // The merge is seen happening: the roster re-inks as soon as the feed
+    // has it (plan 072, thread 9).
+    if (outcome == ThatWasMeOutcome.merged) {
+      ref.invalidate(householdRipplesProvider(widget.groupId));
+    }
     unawaited(_loadData());
   }
 
@@ -1296,6 +1319,14 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     return null;
   }
 
+  /// Everyone who ever lived there: the colours' slots.
+  List<String> get _rosterIds => [for (final m in _members) m.userId];
+
+  static String _firstNameOf(GroupMemberProfile member) {
+    final name = member.displayName.trim();
+    return name.isEmpty ? name : name.split(RegExp(r'\s+')).first;
+  }
+
   Widget _buildMemberTile(GroupMemberProfile member) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
@@ -1311,23 +1342,25 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     final tile = ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: stayByTap ? () => _editStay(member) : null,
+      // Each person in their own colour and ink (plan 072); whoever no
+      // longer lives there keeps theirs, faded.
       leading: Opacity(
         opacity: quiet ? 0.5 : 1,
-        child: Container(
-          width: MitlistSpacing.space10,
-          height: MitlistSpacing.space10,
-          decoration: BoxDecoration(
-            color: scheme.primaryContainer,
-            border: Border.all(color: scheme.outlineVariant),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            member.displayName.isNotEmpty
+        child: InkRing(
+          userId: member.userId,
+          roster: _rosterIds,
+          play: _drawIn.contains(member.userId),
+          size: MitlistSpacing.space10,
+          announcement: l10n.listMemberJoined(_firstNameOf(member)),
+          child: MemberBadge(
+            userId: member.userId,
+            initials: member.displayName.isNotEmpty
                 ? String.fromCharCode(member.displayName.runes.first)
                 : '?',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: scheme.onPrimaryContainer,
-                ),
+            roster: _rosterIds,
+            size: MitlistSpacing.space10,
+            inked: member.isActive,
+            faded: !member.isActive,
           ),
         ),
       ),
@@ -1402,27 +1435,122 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_canLeave) ...[
+        if (_canLeave)
           AppButton(
             text: l10n.sheetGroupSettingsLeave,
-            variant: AppButtonVariant.soft,
-            size: AppButtonSize.lg,
+            variant: AppButtonVariant.ghost,
+            color: AppButtonColor.neutral,
             isLoading: _isLeaving,
             onPressed: busy ? null : _confirmLeaveGroup,
           ),
-          const SizedBox(height: MitlistSpacing.sm),
-        ],
         if (_mayDelete)
           AppButton(
             text: _isDeleting
                 ? l10n.commonDeleting
                 : l10n.sheetGroupSettingsDelete,
-            variant: AppButtonVariant.soft,
+            variant: AppButtonVariant.ghost,
             color: AppButtonColor.error,
-            size: AppButtonSize.lg,
             isLoading: _isDeleting,
             onPressed: busy ? null : _confirmDeleteGroup,
           ),
+      ],
+    );
+  }
+}
+
+/// Household settings' name sheet: the name and its description. Pops with
+/// both, trimmed; the name may not be empty.
+class _NameForm extends StatefulWidget {
+  const _NameForm({required this.name, required this.description});
+
+  final String name;
+  final String description;
+
+  @override
+  State<_NameForm> createState() => _NameFormState();
+}
+
+class _NameFormState extends State<_NameForm> {
+  late final _name = TextEditingController(text: widget.name);
+  late final _description = TextEditingController(text: widget.description);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final name = _name.text.trim();
+    if (name.isEmpty) return;
+    Navigator.of(context).pop<({String name, String description})>(
+        (name: name, description: _description.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppInput(
+          label: l10n.sheetGroupSettingsName,
+          hint: l10n.sheetGroupSettingsName,
+          controller: _name,
+          textInputAction: TextInputAction.next,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: MitlistSpacing.md),
+        AppInput(
+          label: l10n.commonDescription,
+          hint: l10n.sheetGroupSettingsDescriptionHint,
+          controller: _description,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _save(),
+        ),
+        const SizedBox(height: MitlistSpacing.lg),
+        AppButton(
+          text: l10n.commonSave,
+          onPressed: _name.text.trim().isEmpty ? null : _save,
+        ),
+      ],
+    );
+  }
+}
+
+/// Household settings' currency sheet. Pops with the chosen currency.
+class _CurrencyForm extends StatefulWidget {
+  const _CurrencyForm({required this.currency});
+
+  final String currency;
+
+  @override
+  State<_CurrencyForm> createState() => _CurrencyFormState();
+}
+
+class _CurrencyFormState extends State<_CurrencyForm> {
+  late String _currency = widget.currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCurrencyDropdown(
+          value: _currency,
+          onChanged: (v) {
+            if (v != null) setState(() => _currency = v);
+          },
+        ),
+        const SizedBox(height: MitlistSpacing.lg),
+        AppButton(
+          text: l10n.commonSave,
+          onPressed: () => Navigator.of(context).pop(_currency),
+        ),
       ],
     );
   }

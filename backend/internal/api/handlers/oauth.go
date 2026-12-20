@@ -109,6 +109,12 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // and without it keeps the admin UI it had.
 // "meal_plan_entries" says a planned meal can be leftovers or eating out; an
 // older server refuses kind and note, so the app sends them only when told.
+// "item_links" says a list item takes what it is for (a planned meal, a
+// chore's supplies); an older server refuses the fields, so the app sends
+// them only when told. "receipt_ink" and "trip_expense_lists" likewise say
+// an item's tick takes ticked_by_expense_id and an expense takes
+// list_item_ids (plans/072); "away_handoffs" says the chores' reads answer
+// include=handoffs and include=ended.
 // "expense_split_edit" says an expense's edit takes fx_rate, base_amount,
 // split_mode and splits; "recipe_content_edit" says a recipe's edit takes
 // ingredients and steps. An older server refuses those fields, and with them
@@ -141,6 +147,22 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// POST/PATCH /meal-plans, and include=entries returns them on
 		// GET /meal-plans, /calendar and /groups/{id}/home.
 		"meal_plan_entries": true,
+		// List items take for_meal_plan_id and for_chore_id (plans/072
+		// threads) on POST /lists/{id}/items, .../items/add and PATCH
+		// .../items/{item_id}, and send them back.
+		"item_links": true,
+		// PATCH /lists/{id}/items/{item_id} takes ticked_by_expense_id with a
+		// tick, the expense whose receipt ticked the line, and list items
+		// send it back (plans/072 thread 3, receipt ink).
+		"receipt_ink": true,
+		// GET /chores/current?include=handoffs sends who a turn was passed
+		// on from and why, and GET /chores/away?include=ended the reader's
+		// own time away that ended lately (plans/072 thread 6).
+		"away_handoffs": true,
+		// POST /expenses takes list_item_ids: the shopping trip's lines the
+		// expense paid for, marked as charged like "Generate expense" does
+		// (plans/072 thread 2).
+		"trip_expense_lists": true,
 		// How many bought-together links one purchase upload may carry
 		// (POST /groups/{id}/grocery/purchases). A missing key means 250.
 		"purchase_peer_links": maxPurchasePeerLinks,

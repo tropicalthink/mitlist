@@ -37,7 +37,18 @@ type MemberAway struct {
 	UserID   uuid.UUID `json:"user_id"`
 	StartsOn string    `json:"starts_on"`
 	EndsOn   string    `json:"ends_on"`
+
+	// Handed counts the turns passed on from the member while away (plans/072,
+	// thread 6). Only on the reader's own time away that has ended, sent to a
+	// reader that asks with include=ended.
+	Handed int `json:"handed,omitempty"`
 }
+
+// Why a turn was passed on to its holder (plans/072, thread 6).
+const (
+	HandedAway    = "away"
+	HandedLeaving = "leaving"
+)
 
 // ChoreRotationState stores the deterministic rotation order for a chore.
 type ChoreRotationState struct {
@@ -63,6 +74,15 @@ type ChoreAssignment struct {
 	// CompletedBy is who did a completed turn: the assignee, or a housemate
 	// who covered for them. Absent on turns that are not done.
 	CompletedBy *uuid.UUID `json:"completed_by,omitempty"`
+
+	// HandedFrom is who the turn was passed on from and HandedReason why
+	// (HandedAway, HandedLeaving); AwayEndsOn is the last day of that time
+	// away (the household's date) while it is not over. Plans/072 thread 6:
+	// only on GET /chores/current, only to a reader that asks with
+	// include=handoffs.
+	HandedFrom   *uuid.UUID `json:"handed_from,omitempty"`
+	HandedReason *string    `json:"handed_reason,omitempty"`
+	AwayEndsOn   *string    `json:"away_ends_on,omitempty"`
 }
 
 // ChoreCompletion records the completion of a chore assignment.

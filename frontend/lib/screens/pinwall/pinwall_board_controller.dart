@@ -4,7 +4,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../models/pinwall_models.dart';
-import '../../utils/haptics.dart';
 import 'pinwall_board_layout.dart';
 
 /// Writes a note's new place on the board (offline first); throws when it
@@ -214,8 +213,11 @@ class PinwallBoardController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The press a lift answers with (the moment director's touch).
+  VoidCallback? onTouch;
+
   void lift(String id) {
-    unawaited(Haptics.light());
+    onTouch?.call();
     _activeId = id;
     notifyListeners();
   }

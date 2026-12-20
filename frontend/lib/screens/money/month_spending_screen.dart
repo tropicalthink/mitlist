@@ -13,11 +13,12 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/expense_categories.dart';
 import '../../utils/format_currency.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/month_spending.dart';
 import '../../widgets/app_divider.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../utils/silent_failure.dart';
 
 /// What the household spent in a month, by category, against the month
 /// before. A tap on a category shows its expenses in place. Reads the
@@ -91,7 +92,9 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
           }
         });
       });
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     if (mounted) setState(() => _loading = false);
     await _fillFromServer();
   }
@@ -142,7 +145,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
   }
 
   void _moveMonth(int by) {
-    Haptics.selection();
+    MomentDirector.of(context).touch();
     setState(() {
       _month = DateTime(_month.year, _month.month + by);
       _open = null;
@@ -240,7 +243,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
               money: money,
               open: _open == category.key,
               onTap: () {
-                Haptics.selection();
+                MomentDirector.of(context).touch();
                 setState(
                     () => _open = _open == category.key ? null : category.key);
               },

@@ -72,6 +72,9 @@ void main() {
     await tester
         .tap(find.bySemanticsLabel(h.l10n.choreMarkDone('Clean the bathroom')));
     await h.settle(tester);
+    // The stamp, the next turn, then the row settles into the ledger.
+    await tester.pump(const Duration(seconds: 3));
+    await h.settle(tester);
     await openLedger(tester);
 
     expect(

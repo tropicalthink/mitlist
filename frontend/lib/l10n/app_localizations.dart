@@ -1127,7 +1127,7 @@ abstract class AppLocalizations {
   /// Share of open chores
   ///
   /// In en, this message translates to:
-  /// **'{my, plural, =0{None of the {total} open chores are yours} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
+  /// **'{my, plural, =0{{total, plural, =1{The one open chore isn\'t yours} other{None of the {total} open chores are yours}}} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
   String choreCarryingShare(num my, num total);
 
   /// Share label when no chores
@@ -2831,7 +2831,7 @@ abstract class AppLocalizations {
   /// Text shown when all steps complete
   ///
   /// In en, this message translates to:
-  /// **'Finished — nice work'**
+  /// **'Finished. Enjoy your meal.'**
   String get cookModeFinished;
 
   /// Toast when finishing cook mode recorded the cook in the household history; has Undo
@@ -2839,6 +2839,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recorded as cooked'**
   String get cookModeRecordedCooked;
+
+  /// No description provided for @cookModeCouldNotRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t record that you cooked this.'**
+  String get cookModeCouldNotRecord;
 
   /// Semantics: finish cooking
   ///
@@ -11422,12 +11428,6 @@ abstract class AppLocalizations {
   /// **'Your turns while you’re away go to housemates'**
   String get choreAwaySaved;
 
-  /// Toast after ending time away
-  ///
-  /// In en, this message translates to:
-  /// **'Your turns are back on'**
-  String get choreAwayEnded;
-
   /// Toast when setting time away without a connection
   ///
   /// In en, this message translates to:
@@ -15116,6 +15116,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Was {person} on another phone · {when}'**
   String activityMergedMember(String person, String when);
+
+  /// You: a guest's one line that opens the save-account sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Save your account'**
+  String get accountGuestSaveRow;
+
+  /// You: row (2+ households) and sheet title for picking the household in use
+  ///
+  /// In en, this message translates to:
+  /// **'Switch household'**
+  String get accountSwitchHousehold;
+
+  /// You: row opening notification preferences
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get accountNotificationsRow;
+
+  /// You: row and sheet title for shared calendars, home screen widgets and Home Assistant
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get accountConnectionsRow;
+
+  /// You: heading over password and your data
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountAccountSection;
+
+  /// You: row opening the Your data page
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get accountYourDataRow;
+
+  /// You: what the Your data page holds
+  ///
+  /// In en, this message translates to:
+  /// **'Export, privacy, delete account'**
+  String get accountYourDataRowValue;
+
+  /// Title of the Your data page
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get accountYourDataTitle;
+
+  /// You: row and page title for premium, feedback, terms and version
+  ///
+  /// In en, this message translates to:
+  /// **'About and support'**
+  String get accountAboutSupportRow;
+
+  /// Household settings: how many chore zones the household has
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} =1{1 zone} other{{count} zones}}'**
+  String householdChoreZonesCount(int count);
+
+  /// Household settings: how many sections a big household has
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} =1{1 section} other{{count} sections}}'**
+  String householdSectionsCount(int count);
+
+  /// Plan 072 Closed line under a list whose last item was just ticked, by the person alone. Past tense, no praise.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{That was the last one.} =2{Both done.} other{All {count} done.}}'**
+  String momentListFinished(num count);
+
+  /// Plan 072 Closed line under a finished list that the person and one housemate (first name) ticked together.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Done, between you and {name}.} =2{Both done, between you and {name}.} other{All {count} done, between you and {name}.}}'**
+  String momentListFinishedWith(num count, String name);
+
+  /// Plan 072 Closed line under a finished list that three or more people ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Done, between you all.} =2{Both done, between you all.} other{All {count} done, between you all.}}'**
+  String momentListFinishedTogether(num count);
+
+  /// Plan 072 Closed line when a shopping trip is finished: how many things were got and what they cost (formatted money).
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s the shop: {count, plural, =1{one thing} other{{count} things}}, {total}.'**
+  String momentTripFinished(num count, String total);
+
+  /// Plan 072 Closed line when a shopping trip is finished and nothing had a price.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s the shop: {count, plural, =1{one thing} other{{count} things}}.'**
+  String momentTripFinishedNoTotal(num count);
+
+  /// Plan 072 Closed line after scanned lines were added to a list (the list name).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One thing went on {list}.} other{{count} things went on {list}.}}'**
+  String momentScanAdded(num count, String list);
+
+  /// Plan 072: what a screen reader hears when a housemate's tick arrives on an open list (item name, their first name).
+  ///
+  /// In en, this message translates to:
+  /// **'{item}, ticked by {name}'**
+  String momentTickedBy(String item, String name);
+
+  /// Plan 072 Done: the line that slides into a chore row after its turn is done (the next person's first name, the day: a weekday, 'tomorrow' or a short date).
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}, {day}'**
+  String momentChoreNext(String name, String day);
+
+  /// Plan 072 Done: the next turn of a chore just done is the reader's own (the day).
+  ///
+  /// In en, this message translates to:
+  /// **'Next: you, {day}'**
+  String momentChoreNextYou(String day);
+
+  /// Plan 072 Done: a chore just done comes back on this day, nobody named.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {day}'**
+  String momentChoreNextDay(String day);
+
+  /// Plan 072: the day word in the chore's next line, lowercase as inside a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get momentDayToday;
+
+  /// Plan 072: the day word in the chore's next line, lowercase as inside a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'tomorrow'**
+  String get momentDayTomorrow;
+
+  /// Plan 072 Closed line on Chores: every turn due this week is done.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything done this week.'**
+  String get momentChoresWeekDone;
+
+  /// Plan 072: what a screen reader hears when a housemate's chore arrives done (chore name, their first name).
+  ///
+  /// In en, this message translates to:
+  /// **'{chore}, done by {name}'**
+  String momentChoreDoneBy(String chore, String name);
+
+  /// Plan 072 Closed line on Money: the reader's balance reached zero with one housemate (their first name).
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} are even.'**
+  String momentBalanceEven(String name);
+
+  /// Plan 072 Closed line on Money: the reader's balance reached zero, with several housemates.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re even with everyone.'**
+  String get momentBalanceEvenAll;
+
+  /// Plan 072: what a screen reader hears when a housemate's payment to the reader arrives (their first name, the amount with its currency).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you {amount}'**
+  String momentPaidYou(String name, String amount);
+
+  /// Plan 072 memory line in cook mode's finish: nobody in the household had cooked this recipe before. About the recipe, never the cook.
+  ///
+  /// In en, this message translates to:
+  /// **'First time anyone made this here.'**
+  String get momentCookFirst;
+
+  /// Plan 072 memory line in cook mode's finish: the household has now cooked this recipe a round number of times (5, 10, 20...). nth is the ordinal as written in the language (5th, 5., 5e, 5.ª).
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked here for the {nth} time.'**
+  String momentCookTimes(String nth);
+
+  /// Plan 072: the dated cooked mark under the drawn tick when cook mode finishes (date like 'Sunday, 20 December').
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked {date}'**
+  String momentCookedOn(String date);
+
+  /// Plan 072 Closed line on the meal plan: every dinner from today to the week's last day is planned. day is that weekday's name as the language writes it (Sunday, Sonntag, dimanche, domingo, zondag).
+  ///
+  /// In en, this message translates to:
+  /// **'Dinners planned to {day}.'**
+  String momentDinnersPlanned(String day);
+
+  /// Plan 072 keepsake note on the pinwall board, under the household's name: the household is one month old.
+  ///
+  /// In en, this message translates to:
+  /// **'One month here.'**
+  String get momentKeepsakeMonth;
+
+  /// Plan 072 keepsake note on the pinwall board, under the household's name: years since the household began.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A year here.} other{{count} years here.}}'**
+  String momentKeepsakeYears(int count);
+
+  /// Plan 072 keepsake note on the pinwall board, under a recipe's title: the household has cooked it this many times (10, 25, 50, 100).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Cooked here once.} other{Cooked here {count} times.}}'**
+  String momentKeepsakeCooks(int count);
+
+  /// Plan 072: tooltip of the button that takes a keepsake note off the pinwall board.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it down'**
+  String get momentKeepsakeTakeDown;
+
+  /// Plan 072 thread: the faint mark on a list line bought for a planned meal within the next six days: the weekday and the recipe's title.
+  ///
+  /// In en, this message translates to:
+  /// **'for {day}’s {recipe}'**
+  String momentLineForMeal(String day, String recipe);
+
+  /// Plan 072 thread: the faint mark on a list line bought for a meal planned today.
+  ///
+  /// In en, this message translates to:
+  /// **'for today’s {recipe}'**
+  String momentLineForMealToday(String recipe);
+
+  /// Plan 072 thread end on the meal plan, said once: every list line for this planned meal is ticked. The weekday and the recipe's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for {day}’s {recipe} is in.'**
+  String momentMealAllIn(String day, String recipe);
+
+  /// Plan 072 thread end on the meal plan, said once: every list line for a meal planned today is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for today’s {recipe} is in.'**
+  String momentMealAllInToday(String recipe);
+
+  /// Plan 072: what a screen reader hears for the ink check on a planned meal whose list lines are all ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for it is in'**
+  String get momentMealAllInLabel;
+
+  /// Plan 072 thread: the morning after a recipe was cooked for more people than were home, the plan offers its leftovers for today's lunch, once. The recipe's title.
+  ///
+  /// In en, this message translates to:
+  /// **'{recipe} leftovers for lunch?'**
+  String momentLeftoversOffer(String recipe);
+
+  /// Plan 072: the button that plans yesterday's leftovers for today's lunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan for lunch'**
+  String get momentLeftoversPlan;
+
+  /// Plan 072 thread, under the balance on Money the first time it is opened after a shop's expense: the list's name and the weekday of the shop.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {list}, {day}'**
+  String momentShopInBalance(String list, String day);
+
+  /// Plan 072 thread on Money after a scanned receipt was saved: how many list lines it ticked on one list (the list's name) and the expense's amount with its currency.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The receipt ticked one thing on {list} and split {amount}.} other{The receipt ticked {count} things on {list} and split {amount}.}}'**
+  String momentReceiptTicked(num count, String list, String amount);
+
+  /// Plan 072 thread on Money after a scanned receipt was saved: how many lines it ticked across several lists and the expense's amount with its currency.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The receipt ticked one thing off the lists and split {amount}.} other{The receipt ticked {count} things off the lists and split {amount}.}}'**
+  String momentReceiptTickedLists(num count, String amount);
+
+  /// Plan 072 thread on a chore's row: every list line added as this chore's supplies is ticked. Part of the row's one line, after the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplies are in'**
+  String get momentSuppliesIn;
+
+  /// Plan 072 ripple on Chores, told once: someone who moved in has their first turn on this weekday. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s on the rota from {day}.'**
+  String momentRippleRotaFrom(String name, String day);
+
+  /// Plan 072 ripple on Chores, told once: someone who moved in has a turn today or later than this week. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s on the rota now.'**
+  String momentRippleRotaNow(String name);
+
+  /// Plan 072 ripple on Chores, told once: someone moved out and their turns went to the others. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s turns go to the rest of you now.'**
+  String momentRippleTurnsPassed(String name);
+
+  /// Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away till {date}. Their turns go to the rest of you.'**
+  String momentRippleAway(String name, String date);
+
+  /// Plan 072 ripple on Money, told once: someone moved in and the household's repeating bills split between everyone include them from the next one. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating bills include {name} from the next one.'**
+  String momentRippleBillsJoin(String name);
+
+  /// Plan 072 ripple on Money, told once: someone moved out and the household's repeating bills go on without them from the next one. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating bills go on without {name} from the next one.'**
+  String momentRippleBillsLeave(String name);
+
+  /// Plan 072 thread 3, receipt ink: under a list line a receipt scan ticked off, faint; tapping it opens the receipt's expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked by the receipt'**
+  String get listItemTickedByReceipt;
+
+  /// Screen reader hint on the 'Ticked by the receipt' line: what a tap does.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the expense'**
+  String get listItemReceiptOpen;
+
+  /// Plan 072 thread 6: under a chore turn passed to the reader because a housemate is away; {day} is the weekday of their last day away (within the week).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away, this one’s yours till {day}.'**
+  String momentAwayHandedDay(String name, String day);
+
+  /// As momentAwayHandedDay, when the last day away is more than a week ahead: {date} is a short date ("12 Dec").
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away, this one’s yours till {date}.'**
+  String momentAwayHandedDate(String name, String date);
+
+  /// Plan 072 thread 6: said once on Chores to someone back from time away during which their turns were passed on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turns are yours again.'**
+  String get momentAwayBack;
 }
 
 class _AppLocalizationsDelegate

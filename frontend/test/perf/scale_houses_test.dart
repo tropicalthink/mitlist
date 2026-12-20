@@ -17,7 +17,7 @@ import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
-import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/widgets/chip.dart';
 
 import 'perf_probe.dart';
@@ -137,7 +137,7 @@ void main() {
       final filledBuilds = builds.total;
 
       String shown() {
-        final rows = find.byType(AnimatedCheckToggle).evaluate().length;
+        final rows = find.byType(InkCheck).evaluate().length;
         final chips = find.byType(AppChip).evaluate().length;
         final height =
             tester.getSize(find.byKey(const ValueKey('sheet'))).height;

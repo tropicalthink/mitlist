@@ -62,6 +62,7 @@ var householdContent = map[string]bool{
 	"billing_subscriptions.user_id":        true,
 	"billing_supporter_purchases.user_id":  true,
 	"chore_assignments.user_id":            true,
+	"chore_assignments.handed_from":        true, // why a housemate holds the turn (plans/072)
 	"chore_completions.completed_by":       true,
 	"chore_turn_changes.assignee_after":    true, // the household feed
 	"chore_turn_changes.assignee_before":   true,
@@ -159,12 +160,16 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO chores (id, group_id, name, rotation_type, frequency) VALUES ($1, $2, 'Dishes', 'fixed', 'weekly')`, chore, g)
 	exec(`INSERT INTO chore_assignments (id, chore_id, user_id, status, completed_at) VALUES ($1, $2, $3, 'completed', now())`, assignment, chore, u)
 	exec(`INSERT INTO chore_completions (assignment_id, completed_by, group_id) VALUES ($1, $2, $3)`, assignment, u, g)
+	// A turn passed to the housemate while the account was away (plans/072).
+	exec(`INSERT INTO chore_assignments (chore_id, user_id, status, handed_from, handed_reason) VALUES ($1, $2, 'pending', $3, 'away')`, chore, v, u)
 	exec(`INSERT INTO chore_turn_changes (group_id, chore_id, kind, changed_by, assignee_before, assignee_after) VALUES ($1, $2, 'handed_on', $3, $3, $3)`, g, chore, u)
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Secret soup', 'private')`, f.privateRecipe, u)
 	exec(`INSERT INTO recipes (id, user_id, group_id, title, visibility) VALUES ($1, $2, $3, 'Shared stew', 'household')`, f.sharedRecipe, u, g)
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Housemate pie', 'private')`, f.housemateRecipe, v)
 	exec(`INSERT INTO recipe_shares (recipe_id, shared_with_user_id) VALUES ($1, $2)`, f.housemateRecipe, u)
 	exec(`INSERT INTO meal_plans (group_id, date, recipe_id, cook_user_id) VALUES ($1, CURRENT_DATE, $2, $3)`, g, f.sharedRecipe, u)
+	// The line is for the dinner and the chore (plans/072 threads).
+	exec(`UPDATE list_items SET for_chore_id = $2, for_meal_plan_id = (SELECT id FROM meal_plans WHERE group_id = $3 LIMIT 1) WHERE id = $1`, item, chore, g)
 	exec(`INSERT INTO recipe_cooks (id, group_id, recipe_id, user_id, cooked_at) VALUES ($1, $2, $3, $4, now()), ($5, $2, $6, $4, now())`,
 		uuid.New(), g, f.sharedRecipe, u, uuid.New(), f.privateRecipe)
 	exec(`INSERT INTO collections (id, user_id, name) VALUES ($1, $2, 'Mine')`, f.ownCookbook, u)

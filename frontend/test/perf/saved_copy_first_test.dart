@@ -380,7 +380,16 @@ void main() {
       await open(tester);
       await pumpUntil(tester, () => _shows('Sam'));
 
-      await tester.enterText(find.text('Flat 3B'), 'Flat 3C');
+      // The name is a row; its sheet edits it.
+      await tester.ensureVisible(find.text('Name'));
+      await tester.pump();
+      await tester.tap(find.text('Name'));
+      // Let the sheet finish rising, so Save is on screen.
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(TextField), findsWidgets);
+      await tester.enterText(find.byType(TextField).first, 'Flat 3C');
       await tester.pump();
       await tester.tap(find.text('Save'));
       final savedMs = await pumpUntil(tester, () => _shows('Settings saved'));

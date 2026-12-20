@@ -16,7 +16,7 @@ import '../theme/spacing.dart';
 import '../utils/active_group_context.dart';
 import '../utils/chore_catalog.dart';
 import '../utils/chore_guess_memory.dart';
-import '../utils/haptics.dart';
+import '../moments/moment_director.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -30,6 +30,7 @@ import '../widgets/app_icon.dart';
 import '../l10n/app_localizations.dart';
 
 import '../widgets/app_toast.dart';
+import '../utils/silent_failure.dart';
 
 enum _Recurrence { none, hourly, daily, weekly, monthly, yearly, adaptive }
 
@@ -303,7 +304,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     unawaited(() async {
       try {
         await _guessMemory.save(await SharedPreferences.getInstance(), groupId);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }());
   }
 
@@ -421,7 +424,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
 
     if (!await _persistZones([...existing, name])) return;
     if (!mounted) return;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     setState(() {
       _category = name;
       _zoneChosen = true;
@@ -432,7 +435,7 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
 
   Future<void> _removeZone(String zone) async {
     final l10n = AppLocalizations.of(context)!;
-    unawaited(Haptics.medium());
+    MomentDirector.of(context).press();
     final confirmed = await showAppDialog<bool>(
       context: context,
       title: l10n.choreCreationRemoveZoneTitle,

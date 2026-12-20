@@ -12,8 +12,11 @@ import '../services/finance_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
+import 'list_repository.dart' show ListRepository;
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
+import '../utils/silent_failure.dart';
+import '../utils/uuid_validation.dart';
 
 class FinanceRepository {
   final AppDatabase _db;
@@ -295,7 +298,9 @@ class FinanceRepository {
       if (old == null || old.groupId != groupId) continue;
       try {
         byId[id] = _applyExpensePatch(old, patch.cast<String, dynamic>());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return byId.values
         .where((expense) =>
@@ -314,7 +319,9 @@ class FinanceRepository {
       if (!outboxChangeShows(op)) continue;
       try {
         result = _applyExpensePatch(result, patch.cast<String, dynamic>());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return result;
   }
@@ -1056,7 +1063,9 @@ class FinanceRepository {
       if (id is! String || before is! Map || out.containsKey(id)) continue;
       try {
         out[id] = api.Expense.fromJson(before.cast<String, dynamic>());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return out;
   }
@@ -1083,7 +1092,9 @@ class FinanceRepository {
       try {
         final s = api.Settlement.fromJson(before.cast<String, dynamic>());
         settlements.putIfAbsent(s.id, () => s);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     return (expenses: expenses, settlements: settlements);
   }
@@ -1415,7 +1426,9 @@ class FinanceRepository {
         final summary = await _remote.getFinanceSummary(groupId);
         await _db.upsertFinanceSummary(
             groupId: groupId, summaryJson: summary.toJson());
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
   }
 
@@ -1619,6 +1632,13 @@ class FinanceRepository {
                 percentage: (s['percentage'] as num?)?.toInt(),
               ))
           .toList(),
+      // A shopping trip's lines (plans/072): those the server knows by now
+      // (their creates rewrote the ids here when they synced).
+      listItemIds: [
+        for (final id
+            in (requestRaw['list_item_ids'] as List?) ?? const <Object?>[])
+          if (id is String && isApiUuid(id)) id,
+      ],
     );
 
     final answered =
@@ -1667,6 +1687,9 @@ class FinanceRepository {
       await _db.upsertExpensesRows(
           [_toExpensesRow(await _withQueuedEdits(created))]);
     });
+    // The list lines its receipt ticked now name the expense the server
+    // knows (plans/072 thread 3).
+    await ListRepository.adoptLinkTarget(_db, oldId: tempId, newId: created.id);
   }
 
   Future<void> _syncUpdateExpense(
@@ -1886,7 +1909,9 @@ class FinanceRepository {
     try {
       final decoded = jsonDecode(payloadJson);
       if (decoded is Map) return decoded.cast<String, dynamic>();
-    } catch (_) {}
+    } on FormatException {
+      // Not in the expected format: nothing to read.
+    }
     return null;
   }
 

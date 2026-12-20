@@ -92,6 +92,10 @@ const (
 	// the guest became them. Only with include=member_merge.
 	ActivityTypeMemberClaimed ActivityType = "member_claimed"
 	ActivityTypeMemberMerged  ActivityType = "member_merged"
+	// ActivityTypeMemberAway: UserID (= TargetUserID) is away from the date
+	// in Context (YYYY-MM-DD) to DueAt, both included (plans/072 ripples).
+	// Only with include=member_away.
+	ActivityTypeMemberAway ActivityType = "member_away"
 )
 
 // The include tokens of GET /activity and GET /groups/{id}/home: each asks
@@ -107,6 +111,12 @@ const (
 	ActivityIncludeGrouped        = "grouped"
 	ActivityIncludeHousehold      = "household"
 	ActivityIncludeMemberMerge    = "member_merge"
+	// ActivityIncludeAway adds member_away to Household's (plans/072).
+	ActivityIncludeAway = "member_away"
+	// ActivityIncludeHouseholdOnly keeps the feed to the household's own
+	// news: joins, and what member_left and household ask for. The app's
+	// ripples (plans/072) read it without paging past every list add.
+	ActivityIncludeHouseholdOnly = "household_only"
 )
 
 // ActivityKinds are the optional kinds a feed read includes.
@@ -120,6 +130,11 @@ type ActivityKinds struct {
 	Household      bool
 	// MemberMerge adds member_claimed and member_merged to Household's.
 	MemberMerge bool
+	// Away adds member_away to Household's.
+	Away bool
+	// HouseholdOnly leaves out every source but joins, member_left and
+	// household.
+	HouseholdOnly bool
 }
 
 // ActivityQuery is one read of a household's feed: at most Limit events,
@@ -194,9 +209,20 @@ func ParseActivityIncludes(include string) ActivityIncludes {
 			in.Kinds.Household = true
 		case ActivityIncludeMemberMerge:
 			in.Kinds.MemberMerge = true
+		case ActivityIncludeAway:
+			in.Kinds.Away = true
+		case ActivityIncludeHouseholdOnly:
+			in.Kinds.HouseholdOnly = true
 		case ActivityIncludeGrouped:
 			in.Grouped = true
 		}
+	}
+	if in.Kinds.HouseholdOnly {
+		in.Kinds.ExpenseDeleted = false
+		in.Kinds.Settlements = false
+		in.Kinds.ListChecks = false
+		in.Kinds.ChoreTurns = false
+		in.Kinds.Pinwall = false
 	}
 	return in
 }

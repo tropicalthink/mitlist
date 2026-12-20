@@ -9,6 +9,10 @@ void main() {
   // Names that read the same in every language.
   const brandNames = {'Google', 'Home Assistant', 'mitlist'};
 
+  // Pages only debug builds have: their words are for the team (plan 072's
+  // moments page names each piece by its class).
+  const debugOnly = {'lib/moments/moments_page.dart'};
+
   final uiArgument = RegExp(
     r'''(?:\b(?:Text|SelectableText)\(\s*|\b(?:text|label|tooltip|title|hintText|labelText|helperText|semanticsLabel|semanticLabel|subtitle|body|actionLabel|errorText|confirmLabel|cancelLabel):\s*|AppToast\.\w+\(\s*context,\s*)(['"])([A-Za-z][^'"\$]*)\1''',
   );
@@ -19,6 +23,7 @@ void main() {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = entity.path.replaceAll(r'\', '/');
       if (path.startsWith('lib/l10n/') || path.endsWith('.g.dart')) continue;
+      if (debugOnly.contains(path)) continue;
       // Comments out, so a doc example never counts; newlines kept, so
       // `Text(\n  'Words',` is caught like `Text('Words')`.
       final source = entity

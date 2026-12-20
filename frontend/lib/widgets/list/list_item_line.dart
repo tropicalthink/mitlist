@@ -3,14 +3,19 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/outbox_provider.dart';
+import '../../providers/thread_meals_provider.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/pieces/ink_arrival.dart';
+import '../../moments/pieces/ink_check.dart';
+import '../../moments/pieces/ink_stroke.dart';
+import '../../moments/pieces/ink_strike_text.dart';
 import '../../theme/spacing.dart';
-import '../animated_check_toggle.dart';
-import '../animated_strikethrough.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 import '../attachment_image.dart';
@@ -60,7 +65,17 @@ class ListItemLine extends ConsumerWidget {
     this.checked,
     this.showPicture = false,
     this.category = '',
+    this.ink,
+    this.onOpenReceipt,
   });
+
+  /// Whose hand and ink the line's tick and strike are drawn in (plan 072);
+  /// null draws them in the plain ink.
+  final LineInk? ink;
+
+  /// Opens the expense whose receipt ticked the line; default: Money's
+  /// timeline with that expense open.
+  final ValueChanged<String>? onOpenReceipt;
 
   /// The item's picture after the checkbox (shopping lines).
   final bool showPicture;
@@ -185,10 +200,13 @@ class ListItemLine extends ConsumerWidget {
   }
 
   /// "ripe ones · claimed": the line under the name, when there is one.
-  String? details(AppLocalizations l10n) {
+  /// [forMeal] is the meal the line was bought for ("for Thursday's
+  /// curry", plan 072 threads), last and quietest.
+  String? details(AppLocalizations l10n, {String? forMeal}) {
     final parts = [
       if (item.note.isNotEmpty) item.note,
       if (claimed) l10n.listItemClaimed,
+      if (forMeal != null) forMeal,
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
@@ -202,7 +220,19 @@ class ListItemLine extends ConsumerWidget {
     // the row whose flag flipped should redraw.
     final failedToSync = ref
         .watch(failedEntityIdsProvider.select((ids) => ids.contains(item.id)));
+    // The meal an open line was bought for (plan 072, thread 1). Only a
+    // line with a stored link watches it.
+    final mealId = item.forMealPlanId;
+    final meal = mealId == null || (checked ?? item.checked)
+        ? null
+        : ref.watch(lineMealProvider(mealId));
+    final forMeal = meal == null
+        ? null
+        : mealLineMark(meal, l10n,
+            locale: Localizations.localeOf(context).toLanguageTag(),
+            now: DateTime.now());
     final nameStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.3);
+    final lineInk = ink ?? LineInk.plain(scheme);
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: failedToSync ? scheme.error : scheme.onSurfaceVariant,
       height: 1.3,
@@ -212,10 +242,21 @@ class ListItemLine extends ConsumerWidget {
         ? l10n.listItemFailedSave
         : editing
             ? null
-            : details(l10n);
+            : details(l10n, forMeal: forMeal);
     final factsText = editing
         ? null
         : facts(locale: Localizations.maybeLocaleOf(context)?.toString());
+    // The receipt that ticked it (plan 072, thread 3): faint, under the
+    // name, and it opens the expense.
+    final receipt = editing || failedToSync || !(checked ?? item.checked)
+        ? null
+        : item.tickedByExpenseId;
+    void openReceipt() {
+      final id = receipt;
+      if (id == null) return;
+      (onOpenReceipt ?? (id) => openReceiptExpense(context, id))(id);
+    }
+
     final tapGroup = editTapRegionGroupId ?? EditableText;
     const bareField = InputDecoration(
       isCollapsed: true,
@@ -273,13 +314,19 @@ class ListItemLine extends ConsumerWidget {
         );
       }
     } else {
-      words = AnimatedStrikethrough(
+      final struck = checked ?? item.checked;
+      words = InkStrikeText(
         text: item.name,
-        struck: checked ?? item.checked,
+        struck: struck,
         style: nameStyle ?? const TextStyle(),
-        color: (checked ?? item.checked)
-            ? scheme.onSurfaceVariant
-            : scheme.onSurface,
+        color: scheme.onSurface,
+        struckColor: scheme.onSurfaceVariant,
+        hand: lineInk.hand,
+        ink: lineInk.ink,
+        animate: lineInk.animate,
+        speed: lineInk.speed,
+        // The strike follows the tick, as the pen leaves the box.
+        delay: InkStroke.strokeTime(lineInk.speed) * 0.55,
       );
       if (onEditAt != null) {
         final shown = words;
@@ -311,10 +358,15 @@ class ListItemLine extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          AnimatedCheckToggle(
+          InkCheck(
             value: checked ?? item.checked,
             onChanged: onToggle,
             size: 22,
+            hand: lineInk.hand,
+            ink: lineInk.ink,
+            own: lineInk.own,
+            animate: lineInk.animate,
+            speed: lineInk.speed,
             semanticLabelOn: l10n.listItemMarkUnchecked(item.name),
             semanticLabelOff: l10n.listItemMarkChecked(item.name),
           ),
@@ -327,7 +379,10 @@ class ListItemLine extends ConsumerWidget {
             ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+              // The receipt line takes the bottom padding into its tap.
+              padding: receipt == null
+                  ? const EdgeInsets.symmetric(vertical: MitlistSpacing.sm)
+                  : const EdgeInsets.only(top: MitlistSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -361,6 +416,30 @@ class ListItemLine extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: detailStyle,
+                      ),
+                    ),
+                  if (receipt != null)
+                    Semantics(
+                      button: true,
+                      hint: l10n.listItemReceiptOpen,
+                      child: GestureDetector(
+                        key: ValueKey('item-line-receipt-${item.id}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: openReceipt,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            top: 2,
+                            bottom: MitlistSpacing.sm,
+                          ),
+                          child: Text(
+                            l10n.listItemTickedByReceipt,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // Quiet as the details; fainter would fail
+                            // contrast on a ticked line.
+                            style: detailStyle,
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -441,14 +520,32 @@ class ListItemLine extends ConsumerWidget {
       );
     }
 
+    final arrival = lineInk.arrivalName;
+    if (arrival != null) {
+      body = InkArrival(
+        name: arrival,
+        ink: lineInk.ink,
+        show: true,
+        announcement: lineInk.announcement,
+        child: body,
+      );
+    }
+
     return Semantics(
       customSemanticsActions: {
         if (onMoveUp != null)
           CustomSemanticsAction(label: l10n.listItemMoveUp): onMoveUp!,
         if (onMoveDown != null)
           CustomSemanticsAction(label: l10n.listItemMoveDown): onMoveDown!,
+        if (receipt != null)
+          CustomSemanticsAction(label: l10n.listItemReceiptOpen): openReceipt,
       },
       child: body,
     );
   }
 }
+
+/// Money's timeline with expense [expenseId] open (plan 072, thread 3).
+void openReceiptExpense(BuildContext context, String expenseId) =>
+    GoRouter.maybeOf(context)?.goNamed('money',
+        queryParameters: {'tab': 'timeline', 'item': expenseId});

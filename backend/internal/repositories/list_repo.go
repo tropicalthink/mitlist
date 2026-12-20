@@ -281,18 +281,40 @@ func insertItem(ctx context.Context, q interface {
 	// current max for the list (or 0 when empty), computed atomically in-statement
 	// so concurrent appends don't all collapse onto the same position. A
 	// non-negative position is honoured as-is (shares place explicitly).
-	query := `INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at)
+	// The links (a meal, a chore) are kept only when they name one of the
+	// list's own household that still exists, read in the same statement: a
+	// link to another household's thing, or one deleted while the line waited
+	// in a phone's outbox, is dropped and the line is saved without it.
+	query := `INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at, for_meal_plan_id, for_chore_id)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,
 			CASE WHEN $13 < 0
 				THEN (SELECT COALESCE(MAX(position), -1) + 1 FROM list_items WHERE list_id = $2 AND deleted_at IS NULL)
 				ELSE $13 END,
-			$14,$15)
-		RETURNING position`
+			$14,$15,` + ownMealPlan("$16::uuid", "$2") + `, ` + ownChore("$17::uuid", "$2") + `)
+		RETURNING position, for_meal_plan_id, for_chore_id`
 	// Scan the resolved position back so an "append" sentinel ($13 < 0) is
 	// reflected in the response — the client writes this onto its optimistic row.
 	return q.QueryRow(ctx, query,
-		item.ID, item.ListID, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.ProductID, item.StoreID, item.CanonicalItemID, item.AddedBy, item.Checked, item.Position, item.CreatedAt, item.UpdatedAt,
-	).Scan(&item.Position)
+		item.ID, item.ListID, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.ProductID, item.StoreID, item.CanonicalItemID, item.AddedBy, item.Checked, item.Position, item.CreatedAt, item.UpdatedAt, item.ForMealPlanID, item.ForChoreID,
+	).Scan(&item.Position, &item.ForMealPlanID, &item.ForChoreID)
+}
+
+// ownMealPlan is SQL for the planned meal id (a uuid expression) when it is
+// a meal of the household of the list listID names, else NULL.
+func ownMealPlan(id, listID string) string {
+	return `(SELECT mp.id FROM meal_plans mp JOIN lists ol ON ol.group_id = mp.group_id WHERE mp.id = ` + id + ` AND ol.id = ` + listID + `)`
+}
+
+// ownExpense is SQL for the expense id (a uuid expression) when it is an
+// expense of the household of the list listID names, else NULL.
+func ownExpense(id, listID string) string {
+	return `(SELECT oe.id FROM expenses oe JOIN lists ol ON ol.group_id = oe.group_id WHERE oe.id = ` + id + ` AND ol.id = ` + listID + `)`
+}
+
+// ownChore is SQL for the chore id (a uuid expression) when it is a chore of
+// the household of the list listID names, else NULL.
+func ownChore(id, listID string) string {
+	return `(SELECT oc.id FROM chores oc JOIN lists ol ON ol.group_id = oc.group_id WHERE oc.id = ` + id + ` AND ol.id = ` + listID + `)`
 }
 
 // CreateItems inserts multiple list items in one statement.
@@ -312,6 +334,8 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 	storeIDs := make([]*uuid.UUID, len(items))
 	canonicalItemIDs := make([]*uuid.UUID, len(items))
 	addedBy := make([]*uuid.UUID, len(items))
+	forMealPlanIDs := make([]*uuid.UUID, len(items))
+	forChoreIDs := make([]*uuid.UUID, len(items))
 	checked := make([]bool, len(items))
 	positions := make([]int32, len(items))
 	for i := range items {
@@ -331,41 +355,50 @@ func (r *ListRepository) CreateItems(ctx context.Context, items []models.ListIte
 		storeIDs[i] = items[i].StoreID
 		canonicalItemIDs[i] = items[i].CanonicalItemID
 		addedBy[i] = items[i].AddedBy
+		forMealPlanIDs[i] = items[i].ForMealPlanID
+		forChoreIDs[i] = items[i].ForChoreID
 		checked[i] = items[i].Checked
 		positions[i] = int32(items[i].Position)
 	}
 	// A negative position appends, as in CreateItem: those rows follow the
 	// list's last row in the order given.
 	rows, err := r.pool.Query(ctx, `
-		INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at)
+		INSERT INTO list_items (id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, canonical_item_id, added_by, checked, position, created_at, updated_at, for_meal_plan_id, for_chore_id)
 		SELECT t.id, t.list_id, t.name, t.quantity, t.unit, t.note, t.price_cents, t.product_id, t.store_id, t.canonical_item_id, t.added_by, t.checked,
 			CASE WHEN t.position >= 0 THEN t.position
 			ELSE (SELECT COALESCE(MAX(li.position), -1) FROM list_items li WHERE li.list_id = t.list_id AND li.deleted_at IS NULL)
 				+ ROW_NUMBER() OVER (PARTITION BY t.list_id, t.position >= 0 ORDER BY t.ord)::int END,
-			$1, $1
-		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[]) WITH ORDINALITY AS t(
-			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id, ord
+			$1, $1, `+ownMealPlan("t.for_meal_plan_id", "t.list_id")+`, `+ownChore("t.for_chore_id", "t.list_id")+`
+		FROM unnest($2::uuid[], $3::uuid[], $4::text[], $5::float8[], $6::text[], $7::text[], $8::int[], $9::uuid[], $10::uuid[], $11::uuid[], $12::bool[], $13::int[], $14::uuid[], $15::uuid[], $16::uuid[]) WITH ORDINALITY AS t(
+			id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, checked, position, canonical_item_id, for_meal_plan_id, for_chore_id, ord
 		)
-		RETURNING id, position
-	`, now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs)
+		RETURNING id, position, for_meal_plan_id, for_chore_id
+	`, now, ids, listIDs, names, quantities, units, notes, priceCents, productIDs, storeIDs, addedBy, checked, positions, canonicalItemIDs, forMealPlanIDs, forChoreIDs)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	positionByID := make(map[uuid.UUID]int, len(items))
+	type saved struct {
+		position      int
+		forMealPlanID *uuid.UUID
+		forChoreID    *uuid.UUID
+	}
+	savedByID := make(map[uuid.UUID]saved, len(items))
 	for rows.Next() {
 		var id uuid.UUID
-		var position int
-		if err := rows.Scan(&id, &position); err != nil {
+		var s saved
+		if err := rows.Scan(&id, &s.position, &s.forMealPlanID, &s.forChoreID); err != nil {
 			return err
 		}
-		positionByID[id] = position
+		savedByID[id] = s
 	}
 	if err := rows.Err(); err != nil {
 		return err
 	}
 	for i := range items {
-		items[i].Position = positionByID[items[i].ID]
+		s := savedByID[items[i].ID]
+		items[i].Position = s.position
+		items[i].ForMealPlanID, items[i].ForChoreID = s.forMealPlanID, s.forChoreID
 	}
 	return nil
 }
@@ -404,11 +437,11 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 }
 
 // listItemColumns are the list_items columns listItemFields scans, in order.
-const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id`
+const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, checked_by, ticked_by_expense_id`
 
 // listItemFields are the scan destinations of listItemColumns in i.
 func listItemFields(i *models.ListItem) []any {
-	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID}
+	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.ForMealPlanID, &i.ForChoreID, &i.CheckedBy, &i.TickedByExpenseID}
 }
 
 // GetItemByID retrieves a list item by its ID.
@@ -482,7 +515,8 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 		return out, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, open_count
+		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id,
+			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, open_count
 		FROM (
 			SELECT live.*,
 			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY rn) AS open_rn,
@@ -490,6 +524,7 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 			FROM (
 				SELECT li.id, li.list_id, li.name, li.quantity, li.unit, COALESCE(li.note, '') AS note, li.price_cents, li.product_id, li.store_id,
 				       li.added_by, li.claimed_by, li.checked, li.position, li.created_at, li.updated_at, li.canonical_item_id,
+				       li.for_meal_plan_id, li.for_chore_id,
 				       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
 				FROM list_items li
 				JOIN lists l ON l.id = li.list_id
@@ -556,7 +591,8 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 	// clears both.
 	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, updated_at = NOW(),
 		checked_at = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_at ELSE NOW() END,
-		checked_by = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_by ELSE $12::uuid END
+		checked_by = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_by ELSE $12::uuid END,
+		ticked_by_expense_id = CASE WHEN $6 AND checked THEN ticked_by_expense_id END
 		WHERE id = $11 AND deleted_at IS NULL RETURNING updated_at`
 	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.CanonicalItemID, item.ID, item.CheckedBy).Scan(&item.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -612,6 +648,21 @@ func (r *ListRepository) UpdateItemFields(ctx context.Context, before, after *mo
 	if !sameUUIDPtr(after.CanonicalItemID, before.CanonicalItemID) {
 		set("canonical_item_id", after.CanonicalItemID)
 	}
+	// A link is kept only to the household's own meal or chore (see
+	// insertItem).
+	if !sameUUIDPtr(after.ForMealPlanID, before.ForMealPlanID) {
+		args = append(args, after.ForMealPlanID)
+		sets = append(sets, "for_meal_plan_id = "+ownMealPlan(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
+	}
+	if !sameUUIDPtr(after.ForChoreID, before.ForChoreID) {
+		args = append(args, after.ForChoreID)
+		sets = append(sets, "for_chore_id = "+ownChore(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
+	}
+	// The receipt that ticked it: only an expense of the list's household.
+	if !sameUUIDPtr(after.TickedByExpenseID, before.TickedByExpenseID) {
+		args = append(args, after.TickedByExpenseID)
+		sets = append(sets, "ticked_by_expense_id = "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
+	}
 	sets = append(sets, "updated_at = NOW()")
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns
 	err := r.pool.QueryRow(ctx, query, args...).Scan(listItemFields(after)...)
@@ -655,7 +706,7 @@ func lockedOpenItemOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name
 // AddAmountByName adds add.Quantity to the open line of add's name and unit
 // on add.ListID, or makes that line from add when there is none (created).
 // A line without a note takes add's note, one without a grocery link takes
-// add's link. check sees the line as it would be saved; an error from it
+// add's link, and one for no meal or chore takes add's. check sees the line as it would be saved; an error from it
 // saves nothing.
 func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error) {
 	tx, err := r.pool.Begin(ctx)
@@ -684,10 +735,15 @@ func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListIt
 		return nil, false, err
 	}
 	var i models.ListItem
+	// A line already for a meal or a chore stays for it; one for nothing
+	// takes the add's link, as it does the grocery link.
 	err = tx.QueryRow(ctx, `UPDATE list_items SET quantity = quantity + $2,
 		note = CASE WHEN btrim(coalesce(note, '')) = '' AND $3 <> '' THEN $3 ELSE note END,
-		canonical_item_id = coalesce(canonical_item_id, $4), updated_at = NOW()
-		WHERE id = $1 RETURNING `+listItemColumns, existing.ID, add.Quantity, add.Note, add.CanonicalItemID).Scan(listItemFields(&i)...)
+		canonical_item_id = coalesce(canonical_item_id, $4),
+		for_meal_plan_id = coalesce(for_meal_plan_id, `+ownMealPlan("$5::uuid", "list_items.list_id")+`),
+		for_chore_id = coalesce(for_chore_id, `+ownChore("$6::uuid", "list_items.list_id")+`),
+		updated_at = NOW()
+		WHERE id = $1 RETURNING `+listItemColumns, existing.ID, add.Quantity, add.Note, add.CanonicalItemID, add.ForMealPlanID, add.ForChoreID).Scan(listItemFields(&i)...)
 	if err != nil {
 		return nil, false, err
 	}

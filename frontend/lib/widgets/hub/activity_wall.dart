@@ -19,6 +19,7 @@ class ActivityWall extends StatelessWidget {
     required this.activityError,
     this.currentUserId,
     this.roster = const [],
+    this.former = const {},
     this.onSeeAll,
   });
 
@@ -32,6 +33,9 @@ class ActivityWall extends StatelessWidget {
   /// The household's member ids, so each person wears the colour they have
   /// on Money and the calendar ([MemberColors]).
   final Iterable<String> roster;
+
+  /// Who no longer lives there: their lines keep their colour, faded.
+  final Set<String> former;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +87,7 @@ class ActivityWall extends StatelessWidget {
                   item: activities[i],
                   currentUserId: currentUserId,
                   roster: roster,
+                  former: former,
                 ),
               ],
             ],
@@ -100,11 +105,15 @@ class ActivityRow extends StatelessWidget {
     required this.item,
     this.currentUserId,
     required this.roster,
+    this.former = const {},
   });
 
   final ActivityLogModel item;
   final String? currentUserId;
   final Iterable<String> roster;
+
+  /// Who no longer lives there: their badge stays, faded (plan 072).
+  final Set<String> former;
 
   void _onTap(BuildContext context) {
     final entityType = item.entityType;
@@ -153,6 +162,7 @@ class ActivityRow extends StatelessWidget {
                   : userLabel),
               roster: roster,
               size: MitlistSpacing.space9,
+              faded: former.contains(item.userId),
             ),
             const SizedBox(width: MitlistSpacing.sm),
             Expanded(

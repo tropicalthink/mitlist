@@ -547,7 +547,8 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 			  )
 		), handed AS (
 			UPDATE chore_assignments a
-			SET user_id = t.heir, assigned_at = now(), reminder_sent_at = NULL, reminder_claimed_at = NULL
+			SET user_id = t.heir, assigned_at = now(), reminder_sent_at = NULL, reminder_claimed_at = NULL,
+				handed_from = NULL, handed_reason = NULL
 			FROM turn t
 			WHERE a.id = t.assignment_id
 			RETURNING t.state_id

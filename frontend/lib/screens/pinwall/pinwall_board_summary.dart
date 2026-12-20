@@ -1,11 +1,11 @@
 // The household summary pinned above the notes: the index card of stats
 // and tonight's dinner ticket.
 
-import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../moments/moment_director.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../theme/colors.dart';
@@ -13,7 +13,6 @@ import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../l10n/app_localizations.dart';
-import '../../utils/haptics.dart';
 import '../../utils/meal_entry_label.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/hub/pinned_memo_card.dart';
@@ -327,7 +326,7 @@ class BoardTonightTicket extends ConsumerWidget {
                     GestureDetector(
                       onTap: recipeId != null
                           ? () {
-                              unawaited(Haptics.light());
+                              MomentDirector.of(context).touch();
                               context.pushNamed(
                                 'recipeDetail',
                                 pathParameters: {'recipeId': recipeId},
@@ -377,7 +376,7 @@ class BoardTonightTicket extends ConsumerWidget {
                         text: l10n.tonightCook,
                         size: AppButtonSize.sm,
                         onPressed: () {
-                          unawaited(Haptics.light());
+                          MomentDirector.of(context).touch();
                           context.pushNamed(
                             'recipeCook',
                             pathParameters: {'recipeId': cookedId},
@@ -390,7 +389,7 @@ class BoardTonightTicket extends ConsumerWidget {
                         variant: AppButtonVariant.outline,
                         size: AppButtonSize.sm,
                         onPressed: () {
-                          unawaited(Haptics.light());
+                          MomentDirector.of(context).touch();
                           context.pushNamed('mealPlan');
                         },
                       ),

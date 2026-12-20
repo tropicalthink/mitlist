@@ -42,7 +42,7 @@ void main() {
     final en = lookupAppLocalizations(const Locale('en'));
 
     await pumpGuestAccount(tester, _ServerExport(server));
-    await tapText(tester, en.accountExportRow);
+    await tapText(tester, en.accountYourDataRow);
     await tapText(tester, en.accountExportEverything);
 
     expect(find.text("This server doesn't offer exporting all your data yet."),

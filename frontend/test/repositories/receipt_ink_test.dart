@@ -1,0 +1,280 @@
+import 'package:drift/drift.dart' as drift;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/models/chore_models.dart';
+import 'package:mitlist/models/finance_models.dart';
+import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/repositories/finance_repository.dart';
+import 'package:mitlist/repositories/list_repository.dart';
+import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
+
+import '../support/fakes.dart';
+
+/// Plan 072's data threads on the device: which receipt ticked a line
+/// (thread 3), the lines a shopping trip's expense pays for, and the
+/// handoff a chore turn carries (thread 6).
+const _expense = '33333333-3333-4333-8333-333333333333';
+const _listId = 'list-1';
+
+void main() {
+  late AppDatabase db;
+  late FakeListService remote;
+  late ListRepository repo;
+  bool? receiptInk = true;
+
+  setUp(() async {
+    db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+        closeStreamsSynchronously: true));
+    remote = FakeListService();
+    receiptInk = true;
+    repo = ListRepository(db: db, remote: remote, autoSync: false)
+      ..receiptInkLookup = () async => receiptInk;
+    await db.upsertListsRows([
+      ListsTableCompanion(
+        id: const drift.Value(_listId),
+        groupId: const drift.Value('g1'),
+        name: const drift.Value('Groceries'),
+        type: const drift.Value('shopping'),
+        createdAt: drift.Value(DateTime.utc(2026)),
+        updatedAt: drift.Value(DateTime.utc(2026)),
+      ),
+    ]);
+  });
+
+  tearDown(() => db.close());
+
+  Future<ListItemsTableData> row(String name) async =>
+      (await db.getItemsByListOnce(_listId)).singleWhere((r) => r.name == name);
+
+  // The fake server renames what it is sent; the id stays.
+  Future<ListItemsTableData> byId(String id) async =>
+      (await db.getItemsByListOnce(_listId)).singleWhere((r) => r.id == id);
+
+  Future<String> onServer(String name) async {
+    await repo.createItemOfflineFirst(
+        _listId, CreateListItemRequest(name: name));
+    await repo.drainOutboxOnce();
+    remote.updateItemCalls.clear();
+    return (await row(name)).id;
+  }
+
+  group('receipt ink', () {
+    test('the tick names its receipt to a server that keeps it', () async {
+      final id = await onServer('Milk');
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: _expense);
+      expect((await row('Milk')).tickedByExpenseId, _expense);
+
+      await repo.drainOutboxOnce();
+      final sent = remote.updateItemCalls.single.req;
+      expect(sent.checked, isTrue);
+      expect(sent.toJson()['ticked_by_expense_id'], _expense);
+      // The fake answers without it: the line keeps its receipt.
+      expect((await byId(id)).tickedByExpenseId, _expense);
+    });
+
+    test('an older server gets the tick alone; the device keeps the receipt',
+        () async {
+      receiptInk = false;
+      final id = await onServer('Eggs');
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: _expense);
+      await repo.drainOutboxOnce();
+      final sent = remote.updateItemCalls.single.req;
+      expect(sent.checked, isTrue);
+      expect(sent.toJson(), isNot(contains('ticked_by_expense_id')));
+      expect((await byId(id)).tickedByExpenseId, _expense);
+    });
+
+    test(
+        'a receipt saved offline: the tick goes, then the receipt follows '
+        'once its expense syncs', () async {
+      final id = await onServer('Butter');
+      final finance = FakeFinanceService()..serverExpenseId = _expense;
+      final money = FinanceRepository(db: db, remote: finance, autoSync: false);
+      final local = await money.createExpenseOfflineFirst(CreateExpenseRequest(
+        groupId: 'g1',
+        payerId: 'me',
+        amount: 450,
+        baseAmount: 450,
+        description: 'Corner shop',
+        date: DateTime.utc(2026, 12, 20),
+      ));
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: local.id);
+
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls.single.req.toJson(),
+          isNot(contains('ticked_by_expense_id')),
+          reason: 'a local id means nothing to the server');
+      expect((await byId(id)).tickedByExpenseId, local.id);
+
+      remote.updateItemCalls.clear();
+      await money.drainOutboxOnce();
+      expect((await byId(id)).tickedByExpenseId, _expense);
+      await repo.drainOutboxOnce();
+      expect(remote.updateItemCalls.single.req.toJson(),
+          {'ticked_by_expense_id': _expense});
+    });
+
+    test('an expense that syncs before the tick goes: the tick carries it',
+        () async {
+      final id = await onServer('Bread');
+      final finance = FakeFinanceService()..serverExpenseId = _expense;
+      final money = FinanceRepository(db: db, remote: finance, autoSync: false);
+      final local = await money.createExpenseOfflineFirst(CreateExpenseRequest(
+        groupId: 'g1',
+        payerId: 'me',
+        amount: 300,
+        baseAmount: 300,
+        description: 'Bakery',
+        date: DateTime.utc(2026, 12, 20),
+      ));
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: local.id);
+      await money.drainOutboxOnce();
+      await repo.drainOutboxOnce();
+      final sent = remote.updateItemCalls.single.req.toJson();
+      expect(sent['checked'], isTrue);
+      expect(sent['ticked_by_expense_id'], _expense);
+    });
+
+    test('unticking takes the receipt off', () async {
+      final id = await onServer('Jam');
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: _expense);
+      await repo.updateItemOfflineFirst(
+          _listId, id, const UpdateListItemRequest(checked: false));
+      expect((await row('Jam')).tickedByExpenseId, isNull);
+    });
+
+    test('a server copy carries it; an edit keeps it while ticked', () {
+      final item = ListItem.fromJson({
+        'id': 'i1',
+        'list_id': _listId,
+        'name': 'Milk',
+        'checked': true,
+        'created_at': '2026-12-20T10:00:00Z',
+        'updated_at': '2026-12-20T10:00:00Z',
+        'ticked_by_expense_id': _expense,
+      });
+      expect(item.tickedByExpenseId, _expense);
+      expect(item.toJson()['ticked_by_expense_id'], _expense);
+      final at = DateTime.utc(2026, 12, 21);
+      expect(
+          const UpdateListItemRequest(name: 'Oat milk')
+              .applyTo(item, at: at)
+              .tickedByExpenseId,
+          _expense);
+      expect(
+          const UpdateListItemRequest(checked: false)
+              .applyTo(item, at: at)
+              .tickedByExpenseId,
+          isNull);
+    });
+  });
+
+  group('the trip expense', () {
+    test('sends the lines the server knows, not those made on the device',
+        () async {
+      final finance = FakeFinanceService();
+      final money = FinanceRepository(db: db, remote: finance, autoSync: false);
+      const known = '44444444-4444-4444-8444-444444444444';
+      await money.createExpenseOfflineFirst(CreateExpenseRequest(
+        groupId: 'g1',
+        payerId: 'me',
+        amount: 1200,
+        baseAmount: 1200,
+        description: 'Groceries',
+        date: DateTime.utc(2026, 12, 20),
+        listItemIds: const [known, 'local-item-1'],
+      ));
+      await money.drainOutboxOnce();
+      final sent = finance.createCalls.single;
+      expect(sent.listItemIds, [known]);
+      expect(sent.toJson()['list_item_ids'], [known]);
+    });
+
+    test('an expense without trip lines sends no field', () {
+      final req = CreateExpenseRequest(
+        groupId: 'g1',
+        payerId: 'me',
+        amount: 1,
+        baseAmount: 1,
+        description: 'x',
+        date: DateTime.utc(2026),
+      );
+      expect(req.toJson(), isNot(contains('list_item_ids')));
+    });
+  });
+
+  group('away handoffs', () {
+    test('a turn says who it came from and till when', () {
+      final turn = ChoreAssignment.fromJson({
+        'id': 'a1',
+        'chore_id': 'c1',
+        'user_id': 'me',
+        'status': 'pending',
+        'due_date': '2026-12-22T00:00:00Z',
+        'assigned_at': '2026-12-20T00:00:00Z',
+        'handed_from': 'sam',
+        'handed_reason': 'away',
+        'away_ends_on': '2026-12-24',
+      });
+      expect(turn.handedForAway, isTrue);
+      expect(turn.awayEndsOn, DateTime(2026, 12, 24));
+      expect(turn.handoffJson(), {
+        'handed_from': 'sam',
+        'handed_reason': 'away',
+        'away_ends_on': '2026-12-24',
+      });
+      // A copy read back from the device says the same.
+      final again = ChoreAssignment.fromJson({
+        'id': 'a1',
+        'chore_id': 'c1',
+        'user_id': 'me',
+        'status': 'pending',
+        'due_date': '2026-12-22T00:00:00Z',
+        'assigned_at': '2026-12-20T00:00:00Z',
+        ...turn.handoffJson(),
+      });
+      expect(again.handedForAway, isTrue);
+    });
+
+    test('a turn passed on because someone left says nothing of time away', () {
+      final turn = ChoreAssignment.fromJson({
+        'id': 'a1',
+        'chore_id': 'c1',
+        'user_id': 'me',
+        'status': 'pending',
+        'due_date': '2026-12-22T00:00:00Z',
+        'assigned_at': '2026-12-20T00:00:00Z',
+        'handed_from': 'sam',
+        'handed_reason': 'leaving',
+      });
+      expect(turn.handedForAway, isFalse);
+    });
+
+    test('ended time away counts the turns it passed on', () {
+      final away = MemberAway.fromJson({
+        'user_id': 'me',
+        'starts_on': '2026-12-10',
+        'ends_on': '2026-12-15',
+        'handed': 3,
+      });
+      expect(away.handed, 3);
+      expect(
+          MemberAway.fromJson({
+            'user_id': 'me',
+            'starts_on': '2026-12-10',
+            'ends_on': '2026-12-15',
+          }).handed,
+          0);
+    });
+  });
+}

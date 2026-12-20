@@ -868,7 +868,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my, plural, =0{None of the {total} open chores are yours} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}",
+  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{The one open chore isn't yours} other{None of the {total} open chores are yours}}} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {
@@ -2230,11 +2230,12 @@
   "@cookModeIngredients": {
     "description": "Ingredients bottom sheet title"
   },
-  "cookModeFinished": "Finished — nice work",
+  "cookModeFinished": "Finished. Enjoy your meal.",
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
   "cookModeRecordedCooked": "Recorded as cooked",
+  "cookModeCouldNotRecord": "Couldn't record that you cooked this.",
   "@cookModeRecordedCooked": {
     "description": "Toast when finishing cook mode recorded the cook in the household history; has Undo"
   },
@@ -9069,10 +9070,6 @@
   "@choreAwaySaved": {
     "description": "Toast after setting time away"
   },
-  "choreAwayEnded": "Your turns are back on",
-  "@choreAwayEnded": {
-    "description": "Toast after ending time away"
-  },
   "choreAwayOffline": "Connect to the internet to set time away",
   "@choreAwayOffline": {
     "description": "Toast when setting time away without a connection"
@@ -12174,5 +12171,460 @@
         "type": "String"
       }
     }
+  },
+  "accountGuestSaveRow": "Save your account",
+  "@accountGuestSaveRow": {
+    "description": "You: a guest's one line that opens the save-account sheet"
+  },
+  "accountSwitchHousehold": "Switch household",
+  "@accountSwitchHousehold": {
+    "description": "You: row (2+ households) and sheet title for picking the household in use"
+  },
+  "accountNotificationsRow": "Notifications",
+  "@accountNotificationsRow": {
+    "description": "You: row opening notification preferences"
+  },
+  "accountConnectionsRow": "Connections",
+  "@accountConnectionsRow": {
+    "description": "You: row and sheet title for shared calendars, home screen widgets and Home Assistant"
+  },
+  "accountAccountSection": "Account",
+  "@accountAccountSection": {
+    "description": "You: heading over password and your data"
+  },
+  "accountYourDataRow": "Your data",
+  "@accountYourDataRow": {
+    "description": "You: row opening the Your data page"
+  },
+  "accountYourDataRowValue": "Export, privacy, delete account",
+  "@accountYourDataRowValue": {
+    "description": "You: what the Your data page holds"
+  },
+  "accountYourDataTitle": "Your data",
+  "@accountYourDataTitle": {
+    "description": "Title of the Your data page"
+  },
+  "accountAboutSupportRow": "About and support",
+  "@accountAboutSupportRow": {
+    "description": "You: row and page title for premium, feedback, terms and version"
+  },
+  "householdChoreZonesCount": "{count, plural, =0{None yet} =1{1 zone} other{{count} zones}}",
+  "@householdChoreZonesCount": {
+    "description": "Household settings: how many chore zones the household has",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "householdSectionsCount": "{count, plural, =0{None yet} =1{1 section} other{{count} sections}}",
+  "@householdSectionsCount": {
+    "description": "Household settings: how many sections a big household has",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "momentListFinished": "{count, plural, =1{That was the last one.} =2{Both done.} other{All {count} done.}}",
+  "@momentListFinished": {
+    "description": "Plan 072 Closed line under a list whose last item was just ticked, by the person alone. Past tense, no praise.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "momentListFinishedWith": "{count, plural, =1{Done, between you and {name}.} =2{Both done, between you and {name}.} other{All {count} done, between you and {name}.}}",
+  "@momentListFinishedWith": {
+    "description": "Plan 072 Closed line under a finished list that the person and one housemate (first name) ticked together.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentListFinishedTogether": "{count, plural, =1{Done, between you all.} =2{Both done, between you all.} other{All {count} done, between you all.}}",
+  "@momentListFinishedTogether": {
+    "description": "Plan 072 Closed line under a finished list that three or more people ticked.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "momentTripFinished": "That's the shop: {count, plural, =1{one thing} other{{count} things}}, {total}.",
+  "@momentTripFinished": {
+    "description": "Plan 072 Closed line when a shopping trip is finished: how many things were got and what they cost (formatted money).",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "momentTripFinishedNoTotal": "That's the shop: {count, plural, =1{one thing} other{{count} things}}.",
+  "@momentTripFinishedNoTotal": {
+    "description": "Plan 072 Closed line when a shopping trip is finished and nothing had a price.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "momentScanAdded": "{count, plural, =1{One thing went on {list}.} other{{count} things went on {list}.}}",
+  "@momentScanAdded": {
+    "description": "Plan 072 Closed line after scanned lines were added to a list (the list name).",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "momentTickedBy": "{item}, ticked by {name}",
+  "@momentTickedBy": {
+    "description": "Plan 072: what a screen reader hears when a housemate's tick arrives on an open list (item name, their first name).",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentChoreNext": "Next: {name}, {day}",
+  "@momentChoreNext": {
+    "description": "Plan 072 Done: the line that slides into a chore row after its turn is done (the next person's first name, the day: a weekday, 'tomorrow' or a short date).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentChoreNextYou": "Next: you, {day}",
+  "@momentChoreNextYou": {
+    "description": "Plan 072 Done: the next turn of a chore just done is the reader's own (the day).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentChoreNextDay": "Next: {day}",
+  "@momentChoreNextDay": {
+    "description": "Plan 072 Done: a chore just done comes back on this day, nobody named.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentDayToday": "today",
+  "@momentDayToday": {
+    "description": "Plan 072: the day word in the chore's next line, lowercase as inside a sentence."
+  },
+  "momentDayTomorrow": "tomorrow",
+  "@momentDayTomorrow": {
+    "description": "Plan 072: the day word in the chore's next line, lowercase as inside a sentence."
+  },
+  "momentChoresWeekDone": "Everything done this week.",
+  "@momentChoresWeekDone": {
+    "description": "Plan 072 Closed line on Chores: every turn due this week is done."
+  },
+  "momentChoreDoneBy": "{chore}, done by {name}",
+  "@momentChoreDoneBy": {
+    "description": "Plan 072: what a screen reader hears when a housemate's chore arrives done (chore name, their first name).",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentBalanceEven": "You and {name} are even.",
+  "@momentBalanceEven": {
+    "description": "Plan 072 Closed line on Money: the reader's balance reached zero with one housemate (their first name).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentBalanceEvenAll": "You’re even with everyone.",
+  "@momentBalanceEvenAll": {
+    "description": "Plan 072 Closed line on Money: the reader's balance reached zero, with several housemates."
+  },
+  "momentPaidYou": "{name} paid you {amount}",
+  "@momentPaidYou": {
+    "description": "Plan 072: what a screen reader hears when a housemate's payment to the reader arrives (their first name, the amount with its currency).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "momentCookFirst": "First time anyone made this here.",
+  "@momentCookFirst": {
+    "description": "Plan 072 memory line in cook mode's finish: nobody in the household had cooked this recipe before. About the recipe, never the cook."
+  },
+  "momentCookTimes": "Cooked here for the {nth} time.",
+  "@momentCookTimes": {
+    "description": "Plan 072 memory line in cook mode's finish: the household has now cooked this recipe a round number of times (5, 10, 20...). nth is the ordinal as written in the language (5th, 5., 5e, 5.ª).",
+    "placeholders": {
+      "nth": {
+        "type": "String"
+      }
+    }
+  },
+  "momentCookedOn": "Cooked {date}",
+  "@momentCookedOn": {
+    "description": "Plan 072: the dated cooked mark under the drawn tick when cook mode finishes (date like 'Sunday, 20 December').",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "momentDinnersPlanned": "Dinners planned to {day}.",
+  "@momentDinnersPlanned": {
+    "description": "Plan 072 Closed line on the meal plan: every dinner from today to the week's last day is planned. day is that weekday's name as the language writes it (Sunday, Sonntag, dimanche, domingo, zondag).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentKeepsakeMonth": "One month here.",
+  "@momentKeepsakeMonth": {
+    "description": "Plan 072 keepsake note on the pinwall board, under the household's name: the household is one month old."
+  },
+  "momentKeepsakeYears": "{count, plural, =1{A year here.} other{{count} years here.}}",
+  "@momentKeepsakeYears": {
+    "description": "Plan 072 keepsake note on the pinwall board, under the household's name: years since the household began.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "momentKeepsakeCooks": "{count, plural, =1{Cooked here once.} other{Cooked here {count} times.}}",
+  "@momentKeepsakeCooks": {
+    "description": "Plan 072 keepsake note on the pinwall board, under a recipe's title: the household has cooked it this many times (10, 25, 50, 100).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "momentKeepsakeTakeDown": "Take it down",
+  "@momentKeepsakeTakeDown": {
+    "description": "Plan 072: tooltip of the button that takes a keepsake note off the pinwall board."
+  },
+  "momentLineForMeal": "for {day}’s {recipe}",
+  "@momentLineForMeal": {
+    "description": "Plan 072 thread: the faint mark on a list line bought for a planned meal within the next six days: the weekday and the recipe's title.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentLineForMealToday": "for today’s {recipe}",
+  "@momentLineForMealToday": {
+    "description": "Plan 072 thread: the faint mark on a list line bought for a meal planned today.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentMealAllIn": "Everything for {day}’s {recipe} is in.",
+  "@momentMealAllIn": {
+    "description": "Plan 072 thread end on the meal plan, said once: every list line for this planned meal is ticked. The weekday and the recipe's title.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentMealAllInToday": "Everything for today’s {recipe} is in.",
+  "@momentMealAllInToday": {
+    "description": "Plan 072 thread end on the meal plan, said once: every list line for a meal planned today is ticked.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentMealAllInLabel": "Everything for it is in",
+  "@momentMealAllInLabel": {
+    "description": "Plan 072: what a screen reader hears for the ink check on a planned meal whose list lines are all ticked."
+  },
+  "momentLeftoversOffer": "{recipe} leftovers for lunch?",
+  "@momentLeftoversOffer": {
+    "description": "Plan 072 thread: the morning after a recipe was cooked for more people than were home, the plan offers its leftovers for today's lunch, once. The recipe's title.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentLeftoversPlan": "Plan for lunch",
+  "@momentLeftoversPlan": {
+    "description": "Plan 072: the button that plans yesterday's leftovers for today's lunch."
+  },
+  "momentShopInBalance": "+ {list}, {day}",
+  "@momentShopInBalance": {
+    "description": "Plan 072 thread, under the balance on Money the first time it is opened after a shop's expense: the list's name and the weekday of the shop.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentReceiptTicked": "{count, plural, =1{The receipt ticked one thing on {list} and split {amount}.} other{The receipt ticked {count} things on {list} and split {amount}.}}",
+  "@momentReceiptTicked": {
+    "description": "Plan 072 thread on Money after a scanned receipt was saved: how many list lines it ticked on one list (the list's name) and the expense's amount with its currency.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "list": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "momentReceiptTickedLists": "{count, plural, =1{The receipt ticked one thing off the lists and split {amount}.} other{The receipt ticked {count} things off the lists and split {amount}.}}",
+  "@momentReceiptTickedLists": {
+    "description": "Plan 072 thread on Money after a scanned receipt was saved: how many lines it ticked across several lists and the expense's amount with its currency.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "momentSuppliesIn": "Supplies are in",
+  "@momentSuppliesIn": {
+    "description": "Plan 072 thread on a chore's row: every list line added as this chore's supplies is ticked. Part of the row's one line, after the day."
+  },
+  "momentRippleRotaFrom": "{name}’s on the rota from {day}.",
+  "@momentRippleRotaFrom": {
+    "description": "Plan 072 ripple on Chores, told once: someone who moved in has their first turn on this weekday. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleRotaNow": "{name}’s on the rota now.",
+  "@momentRippleRotaNow": {
+    "description": "Plan 072 ripple on Chores, told once: someone who moved in has a turn today or later than this week. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleTurnsPassed": "{name}’s turns go to the rest of you now.",
+  "@momentRippleTurnsPassed": {
+    "description": "Plan 072 ripple on Chores, told once: someone moved out and their turns went to the others. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleAway": "{name}’s away till {date}. Their turns go to the rest of you.",
+  "@momentRippleAway": {
+    "description": "Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleBillsJoin": "Repeating bills include {name} from the next one.",
+  "@momentRippleBillsJoin": {
+    "description": "Plan 072 ripple on Money, told once: someone moved in and the household's repeating bills split between everyone include them from the next one. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleBillsLeave": "Repeating bills go on without {name} from the next one.",
+  "@momentRippleBillsLeave": {
+    "description": "Plan 072 ripple on Money, told once: someone moved out and the household's repeating bills go on without them from the next one. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listItemTickedByReceipt": "Ticked by the receipt",
+  "@listItemTickedByReceipt": {
+    "description": "Plan 072 thread 3, receipt ink: under a list line a receipt scan ticked off, faint; tapping it opens the receipt's expense."
+  },
+  "listItemReceiptOpen": "Open the expense",
+  "@listItemReceiptOpen": {
+    "description": "Screen reader hint on the 'Ticked by the receipt' line: what a tap does."
+  },
+  "momentAwayHandedDay": "{name}’s away, this one’s yours till {day}.",
+  "@momentAwayHandedDay": {
+    "description": "Plan 072 thread 6: under a chore turn passed to the reader because a housemate is away; {day} is the weekday of their last day away (within the week).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentAwayHandedDate": "{name}’s away, this one’s yours till {date}.",
+  "@momentAwayHandedDate": {
+    "description": "As momentAwayHandedDay, when the last day away is more than a week ahead: {date} is a short date (\"12 Dec\").",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "momentAwayBack": "Your turns are yours again.",
+  "@momentAwayBack": {
+    "description": "Plan 072 thread 6: said once on Chores to someone back from time away during which their turns were passed on."
   }
 }

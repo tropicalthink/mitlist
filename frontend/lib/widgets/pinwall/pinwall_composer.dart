@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../providers/chore_provider.dart';
@@ -16,7 +17,6 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/haptics.dart';
 import '../../utils/reminder_picker.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
@@ -98,7 +98,7 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
   }
 
   Future<void> _pickReminderTime() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final picked = await pickReminderDateTime(context, initial: _remindAt);
     if (!mounted || picked == null) return;
     setState(() => _remindAt = picked);
@@ -142,7 +142,7 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
   /// sheet asking for the kind first.
   Future<void> _pickLinkedEntity(List<_LinkSection> sections) async {
     final l10n = AppLocalizations.of(context)!;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     String heading(String type) => switch (type) {
           'list' => l10n.navLists,
           'chore' => l10n.navChores,
@@ -213,7 +213,7 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
   }
 
   void _removeMedia(int index) {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     setState(() => _pendingMedia.removeAt(index));
   }
 
@@ -242,7 +242,7 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
     _clearReminder();
     _clearLink();
     if (_pendingMedia.isNotEmpty) setState(_pendingMedia.clear);
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
 
     try {
       final photos = restoreMedia;

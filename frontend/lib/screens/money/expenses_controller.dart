@@ -26,6 +26,7 @@ import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/member_names.dart';
 import 'settlement_response.dart';
+import '../../utils/silent_failure.dart';
 
 // ---------------------------------------------------------------------------
 // Display models
@@ -214,6 +215,12 @@ class ExpensesController extends ChangeNotifier {
   List<Settlement> _settlements = [];
   bool _isRespondingToSettlement = false;
 
+  /// Settlements read since the visit's first network answer: only changes
+  /// after it are a housemate's payment arriving (plan 072), never what the
+  /// first load brings.
+  bool _settlementsLive = false;
+  Map<String, String> _arrivals = const {};
+
   /// The household the cache listeners below are bound to, and their
   /// subscriptions. Rebound on a household switch so a stale group's stream
   /// can never repaint the screen with another household's money.
@@ -268,6 +275,50 @@ class ExpensesController extends ChangeNotifier {
   List<ExpenseGroupDisplay> get timelineGroups => _timelineGroups;
   List<BalanceDisplayEntry> get balances => _balances;
   bool get isRespondingToSettlement => _isRespondingToSettlement;
+
+  /// Payments to the reader that arrived from a housemate during this visit
+  /// (they recorded it, or confirmed the one the reader recorded), by
+  /// settlement id, with the payer's id. The screen takes them once
+  /// ([takeArrivals]).
+  Map<String, String> get arrivals => _arrivals;
+
+  Map<String, String> takeArrivals() {
+    final taken = _arrivals;
+    _arrivals = const {};
+    return taken;
+  }
+
+  /// Who the reader's balance is with: the other side of every suggested
+  /// payment they are in, those already recorded and waiting included.
+  Set<String> counterparts() {
+    final me = _currentUserId;
+    if (me == null) return const {};
+    return {
+      for (final s in _suggestions)
+        if (s.from == me) s.to else if (s.to == me) s.from,
+    };
+  }
+
+  void _setSettlements(List<Settlement> next) {
+    final me = _currentUserId;
+    if (_settlementsLive && me != null) {
+      final before = {for (final s in _settlements) s.id: s.status};
+      final arrived = <String, String>{};
+      for (final s in next) {
+        if (s.toUserId != me || s.fromUserId == me || s.isLocal) continue;
+        final was = before[s.id];
+        final confirmedByThem = was == SettlementStatus.pending &&
+            s.status == SettlementStatus.confirmed &&
+            s.createdBy == me;
+        final sentByThem = !before.containsKey(s.id) &&
+            s.status == SettlementStatus.pending &&
+            s.createdBy != me;
+        if (confirmedByThem || sentByThem) arrived[s.id] = s.fromUserId;
+      }
+      if (arrived.isNotEmpty) _arrivals = {..._arrivals, ...arrived};
+    }
+    _settlements = next;
+  }
 
   /// Suggestions, minus pairs that already have a pending settlement recorded
   /// in the same direction — prevents double-settling while one awaits
@@ -431,6 +482,8 @@ class ExpensesController extends ChangeNotifier {
       // Cache first (queued local settlements included); the network
       // refresh runs below with the other background work, so an offline
       // launch never waits on it.
+      _settlementsLive = false;
+      _arrivals = const {};
       _settlements = validGroupId == null
           ? []
           : await repo.getSettlementsOnce(validGroupId);
@@ -457,7 +510,8 @@ class ExpensesController extends ChangeNotifier {
       if (validGroupId != null) {
         unawaited(_loadHouseholdContext(repo, validGroupId, l10n));
         unawaited(_refreshExpensesPage(repo, validGroupId));
-        unawaited(_refreshSettlements(repo, validGroupId));
+        unawaited(_refreshSettlements(repo, validGroupId)
+            .whenComplete(() => _settlementsLive = true));
         if (_listeningGroupId != validGroupId) {
           _closeSubscriptions();
           _listeningGroupId = validGroupId;
@@ -488,7 +542,7 @@ class ExpensesController extends ChangeNotifier {
               cachedSettlementsByGroupProvider(validGroupId), (prev, next) {
             next.whenData((data) {
               if (_disposed || _groupId != validGroupId) return;
-              _settlements = data;
+              _setSettlements(data);
               _notify();
             });
           }));
@@ -521,13 +575,13 @@ class ExpensesController extends ChangeNotifier {
     await Future.wait<void>([
       authService.getMe().then<void>((u) {
         me = u;
-      }).catchError((_) {}),
+      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
       groupService.listMembers(groupId).then<void>((m) {
         members = m;
-      }).catchError((_) {}),
+      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
       groupService.getGroup(groupId).then<void>((g) {
         _groupCurrency = g.currency;
-      }).catchError((_) {}),
+      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
     ]);
     if (_disposed || _groupId != groupId) return;
 
@@ -596,7 +650,7 @@ class ExpensesController extends ChangeNotifier {
     try {
       final fresh = await repo.loadSettlements(groupId);
       if (_disposed || _groupId != groupId) return;
-      _settlements = fresh;
+      _setSettlements(fresh);
       _notify();
     } catch (e) {
       _logger.w('Background settlements refresh failed', error: e);
@@ -608,7 +662,7 @@ class ExpensesController extends ChangeNotifier {
       FinanceRepository repo, String groupId) async {
     final cached = await repo.getSettlementsOnce(groupId);
     if (_disposed || _groupId != groupId) return;
-    _settlements = cached;
+    _setSettlements(cached);
     _notify();
   }
 

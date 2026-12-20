@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../moments/moment_director.dart';
 import '../l10n/app_localizations.dart';
 import '../models/pinwall_models.dart';
 import '../providers/oauth_provider.dart';
@@ -14,7 +15,6 @@ import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
-import '../utils/haptics.dart';
 import '../utils/reminder_picker.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
@@ -57,7 +57,7 @@ Future<bool> confirmDeletePinwallNote(
     ],
   );
   if (confirmed != true) return false;
-  unawaited(Haptics.light());
+  if (context.mounted) MomentDirector.of(context).touch();
   final repo = await ref.read(pinwallRepositoryProvider.future);
   await repo.deletePostOfflineFirst(groupId, postId);
   repo.noteLocalWrite();
@@ -154,7 +154,7 @@ class _PinwallNoteEditorBodyState
   }
 
   Future<void> _pickReminder() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final pick = widget.pickReminder ??
         (context, initial) => pickReminderDateTime(context, initial: initial);
     final picked = await pick(context, _remindAt);
@@ -163,7 +163,7 @@ class _PinwallNoteEditorBodyState
   }
 
   void _clearReminder() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     setState(() => _remindAt = null);
   }
 
@@ -205,7 +205,7 @@ class _PinwallNoteEditorBodyState
     final l10n = AppLocalizations.of(context)!;
     final content = _controller.text.trim();
     if (!_canSave || _isSaving) return;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     setState(() => _isSaving = true);
     try {
       final repo = await ref.read(pinwallRepositoryProvider.future);
@@ -237,7 +237,7 @@ class _PinwallNoteEditorBodyState
 
   /// Photos go on the note at once and upload behind it, like a new note's.
   Future<void> _addPhotos() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final pick = widget.pickImages ?? () => ImagePicker().pickMultiImage();
     final files = await pick();
     if (files.isEmpty || !mounted) return;
@@ -354,7 +354,7 @@ class _PinwallNoteEditorBodyState
                 label: _colorLabel(l10n, name),
                 selected: _color == name,
                 onTap: () {
-                  unawaited(Haptics.selection());
+                  MomentDirector.of(context).touch();
                   setState(() => _color = name);
                 },
               ),
@@ -379,7 +379,7 @@ class _PinwallNoteEditorBodyState
                   label: _sizeLabel(l10n, name),
                   selected: _size == name,
                   onSelected: (_) {
-                    unawaited(Haptics.selection());
+                    MomentDirector.of(context).touch();
                     setState(() => _size = name);
                   },
                 ),

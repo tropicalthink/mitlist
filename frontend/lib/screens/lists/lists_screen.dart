@@ -23,7 +23,7 @@ import '../../theme/spacing.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -420,7 +420,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   /// A suggestion chip: the create sheet prefilled, then straight into the new
   /// list with the composer focused.
   Future<void> _createSuggestedList(String name, String type) async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await createListAndOpen(
       context,
       initialGroupId: widget.groupId,
@@ -432,7 +432,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
   /// No list yet: the household's first shopping list in one tap.
   Future<void> _startShoppingList() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final groupId = await _resolveGroupId();
     if (!mounted) return;
     if (groupId == null) return _showCreateSheet();
@@ -441,7 +441,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   }
 
   Future<void> _showCreateSheet() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final created = await CreateListSheet.show(
       context,
       initialGroupId: widget.groupId,
@@ -526,7 +526,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                       case _ListMenuAction.scanReceipt:
                         break;
                       case _ListMenuAction.toggleView:
-                        unawaited(Haptics.light());
+                        MomentDirector.of(context).touch();
                         _isGrid = !_isGrid;
                         SharedPreferences.getInstance()
                             .then((p) => p.setBool('lists_is_grid', _isGrid));
@@ -1181,7 +1181,7 @@ class _ListCard extends ConsumerWidget {
 
   /// Card actions in a bottom sheet, on a long press of the card.
   Future<void> _showActions(BuildContext context, WidgetRef ref) async {
-    unawaited(Haptics.medium());
+    MomentDirector.of(context).press();
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final action = await showAppBottomSheet<String>(
@@ -1487,7 +1487,7 @@ class _CardActionButton extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            unawaited(Haptics.light());
+            MomentDirector.of(context).touch();
             onTap();
           },
           child: SizedBox(
