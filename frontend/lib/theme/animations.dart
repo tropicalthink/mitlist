@@ -152,6 +152,40 @@ abstract final class MitlistSprings {
   static const Tolerance pixels = Tolerance(distance: 0.25, velocity: 1);
 }
 
+/// A spring as a [Curve], for the APIs that take a duration and a curve
+/// (a scroll's animateTo, an AnimatedSize, an AnimatedRotation): the spring
+/// played from rest at 0 to 1 over [duration] (its settle time, see
+/// [SpringCurve.settleTime]). No velocity hand-off; prefer [SpringMotion]
+/// where the value can be driven directly.
+class SpringCurve extends Curve {
+  const SpringCurve(this.spring);
+
+  final SpringDescription spring;
+
+  /// How long [spring] takes to come to rest from 0 to 1, to 1 ms.
+  static Duration settleTime(SpringDescription spring) {
+    final key = (spring.mass, spring.stiffness, spring.damping);
+    return _settle[key] ??= () {
+      final sim =
+          SpringSimulation(spring, 0, 1, 0, tolerance: MitlistSprings.progress);
+      var ms = 1;
+      while (ms < 3000 && !sim.isDone(ms / 1000)) {
+        ms++;
+      }
+      return Duration(milliseconds: ms);
+    }();
+  }
+
+  static final Map<(double, double, double), Duration> _settle = {};
+
+  @override
+  double transformInternal(double t) {
+    final seconds = settleTime(spring).inMicroseconds / 1e6;
+    return SpringSimulation(spring, 0, 1, 0, tolerance: MitlistSprings.progress)
+        .x(t * seconds);
+  }
+}
+
 /// One value moved by a spring, with velocity hand-off and retargeting:
 /// [to] while it is moving starts the new spring from where the value is,
 /// at the speed it has, instead of restarting; [fling] hands over the

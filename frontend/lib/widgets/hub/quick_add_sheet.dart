@@ -11,7 +11,7 @@ import '../../providers/app_areas_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../sheets/chore_creation_sheet.dart';
 import '../../theme/spacing.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
 import '../pinwall/pinwall_composer.dart';
@@ -30,7 +30,7 @@ Future<void> showQuickAddSheet(
   required User? me,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  unawaited(Haptics.light());
+  MomentDirector.of(context).touch();
 
   await showAppBottomSheet<void>(
     context: context,

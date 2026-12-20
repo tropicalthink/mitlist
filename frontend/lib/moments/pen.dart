@@ -305,11 +305,12 @@ class PenStroke {
       total += (points[i] - points[i - 1]).distance;
       out.add(total);
     }
-    if (total == 0)
+    if (total == 0) {
       return [
         for (var i = 0; i < points.length; i++)
           i / math.max(1, points.length - 1)
       ];
+    }
     return [for (final a in out) a / total];
   }
 

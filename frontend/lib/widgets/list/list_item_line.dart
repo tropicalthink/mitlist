@@ -8,9 +8,12 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/outbox_provider.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/pieces/ink_arrival.dart';
+import '../../moments/pieces/ink_check.dart';
+import '../../moments/pieces/ink_stroke.dart';
+import '../../moments/pieces/ink_strike_text.dart';
 import '../../theme/spacing.dart';
-import '../animated_check_toggle.dart';
-import '../animated_strikethrough.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 import '../attachment_image.dart';
@@ -60,7 +63,12 @@ class ListItemLine extends ConsumerWidget {
     this.checked,
     this.showPicture = false,
     this.category = '',
+    this.ink,
   });
+
+  /// Whose hand and ink the line's tick and strike are drawn in (plan 072);
+  /// null draws them in the plain ink.
+  final LineInk? ink;
 
   /// The item's picture after the checkbox (shopping lines).
   final bool showPicture;
@@ -203,6 +211,7 @@ class ListItemLine extends ConsumerWidget {
     final failedToSync = ref
         .watch(failedEntityIdsProvider.select((ids) => ids.contains(item.id)));
     final nameStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.3);
+    final lineInk = ink ?? LineInk.plain(scheme);
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
       color: failedToSync ? scheme.error : scheme.onSurfaceVariant,
       height: 1.3,
@@ -273,13 +282,19 @@ class ListItemLine extends ConsumerWidget {
         );
       }
     } else {
-      words = AnimatedStrikethrough(
+      final struck = checked ?? item.checked;
+      words = InkStrikeText(
         text: item.name,
-        struck: checked ?? item.checked,
+        struck: struck,
         style: nameStyle ?? const TextStyle(),
-        color: (checked ?? item.checked)
-            ? scheme.onSurfaceVariant
-            : scheme.onSurface,
+        color: scheme.onSurface,
+        struckColor: scheme.onSurfaceVariant,
+        hand: lineInk.hand,
+        ink: lineInk.ink,
+        animate: lineInk.animate,
+        speed: lineInk.speed,
+        // The strike follows the tick, as the pen leaves the box.
+        delay: InkStroke.strokeTime(lineInk.speed) * 0.55,
       );
       if (onEditAt != null) {
         final shown = words;
@@ -311,10 +326,15 @@ class ListItemLine extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          AnimatedCheckToggle(
+          InkCheck(
             value: checked ?? item.checked,
             onChanged: onToggle,
             size: 22,
+            hand: lineInk.hand,
+            ink: lineInk.ink,
+            own: lineInk.own,
+            animate: lineInk.animate,
+            speed: lineInk.speed,
             semanticLabelOn: l10n.listItemMarkUnchecked(item.name),
             semanticLabelOff: l10n.listItemMarkChecked(item.name),
           ),
@@ -437,6 +457,17 @@ class ListItemLine extends ConsumerWidget {
     if (reorderIndex != null && !editing) {
       body = ReorderableDelayedDragStartListener(
         index: reorderIndex!,
+        child: body,
+      );
+    }
+
+    final arrival = lineInk.arrivalName;
+    if (arrival != null) {
+      body = InkArrival(
+        name: arrival,
+        ink: lineInk.ink,
+        show: true,
+        announcement: lineInk.announcement,
         child: body,
       );
     }

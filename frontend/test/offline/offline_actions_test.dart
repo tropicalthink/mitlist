@@ -7,7 +7,7 @@ import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/screens/shopping/shopping_trip_screen.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:mitlist/moments/pieces/ink_check.dart';
 
 import '../support/fake_network.dart';
 import '../support/offline_app.dart';
@@ -77,9 +77,9 @@ void main() {
       expect(await timeUntilFound(tester, find.text(Household.itemName)),
           isNotNull);
 
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
-      final tick = await timeUntilFound(tester,
-          find.byWidgetPredicate((w) => w is AnimatedCheckToggle && w.value));
+      await tester.tap(find.byType(InkCheck).first);
+      final tick = await timeUntilFound(
+          tester, find.byWidgetPredicate((w) => w is InkCheck && w.value));
 
       final addLine = find.byKey(const ValueKey('list-add-line'));
       await tester.tap(addLine);

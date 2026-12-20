@@ -20,7 +20,7 @@ import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
-import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart';
@@ -142,7 +142,7 @@ void main() {
 
     await measure('idle 1.5s', () async {});
     await measure('tick one', () async {
-      await tester.tap(find.byType(AnimatedCheckToggle).at(3));
+      await tester.tap(find.byType(InkCheck).at(3));
     });
     final addLine = find.byKey(const ValueKey('list-add-line'));
     await tester.tap(addLine);

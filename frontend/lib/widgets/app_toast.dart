@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../moments/moment_director.dart';
 import '../theme/animations.dart';
 import '../theme/colors.dart';
 import '../theme/shadows.dart';
@@ -39,14 +40,17 @@ enum AppToastTone {
 class AppToast {
   const AppToast._();
 
+  /// [haptic] false when the moment the toast closes already played its
+  /// own (plan 072): one haptic per moment.
   static void success(
     BuildContext context,
     String message, {
     String? actionLabel,
     VoidCallback? onAction,
+    bool haptic = true,
   }) =>
       _show(context, message, AppToastTone.success,
-          actionLabel: actionLabel, onAction: onAction);
+          actionLabel: actionLabel, onAction: onAction, haptic: haptic);
 
   static void error(
     BuildContext context,
@@ -69,10 +73,14 @@ class AppToast {
   /// A success the user can take back. Stays ten seconds, over three times as
   /// long as a plain confirmation, because an undo nobody has time to reach is
   /// a decoration.
+  ///
+  /// [haptic] false when the moment the toast follows already played its
+  /// own (a tick's pen lifting, plan 072): one haptic per moment.
   static void undo(
     BuildContext context, {
     required String message,
     required VoidCallback onUndo,
+    bool haptic = true,
   }) {
     final l10n = AppLocalizations.of(context)!;
     _show(
@@ -82,6 +90,8 @@ class AppToast {
       duration: undoDuration,
       actionLabel: l10n.commonUndo,
       onAction: onUndo,
+      haptic: haptic,
+      undo: true,
     );
   }
 
@@ -152,8 +162,15 @@ class AppToast {
     Duration? duration,
     String? actionLabel,
     VoidCallback? onAction,
+    bool haptic = true,
+    bool undo = false,
   }) {
-    _haptic(tone);
+    if (haptic) _haptic(tone);
+    // An error or an Undo holds the stage: no moment speaks over it (plan
+    // 072, law 10).
+    if (tone == AppToastTone.error || undo) {
+      MomentDirector.of(context).noteToast(error: tone == AppToastTone.error);
+    }
     ScaffoldMessenger.of(context)
       // Without this a burst of confirmations queues up and the user watches
       // them drain one by one, long after the moment has passed.

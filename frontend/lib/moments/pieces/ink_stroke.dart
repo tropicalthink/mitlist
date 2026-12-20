@@ -68,6 +68,10 @@ class InkStroke extends StatefulWidget {
   /// The stroke's box; null fills the parent.
   final Size? size;
 
+  /// How long the pen takes to draw a stroke at [speed] (a strike waits
+  /// for part of its tick's).
+  static Duration strokeTime(double speed) => _InkStrokeState.strokeTime(speed);
+
   @override
   State<InkStroke> createState() => _InkStrokeState();
 }

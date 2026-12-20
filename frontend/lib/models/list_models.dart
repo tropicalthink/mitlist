@@ -117,6 +117,11 @@ class ListItem {
   /// predate the column or arrived without one. Rendered as the "added by"
   /// line so a shared list shows who asked for what.
   final String? addedBy;
+
+  /// Who ticked it, when the server says (`checked_by`). Not stored on the
+  /// device and not part of equality: it feeds InkMakers (plan 072), which
+  /// draws the tick in its maker's ink.
+  final String? checkedBy;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -133,6 +138,7 @@ class ListItem {
     required this.position,
     this.claimedBy,
     this.addedBy,
+    this.checkedBy,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -151,6 +157,7 @@ class ListItem {
       position: json['position'] as int? ?? 0,
       claimedBy: json['claimed_by'] as String?,
       addedBy: json['added_by'] as String?,
+      checkedBy: json['checked_by'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );

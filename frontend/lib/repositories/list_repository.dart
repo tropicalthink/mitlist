@@ -22,6 +22,7 @@ import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../moments/ink_makers.dart';
 import 'grocery_repository.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
@@ -458,6 +459,7 @@ class ListRepository {
       // Pruning compares against the whole list: a full first page is not
       // all of it.
       final remote = await _fetchAllItems(listId, pageSize: limit);
+      _noteInkMakers(remote);
       await _reconcileListItems(listId, remote, before: before);
       _itemsFetched.add(listId);
       await _patchListPreviewFromLocalItems(listId);
@@ -465,9 +467,19 @@ class ListRepository {
     }
     final remote = await ResponseCacheInterceptor.liveOnly(
         () => _remote.listItems(listId, limit: limit, offset: offset));
+    _noteInkMakers(remote);
     await _db.upsertListItemsRows(remote.map(_toListItemsRow));
     await _patchListPreviewFromLocalItems(listId);
     return remote.length;
+  }
+
+  /// Who ticked what, as the server says, for the ticks' ink (plan 072).
+  static void _noteInkMakers(Iterable<ListItem> items) {
+    for (final item in items) {
+      if (item.checked && item.checkedBy != null) {
+        InkMakers.instance.note(item.id, item.checkedBy);
+      }
+    }
   }
 
   /// Every item of [listId] on the server, a page of [pageSize] at a time
@@ -2536,6 +2548,7 @@ class ListRepository {
     if (from == to) return;
     _adoptedItemIds[from] = to;
     if (_itemIdChanges.isClosed) return;
+    InkMakers.instance.moved(from, to);
     _itemIdChanges.add((from: from, to: to));
   }
 
@@ -3450,6 +3463,12 @@ class ListRepository {
     final listId = event.payload['list_id'] as String? ??
         (itemId != null ? await _listIdForItem(itemId) : null);
     if (listId == null) return;
+    // Who ticked it, so the tick arrives in their ink (plan 072). Noted
+    // before the refetch it schedules shows the tick.
+    if (event.type == 'list:item_updated' && itemId != null) {
+      final by = event.payload['checked_by'];
+      if (by is String && by.isNotEmpty) InkMakers.instance.note(itemId, by);
+    }
     switch (event.type) {
       // A list made, renamed or (un)archived elsewhere; the server sends
       // list:archived both ways, so the refetch decides which.

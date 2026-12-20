@@ -6158,5 +6158,12 @@
   "thatWasMeReturned": "{guest} heeft mitlist sindsdien gebruikt, dus het is iemand anders.",
   "thatWasMeRefusedRecently": "Een huisgenoot zei onlangs nee over {guest}. Over een maand kun je het opnieuw vragen.",
   "activityClaimedMember": "Zei {person} te zijn geweest · {when}",
-  "activityMergedMember": "Was {person} op een andere telefoon · {when}"
+  "activityMergedMember": "Was {person} op een andere telefoon · {when}",
+  "momentListFinished": "{count, plural, =1{Alles is binnen.} other{Alle {count} zijn binnen.}}",
+  "momentListFinishedWith": "{count, plural, =1{Alles is binnen. Jij en {name}.} other{Alle {count} zijn binnen. Jij en {name}.}}",
+  "momentListFinishedTogether": "{count, plural, =1{Alles is binnen, met z'n allen.} other{Alle {count} zijn binnen, met z'n allen.}}",
+  "momentTripFinished": "De boodschappen zijn gedaan. {count, plural, =1{Eén ding} other{{count} dingen}}, {total}.",
+  "momentTripFinishedNoTotal": "De boodschappen zijn gedaan. {count, plural, =1{Eén ding.} other{{count} dingen.}}",
+  "momentScanAdded": "{count, plural, =1{Eén ding staat nu op {list}.} other{{count} dingen staan nu op {list}.}}",
+  "momentTickedBy": "{item}, afgevinkt door {name}"
 }

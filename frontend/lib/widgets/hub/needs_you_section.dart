@@ -32,7 +32,7 @@ import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/calendar_days.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/meal_entry_label.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_day.dart';
@@ -571,7 +571,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final id = 'money:${debt.toUserId}';
     if (me == null || _busy.contains(id)) return;
     final l10n = AppLocalizations.of(context)!;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final confirmed = await SettlementConfirmationDialog.show(
       context: context,
       amount: formatExpenseCurrency(debt.amount / 100, currency: currency),
@@ -695,7 +695,7 @@ class _NeedsYouRow extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {
-        unawaited(Haptics.light());
+        MomentDirector.of(context).touch();
         data.onTap();
       },
       child: Padding(

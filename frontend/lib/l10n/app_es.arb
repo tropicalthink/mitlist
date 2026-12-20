@@ -6158,5 +6158,12 @@
   "thatWasMeReturned": "{guest} ha usado mitlist desde entonces: es otra persona.",
   "thatWasMeRefusedRecently": "Alguien del hogar dijo que no sobre {guest} hace poco. Puedes volver a preguntar en un mes.",
   "activityClaimedMember": "Dijo que era {person} · {when}",
-  "activityMergedMember": "Era {person} en otro teléfono · {when}"
+  "activityMergedMember": "Era {person} en otro teléfono · {when}",
+  "momentListFinished": "{count, plural, =1{Ya está todo.} other{Ya está todo: {count} cosas.}}",
+  "momentListFinishedWith": "{count, plural, =1{Ya está todo. Tú y {name}.} other{Ya está todo: {count} cosas. Tú y {name}.}}",
+  "momentListFinishedTogether": "{count, plural, =1{Ya está todo, entre todos.} other{Ya está todo: {count} cosas, entre todos.}}",
+  "momentTripFinished": "Listo, la compra. {count, plural, =1{Una cosa} other{{count} cosas}}, {total}.",
+  "momentTripFinishedNoTotal": "Listo, la compra. {count, plural, =1{Una cosa.} other{{count} cosas.}}",
+  "momentScanAdded": "{count, plural, =1{Una cosa más en {list}.} other{{count} cosas más en {list}.}}",
+  "momentTickedBy": "{item}, marcado por {name}"
 }

@@ -12,7 +12,7 @@ import '../../repositories/pinwall_repository.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/pinwall_note_editor_sheet.dart';
 import '../../theme/spacing.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../app_button.dart';
 import '../app_icon.dart';
 import '../pinwall/pinwall_note_card.dart';
@@ -126,7 +126,7 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
                     variant: AppButtonVariant.ghost,
                     size: AppButtonSize.sm,
                     onPressed: () {
-                      Haptics.light();
+                      MomentDirector.of(context).touch();
                       PinwallBoardScreen.show(
                         context,
                         groupId: widget.groupId,
