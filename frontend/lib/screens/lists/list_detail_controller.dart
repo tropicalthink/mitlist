@@ -260,6 +260,15 @@ class ListDetailController extends ChangeNotifier {
   /// plays in place before the row collapses away into "Checked off".
   final Set<String> _settling = {};
   final Set<String> _collapsing = {};
+
+  /// Lines that settled into Checked off one at a time this visit: their
+  /// places among the open lines stay held, empty, so the lines below keep
+  /// their index. The reorderable list keys each line by its index, so a
+  /// shifted line would be built from nothing (plan 072, law 7). Dropped
+  /// once no line is open.
+  final Set<String> _held = {};
+  List<ListItem> _slots = const [];
+  List<int> _slotOpenIndex = const [];
   final Map<String, Timer> _settleTimers = {};
 
   /// How long a freshly checked row rests in place before collapsing: the
@@ -1011,7 +1020,67 @@ class ListDetailController extends ChangeNotifier {
       ..sort((a, b) => a.position.compareTo(b.position));
     _doneItems = _items.where((i) => !_displaysAsOpen(i)).toList()
       ..sort((a, b) => a.position.compareTo(b.position));
+    if (_openItems.isEmpty) _held.clear();
+    if (_held.isNotEmpty) {
+      final done = {for (final i in _doneItems) i.id};
+      _held.removeWhere((id) => !done.contains(id));
+    }
+    if (_held.isEmpty) {
+      _slots = _openItems;
+      _slotOpenIndex = [for (var i = 0; i < _openItems.length; i++) i];
+    } else {
+      _slots = _items
+          .where((i) => _displaysAsOpen(i) || _held.contains(i.id))
+          .toList()
+        ..sort((a, b) => a.position.compareTo(b.position));
+      var open = 0;
+      _slotOpenIndex = [
+        for (final item in _slots) holdsPlace(item) ? -1 : open++,
+      ];
+    }
     _sectionsDirty = false;
+  }
+
+  /// The open list's places: the open lines, and the empty places held for
+  /// lines ticked off this visit ([holdsPlace]), in list order.
+  List<ListItem> get openSlots {
+    _ensureSectionsUpToDate();
+    return _slots;
+  }
+
+  /// [item]'s line is in Checked off: its place in [openSlots] is held.
+  bool holdsPlace(ListItem item) =>
+      _held.contains(item.id) && !_displaysAsOpen(item);
+
+  /// The open line at [slot] of [openSlots], as an index of
+  /// [openItemsSorted]; -1 for a held place.
+  int openIndexOfSlot(int slot) {
+    _ensureSectionsUpToDate();
+    return _slotOpenIndex[slot];
+  }
+
+  /// A line dragged from place [from] to place [to] of [openSlots] (the
+  /// place it ends at, counted without it).
+  Future<void> reorderSlots(int from, int to) {
+    final slots = openSlots;
+    final moved = slots[from];
+    final rest = List<ListItem>.of(slots)..removeAt(from);
+    var openTo = 0;
+    for (var k = 0; k < to && k < rest.length; k++) {
+      if (!holdsPlace(rest[k])) openTo++;
+    }
+    final openFrom = openItemsSorted.indexWhere((i) => i.id == moved.id);
+    if (openFrom < 0) return Future.value();
+    return reorderOpen(openFrom, openTo);
+  }
+
+  /// [itemId]'s open line one place up ([by] -1) or down (1).
+  Future<void> moveOpen(String itemId, int by) {
+    final open = openItemsSorted;
+    final from = open.indexWhere((i) => i.id == itemId);
+    final to = from + by;
+    if (from < 0 || to < 0 || to >= open.length) return Future.value();
+    return reorderOpen(from, to);
   }
 
   List<ListItem> get openItemsSorted {
@@ -1038,6 +1107,7 @@ class ListDetailController extends ChangeNotifier {
 
   void _cancelSettle(String id) {
     _settleTimers.remove(id)?.cancel();
+    if (_held.remove(id)) _sectionsDirty = true;
     if (_settling.contains(id) || _collapsing.contains(id)) {
       _sectionsDirty = true;
       _settling.remove(id);
@@ -1052,6 +1122,7 @@ class ListDetailController extends ChangeNotifier {
     _settleTimers.remove(id)?.cancel();
     if (_disposed) return;
     _sectionsDirty = true;
+    _held.add(id);
     _settling.remove(id);
     _collapsing.remove(id);
     _notify();
@@ -1092,6 +1163,12 @@ class ListDetailController extends ChangeNotifier {
       });
     } else {
       _cancelSettle(item.id);
+      // Without the settle (reduced motion) the line leaves at once; its
+      // place is held all the same.
+      if (value) {
+        _held.add(item.id);
+        _sectionsDirty = true;
+      }
     }
     // The box ticks on this frame; the write and its re-emit follow.
     final undoShown =
