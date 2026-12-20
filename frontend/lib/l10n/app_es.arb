@@ -6187,5 +6187,22 @@
   "momentChoreDoneBy": "{chore}, hecho por {name}",
   "momentBalanceEven": "{name} y tú estáis en paz.",
   "momentBalanceEvenAll": "Estás en paz con todos.",
-  "momentPaidYou": "{name} te ha pagado {amount}"
+  "momentPaidYou": "{name} te ha pagado {amount}",
+  "momentLineForMeal": "para el {day}: {recipe}",
+  "momentLineForMealToday": "para hoy: {recipe}",
+  "momentMealAllIn": "Ya está todo para el {day}: {recipe}.",
+  "momentMealAllInToday": "Ya está todo para hoy: {recipe}.",
+  "momentMealAllInLabel": "Ya está todo",
+  "momentLeftoversOffer": "¿Las sobras de {recipe} para comer?",
+  "momentLeftoversPlan": "Planear para comer",
+  "momentShopInBalance": "+ {list}, {day}",
+  "momentReceiptTicked": "{count, plural, =1{El tique ha marcado una cosa en {list} y ha repartido {amount}.} other{El tique ha marcado {count} cosas en {list} y ha repartido {amount}.}}",
+  "momentReceiptTickedLists": "{count, plural, =1{El tique ha marcado una cosa en las listas y ha repartido {amount}.} other{El tique ha marcado {count} cosas en las listas y ha repartido {amount}.}}",
+  "momentSuppliesIn": "Productos comprados",
+  "momentRippleRotaFrom": "{name} entra en los turnos a partir del {day}.",
+  "momentRippleRotaNow": "{name} ya entra en los turnos.",
+  "momentRippleTurnsPassed": "Los turnos de {name} pasan ahora al resto.",
+  "momentRippleAway": "{name} está fuera hasta el {date}; sus turnos pasan al resto.",
+  "momentRippleBillsJoin": "Las facturas recurrentes incluyen a {name} desde la próxima.",
+  "momentRippleBillsLeave": "Las facturas recurrentes siguen sin {name} desde la próxima."
 }

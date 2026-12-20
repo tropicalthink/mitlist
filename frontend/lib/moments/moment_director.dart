@@ -134,7 +134,7 @@ class MomentDirector {
         // reduced motion the piece makes contact right after its frame.
         break;
       case MomentTier.closed:
-        unawaited(Haptics.success());
+        if (moment.buzzes) unawaited(Haptics.success());
       case MomentTier.together:
         // Not your hand: no buzz. Someone moving in keeps theirs (D-84).
         if (moment is HousemateJoined) unawaited(Haptics.light());

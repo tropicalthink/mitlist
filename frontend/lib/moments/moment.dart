@@ -61,6 +61,11 @@ sealed class Moment {
 
   /// A Closed line plays once per thing per day: the thing's key.
   String? get budgetKey => null;
+
+  /// Whether a Closed moment plays the success haptic. A thread's end or a
+  /// ripple told on a screen the person just opened has no finger under
+  /// it: words, never a buzz.
+  bool get buzzes => true;
 }
 
 /// A press: a chip, a tab, a row opened. The selection haptic, nothing else.
@@ -304,6 +309,85 @@ final class Keepsake extends Moment {
   String get budgetKey => 'keepsake:$id';
 }
 
+/// The end of a thread (plan 072, law 8), told on the screen of the thing it
+/// started from, once, the first time that screen shows it. No haptic: the
+/// hand that made it true was somewhere else.
+abstract final class ThreadEnd extends Moment {
+  const ThreadEnd();
+  @override
+  MomentTier get tier => MomentTier.closed;
+  @override
+  MomentPriority get priority => MomentPriority.threadEnd;
+  @override
+  bool get speaks => true;
+  @override
+  bool get buzzes => false;
+}
+
+/// Every line on the lists for a planned meal is ticked: the meal's card
+/// gets an ink check and, once, "Everything for Thursday's curry is in."
+final class MealAllIn extends ThreadEnd {
+  const MealAllIn(this.mealPlanId);
+  final String mealPlanId;
+  @override
+  String get kind => 'thread.meal_in';
+  @override
+  String get budgetKey => 'meal_in:$mealPlanId';
+}
+
+/// The morning after a cook with more servings than people home, the plan
+/// offers the leftovers for lunch, once.
+final class LeftoversOffered extends ThreadEnd {
+  const LeftoversOffered(this.cookId);
+  final String cookId;
+  @override
+  String get kind => 'thread.leftovers';
+  @override
+  String get budgetKey => 'leftovers:$cookId';
+}
+
+/// A shop's expense, made from its list, is in the balance: Money rolls
+/// from where it was to where it is the next time it is opened, with the
+/// shop named under it.
+final class ShopInBalance extends ThreadEnd {
+  const ShopInBalance(this.expenseId);
+  final String expenseId;
+  @override
+  String get kind => 'thread.shop_balance';
+  @override
+  String get budgetKey => 'shop:$expenseId';
+}
+
+/// A receipt became an expense and ticked the lines it covered: one line
+/// for the whole, not one per part.
+final class ReceiptApplied extends ThreadEnd {
+  const ReceiptApplied();
+  @override
+  String get kind => 'thread.receipt';
+}
+
+/// A change to the whole household told once in one feature it changes
+/// (plan 072, law 9), in that feature's words, the first visit after it.
+final class RippleTold extends Moment {
+  const RippleTold(this.rippleId, this.feature);
+  final String rippleId;
+
+  /// The feature's name (`RippleFeature.name`).
+  final String feature;
+  @override
+  String get kind => 'ripple.told';
+  @override
+  MomentTier get tier => MomentTier.closed;
+  @override
+  MomentPriority get priority => MomentPriority.ripple;
+  @override
+  bool get speaks => true;
+  @override
+  bool get buzzes => false;
+  @override
+  String get budgetKey => 'ripple:$rippleId:$feature';
+}
+
 /// Every concrete moment once, for the catalogue's completeness test.
 const List<Moment> momentSamples = [
   Touch(),
@@ -326,4 +410,9 @@ const List<Moment> momentSamples = [
   BalanceEven('g', 'u'),
   PaymentArrived('s', 'u'),
   Keepsake('k'),
+  MealAllIn('m'),
+  LeftoversOffered('c'),
+  ShopInBalance('e'),
+  ReceiptApplied(),
+  RippleTold('r', 'chores'),
 ];

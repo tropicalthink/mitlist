@@ -9980,4 +9980,99 @@ class AppLocalizationsDe extends AppLocalizations {
   String momentPaidYou(String name, String amount) {
     return '$name hat dir $amount gezahlt';
   }
+
+  @override
+  String momentLineForMeal(String day, String recipe) {
+    return 'für $recipe am $day';
+  }
+
+  @override
+  String momentLineForMealToday(String recipe) {
+    return 'für $recipe heute';
+  }
+
+  @override
+  String momentMealAllIn(String day, String recipe) {
+    return 'Alles für $recipe am $day ist da.';
+  }
+
+  @override
+  String momentMealAllInToday(String recipe) {
+    return 'Alles für $recipe heute ist da.';
+  }
+
+  @override
+  String get momentMealAllInLabel => 'Alles dafür ist da';
+
+  @override
+  String momentLeftoversOffer(String recipe) {
+    return 'Reste von $recipe zum Mittagessen?';
+  }
+
+  @override
+  String get momentLeftoversPlan => 'Fürs Mittagessen planen';
+
+  @override
+  String momentShopInBalance(String list, String day) {
+    return '+ $list, $day';
+  }
+
+  @override
+  String momentReceiptTicked(num count, String list, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Der Beleg hat $count Sachen auf $list abgehakt und $amount aufgeteilt.',
+      one:
+          'Der Beleg hat eine Sache auf $list abgehakt und $amount aufgeteilt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentReceiptTickedLists(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Der Beleg hat $count Sachen auf den Listen abgehakt und $amount aufgeteilt.',
+      one:
+          'Der Beleg hat eine Sache auf den Listen abgehakt und $amount aufgeteilt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentSuppliesIn => 'Materialien sind da';
+
+  @override
+  String momentRippleRotaFrom(String name, String day) {
+    return '$name ist ab $day mit im Plan.';
+  }
+
+  @override
+  String momentRippleRotaNow(String name) {
+    return '$name ist jetzt mit im Plan.';
+  }
+
+  @override
+  String momentRippleTurnsPassed(String name) {
+    return 'Die Aufgaben von $name übernehmen jetzt die anderen.';
+  }
+
+  @override
+  String momentRippleAway(String name, String date) {
+    return '$name ist bis $date weg. Solange übernehmen die anderen.';
+  }
+
+  @override
+  String momentRippleBillsJoin(String name) {
+    return 'Wiederkehrende Rechnungen teilt $name ab der nächsten mit.';
+  }
+
+  @override
+  String momentRippleBillsLeave(String name) {
+    return 'Wiederkehrende Rechnungen laufen ab der nächsten ohne $name.';
+  }
 }

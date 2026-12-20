@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,14 @@ import '../../providers/list_provider.dart'
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
+import '../../providers/thread_provider.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
+import '../../theme/animations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'meal_thread_marks.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/list_repository.dart';
 import '../../repositories/meal_plan_repository.dart';
@@ -33,6 +42,7 @@ import '../../utils/calendar_days.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/haptics.dart';
+import '../../utils/thread_ledger.dart';
 import '../../utils/household_cooks.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/meal_entry_label.dart';
@@ -980,6 +990,202 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     return _plans.where((p) => _formatDate(p.date) == ds).toList();
   }
 
+  // ---- Threads (plan 072, thread 1) -----------------------------------------
+
+  /// Meals whose list lines were all ticked, already looked at this visit.
+  final Set<String> _allInSeen = {};
+
+  /// Meals whose ink check is drawn now, the first time the plan shows it.
+  Set<String> _allInDrawing = const {};
+
+  /// The one meal whose thread speaks this visit, its words, and whether
+  /// they show yet (once its check has lifted).
+  ({String id, String text})? _allInWords;
+  bool _allInWordsShown = false;
+
+  /// Yesterday's cook offered for today's lunch, once.
+  ({String recipeId, String text, int servings})? _leftovers;
+  bool _leftoversLooked = false;
+
+  /// The shown week's meals in the order a shop's lines go to them (a line
+  /// two meals share is for the first): by day, then meal.
+  List<String> _weekOrder() {
+    final end = addDays(_weekStart, 7);
+    final week = [
+      for (final p in _plans)
+        if (!p.date.isBefore(_weekStart) && p.date.isBefore(end)) p,
+    ]..sort((a, b) {
+        final byDay = _formatDate(a.date).compareTo(_formatDate(b.date));
+        if (byDay != 0) return byDay;
+        return _DayCard.slots
+            .indexOf(a.slot)
+            .compareTo(_DayCard.slots.indexOf(b.slot));
+      });
+    return [for (final p in week) p.id];
+  }
+
+  /// The meals of the shown week whose list lines are all ticked. Redraws
+  /// only when that set changes, not on every tick in the household.
+  Set<String> _watchAllIn(String groupId) {
+    final order = _weekOrder();
+    if (order.isEmpty) return const {};
+    final key = ref.watch(threadTalliesProvider(groupId).select((value) {
+      final tallies = value.valueOrNull;
+      if (tallies == null) return '';
+      return [
+        for (var i = 0; i < order.length; i++)
+          if (tallies.mealAllIn(order[i], earlier: order.take(i))) order[i],
+      ].join('\n');
+    }));
+    return key.isEmpty ? const {} : key.split('\n').toSet();
+  }
+
+  /// A meal's lines all ticked since the plan last showed it: its check is
+  /// drawn, and the first of them says so, once (law 8).
+  void _noticeAllIn(Set<String> allIn) {
+    final fresh = allIn.difference(_allInSeen);
+    if (fresh.isEmpty) return;
+    _allInSeen.addAll(fresh);
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => unawaited(_tellAllIn(fresh)));
+  }
+
+  Future<void> _tellAllIn(Set<String> fresh) async {
+    final me = await ref.read(currentUserIdProvider.future);
+    if (me == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    String key(String id) => 'meal_in:${MealPlanRepository.resolveId(id)}';
+    final told = ThreadLedger.toldOf(prefs, me, fresh.map(key));
+    final untold = [
+      for (final id in _weekOrder())
+        if (fresh.contains(id) && !told.contains(key(id))) id,
+    ];
+    if (untold.isEmpty) return;
+    await ThreadLedger.markTold(prefs, me, untold.map(key));
+    if (!mounted) return;
+    final motion = MitlistAnimations.enabled(context);
+    final first = untold.first;
+    final text = _allInWordsFor(first);
+    final play = text == null
+        ? null
+        : MomentDirector.of(context)
+            .play(MealAllIn(first), reduceMotion: !motion);
+    setState(() {
+      if (motion) _allInDrawing = {..._allInDrawing, ...untold};
+      if (text != null && play!.words) {
+        _allInWords = (id: first, text: text);
+        _allInWordsShown = !motion;
+      }
+    });
+  }
+
+  /// "Everything for Thursday's curry is in.", or null when the recipe's
+  /// title is not known here.
+  String? _allInWordsFor(String id) {
+    MealPlan? plan;
+    for (final p in _plans) {
+      if (p.id == id) plan = p;
+    }
+    final recipeId = plan?.cookedRecipeId;
+    final title =
+        recipeId == null ? null : _recipeCache[recipeId]?.title.trim();
+    if (plan == null || title == null || title.isEmpty) return null;
+    final l10n = AppLocalizations.of(context)!;
+    if (DateUtils.isSameDay(plan.date, DateTime.now())) {
+      return l10n.momentMealAllInToday(title);
+    }
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return l10n.momentMealAllIn(
+        DateFormat.EEEE(locale).format(plan.date), title);
+  }
+
+  /// The morning after a recipe was cooked for more servings than the
+  /// household has people, today's card offers the leftovers for lunch:
+  /// once, while lunch is free, and only where the server keeps leftovers.
+  void _lookForLeftovers(HouseholdCooks cooks, {required bool keepsLeftovers}) {
+    if (_leftoversLooked || _isLoading || cooks.groupId == null) return;
+    if (!keepsLeftovers) return;
+    final people = [
+      for (final m in _members)
+        if (m.isActive) m.userId,
+    ].length;
+    if (people == 0) return;
+    final now = clock.now();
+    final today = DateUtils.dateOnly(now);
+    if (now.hour >= 15 || !DateUtils.isSameDay(_weekStart, today)) return;
+    _leftoversLooked = true;
+    if (_plansFor(today).any((p) => p.slot == 'lunch')) return;
+    final yesterday = addDays(today, -1);
+    for (final cook in cooks.cooks) {
+      final servings = cook.servings ?? 0;
+      if (!DateUtils.isSameDay(cook.cookedAt.toLocal(), yesterday) ||
+          servings <= people) {
+        continue;
+      }
+      unawaited(_offerLeftovers(cook, servings - people));
+      return;
+    }
+  }
+
+  Future<void> _offerLeftovers(RecipeCook cook, int left) async {
+    final me = await ref.read(currentUserIdProvider.future);
+    if (me == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'leftovers:${cook.id}';
+    if (ThreadLedger.toldOf(prefs, me, [key]).isNotEmpty) return;
+    var recipe = _recipeCache[cook.recipeId];
+    if (recipe == null) {
+      final repo = await ref.read(recipeRepositoryProvider.future);
+      recipe = await repo.getRecipeOnce(cook.recipeId);
+    }
+    final title = recipe?.title.trim() ?? '';
+    if (title.isEmpty || !mounted) return;
+    final play = MomentDirector.of(context).play(LeftoversOffered(cook.id),
+        reduceMotion: !MitlistAnimations.enabled(context));
+    // No room for words this run: it waits for a visit that has some.
+    if (!play.words) {
+      _leftoversLooked = false;
+      return;
+    }
+    await ThreadLedger.markTold(prefs, me, [key]);
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _leftovers = (
+          recipeId: cook.recipeId,
+          text: l10n.momentLeftoversOffer(title),
+          servings: left,
+        ));
+  }
+
+  Future<void> _planLeftovers() async {
+    final offer = _leftovers;
+    final groupId = _resolvedGroupId;
+    if (offer == null || groupId == null) return;
+    MomentDirector.of(context).touch();
+    setState(() => _leftovers = null);
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final entry = Leftovers(recipeId: offer.recipeId);
+      final repo = await ref.read(mealPlanRepositoryProvider.future);
+      final plan = await repo.createOfflineFirst(
+        CreateMealPlanRequest(
+          groupId: groupId,
+          date: _formatDate(DateUtils.dateOnly(DateTime.now())),
+          slot: 'lunch',
+          entry: entry,
+          servings: offer.servings,
+        ),
+        recipeTitle:
+            mealTitle(entry, _recipeCache[offer.recipeId]?.title, l10n),
+      );
+      _editedWith = repo;
+      if (!mounted) return;
+      setState(() => _plans.add(plan));
+    } catch (_) {
+      if (mounted) AppToast.error(context, l10n.mealPlanCouldNotAdd);
+    }
+  }
+
   /// "Dec 10 – Dec 16", with the year only when the week is not in this
   /// one.
   static String _weekLabel(DateTime start, DateTime end, String locale) {
@@ -1018,6 +1224,20 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     final firstNames = {
       for (final m in _members) m.userId: memberFirstName(m.displayName, l10n),
     };
+    // Plan 072, thread 1: meals whose list lines are all ticked, told the
+    // first time the plan shows them; yesterday's leftovers, offered once.
+    final allIn = groupId == null || groupId.isEmpty || _isLoading
+        ? const <String>{}
+        : _watchAllIn(groupId);
+    if (TickerMode.valuesOf(context).enabled) {
+      _noticeAllIn(allIn);
+      _lookForLeftovers(cooks,
+          keepsLeftovers:
+              ref.watch(serverFeaturesProvider).valueOrNull?.mealPlanEntries ==
+                  true);
+    }
+    final leftovers = _leftovers;
+    final allInWords = _allInWords;
 
     return Scaffold(
       appBar: MitlistAppBar(
@@ -1140,6 +1360,24 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
                       },
                       nameOf: (id) =>
                           firstNames[id] ?? l10n.calendarExternalSomeone,
+                      allIn: allIn,
+                      allInDrawing: _allInDrawing,
+                      allInWords: allInWords,
+                      allInWordsShown: _allInWordsShown,
+                      onAllInLifted: (id) {
+                        if (allInWords?.id == id && !_allInWordsShown) {
+                          setState(() => _allInWordsShown = true);
+                        }
+                      },
+                      offer: index != 0 || leftovers == null
+                          ? null
+                          : LeftoversOfferLine(
+                              text: leftovers.text,
+                              actionLabel: l10n.momentLeftoversPlan,
+                              onPlan: _planLeftovers,
+                              onDismiss: () =>
+                                  setState(() => _leftovers = null),
+                            ),
                     );
                     final day = _formatDate(date);
                     if (!_filledDays.contains(day)) return card;
@@ -1218,6 +1456,17 @@ class _DayCard extends StatelessWidget {
   final Map<String, MealHome> home;
   final String Function(String userId) nameOf;
 
+  /// Plan 072, thread 1: meals whose list lines are all ticked, the ones
+  /// whose check draws now, and the one meal's words told this visit.
+  final Set<String> allIn;
+  final Set<String> allInDrawing;
+  final ({String id, String text})? allInWords;
+  final bool allInWordsShown;
+  final ValueChanged<String>? onAllInLifted;
+
+  /// One next step offered on the day (yesterday's leftovers, today).
+  final Widget? offer;
+
   const _DayCard({
     required this.date,
     required this.plans,
@@ -1231,6 +1480,12 @@ class _DayCard extends StatelessWidget {
     required this.onCooked,
     this.home = const {},
     required this.nameOf,
+    this.allIn = const {},
+    this.allInDrawing = const {},
+    this.allInWords,
+    this.allInWordsShown = false,
+    this.onAllInLifted,
+    this.offer,
   });
 
   static const slots = ['breakfast', 'lunch', 'dinner'];
@@ -1297,6 +1552,7 @@ class _DayCard extends StatelessWidget {
               style:
                   textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
+          if (offer case final offer?) offer,
           for (final slot in slots)
             for (final plan in plans.where((p) => p.slot == slot))
               _MealRow(
@@ -1319,6 +1575,11 @@ class _DayCard extends StatelessWidget {
                     ? cookOf(plan.id) != null
                     : null,
                 onCooked: () => onCooked(plan),
+                allIn: allIn.contains(plan.id),
+                allInDrawing: allInDrawing.contains(plan.id),
+                allInWords: allInWords?.id == plan.id ? allInWords?.text : null,
+                allInWordsShown: allInWordsShown,
+                onAllInLifted: () => onAllInLifted?.call(plan.id),
                 // The planned servings go along, so cooking and adding to a
                 // list start from the amount the household planned for.
                 // Leftovers open the recipe they reuse as it is; a meal with
@@ -1445,6 +1706,15 @@ class _MealRow extends StatelessWidget {
   final bool? cooked;
   final VoidCallback onCooked;
 
+  /// Every list line for it is ticked (plan 072, thread 1): an ink check
+  /// after its details, drawn now when [allInDrawing], and once the
+  /// thread's words under them.
+  final bool allIn;
+  final bool allInDrawing;
+  final String? allInWords;
+  final bool allInWordsShown;
+  final VoidCallback? onAllInLifted;
+
   const _MealRow({
     required this.slot,
     required this.plan,
@@ -1458,6 +1728,11 @@ class _MealRow extends StatelessWidget {
     required this.onMatchHome,
     required this.cooked,
     required this.onCooked,
+    this.allIn = false,
+    this.allInDrawing = false,
+    this.allInWords,
+    this.allInWordsShown = false,
+    this.onAllInLifted,
   });
 
   @override
@@ -1522,6 +1797,17 @@ class _MealRow extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis),
                           ],
+                          if (allIn)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                  start: MitlistSpacing.sm),
+                              child: MealAllInMark(
+                                key: ValueKey('meal-all-in-${plan.id}'),
+                                label: l10n.momentMealAllInLabel,
+                                animate: allInDrawing,
+                                onLifted: onAllInLifted,
+                              ),
+                            ),
                         ],
                       ),
                     ],
@@ -1592,6 +1878,23 @@ class _MealRow extends StatelessWidget {
         ),
       ],
     );
+    final words = allInWords;
+    if (words != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          row,
+          MealThreadWords(text: words, shown: allInWordsShown),
+          if (offerHome)
+            _TextAction(
+              label: l10n.mealPlanMakeServings(home),
+              tooltip: l10n.mealPlanMakeServingsHint(home),
+              color: MitlistTones.of(context).primaryText,
+              onTap: () => onMatchHome(home),
+            ),
+        ],
+      );
+    }
     if (!offerHome) return row;
     // Its own line under the meal, so every menu stays at the row's end and
     // "Abendessen · 4 Portionen" keeps its one line.

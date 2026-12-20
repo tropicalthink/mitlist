@@ -9959,4 +9959,96 @@ class AppLocalizationsFr extends AppLocalizations {
   String momentPaidYou(String name, String amount) {
     return '$name t’a payé $amount';
   }
+
+  @override
+  String momentLineForMeal(String day, String recipe) {
+    return 'pour $day : $recipe';
+  }
+
+  @override
+  String momentLineForMealToday(String recipe) {
+    return 'pour aujourd’hui : $recipe';
+  }
+
+  @override
+  String momentMealAllIn(String day, String recipe) {
+    return 'Tout est là pour $day : $recipe.';
+  }
+
+  @override
+  String momentMealAllInToday(String recipe) {
+    return 'Tout est là pour aujourd’hui : $recipe.';
+  }
+
+  @override
+  String get momentMealAllInLabel => 'Tout est là';
+
+  @override
+  String momentLeftoversOffer(String recipe) {
+    return 'Les restes de $recipe pour midi ?';
+  }
+
+  @override
+  String get momentLeftoversPlan => 'Prévoir pour midi';
+
+  @override
+  String momentShopInBalance(String list, String day) {
+    return '+ $list, $day';
+  }
+
+  @override
+  String momentReceiptTicked(num count, String list, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Le ticket a coché $count articles dans $list et partagé $amount.',
+      one: 'Le ticket a coché un article dans $list et partagé $amount.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentReceiptTickedLists(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Le ticket a coché $count articles dans les listes et partagé $amount.',
+      one: 'Le ticket a coché un article dans les listes et partagé $amount.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentSuppliesIn => 'Fournitures achetées';
+
+  @override
+  String momentRippleRotaFrom(String name, String day) {
+    return '$name rejoint le roulement dès $day.';
+  }
+
+  @override
+  String momentRippleRotaNow(String name) {
+    return '$name rejoint le roulement.';
+  }
+
+  @override
+  String momentRippleTurnsPassed(String name) {
+    return 'Les tours de $name passent maintenant aux autres.';
+  }
+
+  @override
+  String momentRippleAway(String name, String date) {
+    return '$name s’absente jusqu’au $date ; ses tours passent aux autres.';
+  }
+
+  @override
+  String momentRippleBillsJoin(String name) {
+    return 'Les factures récurrentes incluent $name dès la prochaine.';
+  }
+
+  @override
+  String momentRippleBillsLeave(String name) {
+    return 'Les factures récurrentes continuent sans $name dès la prochaine.';
+  }
 }

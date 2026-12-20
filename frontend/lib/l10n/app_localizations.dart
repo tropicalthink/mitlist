@@ -15290,6 +15290,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} paid you {amount}'**
   String momentPaidYou(String name, String amount);
+
+  /// Plan 072 thread: the faint mark on a list line bought for a planned meal within the next six days: the weekday and the recipe's title.
+  ///
+  /// In en, this message translates to:
+  /// **'for {day}’s {recipe}'**
+  String momentLineForMeal(String day, String recipe);
+
+  /// Plan 072 thread: the faint mark on a list line bought for a meal planned today.
+  ///
+  /// In en, this message translates to:
+  /// **'for today’s {recipe}'**
+  String momentLineForMealToday(String recipe);
+
+  /// Plan 072 thread end on the meal plan, said once: every list line for this planned meal is ticked. The weekday and the recipe's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for {day}’s {recipe} is in.'**
+  String momentMealAllIn(String day, String recipe);
+
+  /// Plan 072 thread end on the meal plan, said once: every list line for a meal planned today is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for today’s {recipe} is in.'**
+  String momentMealAllInToday(String recipe);
+
+  /// Plan 072: what a screen reader hears for the ink check on a planned meal whose list lines are all ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything for it is in'**
+  String get momentMealAllInLabel;
+
+  /// Plan 072 thread: the morning after a recipe was cooked for more people than were home, the plan offers its leftovers for today's lunch, once. The recipe's title.
+  ///
+  /// In en, this message translates to:
+  /// **'{recipe} leftovers for lunch?'**
+  String momentLeftoversOffer(String recipe);
+
+  /// Plan 072: the button that plans yesterday's leftovers for today's lunch.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan for lunch'**
+  String get momentLeftoversPlan;
+
+  /// Plan 072 thread, under the balance on Money the first time it is opened after a shop's expense: the list's name and the weekday of the shop.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {list}, {day}'**
+  String momentShopInBalance(String list, String day);
+
+  /// Plan 072 thread on Money after a scanned receipt was saved: how many list lines it ticked on one list (the list's name) and the expense's amount with its currency.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The receipt ticked one thing on {list} and split {amount}.} other{The receipt ticked {count} things on {list} and split {amount}.}}'**
+  String momentReceiptTicked(num count, String list, String amount);
+
+  /// Plan 072 thread on Money after a scanned receipt was saved: how many lines it ticked across several lists and the expense's amount with its currency.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The receipt ticked one thing off the lists and split {amount}.} other{The receipt ticked {count} things off the lists and split {amount}.}}'**
+  String momentReceiptTickedLists(num count, String amount);
+
+  /// Plan 072 thread on a chore's row: every list line added as this chore's supplies is ticked. Part of the row's one line, after the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplies are in'**
+  String get momentSuppliesIn;
+
+  /// Plan 072 ripple on Chores, told once: someone who moved in has their first turn on this weekday. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s on the rota from {day}.'**
+  String momentRippleRotaFrom(String name, String day);
+
+  /// Plan 072 ripple on Chores, told once: someone who moved in has a turn today or later than this week. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s on the rota now.'**
+  String momentRippleRotaNow(String name);
+
+  /// Plan 072 ripple on Chores, told once: someone moved out and their turns went to the others. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s turns go to the rest of you now.'**
+  String momentRippleTurnsPassed(String name);
+
+  /// Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away till {date}. Their turns go to the rest of you.'**
+  String momentRippleAway(String name, String date);
+
+  /// Plan 072 ripple on Money, told once: someone moved in and the household's repeating bills split between everyone include them from the next one. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating bills include {name} from the next one.'**
+  String momentRippleBillsJoin(String name);
+
+  /// Plan 072 ripple on Money, told once: someone moved out and the household's repeating bills go on without them from the next one. Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating bills go on without {name} from the next one.'**
+  String momentRippleBillsLeave(String name);
 }
 
 class _AppLocalizationsDelegate

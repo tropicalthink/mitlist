@@ -16,6 +16,7 @@ import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/screens/chores/chores_screen.dart';
 import 'package:mitlist/services/chore_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/theme/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A Chores tab over an in-memory household, for the 064 chores tests.
@@ -123,6 +124,9 @@ class FakeChoreRepo implements ChoreRepository {
   @override
   Future<void> undoOfflineFirst(String choreId, {String? groupId}) async =>
       calls.add('undo $choreId');
+
+  @override
+  String resolveId(String id) => id;
 
   @override
   void attachSse(dynamic sseService, String groupId) {}
@@ -243,6 +247,9 @@ class ChoresHarness {
     List<GroupMemberProfile> moreMembers = const [],
     String? userId,
     bool solo = false,
+    List<Override> overrides = const [],
+    ThemeMode? mode,
+    Widget Function(Widget child)? wrap,
   }) async {
     SharedPreferences.setMockInitialValues({
       'current_group_id': choresGroupId,
@@ -267,15 +274,21 @@ class ChoresHarness {
               (ref) async => OfflineChoreService(load: load, away: away)),
           groupServiceProviderAsync
               .overrideWith((ref) async => FakeGroupService(moreMembers, solo)),
+          ...overrides,
         ],
         child: MaterialApp(
           locale: locale,
+          debugShowCheckedModeBanner: false,
+          theme: mode == null ? null : MitlistTheme.light,
+          darkTheme: mode == null ? null : MitlistTheme.dark,
+          themeMode: mode ?? ThemeMode.system,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) {
               l10n = AppLocalizations.of(context)!;
-              return const ChoresScreen();
+              const screen = ChoresScreen();
+              return wrap?.call(screen) ?? screen;
             },
           ),
         ),

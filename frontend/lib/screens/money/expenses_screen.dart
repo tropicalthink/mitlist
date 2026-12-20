@@ -4,11 +4,15 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
 import '../../moments/ink.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
+import '../../moments/ripple_line.dart';
+import '../../utils/ripples.dart';
+import '../../utils/thread_ledger.dart';
 import '../../theme/animations.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../utils/shell_tab_load.dart';
@@ -102,6 +106,22 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   /// Payments arriving now, shown on their rows for a moment.
   Map<String, PaymentArrival> _arrivalRows = const {};
+
+  // ---- Threads (plan 072, law 8) --------------------------------------------
+
+  /// A thread's words under the balance this visit: the shop that moved it,
+  /// what a receipt did.
+  String? _threadNote;
+
+  /// The balance the figure rolls from (a shop's expense since the last
+  /// visit); let go once it has rolled.
+  double? _rollFrom;
+
+  /// The shop note was looked for on this visit.
+  bool _shopLooked = false;
+
+  /// What the receipt just saved ticked, told once its expense lands.
+  ReceiptOutcome? _receiptApplied;
   Timer? _arrivalsClear;
 
   @override
@@ -189,10 +209,83 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (last != null && last != 0 && _even == null) _evenOwed = true;
   }
 
+  /// Thread 2: the list's "Split this shop" made an expense since Money was
+  /// last open. The balance rolls from where it was before it to where it
+  /// is, and the shop is named under it, once. Nothing when the expense
+  /// did not move the person's balance or is not loaded here.
+  Future<void> _lookForShop() async {
+    final gid = _controller.groupId;
+    final me = _controller.currentUserId;
+    if (gid == null || me == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    final note = ShopThreadNote.read(prefs,
+        userId: me, groupId: gid, now: DateTime.now());
+    if (note == null || !mounted) return;
+    ExpenseDisplay? shop;
+    for (final group in _controller.timelineGroups) {
+      for (final e in group.expenses) {
+        if (e.id == note.expenseId) shop = e;
+      }
+    }
+    // Not in the loaded page yet: the note waits for a later visit.
+    if (shop == null) return;
+    await ShopThreadNote.clear(prefs, me, gid);
+    final net = shop.myNetMinor;
+    if (net == null || net == 0 || !mounted) return;
+    final play = MomentDirector.of(context).play(ShopInBalance(note.expenseId),
+        reduceMotion: !MitlistAnimations.enabled(context));
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final l10n = AppLocalizations.of(context)!;
+    setState(() {
+      if (play.motion) _rollFrom = _controller.balance - net / 100;
+      if (play.words) {
+        _threadNote = l10n.momentShopInBalance(
+            note.listName, DateFormat.EEEE(locale).format(note.at));
+      }
+    });
+  }
+
+  /// Thread 3: the receipt's expense is in; one line says what it ticked
+  /// and what it split.
+  void _tellReceipt() {
+    final applied = _receiptApplied;
+    _receiptApplied = null;
+    if (applied == null || !mounted) return;
+    final play = MomentDirector.of(context).play(const ReceiptApplied(),
+        reduceMotion: !MitlistAnimations.enabled(context));
+    if (!play.words) return;
+    final l10n = AppLocalizations.of(context)!;
+    final amount =
+        formatCurrency(applied.expense.amount, applied.expense.currency);
+    final list = applied.listName;
+    setState(() => _threadNote = list == null
+        ? l10n.momentReceiptTickedLists(applied.ticked, amount)
+        : l10n.momentReceiptTicked(applied.ticked, list, amount));
+  }
+
+  /// A household change Money's way (law 9): repeating bills split between
+  /// everyone follow who lives here.
+  RippleWords? _rippleWords(Ripple ripple) {
+    if (!_recurringLoaded) return null;
+    final name = _firstName(ripple.personName) ??
+        _firstName(_controller.userLabels[ripple.personId ?? '']);
+    if (name == null) return RippleWords.drop;
+    final l10n = AppLocalizations.of(context)!;
+    return switch (ripple.kind) {
+      RippleKind.join when _recurringEveryone =>
+        RippleWords(l10n.momentRippleBillsJoin(name)),
+      RippleKind.leave when _recurringCount > 0 =>
+        RippleWords(l10n.momentRippleBillsLeave(name)),
+      RippleKind.join || RippleKind.leave => RippleWords.drop,
+      _ => null,
+    };
+  }
+
   /// The balance figure locked on a new value: the contact frame.
   void _onBalanceRolled() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      if (_rollFrom != null) setState(() => _rollFrom = null);
       final director = MomentDirector.of(context);
       final own = _ownSavePending;
       _ownSavePending = false;
@@ -303,6 +396,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   int _recurringCount = 0;
   String? _recurringCountGroup;
 
+  /// Some repeating bill splits between everyone living here, and the rules
+  /// were read (for Money's ripples).
+  bool _recurringEveryone = false;
+  bool _recurringLoaded = false;
+
   Future<void> _loadRecurringCount() async {
     final groupId = _controller.groupId;
     if (groupId == null) return;
@@ -314,7 +412,11 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       }
       final fresh = await repo.loadRecurringExpenses(groupId);
       if (mounted && groupId == _controller.groupId) {
-        setState(() => _recurringCount = fresh.length);
+        setState(() {
+          _recurringCount = fresh.length;
+          _recurringEveryone = fresh.any((r) => r.splitEveryone == true);
+          _recurringLoaded = true;
+        });
       }
     } catch (_) {
       // Unknown: the row waits for the next visit.
@@ -352,6 +454,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (groupId == null) return const [];
     final month = _thisMonthCents();
     return [
+      RippleLine(
+        groupId: groupId,
+        feature: RippleFeature.money,
+        ready: _recurringLoaded,
+        visible: TickerMode.valuesOf(context).enabled,
+        icon: 'repeat',
+        wordsFor: _rippleWords,
+      ),
       MoneyLinkRow(
         key: const ValueKey('money-month-row'),
         icon: 'chartBar',
@@ -539,7 +649,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         context,
         quiet: true,
         initialAmount: initialAmount,
-        onScanReceipt: () => scanReceiptToExpense(context, ref),
+        onScanReceipt: () => scanReceiptToExpense(context, ref,
+            quiet: true, onApplied: (applied) => _receiptApplied = applied),
       ),
     );
   }
@@ -548,7 +659,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// receipt lands like any other new expense.
   Future<void> _scanReceipt() async {
     MomentDirector.of(context).touch();
-    await _afterExpenseSheet(await scanReceiptToExpense(context, ref));
+    await _afterExpenseSheet(await scanReceiptToExpense(context, ref,
+        quiet: true, onApplied: (applied) => _receiptApplied = applied));
   }
 
   Future<void> _afterExpenseSheet(bool? created) async {
@@ -557,6 +669,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       // amount rolls into the balance. The roll's lock is the haptic; while
       // the server has not counted it yet, the landing is.
       MomentDirector.of(context).play(const ExpenseSaved());
+      _tellReceipt();
       _ownSavePending = true;
       _ownSaveHaptic?.cancel();
       _ownSaveHaptic = Timer(MitlistAnimations.slow * 3, () {
@@ -662,6 +775,24 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         _householdChangedWhileHidden = true;
       }
     });
+    // Threads (plan 072): a shop's expense is looked for once a visit, once
+    // the balance is read; leaving the tab puts the thread's words away.
+    if (!visible && (_shopLooked || _threadNote != null)) {
+      _shopLooked = false;
+      if (_threadNote != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() => _threadNote = null);
+        });
+      }
+    } else if (visible &&
+        !_shopLooked &&
+        !_controller.isLoading &&
+        _controller.errorMessage == null &&
+        _controller.groupId != null) {
+      _shopLooked = true;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => unawaited(_lookForShop()));
+    }
 
     final l10n = AppLocalizations.of(context)!;
 
@@ -745,6 +876,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               onExplain: _controller.hasMoneyActivity ? _explainBalance : null,
               onRolled: _onBalanceRolled,
               even: _evenLine(),
+              rollFrom: _rollFrom,
+              note: _threadNote,
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(

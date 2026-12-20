@@ -6187,5 +6187,22 @@
   "momentChoreDoneBy": "{chore}, gedaan door {name}",
   "momentBalanceEven": "Jij en {name} staan quitte.",
   "momentBalanceEvenAll": "Je staat quitte met iedereen.",
-  "momentPaidYou": "{name} heeft je {amount} betaald"
+  "momentPaidYou": "{name} heeft je {amount} betaald",
+  "momentLineForMeal": "voor {day}: {recipe}",
+  "momentLineForMealToday": "voor vandaag: {recipe}",
+  "momentMealAllIn": "Alles voor {day} is in huis: {recipe}.",
+  "momentMealAllInToday": "Alles voor vandaag is in huis: {recipe}.",
+  "momentMealAllInLabel": "Alles is in huis",
+  "momentLeftoversOffer": "Restjes van {recipe} als lunch?",
+  "momentLeftoversPlan": "Inplannen als lunch",
+  "momentShopInBalance": "+ {list}, {day}",
+  "momentReceiptTicked": "{count, plural, =1{De bon heeft één ding op {list} afgevinkt en {amount} verdeeld.} other{De bon heeft {count} dingen op {list} afgevinkt en {amount} verdeeld.}}",
+  "momentReceiptTickedLists": "{count, plural, =1{De bon heeft één ding op de lijsten afgevinkt en {amount} verdeeld.} other{De bon heeft {count} dingen op de lijsten afgevinkt en {amount} verdeeld.}}",
+  "momentSuppliesIn": "Benodigdheden in huis",
+  "momentRippleRotaFrom": "{name} staat vanaf {day} op het rooster.",
+  "momentRippleRotaNow": "{name} staat nu ook op het rooster.",
+  "momentRippleTurnsPassed": "De beurten van {name} gaan nu naar de rest.",
+  "momentRippleAway": "{name} is weg tot {date}; de anderen nemen de beurten over.",
+  "momentRippleBillsJoin": "Terugkerende rekeningen zijn vanaf de volgende ook voor {name}.",
+  "momentRippleBillsLeave": "Terugkerende rekeningen gaan vanaf de volgende zonder {name} verder."
 }

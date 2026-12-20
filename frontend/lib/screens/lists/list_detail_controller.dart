@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
+import '../../utils/thread_ledger.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1763,6 +1767,24 @@ class ListDetailController extends ChangeNotifier {
     // shows there without waiting for the next refresh. Best-effort.
     final groupId = _groupId;
     if (groupId == null) return generated;
+    // Plan 072, thread 2: Money tells this shop the next time it opens.
+    if (!generated.alreadyRecorded && generated.id.isNotEmpty) {
+      try {
+        final me = await ref.read(currentUserIdProvider.future);
+        if (me != null) {
+          await ShopThreadNote.save(
+            await SharedPreferences.getInstance(),
+            userId: me,
+            groupId: groupId,
+            note: ShopThreadNote(
+              expenseId: generated.id,
+              listName: listName,
+              at: DateTime.now(),
+            ),
+          );
+        }
+      } catch (_) {}
+    }
     try {
       final finance = await ref.read(financeRepositoryProvider.future);
       await finance.refreshGroup(groupId);

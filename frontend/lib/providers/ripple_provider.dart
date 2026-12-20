@@ -21,6 +21,8 @@ final householdRipplesProvider =
   });
   ref.onDispose(sub.cancel);
   final me = await ref.watch(currentUserIdProvider.future);
+  // Nobody signed in: nobody to tell.
+  if (me == null) return const [];
   try {
     final service = await ref.watch(activityServiceProviderAsync.future);
     final events =

@@ -3009,5 +3009,22 @@
   "momentChoreDoneBy": "{chore}, erledigt von {name}",
   "momentBalanceEven": "Du und {name} seid quitt.",
   "momentBalanceEvenAll": "Du bist mit allen quitt.",
-  "momentPaidYou": "{name} hat dir {amount} gezahlt"
+  "momentPaidYou": "{name} hat dir {amount} gezahlt",
+  "momentLineForMeal": "für {recipe} am {day}",
+  "momentLineForMealToday": "für {recipe} heute",
+  "momentMealAllIn": "Alles für {recipe} am {day} ist da.",
+  "momentMealAllInToday": "Alles für {recipe} heute ist da.",
+  "momentMealAllInLabel": "Alles dafür ist da",
+  "momentLeftoversOffer": "Reste von {recipe} zum Mittagessen?",
+  "momentLeftoversPlan": "Fürs Mittagessen planen",
+  "momentShopInBalance": "+ {list}, {day}",
+  "momentReceiptTicked": "{count, plural, =1{Der Beleg hat eine Sache auf {list} abgehakt und {amount} aufgeteilt.} other{Der Beleg hat {count} Sachen auf {list} abgehakt und {amount} aufgeteilt.}}",
+  "momentReceiptTickedLists": "{count, plural, =1{Der Beleg hat eine Sache auf den Listen abgehakt und {amount} aufgeteilt.} other{Der Beleg hat {count} Sachen auf den Listen abgehakt und {amount} aufgeteilt.}}",
+  "momentSuppliesIn": "Materialien sind da",
+  "momentRippleRotaFrom": "{name} ist ab {day} mit im Plan.",
+  "momentRippleRotaNow": "{name} ist jetzt mit im Plan.",
+  "momentRippleTurnsPassed": "Die Aufgaben von {name} übernehmen jetzt die anderen.",
+  "momentRippleAway": "{name} ist bis {date} weg. Solange übernehmen die anderen.",
+  "momentRippleBillsJoin": "Wiederkehrende Rechnungen teilt {name} ab der nächsten mit.",
+  "momentRippleBillsLeave": "Wiederkehrende Rechnungen laufen ab der nächsten ohne {name}."
 }

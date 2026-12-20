@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/list_item_photo_models.dart';
 import '../../models/list_models.dart';
 import '../../providers/outbox_provider.dart';
+import '../../providers/thread_meals_provider.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/pieces/ink_arrival.dart';
 import '../../moments/pieces/ink_check.dart';
@@ -193,10 +194,13 @@ class ListItemLine extends ConsumerWidget {
   }
 
   /// "ripe ones · claimed": the line under the name, when there is one.
-  String? details(AppLocalizations l10n) {
+  /// [forMeal] is the meal the line was bought for ("for Thursday's
+  /// curry", plan 072 threads), last and quietest.
+  String? details(AppLocalizations l10n, {String? forMeal}) {
     final parts = [
       if (item.note.isNotEmpty) item.note,
       if (claimed) l10n.listItemClaimed,
+      if (forMeal != null) forMeal,
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
@@ -210,6 +214,17 @@ class ListItemLine extends ConsumerWidget {
     // the row whose flag flipped should redraw.
     final failedToSync = ref
         .watch(failedEntityIdsProvider.select((ids) => ids.contains(item.id)));
+    // The meal an open line was bought for (plan 072, thread 1). Only a
+    // line with a stored link watches it.
+    final mealId = item.forMealPlanId;
+    final meal = mealId == null || (checked ?? item.checked)
+        ? null
+        : ref.watch(lineMealProvider(mealId));
+    final forMeal = meal == null
+        ? null
+        : mealLineMark(meal, l10n,
+            locale: Localizations.localeOf(context).toLanguageTag(),
+            now: DateTime.now());
     final nameStyle = theme.textTheme.bodyLarge?.copyWith(height: 1.3);
     final lineInk = ink ?? LineInk.plain(scheme);
     final detailStyle = theme.textTheme.bodySmall?.copyWith(
@@ -221,7 +236,7 @@ class ListItemLine extends ConsumerWidget {
         ? l10n.listItemFailedSave
         : editing
             ? null
-            : details(l10n);
+            : details(l10n, forMeal: forMeal);
     final factsText = editing
         ? null
         : facts(locale: Localizations.maybeLocaleOf(context)?.toString());

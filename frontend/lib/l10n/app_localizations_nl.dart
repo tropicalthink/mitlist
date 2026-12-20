@@ -9950,4 +9950,97 @@ class AppLocalizationsNl extends AppLocalizations {
   String momentPaidYou(String name, String amount) {
     return '$name heeft je $amount betaald';
   }
+
+  @override
+  String momentLineForMeal(String day, String recipe) {
+    return 'voor $day: $recipe';
+  }
+
+  @override
+  String momentLineForMealToday(String recipe) {
+    return 'voor vandaag: $recipe';
+  }
+
+  @override
+  String momentMealAllIn(String day, String recipe) {
+    return 'Alles voor $day is in huis: $recipe.';
+  }
+
+  @override
+  String momentMealAllInToday(String recipe) {
+    return 'Alles voor vandaag is in huis: $recipe.';
+  }
+
+  @override
+  String get momentMealAllInLabel => 'Alles is in huis';
+
+  @override
+  String momentLeftoversOffer(String recipe) {
+    return 'Restjes van $recipe als lunch?';
+  }
+
+  @override
+  String get momentLeftoversPlan => 'Inplannen als lunch';
+
+  @override
+  String momentShopInBalance(String list, String day) {
+    return '+ $list, $day';
+  }
+
+  @override
+  String momentReceiptTicked(num count, String list, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De bon heeft $count dingen op $list afgevinkt en $amount verdeeld.',
+      one: 'De bon heeft één ding op $list afgevinkt en $amount verdeeld.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentReceiptTickedLists(num count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'De bon heeft $count dingen op de lijsten afgevinkt en $amount verdeeld.',
+      one: 'De bon heeft één ding op de lijsten afgevinkt en $amount verdeeld.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentSuppliesIn => 'Benodigdheden in huis';
+
+  @override
+  String momentRippleRotaFrom(String name, String day) {
+    return '$name staat vanaf $day op het rooster.';
+  }
+
+  @override
+  String momentRippleRotaNow(String name) {
+    return '$name staat nu ook op het rooster.';
+  }
+
+  @override
+  String momentRippleTurnsPassed(String name) {
+    return 'De beurten van $name gaan nu naar de rest.';
+  }
+
+  @override
+  String momentRippleAway(String name, String date) {
+    return '$name is weg tot $date; de anderen nemen de beurten over.';
+  }
+
+  @override
+  String momentRippleBillsJoin(String name) {
+    return 'Terugkerende rekeningen zijn vanaf de volgende ook voor $name.';
+  }
+
+  @override
+  String momentRippleBillsLeave(String name) {
+    return 'Terugkerende rekeningen gaan vanaf de volgende zonder $name verder.';
+  }
 }

@@ -65,6 +65,9 @@ import '../../moments/pieces/ink_arrival.dart';
 import '../../moments/pieces/ink_check.dart';
 import '../../moments/pieces/ink_strike_text.dart';
 import '../../moments/pieces/ink_stroke.dart';
+import '../../moments/ripple_line.dart';
+import '../../providers/thread_provider.dart';
+import '../../utils/ripples.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../theme/theme.dart';
@@ -874,6 +877,75 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final rest = people.length - named.length;
     if (rest <= 0) return named;
     return [...named, l10n.choreMorePeople(rest)];
+  }
+
+  // ---- Threads and ripples (plan 072) --------------------------------------
+
+  /// The ripple told on this visit, so the away line does not say it twice.
+  Ripple? _rippleShown;
+
+  /// The chores whose supply lines on the lists are all ticked (thread 5).
+  /// Redraws only when that set changes.
+  Set<String> _watchSuppliesIn(String groupId) {
+    final withSupplies = [
+      for (final c in _chores)
+        if (c.supplies.isNotEmpty && !c.completed) c.id,
+    ];
+    if (withSupplies.isEmpty) return const {};
+    final resolve = ref.read(choreRepositoryProvider).valueOrNull?.resolveId;
+    final key = ref.watch(threadTalliesProvider(groupId).select((value) {
+      final tallies = value.valueOrNull;
+      if (tallies == null) return '';
+      return [
+        for (final id in withSupplies)
+          if (tallies.chore(id, resolveId: resolve).allTicked) id,
+      ].join('\n');
+    }));
+    return key.isEmpty ? const {} : key.split('\n').toSet();
+  }
+
+  /// A household change in the rota's own words (law 9), or null while it
+  /// cannot be said yet; [RippleWords.drop] once it no longer holds.
+  RippleWords? _rippleWords(Ripple ripple, AppLocalizations l10n) {
+    final name = _firstName(ripple.personName) ??
+        _firstName(_memberNames[ripple.personId ?? '']);
+    if (name == null || _chores.isEmpty) return RippleWords.drop;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final today = DateUtils.dateOnly(DateTime.now());
+    switch (ripple.kind) {
+      case RippleKind.join:
+        final person = ripple.personId;
+        if (person == null ||
+            !_members.any((m) => m.userId == person && m.isActive)) {
+          return RippleWords.drop;
+        }
+        // Said once they have a turn: before that the rota has not changed.
+        DateTime? first;
+        for (final c in _chores) {
+          if (c.completed || c.assigneeId != person) continue;
+          if (first == null || c.dueDate.isBefore(first)) first = c.dueDate;
+        }
+        if (first == null) return null;
+        final days = DateUtils.dateOnly(first).difference(today).inDays;
+        return RippleWords(days >= 1 && days <= 6
+            ? l10n.momentRippleRotaFrom(
+                name, DateFormat.EEEE(locale).format(first))
+            : l10n.momentRippleRotaNow(name));
+      case RippleKind.leave:
+        return RippleWords(l10n.momentRippleTurnsPassed(name));
+      case RippleKind.away:
+        final until = ripple.until;
+        if (until == null || DateUtils.dateOnly(until).isBefore(today)) {
+          return RippleWords.drop;
+        }
+        return RippleWords(
+            l10n.momentRippleAway(name, DateFormat.MMMd(locale).format(until)));
+      case RippleKind.merge ||
+            RippleKind.rename ||
+            RippleKind.currency ||
+            RippleKind.timeZone:
+        return null;
+    }
   }
 
   /// The reader's own time away that is not over yet.
@@ -1751,6 +1823,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
     final filtered = _filteredChores;
     final sections = _groupBySection(filtered);
+    final groupId = _groupId;
+    final suppliesIn = groupId == null || groupId.isEmpty
+        ? const <String>{}
+        : _watchSuppliesIn(groupId);
     final myActive = _chores.where((c) => c.isMine && !c.completed).length;
     final totalActive = _chores.where((c) => !c.completed).length;
     final myTurn = _myTurnNow();
@@ -1976,7 +2052,20 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                 ),
               ),
             ] else ...[
-              if (_awayLine(l10n) case final away?)
+              SliverToBoxAdapter(
+                child: RippleLine(
+                  groupId: _groupId,
+                  feature: RippleFeature.chores,
+                  ready: !_isLoading && _members.isNotEmpty,
+                  visible: visible,
+                  wordsFor: (r) => _rippleWords(r, l10n),
+                  onTold: (r) {
+                    if (mounted) setState(() => _rippleShown = r);
+                  },
+                ),
+              ),
+              if (_awayLine(l10n) case final away?
+                  when away.mine || _rippleShown?.kind != RippleKind.away)
                 SliverToBoxAdapter(
                   child: _AwayLine(
                     text: away.text,
@@ -2220,6 +2309,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                                 arrivalName: chore.arriving
                                     ? _firstName(_memberNames[chore.doneBy])
                                     : null,
+                                suppliesIn: suppliesIn.contains(chore.id),
                               ),
                             );
                           },
@@ -3005,7 +3095,11 @@ class _ChoreRow extends StatefulWidget {
     required this.onRelease,
     this.onLongPress,
     this.arrivalName,
+    this.suppliesIn = false,
   });
+
+  /// Every supply line on the lists is ticked (plan 072, thread 5).
+  final bool suppliesIn;
 
   final _Chore chore;
   final LineInk Function(String? userId) inkOf;
@@ -3117,6 +3211,7 @@ class _ChoreRowState extends State<_ChoreRow> with TickerProviderStateMixin {
       onToggle: _toggle,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
+      suppliesIn: widget.suppliesIn,
     );
     final name = widget.arrivalName;
     if (chore.arriving && chore.completed && name != null) {
@@ -3160,7 +3255,12 @@ class _ChoreItem extends StatelessWidget {
     this.next,
     this.reveal,
     this.onLifted,
+    this.suppliesIn = false,
   });
+
+  /// Every supply line on the lists is ticked: the row says so in place of
+  /// the supplies count (plan 072, thread 5).
+  final bool suppliesIn;
 
   @override
   Widget build(BuildContext context) {
@@ -3175,9 +3275,11 @@ class _ChoreItem extends StatelessWidget {
     final zone = (chore.category ?? '').isEmpty ? null : chore.category;
     final suppliesLabel = chore.supplies.isEmpty
         ? null
-        : (chore.supplies.length == 1
-            ? l10n.choreSupplySingular(chore.supplies.length)
-            : l10n.choreSupplyPlural(chore.supplies.length));
+        : suppliesIn && !isComplete
+            ? l10n.momentSuppliesIn
+            : (chore.supplies.length == 1
+                ? l10n.choreSupplySingular(chore.supplies.length)
+                : l10n.choreSupplyPlural(chore.supplies.length));
     final semanticLabel = <String>[
       chore.title,
       if (isComplete) l10n.choreStatusDone,

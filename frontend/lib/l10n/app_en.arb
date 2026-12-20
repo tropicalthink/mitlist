@@ -12375,5 +12375,167 @@
         "type": "String"
       }
     }
+  },
+  "momentLineForMeal": "for {day}’s {recipe}",
+  "@momentLineForMeal": {
+    "description": "Plan 072 thread: the faint mark on a list line bought for a planned meal within the next six days: the weekday and the recipe's title.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentLineForMealToday": "for today’s {recipe}",
+  "@momentLineForMealToday": {
+    "description": "Plan 072 thread: the faint mark on a list line bought for a meal planned today.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentMealAllIn": "Everything for {day}’s {recipe} is in.",
+  "@momentMealAllIn": {
+    "description": "Plan 072 thread end on the meal plan, said once: every list line for this planned meal is ticked. The weekday and the recipe's title.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentMealAllInToday": "Everything for today’s {recipe} is in.",
+  "@momentMealAllInToday": {
+    "description": "Plan 072 thread end on the meal plan, said once: every list line for a meal planned today is ticked.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentMealAllInLabel": "Everything for it is in",
+  "@momentMealAllInLabel": {
+    "description": "Plan 072: what a screen reader hears for the ink check on a planned meal whose list lines are all ticked."
+  },
+  "momentLeftoversOffer": "{recipe} leftovers for lunch?",
+  "@momentLeftoversOffer": {
+    "description": "Plan 072 thread: the morning after a recipe was cooked for more people than were home, the plan offers its leftovers for today's lunch, once. The recipe's title.",
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "momentLeftoversPlan": "Plan for lunch",
+  "@momentLeftoversPlan": {
+    "description": "Plan 072: the button that plans yesterday's leftovers for today's lunch."
+  },
+  "momentShopInBalance": "+ {list}, {day}",
+  "@momentShopInBalance": {
+    "description": "Plan 072 thread, under the balance on Money the first time it is opened after a shop's expense: the list's name and the weekday of the shop.",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentReceiptTicked": "{count, plural, =1{The receipt ticked one thing on {list} and split {amount}.} other{The receipt ticked {count} things on {list} and split {amount}.}}",
+  "@momentReceiptTicked": {
+    "description": "Plan 072 thread on Money after a scanned receipt was saved: how many list lines it ticked on one list (the list's name) and the expense's amount with its currency.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "list": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "momentReceiptTickedLists": "{count, plural, =1{The receipt ticked one thing off the lists and split {amount}.} other{The receipt ticked {count} things off the lists and split {amount}.}}",
+  "@momentReceiptTickedLists": {
+    "description": "Plan 072 thread on Money after a scanned receipt was saved: how many lines it ticked across several lists and the expense's amount with its currency.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "momentSuppliesIn": "Supplies are in",
+  "@momentSuppliesIn": {
+    "description": "Plan 072 thread on a chore's row: every list line added as this chore's supplies is ticked. Part of the row's one line, after the day."
+  },
+  "momentRippleRotaFrom": "{name}’s on the rota from {day}.",
+  "@momentRippleRotaFrom": {
+    "description": "Plan 072 ripple on Chores, told once: someone who moved in has their first turn on this weekday. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleRotaNow": "{name}’s on the rota now.",
+  "@momentRippleRotaNow": {
+    "description": "Plan 072 ripple on Chores, told once: someone who moved in has a turn today or later than this week. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleTurnsPassed": "{name}’s turns go to the rest of you now.",
+  "@momentRippleTurnsPassed": {
+    "description": "Plan 072 ripple on Chores, told once: someone moved out and their turns went to the others. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleAway": "{name}’s away till {date}. Their turns go to the rest of you.",
+  "@momentRippleAway": {
+    "description": "Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleBillsJoin": "Repeating bills include {name} from the next one.",
+  "@momentRippleBillsJoin": {
+    "description": "Plan 072 ripple on Money, told once: someone moved in and the household's repeating bills split between everyone include them from the next one. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentRippleBillsLeave": "Repeating bills go on without {name} from the next one.",
+  "@momentRippleBillsLeave": {
+    "description": "Plan 072 ripple on Money, told once: someone moved out and the household's repeating bills go on without them from the next one. Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
