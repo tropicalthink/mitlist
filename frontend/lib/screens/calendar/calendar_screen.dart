@@ -795,6 +795,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       onRetry: () {
         // An explicit Retry means the user wants a real network attempt,
         // not the cache we already failed with.
+        // Retry asks the network; the error state above shows again if that fails too.
         unawaited(refreshCachedGroups(ref).catchError((_) {}));
         ref.invalidate(calendarEventsProvider);
       },

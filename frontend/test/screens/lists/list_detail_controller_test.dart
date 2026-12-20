@@ -206,6 +206,8 @@ class _ControlledListRepository implements ListRepository {
     String? canonicalItemId,
     bool deferImmediateSync = false,
     String? addedBy,
+    String? forMealPlanId,
+    String? forChoreId,
   }) async {
     amountAdds.add(name);
     // Like the real repository: an open line of the same words and unit is

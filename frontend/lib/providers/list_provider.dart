@@ -103,6 +103,18 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
   // asked on the first drain.
   repo.purchasePeerLinksLookup =
       () => ref.read(purchasePeerLinksProvider.future);
+  // What a line is for goes only to a server that takes it (plans/072).
+  var askedAgain = false;
+  repo.itemLinksLookup = () async {
+    bool? links(Map<String, dynamic>? answer) =>
+        answer == null ? null : answer['item_links'] == true;
+    final known = links(await ref.read(serverProvidersAnswerProvider.future));
+    if (known == true || askedAgain) return known;
+    // Asked before the server was updated, or never answered: ask once more
+    // this run.
+    askedAgain = true;
+    return links(await ref.refresh(serverProvidersAnswerProvider.future));
+  };
   ref.onDispose(repo.dispose);
   return repo;
 });

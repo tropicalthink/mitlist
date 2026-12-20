@@ -29,7 +29,7 @@ import '../../utils/active_group_context.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/list_tile_accent.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/load_error_state.dart';
 import '../../widgets/dismiss_keyboard_on_tap.dart';
@@ -463,8 +463,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   }
 
   Future<void> _openHouseholdSwitcher(BuildContext context) async {
-    // Not awaited: the sheet should not wait on the phone's haptic engine.
-    unawaited(Haptics.light());
+    // A touch (plan 072): the sheet does not wait on the haptic engine.
+    MomentDirector.of(context).touch();
     // Open on the cached households at once; switching works entirely from
     // the cache. Awaiting a refresh first held the sheet behind a network
     // round-trip, and offline behind a whole connect timeout. The refresh
@@ -598,7 +598,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                 ? () {
                                     Navigator.of(sheetContext).pop();
                                     if (isActive) return;
-                                    unawaited(Haptics.selection());
+                                    MomentDirector.of(context).touch();
                                     _switchGroup(h.id);
                                   }
                                 : null,

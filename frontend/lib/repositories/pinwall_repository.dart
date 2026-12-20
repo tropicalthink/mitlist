@@ -670,6 +670,7 @@ class PinwallRepository {
     if (onLocalWrite != null) {
       onLocalWrite();
     } else {
+      // The write stays in the outbox and is retried.
       unawaited(drainOutboxOnce().catchError((_) {}));
     }
   }
@@ -729,6 +730,7 @@ class PinwallRepository {
             if (e.response?.statusCode != 404) rethrow;
           }
           await _db.deleteOutboxOp(op.id);
+          // The delete is done; this refresh only updates the cache.
           await refreshPosts(groupId).catchError((_) {});
         },
         _updateOp: (op, payload) async {

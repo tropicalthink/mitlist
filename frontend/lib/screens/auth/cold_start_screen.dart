@@ -18,7 +18,10 @@ import '../../services/prompt_budget.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../utils/list_composer_parser.dart' show splitComposerItems;
-import '../../utils/haptics.dart';
+import '../../moments/ink.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/list/list_composer_bar.dart';
 import '../../widgets/list/list_guest_doors.dart';
@@ -131,7 +134,12 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
 
   void _addLines(List<String> lines) {
     if (lines.isEmpty) return;
-    unawaited(Haptics.light());
+    // The add's contact (plan 072): one light haptic as the line goes on.
+    final director = MomentDirector.of(context);
+    director.play(lines.length == 1
+        ? ItemAdded('cold-start-${_lines.length}')
+        : ItemsAdded(lines.length));
+    director.contact();
     setState(() => _lines.addAll(lines));
     _keepLines();
   }
@@ -305,13 +313,37 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
   }
 
+  /// Lines Check all ticked: they land without motion.
+  final Set<int> _still = {};
+
+  void _toggle(int i) {
+    final director = MomentDirector.of(context);
+    _still.remove(i);
+    if (_ticked.contains(i)) {
+      director.touch();
+    } else {
+      director.play(ItemTicked('cold-start-$i'),
+          reduceMotion: MediaQuery.of(context).disableAnimations);
+    }
+    setState(() {
+      _ticked.contains(i) ? _ticked.remove(i) : _ticked.add(i);
+      _keepLines();
+    });
+  }
+
   void _back() {
-    unawaited(Haptics.selection());
+    MomentDirector.of(context).touch();
     setState(() => _backWanted = !_backWanted);
   }
 
   void _checkAll() {
-    setState(() => _ticked.addAll(List.generate(_lines.length, (i) => i)));
+    // One write, one moment: the ticks land without a stroke each.
+    final open = [
+      for (var i = 0; i < _lines.length; i++)
+        if (!_ticked.contains(i)) i,
+    ];
+    _still.addAll(open);
+    setState(() => _ticked.addAll(open));
     _keepLines();
   }
 
@@ -439,6 +471,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ListAddLine(
+            pictures: true,
             controller: _composer,
             focusNode: _composerFocus,
             onAdd: _add,
@@ -471,10 +504,15 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                       updatedAt: now,
                     ),
                     showPicture: true,
-                    onToggle: (_) => setState(() {
-                      _ticked.contains(i) ? _ticked.remove(i) : _ticked.add(i);
-                      _keepLines();
-                    }),
+                    // The person's own tick, drawn by the pen (plan 072);
+                    // its haptic plays as the pen lifts.
+                    ink: LineInk(
+                      hand: InkHand.plain,
+                      ink: InkColor.plain(scheme),
+                      own: true,
+                      animate: !_still.contains(i),
+                    ),
+                    onToggle: (_) => _toggle(i),
                     onEdit: () {},
                   ),
               ],

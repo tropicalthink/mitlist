@@ -26,6 +26,7 @@ import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/member_names.dart';
 import 'settlement_response.dart';
+import '../../utils/silent_failure.dart';
 
 // ---------------------------------------------------------------------------
 // Display models
@@ -521,13 +522,13 @@ class ExpensesController extends ChangeNotifier {
     await Future.wait<void>([
       authService.getMe().then<void>((u) {
         me = u;
-      }).catchError((_) {}),
+      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
       groupService.listMembers(groupId).then<void>((m) {
         members = m;
-      }).catchError((_) {}),
+      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
       groupService.getGroup(groupId).then<void>((g) {
         _groupCurrency = g.currency;
-      }).catchError((_) {}),
+      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
     ]);
     if (_disposed || _groupId != groupId) return;
 

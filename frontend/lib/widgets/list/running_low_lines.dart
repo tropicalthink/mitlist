@@ -154,7 +154,7 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
                     AnimatedRotation(
                       turns: _open ? 0.5 : 0,
                       duration: motion,
-                      curve: MitlistAnimations.easeMove,
+                      curve: const SpringCurve(MitlistSprings.snap),
                       child:
                           AppIcon(name: 'chevronDown', size: 16, color: muted),
                     ),

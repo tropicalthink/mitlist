@@ -25,7 +25,9 @@ import '../../services/scan/correction_memory_service.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/animations.dart';
-import '../../utils/haptics.dart';
+import '../../moments/ink_makers.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_line_match.dart';
 import '../../services/scan/resolution/string_sim.dart';
@@ -255,9 +257,96 @@ class ListDetailController extends ChangeNotifier {
   final Set<String> _collapsing = {};
   final Map<String, Timer> _settleTimers = {};
 
-  /// How long a freshly checked row rests in place before collapsing — just
-  /// long enough to see the strike finish drawing, not an arbitrary pause.
-  static const Duration _settleHold = MitlistAnimations.checkToggle;
+  /// How long a freshly checked row rests in place before collapsing: the
+  /// pen draws the tick and the strike (plan 072), then the line settles.
+  /// A run of ticks plays faster (tempo), and so settles sooner.
+  static Duration _settleHoldAt(double speed) => Duration(
+      microseconds:
+          (MitlistAnimations.inkSettleHold.inMicroseconds / speed).round());
+
+  // ---- Ink (plan 072) --------------------------------------------------------
+
+  /// Lines this visit ticked here: their marks are this person's.
+  final Set<String> _ownMarks = {};
+
+  /// The tempo each fresh mark plays at.
+  final Map<String, double> _markSpeed = {};
+
+  /// Marks that land without motion: a burst (Check all, many housemates'
+  /// ticks arriving together).
+  final Set<String> _stillMarks = {};
+
+  /// Housemates' ticks arriving while the list is open, by item, with who.
+  final Map<String, String> _arrivals = {};
+  final Map<String, Timer> _arrivalTimers = {};
+
+  /// Who ticked [itemId]: this person for their own ticks this visit, else
+  /// what the server said; null when not known.
+  String? makerOf(String itemId) =>
+      _ownMarks.contains(itemId) ? _userId : InkMakers.instance.of(itemId);
+
+  /// Whether [itemId] was ticked on this screen this visit.
+  bool tickedHere(String itemId) => _ownMarks.contains(itemId);
+
+  /// The tempo [itemId]'s fresh mark plays at.
+  double markSpeed(String itemId) => _markSpeed[itemId] ?? 1;
+
+  /// Whether [itemId]'s mark lands without motion.
+  bool markIsStill(String itemId) => _stillMarks.contains(itemId);
+
+  /// The housemate whose tick on [itemId] is arriving now, or null.
+  String? arrivingFrom(String itemId) => _arrivals[itemId];
+
+  /// The household's member ids, for each person's ink colour.
+  Iterable<String> get rosterIds => _memberNames.keys;
+
+  /// Notices housemates' ticks in a fresh read of the list: a line that was
+  /// open and is now ticked, not by this device. A few arrive in their ink
+  /// with their name, holding their place like a tick made here; more at
+  /// once land without motion (plan 072, law 7).
+  void _noticeArrivals(List<ListItem> before, List<ListItem> after) {
+    if (before.isEmpty || _isLoading) return;
+    final wasOpen = {
+      for (final item in before)
+        if (!item.checked) item.id,
+    };
+    final ticked = [
+      for (final item in after)
+        if (item.checked &&
+            wasOpen.contains(item.id) &&
+            !_ownMarks.contains(item.id) &&
+            !_settling.contains(item.id))
+          item.id,
+    ];
+    if (ticked.isEmpty) return;
+    final director = ref.read(momentDirectorProvider);
+    if (!director.arrivalsMove(ticked.length)) {
+      _stillMarks.addAll(ticked);
+      return;
+    }
+    for (final id in ticked) {
+      final maker = InkMakers.instance.of(id);
+      _stillMarks.remove(id);
+      if (maker == null || maker == _userId) continue;
+      director.play(HousemateTicked(id, maker));
+      _arrivals[id] = maker;
+      // Their line holds its place while their stroke draws and their name
+      // is read, then settles like one ticked here.
+      _settleTimers.remove(id)?.cancel();
+      _settling.add(id);
+      _settleTimers[id] = Timer(MitlistAnimations.inkArrivalName, () {
+        if (_disposed) return;
+        _sectionsDirty = true;
+        _collapsing.add(id);
+        _notify();
+      });
+      _arrivalTimers.remove(id)?.cancel();
+      _arrivalTimers[id] = Timer(MitlistAnimations.inkArrivalName, () {
+        _arrivals.remove(id);
+        _arrivalTimers.remove(id);
+      });
+    }
+  }
 
   // ---- Reactive getters -----------------------------------------------------
 
@@ -369,6 +458,9 @@ class ListDetailController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    for (final timer in _arrivalTimers.values) {
+      timer.cancel();
+    }
     if (_itemsAddedThisSession && !ListRepository.isLocalListId(listId)) {
       // Leaving the list ends the adding session: release the notification
       // digest now. Best-effort — the service logs and swallows failures, and
@@ -571,6 +663,7 @@ class ListDetailController extends ChangeNotifier {
     _itemsSub = repo.watchItemsByList(listId).listen((items) {
       if (_disposed) return;
       _sectionsDirty = true;
+      _noticeArrivals(_items, items);
       _items
         ..clear()
         ..addAll(items);
@@ -941,7 +1034,18 @@ class ListDetailController extends ChangeNotifier {
     ListItem item,
     bool value, {
     required bool disableAnimations,
+    double speed = 1,
   }) async {
+    // The mark is this person's, in their hand (plan 072).
+    if (value) {
+      _ownMarks.add(item.id);
+      _markSpeed[item.id] = speed;
+      _stillMarks.remove(item.id);
+      InkMakers.instance.note(item.id, _userId);
+    } else {
+      _arrivals.remove(item.id);
+      InkMakers.instance.note(item.id, null);
+    }
     // Like an add, a tick needs only the device: it works from the first
     // frame, before the list's load has answered.
     if (value && !disableAnimations) {
@@ -951,7 +1055,7 @@ class ListDetailController extends ChangeNotifier {
       _sectionsDirty = true;
       _settling.add(item.id);
       _notify();
-      _settleTimers[item.id] = Timer(_settleHold, () {
+      _settleTimers[item.id] = Timer(_settleHoldAt(speed), () {
         if (_disposed) return;
         _sectionsDirty = true;
         _collapsing.add(item.id);
@@ -1017,6 +1121,15 @@ class ListDetailController extends ChangeNotifier {
   Future<void> completeAll() => _setAllChecked(true);
 
   Future<void> _setAllChecked(bool checked) async {
+    // One write, one moment: the ticks land without a stroke each, in this
+    // person's ink.
+    if (checked) {
+      for (final item in openItemsSorted) {
+        _ownMarks.add(item.id);
+        _stillMarks.add(item.id);
+        InkMakers.instance.note(item.id, _userId);
+      }
+    }
     final repo = await ref.read(listRepositoryProvider.future);
     final at = DateTime.now();
     final changed = await repo.setAllCheckedOfflineFirst(
@@ -1809,7 +1922,8 @@ class ListDetailController extends ChangeNotifier {
   /// Moves the open item at [oldIndex] to [newIndex], counted in the list
   /// without it (what onReorderItem reports).
   Future<void> reorderOpen(int oldIndex, int newIndex) async {
-    unawaited(Haptics.light());
+    // The line was let go: it lands (tier 1, plan 072).
+    ref.read(momentDirectorProvider).contact();
 
     final open = openItemsSorted;
     final done = doneItemsSorted;
@@ -1845,6 +1959,8 @@ class ListDetailController extends ChangeNotifier {
         canonicalItemId: item.canonicalItemId,
         claimedBy: item.claimedBy,
         addedBy: item.addedBy,
+        forMealPlanId: item.forMealPlanId,
+        forChoreId: item.forChoreId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -1892,6 +2008,8 @@ class ListDetailController extends ChangeNotifier {
         canonicalItemId: item.canonicalItemId,
         claimedBy: item.claimedBy,
         addedBy: item.addedBy,
+        forMealPlanId: item.forMealPlanId,
+        forChoreId: item.forChoreId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -2171,6 +2289,8 @@ class ListDetailController extends ChangeNotifier {
           position: item.position,
           claimedBy: item.claimedBy,
           addedBy: item.addedBy,
+          forMealPlanId: item.forMealPlanId,
+          forChoreId: item.forChoreId,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
         );

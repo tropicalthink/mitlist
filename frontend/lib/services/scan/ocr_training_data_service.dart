@@ -68,6 +68,7 @@ class OcrTrainingDataService {
         items: eligible,
       );
     });
+    // Keeps the queue going; the await below still throws to the caller.
     _writeTail = operation.catchError((_) {});
     await operation;
     return written;

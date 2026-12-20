@@ -18,6 +18,7 @@ import '../../utils/month_spending.dart';
 import '../../widgets/app_divider.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../utils/silent_failure.dart';
 
 /// What the household spent in a month, by category, against the month
 /// before. A tap on a category shows its expenses in place. Reads the
@@ -91,7 +92,9 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
           }
         });
       });
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     if (mounted) setState(() => _loading = false);
     await _fillFromServer();
   }

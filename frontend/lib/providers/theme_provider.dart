@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/accent.dart';
 import 'billing_provider.dart' show supporterPerksProvider;
+import '../utils/silent_failure.dart';
 
 /// The accent the person picked. Persisted; may name an accent they are not
 /// entitled to (the pack was refunded, say), which is why the theme reads
@@ -36,7 +37,9 @@ class AccentNotifier extends StateNotifier<MitlistAccent> {
       final prefs = await SharedPreferences.getInstance();
       final loaded = MitlistAccent.fromName(prefs.getString(_key));
       if (mounted) state = loaded;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> set(MitlistAccent accent) async {
@@ -44,7 +47,9 @@ class AccentNotifier extends StateNotifier<MitlistAccent> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, accent.name);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 }
 

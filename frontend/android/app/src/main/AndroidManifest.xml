@@ -16,6 +16,9 @@
          apps, so on Android 12+ an alarm is inexact and can come late while
          the phone idles (services/cook_timer_alarms.dart). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Composed haptics that follow a motion (plan 072, HapticsChannel.kt):
+         a normal permission, granted at install, never asked. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
 
     <application
         android:label="mitlist"

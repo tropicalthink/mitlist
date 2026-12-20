@@ -5,7 +5,9 @@ import '../../l10n/app_localizations.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/spacing.dart';
 import '../../utils/grocery_category_label.dart';
+import '../../utils/item_glyph.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../theme/animations.dart';
 import '../app_icon.dart';
 import '../item_icon.dart';
 import 'list_suggestion_line.dart';
@@ -165,11 +167,16 @@ class ListAddLine extends StatelessWidget {
     this.onScan,
     this.tapRegionGroupId,
     this.hint,
+    this.pictures = false,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onAdd;
+
+  /// The list draws item pictures: the "+" turns into the picture of what
+  /// is being typed once it is known (plan 072).
+  final bool pictures;
 
   /// The field's placeholder; "Add an item" when null. An empty shopping list
   /// asks "What do you need?" (D-79).
@@ -199,11 +206,13 @@ class ListAddLine extends StatelessWidget {
               width: MitlistSpacing.space11,
               height: MitlistSpacing.space11,
               child: Center(
-                child: AppIcon(
-                  name: 'plus',
-                  size: 22,
-                  color: scheme.onSurfaceVariant,
-                ),
+                child: pictures
+                    ? _AddLinePicture(controller: controller)
+                    : AppIcon(
+                        name: 'plus',
+                        size: 22,
+                        color: scheme.onSurfaceVariant,
+                      ),
               ),
             ),
             Expanded(
@@ -361,6 +370,100 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The add line's "+", which becomes the picture of the word being typed as
+/// soon as it names a thing (plan 072): the picture arrives on the snap
+/// spring, from a little smaller, in the same frame as the keystroke. Only a
+/// whole item, never a guess from its kind, and only from three letters.
+class _AddLinePicture extends StatefulWidget {
+  const _AddLinePicture({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  State<_AddLinePicture> createState() => _AddLinePictureState();
+}
+
+class _AddLinePictureState extends State<_AddLinePicture>
+    with SingleTickerProviderStateMixin {
+  String? _emoji;
+  String _name = '';
+  SpringMotion? _pop;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onText);
+    _onText();
+  }
+
+  @override
+  void didUpdateWidget(_AddLinePicture old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller.removeListener(_onText);
+      widget.controller.addListener(_onText);
+      _onText();
+    }
+  }
+
+  void _onText() {
+    final text = widget.controller.text.trim();
+    String? emoji;
+    if (text.runes.length >= 3 && !text.contains('\n')) {
+      final found = itemGlyphFor(name: text);
+      if (found != null && found.match == ItemGlyphMatch.item) {
+        emoji = found.glyph.emoji;
+      }
+    }
+    if (emoji == _emoji) return;
+    final arrives =
+        emoji != null && mounted && MitlistAnimations.enabled(context);
+    setState(() {
+      _emoji = emoji;
+      _name = text;
+    });
+    if (arrives) {
+      final pop = _pop ??= SpringMotion(
+        vsync: this,
+        spring: MitlistSprings.snap,
+        value: 1,
+      );
+      pop.jump(0.7);
+      pop.to(1);
+    } else {
+      _pop?.jump(1);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onText);
+    _pop?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (_emoji == null) {
+      return AppIcon(name: 'plus', size: 22, color: scheme.onSurfaceVariant);
+    }
+    final picture = ExcludeSemantics(
+      child: ItemIcon(name: _name, size: 20),
+    );
+    final pop = _pop;
+    if (pop == null) return picture;
+    return AnimatedBuilder(
+      animation: pop,
+      builder: (context, child) => Transform.scale(
+        scale: pop.value,
+        child: Opacity(opacity: pop.value.clamp(0.0, 1.0), child: child),
+      ),
+      child: picture,
     );
   }
 }

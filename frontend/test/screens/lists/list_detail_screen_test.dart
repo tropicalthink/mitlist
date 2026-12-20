@@ -8,7 +8,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter/services.dart' show FontLoader;
+import 'package:flutter/services.dart' show FontLoader, SystemChannels;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +36,11 @@ import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sync_scheduler.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
-import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:mitlist/moments/ink_makers.dart';
+import 'package:mitlist/moments/pieces/closing_line.dart';
+import 'package:mitlist/moments/pieces/ink_check.dart';
+import 'package:mitlist/moments/pieces/settle_move.dart';
+import 'package:mitlist/widgets/list/list_composer_bar.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/list/list_line_motion.dart';
 import 'package:mitlist/widgets/list/list_suggestion_line.dart';
@@ -165,6 +169,8 @@ class _Repo implements ListRepository {
     String? canonicalItemId,
     bool deferImmediateSync = false,
     String? addedBy,
+    String? forMealPlanId,
+    String? forChoreId,
   }) async {
     created.add(name);
     return _item('new-${created.length}', name, items.length, quantity: amount);
@@ -534,7 +540,7 @@ void main() {
   testWidgets('the checkbox ticks and does not start an edit', (tester) async {
     final repo = await _open(tester, [_item('a', 'Milk', 0)]);
 
-    await tester.tap(find.byType(AnimatedCheckToggle));
+    await tester.tap(find.byType(InkCheck));
     await _settle(tester);
 
     expect(repo.updates.single.checked, isTrue);
@@ -721,7 +727,7 @@ void main() {
 
     await _startEditing(tester, 'Bananas');
     await tester.tap(_key('list-edit-more'));
-    await tester.tap(find.byType(AnimatedCheckToggle).first);
+    await tester.tap(find.byType(InkCheck).first);
     await _settle(tester);
 
     expect(repo.updates.map((u) => u.quantity), contains(2));
@@ -862,7 +868,7 @@ void main() {
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
       ]);
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.tap(find.byType(InkCheck).first);
       await _settle(tester);
       expect((await _stored(repo, 'a'))!.checked, isTrue);
 
@@ -948,7 +954,7 @@ void main() {
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
       ]);
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.tap(find.byType(InkCheck).first);
       await _settle(tester);
       await tester.tap(_key('list-undo'));
       await _settle(tester);
@@ -1012,7 +1018,7 @@ void main() {
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
       ]);
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.tap(find.byType(InkCheck).first);
       await _settle(tester);
 
       final progress = find.byKey(const ValueKey('list-progress'));
@@ -1071,11 +1077,12 @@ void main() {
 
       expect(find.text('Saffron'), findsOneWidget);
       expect(onScreen(tester, 'Saffron'), isTrue);
-      expect(motionOf(tester, 's').flashes, isTrue);
+      expect(motionOf(tester, 's').flash.value, motionOf(tester, 's').itemId);
       expect(find.byType(SnackBar), findsNothing);
 
       await _settle(tester);
-      expect(motionOf(tester, 's').flashes, isFalse, reason: 'only a moment');
+      expect(motionOf(tester, 's').flash.value, isNull,
+          reason: 'only a moment');
       expect(tester.takeException(), isNull);
     });
 
@@ -1090,14 +1097,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
 
-      final growing = find.ancestor(
-          of: find.text('Lemons'), matching: find.byType(SizeTransition));
-      expect(growing, findsOneWidget);
-      expect(
-          tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+      expect(_growth(tester, 'Lemons'), lessThan(1));
 
       await _settle(tester);
-      expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+      expect(_growth(tester, 'Lemons'), 1);
       expect(onScreen(tester, 'Lemons'), isTrue);
       expect(tester.takeException(), isNull);
     });
@@ -1109,17 +1112,13 @@ void main() {
         _row('b', 'Bananas', 1),
         _row('c', 'Coffee', 2, checked: true),
       ]);
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.tap(find.byType(InkCheck).first);
 
       var sawGrowing = false;
       for (var i = 0; i < 90 && !sawGrowing; i++) {
         await tester.pump(const Duration(milliseconds: 16));
-        final growing = find.ancestor(
-            of: find.text('Milk'), matching: find.byType(SizeTransition));
-        if (growing.evaluate().isNotEmpty) {
-          final t = tester.widget<SizeTransition>(growing).sizeFactor.value;
-          sawGrowing = t > 0 && t < 1;
-        }
+        final t = _growth(tester, 'Milk');
+        if (t != null) sawGrowing = t > 0 && t < 1;
       }
       expect(sawGrowing, isTrue);
       await _settle(tester);
@@ -1140,29 +1139,29 @@ void main() {
         _row('a', 'Milk', 0),
         _row('b', 'Bananas', 1),
       ]);
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.tap(find.byType(InkCheck).first);
       await tester.pump();
       await tester.pump();
       expect(
         tester.getTopLeft(find.text('Milk')).dy,
         greaterThan(tester.getTopLeft(find.text('Bananas')).dy),
       );
-      expect(
-          find.ancestor(
-              of: find.text('Milk'), matching: find.byType(SizeTransition)),
-          findsNothing);
+      expect(_growth(tester, 'Milk') ?? 1, 1);
     });
 
-    testWidgets('the last tick ends on a quiet "All done" line',
+    testWidgets('the last tick ends on the closing line and Clear checked',
         (tester) async {
       await _openReal(tester, [
         _row('a', 'Milk', 0),
         _row('c', 'Coffee', 1, checked: true),
       ]);
-      expect(find.text('All done'), findsNothing);
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      expect(find.byType(ClosingLine), findsNothing);
+      await tester.tap(find.byType(InkCheck).first);
       await _settle(tester);
-      expect(find.text('All done'), findsOneWidget);
+      // Plan 072: the moment's words while the day's words allow (the
+      // plain "All done" only past them).
+      expect(find.byType(ClosingLine), findsOneWidget);
+      expect(find.text('All 2 got.'), findsOneWidget);
       expect(find.widgetWithText(AppButton, 'Clear checked'), findsOneWidget);
     });
   });
@@ -1198,7 +1197,7 @@ void main() {
       await tester.tap(find.textContaining('Checked off'));
       await _settle(tester);
 
-      await tester.tap(find.byType(AnimatedCheckToggle).first);
+      await tester.tap(find.byType(InkCheck).first);
       await _settle(tester);
       expect((await _stored(repo, 'a'))!.checked, isTrue);
       expect(find.text('Milk checked off'), findsOneWidget);
@@ -1310,7 +1309,7 @@ void main() {
           listName: name,
           locale: locale,
         );
-        await tester.tap(find.byType(AnimatedCheckToggle).first);
+        await tester.tap(find.byType(InkCheck).first);
         await _settle(tester);
 
         expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
@@ -1337,7 +1336,7 @@ void main() {
           locale: locale,
           textScale: 2,
         );
-        await tester.tap(find.byType(AnimatedCheckToggle).first);
+        await tester.tap(find.byType(InkCheck).first);
         await _settle(tester);
 
         expect(tester.takeException(), isNull);
@@ -1469,7 +1468,9 @@ void main() {
       await _settle(tester);
 
       expect(repo.created, ['Milk', 'Eggs', 'flour']);
-      expect(find.text('3 items added to list'), findsOneWidget);
+      // Plan 072: the three lines grow in where they land; no toast
+      // repeats what is on screen.
+      expect(find.text('3 items added to list'), findsNothing);
       expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
     });
 
@@ -1530,13 +1531,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
 
-    final growing = find.ancestor(
-        of: find.text('Lemons'), matching: find.byType(SizeTransition));
-    expect(growing, findsOneWidget);
-    expect(
-        tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+    expect(_growth(tester, 'Lemons'), lessThan(1));
     await _settle(tester);
-    expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+    expect(_growth(tester, 'Lemons'), 1);
   });
 
   group('item pictures', () {
@@ -1757,6 +1754,96 @@ void main() {
       await _settle(tester);
 
       expect(repo.created, ['Mint']);
+    });
+  });
+
+  group('ink (plan 072)', () {
+    List<String> haptics(WidgetTester tester) {
+      final calls = <String>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          calls.add('${call.arguments}');
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      return calls;
+    }
+
+    testWidgets('a tick is drawn with one haptic, as the pen lifts',
+        (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Apples', 0),
+        _row('b', 'Bread', 1),
+      ]);
+      final calls = haptics(tester);
+      await tester.tap(find.byType(InkCheck).first);
+      await _settle(tester);
+      expect(calls, hasLength(1), reason: 'one moment, one haptic: $calls');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'ticking the last open line closes the list with an ink line and '
+        'its words', (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Apples', 0, checked: true),
+        _row('b', 'Bread', 1),
+      ]);
+      expect(find.text('All 2 got.'), findsNothing);
+      await tester.tap(find.byType(InkCheck).first);
+      await _settle(tester);
+      await _settle(tester);
+      expect(find.text('All 2 got.'), findsOneWidget);
+      expect(find.byType(ClosingLine), findsOneWidget);
+    });
+
+    testWidgets('a list opened already finished says it plainly, no words',
+        (tester) async {
+      await _openReal(tester, [
+        _row('a', 'Apples', 0, checked: true),
+      ]);
+      expect(find.text('All 1 got.'), findsNothing);
+      expect(find.byType(ClosingLine), findsOneWidget);
+    });
+
+    testWidgets("a housemate's tick arriving never buzzes (D-84)",
+        (tester) async {
+      final opened = await _openReal(tester, [
+        _row('a', 'Apples', 0),
+        _row('b', 'Bread', 1),
+      ]);
+      final calls = haptics(tester);
+      InkMakers.instance.note('a', 'someone-else');
+      await opened.db.upsertListItemsRows([
+        _row('a', 'Apples', 0, checked: true),
+      ]);
+      await _settle(tester);
+      await _settle(tester);
+      expect(calls, isEmpty);
+      expect(tester.takeException(), isNull);
+      InkMakers.instance.clear();
+    });
+
+    testWidgets('the add line shows the picture of what is being typed',
+        (tester) async {
+      await _openReal(tester, [_row('a', 'Apples', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, 'Bananas');
+      await tester.pump();
+      expect(
+          find.descendant(
+              of: find.byType(ListAddLine), matching: find.byType(ItemIcon)),
+          findsOneWidget);
+      await tester.enterText(addLine, '');
+      await tester.pump();
+      expect(
+          find.descendant(
+              of: find.byType(ListAddLine), matching: find.byType(ItemIcon)),
+          findsNothing);
     });
   });
 }
@@ -1991,4 +2078,19 @@ Future<GoRouter> _openRouted(
   ));
   await _settle(tester);
   return router;
+}
+
+/// How far the line showing [text] has grown open where it landed (plan
+/// 072's [SettleMove]): null when it is not settling in at all, 1 once open.
+double? _growth(WidgetTester tester, String text) {
+  final settle =
+      find.ancestor(of: find.text(text), matching: find.byType(SettleMove));
+  if (settle.evaluate().isEmpty) return null;
+  final room = find.descendant(
+    of: settle.first,
+    matching:
+        find.byWidgetPredicate((w) => w is Align && w.heightFactor != null),
+  );
+  if (room.evaluate().isEmpty) return 1;
+  return tester.widget<Align>(room.first).heightFactor;
 }

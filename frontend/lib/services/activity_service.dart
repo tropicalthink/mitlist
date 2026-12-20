@@ -29,6 +29,24 @@ class ActivityService {
     return (await listActivityPage(groupId, limit: limit)).events;
   }
 
+  /// The household's own news (plans/072 ripples): joins, leaves, time
+  /// away, merges and edits of the household, newest first, the newest
+  /// [limit] of them. A server without `household_only` sends its whole
+  /// feed; the caller keeps what it knows.
+  Future<List<ActivityLogModel>> listHouseholdNews(String groupId,
+      {required String include, int limit = 50}) async {
+    final r = await _dio.get('/activity', queryParameters: {
+      'group_id': groupId,
+      'limit': limit,
+      'include': include,
+    });
+    final data = r.data as Map<String, dynamic>;
+    return [
+      for (final e in data['events'] as List<dynamic>? ?? const [])
+        ActivityLogModel.fromJson((e as Map).cast<String, dynamic>()),
+    ];
+  }
+
   /// A page of the feed: the newest [limit] lines, or those after [before]
   /// (a previous page's [ActivityPage.nextBefore]). An older server sends
   /// no cursor, so its one page is the whole feed the app shows.

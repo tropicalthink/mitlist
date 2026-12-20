@@ -202,7 +202,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         try {
           final coordinator = await ref.read(outboxCoordinatorProvider.future);
           await coordinator.flushSession(reason: 'share recipe');
-        } catch (_) {}
+        } catch (_) {
+          // The check below shows the connection toast when the recipe is still unsaved.
+        }
         if (await repo.isPendingCreate(recipeId)) {
           if (mounted) AppToast.error(context, l10n.commonCheckConnection);
           return;
@@ -316,6 +318,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       recipeServings: recipe.servings,
       servings: _scalable ? _servings : null,
       ingredients: _ingredients,
+      mealPlanId: widget.plannedMealId,
     );
   }
 

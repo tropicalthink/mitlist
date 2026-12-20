@@ -15,8 +15,10 @@ import '../storage/app_database.dart';
 import '../utils/calendar_days.dart';
 import '../utils/chore_next_due.dart';
 import '../utils/coalesced_refresh.dart';
+import 'list_repository.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
+import '../utils/silent_failure.dart';
 
 /// Outcome of an offline-first chore create.
 ///
@@ -255,7 +257,9 @@ class ChoreRepository {
       await _drainAndRefresh(req.groupId).timeout(syncWindow);
     } on TimeoutException {
       // Still queued; the coordinator finishes it.
-    } catch (_) {}
+    } catch (_) {
+      // A failed sync stays queued or in _failedCreates, which the lines below read.
+    }
 
     _awaitingSync.remove(localId);
     final failure = _failedCreates.remove(localId);
@@ -946,7 +950,9 @@ class ChoreRepository {
         if (await _db.getResponseCache(_subtasksKey(id)) == null) {
           try {
             await _storeSubtasks(id, await _remote.listSubtasks(id));
-          } catch (_) {}
+          } catch (_) {
+            // Warm-up only: the live subtask read shows the list when online.
+          }
         }
       }
     }
@@ -1211,7 +1217,9 @@ class ChoreRepository {
     try {
       await drainOutboxOnce();
       if (groupId != null) await refreshCurrentChores(groupId);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// The id a queued op should be sent with, or null when it must not be
@@ -1352,6 +1360,9 @@ class ChoreRepository {
           final groupId = payload['groupId'] as String?;
           _idRemap[localId] = created.id;
           await _db.rewriteOutboxPayloadIds(oldId: localId, newId: created.id);
+          // Supply lines for this chore now name it (plans/072 threads).
+          await ListRepository.adoptLinkTarget(_db,
+              oldId: localId, newId: created.id);
           // Deleted on this device while the request was in flight: the
           // delete dropped the op, so the server copy is the only one left.
           final deletedMeanwhile = await _db.getOutboxOpById(op.id) == null;
@@ -1556,7 +1567,9 @@ class ChoreRepository {
       await (_db.delete(_db.responseCaches)
             ..where((t) => t.cacheKey.equals(key)))
           .go();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   // ---------------------------------------------------------------------------

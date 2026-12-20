@@ -2235,6 +2235,7 @@
     "description": "Text shown when all steps complete"
   },
   "cookModeRecordedCooked": "Recorded as cooked",
+  "cookModeCouldNotRecord": "Couldn't record that you cooked this.",
   "@cookModeRecordedCooked": {
     "description": "Toast when finishing cook mode recorded the cook in the household history; has Undo"
   },
@@ -12220,5 +12221,80 @@
   "@householdSectionsCount": {
     "description": "Household settings: how many sections a big household has",
     "placeholders": {"count": {"type": "int"}}
+  },
+  "momentListFinished": "{count, plural, =1{That's the one thing got.} other{All {count} got.}}",
+  "@momentListFinished": {
+    "description": "Plan 072 Closed line under a list whose last item was just ticked, by the person alone. Past tense, no praise.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "momentListFinishedWith": "{count, plural, =1{Got. You and {name}.} other{All {count} got. You and {name}.}}",
+  "@momentListFinishedWith": {
+    "description": "Plan 072 Closed line under a finished list that the person and one housemate (first name) ticked together.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentListFinishedTogether": "{count, plural, =1{Got, between you all.} other{All {count} got, between you all.}}",
+  "@momentListFinishedTogether": {
+    "description": "Plan 072 Closed line under a finished list that three or more people ticked.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "momentTripFinished": "That's the shop. {count, plural, =1{One thing} other{{count} things}}, {total}.",
+  "@momentTripFinished": {
+    "description": "Plan 072 Closed line when a shopping trip is finished: how many things were got and what they cost (formatted money).",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "momentTripFinishedNoTotal": "That's the shop. {count, plural, =1{One thing got.} other{{count} things got.}}",
+  "@momentTripFinishedNoTotal": {
+    "description": "Plan 072 Closed line when a shopping trip is finished and nothing had a price.",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "momentScanAdded": "{count, plural, =1{One thing went on {list}.} other{{count} things went on {list}.}}",
+  "@momentScanAdded": {
+    "description": "Plan 072 Closed line after scanned lines were added to a list (the list name).",
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "momentTickedBy": "{item}, ticked by {name}",
+  "@momentTickedBy": {
+    "description": "Plan 072: what a screen reader hears when a housemate's tick arrives on an open list (item name, their first name).",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

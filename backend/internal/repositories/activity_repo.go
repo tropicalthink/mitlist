@@ -59,6 +59,17 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		outer = `WHERE events.created_at < $3 OR (events.created_at = $3 AND (events.type, events.id) > ($4::text, $5::text))`
 	}
 
+	// Joins are named in full: with household_only they are the first source,
+	// which names the columns.
+	joined := `(SELECT jm.id::text AS id, 'member_joined' AS type, COALESCE(NULLIF(TRIM(ju.first_name), ''), '') AS title, jm.joined_at AS created_at, jm.user_id AS user_id, jm.group_id AS group_id, 'member' AS entity_type, jm.user_id::text AS entity_id,
+			CASE WHEN jm.first_joined_at IS NOT NULL THEN 'rejoined' END AS context, NULL::text AS change, NULL::bigint AS amount, NULL::text AS currency, NULL::uuid AS target_user_id, NULL::timestamptz AS due_at
+		FROM group_memberships jm
+		JOIN groups jg ON jg.id = jm.group_id
+		JOIN users ju ON ju.id = jm.user_id
+		WHERE jm.group_id = $1
+		  AND NOT (jm.user_id = jg.created_by AND jm.joined_at <= jg.created_at + INTERVAL '1 minute')` + upTo("jm.joined_at") + `
+		ORDER BY jm.joined_at DESC, jm.id
+		LIMIT $2)`
 	sources := []string{
 		`(SELECT li.id::text, 'list_item_added' as type, li.name as title, li.created_at, li.added_by as user_id, l.group_id, 'list' as entity_type, l.id::text as entity_id, l.name as context, NULL::text as change,
 		        NULL::bigint as amount, NULL::text as currency, NULL::uuid as target_user_id, NULL::timestamptz as due_at
@@ -125,15 +136,11 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		WHERE ` + recipeSharedWithGroup("rcp", "$1") + upTo("rcp.created_at") + `
 		ORDER BY rcp.created_at DESC, rcp.id
 		LIMIT $2)`,
-		`(SELECT jm.id::text, 'member_joined', COALESCE(NULLIF(TRIM(ju.first_name), ''), ''), jm.joined_at, jm.user_id, jm.group_id, 'member', jm.user_id::text,
-			CASE WHEN jm.first_joined_at IS NOT NULL THEN 'rejoined' END, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
-		FROM group_memberships jm
-		JOIN groups jg ON jg.id = jm.group_id
-		JOIN users ju ON ju.id = jm.user_id
-		WHERE jm.group_id = $1
-		  AND NOT (jm.user_id = jg.created_by AND jm.joined_at <= jg.created_at + INTERVAL '1 minute')` + upTo("jm.joined_at") + `
-		ORDER BY jm.joined_at DESC, jm.id
-		LIMIT $2)`,
+		joined,
+	}
+	if q.Kinds.HouseholdOnly {
+		// The household's own news only (plans/072 ripples).
+		sources = []string{joined}
 	}
 	if q.Kinds.MemberLeft {
 		// A removal is its own line (member_removed) for a reader who asks
@@ -216,6 +223,10 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		mergeKinds := " AND kind NOT IN ('member_claimed', 'member_merged')"
 		if q.Kinds.MemberMerge {
 			mergeKinds = ""
+		}
+		// Time away only for an app that asks (plans/072).
+		if !q.Kinds.Away {
+			mergeKinds += " AND kind <> 'member_away'"
 		}
 		sources = append(sources, `(SELECT 'hc:' || hc.id::text, hc.kind,
 		        CASE WHEN hc.target_user_id IS NOT NULL THEN COALESCE(NULLIF(TRIM(hu.first_name), ''), '') ELSE hc.title END,

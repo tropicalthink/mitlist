@@ -106,6 +106,7 @@ class SecureTokenStore implements TokenStore {
   Future<void> _serialize(Future<void> Function() operation) {
     final next =
         _mutation.then((_) => operation(), onError: (_) => operation());
+    // Keeps the chain going; the caller gets the error from next.
     _mutation = next.catchError((_) {});
     return next;
   }

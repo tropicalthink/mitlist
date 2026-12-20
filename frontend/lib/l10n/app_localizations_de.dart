@@ -1830,6 +1830,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookModeRecordedCooked => 'Als gekocht vermerkt';
 
   @override
+  String get cookModeCouldNotRecord =>
+      'Das Kochen konnte nicht vermerkt werden.';
+
+  @override
   String get cookModeFinishCooking => 'Kochen beenden';
 
   @override
@@ -9853,5 +9857,76 @@ class AppLocalizationsDe extends AppLocalizations {
       zero: 'Noch keine',
     );
     return '$_temp0';
+  }
+
+  @override
+  String momentListFinished(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count besorgt.',
+      one: 'Das eine ist besorgt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedWith(num count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count besorgt. Du und $name.',
+      one: 'Besorgt. Du und $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedTogether(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count besorgt, von euch allen.',
+      one: 'Besorgt, von euch allen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTripFinished(num count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sachen',
+      one: 'Eine Sache',
+    );
+    return 'Das war der Einkauf. $_temp0, $total.';
+  }
+
+  @override
+  String momentTripFinishedNoTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sachen besorgt.',
+      one: 'Eine Sache besorgt.',
+    );
+    return 'Das war der Einkauf. $_temp0';
+  }
+
+  @override
+  String momentScanAdded(num count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sachen stehen jetzt auf $list.',
+      one: 'Eine Sache steht jetzt auf $list.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTickedBy(String item, String name) {
+    return '$item, abgehakt von $name';
   }
 }

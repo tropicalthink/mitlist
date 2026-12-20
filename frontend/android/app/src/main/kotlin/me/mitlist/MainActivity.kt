@@ -37,6 +37,9 @@ class MainActivity: FlutterActivity() {
         // calendars.
         DeviceCalendarChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
 
+        // Haptics that follow a motion (plan 072): the pen stroke and success.
+        HapticsChannel.register(flutterEngine.dartExecutor.binaryMessenger, this)
+
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "mitlist/oauth_launcher",

@@ -22,6 +22,7 @@ import '../services/product_events.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../moments/ink_makers.dart';
 import 'grocery_repository.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
@@ -458,6 +459,7 @@ class ListRepository {
       // Pruning compares against the whole list: a full first page is not
       // all of it.
       final remote = await _fetchAllItems(listId, pageSize: limit);
+      _noteInkMakers(remote);
       await _reconcileListItems(listId, remote, before: before);
       _itemsFetched.add(listId);
       await _patchListPreviewFromLocalItems(listId);
@@ -465,9 +467,19 @@ class ListRepository {
     }
     final remote = await ResponseCacheInterceptor.liveOnly(
         () => _remote.listItems(listId, limit: limit, offset: offset));
+    _noteInkMakers(remote);
     await _db.upsertListItemsRows(remote.map(_toListItemsRow));
     await _patchListPreviewFromLocalItems(listId);
     return remote.length;
+  }
+
+  /// Who ticked what, as the server says, for the ticks' ink (plan 072).
+  static void _noteInkMakers(Iterable<ListItem> items) {
+    for (final item in items) {
+      if (item.checked && item.checkedBy != null) {
+        InkMakers.instance.note(item.id, item.checkedBy);
+      }
+    }
   }
 
   /// Every item of [listId] on the server, a page of [pageSize] at a time
@@ -728,6 +740,8 @@ class ListRepository {
         addedBy: addedBy,
         createdAt: now,
         updatedAt: now,
+        forMealPlanId: req.forMealPlanId,
+        forChoreId: req.forChoreId,
       );
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
       await _patchListPreviewFromItems(
@@ -748,6 +762,8 @@ class ListRepository {
           if (req.priceCents != null) 'priceCents': req.priceCents,
           if (req.canonicalItemId != null)
             'canonicalItemId': req.canonicalItemId,
+          if (req.forMealPlanId != null) 'forMealPlanId': req.forMealPlanId,
+          if (req.forChoreId != null) 'forChoreId': req.forChoreId,
         },
         idempotencyKey: 'createItem:$tempId',
         entityType: 'listItem',
@@ -795,6 +811,8 @@ class ListRepository {
     String? canonicalItemId,
     bool deferImmediateSync = false,
     String? addedBy,
+    String? forMealPlanId,
+    String? forChoreId,
   }) async {
     listId = resolveListId(listId);
     final now = DateTime.now();
@@ -831,6 +849,10 @@ class ListRepository {
           canonicalItemId: existing.canonicalItemId ?? canonicalItemId,
           claimedBy: existing.claimedBy,
           addedBy: existing.addedBy,
+          // A line already for a meal or a chore stays for it, as the
+          // server keeps it.
+          forMealPlanId: existing.forMealPlanId ?? forMealPlanId,
+          forChoreId: existing.forChoreId ?? forChoreId,
           createdAt: existing.createdAt,
           updatedAt: now,
         );
@@ -859,6 +881,8 @@ class ListRepository {
           addedBy: addedBy,
           createdAt: now,
           updatedAt: now,
+          forMealPlanId: forMealPlanId,
+          forChoreId: forChoreId,
         );
         entityId = tempId!;
       }
@@ -876,6 +900,8 @@ class ListRepository {
           'unit': sent.unit,
           'note': sent.note,
           if (canonicalItemId != null) 'canonicalItemId': canonicalItemId,
+          if (forMealPlanId != null) 'forMealPlanId': forMealPlanId,
+          if (forChoreId != null) 'forChoreId': forChoreId,
         },
         // Each add is a distinct additive op, so the key is unique per enqueue
         // to avoid collapsing two separate "+amount" writes into one.
@@ -1030,6 +1056,8 @@ class ListRepository {
         canonicalItemId: item.canonicalItemId,
         claimedBy: item.claimedBy,
         addedBy: item.addedBy,
+        forMealPlanId: item.forMealPlanId,
+        forChoreId: item.forChoreId,
         createdAt: item.createdAt,
         updatedAt: DateTime.now(),
       )),
@@ -1138,6 +1166,8 @@ class ListRepository {
             canonicalItemId: existing.canonicalItemId,
             claimedBy: existing.claimedBy,
             addedBy: existing.addedBy,
+            forMealPlanId: existing.forMealPlanId,
+            forChoreId: existing.forChoreId,
             createdAt: existing.createdAt,
             updatedAt: DateTime.now(),
           ),
@@ -1292,6 +1322,8 @@ class ListRepository {
         canonicalItemId: existing.canonicalItemId,
         claimedBy: existing.claimedBy,
         addedBy: existing.addedBy,
+        forMealPlanId: existing.forMealPlanId,
+        forChoreId: existing.forChoreId,
         createdAt: existing.createdAt,
         updatedAt: now,
       )));
@@ -1630,6 +1662,8 @@ class ListRepository {
         canonicalItemId: item.canonicalItemId,
         claimedBy: item.claimedBy,
         addedBy: item.addedBy,
+        forMealPlanId: item.forMealPlanId,
+        forChoreId: item.forChoreId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -2110,6 +2144,8 @@ class ListRepository {
   }
 
   Future<bool> _drainPass({bool Function(OutboxOp op)? where}) async {
+    await _askItemLinks();
+    await _withholdUnsendableLinks();
     _widgetAddsQueued = {
       for (final op in await _db.getOutboxOpsByType(_widgetRequestOp)) op.id,
     };
@@ -2536,6 +2572,7 @@ class ListRepository {
     if (from == to) return;
     _adoptedItemIds[from] = to;
     if (_itemIdChanges.isClosed) return;
+    InkMakers.instance.moved(from, to);
     _itemIdChanges.add((from: from, to: to));
   }
 
@@ -2661,6 +2698,94 @@ class ListRepository {
   /// decodes bodies strictly): adds go without it from then on.
   bool? _addAmountTakesLink;
 
+  /// Asks whether the server takes what a line is for (`item_links` in
+  /// /oauth/providers, plans/072 threads): null when it could not be asked.
+  /// Set by [listRepositoryProvider]; without it no link is sent.
+  Future<bool?> Function()? itemLinksLookup;
+
+  /// True once the server said it takes links. Asked at each drain until
+  /// then: an older server refuses the fields, and with them the write.
+  bool _itemLinks = false;
+
+  /// A meal or chore made on this device ([oldId]) has synced as [newId]:
+  /// the lines for it point at the new id, and those already on the server
+  /// without the link get it through a queued edit (dropped at the drain by
+  /// a server that does not take links). Called by the meal plan and chore
+  /// repositories right after they rewrite their queued ops.
+  static Future<void> adoptLinkTarget(
+    AppDatabase db, {
+    required String oldId,
+    required String newId,
+  }) async {
+    final lines = await db.adoptListItemLinkTarget(oldId: oldId, newId: newId);
+    for (final line in lines) {
+      await db.enqueueOutbox(
+        id: const Uuid().v4(),
+        type: 'updateItem',
+        payload: {
+          'listId': line.listId,
+          'itemId': line.itemId,
+          'patch': {
+            if (line.meal) 'for_meal_plan_id': newId else 'for_chore_id': newId,
+          },
+        },
+        idempotencyKey: 'updateItem:${line.itemId}:link:$newId',
+        entityType: 'listItem',
+        entityId: line.itemId,
+      );
+    }
+  }
+
+  /// Before a pass sends anything: a link a queued op cannot send now (its
+  /// meal or chore exists only on this device, or the server does not take
+  /// links) comes off the op for good while the op has never gone out, so
+  /// its body never changes under its idempotency key. The line keeps the
+  /// link on the device; [adoptLinkTarget] tells the server once the meal or
+  /// chore syncs.
+  Future<void> _withholdUnsendableLinks() async {
+    for (final op in await _db
+        .getOutboxOpsByTypes(const ['createItem', 'addItemAmount'])) {
+      if (op.lastAttemptAt != null) continue;
+      final payload = _decodePayload(op.payloadJson);
+      if (payload == null) continue;
+      var changed = false;
+      for (final key in const ['forMealPlanId', 'forChoreId']) {
+        final value = payload[key];
+        if (value == null || (_itemLinks && isApiUuid(value as String?))) {
+          continue;
+        }
+        payload.remove(key);
+        changed = true;
+      }
+      if (changed) await _db.setOutboxPayload(op.id, payload);
+    }
+  }
+
+  Future<void> _askItemLinks() async {
+    final lookup = itemLinksLookup;
+    if (lookup == null || _itemLinks) return;
+    try {
+      _itemLinks = await lookup() == true;
+    } catch (_) {
+      // Unknown: links wait on the device, the lines go out without them.
+    }
+  }
+
+  /// The links of a queued op as they may go out now: server ids only (a
+  /// meal or chore made on this device is linked once its create syncs, by
+  /// [adoptLinkTarget]), and only to a server that takes them.
+  /// [_withholdUnsendableLinks] has already taken off what cannot go, so the
+  /// key ([key], kept) always meets the body it was first sent with.
+  ({String? meal, String? chore, String? key}) _linksToSend(
+      Object? meal, Object? chore, String? key) {
+    bool sends(Object? id) => _itemLinks && id is String && isApiUuid(id);
+    return (
+      meal: sends(meal) ? meal as String : null,
+      chore: sends(chore) ? chore as String : null,
+      key: key,
+    );
+  }
+
   /// [op] as the request that sends it, or null when its payload lacks what
   /// that request needs.
   ListOp? _listOpFor(OutboxOp op, Map<String, dynamic> payload) {
@@ -2671,6 +2796,8 @@ class ListRepository {
       case 'createItem':
         final name = payload['name'];
         if (payload['tempId'] is! String || name is! String) return null;
+        final links =
+            _linksToSend(payload['forMealPlanId'], payload['forChoreId'], key);
         return ListOp.createItem(
           listId,
           CreateListItemRequest(
@@ -2680,13 +2807,25 @@ class ListRepository {
             note: payload['note'] as String? ?? '',
             priceCents: payload['priceCents'] as int?,
             canonicalItemId: payload['canonicalItemId'] as String?,
+            forMealPlanId: links.meal,
+            forChoreId: links.chore,
           ),
-          idempotencyKey: key,
+          idempotencyKey: links.key,
         );
       case 'updateItem':
         final itemId = payload['itemId'];
         final patch = payload['patch'];
         if (itemId is! String || patch is! Map) return null;
+        final links =
+            _linksToSend(patch['for_meal_plan_id'], patch['for_chore_id'], key);
+        // A change of nothing but links goes nowhere a server cannot take
+        // them: the line stays as it is there.
+        if (patch.keys
+                .every((k) => k == 'for_meal_plan_id' || k == 'for_chore_id') &&
+            links.meal == null &&
+            links.chore == null) {
+          return null;
+        }
         return ListOp.updateItem(
           listId,
           itemId,
@@ -2700,8 +2839,10 @@ class ListRepository {
             checked: patch['checked'] as bool?,
             position: patch['position'] as int?,
             expectedUpdatedAt: payload['expectedUpdatedAt'] as String?,
+            forMealPlanId: links.meal,
+            forChoreId: links.chore,
           ),
-          idempotencyKey: key,
+          idempotencyKey: links.key,
         );
       case 'deleteItem':
         final itemId = payload['itemId'];
@@ -2713,6 +2854,10 @@ class ListRepository {
         if (name is! String || amount == null) return null;
         final link = payload['canonicalItemId'] as String?;
         final unlinked = isApiUuid(link) && _addAmountTakesLink == false;
+        final links = _linksToSend(
+            payload['forMealPlanId'],
+            payload['forChoreId'],
+            unlinked && key != null ? '$key:unlinked' : key);
         return ListOp.addItemAmount(
           listId,
           AddListItemAmountRequest(
@@ -2721,10 +2866,12 @@ class ListRepository {
             unit: payload['unit'] as String? ?? '',
             note: payload['note'] as String? ?? '',
             canonicalItemId: unlinked ? null : link,
+            forMealPlanId: links.meal,
+            forChoreId: links.chore,
           ),
           // The older server keeps its refusal under the key and refuses the
           // key for another body.
-          idempotencyKey: unlinked && key != null ? '$key:unlinked' : key,
+          idempotencyKey: links.key,
         );
       case 'clearItems':
         return ListOp.clearItems(listId,
@@ -3052,6 +3199,10 @@ class ListRepository {
                   : null),
       claimedBy: theirs.claimedBy,
       addedBy: mine.addedBy ?? theirs.addedBy,
+      // A link the server does not hold yet (its meal or chore is still
+      // queued, or the server predates links) stays.
+      forMealPlanId: theirs.forMealPlanId ?? mine.forMealPlanId,
+      forChoreId: theirs.forChoreId ?? mine.forChoreId,
       createdAt: mine.createdAt,
       updatedAt: mine.updatedAt,
     );
@@ -3450,6 +3601,12 @@ class ListRepository {
     final listId = event.payload['list_id'] as String? ??
         (itemId != null ? await _listIdForItem(itemId) : null);
     if (listId == null) return;
+    // Who ticked it, so the tick arrives in their ink (plan 072). Noted
+    // before the refetch it schedules shows the tick.
+    if (event.type == 'list:item_updated' && itemId != null) {
+      final by = event.payload['checked_by'];
+      if (by is String && by.isNotEmpty) InkMakers.instance.note(itemId, by);
+    }
     switch (event.type) {
       // A list made, renamed or (un)archived elsewhere; the server sends
       // list:archived both ways, so the refetch decides which.
@@ -3549,6 +3706,15 @@ class ListRepository {
       note: Value(item.note),
       createdAt: Value(item.createdAt),
       updatedAt: Value(item.updatedAt),
+      // What a line is for is only ever set (plans/072 threads): a copy
+      // without the link (an older server's answer, one sent before its meal
+      // or chore synced) leaves the stored link as it is.
+      forMealPlanId: item.forMealPlanId == null
+          ? const Value.absent()
+          : Value(item.forMealPlanId),
+      forChoreId: item.forChoreId == null
+          ? const Value.absent()
+          : Value(item.forChoreId),
     );
   }
 
@@ -3567,6 +3733,8 @@ class ListRepository {
       addedBy: row.addedBy,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
+      forMealPlanId: row.forMealPlanId,
+      forChoreId: row.forChoreId,
     );
   }
 
@@ -3584,6 +3752,8 @@ class ListRepository {
       position: position,
       claimedBy: item.claimedBy,
       addedBy: item.addedBy,
+      forMealPlanId: item.forMealPlanId,
+      forChoreId: item.forChoreId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );
@@ -3613,6 +3783,8 @@ class ListRepository {
       position: item.position,
       claimedBy: item.claimedBy,
       addedBy: item.addedBy,
+      forMealPlanId: item.forMealPlanId,
+      forChoreId: item.forChoreId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );

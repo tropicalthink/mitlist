@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'config/api_config.dart';
+import 'moments/ink_shaders.dart';
 import 'services/app_check_service.dart';
 import 'services/error_reporter.dart';
 import 'services/fcm_service.dart';
@@ -51,6 +52,9 @@ Future<void> main() async {
   await ErrorReporter.start(() {
     runApp(const ProviderScope(child: MitlistApp()));
     _startFirebaseAfterFirstFrame();
+    // The ink's shaders and paper are made once the first screen is idle
+    // (plan 072), so they never hold the first frame.
+    InkShaders.warmWhenIdle();
   });
 }
 

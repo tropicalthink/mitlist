@@ -117,8 +117,20 @@ class ListItem {
   /// predate the column or arrived without one. Rendered as the "added by"
   /// line so a shared list shows who asked for what.
   final String? addedBy;
+
+  /// Who ticked it, when the server says (`checked_by`). Not stored on the
+  /// device and not part of equality: it feeds InkMakers (plan 072), which
+  /// draws the tick in its maker's ink.
+  final String? checkedBy;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// The planned meal this line was put on the list for, and the chore whose
+  /// supplies it is (plans/072 threads): stored links, never guessed. Null
+  /// for a line that is for nothing in particular, or whose meal or chore was
+  /// deleted.
+  final String? forMealPlanId;
+  final String? forChoreId;
 
   const ListItem({
     required this.id,
@@ -133,8 +145,11 @@ class ListItem {
     required this.position,
     this.claimedBy,
     this.addedBy,
+    this.checkedBy,
     required this.createdAt,
     required this.updatedAt,
+    this.forMealPlanId,
+    this.forChoreId,
   });
 
   factory ListItem.fromJson(Map<String, dynamic> json) {
@@ -151,8 +166,11 @@ class ListItem {
       position: json['position'] as int? ?? 0,
       claimedBy: json['claimed_by'] as String?,
       addedBy: json['added_by'] as String?,
+      checkedBy: json['checked_by'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      forMealPlanId: json['for_meal_plan_id'] as String?,
+      forChoreId: json['for_chore_id'] as String?,
     );
   }
 
@@ -170,7 +188,30 @@ class ListItem {
         if (addedBy != null) 'added_by': addedBy,
         'created_at': createdAt.toIso8601String(),
         'updated_at': updatedAt.toIso8601String(),
+        if (forMealPlanId != null) 'for_meal_plan_id': forMealPlanId,
+        if (forChoreId != null) 'for_chore_id': forChoreId,
       };
+
+  /// This item with its links set to [forMealPlanId] and [forChoreId]; null
+  /// keeps a link as it is.
+  ListItem withLinks({String? forMealPlanId, String? forChoreId}) => ListItem(
+        id: id,
+        listId: listId,
+        name: name,
+        quantity: quantity,
+        unit: unit,
+        note: note,
+        priceCents: priceCents,
+        canonicalItemId: canonicalItemId,
+        checked: checked,
+        position: position,
+        claimedBy: claimedBy,
+        addedBy: addedBy,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        forMealPlanId: forMealPlanId ?? this.forMealPlanId,
+        forChoreId: forChoreId ?? this.forChoreId,
+      );
 
   /// Equal when every field is: the list screen reuses a line whose item
   /// came back unchanged from the database instead of building it again.
@@ -190,7 +231,9 @@ class ListItem {
       other.claimedBy == claimedBy &&
       other.addedBy == addedBy &&
       other.createdAt == createdAt &&
-      other.updatedAt == updatedAt;
+      other.updatedAt == updatedAt &&
+      other.forMealPlanId == forMealPlanId &&
+      other.forChoreId == forChoreId;
 
   @override
   int get hashCode => Object.hash(
@@ -207,7 +250,9 @@ class ListItem {
       claimedBy,
       addedBy,
       createdAt,
-      updatedAt);
+      updatedAt,
+      forMealPlanId,
+      forChoreId);
 }
 
 class CreateListRequest {
@@ -241,13 +286,20 @@ class CreateListItemRequest {
   final String note;
   final int? priceCents;
   final String? canonicalItemId;
+
+  /// What the line is for (plans/072 threads). Sent only as server ids, and
+  /// only to a server that says `item_links` (the repository decides).
+  final String? forMealPlanId;
+  final String? forChoreId;
   const CreateListItemRequest(
       {required this.name,
       this.quantity = 1,
       this.unit = '',
       this.note = '',
       this.priceCents,
-      this.canonicalItemId});
+      this.canonicalItemId,
+      this.forMealPlanId,
+      this.forChoreId});
   Map<String, dynamic> toJson() => {
         'name': name,
         'quantity': quantity,
@@ -255,6 +307,8 @@ class CreateListItemRequest {
         if (note.isNotEmpty) 'note': note,
         if (priceCents != null) 'price_cents': priceCents,
         if (isApiUuid(canonicalItemId)) 'canonical_item_id': canonicalItemId,
+        if (isApiUuid(forMealPlanId)) 'for_meal_plan_id': forMealPlanId,
+        if (isApiUuid(forChoreId)) 'for_chore_id': forChoreId,
       };
 }
 
@@ -272,6 +326,10 @@ class UpdateListItemRequest {
   /// since — so a concurrent edit is detected instead of silently clobbered.
   final String? expectedUpdatedAt;
 
+  /// Sets what the line is for (plans/072 threads); null leaves it.
+  final String? forMealPlanId;
+  final String? forChoreId;
+
   const UpdateListItemRequest(
       {this.name,
       this.quantity,
@@ -280,7 +338,9 @@ class UpdateListItemRequest {
       this.priceCents,
       this.checked,
       this.position,
-      this.expectedUpdatedAt});
+      this.expectedUpdatedAt,
+      this.forMealPlanId,
+      this.forChoreId});
   Map<String, dynamic> toJson() {
     final m = <String, dynamic>{};
     if (name != null) m['name'] = name;
@@ -291,6 +351,8 @@ class UpdateListItemRequest {
     if (checked != null) m['checked'] = checked;
     if (position != null) m['position'] = position;
     if (expectedUpdatedAt != null) m['expected_updated_at'] = expectedUpdatedAt;
+    if (isApiUuid(forMealPlanId)) m['for_meal_plan_id'] = forMealPlanId;
+    if (isApiUuid(forChoreId)) m['for_chore_id'] = forChoreId;
     return m;
   }
 
@@ -314,6 +376,8 @@ class UpdateListItemRequest {
         addedBy: item.addedBy,
         createdAt: item.createdAt,
         updatedAt: at,
+        forMealPlanId: forMealPlanId ?? item.forMealPlanId,
+        forChoreId: forChoreId ?? item.forChoreId,
       );
 }
 
@@ -324,12 +388,18 @@ class AddListItemAmountRequest {
   final String note;
   final String? canonicalItemId;
 
+  /// A line for no meal or chore takes these (plans/072 threads).
+  final String? forMealPlanId;
+  final String? forChoreId;
+
   const AddListItemAmountRequest({
     required this.name,
     this.amount = 1,
     this.unit = '',
     this.note = '',
     this.canonicalItemId,
+    this.forMealPlanId,
+    this.forChoreId,
   });
 
   Map<String, dynamic> toJson() => {
@@ -338,6 +408,8 @@ class AddListItemAmountRequest {
         'unit': unit,
         if (note.isNotEmpty) 'note': note,
         if (isApiUuid(canonicalItemId)) 'canonical_item_id': canonicalItemId,
+        if (isApiUuid(forMealPlanId)) 'for_meal_plan_id': forMealPlanId,
+        if (isApiUuid(forChoreId)) 'for_chore_id': forChoreId,
       };
 }
 

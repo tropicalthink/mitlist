@@ -55,10 +55,24 @@ type ListItem struct {
 	Position        int        `json:"position"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+	// ForMealPlanID is the planned meal the line was put on the list for, and
+	// ForChoreID the chore whose supplies it is (plans/072 threads). Each is
+	// nil when the line is for nothing in particular, or the meal or chore
+	// has since been deleted.
+	ForMealPlanID *uuid.UUID `json:"for_meal_plan_id,omitempty"`
+	ForChoreID    *uuid.UUID `json:"for_chore_id,omitempty"`
 
-	// CheckedBy is who ticks the item in this update, for the household
-	// feed; written, never read back.
-	CheckedBy *uuid.UUID `json:"-"`
+	// CheckedBy is who ticked the item: written by a tick, for the
+	// household feed, and read back so the app draws each tick in its
+	// maker's ink (plan 072). Absent while the item is open.
+	CheckedBy *uuid.UUID `json:"checked_by,omitempty"`
+}
+
+// ListItemLinks are what a line is for, in another feature (plans/072
+// threads): a planned meal, a chore's supplies. Empty for a plain line.
+type ListItemLinks struct {
+	ForMealPlanID *uuid.UUID
+	ForChoreID    *uuid.UUID
 }
 
 // OpenListItems is the start of a list's open items and how many open items

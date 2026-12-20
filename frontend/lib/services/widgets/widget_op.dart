@@ -130,7 +130,9 @@ class WidgetOp {
       if (decoded is Map && decoded['op_id'] is String) {
         return decoded['op_id'] as String;
       }
-    } catch (_) {}
+    } on FormatException {
+      // Not in the expected format: nothing to read.
+    }
     return null;
   }
 }

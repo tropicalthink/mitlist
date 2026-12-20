@@ -86,7 +86,9 @@ class ProductEvents {
       final prefs = await _prefs();
       if (_personId != userId) return;
       _consented = prefs.getBool('$_consentPrefix$userId') ?? false;
-    } catch (_) {}
+    } catch (_) {
+      // Analytics consent: an unreadable pref leaves events off.
+    }
   }
 
   /// Turns sending on or off for the signed-in person.
@@ -141,7 +143,9 @@ class ProductEvents {
       try {
         final prefs = await _prefs();
         await prefs.setBool('$_newHouseholdPrefix$groupId', true);
-      } catch (_) {}
+      } catch (_) {
+        // Analytics only: a missed marker costs one event.
+      }
     }());
   }
 
@@ -158,7 +162,9 @@ class ProductEvents {
       await prefs.remove(key);
       track(ProductEventName.firstItemAdded,
           groupId: groupId, props: {'kind': kind});
-    } catch (_) {}
+    } catch (_) {
+      // Analytics only: a missed event is not shown to the person.
+    }
   }
 
   /// Sends what is queued. Safe to call any time; a failure keeps the events

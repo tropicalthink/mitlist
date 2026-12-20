@@ -129,8 +129,20 @@ int Function() _countBuzzes(WidgetTester tester) {
     if (call.method == 'HapticFeedback.vibrate') buzzes++;
     return null;
   });
-  addTearDown(() => tester.binding.defaultBinaryMessenger
-      .setMockMethodCallHandler(SystemChannels.platform, null));
+  // Plan 072: a finished whole plays the phone's own success pattern, one
+  // buzz however many beats it has.
+  const native = MethodChannel('me.mitlist/haptics');
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(native,
+      (call) async {
+    buzzes++;
+    return true;
+  });
+  addTearDown(() {
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(native, null);
+  });
   return () => buzzes;
 }
 

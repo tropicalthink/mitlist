@@ -30,6 +30,7 @@ import '../widgets/app_icon.dart';
 import '../l10n/app_localizations.dart';
 
 import '../widgets/app_toast.dart';
+import '../utils/silent_failure.dart';
 
 enum _Recurrence { none, hourly, daily, weekly, monthly, yearly, adaptive }
 
@@ -303,7 +304,9 @@ class _ChoreCreationSheetState extends ConsumerState<ChoreCreationSheet> {
     unawaited(() async {
       try {
         await _guessMemory.save(await SharedPreferences.getInstance(), groupId);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }());
   }
 
