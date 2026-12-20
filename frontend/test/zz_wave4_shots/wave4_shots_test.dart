@@ -11,12 +11,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/moments/ink.dart';
 import 'package:mitlist/moments/line_ink.dart';
 import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/moments/pieces/ink_strike_text.dart';
 import 'package:mitlist/moments/re_ink_host.dart';
+import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/external_calendar_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -28,6 +30,7 @@ import 'package:mitlist/providers/ripple_provider.dart';
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/screens/you/household_settings_screen.dart';
+import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/spacing.dart';
 import 'package:mitlist/theme/theme.dart';
@@ -69,8 +72,25 @@ Future<void> _loadFonts() async {
   }
 }
 
-/// A shopping list's ticked lines as the list draws them: the guest's
-/// ticks (about to re-ink), Mira's, and Kim's, who moved out (faded).
+class _Storage implements AttachmentService {
+  @override
+  Future<StorageUsage> getStorageUsage({required String groupId}) async =>
+      const StorageUsage(
+        usedBytes: 12 * 1024 * 1024,
+        reservedBytes: 0,
+        limitBytes: 1024 * 1024 * 1024,
+        availableBytes: 1012 * 1024 * 1024,
+        unlimited: false,
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+/// A shopping list's ticked lines as the list draws them after a merge:
+/// the server has rewritten the guest's ticks to Sam (they re-ink from the
+/// guest's colour), Mira's, and Kim's, who moved out (faded).
 class _Ticks extends StatelessWidget {
   const _Ticks({required this.lang});
   final String lang;
@@ -81,18 +101,18 @@ class _Ticks extends StatelessWidget {
     const roster = [_mira, _sam, _otter, _kim];
     final rows = lang == 'de'
         ? const [
-            ('Hafermilch', _otter),
-            ('Brot', _otter),
+            ('Hafermilch', _sam),
+            ('Brot', _sam),
             ('Äpfel', _mira),
             ('Spülmittel', _kim),
-            ('Kaffee', _otter),
+            ('Kaffee', _sam),
           ]
         : const [
-            ('Oat milk', _otter),
-            ('Bread', _otter),
+            ('Oat milk', _sam),
+            ('Bread', _sam),
             ('Apples', _mira),
             ('Dish soap', _kim),
-            ('Coffee', _otter),
+            ('Coffee', _sam),
           ];
     return Scaffold(
       appBar: AppBar(title: Text(lang == 'de' ? 'Einkauf' : 'Groceries')),
@@ -128,7 +148,7 @@ class _Ticks extends StatelessWidget {
                   MemberBadge(
                     userId: by,
                     initials: switch (by) {
-                      _otter => 'H',
+                      _sam => 'S',
                       _mira => 'M',
                       _ => 'K',
                     },
@@ -218,9 +238,9 @@ void main() {
         id: 'j1',
         kind: RippleKind.join,
         at: DateTime.now().subtract(const Duration(hours: 3)),
-        actorId: _otter,
-        personId: _otter,
-        personName: 'Happy',
+        actorId: _sam,
+        personId: _sam,
+        personName: 'Sam',
       );
       await tester.pumpWidget(ProviderScope(
         overrides: [
@@ -236,6 +256,8 @@ void main() {
                   updatedAt: DateTime.utc(2025, 3, 4),
                 ),
               ]),
+          attachmentServiceProviderAsync
+              .overrideWith((ref) async => _Storage()),
           currentUserIdProvider.overrideWith((ref) async => _mira),
           authStateProvider.overrideWith((ref) => true),
           connectivityServiceProvider
@@ -266,11 +288,15 @@ void main() {
       final container = ProviderScope.containerOf(
           tester.element(find.byType(HouseholdSettingsScreen)));
       await container.read(currentGroupIdProvider.notifier).ensureLoaded();
-      for (var i = 0; i < 6; i++) {
+      // The page loads its members off the fake clock.
+      for (var i = 0;
+          i < 100 && find.text('Sam Rivera').evaluate().isEmpty;
+          i++) {
         await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump(const Duration(milliseconds: 60));
+        await tester.pump(const Duration(milliseconds: 50));
       }
+      await frames(tester, 6, 50);
       await shoot(tester, 'roster-join-mid-$tag');
       await frames(tester, 30);
       await shoot(tester, 'roster-join-settled-$tag');
