@@ -903,139 +903,139 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         feature: RippleFeature.money,
         ready: !_controller.isLoading,
         child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Sticky top section
-          if (showBalance) ...[
-            ExpenseBalanceCard(
-              balance: _controller.balance,
-              currency: _controller.groupCurrency,
-              balanceColor: _balanceColor,
-              isLoading: _controller.isLoading,
-              openBalanceCount: _controller.openBalanceCount,
-              suggestionCount: _controller.suggestions.length,
-              onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
-              onSettleUp: mySuggestion == null
-                  ? null
-                  : () => _recordSettlement(mySuggestion),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Sticky top section
+            if (showBalance) ...[
+              ExpenseBalanceCard(
+                balance: _controller.balance,
+                currency: _controller.groupCurrency,
+                balanceColor: _balanceColor,
+                isLoading: _controller.isLoading,
+                openBalanceCount: _controller.openBalanceCount,
+                suggestionCount: _controller.suggestions.length,
+                onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
+                onSettleUp: mySuggestion == null
+                    ? null
+                    : () => _recordSettlement(mySuggestion),
                 onExplain:
                     _controller.hasMoneyActivity ? _explainBalance : null,
-              onRolled: _onBalanceRolled,
-              even: _evenLine(),
-              rollFrom: _rollFrom,
-              note: _threadNote,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                MitlistSpacing.md,
-                0,
-                MitlistSpacing.md,
-                MitlistSpacing.sm,
+                onRolled: _onBalanceRolled,
+                even: _evenLine(),
+                rollFrom: _rollFrom,
+                note: _threadNote,
               ),
-              child: ExpenseChipBar(
-                selectedTab: _selectedTab,
-                onTabChanged: _onTabChanged,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MitlistSpacing.md,
+                  0,
+                  MitlistSpacing.md,
+                  MitlistSpacing.sm,
+                ),
+                child: ExpenseChipBar(
+                  selectedTab: _selectedTab,
+                  onTabChanged: _onTabChanged,
+                ),
               ),
-            ),
-          ],
-          // Body
-          Expanded(
-            child: _controller.isLoading
-                ? const ExpenseLoadingBody()
-                : _controller.errorMessage != null
-                    ? ExpenseErrorBody(
-                        message: _controller.errorMessage,
-                        onRetry: () =>
-                            _controller.load(AppLocalizations.of(context)!),
-                      )
-                    : !_controller.hasHousehold
-                        ? ExpenseNoHouseholdBody(
-                            onOpenHouseholds: () =>
-                                context.goNamed('groupsList'),
-                          )
-                        : selectedTab == 0
-                            ? ExpenseTimelineBody(
-                                groups: _controller.timelineGroups,
-                                controller: _timelineScrollController,
-                                isLoadingMore: _controller.isLoadingMore,
-                                hasPageError: _controller.hasPageError,
-                                onRefresh: () => _controller
-                                    .load(AppLocalizations.of(context)!),
-                                onAddExpense: _openCreateExpense,
-                                onOpenExpense: _openExpenseDetail,
-                                initials: _controller.initialsByMember,
-                                roster: _controller.roster,
+            ],
+            // Body
+            Expanded(
+              child: _controller.isLoading
+                  ? const ExpenseLoadingBody()
+                  : _controller.errorMessage != null
+                      ? ExpenseErrorBody(
+                          message: _controller.errorMessage,
+                          onRetry: () =>
+                              _controller.load(AppLocalizations.of(context)!),
+                        )
+                      : !_controller.hasHousehold
+                          ? ExpenseNoHouseholdBody(
+                              onOpenHouseholds: () =>
+                                  context.goNamed('groupsList'),
+                            )
+                          : selectedTab == 0
+                              ? ExpenseTimelineBody(
+                                  groups: _controller.timelineGroups,
+                                  controller: _timelineScrollController,
+                                  isLoadingMore: _controller.isLoadingMore,
+                                  hasPageError: _controller.hasPageError,
+                                  onRefresh: () => _controller
+                                      .load(AppLocalizations.of(context)!),
+                                  onAddExpense: _openCreateExpense,
+                                  onOpenExpense: _openExpenseDetail,
+                                  initials: _controller.initialsByMember,
+                                  roster: _controller.roster,
                                   former: {
                                     for (final m in _controller.members)
                                       if (!m.isActive) m.userId,
                                   },
-                                header: _timelineHeader(l10n),
-                                intro: !showIntro
-                                    ? null
-                                    : TabIntroLine(
+                                  header: _timelineHeader(l10n),
+                                  intro: !showIntro
+                                      ? null
+                                      : TabIntroLine(
                                           key:
                                               const ValueKey('money-tab-intro'),
-                                        text: l10n.tabIntroMoney,
-                                        onDismiss: () => unawaited(
+                                          text: l10n.tabIntroMoney,
+                                          onDismiss: () => unawaited(
                                               markTabIntroDone(
                                                   ref, introScope!)),
-                                        action: AppButton(
-                                          text: l10n.expenseAddExpense,
-                                          variant: AppButtonVariant.outline,
-                                          size: AppButtonSize.sm,
-                                          icon: AppIcon(
-                                            name: 'plus',
-                                            size: 16,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface,
+                                          action: AppButton(
+                                            text: l10n.expenseAddExpense,
+                                            variant: AppButtonVariant.outline,
+                                            size: AppButtonSize.sm,
+                                            icon: AppIcon(
+                                              name: 'plus',
+                                              size: 16,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
+                                            ),
+                                            onPressed: _openCreateExpense,
                                           ),
-                                          onPressed: _openCreateExpense,
                                         ),
-                                      ),
-                              )
-                            : ExpenseSettlementsBody(
-                                suggestions: _controller.suggestions,
-                                needsMyResponse:
-                                    _controller.settlementsNeedingMyResponse,
-                                awaitingOthers:
-                                    _controller.settlementsAwaitingOthers,
-                                recentSettlements:
-                                    _controller.recentSettlements,
-                                balances: _controller.balances,
-                                currency: _controller.groupCurrency,
-                                currentUserId: _controller.currentUserId,
-                                initials: _controller.initialsByMember,
-                                roster: _controller.roster,
+                                )
+                              : ExpenseSettlementsBody(
+                                  suggestions: _controller.suggestions,
+                                  needsMyResponse:
+                                      _controller.settlementsNeedingMyResponse,
+                                  awaitingOthers:
+                                      _controller.settlementsAwaitingOthers,
+                                  recentSettlements:
+                                      _controller.recentSettlements,
+                                  balances: _controller.balances,
+                                  currency: _controller.groupCurrency,
+                                  currentUserId: _controller.currentUserId,
+                                  initials: _controller.initialsByMember,
+                                  roster: _controller.roster,
                                   hasMoneyActivity:
                                       _controller.hasMoneyActivity,
-                                isSettling: _controller.isSettling,
-                                isResponding:
-                                    _controller.isRespondingToSettlement,
-                                onRefresh: () => _controller
-                                    .load(AppLocalizations.of(context)!),
-                                onAddExpense: _openCreateExpense,
-                                onRecordSettlement: _recordSettlement,
-                                onRespondSettlement: _respondToSettlement,
-                                onCancelSettlement: _cancelSettlement,
-                                arrivals: _arrivalRows,
-                                stayLine: stayLine(
-                                  l10n: AppLocalizations.of(context)!,
-                                  members: _controller.members,
-                                  myUserId: _controller.currentUserId,
-                                  settleUp: true,
-                                  only: {
-                                    for (final s
-                                        in _controller.suggestions) ...[
-                                      s.from,
-                                      s.to,
-                                    ],
-                                  },
+                                  isSettling: _controller.isSettling,
+                                  isResponding:
+                                      _controller.isRespondingToSettlement,
+                                  onRefresh: () => _controller
+                                      .load(AppLocalizations.of(context)!),
+                                  onAddExpense: _openCreateExpense,
+                                  onRecordSettlement: _recordSettlement,
+                                  onRespondSettlement: _respondToSettlement,
+                                  onCancelSettlement: _cancelSettlement,
+                                  arrivals: _arrivalRows,
+                                  stayLine: stayLine(
+                                    l10n: AppLocalizations.of(context)!,
+                                    members: _controller.members,
+                                    myUserId: _controller.currentUserId,
+                                    settleUp: true,
+                                    only: {
+                                      for (final s
+                                          in _controller.suggestions) ...[
+                                        s.from,
+                                        s.to,
+                                      ],
+                                    },
+                                  ),
                                 ),
-                              ),
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
       ),
       // The "No expenses yet" state carries its own add button; one primary
       // action per screen, so the FAB waits for the first expense.
