@@ -20,7 +20,8 @@ import '../providers/group_provider.dart';
 import '../providers/section_provider.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/list_provider.dart' show grocerySeedProvider;
-import '../providers/oauth_provider.dart' show serverFeaturesProvider;
+import '../providers/oauth_provider.dart'
+    show serverFeaturesProvider, serverProvidersAnswerProvider;
 import '../repositories/finance_repository.dart';
 import '../services/background_uploads.dart';
 import '../router.dart' show currentGroupIdProvider;
@@ -117,7 +118,13 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     this.offerReceiptScan = false,
     this.quiet = false,
     this.onCreated,
+    this.listItemIds = const [],
   });
+
+  /// The shopping trip's priced lines this expense pays for (plans/072):
+  /// sent to a server that says `trip_expense_lists`, which links the
+  /// expense to their lists.
+  final List<String> listItemIds;
 
   /// The new expense, once saved (a receipt's thread tells what it split).
   final ValueChanged<Expense>? onCreated;
@@ -146,6 +153,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     ValueNotifier<bool>? tickReceiptListItems,
     bool quiet = false,
     ValueChanged<Expense>? onCreated,
+    List<String> listItemIds = const [],
   }) async {
     final l10n = AppLocalizations.of(context)!;
     final dirty = ValueNotifier<bool>(false);
@@ -167,6 +175,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
         dirtyNotifier: dirty,
         quiet: quiet,
         onCreated: onCreated,
+        listItemIds: listItemIds,
       ),
     );
     unawaited(future.whenComplete(dirty.dispose));
@@ -1600,6 +1609,16 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       final payerId = await _resolvePayerId();
       final splitUserIds = _selectedMemberIds.toList();
       final splitRequests = _buildSplitRequests();
+      // A trip's lines go only to a server that takes them (plans/072);
+      // asked once, the answer is cached.
+      final tripLines = widget.listItemIds.isEmpty
+          ? const <String>[]
+          : await ref
+                  .read(serverProvidersAnswerProvider.future)
+                  .then((answer) => answer?['trip_expense_lists'] == true)
+                  .catchError((Object _) => false)
+              ? widget.listItemIds
+              : const <String>[];
       // Offline-first: the row lands in the local cache (which every money
       // surface watches) and the POST queues for the sync session.
       final expense = await financeRepo.createExpenseOfflineFirst(
@@ -1617,6 +1636,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           splitMode: _splitMode,
           splitUserIds: _splitMode == 'equal' ? splitUserIds : const [],
           splits: _splitMode == 'equal' ? const [] : splitRequests,
+          listItemIds: tripLines,
         ),
       );
       unawaited(ProductEvents.instance.noteItemAdded(groupId, 'expense'));

@@ -2229,7 +2229,6 @@
   "choreAwayMenu": "Ich bin weg…",
   "choreAwayPickerTitle": "Wann bist du weg?",
   "choreAwaySaved": "Deine Aufgaben in der Zeit übernehmen die anderen",
-  "choreAwayEnded": "Deine Aufgaben laufen wieder",
   "choreAwayOffline": "Zum Eintragen brauchst du Internet",
   "choreAwayYouUntil": "Du bist bis {date} weg",
   "choreAwayYouFrom": "Du bist {start} – {end} weg",
@@ -3034,5 +3033,10 @@
   "momentRippleTurnsPassed": "Die Aufgaben von {name} übernehmen jetzt die anderen.",
   "momentRippleAway": "{name} ist bis {date} weg. Solange übernehmen die anderen.",
   "momentRippleBillsJoin": "Wiederkehrende Rechnungen teilt {name} ab der nächsten mit.",
-  "momentRippleBillsLeave": "Wiederkehrende Rechnungen laufen ab der nächsten ohne {name}."
+  "momentRippleBillsLeave": "Wiederkehrende Rechnungen laufen ab der nächsten ohne {name}.",
+  "listItemTickedByReceipt": "Vom Beleg abgehakt",
+  "listItemReceiptOpen": "Ausgabe öffnen",
+  "momentAwayHandedDay": "{name} ist weg, bis {day} machst du das.",
+  "momentAwayHandedDate": "{name} ist weg, bis {date} machst du das.",
+  "momentAwayBack": "Deine Aufgaben gehören wieder dir."
 }

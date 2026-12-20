@@ -5407,7 +5407,6 @@
   "choreAwayMenu": "Je serai absent…",
   "choreAwayPickerTitle": "Quand es-tu absent ?",
   "choreAwaySaved": "Tes tours pendant ton absence passent aux autres",
-  "choreAwayEnded": "Tes tours reprennent",
   "choreAwayOffline": "Connecte-toi à Internet pour l’enregistrer",
   "choreAwayYouUntil": "Tu es absent jusqu’au {date}",
   "choreAwayYouFrom": "Tu es absent du {start} au {end}",
@@ -6212,5 +6211,10 @@
   "momentRippleTurnsPassed": "Les tours de {name} passent maintenant aux autres.",
   "momentRippleAway": "{name} s’absente jusqu’au {date} ; ses tours passent aux autres.",
   "momentRippleBillsJoin": "Les factures récurrentes incluent {name} dès la prochaine.",
-  "momentRippleBillsLeave": "Les factures récurrentes continuent sans {name} dès la prochaine."
+  "momentRippleBillsLeave": "Les factures récurrentes continuent sans {name} dès la prochaine.",
+  "listItemTickedByReceipt": "Coché par le ticket",
+  "listItemReceiptOpen": "Ouvrir la dépense",
+  "momentAwayHandedDay": "{name} s’absente : ce tour-ci est pour toi jusqu’à {day}.",
+  "momentAwayHandedDate": "{name} s’absente : ce tour-ci est pour toi jusqu’au {date}.",
+  "momentAwayBack": "Tes tours te reviennent."
 }

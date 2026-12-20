@@ -12,9 +12,11 @@ import '../services/finance_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
+import 'list_repository.dart' show ListRepository;
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
 import '../utils/silent_failure.dart';
+import '../utils/uuid_validation.dart';
 
 class FinanceRepository {
   final AppDatabase _db;
@@ -1630,6 +1632,13 @@ class FinanceRepository {
                 percentage: (s['percentage'] as num?)?.toInt(),
               ))
           .toList(),
+      // A shopping trip's lines (plans/072): those the server knows by now
+      // (their creates rewrote the ids here when they synced).
+      listItemIds: [
+        for (final id
+            in (requestRaw['list_item_ids'] as List?) ?? const <Object?>[])
+          if (id is String && isApiUuid(id)) id,
+      ],
     );
 
     final answered =
@@ -1678,6 +1687,9 @@ class FinanceRepository {
       await _db.upsertExpensesRows(
           [_toExpensesRow(await _withQueuedEdits(created))]);
     });
+    // The list lines its receipt ticked now name the expense the server
+    // knows (plans/072 thread 3).
+    await ListRepository.adoptLinkTarget(_db, oldId: tempId, newId: created.id);
   }
 
   Future<void> _syncUpdateExpense(

@@ -7034,9 +7034,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get choreAwaySaved => 'Your turns while you’re away go to housemates';
 
   @override
-  String get choreAwayEnded => 'Your turns are back on';
-
-  @override
   String get choreAwayOffline => 'Connect to the internet to set time away';
 
   @override
@@ -9998,4 +9995,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String momentRippleBillsLeave(String name) {
     return 'Repeating bills go on without $name from the next one.';
   }
+
+  @override
+  String get listItemTickedByReceipt => 'Ticked by the receipt';
+
+  @override
+  String get listItemReceiptOpen => 'Open the expense';
+
+  @override
+  String momentAwayHandedDay(String name, String day) {
+    return '$name’s away, this one’s yours till $day.';
+  }
+
+  @override
+  String momentAwayHandedDate(String name, String date) {
+    return '$name’s away, this one’s yours till $date.';
+  }
+
+  @override
+  String get momentAwayBack => 'Your turns are yours again.';
 }

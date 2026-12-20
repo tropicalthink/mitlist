@@ -160,6 +160,15 @@ func (h *ChoreHandler) ListCurrentChores(w http.ResponseWriter, r *http.Request)
 		api.RespondError(w, err)
 		return
 	}
+	// Who a turn was passed on from goes only to a reader that asks
+	// (include=handoffs, plans/072 thread 6).
+	if !wantsInclude(r, "handoffs") {
+		for i := range chores {
+			if a := chores[i].PendingAssignment; a != nil {
+				a.HandedFrom, a.HandedReason, a.AwayEndsOn = nil, nil, nil
+			}
+		}
+	}
 	api.RespondJSON(w, http.StatusOK, chores)
 }
 
@@ -200,7 +209,9 @@ func (h *ChoreHandler) ListAway(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, &api.ValidationError{Field: "group_id", Message: "valid group_id required"})
 		return
 	}
-	away, err := h.service.ListAway(r.Context(), user, groupID)
+	// include=ended (plans/072, thread 6) adds the reader's own time away that
+	// ended lately and passed turns on; an older app does not ask.
+	away, err := h.service.ListAway(r.Context(), user, groupID, wantsInclude(r, "ended"))
 	if err != nil {
 		api.RespondError(w, err)
 		return

@@ -132,6 +132,11 @@ class ListItem {
   final String? forMealPlanId;
   final String? forChoreId;
 
+  /// The expense whose receipt ticked this line (plans/072 thread 3); only
+  /// while it is ticked. A receipt saved on this device keeps its local id
+  /// here until its create syncs.
+  final String? tickedByExpenseId;
+
   const ListItem({
     required this.id,
     required this.listId,
@@ -150,6 +155,7 @@ class ListItem {
     required this.updatedAt,
     this.forMealPlanId,
     this.forChoreId,
+    this.tickedByExpenseId,
   });
 
   factory ListItem.fromJson(Map<String, dynamic> json) {
@@ -171,6 +177,7 @@ class ListItem {
       updatedAt: DateTime.parse(json['updated_at'] as String),
       forMealPlanId: json['for_meal_plan_id'] as String?,
       forChoreId: json['for_chore_id'] as String?,
+      tickedByExpenseId: json['ticked_by_expense_id'] as String?,
     );
   }
 
@@ -190,6 +197,8 @@ class ListItem {
         'updated_at': updatedAt.toIso8601String(),
         if (forMealPlanId != null) 'for_meal_plan_id': forMealPlanId,
         if (forChoreId != null) 'for_chore_id': forChoreId,
+        if (tickedByExpenseId != null)
+          'ticked_by_expense_id': tickedByExpenseId,
       };
 
   /// This item with its links set to [forMealPlanId] and [forChoreId]; null
@@ -211,6 +220,7 @@ class ListItem {
         updatedAt: updatedAt,
         forMealPlanId: forMealPlanId ?? this.forMealPlanId,
         forChoreId: forChoreId ?? this.forChoreId,
+        tickedByExpenseId: tickedByExpenseId,
       );
 
   /// Equal when every field is: the list screen reuses a line whose item
@@ -233,7 +243,8 @@ class ListItem {
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.forMealPlanId == forMealPlanId &&
-      other.forChoreId == forChoreId;
+      other.forChoreId == forChoreId &&
+      other.tickedByExpenseId == tickedByExpenseId;
 
   @override
   int get hashCode => Object.hash(
@@ -252,7 +263,8 @@ class ListItem {
       createdAt,
       updatedAt,
       forMealPlanId,
-      forChoreId);
+      forChoreId,
+      tickedByExpenseId);
 }
 
 class CreateListRequest {
@@ -330,6 +342,11 @@ class UpdateListItemRequest {
   final String? forMealPlanId;
   final String? forChoreId;
 
+  /// The expense whose receipt ticks the line (plans/072 thread 3), with
+  /// [checked] true or on a line already ticked. Sent only as a server id,
+  /// and only to a server that says `receipt_ink` (the repository decides).
+  final String? tickedByExpenseId;
+
   const UpdateListItemRequest(
       {this.name,
       this.quantity,
@@ -340,7 +357,8 @@ class UpdateListItemRequest {
       this.position,
       this.expectedUpdatedAt,
       this.forMealPlanId,
-      this.forChoreId});
+      this.forChoreId,
+      this.tickedByExpenseId});
   Map<String, dynamic> toJson() {
     final m = <String, dynamic>{};
     if (name != null) m['name'] = name;
@@ -353,6 +371,9 @@ class UpdateListItemRequest {
     if (expectedUpdatedAt != null) m['expected_updated_at'] = expectedUpdatedAt;
     if (isApiUuid(forMealPlanId)) m['for_meal_plan_id'] = forMealPlanId;
     if (isApiUuid(forChoreId)) m['for_chore_id'] = forChoreId;
+    if (tickedByExpenseId != null) {
+      m['ticked_by_expense_id'] = tickedByExpenseId;
+    }
     return m;
   }
 
@@ -378,6 +399,10 @@ class UpdateListItemRequest {
         updatedAt: at,
         forMealPlanId: forMealPlanId ?? item.forMealPlanId,
         forChoreId: forChoreId ?? item.forChoreId,
+        // A tick or untick says by what; anything else keeps it.
+        tickedByExpenseId: checked != null && checked != item.checked
+            ? (checked! ? tickedByExpenseId : null)
+            : tickedByExpenseId ?? item.tickedByExpenseId,
       );
 }
 

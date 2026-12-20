@@ -11,6 +11,10 @@ import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/models/finance_models.dart' show Expense;
+import 'package:mitlist/providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
+import 'package:mitlist/utils/thread_ledger.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/services/list_service.dart';
 import 'package:mitlist/screens/shopping/shopping_trip_screen.dart';
@@ -114,6 +118,7 @@ Future<_Repo> _open(WidgetTester tester,
     Locale? locale,
     double width = 390,
     Future<void> Function(AppDatabase db)? seed,
+    List<Override> overrides = const [],
     Map<String, Object> prefs = const {}}) async {
   SharedPreferences.setMockInitialValues(prefs);
   tester.view.physicalSize = Size(width * 3, 844 * 3);
@@ -140,6 +145,7 @@ Future<_Repo> _open(WidgetTester tester,
       listServiceProviderAsync
           .overrideWith((ref) async => presence ?? _Presence()),
       if (scheduler != null) syncSchedulerProvider.overrideWithValue(scheduler),
+      ...overrides,
       cachedGroupsProvider.overrideWith((ref) async => [
             Group(
               id: _gid,
@@ -258,6 +264,47 @@ void main() {
         tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
     expect(sheet.initialAmount, '2.49');
     expect(sheet.initialDescription, 'Groceries');
+  });
+
+  // Plan 072: the trip's expense pays for its priced lines (the server marks
+  // them, which links the expense to the list), and Money's balance says
+  // where it came from, as after "Split this shop".
+  testWidgets('a trip expense names its priced lines and its shop',
+      (tester) async {
+    await _open(tester,
+        milkPriceCents: 249,
+        overrides: [currentUserIdProvider.overrideWith((ref) async => 'me')]);
+
+    await tester.tap(find.text('Milk'));
+    await tester.tap(find.text('Eggs'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await _settle(tester);
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.listItemIds, ['a']);
+    sheet.onCreated!(Expense(
+      id: 'e-trip',
+      groupId: _gid,
+      payerId: 'me',
+      amount: 249,
+      baseAmount: 249,
+      fxRate: 1,
+      description: 'Groceries',
+      category: 'groceries',
+      currency: 'EUR',
+      notes: '',
+      date: DateTime.utc(2026, 12, 20),
+      createdAt: DateTime.utc(2026, 12, 20),
+    ));
+    await _settle(tester);
+    final note = ShopThreadNote.read(await SharedPreferences.getInstance(),
+        userId: 'me', groupId: _gid, now: DateTime.now());
+    expect(note?.expenseId, 'e-trip');
+    expect(note?.listName, 'Groceries');
   });
 
   // The sheet reads the amount as the device's keyboard types it: "2.49"

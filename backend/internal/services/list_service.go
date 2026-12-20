@@ -134,6 +134,10 @@ func (s *ListService) publishItem(ctx context.Context, eventType string, groupID
 	if item.Checked && item.CheckedBy != nil {
 		payload["checked_by"] = item.CheckedBy.String()
 	}
+	// The receipt that ticked it (plans/072 thread 3).
+	if item.Checked && item.TickedByExpenseID != nil {
+		payload["ticked_by_expense_id"] = item.TickedByExpenseID.String()
+	}
 	publishDomainEventFrom(ctx, s.hub, eventType, groupID, payload)
 }
 

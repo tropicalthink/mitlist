@@ -66,6 +66,11 @@ type ListItem struct {
 	// household feed, and read back so the app draws each tick in its
 	// maker's ink (plan 072). Absent while the item is open.
 	CheckedBy *uuid.UUID `json:"checked_by,omitempty"`
+
+	// TickedByExpenseID is the expense whose receipt ticked the item
+	// (plans/072 thread 3, receipt ink): set by the receipt's tick, cleared by
+	// an untick or a tick by hand, dropped when the expense is deleted.
+	TickedByExpenseID *uuid.UUID `json:"ticked_by_expense_id,omitempty"`
 }
 
 // ListItemLinks are what a line is for, in another feature (plans/072

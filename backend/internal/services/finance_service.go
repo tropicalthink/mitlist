@@ -166,6 +166,32 @@ func (s *FinanceService) CreateExpense(ctx context.Context, userID uuid.UUID, ex
 // CreateExpenseWithSplitMode creates an expense using equal, exact amount,
 // percentage, or share-based splitting. Final split amounts are persisted so
 // balance math remains simple and deterministic.
+// listItemCharger is the finance repository's part that marks list items
+// as charged in an expense (FinanceRepo has it; test fakes need not).
+type listItemCharger interface {
+	MarkListItemsCharged(ctx context.Context, groupID, expenseID uuid.UUID, itemIDs []uuid.UUID) (int, error)
+}
+
+// maxChargedListItems bounds one expense's list items (a trip's ticks).
+const maxChargedListItems = 500
+
+// ChargeListItems links a new expense to the list lines it paid for: the
+// shopping trip's "Add expense" (plans/072 thread 2). Each priced line of the
+// household that no expense covers yet is marked with it, so a later "Split
+// this shop" on that list charges only what was added since. The caller has
+// just created the expense as a member.
+func (s *FinanceService) ChargeListItems(ctx context.Context, expense *models.Expense, itemIDs []uuid.UUID) error {
+	charger, ok := s.financeRepo.(listItemCharger)
+	if !ok || len(itemIDs) == 0 {
+		return nil
+	}
+	if len(itemIDs) > maxChargedListItems {
+		itemIDs = itemIDs[:maxChargedListItems]
+	}
+	_, err := charger.MarkListItemsCharged(ctx, expense.GroupID, expense.ID, itemIDs)
+	return err
+}
+
 func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, splitInputs []ExpenseSplitInput) error {
 	if err := s.requireMember(ctx, expense.GroupID, userID); err != nil {
 		return err

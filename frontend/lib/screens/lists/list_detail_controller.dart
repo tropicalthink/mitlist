@@ -2010,6 +2010,7 @@ class ListDetailController extends ChangeNotifier {
         addedBy: item.addedBy,
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
+        tickedByExpenseId: item.tickedByExpenseId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -2059,6 +2060,7 @@ class ListDetailController extends ChangeNotifier {
         addedBy: item.addedBy,
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
+        tickedByExpenseId: item.tickedByExpenseId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -2340,6 +2342,7 @@ class ListDetailController extends ChangeNotifier {
           addedBy: item.addedBy,
           forMealPlanId: item.forMealPlanId,
           forChoreId: item.forChoreId,
+          tickedByExpenseId: item.tickedByExpenseId,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
         );

@@ -11428,12 +11428,6 @@ abstract class AppLocalizations {
   /// **'Your turns while you’re away go to housemates'**
   String get choreAwaySaved;
 
-  /// Toast after ending time away
-  ///
-  /// In en, this message translates to:
-  /// **'Your turns are back on'**
-  String get choreAwayEnded;
-
   /// Toast when setting time away without a connection
   ///
   /// In en, this message translates to:
@@ -15440,6 +15434,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Repeating bills go on without {name} from the next one.'**
   String momentRippleBillsLeave(String name);
+
+  /// Plan 072 thread 3, receipt ink: under a list line a receipt scan ticked off, faint; tapping it opens the receipt's expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked by the receipt'**
+  String get listItemTickedByReceipt;
+
+  /// Screen reader hint on the 'Ticked by the receipt' line: what a tap does.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the expense'**
+  String get listItemReceiptOpen;
+
+  /// Plan 072 thread 6: under a chore turn passed to the reader because a housemate is away; {day} is the weekday of their last day away (within the week).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away, this one’s yours till {day}.'**
+  String momentAwayHandedDay(String name, String day);
+
+  /// As momentAwayHandedDay, when the last day away is more than a week ahead: {date} is a short date ("12 Dec").
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away, this one’s yours till {date}.'**
+  String momentAwayHandedDate(String name, String date);
+
+  /// Plan 072 thread 6: said once on Chores to someone back from time away during which their turns were passed on.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turns are yours again.'**
+  String get momentAwayBack;
 }
 
 class _AppLocalizationsDelegate

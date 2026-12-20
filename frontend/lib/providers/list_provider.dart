@@ -115,6 +115,13 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
     askedAgain = true;
     return links(await ref.refresh(serverProvidersAnswerProvider.future));
   };
+  // Which receipt ticked a line goes only to a server that keeps it
+  // (plans/072 thread 3).
+  repo.receiptInkLookup = () async =>
+      switch (await ref.read(serverProvidersAnswerProvider.future)) {
+        null => null,
+        final answer => answer['receipt_ink'] == true,
+      };
   ref.onDispose(repo.dispose);
   return repo;
 });

@@ -443,6 +443,10 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		// threads); left out, they stay.
 		ForMealPlanID *uuid.UUID `json:"for_meal_plan_id,omitempty"`
 		ForChoreID    *uuid.UUID `json:"for_chore_id,omitempty"`
+		// TickedByExpenseID is the expense whose receipt ticks the item
+		// (plans/072 thread 3): with the tick, or alone on an item already
+		// ticked that has none (the receipt's expense synced after the tick).
+		TickedByExpenseID *uuid.UUID `json:"ticked_by_expense_id,omitempty"`
 		// ExpectedUpdatedAt enables optimistic concurrency: the client sends the
 		// updated_at it based its edit on. If the server's row has moved on since
 		// (another member edited it), we return 409 with the current item instead
@@ -498,8 +502,19 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		if req.StoreID != nil {
 			existing.StoreID = req.StoreID
 		}
+		// A tick or untick clears the receipt that ticked it; the receipt's
+		// own tick names it again below.
+		ticks := false
 		if req.Checked != nil {
+			if *req.Checked != existing.Checked {
+				existing.TickedByExpenseID = nil
+				ticks = *req.Checked
+			}
 			existing.Checked = *req.Checked
+		}
+		if req.TickedByExpenseID != nil &&
+			(ticks || (req.Checked == nil && existing.Checked && existing.TickedByExpenseID == nil)) {
+			existing.TickedByExpenseID = req.TickedByExpenseID
 		}
 		if req.Position != nil {
 			existing.Position = *req.Position

@@ -73,6 +73,7 @@ import '../../widgets/app_toast.dart';
 import '../../theme/theme.dart';
 import '../../utils/connection_trouble.dart';
 import '../../utils/silent_failure.dart';
+import '../../utils/thread_ledger.dart';
 
 enum _ChoreMenuAction { starter, howItSplits, away, manageZones }
 
@@ -166,6 +167,13 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   /// The household's time away that is not over; null until read, or when
   /// the server has no away mode (then the app does not offer it).
   List<MemberAway>? _away;
+
+  /// The reader's own time away that ended lately and passed turns on
+  /// (plan 072, thread 6), newest first.
+  List<MemberAway> _awayEnded = const [];
+
+  /// "Your turns are yours again.", in the away line for this visit.
+  String? _awayBackLine;
 
   // Baseline line height for the pinned section header's labelMedium text; the
   // actual header extent is scaled by the user's text scale in build().
@@ -338,7 +346,22 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         () async {
           try {
             final away = await choreService.listAway(gid);
-            if (mounted) setState(() => _away = away);
+            final today = DateUtils.dateOnly(DateTime.now());
+            if (mounted) {
+              setState(() {
+                _away = away == null
+                    ? null
+                    : [
+                        for (final a in away)
+                          if (!a.endsOn.isBefore(today)) a,
+                      ];
+                _awayEnded = [
+                  for (final a in away ?? const <MemberAway>[])
+                    if (a.endsOn.isBefore(today) && a.handed > 0) a,
+                ];
+              });
+              unawaited(_lookForAwayBack());
+            }
           } catch (e) {
             _logger.w('Away fetch failed', error: e);
           }
@@ -406,6 +429,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           supplies: entry.chore.supplies,
         ));
       } else if (!pendingDone) {
+        // Passed to the reader because a housemate is away now (plan 072,
+        // thread 6): the row says whose and till when.
+        final turn = entry.pendingAssignment;
+        final handedFrom = turn != null &&
+                entry.assignedToMe &&
+                turn.handedForAway &&
+                !turn.awayEndsOn!.isBefore(DateUtils.dateOnly(now))
+            ? _firstName(_memberNames[turn.handedFrom])
+            : null;
         chores.add(_Chore(
           assignmentId: entry.pendingAssignment?.id,
           id: entry.chore.id,
@@ -430,6 +462,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               : null,
           nextTurnIsMine: entry.nextAssigneeUserId != null &&
               entry.nextAssigneeUserId == _myUserId,
+          handedFromName: handedFrom,
+          awayEndsOn:
+              handedFrom == null ? null : entry.pendingAssignment?.awayEndsOn,
         ));
       }
 
@@ -994,6 +1029,32 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     return (mine: false, text: l10n.choreAwayMany(names.join(', ')));
   }
 
+  /// Thread 6, back: time away of the reader's that passed turns on is
+  /// over. The away line says "Your turns are yours again." once, on the
+  /// first visit after; nothing while they are away again.
+  Future<void> _lookForAwayBack() async {
+    final gid = _groupId;
+    final ended = _awayEnded.firstOrNull;
+    if (gid == null || ended == null) return;
+    if (_awayBackLine != null || _myAway != null) return;
+    // The server sends ended time away only for the reader.
+    final me = _myUserId ?? await ref.read(currentUserIdProvider.future);
+    if (me == null || !mounted) return;
+    final key = _awayBackKey(gid, ended);
+    final prefs = await SharedPreferences.getInstance();
+    if (ThreadLedger.toldOf(prefs, me, [key]).isNotEmpty || !mounted) return;
+    await ThreadLedger.markTold(prefs, me, [key]);
+    if (!mounted) return;
+    final play = MomentDirector.of(context)
+        .play(AwayBack(key), reduceMotion: !MitlistAnimations.enabled(context));
+    if (!play.words) return;
+    setState(
+        () => _awayBackLine = AppLocalizations.of(context)!.momentAwayBack);
+  }
+
+  static String _awayBackKey(String groupId, MemberAway away) =>
+      'away_back:$groupId:${DateFormat('yyyy-MM-dd').format(away.startsOn)}';
+
   /// "I'm away…": the dates, then the server passes the turns due then to
   /// housemates. Needs the server (it moves turns), so offline it says so.
   Future<void> _setAway() async {
@@ -1038,9 +1099,23 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final l10n = AppLocalizations.of(context)!;
     try {
       final service = await ref.read(choreServiceProviderAsync.future);
+      final ended = _myAway;
       await service.clearAway(gid);
       if (!mounted) return;
-      AppToast.success(context, l10n.choreAwayEnded);
+      // The away line itself says it (plan 072, thread 6), once: the next
+      // visit does not say it again.
+      final me = _myUserId ?? ended?.userId;
+      if (ended != null && me != null) {
+        unawaited(SharedPreferences.getInstance().then((prefs) =>
+            ThreadLedger.markTold(prefs, me, [_awayBackKey(gid, ended)])));
+      }
+      setState(() {
+        _awayBackLine = l10n.momentAwayBack;
+        _away = [
+          for (final a in _away ?? const <MemberAway>[])
+            if (a.userId != me) a,
+        ];
+      });
       unawaited(_afterAwayChange(gid));
     } catch (e) {
       if (!mounted) return;
@@ -2064,7 +2139,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                   },
                 ),
               ),
-              if (_awayLine(l10n) case final away?
+              if (_awayBackLine case final back? when _myAway == null)
+                SliverToBoxAdapter(child: _AwayLine(text: back))
+              else if (_awayLine(l10n) case final away?
                   when away.mine || _rippleShown?.kind != RippleKind.away)
                 SliverToBoxAdapter(
                   child: _AwayLine(
@@ -2449,6 +2526,11 @@ class _Chore {
   final String? assigneeId;
   final String? nextTurnUserId;
 
+  /// The reader's turn came from [handedFromName], who is away until
+  /// [awayEndsOn] (plan 072, thread 6); null for any other turn.
+  final String? handedFromName;
+  final DateTime? awayEndsOn;
+
   /// Who marked it done while it is held on screen (plan 072), and whether
   /// that was a housemate arriving.
   String? doneBy;
@@ -2456,6 +2538,21 @@ class _Chore {
 
   /// Comes back after it is done, so finishing it passes a turn on.
   bool get recurs => frequency != 'none' && frequency != 'adaptive';
+
+  /// "Sam's away, this one's yours till Thursday.": the weekday within the
+  /// week ahead, else the date. Null for a turn not passed on for time away.
+  String? handedLine(AppLocalizations l10n) {
+    final name = handedFromName;
+    final until = awayEndsOn;
+    if (name == null || until == null) return null;
+    final ahead = DateUtils.dateOnly(until)
+        .difference(DateUtils.dateOnly(DateTime.now()));
+    return ahead.inDays < 7
+        ? l10n.momentAwayHandedDay(
+            name, DateFormat.EEEE(l10n.localeName).format(until))
+        : l10n.momentAwayHandedDate(
+            name, DateFormat.MMMd(l10n.localeName).format(until));
+  }
 
   _Chore({
     required this.id,
@@ -2477,6 +2574,8 @@ class _Chore {
     this.nextTurnIsMine = false,
     this.assigneeId,
     this.nextTurnUserId,
+    this.handedFromName,
+    this.awayEndsOn,
   });
 
   /// Short label for whose turn it is: "Your turn", "Sam's turn", or null when
@@ -3273,6 +3372,8 @@ class _ChoreItem extends StatelessWidget {
     // turn pill, supplies icon, due-date column), so fold them into the row's
     // accessible name. Order: what it is, its state, whose turn, when it's due.
     final zone = (chore.category ?? '').isEmpty ? null : chore.category;
+    // Why this turn is the reader's (plan 072, thread 6).
+    final handedLine = isComplete ? null : chore.handedLine(l10n);
     final suppliesLabel = chore.supplies.isEmpty
         ? null
         : suppliesIn && !isComplete
@@ -3291,6 +3392,7 @@ class _ChoreItem extends StatelessWidget {
       if (zone != null) zone,
       if (suppliesLabel != null) suppliesLabel,
       _formatDate(chore.dueDate),
+      if (handedLine != null) handedLine,
     ].join(', ');
 
     // One line under the name: whose turn (first name inside a household),
@@ -3377,6 +3479,22 @@ class _ChoreItem extends StatelessWidget {
                               ),
                         ),
                       ),
+                      if (handedLine != null)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: MitlistSpacing.space1,
+                          ),
+                          child: Text(
+                            handedLine,
+                            key: ValueKey('chore-handed-${chore.id}'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: colorScheme.onSurfaceVariant),
+                          ),
+                        ),
                     ],
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/list_item_photo_models.dart';
@@ -65,11 +66,16 @@ class ListItemLine extends ConsumerWidget {
     this.showPicture = false,
     this.category = '',
     this.ink,
+    this.onOpenReceipt,
   });
 
   /// Whose hand and ink the line's tick and strike are drawn in (plan 072);
   /// null draws them in the plain ink.
   final LineInk? ink;
+
+  /// Opens the expense whose receipt ticked the line; default: Money's
+  /// timeline with that expense open.
+  final ValueChanged<String>? onOpenReceipt;
 
   /// The item's picture after the checkbox (shopping lines).
   final bool showPicture;
@@ -240,6 +246,17 @@ class ListItemLine extends ConsumerWidget {
     final factsText = editing
         ? null
         : facts(locale: Localizations.maybeLocaleOf(context)?.toString());
+    // The receipt that ticked it (plan 072, thread 3): faint, under the
+    // name, and it opens the expense.
+    final receipt = editing || failedToSync || !(checked ?? item.checked)
+        ? null
+        : item.tickedByExpenseId;
+    void openReceipt() {
+      final id = receipt;
+      if (id == null) return;
+      (onOpenReceipt ?? (id) => openReceiptExpense(context, id))(id);
+    }
+
     final tapGroup = editTapRegionGroupId ?? EditableText;
     const bareField = InputDecoration(
       isCollapsed: true,
@@ -362,7 +379,10 @@ class ListItemLine extends ConsumerWidget {
             ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+              // The receipt line takes the bottom padding into its tap.
+              padding: receipt == null
+                  ? const EdgeInsets.symmetric(vertical: MitlistSpacing.sm)
+                  : const EdgeInsets.only(top: MitlistSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -396,6 +416,30 @@ class ListItemLine extends ConsumerWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: detailStyle,
+                      ),
+                    ),
+                  if (receipt != null)
+                    Semantics(
+                      button: true,
+                      hint: l10n.listItemReceiptOpen,
+                      child: GestureDetector(
+                        key: ValueKey('item-line-receipt-${item.id}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: openReceipt,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            top: 2,
+                            bottom: MitlistSpacing.sm,
+                          ),
+                          child: Text(
+                            l10n.listItemTickedByReceipt,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            // Quiet as the details; fainter would fail
+                            // contrast on a ticked line.
+                            style: detailStyle,
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -493,8 +537,15 @@ class ListItemLine extends ConsumerWidget {
           CustomSemanticsAction(label: l10n.listItemMoveUp): onMoveUp!,
         if (onMoveDown != null)
           CustomSemanticsAction(label: l10n.listItemMoveDown): onMoveDown!,
+        if (receipt != null)
+          CustomSemanticsAction(label: l10n.listItemReceiptOpen): openReceipt,
       },
       child: body,
     );
   }
 }
+
+/// Money's timeline with expense [expenseId] open (plan 072, thread 3).
+void openReceiptExpense(BuildContext context, String expenseId) =>
+    GoRouter.maybeOf(context)?.goNamed('money',
+        queryParameters: {'tab': 'timeline', 'item': expenseId});

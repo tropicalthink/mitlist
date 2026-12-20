@@ -530,6 +530,12 @@ class $ListItemsTableTable extends ListItemsTable
   late final GeneratedColumn<String> forChoreId = GeneratedColumn<String>(
       'for_chore_id', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _tickedByExpenseIdMeta =
+      const VerificationMeta('tickedByExpenseId');
+  @override
+  late final GeneratedColumn<String> tickedByExpenseId =
+      GeneratedColumn<String>('ticked_by_expense_id', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -546,7 +552,8 @@ class $ListItemsTableTable extends ListItemsTable
         createdAt,
         updatedAt,
         forMealPlanId,
-        forChoreId
+        forChoreId,
+        tickedByExpenseId
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -643,6 +650,12 @@ class $ListItemsTableTable extends ListItemsTable
           forChoreId.isAcceptableOrUnknown(
               data['for_chore_id']!, _forChoreIdMeta));
     }
+    if (data.containsKey('ticked_by_expense_id')) {
+      context.handle(
+          _tickedByExpenseIdMeta,
+          tickedByExpenseId.isAcceptableOrUnknown(
+              data['ticked_by_expense_id']!, _tickedByExpenseIdMeta));
+    }
     return context;
   }
 
@@ -682,6 +695,8 @@ class $ListItemsTableTable extends ListItemsTable
           DriftSqlType.string, data['${effectivePrefix}for_meal_plan_id']),
       forChoreId: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}for_chore_id']),
+      tickedByExpenseId: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}ticked_by_expense_id']),
     );
   }
 
@@ -714,6 +729,10 @@ class ListItemsTableData extends DataClass
   /// keeps its local id here until its create syncs.
   final String? forMealPlanId;
   final String? forChoreId;
+
+  /// The expense whose receipt ticked the line (plans/072 thread 3, schema
+  /// v25), while it is ticked. A local id until that expense syncs.
+  final String? tickedByExpenseId;
   const ListItemsTableData(
       {required this.id,
       required this.listId,
@@ -729,7 +748,8 @@ class ListItemsTableData extends DataClass
       required this.createdAt,
       required this.updatedAt,
       this.forMealPlanId,
-      this.forChoreId});
+      this.forChoreId,
+      this.tickedByExpenseId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -757,6 +777,9 @@ class ListItemsTableData extends DataClass
     }
     if (!nullToAbsent || forChoreId != null) {
       map['for_chore_id'] = Variable<String>(forChoreId);
+    }
+    if (!nullToAbsent || tickedByExpenseId != null) {
+      map['ticked_by_expense_id'] = Variable<String>(tickedByExpenseId);
     }
     return map;
   }
@@ -788,6 +811,9 @@ class ListItemsTableData extends DataClass
       forChoreId: forChoreId == null && nullToAbsent
           ? const Value.absent()
           : Value(forChoreId),
+      tickedByExpenseId: tickedByExpenseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(tickedByExpenseId),
     );
   }
 
@@ -810,6 +836,8 @@ class ListItemsTableData extends DataClass
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       forMealPlanId: serializer.fromJson<String?>(json['forMealPlanId']),
       forChoreId: serializer.fromJson<String?>(json['forChoreId']),
+      tickedByExpenseId:
+          serializer.fromJson<String?>(json['tickedByExpenseId']),
     );
   }
   @override
@@ -831,6 +859,7 @@ class ListItemsTableData extends DataClass
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'forMealPlanId': serializer.toJson<String?>(forMealPlanId),
       'forChoreId': serializer.toJson<String?>(forChoreId),
+      'tickedByExpenseId': serializer.toJson<String?>(tickedByExpenseId),
     };
   }
 
@@ -849,7 +878,8 @@ class ListItemsTableData extends DataClass
           DateTime? createdAt,
           DateTime? updatedAt,
           Value<String?> forMealPlanId = const Value.absent(),
-          Value<String?> forChoreId = const Value.absent()}) =>
+          Value<String?> forChoreId = const Value.absent(),
+          Value<String?> tickedByExpenseId = const Value.absent()}) =>
       ListItemsTableData(
         id: id ?? this.id,
         listId: listId ?? this.listId,
@@ -869,6 +899,9 @@ class ListItemsTableData extends DataClass
         forMealPlanId:
             forMealPlanId.present ? forMealPlanId.value : this.forMealPlanId,
         forChoreId: forChoreId.present ? forChoreId.value : this.forChoreId,
+        tickedByExpenseId: tickedByExpenseId.present
+            ? tickedByExpenseId.value
+            : this.tickedByExpenseId,
       );
   ListItemsTableData copyWithCompanion(ListItemsTableCompanion data) {
     return ListItemsTableData(
@@ -893,6 +926,9 @@ class ListItemsTableData extends DataClass
           : this.forMealPlanId,
       forChoreId:
           data.forChoreId.present ? data.forChoreId.value : this.forChoreId,
+      tickedByExpenseId: data.tickedByExpenseId.present
+          ? data.tickedByExpenseId.value
+          : this.tickedByExpenseId,
     );
   }
 
@@ -913,7 +949,8 @@ class ListItemsTableData extends DataClass
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('forMealPlanId: $forMealPlanId, ')
-          ..write('forChoreId: $forChoreId')
+          ..write('forChoreId: $forChoreId, ')
+          ..write('tickedByExpenseId: $tickedByExpenseId')
           ..write(')'))
         .toString();
   }
@@ -934,7 +971,8 @@ class ListItemsTableData extends DataClass
       createdAt,
       updatedAt,
       forMealPlanId,
-      forChoreId);
+      forChoreId,
+      tickedByExpenseId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -953,7 +991,8 @@ class ListItemsTableData extends DataClass
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.forMealPlanId == this.forMealPlanId &&
-          other.forChoreId == this.forChoreId);
+          other.forChoreId == this.forChoreId &&
+          other.tickedByExpenseId == this.tickedByExpenseId);
 }
 
 class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
@@ -972,6 +1011,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
   final Value<DateTime> updatedAt;
   final Value<String?> forMealPlanId;
   final Value<String?> forChoreId;
+  final Value<String?> tickedByExpenseId;
   final Value<int> rowid;
   const ListItemsTableCompanion({
     this.id = const Value.absent(),
@@ -989,6 +1029,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     this.updatedAt = const Value.absent(),
     this.forMealPlanId = const Value.absent(),
     this.forChoreId = const Value.absent(),
+    this.tickedByExpenseId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ListItemsTableCompanion.insert({
@@ -1007,6 +1048,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     required DateTime updatedAt,
     this.forMealPlanId = const Value.absent(),
     this.forChoreId = const Value.absent(),
+    this.tickedByExpenseId = const Value.absent(),
     this.rowid = const Value.absent(),
   })  : id = Value(id),
         listId = Value(listId),
@@ -1033,6 +1075,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     Expression<DateTime>? updatedAt,
     Expression<String>? forMealPlanId,
     Expression<String>? forChoreId,
+    Expression<String>? tickedByExpenseId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1051,6 +1094,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
       if (updatedAt != null) 'updated_at': updatedAt,
       if (forMealPlanId != null) 'for_meal_plan_id': forMealPlanId,
       if (forChoreId != null) 'for_chore_id': forChoreId,
+      if (tickedByExpenseId != null) 'ticked_by_expense_id': tickedByExpenseId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1071,6 +1115,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
       Value<DateTime>? updatedAt,
       Value<String?>? forMealPlanId,
       Value<String?>? forChoreId,
+      Value<String?>? tickedByExpenseId,
       Value<int>? rowid}) {
     return ListItemsTableCompanion(
       id: id ?? this.id,
@@ -1088,6 +1133,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
       updatedAt: updatedAt ?? this.updatedAt,
       forMealPlanId: forMealPlanId ?? this.forMealPlanId,
       forChoreId: forChoreId ?? this.forChoreId,
+      tickedByExpenseId: tickedByExpenseId ?? this.tickedByExpenseId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1140,6 +1186,9 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
     if (forChoreId.present) {
       map['for_chore_id'] = Variable<String>(forChoreId.value);
     }
+    if (tickedByExpenseId.present) {
+      map['ticked_by_expense_id'] = Variable<String>(tickedByExpenseId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1164,6 +1213,7 @@ class ListItemsTableCompanion extends UpdateCompanion<ListItemsTableData> {
           ..write('updatedAt: $updatedAt, ')
           ..write('forMealPlanId: $forMealPlanId, ')
           ..write('forChoreId: $forChoreId, ')
+          ..write('tickedByExpenseId: $tickedByExpenseId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10721,6 +10771,7 @@ typedef $$ListItemsTableTableCreateCompanionBuilder = ListItemsTableCompanion
   required DateTime updatedAt,
   Value<String?> forMealPlanId,
   Value<String?> forChoreId,
+  Value<String?> tickedByExpenseId,
   Value<int> rowid,
 });
 typedef $$ListItemsTableTableUpdateCompanionBuilder = ListItemsTableCompanion
@@ -10740,6 +10791,7 @@ typedef $$ListItemsTableTableUpdateCompanionBuilder = ListItemsTableCompanion
   Value<DateTime> updatedAt,
   Value<String?> forMealPlanId,
   Value<String?> forChoreId,
+  Value<String?> tickedByExpenseId,
   Value<int> rowid,
 });
 
@@ -10797,6 +10849,10 @@ class $$ListItemsTableTableFilterComposer
 
   ColumnFilters<String> get forChoreId => $composableBuilder(
       column: $table.forChoreId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get tickedByExpenseId => $composableBuilder(
+      column: $table.tickedByExpenseId,
+      builder: (column) => ColumnFilters(column));
 }
 
 class $$ListItemsTableTableOrderingComposer
@@ -10854,6 +10910,10 @@ class $$ListItemsTableTableOrderingComposer
 
   ColumnOrderings<String> get forChoreId => $composableBuilder(
       column: $table.forChoreId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get tickedByExpenseId => $composableBuilder(
+      column: $table.tickedByExpenseId,
+      builder: (column) => ColumnOrderings(column));
 }
 
 class $$ListItemsTableTableAnnotationComposer
@@ -10909,6 +10969,9 @@ class $$ListItemsTableTableAnnotationComposer
 
   GeneratedColumn<String> get forChoreId => $composableBuilder(
       column: $table.forChoreId, builder: (column) => column);
+
+  GeneratedColumn<String> get tickedByExpenseId => $composableBuilder(
+      column: $table.tickedByExpenseId, builder: (column) => column);
 }
 
 class $$ListItemsTableTableTableManager extends RootTableManager<
@@ -10953,6 +11016,7 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             Value<DateTime> updatedAt = const Value.absent(),
             Value<String?> forMealPlanId = const Value.absent(),
             Value<String?> forChoreId = const Value.absent(),
+            Value<String?> tickedByExpenseId = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ListItemsTableCompanion(
@@ -10971,6 +11035,7 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             updatedAt: updatedAt,
             forMealPlanId: forMealPlanId,
             forChoreId: forChoreId,
+            tickedByExpenseId: tickedByExpenseId,
             rowid: rowid,
           ),
           createCompanionCallback: ({
@@ -10989,6 +11054,7 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             required DateTime updatedAt,
             Value<String?> forMealPlanId = const Value.absent(),
             Value<String?> forChoreId = const Value.absent(),
+            Value<String?> tickedByExpenseId = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
               ListItemsTableCompanion.insert(
@@ -11007,6 +11073,7 @@ class $$ListItemsTableTableTableManager extends RootTableManager<
             updatedAt: updatedAt,
             forMealPlanId: forMealPlanId,
             forChoreId: forChoreId,
+            tickedByExpenseId: tickedByExpenseId,
             rowid: rowid,
           ),
           withReferenceMapper: (p0) => p0

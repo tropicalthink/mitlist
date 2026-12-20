@@ -7147,9 +7147,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Aufgaben in der Zeit übernehmen die anderen';
 
   @override
-  String get choreAwayEnded => 'Deine Aufgaben laufen wieder';
-
-  @override
   String get choreAwayOffline => 'Zum Eintragen brauchst du Internet';
 
   @override
@@ -10121,4 +10118,23 @@ class AppLocalizationsDe extends AppLocalizations {
   String momentRippleBillsLeave(String name) {
     return 'Wiederkehrende Rechnungen laufen ab der nächsten ohne $name.';
   }
+
+  @override
+  String get listItemTickedByReceipt => 'Vom Beleg abgehakt';
+
+  @override
+  String get listItemReceiptOpen => 'Ausgabe öffnen';
+
+  @override
+  String momentAwayHandedDay(String name, String day) {
+    return '$name ist weg, bis $day machst du das.';
+  }
+
+  @override
+  String momentAwayHandedDate(String name, String date) {
+    return '$name ist weg, bis $date machst du das.';
+  }
+
+  @override
+  String get momentAwayBack => 'Deine Aufgaben gehören wieder dir.';
 }

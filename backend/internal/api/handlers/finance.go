@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
@@ -87,6 +88,9 @@ func (h *FinanceHandler) CreateExpense(w http.ResponseWriter, r *http.Request) {
 		SplitUserIDs []uuid.UUID        `json:"split_user_ids"`
 		SplitMode    string             `json:"split_mode"`
 		Splits       []expenseSplitBody `json:"splits"`
+		// ListItemIDs are the list lines the expense paid for (the shopping
+		// trip's ticks, plans/072 thread 2); see FinanceService.ChargeListItems.
+		ListItemIDs []uuid.UUID `json:"list_item_ids"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -118,6 +122,10 @@ func (h *FinanceHandler) CreateExpense(w http.ResponseWriter, r *http.Request) {
 	if err := h.service.CreateExpenseWithSplitMode(r.Context(), userID, expense, req.SplitMode, splits); err != nil {
 		api.RespondError(w, err)
 		return
+	}
+	// Best effort: the expense stands; only the lines' link would be missing.
+	if err := h.service.ChargeListItems(r.Context(), expense, req.ListItemIDs); err != nil {
+		log.Warn().Err(err).Str("expense_id", expense.ID.String()).Msg("charge list items")
 	}
 	api.RespondJSON(w, http.StatusCreated, expense)
 }

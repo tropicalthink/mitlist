@@ -1060,6 +1060,7 @@ class ListRepository {
         addedBy: item.addedBy,
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
+        tickedByExpenseId: item.tickedByExpenseId,
         createdAt: item.createdAt,
         updatedAt: DateTime.now(),
       )),
@@ -1170,6 +1171,7 @@ class ListRepository {
             addedBy: existing.addedBy,
             forMealPlanId: existing.forMealPlanId,
             forChoreId: existing.forChoreId,
+            tickedByExpenseId: existing.tickedByExpenseId,
             createdAt: existing.createdAt,
             updatedAt: DateTime.now(),
           ),
@@ -1326,6 +1328,9 @@ class ListRepository {
         addedBy: existing.addedBy,
         forMealPlanId: existing.forMealPlanId,
         forChoreId: existing.forChoreId,
+        // A tick or untick by hand is no receipt's.
+        tickedByExpenseId:
+            checked == existing.checked ? existing.tickedByExpenseId : null,
         createdAt: existing.createdAt,
         updatedAt: now,
       )));
@@ -1666,6 +1671,7 @@ class ListRepository {
         addedBy: item.addedBy,
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
+        tickedByExpenseId: item.tickedByExpenseId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -1836,8 +1842,9 @@ class ListRepository {
   /// Checks off items from several lists at once (the shopping trip's "done"),
   /// through the same offline-first edit as a single check-off.
   Future<void> completeItemsOfflineFirst(
-    Map<String, List<String>> itemIdsByList,
-  ) async {
+    Map<String, List<String>> itemIdsByList, {
+    String? tickedByExpenseId,
+  }) async {
     for (final entry in itemIdsByList.entries) {
       final listId = resolveListId(entry.key);
       final cached = {
@@ -1846,10 +1853,13 @@ class ListRepository {
       for (final itemId in entry.value) {
         final row = cached[itemId];
         if (row == null || row.checked) continue;
+        // The receipt that ticked it (plans/072 thread 3): its expense's
+        // id, local until that syncs.
         await updateItemOfflineFirst(
           listId,
           itemId,
-          const UpdateListItemRequest(checked: true),
+          UpdateListItemRequest(
+              checked: true, tickedByExpenseId: tickedByExpenseId),
         );
       }
     }
@@ -2709,11 +2719,18 @@ class ListRepository {
   /// then: an older server refuses the fields, and with them the write.
   bool _itemLinks = false;
 
+  /// Whether the server keeps which receipt ticked a line (`receipt_ink`,
+  /// plans/072 thread 3). Set by [listRepositoryProvider]; without it the
+  /// receipt stays on the device.
+  Future<bool?> Function()? receiptInkLookup;
+  bool _receiptInk = false;
+
   /// A meal or chore made on this device ([oldId]) has synced as [newId]:
   /// the lines for it point at the new id, and those already on the server
   /// without the link get it through a queued edit (dropped at the drain by
-  /// a server that does not take links). Called by the meal plan and chore
-  /// repositories right after they rewrite their queued ops.
+  /// a server that does not take links). Called by the meal plan, chore and
+  /// finance repositories right after they rewrite their queued ops (for
+  /// the expense whose receipt ticked a line, plans/072 thread 3).
   static Future<void> adoptLinkTarget(
     AppDatabase db, {
     required String oldId,
@@ -2727,9 +2744,7 @@ class ListRepository {
         payload: {
           'listId': line.listId,
           'itemId': line.itemId,
-          'patch': {
-            if (line.meal) 'for_meal_plan_id': newId else 'for_chore_id': newId,
-          },
+          'patch': {line.field: newId},
         },
         idempotencyKey: 'updateItem:${line.itemId}:link:$newId',
         entityType: 'listItem',
@@ -2761,15 +2776,43 @@ class ListRepository {
       }
       if (changed) await _db.setOutboxPayload(op.id, payload);
     }
+    // A tick's receipt (plans/072 thread 3), the same way.
+    for (final op in await _db.getOutboxOpsByType('updateItem')) {
+      if (op.lastAttemptAt != null) continue;
+      final payload = _decodePayload(op.payloadJson);
+      final patch = payload?['patch'];
+      if (patch is! Map) continue;
+      // An expense saved on this device has an id shaped like the
+      // server's: it is still local while its create is queued.
+      final receipt = patch['ticked_by_expense_id'];
+      if (receipt is! String ||
+          (_receiptInk &&
+              isApiUuid(receipt) &&
+              await _db.pendingOpCountForEntity('createExpense', receipt) ==
+                  0)) {
+        continue;
+      }
+      patch.remove('ticked_by_expense_id');
+      await _db.setOutboxPayload(op.id, payload!);
+    }
   }
 
   Future<void> _askItemLinks() async {
     final lookup = itemLinksLookup;
-    if (lookup == null || _itemLinks) return;
-    try {
-      _itemLinks = await lookup() == true;
-    } catch (_) {
-      // Unknown: links wait on the device, the lines go out without them.
+    if (lookup != null && !_itemLinks) {
+      try {
+        _itemLinks = await lookup() == true;
+      } catch (_) {
+        // Unknown: links wait on the device, the lines go out without them.
+      }
+    }
+    final receipts = receiptInkLookup;
+    if (receipts != null && !_receiptInk) {
+      try {
+        _receiptInk = await receipts() == true;
+      } catch (_) {
+        // Unknown: the receipt stays on the device.
+      }
     }
   }
 
@@ -2820,12 +2863,19 @@ class ListRepository {
         if (itemId is! String || patch is! Map) return null;
         final links =
             _linksToSend(patch['for_meal_plan_id'], patch['for_chore_id'], key);
+        final receipt = switch (patch['ticked_by_expense_id']) {
+          final String id when _receiptInk && isApiUuid(id) => id,
+          _ => null,
+        };
         // A change of nothing but links goes nowhere a server cannot take
         // them: the line stays as it is there.
-        if (patch.keys
-                .every((k) => k == 'for_meal_plan_id' || k == 'for_chore_id') &&
+        if (patch.keys.every((k) =>
+                k == 'for_meal_plan_id' ||
+                k == 'for_chore_id' ||
+                k == 'ticked_by_expense_id') &&
             links.meal == null &&
-            links.chore == null) {
+            links.chore == null &&
+            receipt == null) {
           return null;
         }
         return ListOp.updateItem(
@@ -2843,6 +2893,7 @@ class ListRepository {
             expectedUpdatedAt: payload['expectedUpdatedAt'] as String?,
             forMealPlanId: links.meal,
             forChoreId: links.chore,
+            tickedByExpenseId: receipt,
           ),
           idempotencyKey: links.key,
         );
@@ -3205,6 +3256,10 @@ class ListRepository {
       // queued, or the server predates links) stays.
       forMealPlanId: theirs.forMealPlanId ?? mine.forMealPlanId,
       forChoreId: theirs.forChoreId ?? mine.forChoreId,
+      tickedByExpenseId: fields.contains('checked')
+          ? mine.tickedByExpenseId
+          : theirs.tickedByExpenseId ??
+              (theirs.checked && mine.checked ? mine.tickedByExpenseId : null),
       createdAt: mine.createdAt,
       updatedAt: mine.updatedAt,
     );
@@ -3719,6 +3774,14 @@ class ListRepository {
       forChoreId: item.forChoreId == null
           ? const Value.absent()
           : Value(item.forChoreId),
+      // The receipt that ticked it (plans/072 thread 3) lives only while
+      // the line is ticked. A ticked copy without it (an older server's, or
+      // one sent before its expense synced) leaves the stored one.
+      tickedByExpenseId: !item.checked
+          ? const Value(null)
+          : item.tickedByExpenseId == null
+              ? const Value.absent()
+              : Value(item.tickedByExpenseId),
     );
   }
 
@@ -3739,6 +3802,7 @@ class ListRepository {
       updatedAt: row.updatedAt,
       forMealPlanId: row.forMealPlanId,
       forChoreId: row.forChoreId,
+      tickedByExpenseId: row.tickedByExpenseId,
     );
   }
 
@@ -3758,6 +3822,7 @@ class ListRepository {
       addedBy: item.addedBy,
       forMealPlanId: item.forMealPlanId,
       forChoreId: item.forChoreId,
+      tickedByExpenseId: item.tickedByExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );
@@ -3789,6 +3854,7 @@ class ListRepository {
       addedBy: item.addedBy,
       forMealPlanId: item.forMealPlanId,
       forChoreId: item.forChoreId,
+      tickedByExpenseId: item.tickedByExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );

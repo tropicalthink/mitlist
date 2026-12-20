@@ -5407,7 +5407,6 @@
   "choreAwayMenu": "Estaré fuera…",
   "choreAwayPickerTitle": "¿Cuándo estarás fuera?",
   "choreAwaySaved": "Tus turnos mientras estés fuera pasan a los demás",
-  "choreAwayEnded": "Tus turnos vuelven",
   "choreAwayOffline": "Conéctate a internet para guardarlo",
   "choreAwayYouUntil": "Estás fuera hasta el {date}",
   "choreAwayYouFrom": "Estarás fuera del {start} al {end}",
@@ -6212,5 +6211,10 @@
   "momentRippleTurnsPassed": "Los turnos de {name} pasan ahora al resto.",
   "momentRippleAway": "{name} está fuera hasta el {date}; sus turnos pasan al resto.",
   "momentRippleBillsJoin": "Las facturas recurrentes incluyen a {name} desde la próxima.",
-  "momentRippleBillsLeave": "Las facturas recurrentes siguen sin {name} desde la próxima."
+  "momentRippleBillsLeave": "Las facturas recurrentes siguen sin {name} desde la próxima.",
+  "listItemTickedByReceipt": "Marcado por el tique",
+  "listItemReceiptOpen": "Abrir el gasto",
+  "momentAwayHandedDay": "{name} está fuera; este te toca hasta el {day}.",
+  "momentAwayHandedDate": "{name} está fuera; este te toca hasta el {date}.",
+  "momentAwayBack": "Tus turnos vuelven a ser tuyos."
 }
