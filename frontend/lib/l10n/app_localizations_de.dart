@@ -9864,8 +9864,9 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Alle $count besorgt.',
-      one: 'Das eine ist besorgt.',
+      other: 'Alle $count erledigt.',
+      two: 'Beide erledigt.',
+      one: 'Das war das Letzte.',
     );
     return '$_temp0';
   }
@@ -9875,8 +9876,9 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Alle $count besorgt. Du und $name.',
-      one: 'Besorgt. Du und $name.',
+      other: 'Alle $count erledigt, zusammen mit $name.',
+      two: 'Beide erledigt, zusammen mit $name.',
+      one: 'Erledigt, zusammen mit $name.',
     );
     return '$_temp0';
   }
@@ -9886,8 +9888,9 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Alle $count besorgt, von euch allen.',
-      one: 'Besorgt, von euch allen.',
+      other: 'Alle $count erledigt, von euch allen.',
+      two: 'Beide erledigt, von euch allen.',
+      one: 'Erledigt, von euch allen.',
     );
     return '$_temp0';
   }

@@ -179,7 +179,7 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
               key: ValueKey('closing-$_run'),
               hand: me,
               ink: myInk,
-              text: 'All 14 got. You and Sam.',
+              text: 'All 14 done, between you and Sam.',
               speed: _speed,
             ),
           ),

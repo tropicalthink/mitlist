@@ -161,13 +161,13 @@ void main() {
             child: ClosingLine(
               hand: InkHand.of('sam'),
               ink: const Color(0xFF7A3E9D),
-              text: 'All 14 got.',
+              text: 'All 14 done.',
             ),
           ),
           mode: mode,
         );
         await tester.pumpAndSettle();
-        expect(find.text('All 14 got.'), findsOneWidget);
+        expect(find.text('All 14 done.'), findsOneWidget);
         expect(tester.binding.hasScheduledFrame, isFalse);
       });
 

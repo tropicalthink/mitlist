@@ -12222,7 +12222,7 @@
     "description": "Household settings: how many sections a big household has",
     "placeholders": {"count": {"type": "int"}}
   },
-  "momentListFinished": "{count, plural, =1{That's the one thing got.} other{All {count} got.}}",
+  "momentListFinished": "{count, plural, =1{That was the last one.} =2{Both done.} other{All {count} done.}}",
   "@momentListFinished": {
     "description": "Plan 072 Closed line under a list whose last item was just ticked, by the person alone. Past tense, no praise.",
     "placeholders": {
@@ -12231,7 +12231,7 @@
       }
     }
   },
-  "momentListFinishedWith": "{count, plural, =1{Got. You and {name}.} other{All {count} got. You and {name}.}}",
+  "momentListFinishedWith": "{count, plural, =1{Done, between you and {name}.} =2{Both done, between you and {name}.} other{All {count} done, between you and {name}.}}",
   "@momentListFinishedWith": {
     "description": "Plan 072 Closed line under a finished list that the person and one housemate (first name) ticked together.",
     "placeholders": {
@@ -12243,7 +12243,7 @@
       }
     }
   },
-  "momentListFinishedTogether": "{count, plural, =1{Got, between you all.} other{All {count} got, between you all.}}",
+  "momentListFinishedTogether": "{count, plural, =1{Done, between you all.} =2{Both done, between you all.} other{All {count} done, between you all.}}",
   "@momentListFinishedTogether": {
     "description": "Plan 072 Closed line under a finished list that three or more people ticked.",
     "placeholders": {
@@ -12252,7 +12252,7 @@
       }
     }
   },
-  "momentTripFinished": "That's the shop. {count, plural, =1{One thing} other{{count} things}}, {total}.",
+  "momentTripFinished": "That's the shop: {count, plural, =1{one thing} other{{count} things}}, {total}.",
   "@momentTripFinished": {
     "description": "Plan 072 Closed line when a shopping trip is finished: how many things were got and what they cost (formatted money).",
     "placeholders": {
@@ -12264,7 +12264,7 @@
       }
     }
   },
-  "momentTripFinishedNoTotal": "That's the shop. {count, plural, =1{One thing got.} other{{count} things got.}}",
+  "momentTripFinishedNoTotal": "That's the shop: {count, plural, =1{one thing} other{{count} things}}.",
   "@momentTripFinishedNoTotal": {
     "description": "Plan 072 Closed line when a shopping trip is finished and nothing had a price.",
     "placeholders": {

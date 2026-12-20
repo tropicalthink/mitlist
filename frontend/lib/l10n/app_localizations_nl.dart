@@ -9834,8 +9834,9 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Alle $count zijn binnen.',
-      one: 'Alles is binnen.',
+      other: 'Alle $count klaar.',
+      two: 'Allebei klaar.',
+      one: 'Dat was de laatste.',
     );
     return '$_temp0';
   }
@@ -9845,8 +9846,9 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Alle $count zijn binnen. Jij en $name.',
-      one: 'Alles is binnen. Jij en $name.',
+      other: 'Alle $count klaar, samen met $name.',
+      two: 'Allebei klaar, samen met $name.',
+      one: 'Klaar, samen met $name.',
     );
     return '$_temp0';
   }
@@ -9856,8 +9858,9 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Alle $count zijn binnen, met z\'n allen.',
-      one: 'Alles is binnen, met z\'n allen.',
+      other: 'Alle $count klaar, met z\'n allen.',
+      two: 'Allebei klaar, met z\'n allen.',
+      one: 'Klaar, met z\'n allen.',
     );
     return '$_temp0';
   }

@@ -15192,31 +15192,31 @@ abstract class AppLocalizations {
   /// Plan 072 Closed line under a list whose last item was just ticked, by the person alone. Past tense, no praise.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{That\'s the one thing got.} other{All {count} got.}}'**
+  /// **'{count, plural, =1{That was the last one.} =2{Both done.} other{All {count} done.}}'**
   String momentListFinished(num count);
 
   /// Plan 072 Closed line under a finished list that the person and one housemate (first name) ticked together.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Got. You and {name}.} other{All {count} got. You and {name}.}}'**
+  /// **'{count, plural, =1{Done, between you and {name}.} =2{Both done, between you and {name}.} other{All {count} done, between you and {name}.}}'**
   String momentListFinishedWith(num count, String name);
 
   /// Plan 072 Closed line under a finished list that three or more people ticked.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Got, between you all.} other{All {count} got, between you all.}}'**
+  /// **'{count, plural, =1{Done, between you all.} =2{Both done, between you all.} other{All {count} done, between you all.}}'**
   String momentListFinishedTogether(num count);
 
   /// Plan 072 Closed line when a shopping trip is finished: how many things were got and what they cost (formatted money).
   ///
   /// In en, this message translates to:
-  /// **'That\'s the shop. {count, plural, =1{One thing} other{{count} things}}, {total}.'**
+  /// **'That\'s the shop: {count, plural, =1{one thing} other{{count} things}}, {total}.'**
   String momentTripFinished(num count, String total);
 
   /// Plan 072 Closed line when a shopping trip is finished and nothing had a price.
   ///
   /// In en, this message translates to:
-  /// **'That\'s the shop. {count, plural, =1{One thing got.} other{{count} things got.}}'**
+  /// **'That\'s the shop: {count, plural, =1{one thing} other{{count} things}}.'**
   String momentTripFinishedNoTotal(num count);
 
   /// Plan 072 Closed line after scanned lines were added to a list (the list name).

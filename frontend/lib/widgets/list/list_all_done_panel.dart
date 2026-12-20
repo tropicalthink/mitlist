@@ -9,7 +9,7 @@ import 'list_quiet_line.dart';
 /// the list in the hand of whoever finished it, then one quiet line with
 /// the one thing that comes next mid-errand, clearing the checked items.
 ///
-/// [closing] is the moment's words ("All 14 got. You and Sam.") when the
+/// [closing] is the moment's words ("All 14 done, between you and Sam.") when the
 /// last line was ticked just now and the director let it speak; otherwise
 /// the plain "All checked off". [drawNow] draws the ink line as the list is
 /// finished; a list opened already finished shows it drawn.

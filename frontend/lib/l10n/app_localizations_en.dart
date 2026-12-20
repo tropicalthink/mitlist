@@ -9744,8 +9744,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'All $count got.',
-      one: 'That\'s the one thing got.',
+      other: 'All $count done.',
+      two: 'Both done.',
+      one: 'That was the last one.',
     );
     return '$_temp0';
   }
@@ -9755,8 +9756,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'All $count got. You and $name.',
-      one: 'Got. You and $name.',
+      other: 'All $count done, between you and $name.',
+      two: 'Both done, between you and $name.',
+      one: 'Done, between you and $name.',
     );
     return '$_temp0';
   }
@@ -9766,8 +9768,9 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'All $count got, between you all.',
-      one: 'Got, between you all.',
+      other: 'All $count done, between you all.',
+      two: 'Both done, between you all.',
+      one: 'Done, between you all.',
     );
     return '$_temp0';
   }
@@ -9778,9 +9781,9 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count things',
-      one: 'One thing',
+      one: 'one thing',
     );
-    return 'That\'s the shop. $_temp0, $total.';
+    return 'That\'s the shop: $_temp0, $total.';
   }
 
   @override
@@ -9788,10 +9791,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count things got.',
-      one: 'One thing got.',
+      other: '$count things',
+      one: 'one thing',
     );
-    return 'That\'s the shop. $_temp0';
+    return 'That\'s the shop: $_temp0.';
   }
 
   @override

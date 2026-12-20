@@ -1161,7 +1161,7 @@ void main() {
       // Plan 072: the moment's words while the day's words allow (the
       // plain "All done" only past them).
       expect(find.byType(ClosingLine), findsOneWidget);
-      expect(find.text('All 2 got.'), findsOneWidget);
+      expect(find.text('Both done.'), findsOneWidget);
       expect(find.widgetWithText(AppButton, 'Clear checked'), findsOneWidget);
     });
   });
@@ -1792,11 +1792,11 @@ void main() {
         _row('a', 'Apples', 0, checked: true),
         _row('b', 'Bread', 1),
       ]);
-      expect(find.text('All 2 got.'), findsNothing);
+      expect(find.text('Both done.'), findsNothing);
       await tester.tap(find.byType(InkCheck).first);
       await _settle(tester);
       await _settle(tester);
-      expect(find.text('All 2 got.'), findsOneWidget);
+      expect(find.text('Both done.'), findsOneWidget);
       expect(find.byType(ClosingLine), findsOneWidget);
     });
 
@@ -1805,7 +1805,7 @@ void main() {
       await _openReal(tester, [
         _row('a', 'Apples', 0, checked: true),
       ]);
-      expect(find.text('All 1 got.'), findsNothing);
+      expect(find.text('That was the last one.'), findsNothing);
       expect(find.byType(ClosingLine), findsOneWidget);
     });
 

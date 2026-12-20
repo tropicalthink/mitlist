@@ -9847,8 +9847,8 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Ya está todo: $count cosas. Tú y $name.',
-      one: 'Ya está todo. Tú y $name.',
+      other: 'Ya está todo: $count cosas, entre tú y $name.',
+      one: 'Ya está todo, entre tú y $name.',
     );
     return '$_temp0';
   }

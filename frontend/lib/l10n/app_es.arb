@@ -6172,7 +6172,7 @@
   "householdChoreZonesCount": "{count, plural, =0{Ninguna todavía} =1{1 zona} other{{count} zonas}}",
   "householdSectionsCount": "{count, plural, =0{Ninguna todavía} =1{1 sección} other{{count} secciones}}",
   "momentListFinished": "{count, plural, =1{Ya está todo.} other{Ya está todo: {count} cosas.}}",
-  "momentListFinishedWith": "{count, plural, =1{Ya está todo. Tú y {name}.} other{Ya está todo: {count} cosas. Tú y {name}.}}",
+  "momentListFinishedWith": "{count, plural, =1{Ya está todo, entre tú y {name}.} other{Ya está todo: {count} cosas, entre tú y {name}.}}",
   "momentListFinishedTogether": "{count, plural, =1{Ya está todo, entre todos.} other{Ya está todo: {count} cosas, entre todos.}}",
   "momentTripFinished": "Listo, la compra. {count, plural, =1{Una cosa} other{{count} cosas}}, {total}.",
   "momentTripFinishedNoTotal": "Listo, la compra. {count, plural, =1{Una cosa.} other{{count} cosas.}}",
