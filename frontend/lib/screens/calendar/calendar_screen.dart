@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../moments/moment_director.dart';
 import '../../models/calendar_models.dart';
 import '../../models/meal_plan_models.dart';
 import '../../models/group_models.dart';
@@ -32,7 +33,6 @@ import '../../l10n/app_localizations.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_currency.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/haptics.dart';
 import '../../widgets/member_badge.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -440,7 +440,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _openSharedCalendars() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     context.pushNamed('sharedCalendars');
   }
 
@@ -462,7 +462,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       () => _monthStart = DateTime(_monthStart.year, _monthStart.month + 1, 1));
 
   void _next() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     if (_viewMode == _CalendarView.week) {
       _nextWeek();
     } else if (_viewMode == _CalendarView.month) {
@@ -471,7 +471,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _prev() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     if (_viewMode == _CalendarView.week) {
       _prevWeek();
     } else if (_viewMode == _CalendarView.month) {
@@ -480,7 +480,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   void _goToToday() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final now = DateTime.now();
     setState(() {
       _weekAnchor = DateTime(now.year, now.month, now.day);
@@ -493,7 +493,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   void _setViewMode(_CalendarView mode) {
     if (mode == _viewMode) return;
-    unawaited(Haptics.selection());
+    MomentDirector.of(context).touch();
     setState(() {
       _viewMode = mode;
       // A new week list opens on today, as the first one did.
@@ -520,7 +520,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   /// Selects [day] for "who's around" (pinned above the week) and brings
   /// its card into view.
   void _selectDay(DateTime day) {
-    unawaited(Haptics.selection());
+    MomentDirector.of(context).touch();
     setState(() => _selectedDay = day);
     _weekFollowsToday = false;
     _scrollToDay(day);
@@ -542,8 +542,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
           duration: MediaQuery.of(context).disableAnimations
               ? Duration.zero
-              : MitlistAnimations.medium,
-          curve: MitlistAnimations.easeMove,
+              : SpringCurve.settleTime(MitlistSprings.settle),
+          curve: const SpringCurve(MitlistSprings.settle),
         ),
       );
       unawaited(
@@ -1173,7 +1173,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     List<CalendarEvent> events,
     Offset position,
   ) {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final l10n = AppLocalizations.of(context)!;
     final dayLabel = DateFormat.yMMMMEEEEd(_localeName).format(day);
 
@@ -1272,7 +1272,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   /// The empty calendar's one action: chores are the most common dated item.
   void _addChore() {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     ChoreCreationSheet.show(context);
   }
 
@@ -1527,6 +1527,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // Refetch the affected range(s). Invalidating the whole family is simple
       // and correct — the visible range reloads, others drop their cache.
       ref.invalidate(calendarEventsProvider);
+      // Done (plan 072): the chore leaves the day; no toast repeats it.
+      if (mounted) MomentDirector.of(context).contact();
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -1789,6 +1791,8 @@ class _PersonBadge extends StatelessWidget {
         userId: userId,
         initials: name.isEmpty ? '?' : avatarInitials(name),
         roster: roster,
+        // Who's around shows each person in their own ink (plan 072).
+        inked: true,
       );
 }
 
