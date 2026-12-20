@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/ripple_provider.dart';
 import '../theme/animations.dart';
+import '../theme/spacing.dart';
 import '../utils/ripples.dart';
 import '../widgets/list/list_quiet_line.dart';
 import 'moment.dart';
@@ -40,9 +41,14 @@ class RippleLine extends ConsumerStatefulWidget {
     required this.ready,
     required this.wordsFor,
     this.visible = true,
-    this.icon = 'users',
+    this.icon = 'userGroup',
     this.onTold,
+    this.padding = const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
   });
+
+  /// Room around the line: by default the page's side margin, for a line
+  /// placed straight in a screen's scroll view.
+  final EdgeInsetsGeometry padding;
 
   final String? groupId;
   final RippleFeature feature;
@@ -131,12 +137,15 @@ class _RippleLineState extends ConsumerState<RippleLine> {
     return QuietLineSlot(
       child: told == null
           ? null
-          : ListQuietLine(
-              key: ValueKey('ripple-${told.ripple.id}'),
-              text: told.text,
-              icon: widget.icon,
-              inList: false,
-              onDismiss: _dismiss,
+          : Padding(
+              padding: widget.padding,
+              child: ListQuietLine(
+                key: ValueKey('ripple-${told.ripple.id}'),
+                text: told.text,
+                icon: widget.icon,
+                inList: false,
+                onDismiss: _dismiss,
+              ),
             ),
     );
   }
