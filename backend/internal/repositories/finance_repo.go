@@ -38,6 +38,36 @@ var ErrHouseholdCurrencyChanged = errors.New("household currency changed")
 var ErrExpenseChanged = errors.New("expense changed since it was read")
 
 // CreateExpense inserts a new expense.
+// MarkListItemsCharged marks the priced list items of itemIDs in groupID
+// that no expense covers yet as charged in expenseID, and their lists as
+// last charged by it, as "Generate expense" does (plans/072 thread 2: the
+// shopping trip's "Add expense"). A later generate then charges only what
+// was added since. Answers how many items it marked.
+func (r *FinanceRepo) MarkListItemsCharged(ctx context.Context, groupID, expenseID uuid.UUID, itemIDs []uuid.UUID) (int, error) {
+	if len(itemIDs) == 0 {
+		return 0, nil
+	}
+	var marked int
+	err := r.pool.QueryRow(ctx, `
+		WITH charged AS (
+			UPDATE list_items li SET generated_expense_id = $2
+			FROM lists l
+			WHERE li.id = ANY($3) AND l.id = li.list_id AND l.group_id = $1
+			  AND li.deleted_at IS NULL AND li.price_cents IS NOT NULL
+			  AND li.generated_expense_id IS NULL
+			RETURNING li.list_id
+		), lists_charged AS (
+			UPDATE lists SET generated_expense_id = $2
+			WHERE id IN (SELECT DISTINCT list_id FROM charged)
+		)
+		SELECT count(*)::int FROM charged
+	`, groupID, expenseID, itemIDs).Scan(&marked)
+	if err != nil {
+		return 0, fmt.Errorf("mark list items charged: %w", err)
+	}
+	return marked, nil
+}
+
 func (r *FinanceRepo) CreateExpense(ctx context.Context, e *models.Expense) error {
 	if e.ID == uuid.Nil {
 		e.ID = uuid.New()

@@ -127,6 +127,11 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			p.period_interval, p.period_config, p.start_date, p.track_date_only, p.rollover,
 			p.assignment_type, p.assignment_config, p.is_active, p.category, p.effort, p.created_at, p.updated_at,
 			p.pa_id, p.pa_chore_id, p.pa_user_id, p.pa_status, p.pa_due_date, p.pa_assigned_at, p.pa_completed_at, p.pa_skip_reason,
+			p.pa_handed_from, p.pa_handed_reason,
+			(SELECT ma.ends_on::text FROM member_away ma
+			 WHERE p.pa_handed_reason = 'away' AND ma.group_id = $1 AND ma.user_id = p.pa_handed_from
+			   AND (p.pa_due_date AT TIME ZONE household_time_zone($1))::date BETWEEN ma.starts_on AND ma.ends_on
+			 ORDER BY ma.ends_on DESC LIMIT 1),
 			la.id, la.chore_id, la.user_id, la.status, la.due_date, la.assigned_at, la.completed_at, la.skip_reason,
 			la.completed_by,
 			(SELECT household_time_zone($1))
@@ -137,10 +142,10 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 				c.assignment_type, c.assignment_config, c.is_active, c.category, c.effort, c.created_at, c.updated_at,
 				pa.id AS pa_id, pa.chore_id AS pa_chore_id, pa.user_id AS pa_user_id, pa.status AS pa_status,
 				pa.due_date AS pa_due_date, pa.assigned_at AS pa_assigned_at, pa.completed_at AS pa_completed_at,
-				pa.skip_reason AS pa_skip_reason
+				pa.skip_reason AS pa_skip_reason, pa.handed_from AS pa_handed_from, pa.handed_reason AS pa_handed_reason
 			FROM chores c
 			LEFT JOIN LATERAL (
-				SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason
+				SELECT id, chore_id, user_id, status, due_date, assigned_at, completed_at, skip_reason, handed_from, handed_reason
 				FROM chore_assignments
 				WHERE chore_id = c.id AND status = 'pending'
 				ORDER BY assigned_at DESC, id DESC
@@ -183,6 +188,7 @@ func (r *ChoreRepository) ListCurrentChoresByGroup(ctx context.Context, groupID 
 			&item.Chore.IsActive, &item.Chore.Category, &item.Chore.Effort,
 			&item.Chore.CreatedAt, &item.Chore.UpdatedAt,
 			&pending.ID, &pending.ChoreID, &pending.UserID, &pending.Status, &pending.DueDate, &pending.AssignedAt, &pending.CompletedAt, &pending.SkipReason,
+			&pending.HandedFrom, &pending.HandedReason, &pending.AwayEndsOn,
 			&last.ID, &last.ChoreID, &last.UserID, &last.Status, &last.DueDate, &last.AssignedAt, &last.CompletedAt, &last.SkipReason,
 			&last.CompletedBy,
 			&zone,
@@ -250,6 +256,42 @@ func (r *ChoreRepository) ListMemberAway(ctx context.Context, groupID uuid.UUID,
 		var a models.MemberAway
 		if err := rows.Scan(&a.UserID, &a.StartsOn, &a.EndsOn); err != nil {
 			return nil, fmt.Errorf("failed to scan member away: %w", err)
+		}
+		away = append(away, a)
+	}
+	return away, rows.Err()
+}
+
+// ListEndedAwayOf returns [userID]'s time away in the household that ended
+// between [from] and the day before [today], each with the turns passed on
+// from them during it (plans/072, thread 6: "Your turns are yours again.").
+// Only time away that passed something on.
+func (r *ChoreRepository) ListEndedAwayOf(ctx context.Context, groupID, userID uuid.UUID, from, today time.Time) ([]models.MemberAway, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT ma.user_id, ma.starts_on::text, ma.ends_on::text, h.handed
+		FROM member_away ma
+		CROSS JOIN LATERAL (
+			SELECT count(*)::int AS handed
+			FROM chore_assignments ca
+			INNER JOIN chores c ON c.id = ca.chore_id
+			WHERE c.group_id = ma.group_id AND ca.handed_from = ma.user_id
+			  AND ca.handed_reason = 'away'
+			  AND (ca.due_date AT TIME ZONE household_time_zone(ma.group_id))::date
+			      BETWEEN ma.starts_on AND ma.ends_on
+		) h
+		WHERE ma.group_id = $1 AND ma.user_id = $2
+		  AND ma.ends_on >= $3::date AND ma.ends_on < $4::date AND h.handed > 0
+		ORDER BY ma.ends_on DESC
+	`, groupID, userID, from.Format(time.DateOnly), today.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("failed to list ended time away: %w", err)
+	}
+	defer rows.Close()
+	away := []models.MemberAway{}
+	for rows.Next() {
+		var a models.MemberAway
+		if err := rows.Scan(&a.UserID, &a.StartsOn, &a.EndsOn, &a.Handed); err != nil {
+			return nil, fmt.Errorf("failed to scan ended time away: %w", err)
 		}
 		away = append(away, a)
 	}
@@ -325,18 +367,20 @@ func (r *ChoreRepository) ListPendingTurnsOf(ctx context.Context, groupID, userI
 }
 
 // PassTurn gives a still-open turn of [from] to [to] and moves the chore's
-// rotation on, in one transaction. False when the turn was no longer [from]'s
-// to give.
-func (r *ChoreRepository) PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, state *models.ChoreRotationState) (bool, error) {
+// rotation on, in one transaction, recording on the turn that it came from
+// [from] and why ([reason]: models.HandedAway, models.HandedLeaving). False
+// when the turn was no longer [from]'s to give.
+func (r *ChoreRepository) PassTurn(ctx context.Context, assignmentID, from, to uuid.UUID, reason string, state *models.ChoreRotationState) (bool, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("begin pass turn: %w", err)
 	}
 	defer tx.Rollback(ctx)
 	tag, err := tx.Exec(ctx, `
-		UPDATE chore_assignments SET user_id = $3, reminder_sent_at = NULL
+		UPDATE chore_assignments SET user_id = $3, reminder_sent_at = NULL,
+			handed_from = $2, handed_reason = $4
 		WHERE id = $1 AND user_id = $2 AND status = 'pending'
-	`, assignmentID, from, to)
+	`, assignmentID, from, to, reason)
 	if err != nil {
 		return false, fmt.Errorf("pass turn: %w", err)
 	}
@@ -441,6 +485,10 @@ type nullableAssignment struct {
 	CompletedAt *time.Time
 	SkipReason  *string
 	CompletedBy *uuid.UUID
+
+	HandedFrom   *uuid.UUID
+	HandedReason *string
+	AwayEndsOn   *string
 }
 
 func (a nullableAssignment) assignment() *models.ChoreAssignment {
@@ -457,6 +505,10 @@ func (a nullableAssignment) assignment() *models.ChoreAssignment {
 		CompletedAt: a.CompletedAt,
 		SkipReason:  a.SkipReason,
 		CompletedBy: a.CompletedBy,
+
+		HandedFrom:   a.HandedFrom,
+		HandedReason: a.HandedReason,
+		AwayEndsOn:   a.AwayEndsOn,
 	}
 }
 
@@ -671,6 +723,8 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 		WITH updated AS (
 			UPDATE chore_assignments
 			SET user_id = $1, status = $2, due_date = $3, completed_at = $4, skip_reason = $5,
+				handed_from = CASE WHEN user_id = $1::uuid THEN handed_from END,
+				handed_reason = CASE WHEN user_id = $1::uuid THEN handed_reason END,
 				reminder_sent_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)
 					THEN reminder_sent_at END,
 				reminder_claimed_at = CASE WHEN (user_id, due_date) IS NOT DISTINCT FROM ($1::uuid, $3::timestamptz)

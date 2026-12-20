@@ -1,0 +1,186 @@
+package handlers
+
+import (
+	"context"
+	"net/http"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mitlist-app/mitlist/internal/models"
+)
+
+// receiptWorld is a household with a list (listOpsFixture) and an expense
+// of its own, and an expense of another household.
+type receiptWorld struct {
+	listOpsFixture
+	expense, otherExpense uuid.UUID
+}
+
+func newReceiptWorld(t *testing.T) receiptWorld {
+	t.Helper()
+	w := receiptWorld{listOpsFixture: newListOpsFixture(t, "receipt-ink@example.com")}
+	w.expense = w.createExpense(t, w.group.ID, nil)
+	other := &models.Group{Name: "Elsewhere", CreatedBy: w.user.ID}
+	require.NoError(t, newTestGroupRepo().CreateGroup(context.Background(), other))
+	addTestMembership(t, other.ID, w.user.ID, "admin")
+	w.otherExpense = w.createExpense(t, other.ID, nil)
+	return w
+}
+
+func (w receiptWorld) createExpense(t *testing.T, group uuid.UUID, listItems []uuid.UUID) uuid.UUID {
+	t.Helper()
+	router, _ := newFinanceRouter(t)
+	currency := "EUR"
+	_, err := testDB.Exec(context.Background(), `UPDATE groups SET currency = $2 WHERE id = $1`, group, currency)
+	require.NoError(t, err)
+	body := map[string]any{
+		"group_id": group, "payer_id": w.user.ID, "amount": 4280, "currency": currency,
+		"description": "Market", "category": "groceries", "split_user_ids": []uuid.UUID{w.user.ID},
+	}
+	if listItems != nil {
+		body["list_item_ids"] = listItems
+	}
+	rec := execRequest(t, router, http.MethodPost, "/api/v1/expenses", body, w.token)
+	requireStatus(t, rec, http.StatusCreated)
+	var e models.Expense
+	parseJSONResponse(t, rec, &e)
+	return e.ID
+}
+
+func (w receiptWorld) addItem(t *testing.T, name string, price *int) uuid.UUID {
+	t.Helper()
+	router, _ := newListRouter(t)
+	body := map[string]any{"name": name}
+	if price != nil {
+		body["price_cents"] = *price
+	}
+	rec := execRequest(t, router, http.MethodPost, "/api/v1/lists/"+w.listID.String()+"/items", body, w.token)
+	requireStatus(t, rec, http.StatusCreated)
+	var item models.ListItem
+	parseJSONResponse(t, rec, &item)
+	return item.ID
+}
+
+func (w receiptWorld) patchItem(t *testing.T, id uuid.UUID, body map[string]any) models.ListItem {
+	t.Helper()
+	router, _ := newListRouter(t)
+	rec := execRequest(t, router, http.MethodPatch, "/api/v1/lists/"+w.listID.String()+"/items/"+id.String(), body, w.token)
+	requireStatus(t, rec, http.StatusOK)
+	var item models.ListItem
+	parseJSONResponse(t, rec, &item)
+	return item
+}
+
+// A receipt's tick names its expense (plans/072 thread 3); the list's read
+// sends it back. An untick, a tick by hand and deleting the expense take it
+// off; another household's expense is never a link.
+func TestReceiptInk_TickNamesTheReceipt(t *testing.T) {
+	w := newReceiptWorld(t)
+	milk := w.addItem(t, "Milk", nil)
+
+	ticked := w.patchItem(t, milk, map[string]any{"checked": true, "ticked_by_expense_id": w.expense})
+	require.True(t, ticked.Checked)
+	require.Equal(t, &w.expense, ticked.TickedByExpenseID)
+	require.Equal(t, &w.user.ID, ticked.CheckedBy)
+
+	router, _ := newListRouter(t)
+	rec := execRequest(t, router, http.MethodGet, "/api/v1/lists/"+w.listID.String()+"/items", nil, w.token)
+	requireStatus(t, rec, http.StatusOK)
+	var listed []models.ListItem
+	parseJSONResponse(t, rec, &listed)
+	require.Len(t, listed, 1)
+	require.Equal(t, &w.expense, listed[0].TickedByExpenseID, "the list's read sends the receipt")
+
+	require.Equal(t, &w.expense, w.patchItem(t, milk, map[string]any{"note": "oat"}).TickedByExpenseID,
+		"an edit of something else keeps the receipt")
+
+	unticked := w.patchItem(t, milk, map[string]any{"checked": false})
+	require.Nil(t, unticked.TickedByExpenseID, "an untick takes the receipt off")
+
+	byHand := w.patchItem(t, milk, map[string]any{"checked": true})
+	require.Nil(t, byHand.TickedByExpenseID, "a tick by hand is nobody's receipt")
+
+	// The receipt's expense synced after the tick went out: a link alone
+	// names it on the ticked line.
+	linked := w.patchItem(t, milk, map[string]any{"ticked_by_expense_id": w.expense})
+	require.Equal(t, &w.expense, linked.TickedByExpenseID)
+
+	bread := w.addItem(t, "Bread", nil)
+	foreign := w.patchItem(t, bread, map[string]any{"checked": true, "ticked_by_expense_id": w.otherExpense})
+	require.True(t, foreign.Checked, "the tick is saved")
+	require.Nil(t, foreign.TickedByExpenseID, "another household's expense is no link")
+
+	open := w.addItem(t, "Eggs", nil)
+	require.Nil(t, w.patchItem(t, open, map[string]any{"ticked_by_expense_id": w.expense}).TickedByExpenseID,
+		"an open line has no receipt")
+
+	finance, _ := newFinanceRouter(t)
+	rec = execRequest(t, finance, http.MethodDelete, "/api/v1/expenses/"+w.expense.String(), nil, w.token)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	item, err := newTestListRepo().GetItemByID(context.Background(), milk)
+	require.NoError(t, err)
+	require.True(t, item.Checked)
+	require.Nil(t, item.TickedByExpenseID, "deleting the expense drops the ink")
+}
+
+// The batch route runs the same edit.
+func TestReceiptInk_ThroughListOps(t *testing.T) {
+	w := newReceiptWorld(t)
+	milk := w.addItem(t, "Milk", nil)
+	router := newListOpsRouter(t, newTestGroupRepo(), nil)
+	results := sendListOps(t, router, w.token, []map[string]any{{
+		"method": http.MethodPatch, "path": "/lists/" + w.listID.String() + "/items/" + milk.String(),
+		"idempotency_key": "updateItem:receipt", "body": map[string]any{"checked": true, "ticked_by_expense_id": w.expense},
+	}}, nil)
+	require.Len(t, results, 1)
+	require.Equal(t, http.StatusOK, results[0].Status)
+	item, err := newTestListRepo().GetItemByID(context.Background(), milk)
+	require.NoError(t, err)
+	require.Equal(t, &w.expense, item.TickedByExpenseID)
+}
+
+// The shopping trip's "Add expense" names the lines it paid for (plans/072
+// thread 2): its priced lines that no expense covers are charged in it and
+// the list's last expense is it; an unpriced line, a line already charged
+// and a line of another household stay as they were.
+func TestTripExpense_ChargesTheTripsLines(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 250
+	milk := w.addItem(t, "Milk", &price)
+	salt := w.addItem(t, "Salt", nil)
+	earlier := w.addItem(t, "Coffee", &price)
+	ctx := context.Background()
+	_, err := testDB.Exec(ctx, `UPDATE list_items SET generated_expense_id = $2 WHERE id = $1`, earlier, w.otherExpense)
+	require.NoError(t, err)
+
+	trip := w.createExpense(t, w.group.ID, []uuid.UUID{milk, salt, earlier, uuid.New()})
+
+	charged := func(id uuid.UUID) *uuid.UUID {
+		t.Helper()
+		var e *uuid.UUID
+		require.NoError(t, testDB.QueryRow(ctx, `SELECT generated_expense_id FROM list_items WHERE id = $1`, id).Scan(&e))
+		return e
+	}
+	require.Equal(t, &trip, charged(milk))
+	require.Nil(t, charged(salt), "an unpriced line was not in the total")
+	require.Equal(t, &w.otherExpense, charged(earlier), "a line already charged stays with its expense")
+	var last *uuid.UUID
+	require.NoError(t, testDB.QueryRow(ctx, `SELECT generated_expense_id FROM lists WHERE id = $1`, w.listID).Scan(&last))
+	require.Equal(t, &trip, last)
+
+	// An expense without lines touches none.
+	w.createExpense(t, w.group.ID, nil)
+	require.Equal(t, &trip, charged(milk))
+}
+
+// The list cards' preview reads its open items (it scans the item columns,
+// which the receipt ink added to).
+func TestOpenItemsOfGroupLists_ReadsTheItemColumns(t *testing.T) {
+	w := newReceiptWorld(t)
+	w.addItem(t, "Milk", nil)
+	open, err := newTestListRepo().OpenItemsOfGroupLists(context.Background(), w.group.ID, []uuid.UUID{w.listID}, 50, 5)
+	require.NoError(t, err)
+	require.Len(t, open[w.listID].Items, 1)
+}

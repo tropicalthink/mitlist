@@ -305,6 +305,12 @@ func ownMealPlan(id, listID string) string {
 	return `(SELECT mp.id FROM meal_plans mp JOIN lists ol ON ol.group_id = mp.group_id WHERE mp.id = ` + id + ` AND ol.id = ` + listID + `)`
 }
 
+// ownExpense is SQL for the expense id (a uuid expression) when it is an
+// expense of the household of the list listID names, else NULL.
+func ownExpense(id, listID string) string {
+	return `(SELECT oe.id FROM expenses oe JOIN lists ol ON ol.group_id = oe.group_id WHERE oe.id = ` + id + ` AND ol.id = ` + listID + `)`
+}
+
 // ownChore is SQL for the chore id (a uuid expression) when it is a chore of
 // the household of the list listID names, else NULL.
 func ownChore(id, listID string) string {
@@ -431,11 +437,11 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 }
 
 // listItemColumns are the list_items columns listItemFields scans, in order.
-const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, checked_by`
+const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, checked_by, ticked_by_expense_id`
 
 // listItemFields are the scan destinations of listItemColumns in i.
 func listItemFields(i *models.ListItem) []any {
-	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.ForMealPlanID, &i.ForChoreID, &i.CheckedBy}
+	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.ForMealPlanID, &i.ForChoreID, &i.CheckedBy, &i.TickedByExpenseID}
 }
 
 // GetItemByID retrieves a list item by its ID.
@@ -509,7 +515,8 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 		return out, nil
 	}
 	rows, err := r.pool.Query(ctx, `
-		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, open_count
+		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id,
+			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, open_count
 		FROM (
 			SELECT live.*,
 			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY rn) AS open_rn,
@@ -584,7 +591,8 @@ func (r *ListRepository) UpdateItem(ctx context.Context, item *models.ListItem) 
 	// clears both.
 	query := `UPDATE list_items SET name = $1, quantity = $2, unit = $3, note = $4, price_cents = $5, checked = $6, position = $7, product_id = $8, store_id = $9, canonical_item_id = $10, updated_at = NOW(),
 		checked_at = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_at ELSE NOW() END,
-		checked_by = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_by ELSE $12::uuid END
+		checked_by = CASE WHEN NOT $6 THEN NULL WHEN checked THEN checked_by ELSE $12::uuid END,
+		ticked_by_expense_id = CASE WHEN $6 AND checked THEN ticked_by_expense_id END
 		WHERE id = $11 AND deleted_at IS NULL RETURNING updated_at`
 	err := r.pool.QueryRow(ctx, query, item.Name, item.Quantity, item.Unit, item.Note, item.PriceCents, item.Checked, item.Position, item.ProductID, item.StoreID, item.CanonicalItemID, item.ID, item.CheckedBy).Scan(&item.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -649,6 +657,11 @@ func (r *ListRepository) UpdateItemFields(ctx context.Context, before, after *mo
 	if !sameUUIDPtr(after.ForChoreID, before.ForChoreID) {
 		args = append(args, after.ForChoreID)
 		sets = append(sets, "for_chore_id = "+ownChore(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
+	}
+	// The receipt that ticked it: only an expense of the list's household.
+	if !sameUUIDPtr(after.TickedByExpenseID, before.TickedByExpenseID) {
+		args = append(args, after.TickedByExpenseID)
+		sets = append(sets, "ticked_by_expense_id = "+ownExpense(fmt.Sprintf("$%d::uuid", len(args)), "list_items.list_id"))
 	}
 	sets = append(sets, "updated_at = NOW()")
 	query := `UPDATE list_items SET ` + strings.Join(sets, ", ") + ` WHERE id = $1 AND deleted_at IS NULL RETURNING ` + listItemColumns

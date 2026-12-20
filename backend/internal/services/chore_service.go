@@ -1223,8 +1223,14 @@ func reconcileMemberOrder(order []uuid.UUID, currentIndex int, eligible []uuid.U
 // maxAwayDays bounds one holiday: a year away is moving out.
 const maxAwayDays = 366
 
-// ListAway returns the household's holidays that are not over yet.
-func (s *ChoreService) ListAway(ctx context.Context, user *models.User, groupID uuid.UUID) ([]models.MemberAway, error) {
+// awayEndedWindow is how far back the reader's own ended time away is sent
+// (plans/072, thread 6): long enough to be told on the next visit.
+const awayEndedWindow = 14
+
+// ListAway returns the household's holidays that are not over yet, and with
+// [ended] the reader's own time away that ended in the last two weeks and
+// passed turns on (each with Handed), after them.
+func (s *ChoreService) ListAway(ctx context.Context, user *models.User, groupID uuid.UUID, ended bool) ([]models.MemberAway, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
@@ -1235,7 +1241,16 @@ func (s *ChoreService) ListAway(ctx context.Context, user *models.User, groupID 
 	if err != nil {
 		return nil, err
 	}
-	return s.choreRepo.ListMemberAway(ctx, groupID, choreschedule.Day(now))
+	today := choreschedule.Day(now)
+	away, err := s.choreRepo.ListMemberAway(ctx, groupID, today)
+	if err != nil || !ended {
+		return away, err
+	}
+	over, err := s.choreRepo.ListEndedAwayOf(ctx, groupID, user.ID, today.AddDate(0, 0, -awayEndedWindow), today)
+	if err != nil {
+		return nil, err
+	}
+	return append(away, over...), nil
 }
 
 // SetAway records that the member is away from startsOn to endsOn (the
@@ -1275,7 +1290,7 @@ func (s *ChoreService) SetAway(ctx context.Context, user *models.User, groupID u
 	if err := s.choreRepo.SetMemberAway(ctx, groupID, user.ID, start, end); err != nil {
 		return nil, err
 	}
-	if err := s.passOnTurns(ctx, groupID, user.ID, choreschedule.DateRange{Start: start, End: end}, now); err != nil {
+	if err := s.passOnTurns(ctx, groupID, user.ID, choreschedule.DateRange{Start: start, End: end}, models.HandedAway, now); err != nil {
 		return nil, err
 	}
 	// Household news (plans/072 ripples): each housemate's app tells it once
@@ -1314,13 +1329,14 @@ func (s *ChoreService) PassOnTurnsAfterStay(ctx context.Context, groupID, userID
 		return err
 	}
 	gone := leavesOn.AddDate(0, 0, 1)
-	return s.passOnTurns(ctx, groupID, userID, choreschedule.DateRange{Start: gone, End: gone.AddDate(100, 0, 0)}, now)
+	return s.passOnTurns(ctx, groupID, userID, choreschedule.DateRange{Start: gone, End: gone.AddDate(100, 0, 0)}, models.HandedLeaving, now)
 }
 
 // passOnTurns gives each open turn of [userID] due while they are away to
 // the housemate the chore would pick for that day, keeping its due date, so
-// nothing waits for them and goes overdue.
-func (s *ChoreService) passOnTurns(ctx context.Context, groupID, userID uuid.UUID, away choreschedule.DateRange, now time.Time) error {
+// nothing waits for them and goes overdue. Each turn keeps who it came from
+// and [reason] (plans/072, thread 6).
+func (s *ChoreService) passOnTurns(ctx context.Context, groupID, userID uuid.UUID, away choreschedule.DateRange, reason string, now time.Time) error {
 	turns, err := s.choreRepo.ListPendingTurnsOf(ctx, groupID, userID)
 	if err != nil {
 		return err
@@ -1352,7 +1368,7 @@ func (s *ChoreService) passOnTurns(ctx context.Context, groupID, userID uuid.UUI
 			continue
 		}
 		state.CurrentIndex = next
-		passed, err := s.choreRepo.PassTurn(ctx, turn.ID, userID, *to, state)
+		passed, err := s.choreRepo.PassTurn(ctx, turn.ID, userID, *to, reason, state)
 		if err != nil {
 			return err
 		}
