@@ -6177,5 +6177,15 @@
   "momentTripFinished": "De boodschappen zijn gedaan. {count, plural, =1{Eén ding} other{{count} dingen}}, {total}.",
   "momentTripFinishedNoTotal": "De boodschappen zijn gedaan. {count, plural, =1{Eén ding.} other{{count} dingen.}}",
   "momentScanAdded": "{count, plural, =1{Eén ding staat nu op {list}.} other{{count} dingen staan nu op {list}.}}",
-  "momentTickedBy": "{item}, afgevinkt door {name}"
+  "momentTickedBy": "{item}, afgevinkt door {name}",
+  "momentChoreNext": "Hierna: {name}, {day}",
+  "momentChoreNextYou": "Hierna: jij, {day}",
+  "momentChoreNextDay": "Volgende keer: {day}",
+  "momentDayToday": "vandaag",
+  "momentDayTomorrow": "morgen",
+  "momentChoresWeekDone": "Deze week is alles gedaan.",
+  "momentChoreDoneBy": "{chore}, gedaan door {name}",
+  "momentBalanceEven": "Jij en {name} staan quitte.",
+  "momentBalanceEvenAll": "Je staat quitte met iedereen.",
+  "momentPaidYou": "{name} heeft je {amount} betaald"
 }

@@ -119,6 +119,14 @@ void main() {
           mode: mode,
         );
         set(() => text = '€19.85');
+        await tester.pump(const Duration(milliseconds: 50));
+        final still = mode == PieceMode.reduced;
+        expect(locked, still ? 1 : 0, reason: 'still turning');
+        expect(
+            find.descendant(
+                of: find.byType(RollingFigure),
+                matching: find.byType(CustomPaint)),
+            still ? findsNothing : findsOneWidget);
         await tester.pumpAndSettle();
         expect(locked, 1);
         expect(find.text('€19.85'), findsOneWidget);

@@ -176,6 +176,15 @@ const List<MomentCard> momentCatalogue = [
     where: 'Chores, Home',
   ),
   MomentCard(
+    kind: 'chore.housemate_done',
+    tier: MomentTier.together,
+    what: 'A housemate did a chore.',
+    forWhom: 'Everyone looking at the chores.',
+    whyNow: 'Their turn arrived done while the queue is open.',
+    next: 'Nothing.',
+    where: 'Chores',
+  ),
+  MomentCard(
     kind: 'chore.week_done',
     tier: MomentTier.closed,
     what: 'Every chore of the week is done.',

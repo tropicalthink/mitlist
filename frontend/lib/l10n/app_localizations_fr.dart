@@ -9911,4 +9911,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String momentTickedBy(String item, String name) {
     return '$item, coché par $name';
   }
+
+  @override
+  String momentChoreNext(String name, String day) {
+    return 'Ensuite : $name, $day';
+  }
+
+  @override
+  String momentChoreNextYou(String day) {
+    return 'Ensuite : toi, $day';
+  }
+
+  @override
+  String momentChoreNextDay(String day) {
+    return 'La prochaine fois : $day';
+  }
+
+  @override
+  String get momentDayToday => 'aujourd’hui';
+
+  @override
+  String get momentDayTomorrow => 'demain';
+
+  @override
+  String get momentChoresWeekDone => 'Tout est fait pour cette semaine.';
+
+  @override
+  String momentChoreDoneBy(String chore, String name) {
+    return '$chore, fait par $name';
+  }
+
+  @override
+  String momentBalanceEven(String name) {
+    return '$name et toi, vous êtes quittes.';
+  }
+
+  @override
+  String get momentBalanceEvenAll => 'Tu es quitte avec tout le monde.';
+
+  @override
+  String momentPaidYou(String name, String amount) {
+    return '$name t’a payé $amount';
+  }
 }

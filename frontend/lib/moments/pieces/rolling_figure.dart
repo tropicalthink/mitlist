@@ -37,8 +37,14 @@ class _RollingFigureState extends State<RollingFigure>
   /// One spring per character place, counted from the right, its value the
   /// digit shown (fractions between digits while turning).
   final List<SpringMotion> _wheels = [];
-  late String _shown = widget.text;
+  late String _shown;
   final _repaint = _Ping();
+
+  @override
+  void initState() {
+    super.initState();
+    _shown = widget.text;
+  }
 
   @override
   void didUpdateWidget(RollingFigure old) {
@@ -46,15 +52,13 @@ class _RollingFigureState extends State<RollingFigure>
     if (old.text == widget.text) return;
     final from = _shown;
     _shown = widget.text;
-    if (!MitlistAnimations.enabled(context) ||
-        from.length != widget.text.length) {
-      // A different shape (a digit more or less) has nothing to roll from.
+    if (!MitlistAnimations.enabled(context)) {
       for (final wheel in _wheels) {
         wheel.dispose();
       }
       _wheels.clear();
       _repaint.ping();
-      if (!MitlistAnimations.enabled(context)) widget.onLocked?.call();
+      widget.onLocked?.call();
       return;
     }
     var pending = 0;
@@ -63,9 +67,13 @@ class _RollingFigureState extends State<RollingFigure>
       _wheels.add(SpringMotion(vsync: this, spring: MitlistSprings.roll)
         ..addListener(_repaint.ping));
     }
+    // Places are counted from the right, so a figure that gains or loses a
+    // digit ("€12.00" to "€0.00") rolls the places both have and the rest
+    // simply arrive or go.
     for (var place = 0; place < n; place++) {
       final i = n - 1 - place;
-      final a = _digit(from[i]);
+      final j = from.length - 1 - place;
+      final a = j >= 0 ? _digit(from[j]) : null;
       final b = _digit(widget.text[i]);
       final wheel = _wheels[place];
       if (a == null || b == null) {

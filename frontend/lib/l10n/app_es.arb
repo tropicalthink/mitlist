@@ -6177,5 +6177,15 @@
   "momentTripFinished": "Listo, la compra. {count, plural, =1{Una cosa} other{{count} cosas}}, {total}.",
   "momentTripFinishedNoTotal": "Listo, la compra. {count, plural, =1{Una cosa.} other{{count} cosas.}}",
   "momentScanAdded": "{count, plural, =1{Una cosa más en {list}.} other{{count} cosas más en {list}.}}",
-  "momentTickedBy": "{item}, marcado por {name}"
+  "momentTickedBy": "{item}, marcado por {name}",
+  "momentChoreNext": "Después: {name}, {day}",
+  "momentChoreNextYou": "Después: tú, {day}",
+  "momentChoreNextDay": "La próxima vez: {day}",
+  "momentDayToday": "hoy",
+  "momentDayTomorrow": "mañana",
+  "momentChoresWeekDone": "Esta semana está todo hecho.",
+  "momentChoreDoneBy": "{chore}, hecho por {name}",
+  "momentBalanceEven": "{name} y tú estáis en paz.",
+  "momentBalanceEvenAll": "Estás en paz con todos.",
+  "momentPaidYou": "{name} te ha pagado {amount}"
 }
