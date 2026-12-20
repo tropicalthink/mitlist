@@ -4057,6 +4057,8 @@ class FakeListRepository implements ListRepository {
     String? canonicalItemId,
     bool deferImmediateSync = false,
     String? addedBy,
+    String? forMealPlanId,
+    String? forChoreId,
   }) async =>
       ListItem(
         id: '',

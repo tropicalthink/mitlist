@@ -1845,6 +1845,8 @@ class ListDetailController extends ChangeNotifier {
         canonicalItemId: item.canonicalItemId,
         claimedBy: item.claimedBy,
         addedBy: item.addedBy,
+        forMealPlanId: item.forMealPlanId,
+        forChoreId: item.forChoreId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -1892,6 +1894,8 @@ class ListDetailController extends ChangeNotifier {
         canonicalItemId: item.canonicalItemId,
         claimedBy: item.claimedBy,
         addedBy: item.addedBy,
+        forMealPlanId: item.forMealPlanId,
+        forChoreId: item.forChoreId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -2171,6 +2175,8 @@ class ListDetailController extends ChangeNotifier {
           position: item.position,
           claimedBy: item.claimedBy,
           addedBy: item.addedBy,
+          forMealPlanId: item.forMealPlanId,
+          forChoreId: item.forChoreId,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
         );

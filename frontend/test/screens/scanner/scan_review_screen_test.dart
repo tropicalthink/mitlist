@@ -568,6 +568,8 @@ class _FakeListRepository implements ListRepository {
     String? canonicalItemId,
     bool deferImmediateSync = false,
     String? addedBy,
+    String? forMealPlanId,
+    String? forChoreId,
   }) async {
     amountAdds.add((name, amount));
     final now = DateTime.utc(2026, 1, 1);

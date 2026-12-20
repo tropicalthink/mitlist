@@ -316,6 +316,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       recipeServings: recipe.servings,
       servings: _scalable ? _servings : null,
       ingredients: _ingredients,
+      mealPlanId: widget.plannedMealId,
     );
   }
 
