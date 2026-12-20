@@ -153,7 +153,10 @@ class _WidgetPromoBody extends ConsumerWidget {
         AppButton(
           key: const ValueKey('widgetPromo-add'),
           text: canPin ? l10n.widgetPromoAdd : l10n.widgetPromoShowMe,
-          icon: AppIcon(name: canPin ? 'plus' : 'devicePhoneMobile', size: 18),
+          icon: AppIcon(
+            name: canPin ? 'plus' : 'devicePhoneMobile',
+            size: 18,
+          ),
           onPressed: () => Navigator.of(context).pop(WidgetPromoChoice.add),
         ),
         const SizedBox(height: MitlistSpacing.sm),

@@ -98,9 +98,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     _nameFocusNode = FocusNode();
     _nameFocusNode.addListener(_onNameFocusChange);
     _loadData();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _settleCheckoutReturn(),
-    );
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _settleCheckoutReturn());
   }
 
   /// Polar sends the buyer back to `/you?customer_session_token=…` after a
@@ -173,9 +172,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
     final pendingConversion = user.isGuest
         ? PendingGuestConversion.read(
-            await SharedPreferences.getInstance(),
-            user.id,
-          )
+            await SharedPreferences.getInstance(), user.id)
         : null;
 
     if (!mounted) return;
@@ -244,11 +241,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       // profile other screens paint from), and the outbox delivers it.
       final account = await ref.read(accountRepositoryProvider.future);
       await account.queueProfileUpdate(
-        firstName: newName.split(' ')[0],
-        lastName: newName.contains(' ')
-            ? newName.split(' ').sublist(1).join(' ')
-            : '',
-      );
+          firstName: newName.split(' ')[0],
+          lastName: newName.contains(' ')
+              ? newName.split(' ').sublist(1).join(' ')
+              : '');
       if (mounted) setState(() => _name = newName);
     } catch (e) {
       if (mounted) setState(() => _error = l10n2.accountFailedSaveName);
@@ -300,9 +296,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             });
 
             try {
-              final authService = await ref.read(
-                authServiceProviderAsync.future,
-              );
+              final authService =
+                  await ref.read(authServiceProviderAsync.future);
               await authService.changePassword(
                 ChangePasswordRequest(
                   oldPassword: currentPassword,
@@ -600,10 +595,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     // ask for it again later.
     final claim = conversion.claim;
     if (_userId != null) {
-      final pending = PendingGuestConversion(
-        email: conversion.email,
-        claim: claim,
-      );
+      final pending =
+          PendingGuestConversion(email: conversion.email, claim: claim);
       await pending.save(await SharedPreferences.getInstance(), _userId!);
     }
     if (!mounted) return;
@@ -629,9 +622,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final userId = _userId;
     if (userId != null) {
       await PendingGuestConversion.clear(
-        await SharedPreferences.getInstance(),
-        userId,
-      );
+          await SharedPreferences.getInstance(), userId);
     }
     if (!mounted) return;
     await _welcomeFullAccount();
@@ -642,9 +633,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     ref.read(isGuestProvider.notifier).state = false;
     ref.read(authStateProvider.notifier).state = true;
     AppToast.success(
-      context,
-      AppLocalizations.of(context)!.accountCreatedWelcome,
-    );
+        context, AppLocalizations.of(context)!.accountCreatedWelcome);
     await _loadData();
   }
 
@@ -757,10 +746,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Group? get _activeHousehold {
     // Watched, not read, so the row follows a switch made anywhere else.
-    final activeId = resolveActiveGroupId(
-      _households,
-      ref.watch(currentGroupIdProvider),
-    );
+    final activeId =
+        resolveActiveGroupId(_households, ref.watch(currentGroupIdProvider));
     return _households.where((h) => h.id == activeId).firstOrNull;
   }
 
@@ -923,10 +910,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           icon: const AppIcon(name: 'sun'),
           label: l10n.accountDisplayRow,
           value: _displaySummary(
-            l10n,
-            ref.watch(themeModeProvider),
-            ref.watch(localeProvider),
-          ),
+              l10n, ref.watch(themeModeProvider), ref.watch(localeProvider)),
           onTap: () => showAppBottomSheet<void>(
             context: context,
             title: l10n.accountDisplayRow,
@@ -1033,7 +1017,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             if (_error != null) ...[
               AppAlert(type: AppAlertType.error, message: _error!),
               const SizedBox(height: MitlistSpacing.md),
-              AppButton(text: l10n.commonRetry, onPressed: _loadData),
+              AppButton(
+                text: l10n.commonRetry,
+                onPressed: _loadData,
+              ),
               const SizedBox(height: MitlistSpacing.md),
             ],
             if (_isLoading)
@@ -1139,17 +1126,14 @@ class _DisplaySettings extends ConsumerWidget {
             ],
             items: [
               DropdownMenuItem(
-                value: ThemeMode.system,
-                child: Text(l10n.accountAppearanceSystem),
-              ),
+                  value: ThemeMode.system,
+                  child: Text(l10n.accountAppearanceSystem)),
               DropdownMenuItem(
-                value: ThemeMode.light,
-                child: Text(l10n.accountAppearanceLight),
-              ),
+                  value: ThemeMode.light,
+                  child: Text(l10n.accountAppearanceLight)),
               DropdownMenuItem(
-                value: ThemeMode.dark,
-                child: Text(l10n.accountAppearanceDark),
-              ),
+                  value: ThemeMode.dark,
+                  child: Text(l10n.accountAppearanceDark)),
             ],
             onChanged: (mode) {
               if (mode != null) {
@@ -1176,21 +1160,17 @@ class _DisplaySettings extends ConsumerWidget {
             ],
             items: [
               DropdownMenuItem(
-                value: TextSizeOption.small,
-                child: Text(l10n.accountTextSizeSmall),
-              ),
+                  value: TextSizeOption.small,
+                  child: Text(l10n.accountTextSizeSmall)),
               DropdownMenuItem(
-                value: TextSizeOption.defaultSize,
-                child: Text(l10n.accountTextSizeDefault),
-              ),
+                  value: TextSizeOption.defaultSize,
+                  child: Text(l10n.accountTextSizeDefault)),
               DropdownMenuItem(
-                value: TextSizeOption.large,
-                child: Text(l10n.accountTextSizeLarge),
-              ),
+                  value: TextSizeOption.large,
+                  child: Text(l10n.accountTextSizeLarge)),
               DropdownMenuItem(
-                value: TextSizeOption.extraLarge,
-                child: Text(l10n.accountTextSizeExtraLarge),
-              ),
+                  value: TextSizeOption.extraLarge,
+                  child: Text(l10n.accountTextSizeExtraLarge)),
             ],
             onChanged: (option) {
               if (option != null) {
@@ -1235,14 +1215,10 @@ class _DisplaySettings extends ConsumerWidget {
             ],
             items: [
               DropdownMenuItem(
-                value: null,
-                child: Text(l10n.accountLanguageSystem),
-              ),
+                  value: null, child: Text(l10n.accountLanguageSystem)),
               ...LocaleNotifier.availableLanguages.entries.map(
                 (e) => DropdownMenuItem(
-                  value: Locale(e.key),
-                  child: Text(e.value),
-                ),
+                    value: Locale(e.key), child: Text(e.value)),
               ),
             ],
             onChanged: (loc) {
@@ -1315,9 +1291,8 @@ class _MenuRow extends StatelessWidget {
                 Flexible(child: trailing!)
               else if (onTap != null)
                 AppIcon(
-                  name: 'chevronRight',
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+                    name: 'chevronRight',
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
             ],
           ),
         ),

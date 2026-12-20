@@ -21,7 +21,10 @@ import 'capture_hint_text.dart';
 import 'smart_capture_screen.dart';
 
 class LiveSmartCaptureScreen extends StatefulWidget {
-  const LiveSmartCaptureScreen({super.key, required this.title});
+  const LiveSmartCaptureScreen({
+    super.key,
+    required this.title,
+  });
 
   final String title;
 
@@ -218,10 +221,8 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
       await _startQualityStream(controller);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error =
-              AppLocalizations.of(context)!.liveSmartCaptureCouldNotCapture,
-        );
+        setState(() => _error =
+            AppLocalizations.of(context)!.liveSmartCaptureCouldNotCapture);
       }
     } finally {
       if (mounted) setState(() => _capturing = false);
@@ -243,10 +244,8 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
     if (result != null) Navigator.of(context).pop(result);
   }
 
-  Future<SmartCaptureResult?> _reviewFile(
-    String path, {
-    CaptureCropHint? cropHint,
-  }) async {
+  Future<SmartCaptureResult?> _reviewFile(String path,
+      {CaptureCropHint? cropHint}) async {
     final originalBytes = Uint8List.fromList(await File(path).readAsBytes());
     final processed = await preprocessCaptureInBackground(originalBytes);
     if (!mounted) return null;

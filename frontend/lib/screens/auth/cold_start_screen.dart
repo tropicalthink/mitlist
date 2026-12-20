@@ -137,11 +137,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (lines.isEmpty) return;
     // The add's contact (plan 072): one light haptic as the line goes on.
     final director = MomentDirector.of(context);
-    director.play(
-      lines.length == 1
-          ? ItemAdded('cold-start-${_lines.length}')
-          : ItemsAdded(lines.length),
-    );
+    director.play(lines.length == 1
+        ? ItemAdded('cold-start-${_lines.length}')
+        : ItemsAdded(lines.length));
     director.contact();
     setState(() => _lines.addAll(lines));
     _keepLines();
@@ -194,10 +192,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         language: locale.languageCode,
         // Never held up by the platform: a zone that does not come in a
         // second is left to the app's later report.
-        timeZone: await deviceTimeZone().timeout(
-          const Duration(seconds: 1),
-          onTimeout: () => null,
-        ),
+        timeZone: await deviceTimeZone()
+            .timeout(const Duration(seconds: 1), onTimeout: () => null),
       );
       guestId = made.user?.id;
     }
@@ -270,9 +266,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         list: shown,
         items: shownItems,
       );
-      app.read(pendingAuthNavigationProvider.notifier).state = firstListPath(
-        list.id,
-      );
+      app.read(pendingAuthNavigationProvider.notifier).state =
+          firstListPath(list.id);
     }
     app.read(isGuestProvider.notifier).state = true;
     app.read(authStateProvider.notifier).state = true;
@@ -291,22 +286,15 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         try {
           var id = _written[i];
           if (id == null) {
-            id = await writeFirstLine(
-              repo,
-              listId,
-              _lines[i],
-              addedBy: _addedBy,
-            );
+            id = await writeFirstLine(repo, listId, _lines[i],
+                addedBy: _addedBy);
             if (id == null) continue;
             _written[i] = id;
             _writtenTicked[i] = false;
           }
           if (_writtenTicked[i] != ticked) {
             await repo.updateItemOfflineFirst(
-              listId,
-              id,
-              UpdateListItemRequest(checked: ticked),
-            );
+                listId, id, UpdateListItemRequest(checked: ticked));
             _writtenTicked[i] = ticked;
           }
         } catch (_) {
@@ -335,10 +323,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     if (_ticked.contains(i)) {
       director.touch();
     } else {
-      director.play(
-        ItemTicked('cold-start-$i'),
-        reduceMotion: MediaQuery.of(context).disableAnimations,
-      );
+      director.play(ItemTicked('cold-start-$i'),
+          reduceMotion: MediaQuery.of(context).disableAnimations);
     }
     setState(() {
       _ticked.contains(i) ? _ticked.remove(i) : _ticked.add(i);

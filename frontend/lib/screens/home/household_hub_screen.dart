@@ -55,7 +55,10 @@ import '../../sheets/group_settings_sheet.dart';
 import '../../utils/silent_failure.dart';
 
 class _HubSnapshot {
-  const _HubSnapshot({required this.activities, required this.activityError});
+  const _HubSnapshot({
+    required this.activities,
+    required this.activityError,
+  });
 
   final List<ActivityLogModel> activities;
   final bool activityError;
@@ -127,10 +130,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
     if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
-    unawaited(
-      refreshCachedGroups(ref)
-          .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
-    );
+    unawaited(refreshCachedGroups(ref)
+        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
     unawaited(
       _hubRepo
           ?.refresh(groupId, activityLimit: 10)
@@ -186,10 +187,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
 
     try {
       final groups = await ref.read(cachedGroupsProvider.future);
-      final gid = resolveActiveGroupId(
-        groups,
-        ref.read(currentGroupIdProvider),
-      );
+      final gid =
+          resolveActiveGroupId(groups, ref.read(currentGroupIdProvider));
       if (!mounted) return;
       if (isValidGroupId(gid)) {
         _resolvedGroupId = gid;
@@ -202,10 +201,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         // here, or a brand-new member is bounced into the setup flow for the
         // very household they just joined.
         final fresh = await _refetchGroups() ?? groups;
-        final freshGid = resolveActiveGroupId(
-          fresh,
-          ref.read(currentGroupIdProvider),
-        );
+        final freshGid =
+            resolveActiveGroupId(fresh, ref.read(currentGroupIdProvider));
         if (!mounted) return;
         if (isValidGroupId(freshGid)) {
           _resolvedGroupId = freshGid;
@@ -285,13 +282,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       try {
         final auth = await authF;
         me = auth.cachedMe;
-        unawaited(
-          auth.getMe().then((fresh) {
-            if (mounted) setState(() => _me = fresh);
-          }).catchError(
-            (Object e, StackTrace st) => reportSilentFailure(e, st),
-          ),
-        );
+        unawaited(auth.getMe().then((fresh) {
+          if (mounted) setState(() => _me = fresh);
+        }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
       } catch (_) {
         me = null;
       }
@@ -332,8 +325,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         _isLoading = !hadCache;
       });
       unawaited(
-        ref.read(currentGroupIdProvider.notifier).set(_resolvedGroupId!),
-      );
+          ref.read(currentGroupIdProvider.notifier).set(_resolvedGroupId!));
       unawaited(_fetchUnsyncedListItems(_resolvedGroupId!));
       unawaited(_followListsLive(_resolvedGroupId!));
 
@@ -584,9 +576,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                           label,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: rowStyle?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style:
+                              rowStyle?.copyWith(fontWeight: FontWeight.w500),
                         ),
                       ),
                     ],
@@ -601,124 +592,114 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             children: [
               if (displayGroups.isNotEmpty) ...[
                 for (final h in displayGroups)
-                  Builder(
-                    builder: (context) {
-                      final cs = Theme.of(context).colorScheme;
-                      final accent = ListTileAccent.fromSeed(
-                        h.id,
-                        Theme.of(context).brightness,
-                      );
-                      final isActive = h.id == _resolvedGroupId;
-                      final trimmed = h.name.trim();
-                      final initial = trimmed.isEmpty
-                          ? '?'
-                          : trimmed.substring(0, 1).toUpperCase();
-                      return Semantics(
-                        button: true,
-                        selected: isActive,
-                        label: AppLocalizations.of(context)!
-                            .hubSwitchToHousehold(h.name),
-                        child: Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: MitlistSpacing.xs,
-                          ),
-                          child: Material(
-                            color: isActive
-                                ? cs.surfaceContainerHighest
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(
-                              MitlistTheme.radiusMd,
-                            ),
-                            child: InkWell(
-                              onTap: groups.length >= 2
-                                  ? () {
-                                      Navigator.of(sheetContext).pop();
-                                      if (isActive) return;
-                                      MomentDirector.of(context).touch();
-                                      _switchGroup(h.id);
-                                    }
-                                  : null,
-                              borderRadius: BorderRadius.circular(
-                                MitlistTheme.radiusMd,
+                  Builder(builder: (context) {
+                    final cs = Theme.of(context).colorScheme;
+                    final accent = ListTileAccent.fromSeed(
+                        h.id, Theme.of(context).brightness);
+                    final isActive = h.id == _resolvedGroupId;
+                    final trimmed = h.name.trim();
+                    final initial = trimmed.isEmpty
+                        ? '?'
+                        : trimmed.substring(0, 1).toUpperCase();
+                    return Semantics(
+                      button: true,
+                      selected: isActive,
+                      label: AppLocalizations.of(context)!
+                          .hubSwitchToHousehold(h.name),
+                      child: Padding(
+                        padding:
+                            const EdgeInsets.only(bottom: MitlistSpacing.xs),
+                        child: Material(
+                          color: isActive
+                              ? cs.surfaceContainerHighest
+                              : Colors.transparent,
+                          borderRadius:
+                              BorderRadius.circular(MitlistTheme.radiusMd),
+                          child: InkWell(
+                            onTap: groups.length >= 2
+                                ? () {
+                                    Navigator.of(sheetContext).pop();
+                                    if (isActive) return;
+                                    MomentDirector.of(context).touch();
+                                    _switchGroup(h.id);
+                                  }
+                                : null,
+                            borderRadius:
+                                BorderRadius.circular(MitlistTheme.radiusMd),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: MitlistSpacing.sm,
+                                horizontal: MitlistSpacing.sm,
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: MitlistSpacing.sm,
-                                  horizontal: MitlistSpacing.sm,
-                                ),
-                                child: Row(
-                                  children: [
-                                    // Household initial chip, colour-seeded from
-                                    // the id so each household reads distinctly.
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: accent.tileBackground,
-                                        borderRadius: BorderRadius.circular(
-                                          MitlistTheme.radiusSm,
-                                        ),
-                                        border: Border.all(
-                                          color: accent.stripe,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        initial,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium
-                                            ?.copyWith(
-                                              color: accent.titleColor,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                      ),
+                              child: Row(
+                                children: [
+                                  // Household initial chip, colour-seeded from
+                                  // the id so each household reads distinctly.
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: accent.tileBackground,
+                                      borderRadius: BorderRadius.circular(
+                                          MitlistTheme.radiusSm),
+                                      border: Border.all(color: accent.stripe),
                                     ),
-                                    const SizedBox(width: MitlistSpacing.md),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            h.name,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: rowStyle?.copyWith(
-                                              fontWeight: isActive
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500,
-                                            ),
+                                    child: Text(
+                                      initial,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            color: accent.titleColor,
+                                            fontWeight: FontWeight.w700,
                                           ),
-                                          if (h.memberCount != null)
-                                            Text(
-                                              l10n.commonMember(h.memberCount!),
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .labelSmall
-                                                  ?.copyWith(
-                                                    color: cs.onSurfaceVariant,
-                                                  ),
-                                            ),
-                                        ],
-                                      ),
                                     ),
-                                    if (isActive)
-                                      AppIcon(
-                                        name: 'check',
-                                        size: 18,
-                                        color: MitlistTones.of(context)
-                                            .primaryText,
-                                      ),
-                                  ],
-                                ),
+                                  ),
+                                  const SizedBox(width: MitlistSpacing.md),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          h.name,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: rowStyle?.copyWith(
+                                            fontWeight: isActive
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                          ),
+                                        ),
+                                        if (h.memberCount != null)
+                                          Text(
+                                            l10n.commonMember(h.memberCount!),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  color: cs.onSurfaceVariant,
+                                                ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (isActive)
+                                    AppIcon(
+                                      name: 'check',
+                                      size: 18,
+                                      color:
+                                          MitlistTones.of(context).primaryText,
+                                    ),
+                                ],
                               ),
                             ),
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  }),
                 Divider(
                   height: MitlistSpacing.md,
                   color: Theme.of(context).colorScheme.outlineVariant,
@@ -944,15 +925,16 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   // A housemate's "That was me" (D-83).
                                   MemberClaimLine(groupId: _resolvedGroupId!),
                                   NeedsYouSection(
-                                      groupId: _resolvedGroupId!, me: _me),
+                                    groupId: _resolvedGroupId!,
+                                    me: _me,
+                                  ),
                                   // A guest in a shared household: one quiet
                                   // line to save the account (D-79).
                                   SaveAccountLine(
                                     groupId: _resolvedGroupId!,
                                     inList: false,
                                     padding: const EdgeInsets.only(
-                                      bottom: MitlistSpacing.md,
-                                    ),
+                                        bottom: MitlistSpacing.md),
                                   ),
                                   PinwallSection(
                                       groupId: _resolvedGroupId!, me: _me),
@@ -969,7 +951,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       onSeeAll: () => context.pushNamed(
                                         'activityFeed',
                                         queryParameters: {
-                                          'group': _resolvedGroupId!
+                                          'group': _resolvedGroupId!,
                                         },
                                         extra: _me?.id,
                                       ),
@@ -977,11 +959,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                       // authors.
                                       roster: [
                                         for (final m in ref
-                                                .watch(
-                                                  boardMembersProvider(
-                                                    _resolvedGroupId!,
-                                                  ),
-                                                )
+                                                .watch(boardMembersProvider(
+                                                    _resolvedGroupId!))
                                                 .valueOrNull ??
                                             const <GroupMemberProfile>[])
                                           m.userId,
@@ -991,8 +970,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   // Clear the Quick add FAB so it never sits
                                   // on the last activity row.
                                   SizedBox(
-                                      height: MitlistSpacing.fabClearanceOf(
-                                          context)),
+                                    height:
+                                        MitlistSpacing.fabClearanceOf(context),
+                                  ),
                                 ]),
                               ),
                             ),

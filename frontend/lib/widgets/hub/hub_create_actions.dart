@@ -58,13 +58,11 @@ Future<void> startShoppingList(
   final l10n = AppLocalizations.of(context)!;
   try {
     final repo = await ref.read(listRepositoryProvider.future);
-    final created = await repo.createListOfflineFirst(
-      CreateListRequest(
-        groupId: groupId,
-        name: l10n.listNewShoppingName,
-        type: 'shopping',
-      ),
-    );
+    final created = await repo.createListOfflineFirst(CreateListRequest(
+      groupId: groupId,
+      name: l10n.listNewShoppingName,
+      type: 'shopping',
+    ));
     if (!context.mounted) return;
     await openListComposer(context, created);
   } catch (e) {

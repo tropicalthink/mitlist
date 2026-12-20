@@ -182,38 +182,34 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     for (final c in [...mine.overdue, ...mine.dueToday].take(_maxChoreRows)) {
       final due = c.pendingAssignment!.dueDate!.toLocal();
       final daysLate = daysBetween(due, today);
-      rows.add(
-        _RowData(
-          id: 'chore:${c.chore.id}',
-          kind: l10n.needsYouKindChore,
-          accent: daysLate > 0 ? scheme.error : scheme.secondary,
-          title: c.chore.name,
-          detail: daysLate > 0
-              ? l10n.needsYouOverdueDays(daysLate)
-              : l10n.needsYouDueToday,
-          action: l10n.commonDone,
-          onAction: () => _complete(c),
-          onTap: () => context.goNamed('chores'),
-        ),
-      );
+      rows.add(_RowData(
+        id: 'chore:${c.chore.id}',
+        kind: l10n.needsYouKindChore,
+        accent: daysLate > 0 ? scheme.error : scheme.secondary,
+        title: c.chore.name,
+        detail: daysLate > 0
+            ? l10n.needsYouOverdueDays(daysLate)
+            : l10n.needsYouDueToday,
+        action: l10n.commonDone,
+        onAction: () => _complete(c),
+        onTap: () => context.goNamed('chores'),
+      ));
     }
 
     final debt = largestDebt(finance.value, settlements, userId);
     if (debt != null) {
-      rows.add(
-        _RowData(
-          id: 'money:${debt.toUserId}',
-          kind: l10n.needsYouKindMoney,
-          accent: scheme.error,
-          title: debt.toDisplayName,
-          detail: l10n.hubBalanceYouOwe(
-            formatExpenseCurrency(debt.amount / 100, currency: currency),
-          ),
-          action: l10n.needsYouSettle,
-          onAction: () => _settle(debt, currency),
-          onTap: () => context.goNamed('money'),
+      rows.add(_RowData(
+        id: 'money:${debt.toUserId}',
+        kind: l10n.needsYouKindMoney,
+        accent: scheme.error,
+        title: debt.toDisplayName,
+        detail: l10n.hubBalanceYouOwe(
+          formatExpenseCurrency(debt.amount / 100, currency: currency),
         ),
-      );
+        action: l10n.needsYouSettle,
+        onAction: () => _settle(debt, currency),
+        onTap: () => context.goNamed('money'),
+      ));
     }
 
     // A housemate says they paid the caller (or the caller recorded it and
@@ -221,44 +217,32 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // without a trip to the Money tab, where Decline also lives.
     final toMe = settlements
         .where(
-          (s) => s.toUserId == userId && s.status == SettlementStatus.pending,
-        )
+            (s) => s.toUserId == userId && s.status == SettlementStatus.pending)
         .toList();
     final roster = toMe.any((s) => s.createdBy == userId)
         ? ref.watch(boardMembersProvider(_groupId)).valueOrNull ??
             const <GroupMemberProfile>[]
         : const <GroupMemberProfile>[];
-    final paidMe = toMe.where(
-      (s) => canAnswerSettlement(
-        s,
-        userId,
-        roster,
-        seniority: ref.watch(
-              serverFeaturesProvider.select(
-                (f) => f.valueOrNull?.householdSeniority,
-              ),
-            ) ??
-            false,
-      ),
-    );
+    final paidMe = toMe.where((s) => canAnswerSettlement(s, userId, roster,
+        seniority: ref.watch(serverFeaturesProvider
+                .select((f) => f.valueOrNull?.householdSeniority)) ??
+            false));
     for (final s in paidMe.take(2)) {
       final name = finance.value!.balances
               .firstWhereOrNull((b) => b.userId == s.fromUserId)
               ?.displayName ??
           l10n.calendarExternalSomeone;
       final amount = formatExpenseCurrency(s.amount / 100, currency: currency);
-      rows.add(
-        _RowData(
-          id: 'confirm:${s.id}',
-          kind: l10n.needsYouKindMoney,
-          accent: scheme.secondary,
-          title: l10n.needsYouPaidYou(name, amount),
-          detail: l10n.needsYouPaidYouDetail,
-          action: l10n.expenseSettlementConfirmAction,
-          onAction: () => _confirmPayment(s, name, amount),
-          onTap: () => context.goNamed('money'),
-        ),
-      );
+      rows.add(_RowData(
+        id: 'confirm:${s.id}',
+        kind: l10n.needsYouKindMoney,
+        accent: scheme.secondary,
+        title: l10n.needsYouPaidYou(name, amount),
+        detail: l10n.needsYouPaidYouDetail,
+        action: l10n.expenseSettlementConfirmAction,
+        onAction: () => _confirmPayment(s, name, amount),
+        onTap: () => context.goNamed('money'),
+      ));
     }
 
     final reminder = remindersLaterToday(posts, now).firstOrNull;
@@ -273,24 +257,22 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         );
       }
 
-      rows.add(
-        _RowData(
-          id: 'reminder:${reminder.id}',
-          kind: l10n.needsYouKindReminder,
-          accent: MitlistTones.of(context).primaryText,
-          // A note can be just a photo.
-          title: reminder.content.trim().isEmpty
-              ? l10n.pinwallPhotoNote
-              : reminder.content.trim().split('\n').first,
-          detail: l10n.needsYouReminderAt(
-            DateFormat.jm(Localizations.localeOf(context).toString())
-                .format(reminder.remindAt!.toLocal()),
-          ),
-          action: l10n.needsYouOpen,
-          onAction: openBoard,
-          onTap: openBoard,
+      rows.add(_RowData(
+        id: 'reminder:${reminder.id}',
+        kind: l10n.needsYouKindReminder,
+        accent: MitlistTones.of(context).primaryText,
+        // A note can be just a photo.
+        title: reminder.content.trim().isEmpty
+            ? l10n.pinwallPhotoNote
+            : reminder.content.trim().split('\n').first,
+        detail: l10n.needsYouReminderAt(
+          DateFormat.jm(Localizations.localeOf(context).toString())
+              .format(reminder.remindAt!.toLocal()),
         ),
-      );
+        action: l10n.needsYouOpen,
+        onAction: openBoard,
+        onTap: openBoard,
+      ));
     }
 
     // Everything above is on the caller today. In the evening the caller's
@@ -300,18 +282,16 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       final room =
           _maxChoreRows - rows.where((r) => r.id.startsWith('chore:')).length;
       for (final c in choresOnMeTomorrow(chores.value!, now).take(room)) {
-        rows.add(
-          _RowData(
-            id: 'chore:${c.chore.id}',
-            kind: l10n.needsYouKindChore,
-            accent: scheme.secondary,
-            title: c.chore.name,
-            detail: l10n.needsYouDueTomorrow,
-            action: l10n.commonDone,
-            onAction: () => _complete(c),
-            onTap: () => context.goNamed('chores'),
-          ),
-        );
+        rows.add(_RowData(
+          id: 'chore:${c.chore.id}',
+          kind: l10n.needsYouKindChore,
+          accent: scheme.secondary,
+          title: c.chore.name,
+          detail: l10n.needsYouDueTomorrow,
+          action: l10n.commonDone,
+          onAction: () => _complete(c),
+          onTap: () => context.goNamed('chores'),
+        ));
       }
     }
     final items = openListItems(lists.value!, counts);
@@ -331,11 +311,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         _joined(
           ref.watch(boardMembersProvider(_groupId)).valueOrNull,
           userId,
-          seniority: ref.watch(
-                serverFeaturesProvider.select(
-                  (f) => f.valueOrNull?.householdSeniority,
-                ),
-              ) ??
+          seniority: ref.watch(serverFeaturesProvider
+                  .select((f) => f.valueOrNull?.householdSeniority)) ??
               false,
         );
     final busiest = areas.contains(AppArea.lists) ? items.busiest : null;
@@ -349,26 +326,23 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         );
       }
 
-      rows.add(
-        _RowData(
-          id: 'list:${busiest.id}',
-          kind: l10n.needsYouKindList,
-          accent: MitlistTones.of(context).primaryText,
-          title: busiest.name,
-          detail: l10n.hubStatsItemsLeft(items.busiestOpen),
-          action: l10n.needsYouOpen,
-          onAction: openList,
-          onTap: openList,
-        ),
-      );
+      rows.add(_RowData(
+        id: 'list:${busiest.id}',
+        kind: l10n.needsYouKindList,
+        accent: MitlistTones.of(context).primaryText,
+        title: busiest.name,
+        detail: l10n.hubStatsItemsLeft(items.busiestOpen),
+        action: l10n.needsYouOpen,
+        onAction: openList,
+        onTap: openList,
+      ));
     }
 
     final bill = areas.contains(AppArea.money)
         ? billDueSoon(
             ref.watch(homeRecurringExpensesProvider(_groupId)).valueOrNull ??
                 const <RecurringExpense>[],
-            now,
-          )
+            now)
         : null;
     if (bill != null) {
       void openBills() {
@@ -376,30 +350,26 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         context.pushNamed('recurringExpenses');
       }
 
-      final amount = formatExpenseCurrency(
-        bill.bill.amount / 100,
-        currency: currency,
-      );
+      final amount =
+          formatExpenseCurrency(bill.bill.amount / 100, currency: currency);
       final locale = Localizations.localeOf(context).toString();
-      rows.add(
-        _RowData(
-          id: 'bill:${bill.bill.id}',
-          kind: l10n.needsYouKindBill,
-          accent: MitlistTones.of(context).primaryText,
-          title: bill.bill.description,
-          detail: switch (bill.inDays) {
-            0 => l10n.needsYouBillDueToday(amount),
-            1 => l10n.needsYouBillDueTomorrow(amount),
-            _ => l10n.needsYouBillDueOn(
-                amount,
-                DateFormat.EEEE(locale).format(bill.bill.nextDue.toLocal()),
-              ),
-          },
-          action: l10n.needsYouOpen,
-          onAction: openBills,
-          onTap: openBills,
-        ),
-      );
+      rows.add(_RowData(
+        id: 'bill:${bill.bill.id}',
+        kind: l10n.needsYouKindBill,
+        accent: MitlistTones.of(context).primaryText,
+        title: bill.bill.description,
+        detail: switch (bill.inDays) {
+          0 => l10n.needsYouBillDueToday(amount),
+          1 => l10n.needsYouBillDueTomorrow(amount),
+          _ => l10n.needsYouBillDueOn(
+              amount,
+              DateFormat.EEEE(locale).format(bill.bill.nextDue.toLocal()),
+            ),
+        },
+        action: l10n.needsYouOpen,
+        onAction: openBills,
+        onTap: openBills,
+      ));
     }
 
     // After dinner the meal is tomorrow's.
@@ -407,12 +377,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final mealIsTomorrow = mealDay.isAfter(today);
     final dayMeals = mealIsTomorrow
         ? ref
-                .watch(
-                  mealsOnDayProvider((
-                    groupId: _groupId,
-                    day: mealDayKey(mealDay),
-                  )),
-                )
+                .watch(mealsOnDayProvider(
+                    (groupId: _groupId, day: mealDayKey(mealDay))))
                 .valueOrNull ??
             const <TodayMeal>[]
         : meals;
@@ -424,23 +390,21 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         context.pushNamed('mealPlan');
       }
 
-      rows.add(
-        _RowData(
-          id: 'meal:${tonight.plan.id}',
-          kind: l10n.navKitchen,
-          accent: scheme.tertiary,
-          title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
-              l10n.tonightRecipe,
-          detail: [
-            mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
-            if (_whoIsHome(mealDay, tonight.plan.slot, l10n) case final home?)
-              home,
-          ].join(' · '),
-          action: l10n.needsYouOpen,
-          onAction: openMealPlan,
-          onTap: openMealPlan,
-        ),
-      );
+      rows.add(_RowData(
+        id: 'meal:${tonight.plan.id}',
+        kind: l10n.navKitchen,
+        accent: scheme.tertiary,
+        title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
+            l10n.tonightRecipe,
+        detail: [
+          mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
+          if (_whoIsHome(mealDay, tonight.plan.slot, l10n) case final home?)
+            home,
+        ].join(' · '),
+        action: l10n.needsYouOpen,
+        onAction: openMealPlan,
+        onTap: openMealPlan,
+      ));
     }
 
     if (rows.isEmpty && !hasData) return null;
@@ -826,18 +790,16 @@ class _ZeroState extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: textTheme.bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w600),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (description != null)
                   Text(
                     description!,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
