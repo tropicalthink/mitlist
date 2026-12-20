@@ -135,6 +135,7 @@ Future<bool?> scanReceiptToExpense(
         purchases: remember.value ? purchases : const [],
         listItems: tick.value ? listItems : const [],
         purchasedAt: receiptPurchaseTime(date, now: now),
+        expenseId: created?.id,
       );
       final expense = created;
       if (tick.value && listItems.isNotEmpty && expense != null) {
@@ -277,6 +278,7 @@ Future<void> _applyReceipt(
   required List<ReceiptPurchase> purchases,
   required List<ReceiptListItem> listItems,
   required DateTime purchasedAt,
+  String? expenseId,
 }) async {
   try {
     final repo = await ref.read(listRepositoryProvider.future);
@@ -286,7 +288,9 @@ Future<void> _applyReceipt(
       for (final item in listItems) {
         (byList[item.listId] ??= []).add(item.itemId);
       }
-      await repo.completeItemsOfflineFirst(byList);
+      // Each line keeps which receipt ticked it (plans/072 thread 3).
+      await repo.completeItemsOfflineFirst(byList,
+          tickedByExpenseId: expenseId);
     }
     final rest = purchasesBesides(purchases, listItems);
     if (rest.isNotEmpty) {

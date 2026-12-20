@@ -287,7 +287,8 @@ const List<MomentCard> momentCatalogue = [
   MomentCard(
     kind: 'thread.shop_balance',
     tier: MomentTier.closed,
-    what: "A shop's expense, made from its list, moved the balance.",
+    what:
+        "A shop's expense, made from its list or the shopping trip, moved the balance.",
     forWhom: 'The person who split the shop.',
     whyNow: 'Money is opened for the first time since.',
     next: 'Nothing.',
@@ -301,6 +302,16 @@ const List<MomentCard> momentCatalogue = [
     whyNow: 'The expense was just saved.',
     next: 'Nothing.',
     where: 'Money: under the balance',
+  ),
+  MomentCard(
+    kind: 'thread.away_back',
+    tier: MomentTier.closed,
+    what: 'Time away that passed turns on is over.',
+    forWhom: 'The person who was away.',
+    whyNow:
+        'Chores is opened for the first time since, or they said they are back.',
+    next: 'Nothing.',
+    where: 'Chores: the away line',
   ),
   MomentCard(
     kind: 'ripple.told',

@@ -36,6 +36,10 @@ import '../../moments/moment_director.dart';
 import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../../utils/item_glyph.dart';
+import '../../models/finance_models.dart' show Expense;
+import '../../utils/silent_failure.dart';
+import '../../utils/thread_ledger.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -618,12 +622,15 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     var count = 0;
     var totalCents = 0;
     final listIds = <String>{};
+    // The priced lines the expense pays for (plans/072).
+    final pricedIds = <String>[];
     for (final entry in _itemsByList.entries) {
       for (final item in entry.value) {
         if (_checkedItemIds.contains(item.id)) {
           count++;
           totalCents += item.priceCents ?? 0;
           listIds.add(entry.key);
+          if ((item.priceCents ?? 0) > 0) pricedIds.add(item.id);
         }
       }
     }
@@ -664,8 +671,35 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
             ? deviceDecimalText(
                 totalCents / 100, currencyDecimalDigits(_currency))
             : null,
+        listItemIds: pricedIds,
+        onCreated: (expense) => unawaited(_noteTripShop(expense, description)),
       ),
     );
+  }
+
+  /// The trip's expense is in (plans/072): Money's balance says where it
+  /// came from on the next visit, as after "Split this shop" ("+ Groceries,
+  /// Tuesday"). One list names it; a trip across lists says what the person
+  /// called the expense.
+  Future<void> _noteTripShop(Expense expense, String? listName) async {
+    final groupId = _groupId;
+    if (groupId == null) return;
+    try {
+      final me = await ref.read(currentUserIdProvider.future);
+      if (me == null) return;
+      await ShopThreadNote.save(
+        await SharedPreferences.getInstance(),
+        userId: me,
+        groupId: groupId,
+        note: ShopThreadNote(
+          expenseId: expense.id,
+          listName: listName ?? expense.description,
+          at: DateTime.now(),
+        ),
+      );
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// The kind of item a line is (produce, dairy...), from its catalog link or

@@ -221,10 +221,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final note = ShopThreadNote.read(prefs,
         userId: me, groupId: gid, now: DateTime.now());
     if (note == null || !mounted) return;
+    // A trip's expense saved offline (plans/072) was noted under the id it
+    // had on the device.
+    final synced = await ref
+        .read(financeRepositoryProvider.future)
+        .then((repo) => repo.resolveId(note.expenseId))
+        .catchError((Object _) => note.expenseId);
+    if (!mounted) return;
     ExpenseDisplay? shop;
     for (final group in _controller.timelineGroups) {
       for (final e in group.expenses) {
-        if (e.id == note.expenseId) shop = e;
+        if (e.id == note.expenseId || e.id == synced) shop = e;
       }
     }
     // Not in the loaded page yet: the note waits for a later visit.

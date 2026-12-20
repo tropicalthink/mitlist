@@ -7112,9 +7112,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tes tours pendant ton absence passent aux autres';
 
   @override
-  String get choreAwayEnded => 'Tes tours reprennent';
-
-  @override
   String get choreAwayOffline => 'Connecte-toi à Internet pour l’enregistrer';
 
   @override
@@ -10097,4 +10094,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String momentRippleBillsLeave(String name) {
     return 'Les factures récurrentes continuent sans $name dès la prochaine.';
   }
+
+  @override
+  String get listItemTickedByReceipt => 'Coché par le ticket';
+
+  @override
+  String get listItemReceiptOpen => 'Ouvrir la dépense';
+
+  @override
+  String momentAwayHandedDay(String name, String day) {
+    return '$name s’absente : ce tour-ci est pour toi jusqu’à $day.';
+  }
+
+  @override
+  String momentAwayHandedDate(String name, String date) {
+    return '$name s’absente : ce tour-ci est pour toi jusqu’au $date.';
+  }
+
+  @override
+  String get momentAwayBack => 'Tes tours te reviennent.';
 }

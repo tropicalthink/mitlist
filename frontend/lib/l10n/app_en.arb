@@ -9070,10 +9070,6 @@
   "@choreAwaySaved": {
     "description": "Toast after setting time away"
   },
-  "choreAwayEnded": "Your turns are back on",
-  "@choreAwayEnded": {
-    "description": "Toast after ending time away"
-  },
   "choreAwayOffline": "Connect to the internet to set time away",
   "@choreAwayOffline": {
     "description": "Toast when setting time away without a connection"
@@ -12594,5 +12590,41 @@
         "type": "String"
       }
     }
+  },
+  "listItemTickedByReceipt": "Ticked by the receipt",
+  "@listItemTickedByReceipt": {
+    "description": "Plan 072 thread 3, receipt ink: under a list line a receipt scan ticked off, faint; tapping it opens the receipt's expense."
+  },
+  "listItemReceiptOpen": "Open the expense",
+  "@listItemReceiptOpen": {
+    "description": "Screen reader hint on the 'Ticked by the receipt' line: what a tap does."
+  },
+  "momentAwayHandedDay": "{name}’s away, this one’s yours till {day}.",
+  "@momentAwayHandedDay": {
+    "description": "Plan 072 thread 6: under a chore turn passed to the reader because a housemate is away; {day} is the weekday of their last day away (within the week).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentAwayHandedDate": "{name}’s away, this one’s yours till {date}.",
+  "@momentAwayHandedDate": {
+    "description": "As momentAwayHandedDay, when the last day away is more than a week ahead: {date} is a short date (\"12 Dec\").",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "momentAwayBack": "Your turns are yours again.",
+  "@momentAwayBack": {
+    "description": "Plan 072 thread 6: said once on Chores to someone back from time away during which their turns were passed on."
   }
 }

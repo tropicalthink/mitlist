@@ -426,6 +426,17 @@ final class ReceiptApplied extends ThreadEnd {
   String get kind => 'thread.receipt';
 }
 
+/// Back from time away during which their turns were passed on: Chores
+/// says, once, "Your turns are yours again." ([key] names that time away).
+final class AwayBack extends ThreadEnd {
+  const AwayBack(this.key);
+  final String key;
+  @override
+  String get kind => 'thread.away_back';
+  @override
+  String get budgetKey => key;
+}
+
 /// A change to the whole household told once in one feature it changes
 /// (plan 072, law 9), in that feature's words, the first visit after it.
 final class RippleTold extends Moment {

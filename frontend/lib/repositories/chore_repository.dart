@@ -1649,6 +1649,7 @@ class ChoreRepository {
                 'due_date': _utc(c.pendingAssignment!.dueDate),
                 'assigned_at': _utc(c.pendingAssignment!.assignedAt),
                 'completed_at': _utc(c.pendingAssignment!.completedAt),
+                ...c.pendingAssignment!.handoffJson(),
               },
         'last_assignment': c.lastAssignment == null
             ? null

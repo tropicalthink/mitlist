@@ -7109,9 +7109,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je beurten in die tijd gaan naar je huisgenoten';
 
   @override
-  String get choreAwayEnded => 'Je beurten lopen weer';
-
-  @override
   String get choreAwayOffline =>
       'Maak verbinding met internet om dit in te stellen';
 
@@ -10089,4 +10086,23 @@ class AppLocalizationsNl extends AppLocalizations {
   String momentRippleBillsLeave(String name) {
     return 'Terugkerende rekeningen gaan vanaf de volgende zonder $name verder.';
   }
+
+  @override
+  String get listItemTickedByReceipt => 'Afgevinkt door de bon';
+
+  @override
+  String get listItemReceiptOpen => 'Uitgave openen';
+
+  @override
+  String momentAwayHandedDay(String name, String day) {
+    return '$name is weg, deze beurt is van jou tot $day.';
+  }
+
+  @override
+  String momentAwayHandedDate(String name, String date) {
+    return '$name is weg, deze beurt is van jou tot $date.';
+  }
+
+  @override
+  String get momentAwayBack => 'Je beurten zijn weer van jou.';
 }

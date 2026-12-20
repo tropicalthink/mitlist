@@ -57,6 +57,11 @@ class ListItemsTable extends Table {
   TextColumn get forMealPlanId => text().named('for_meal_plan_id').nullable()();
   TextColumn get forChoreId => text().named('for_chore_id').nullable()();
 
+  /// The expense whose receipt ticked the line (plans/072 thread 3, schema
+  /// v25), while it is ticked. A local id until that expense syncs.
+  TextColumn get tickedByExpenseId =>
+      text().named('ticked_by_expense_id').nullable()();
+
   @override
   Set<Column<Object>>? get primaryKey => {id};
 }
@@ -490,7 +495,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -986,6 +991,19 @@ FROM recipes_table;
                 await m.addColumn(listItemsTable, listItemsTable.forChoreId);
               }
               await _createListItemLinkIndexes();
+            }
+          }
+          if (from < 25) {
+            // Which receipt ticked a list line (plans/072 thread 3). Guarded
+            // like v19: migration tests build partial databases.
+            final hasItems = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'list_items_table';",
+            ).get();
+            if (hasItems.isNotEmpty &&
+                !await hasColumn('list_items_table', 'ticked_by_expense_id')) {
+              await m.addColumn(
+                  listItemsTable, listItemsTable.tickedByExpenseId);
             }
           }
         },
@@ -1717,42 +1735,56 @@ FROM recipes_table;
         // server without links).
         forMealPlanId: Value(server.forMealPlanId ?? local?.forMealPlanId),
         forChoreId: Value(server.forChoreId ?? local?.forChoreId),
+        tickedByExpenseId: Value(server.checked
+            ? server.tickedByExpenseId ?? local?.tickedByExpenseId
+            : null),
       )
     ]);
   }
 
-  /// Points every list line for [oldId] (a meal or chore made on this
-  /// device) at [newId], its server id, and answers the lines whose links
-  /// the server has not been told: all but those whose queued create still
+  /// Points every list line for [oldId] (a meal, chore or receipt's
+  /// expense made on this device) at [newId], its server id, and answers
+  /// the lines whose links the server has not been told, each with the
+  /// field it names (`for_meal_plan_id`, `for_chore_id`,
+  /// `ticked_by_expense_id`): all but those whose queued write still
   /// carries the link (the caller's [rewriteOutboxPayloadIds] has already
   /// moved it to [newId]); one sent, or whose link was withheld, gets it
   /// through an edit.
-  Future<List<({String listId, String itemId, bool meal})>>
+  Future<List<({String listId, String itemId, String field})>>
       adoptListItemLinkTarget({
     required String oldId,
     required String newId,
   }) async {
     final rows = await (select(listItemsTable)
           ..where((t) =>
-              t.forMealPlanId.equals(oldId) | t.forChoreId.equals(oldId)))
+              t.forMealPlanId.equals(oldId) |
+              t.forChoreId.equals(oldId) |
+              t.tickedByExpenseId.equals(oldId)))
         .get();
     if (rows.isEmpty) return const [];
     await (update(listItemsTable)..where((t) => t.forMealPlanId.equals(oldId)))
         .write(ListItemsTableCompanion(forMealPlanId: Value(newId)));
     await (update(listItemsTable)..where((t) => t.forChoreId.equals(oldId)))
         .write(ListItemsTableCompanion(forChoreId: Value(newId)));
-    final queuedCreates = {
-      for (final op
-          in await getOutboxOpsByTypes(const ['createItem', 'addItemAmount']))
+    await (update(listItemsTable)
+          ..where((t) => t.tickedByExpenseId.equals(oldId)))
+        .write(ListItemsTableCompanion(tickedByExpenseId: Value(newId)));
+    final queued = {
+      for (final op in await getOutboxOpsByTypes(
+          const ['createItem', 'addItemAmount', 'updateItem']))
         if (op.entityId != null && op.payloadJson.contains(newId)) op.entityId!,
     };
     return [
       for (final row in rows)
-        if (!queuedCreates.contains(row.id))
+        if (!queued.contains(row.id))
           (
             listId: row.listId,
             itemId: row.id,
-            meal: row.forMealPlanId == oldId
+            field: row.forMealPlanId == oldId
+                ? 'for_meal_plan_id'
+                : row.forChoreId == oldId
+                    ? 'for_chore_id'
+                    : 'ticked_by_expense_id',
           ),
     ];
   }

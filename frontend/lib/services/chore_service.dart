@@ -51,8 +51,11 @@ class ChoreService {
   Future<List<MemberAway>?> listAway(String groupId) async {
     ensureValidGroupId(groupId);
     try {
-      final r = await _dio
-          .get('/chores/away', queryParameters: {'group_id': groupId});
+      // include=ended (plan 072, thread 6): the reader's own time away that
+      // ended lately and passed turns on, after the rest; an older server
+      // sends only what is not over.
+      final r = await _dio.get('/chores/away',
+          queryParameters: {'group_id': groupId, 'include': 'ended'});
       final data = r.data;
       if (data is! List) return const [];
       return data
@@ -126,6 +129,8 @@ class ChoreService {
         'limit': limit,
         'offset': offset,
         'due_soon_days': dueSoonDays,
+        // Who a turn was passed on from (plan 072, thread 6).
+        'include': 'handoffs',
       });
       final data = r.data;
       if (data is! List) return [];

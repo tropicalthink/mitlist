@@ -5407,7 +5407,6 @@
   "choreAwayMenu": "Ik ben weg…",
   "choreAwayPickerTitle": "Wanneer ben je weg?",
   "choreAwaySaved": "Je beurten in die tijd gaan naar je huisgenoten",
-  "choreAwayEnded": "Je beurten lopen weer",
   "choreAwayOffline": "Maak verbinding met internet om dit in te stellen",
   "choreAwayYouUntil": "Je bent weg tot {date}",
   "choreAwayYouFrom": "Je bent weg van {start} tot {end}",
@@ -6212,5 +6211,10 @@
   "momentRippleTurnsPassed": "De beurten van {name} gaan nu naar de rest.",
   "momentRippleAway": "{name} is weg tot {date}; de anderen nemen de beurten over.",
   "momentRippleBillsJoin": "Terugkerende rekeningen zijn vanaf de volgende ook voor {name}.",
-  "momentRippleBillsLeave": "Terugkerende rekeningen gaan vanaf de volgende zonder {name} verder."
+  "momentRippleBillsLeave": "Terugkerende rekeningen gaan vanaf de volgende zonder {name} verder.",
+  "listItemTickedByReceipt": "Afgevinkt door de bon",
+  "listItemReceiptOpen": "Uitgave openen",
+  "momentAwayHandedDay": "{name} is weg, deze beurt is van jou tot {day}.",
+  "momentAwayHandedDate": "{name} is weg, deze beurt is van jou tot {date}.",
+  "momentAwayBack": "Je beurten zijn weer van jou."
 }
