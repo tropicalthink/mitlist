@@ -22,7 +22,8 @@ import '../../services/push_prompt_gate.dart' show PushPromptStore;
 import '../../sheets/your_name_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/list_share.dart';
 import '../app_toast.dart';
 import '../item_icon.dart';
@@ -397,7 +398,8 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     // Someone new is about to open this list: what is still queued here
     // goes now, not when the person leaves it.
     sendQueuedChangesNow(ref, reason: 'a housemate joined');
-    unawaited(Haptics.light());
+    // A housemate joining keeps its one buzz (D-84).
+    MomentDirector.of(context).play(HousemateJoined(userId));
     ref.invalidate(boardMembersProvider(widget.groupId));
     unawaited(ref.read(refreshCachedGroupsProvider)());
     setState(() {

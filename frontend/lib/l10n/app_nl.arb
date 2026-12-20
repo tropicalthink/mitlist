@@ -6170,5 +6170,12 @@
   "accountYourDataTitle": "Je gegevens",
   "accountAboutSupportRow": "Over mitlist en hulp",
   "householdChoreZonesCount": "{count, plural, =0{Nog geen} =1{1 zone} other{{count} zones}}",
-  "householdSectionsCount": "{count, plural, =0{Nog geen} =1{1 afdeling} other{{count} afdelingen}}"
+  "householdSectionsCount": "{count, plural, =0{Nog geen} =1{1 afdeling} other{{count} afdelingen}}",
+  "momentListFinished": "{count, plural, =1{Alles is binnen.} other{Alle {count} zijn binnen.}}",
+  "momentListFinishedWith": "{count, plural, =1{Alles is binnen. Jij en {name}.} other{Alle {count} zijn binnen. Jij en {name}.}}",
+  "momentListFinishedTogether": "{count, plural, =1{Alles is binnen, met z'n allen.} other{Alle {count} zijn binnen, met z'n allen.}}",
+  "momentTripFinished": "De boodschappen zijn gedaan. {count, plural, =1{Eén ding} other{{count} dingen}}, {total}.",
+  "momentTripFinishedNoTotal": "De boodschappen zijn gedaan. {count, plural, =1{Eén ding.} other{{count} dingen.}}",
+  "momentScanAdded": "{count, plural, =1{Eén ding staat nu op {list}.} other{{count} dingen staan nu op {list}.}}",
+  "momentTickedBy": "{item}, afgevinkt door {name}"
 }

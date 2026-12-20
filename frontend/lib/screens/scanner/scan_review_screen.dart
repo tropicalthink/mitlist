@@ -10,6 +10,8 @@ import '../../providers/list_provider.dart';
 import '../../providers/store_provider.dart';
 import '../../repositories/grocery_repository.dart';
 import '../../l10n/app_localizations.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
 import '../../services/scan/canonical_resolver_service.dart';
 import '../../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../../services/scan/ocr_training_data_service.dart';
@@ -439,7 +441,18 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       // Shown here, where every scan ends, and kept by the messenger on the
       // screen underneath. Nothing new is no silence: it says why.
       if (added > 0) {
-        AppToast.success(context, l10n.listDetailItemsAdded(added));
+        // The scan is closed (plan 072): its one haptic, and the list's name
+        // when the day's words allow.
+        final listName = widget.targetListName;
+        final play = MomentDirector.of(context)
+            .play(ScanAdded(widget.targetListId ?? 'scan'));
+        AppToast.success(
+          context,
+          play.words && listName != null
+              ? l10n.momentScanAdded(added, listName)
+              : l10n.listDetailItemsAdded(added),
+          haptic: false,
+        );
       } else if (alreadyOnList.length == 1) {
         AppToast.info(
             context, l10n.listDetailItemAlreadyOnList(alreadyOnList.single));

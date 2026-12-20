@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../../theme/animations.dart';
-import '../../theme/spacing.dart';
-import '../app_button.dart';
-import '../app_icon.dart';
-import '../item_icon.dart';
+import '../../moments/line_ink.dart';
+import '../../moments/pieces/closing_line.dart';
 import 'list_quiet_line.dart';
 
-/// A fully checked-off list's quiet "All done": one line that fades in once
-/// the last tick has folded away, with the one thing that comes next mid-
-/// errand, clearing the checked items, as a ghost button.
+/// A fully checked-off list's close (plan 072, tier 2): an ink line under
+/// the list in the hand of whoever finished it, then one quiet line with
+/// the one thing that comes next mid-errand, clearing the checked items.
+///
+/// [closing] is the moment's words ("All 14 got. You and Sam.") when the
+/// last line was ticked just now and the director let it speak; otherwise
+/// the plain "All checked off". [drawNow] draws the ink line as the list is
+/// finished; a list opened already finished shows it drawn.
 ///
 /// When the last ticked line carried a price and there is someone to split
 /// with, a quiet "Split this shop?" follows (D-79): one tap records the
@@ -21,6 +23,9 @@ class ListAllDonePanel extends StatelessWidget {
     required this.onClearChecked,
     this.onSplitShop,
     this.pictures = true,
+    this.closing,
+    this.drawNow = false,
+    this.ink,
   });
 
   final VoidCallback onClearChecked;
@@ -29,76 +34,38 @@ class ListAllDonePanel extends StatelessWidget {
   /// The list draws item pictures: the words sit on the names' column, the
   /// tick in the checkboxes' one ([ListQuietLine]).
   final bool pictures;
+  final String? closing;
+  final bool drawNow;
+  final LineInk? ink;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
-      duration: reduceMotion ? Duration.zero : MitlistAnimations.medium,
-      curve: MitlistAnimations.easeEnter,
-      builder: (context, t, child) => Opacity(opacity: t, child: child),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.sm,
-              vertical: MitlistSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: MitlistSpacing.space11 +
-                      (pictures ? ItemIcon.boxWidth(context) : 0),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: SizedBox(
-                      width: MitlistSpacing.space11,
-                      child: Center(
-                        child: AppIcon(
-                          name: 'checkCircle',
-                          size: 20,
-                          color: colorScheme.tertiary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    l10n.listDetailAllCheckedOff,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                AppButton(
-                  text: l10n.listDetailClearChecked,
-                  variant: AppButtonVariant.ghost,
-                  color: AppButtonColor.neutral,
-                  onPressed: onClearChecked,
-                ),
-              ],
-            ),
+    final lineInk = ink ?? LineInk.plain(Theme.of(context).colorScheme);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClosingLine(
+          hand: lineInk.hand,
+          ink: lineInk.ink,
+          text: closing,
+          fallbackText: l10n.listDetailAllCheckedOff,
+          actionLabel: l10n.listDetailClearChecked,
+          onAction: onClearChecked,
+          play: drawNow,
+          pictures: pictures,
+        ),
+        if (onSplitShop != null)
+          ListQuietLine(
+            key: const ValueKey('split-shop-line'),
+            pictures: pictures,
+            icon: 'banknotes',
+            text: l10n.listSplitShopLine,
+            actionLabel: l10n.listSplitShopAction,
+            onAction: onSplitShop,
           ),
-          if (onSplitShop != null)
-            ListQuietLine(
-              key: const ValueKey('split-shop-line'),
-              pictures: pictures,
-              icon: 'banknotes',
-              text: l10n.listSplitShopLine,
-              actionLabel: l10n.listSplitShopAction,
-              onAction: onSplitShop,
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

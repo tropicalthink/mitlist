@@ -9830,4 +9830,75 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String momentListFinished(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ya está todo: $count cosas.',
+      one: 'Ya está todo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedWith(num count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ya está todo: $count cosas. Tú y $name.',
+      one: 'Ya está todo. Tú y $name.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentListFinishedTogether(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ya está todo: $count cosas, entre todos.',
+      one: 'Ya está todo, entre todos.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTripFinished(num count, String total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cosas',
+      one: 'Una cosa',
+    );
+    return 'Listo, la compra. $_temp0, $total.';
+  }
+
+  @override
+  String momentTripFinishedNoTotal(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cosas.',
+      one: 'Una cosa.',
+    );
+    return 'Listo, la compra. $_temp0';
+  }
+
+  @override
+  String momentScanAdded(num count, String list) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cosas más en $list.',
+      one: 'Una cosa más en $list.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentTickedBy(String item, String name) {
+    return '$item, marcado por $name';
+  }
 }

@@ -2992,5 +2992,12 @@
   "accountYourDataTitle": "Deine Daten",
   "accountAboutSupportRow": "Über mitlist und Hilfe",
   "householdChoreZonesCount": "{count, plural, =0{Noch keine} =1{1 Bereich} other{{count} Bereiche}}",
-  "householdSectionsCount": "{count, plural, =0{Noch keine} =1{1 Bereich} other{{count} Bereiche}}"
+  "householdSectionsCount": "{count, plural, =0{Noch keine} =1{1 Bereich} other{{count} Bereiche}}",
+  "momentListFinished": "{count, plural, =1{Das eine ist besorgt.} other{Alle {count} besorgt.}}",
+  "momentListFinishedWith": "{count, plural, =1{Besorgt. Du und {name}.} other{Alle {count} besorgt. Du und {name}.}}",
+  "momentListFinishedTogether": "{count, plural, =1{Besorgt, von euch allen.} other{Alle {count} besorgt, von euch allen.}}",
+  "momentTripFinished": "Das war der Einkauf. {count, plural, =1{Eine Sache} other{{count} Sachen}}, {total}.",
+  "momentTripFinishedNoTotal": "Das war der Einkauf. {count, plural, =1{Eine Sache besorgt.} other{{count} Sachen besorgt.}}",
+  "momentScanAdded": "{count, plural, =1{Eine Sache steht jetzt auf {list}.} other{{count} Sachen stehen jetzt auf {list}.}}",
+  "momentTickedBy": "{item}, abgehakt von {name}"
 }

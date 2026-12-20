@@ -62,9 +62,10 @@ type ListItem struct {
 	ForMealPlanID *uuid.UUID `json:"for_meal_plan_id,omitempty"`
 	ForChoreID    *uuid.UUID `json:"for_chore_id,omitempty"`
 
-	// CheckedBy is who ticks the item in this update, for the household
-	// feed; written, never read back.
-	CheckedBy *uuid.UUID `json:"-"`
+	// CheckedBy is who ticked the item: written by a tick, for the
+	// household feed, and read back so the app draws each tick in its
+	// maker's ink (plan 072). Absent while the item is open.
+	CheckedBy *uuid.UUID `json:"checked_by,omitempty"`
 }
 
 // ListItemLinks are what a line is for, in another feature (plans/072

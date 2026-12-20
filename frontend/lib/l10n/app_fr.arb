@@ -6170,5 +6170,12 @@
   "accountYourDataTitle": "Tes données",
   "accountAboutSupportRow": "À propos et aide",
   "householdChoreZonesCount": "{count, plural, =0{Aucune pour l’instant} =1{1 zone} other{{count} zones}}",
-  "householdSectionsCount": "{count, plural, =0{Aucune pour l’instant} =1{1 section} other{{count} sections}}"
+  "householdSectionsCount": "{count, plural, =0{Aucune pour l’instant} =1{1 section} other{{count} sections}}",
+  "momentListFinished": "{count, plural, =1{Tout y est.} other{Tout y est, les {count}.}}",
+  "momentListFinishedWith": "{count, plural, =1{Tout y est. Toi et {name}.} other{Tout y est, les {count}. Toi et {name}.}}",
+  "momentListFinishedTogether": "{count, plural, =1{Tout y est, grâce à vous tous.} other{Tout y est, les {count}, grâce à vous tous.}}",
+  "momentTripFinished": "Voilà les courses. {count, plural, =1{Une chose} other{{count} choses}}, {total}.",
+  "momentTripFinishedNoTotal": "Voilà les courses. {count, plural, =1{Une chose prise.} other{{count} choses prises.}}",
+  "momentScanAdded": "{count, plural, =1{Une chose ajoutée à {list}.} other{{count} choses ajoutées à {list}.}}",
+  "momentTickedBy": "{item}, coché par {name}"
 }

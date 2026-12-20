@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,7 @@ import 'screens/you/home_assistant_connections_screen.dart';
 import 'screens/you/shared_calendars_screen.dart';
 import 'screens/you/widgets_screen.dart';
 import 'screens/you/your_data_screen.dart';
+import 'moments/moments_page.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/premium/premium_screen.dart';
 import 'screens/auth/login_screen.dart';
@@ -639,6 +641,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ref.read(widgetBridgeProvider).isSupported ? null : '/you',
             builder: (context, state) => const WidgetsScreen(),
           ),
+          // Plan 072's moments, played at every tempo: debug builds only.
+          if (kDebugMode)
+            GoRoute(
+              path: 'moments',
+              name: 'moments',
+              builder: (context, state) => const MomentsPage(),
+            ),
           // Shared household calendars: connect calendars, choose what each
           // household sees. A full page (more than a sheet's worth).
           GoRoute(

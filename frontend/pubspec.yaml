@@ -172,6 +172,14 @@ flutter:
     - path: assets/models/ocr/ppocrv6_medium_rec/
       platforms: [android, ios, linux, macos, windows]
 
+  # Plan 072's ink: a fresh mark's wet rim, the paper grain (baked once into a
+  # tile), and two inks meeting. Warmed after the first frame when idle
+  # (lib/moments/ink_shaders.dart); each piece draws plainly without them.
+  shaders:
+    - shaders/ink.frag
+    - shaders/paper.frag
+    - shaders/inkflow.frag
+
   fonts:
     - family: Space Grotesk
       fonts:

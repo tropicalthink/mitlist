@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,7 +7,7 @@ import '../../l10n/app_localizations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../utils/format_currency.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/list_item_edit.dart';
 import '../app_icon.dart';
 
@@ -144,7 +143,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
     final current = _amount;
     final next = (current + delta).clamp(1, 9999).toDouble();
     if (next == current) return;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     widget.quantityController.text = formatItemAmount(next,
         locale: Localizations.maybeLocaleOf(context)?.toString());
   }
@@ -168,7 +167,7 @@ class _ListItemEditAccessoryState extends State<ListItemEditAccessory> {
   void _pickUnit(String unit) {
     final current = widget.unitController.text.trim();
     widget.unitController.text = current == unit ? '' : unit;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     _close();
   }
 

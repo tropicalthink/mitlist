@@ -42,7 +42,7 @@ import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/storage/grocery_reference_database.dart';
 import 'package:mitlist/theme/theme.dart';
-import 'package:mitlist/widgets/animated_check_toggle.dart';
+import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/widgets/intl_locale_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1118,8 +1118,7 @@ void main() {
         final row = find.ancestor(
             of: find.text(w.chores[0]), matching: find.byType(Row));
         await tester.tap(find
-            .descendant(
-                of: row.first, matching: find.byType(AnimatedCheckToggle))
+            .descendant(of: row.first, matching: find.byType(InkCheck))
             .first);
         // The row settles into "Done recently" and the toast names whose
         // turn it is now. Then the completion goes out (what backgrounding
