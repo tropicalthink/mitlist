@@ -6,11 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
+import '../../moments/ink.dart';
+import '../../moments/moment.dart';
+import '../../moments/moment_director.dart';
+import '../../theme/animations.dart';
 import '../../router.dart' show BottomNavScaffold, currentGroupIdProvider;
 import '../../utils/shell_tab_load.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/format_currency.dart';
-import '../../utils/haptics.dart';
 import '../../utils/member_stays.dart';
 import '../../providers/app_link_provider.dart';
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
@@ -76,6 +79,31 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   FinanceService? _addedWith;
   String? _addedInGroup;
 
+  // ---- Moments (plan 072) ---------------------------------------------------
+
+  /// The balance as last seen on this visit, in minor units, and whom it was
+  /// with while it was not zero.
+  String? _balanceGroup;
+  int? _lastBalanceCents;
+  Set<String> _owedWith = const {};
+
+  /// The balance reached zero; the moment plays when the figure locks.
+  bool _evenOwed = false;
+
+  /// The balance reached zero during this visit: with whom (null: several),
+  /// the words when the director let it speak, and whether the inks flow
+  /// now or have met.
+  ({String? withId, String? words, bool play})? _even;
+
+  /// The person saved an expense: the roll's lock is its Done haptic, or
+  /// [_ownSaveHaptic] plays it when the balance does not move soon.
+  bool _ownSavePending = false;
+  Timer? _ownSaveHaptic;
+
+  /// Payments arriving now, shown on their rows for a moment.
+  Map<String, PaymentArrival> _arrivalRows = const {};
+  Timer? _arrivalsClear;
+
   @override
   void initState() {
     super.initState();
@@ -124,12 +152,150 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   }
 
   void _onControllerChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _noticeBalance();
+    _noticeArrivals();
+    setState(() {});
     final groupId = _controller.groupId;
     if (groupId != null && groupId != _recurringCountGroup) {
       _recurringCountGroup = groupId;
       unawaited(_loadRecurringCount());
     }
+  }
+
+  /// Notices the person's balance reaching zero during this visit (plan 072,
+  /// Closed): never on the first read, only a change seen here.
+  void _noticeBalance() {
+    final c = _controller;
+    final gid = c.groupId;
+    if (c.isLoading || gid == null || c.errorMessage != null) return;
+    final cents = (c.balance * 100).round();
+    if (gid != _balanceGroup) {
+      _balanceGroup = gid;
+      _lastBalanceCents = cents;
+      _owedWith = c.counterparts();
+      _even = null;
+      _evenOwed = false;
+      return;
+    }
+    final last = _lastBalanceCents;
+    _lastBalanceCents = cents;
+    if (cents != 0) {
+      _owedWith = c.counterparts();
+      _even = null;
+      _evenOwed = false;
+      return;
+    }
+    if (last != null && last != 0 && _even == null) _evenOwed = true;
+  }
+
+  /// The balance figure locked on a new value: the contact frame.
+  void _onBalanceRolled() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final director = MomentDirector.of(context);
+      final own = _ownSavePending;
+      _ownSavePending = false;
+      _ownSaveHaptic?.cancel();
+      if (_evenOwed) {
+        _evenOwed = false;
+        _playEven(director);
+      } else if (own) {
+        director.contact();
+      }
+    });
+  }
+
+  void _playEven(MomentDirector director) {
+    final c = _controller;
+    final gid = c.groupId;
+    if (gid == null || c.currentUserId == null) return;
+    final withId = _owedWith.length == 1 ? _owedWith.single : null;
+    final play = director.play(
+      BalanceEven(gid, withId),
+      reduceMotion: !MitlistAnimations.enabled(context),
+    );
+    String? words;
+    if (play.words) {
+      final l10n = AppLocalizations.of(context)!;
+      final name = withId == null ? null : _firstName(c.userLabels[withId]);
+      words = name == null
+          ? l10n.momentBalanceEvenAll
+          : l10n.momentBalanceEven(name);
+    }
+    setState(() => _even = (withId: withId, words: words, play: play.motion));
+  }
+
+  BalanceEvenLine? _evenLine() {
+    final even = _even;
+    final me = _controller.currentUserId;
+    if (even == null || me == null) return null;
+    final theme = Theme.of(context);
+    Color ink(String id) => InkColor.of(
+          id,
+          theme.brightness,
+          roster: _controller.roster,
+          surface: theme.colorScheme.surface,
+        );
+    return BalanceEvenLine(
+      inkA: ink(me),
+      inkB: even.withId == null ? null : ink(even.withId!),
+      words: even.words,
+      play: even.play,
+    );
+  }
+
+  /// A housemate's payment to the person arrived (plan 072, Together): their
+  /// first name on its row in their ink for a moment. No haptic.
+  void _noticeArrivals() {
+    if (_controller.arrivals.isEmpty) return;
+    final taken = _controller.takeArrivals();
+    final director = MomentDirector.of(context);
+    for (final e in taken.entries) {
+      director.play(PaymentArrived(e.key, e.value));
+    }
+    if (!director.arrivalsMove(taken.length)) return;
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final rows = [
+      ..._controller.settlementsNeedingMyResponse,
+      ..._controller.recentSettlements,
+    ];
+    final shown = <String, PaymentArrival>{};
+    for (final e in taken.entries) {
+      final row = rows.firstWhereOrNull((s) => s.id == e.key);
+      final name = _firstName(_controller.userLabels[e.value]);
+      if (row == null || name == null) continue;
+      shown[e.key] = PaymentArrival(
+        name: name,
+        ink: InkColor.of(
+          e.value,
+          theme.brightness,
+          roster: _controller.roster,
+          surface: theme.colorScheme.surface,
+        ),
+        announcement: l10n.momentPaidYou(
+          name,
+          formatExpenseCurrency(row.amount,
+              currency: _controller.groupCurrency),
+        ),
+      );
+    }
+    if (shown.isEmpty) return;
+    _arrivalRows = {..._arrivalRows, ...shown};
+    _arrivalsClear?.cancel();
+    _arrivalsClear = Timer(
+      MitlistAnimations.inkArrivalName + MitlistAnimations.medium,
+      () {
+        if (mounted) setState(() => _arrivalRows = const {});
+      },
+    );
+  }
+
+  static String? _firstName(String? name) {
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    return trimmed.split(RegExp(r'\s+')).first;
   }
 
   /// How many repeating expenses the household has; the "Repeating" row
@@ -156,7 +322,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   }
 
   Future<void> _openRecurring() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await context.pushNamed('recurringExpenses');
     if (mounted) unawaited(_loadRecurringCount());
   }
@@ -194,7 +360,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
             : l10n.monthSpendingLink(
                 formatCurrency(month, _controller.groupCurrency)),
         onTap: () {
-          unawaited(Haptics.light());
+          MomentDirector.of(context).touch();
           MonthSpendingScreen.open(context,
               groupId: groupId, currency: _controller.groupCurrency);
         },
@@ -230,6 +396,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       // still delivers if this never arrives.
       unawaited(addedWith.flushExpenseNotifications(addedInGroup));
     }
+    _ownSaveHaptic?.cancel();
+    _arrivalsClear?.cancel();
     _timelineScrollController.removeListener(_onTimelineScroll);
     _timelineScrollController.dispose();
     _controller
@@ -254,7 +422,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _openExpenseDetail(ExpenseDisplay expense) async {
     final groupId = _controller.groupId;
     if (groupId == null) return;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await ExpenseDetailSheet.show(
       context,
       groupId: groupId,
@@ -288,7 +456,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final groupId = _controller.groupId;
     final me = _controller.currentUserId;
     if (groupId == null || me == null) return;
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     unawaited(BalanceExplainerSheet.show(
       context,
       groupId: groupId,
@@ -312,7 +480,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (!mounted || saved == null) return;
     Navigator.of(context).pop();
     await _afterExpenseSheet(
-        await ExpenseCreationSheet.showEdit(context, saved));
+        await ExpenseCreationSheet.showEdit(context, saved, quiet: true));
   }
 
   Future<void> _confirmDeleteExpense(ExpenseDisplay expense) async {
@@ -341,6 +509,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     try {
       await _controller.deleteExpense(
           expense.id, AppLocalizations.of(context)!);
+      // The row leaves the timeline; the feed keeps the line.
+      if (mounted) MomentDirector.of(context).contact();
     } catch (e) {
       if (!mounted) return;
       AppToast.error(
@@ -356,17 +526,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   }
 
   void _onTabChanged(int tab) {
-    if (tab != _selectedTab) unawaited(Haptics.selection());
+    if (tab != _selectedTab) MomentDirector.of(context).touch();
     setState(() => _selectedTab = tab);
     SharedPreferences.getInstance()
         .then((p) => p.setInt('expenses_selected_tab', tab));
   }
 
   Future<void> _openCreateExpense({String? initialAmount}) async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await _afterExpenseSheet(
       await ExpenseCreationSheet.show(
         context,
+        quiet: true,
         initialAmount: initialAmount,
         onScanReceipt: () => scanReceiptToExpense(context, ref),
       ),
@@ -376,12 +547,23 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// The receipt flow ends in the same sheet as "Add expense", so a saved
   /// receipt lands like any other new expense.
   Future<void> _scanReceipt() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await _afterExpenseSheet(await scanReceiptToExpense(context, ref));
   }
 
   Future<void> _afterExpenseSheet(bool? created) async {
     if (created == true && mounted) {
+      // Saved (plan 072, Done): the row lands in the timeline and the
+      // amount rolls into the balance. The roll's lock is the haptic; while
+      // the server has not counted it yet, the landing is.
+      MomentDirector.of(context).play(const ExpenseSaved());
+      _ownSavePending = true;
+      _ownSaveHaptic?.cancel();
+      _ownSaveHaptic = Timer(MitlistAnimations.slow * 3, () {
+        if (!mounted || !_ownSavePending) return;
+        _ownSavePending = false;
+        MomentDirector.of(context).contact();
+      });
       final groupId = _controller.groupId;
       if (groupId != null) {
         _addedInGroup = groupId;
@@ -412,7 +594,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           suggestion, AppLocalizations.of(context)!);
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      AppToast.success(context, l10n.expenseSettlementRecorded);
+      // On the Settlements tab the payment moves to "Waiting" where the
+      // person is looking; elsewhere the toast says where it went.
+      if (_selectedTab == 1) {
+        MomentDirector.of(context).contact();
+      } else {
+        AppToast.success(context, l10n.expenseSettlementRecorded);
+      }
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -423,7 +611,6 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _respondToSettlement(
       SettlementDisplay settlement, bool approve) async {
     if (_controller.isRespondingToSettlement) return;
-    unawaited(Haptics.light());
     try {
       await _controller.respondToSettlement(settlement.id, approve);
     } catch (_) {
@@ -432,11 +619,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           AppLocalizations.of(context)!.expenseSettlementResponseFailed);
       return;
     }
-    if (approve) unawaited(Haptics.success());
+    // One haptic for one answer (plan 072): the row moves on as it lands.
+    if (!mounted) return;
+    final director = MomentDirector.of(context);
+    approve ? director.contact() : director.touch();
   }
 
   Future<void> _cancelSettlement(SettlementDisplay settlement) async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     try {
       await _controller.cancelSettlement(
           settlement.id, AppLocalizations.of(context)!);
@@ -553,6 +743,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                   ? null
                   : () => _recordSettlement(mySuggestion),
               onExplain: _controller.hasMoneyActivity ? _explainBalance : null,
+              onRolled: _onBalanceRolled,
+              even: _evenLine(),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -640,6 +832,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                                 onRecordSettlement: _recordSettlement,
                                 onRespondSettlement: _respondToSettlement,
                                 onCancelSettlement: _cancelSettlement,
+                                arrivals: _arrivalRows,
                                 stayLine: stayLine(
                                   l10n: AppLocalizations.of(context)!,
                                   members: _controller.members,

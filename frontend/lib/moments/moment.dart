@@ -209,6 +209,87 @@ final class HousemateJoined extends Moment {
   MomentTier get tier => MomentTier.together;
 }
 
+/// The person marked a chore's turn done: stamped in their ink, the next
+/// person's colour sliding into the slot.
+final class ChoreDone extends Moment {
+  const ChoreDone(this.choreId);
+  final String choreId;
+  @override
+  String get kind => 'chore.done';
+  @override
+  MomentTier get tier => MomentTier.done;
+}
+
+/// Every turn due this week is done: one ink line over the queue and one
+/// line of words.
+final class ChoresWeekDone extends Moment {
+  const ChoresWeekDone(this.groupId, this.week);
+  final String groupId;
+
+  /// The week's first day, as the budget key: once a week, not once a day.
+  final String week;
+  @override
+  String get kind => 'chore.week_done';
+  @override
+  MomentTier get tier => MomentTier.closed;
+  @override
+  bool get speaks => true;
+  @override
+  String get budgetKey => 'chores_week:$groupId:$week';
+}
+
+/// A housemate marked a chore done while the person looks: their stroke on
+/// the row, their first name for a moment. No haptic.
+final class HousemateChoreDone extends Moment {
+  const HousemateChoreDone(this.choreId, this.userId);
+  final String choreId;
+  final String userId;
+  @override
+  String get kind => 'chore.housemate_done';
+  @override
+  MomentTier get tier => MomentTier.together;
+}
+
+/// The person saved an expense: its amount rolls into the balance.
+final class ExpenseSaved extends Moment {
+  const ExpenseSaved();
+  @override
+  String get kind => 'expense.saved';
+  @override
+  MomentTier get tier => MomentTier.done;
+}
+
+/// The person's balance reached zero during this visit: it rolls to
+/// nothing, the two inks meet in the bar, one line of words.
+final class BalanceEven extends Moment {
+  const BalanceEven(this.groupId, this.withUserId);
+  final String groupId;
+
+  /// The one person they were even with, or null for several.
+  final String? withUserId;
+  @override
+  String get kind => 'balance.even';
+  @override
+  MomentTier get tier => MomentTier.closed;
+  @override
+  bool get speaks => true;
+  @override
+  String get budgetKey => 'even:$groupId:${withUserId ?? '*'}';
+}
+
+/// A housemate's payment to the person arrived (they recorded it, or
+/// confirmed the one the person recorded): their ink, their name. No
+/// haptic.
+final class PaymentArrived extends Moment {
+  const PaymentArrived(this.settlementId, this.userId);
+  final String settlementId;
+  final String userId;
+  @override
+  String get kind => 'payment.arrived';
+  @override
+  MomentTier get tier => MomentTier.together;
+}
+
 /// A rare household first, on the pinwall board (phase 3).
 final class Keepsake extends Moment {
   const Keepsake(this.id);
@@ -238,5 +319,11 @@ const List<Moment> momentSamples = [
   HousemateTicked('i', 'u'),
   HousemateAdded('i', 'u'),
   HousemateJoined('u'),
+  ChoreDone('c'),
+  ChoresWeekDone('g', '2026-12-14'),
+  HousemateChoreDone('c', 'u'),
+  ExpenseSaved(),
+  BalanceEven('g', 'u'),
+  PaymentArrived('s', 'u'),
   Keepsake('k'),
 ];

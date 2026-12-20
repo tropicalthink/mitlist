@@ -12296,5 +12296,84 @@
         "type": "String"
       }
     }
+  },
+  "momentChoreNext": "Next: {name}, {day}",
+  "@momentChoreNext": {
+    "description": "Plan 072 Done: the line that slides into a chore row after its turn is done (the next person's first name, the day: a weekday, 'tomorrow' or a short date).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentChoreNextYou": "Next: you, {day}",
+  "@momentChoreNextYou": {
+    "description": "Plan 072 Done: the next turn of a chore just done is the reader's own (the day).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentChoreNextDay": "Next: {day}",
+  "@momentChoreNextDay": {
+    "description": "Plan 072 Done: a chore just done comes back on this day, nobody named.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentDayToday": "today",
+  "@momentDayToday": {
+    "description": "Plan 072: the day word in the chore's next line, lowercase as inside a sentence."
+  },
+  "momentDayTomorrow": "tomorrow",
+  "@momentDayTomorrow": {
+    "description": "Plan 072: the day word in the chore's next line, lowercase as inside a sentence."
+  },
+  "momentChoresWeekDone": "Everything done this week.",
+  "@momentChoresWeekDone": {
+    "description": "Plan 072 Closed line on Chores: every turn due this week is done."
+  },
+  "momentChoreDoneBy": "{chore}, done by {name}",
+  "@momentChoreDoneBy": {
+    "description": "Plan 072: what a screen reader hears when a housemate's chore arrives done (chore name, their first name).",
+    "placeholders": {
+      "chore": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentBalanceEven": "You and {name} are even.",
+  "@momentBalanceEven": {
+    "description": "Plan 072 Closed line on Money: the reader's balance reached zero with one housemate (their first name).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "momentBalanceEvenAll": "You’re even with everyone.",
+  "@momentBalanceEvenAll": {
+    "description": "Plan 072 Closed line on Money: the reader's balance reached zero, with several housemates."
+  },
+  "momentPaidYou": "{name} paid you {amount}",
+  "@momentPaidYou": {
+    "description": "Plan 072: what a screen reader hears when a housemate's payment to the reader arrives (their first name, the amount with its currency).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

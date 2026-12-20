@@ -2999,5 +2999,15 @@
   "momentTripFinished": "Das war der Einkauf. {count, plural, =1{Eine Sache} other{{count} Sachen}}, {total}.",
   "momentTripFinishedNoTotal": "Das war der Einkauf. {count, plural, =1{Eine Sache besorgt.} other{{count} Sachen besorgt.}}",
   "momentScanAdded": "{count, plural, =1{Eine Sache steht jetzt auf {list}.} other{{count} Sachen stehen jetzt auf {list}.}}",
-  "momentTickedBy": "{item}, abgehakt von {name}"
+  "momentTickedBy": "{item}, abgehakt von {name}",
+  "momentChoreNext": "Als Nächstes: {name}, {day}",
+  "momentChoreNextYou": "Als Nächstes: du, {day}",
+  "momentChoreNextDay": "Als Nächstes: {day}",
+  "momentDayToday": "heute",
+  "momentDayTomorrow": "morgen",
+  "momentChoresWeekDone": "Diese Woche ist alles erledigt.",
+  "momentChoreDoneBy": "{chore}, erledigt von {name}",
+  "momentBalanceEven": "Du und {name} seid quitt.",
+  "momentBalanceEvenAll": "Du bist mit allen quitt.",
+  "momentPaidYou": "{name} hat dir {amount} gezahlt"
 }

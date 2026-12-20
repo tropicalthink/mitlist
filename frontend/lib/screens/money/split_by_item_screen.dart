@@ -5,7 +5,7 @@ import '../../models/group_models.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/format_currency.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/line_split.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -134,7 +134,7 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
     final who = _people[line];
     // A line is always someone's: the last name stays.
     if (who.contains(userId) && who.length == 1) return;
-    Haptics.selection();
+    MomentDirector.of(context).touch();
     setState(() {
       if (!who.remove(userId)) who.add(userId);
     });

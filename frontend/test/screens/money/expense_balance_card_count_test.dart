@@ -1,12 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/moments/pieces/ink_flow.dart';
+import 'package:mitlist/moments/pieces/rolling_figure.dart';
 import 'package:mitlist/screens/money/widgets/expense_balance_card.dart';
 
-// A balance that changes (a payment confirmed, an expense added) counts over
-// to its new value; with reduced motion it shows the new value at once.
+// A balance that changes (a payment confirmed, an expense added) rolls to its
+// new figure on a spring (plan 072); with reduced motion it shows the new
+// value at once. Reaching zero, the two inks meet in a bar under it.
 void main() {
-  Widget card(double balance, {bool reduceMotion = false}) => MaterialApp(
+  Widget card(
+    double balance, {
+    bool reduceMotion = false,
+    VoidCallback? onRolled,
+    BalanceEvenLine? even,
+    Brightness brightness = Brightness.light,
+  }) =>
+      MaterialApp(
+        theme: ThemeData(brightness: brightness),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
@@ -19,35 +31,78 @@ void main() {
               isLoading: false,
               openBalanceCount: 0,
               suggestionCount: 0,
+              onRolled: onRolled,
+              even: even,
             ),
           ),
         ),
       );
 
   String amount(WidgetTester tester) => tester
-      .widget<Text>(find.byKey(const ValueKey('expense-balance-amount')))
-      .data!;
+      .widget<RollingFigure>(
+          find.byKey(const ValueKey('expense-balance-amount')))
+      .text;
 
-  testWidgets('settling up counts the balance down to zero', (tester) async {
-    await tester.pumpWidget(card(-30));
-    expect(amount(tester), contains('30.00'));
+  Finder rolling() => find.descendant(
+      of: find.byKey(const ValueKey('expense-balance-amount')),
+      matching: find.byType(CustomPaint));
 
-    await tester.pumpWidget(card(0));
+  testWidgets('settling up rolls the balance down to zero', (tester) async {
+    var rolled = 0;
+    await tester.pumpWidget(card(-16.09, onRolled: () => rolled++));
+    expect(amount(tester), contains('16.09'));
+
+    await tester.pumpWidget(card(0, onRolled: () => rolled++));
     await tester.pump(const Duration(milliseconds: 100));
-    final midway = amount(tester);
-    expect(midway, isNot(contains('30.00')));
-    expect(midway, isNot(contains('0.00')), reason: 'still counting');
+    expect(rolling(), findsOneWidget, reason: 'still rolling');
+    expect(rolled, 0);
 
     await tester.pumpAndSettle();
     expect(amount(tester), contains('0.00'));
     expect(find.text('All square'), findsOneWidget);
+    expect(rolled, 1, reason: 'one contact frame as it locks');
+    expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
   });
 
   testWidgets('with reduced motion the new balance shows at once',
       (tester) async {
+    var rolled = 0;
     await tester.pumpWidget(card(-30, reduceMotion: true));
-    await tester.pumpWidget(card(0, reduceMotion: true));
+    await tester
+        .pumpWidget(card(0, reduceMotion: true, onRolled: () => rolled++));
     await tester.pump();
     expect(amount(tester), contains('0.00'));
+    expect(rolling(), findsNothing);
+    expect(rolled, 1);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets(
+        'even: two inks meet and the card says who (${brightness.name})',
+        (tester) async {
+      const even = BalanceEvenLine(
+        inkA: Color(0xFF2F6F4E),
+        inkB: Color(0xFF7A3E9D),
+        words: 'You and Sam are even.',
+      );
+      await tester.pumpWidget(card(0, even: even, brightness: brightness));
+      await tester.pump();
+      expect(find.byType(InkFlow), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('You and Sam are even.'), findsOneWidget);
+      expect(find.text('All square'), findsOneWidget);
+      expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
+    });
+  }
+
+  testWidgets('even with everyone: no bar, the words alone', (tester) async {
+    const even = BalanceEvenLine(
+      inkA: Color(0xFF2F6F4E),
+      words: 'You’re even with everyone.',
+    );
+    await tester.pumpWidget(card(0, even: even));
+    await tester.pumpAndSettle();
+    expect(find.byType(InkFlow), findsNothing);
+    expect(find.text('You’re even with everyone.'), findsOneWidget);
   });
 }

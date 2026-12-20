@@ -3,19 +3,15 @@
 // test/structure/moments_haptics_test.dart holds each file to its count.
 // The counts only go down: move a file's calls to the moment director
 // (MomentDirector.of(context)) or a MitlistSprings spring and lower its
-// number here (remove the line at zero). Lists, Home and the first launch
-// are already through.
+// number here (remove the line at zero). Lists, Home, the first launch,
+// Money and Chores are already through.
 
 /// Direct Haptics.* calls.
 const Map<String, int> allowedHaptics = {
   'lib/screens/auth/join_landing_screen.dart': 1,
   'lib/screens/auth/onboarding_screen.dart': 9,
   'lib/screens/calendar/calendar_screen.dart': 8,
-  'lib/screens/chores/chores_screen.dart': 11,
   'lib/screens/meal_plans/meal_plan_screen.dart': 3,
-  'lib/screens/money/expenses_screen.dart': 10,
-  'lib/screens/money/month_spending_screen.dart': 2,
-  'lib/screens/money/split_by_item_screen.dart': 1,
   'lib/screens/notifications/notifications_screen.dart': 2,
   'lib/screens/pinwall/pinwall_board_controller.dart': 1,
   'lib/screens/pinwall/pinwall_board_controls.dart': 1,
@@ -31,8 +27,6 @@ const Map<String, int> allowedHaptics = {
   'lib/screens/share_target_screen.dart': 1,
   'lib/sheets/accent_picker_sheet.dart': 1,
   'lib/sheets/app_areas_sheet.dart': 1,
-  'lib/sheets/chore_creation_sheet.dart': 2,
-  'lib/sheets/expense_creation_sheet.dart': 4,
   'lib/sheets/join_household_sheet.dart': 3,
   'lib/sheets/list_plan_review_sheet.dart': 1,
   'lib/sheets/pinwall_note_editor_sheet.dart': 7,
@@ -49,7 +43,6 @@ const Map<String, int> allowedSpatialCurves = {
   'lib/screens/auth/onboarding_screen.dart': 2,
   'lib/screens/calendar/calendar_screen.dart': 1,
   'lib/screens/money/month_spending_screen.dart': 1,
-  'lib/screens/money/widgets/expense_balance_card.dart': 1,
   'lib/screens/money/widgets/expense_settlements_body.dart': 1,
   'lib/screens/pinwall/pinwall_board_canvas.dart': 1,
   'lib/screens/pinwall/pinwall_board_presence.dart': 1,

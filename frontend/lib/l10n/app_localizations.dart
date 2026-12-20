@@ -15230,6 +15230,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{item}, ticked by {name}'**
   String momentTickedBy(String item, String name);
+
+  /// Plan 072 Done: the line that slides into a chore row after its turn is done (the next person's first name, the day: a weekday, 'tomorrow' or a short date).
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}, {day}'**
+  String momentChoreNext(String name, String day);
+
+  /// Plan 072 Done: the next turn of a chore just done is the reader's own (the day).
+  ///
+  /// In en, this message translates to:
+  /// **'Next: you, {day}'**
+  String momentChoreNextYou(String day);
+
+  /// Plan 072 Done: a chore just done comes back on this day, nobody named.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {day}'**
+  String momentChoreNextDay(String day);
+
+  /// Plan 072: the day word in the chore's next line, lowercase as inside a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get momentDayToday;
+
+  /// Plan 072: the day word in the chore's next line, lowercase as inside a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'tomorrow'**
+  String get momentDayTomorrow;
+
+  /// Plan 072 Closed line on Chores: every turn due this week is done.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything done this week.'**
+  String get momentChoresWeekDone;
+
+  /// Plan 072: what a screen reader hears when a housemate's chore arrives done (chore name, their first name).
+  ///
+  /// In en, this message translates to:
+  /// **'{chore}, done by {name}'**
+  String momentChoreDoneBy(String chore, String name);
+
+  /// Plan 072 Closed line on Money: the reader's balance reached zero with one housemate (their first name).
+  ///
+  /// In en, this message translates to:
+  /// **'You and {name} are even.'**
+  String momentBalanceEven(String name);
+
+  /// Plan 072 Closed line on Money: the reader's balance reached zero, with several housemates.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re even with everyone.'**
+  String get momentBalanceEvenAll;
+
+  /// Plan 072: what a screen reader hears when a housemate's payment to the reader arrives (their first name, the amount with its currency).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid you {amount}'**
+  String momentPaidYou(String name, String amount);
 }
 
 class _AppLocalizationsDelegate
