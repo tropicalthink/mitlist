@@ -32,6 +32,7 @@ import '../../widgets/app_input.dart';
 import '../../widgets/mitlist_app_bar.dart';
 
 import '../../widgets/app_toast.dart';
+import '../../utils/silent_failure.dart';
 
 const _uuid = Uuid();
 const _newListSentinel = '__new__';
@@ -425,7 +426,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
             engine: widget.scanResult.engine,
             items: _items,
           );
-        } catch (_) {}
+        } catch (e, st) {
+          reportSilentFailure(e, st);
+        }
       }
     } catch (e) {
       if (!mounted) return;

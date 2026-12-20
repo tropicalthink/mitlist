@@ -17,6 +17,7 @@ import '../../theme/spacing.dart';
 import '../app_bottom_sheet.dart';
 import '../app_icon.dart';
 import '../app_toast.dart';
+import '../../utils/silent_failure.dart';
 
 // Create actions shared by the hub's quick-start checklist, Quick add and the
 // empty states, so every entry point opens the same sheet and lands in the
@@ -160,6 +161,8 @@ Future<void> addExpenseAndNotify(
     try {
       final service = await ref.read(financeServiceProviderAsync.future);
       await service.flushExpenseNotifications(groupId);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }());
 }

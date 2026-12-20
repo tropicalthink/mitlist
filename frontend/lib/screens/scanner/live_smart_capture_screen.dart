@@ -64,6 +64,7 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
     _controller = null;
     if (controller != null) {
       if (_streaming) {
+        // Already stopped by the platform or the camera: nothing to undo.
         unawaited(controller.stopImageStream().catchError((_) {}));
       }
       unawaited(controller.dispose());
@@ -79,6 +80,7 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
         state == AppLifecycleState.paused) {
       if (_streaming) {
         _streaming = false;
+        // Already stopped by the platform or the camera: nothing to undo.
         unawaited(controller.stopImageStream().catchError((_) {}));
       }
       unawaited(controller.dispose());

@@ -66,6 +66,7 @@ import '../../widgets/hub/widget_promo_sheet.dart'
 import '../../widgets/list/staple_chips.dart';
 import 'list_detail_controller.dart';
 import 'list_undo_stack.dart' show listItemWithId;
+import '../../utils/silent_failure.dart';
 
 /// Optional [GoRouter] `extra` when opening a list from the hub (title shows immediately).
 class ListDetailRouteArgs {
@@ -715,7 +716,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     try {
       final auth = await ref.read(authServiceProviderAsync.future);
       await auth.logout();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     ref.read(isGuestProvider.notifier).state = false;
     ref.read(authStateProvider.notifier).state = false;
     router.go('/login');

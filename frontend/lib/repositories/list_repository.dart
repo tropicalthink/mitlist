@@ -26,6 +26,7 @@ import '../moments/ink_makers.dart';
 import 'grocery_repository.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
+import '../utils/silent_failure.dart';
 
 /// A list created on this device that the server has now accepted: [from] is
 /// the temporary id it carried while it only existed locally, [to] the
@@ -783,6 +784,7 @@ class ListRepository {
   Future<void> _noteFirstItem(String listId) async {
     final events = ProductEvents.instance;
     if (!events.isEnabled) return;
+    // Analytics: a missed first-item event costs nothing the person sees.
     try {
       await events.noteItemAdded(await _db.getListGroupId(listId), 'list_item');
     } catch (_) {}
@@ -3646,7 +3648,9 @@ class ListRepository {
   /// lists (names, counts, previews, lists deleted elsewhere) and the items
   /// of every list of it this run has fetched.
   Future<void> _resync(String groupId) async {
-    unawaited(refreshLists(groupId).then<void>((_) {}).catchError((_) {}));
+    unawaited(refreshLists(groupId)
+        .then<void>((_) {})
+        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
     for (final listId in [..._itemsFetched]) {
       if (await _db.getListGroupId(listId) == groupId) {
         _sseRefreshes.schedule(listId);

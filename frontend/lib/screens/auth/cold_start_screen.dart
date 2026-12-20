@@ -29,6 +29,7 @@ import '../../widgets/list/list_item_line.dart';
 import '../../widgets/list/list_title_line.dart';
 import '../../widgets/list/staple_chips.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../utils/silent_failure.dart';
 
 /// A first launch on a server with `guest_start` (D-79): no welcome, slides
 /// or tour. The screen is the household's first list, "Groceries", with the
@@ -358,7 +359,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         for (final id in ids) {
           try {
             await repo.deleteItemOfflineFirst(listId, id);
-          } catch (_) {}
+          } catch (e, st) {
+            reportSilentFailure(e, st);
+          }
         }
       });
     }

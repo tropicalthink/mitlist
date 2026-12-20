@@ -46,6 +46,7 @@ import '../app_toast.dart';
 import '../pinwall/pinwall_stat_rows.dart';
 import '../motion_size.dart';
 import '../skeleton.dart';
+import '../../utils/silent_failure.dart';
 
 /// At most this many rows; everything else lives on its tab.
 @visibleForTesting
@@ -119,7 +120,9 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       try {
         final repo = await ref.read(financeRepositoryProvider.future);
         await repo.loadSettlements(groupId);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }());
   }
 

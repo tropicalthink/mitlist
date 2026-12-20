@@ -54,6 +54,7 @@ import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import 'account_leaving.dart';
+import '../../utils/silent_failure.dart';
 
 /// You (/you): the person, their household, how the app behaves for them,
 /// their account, and a way to log out. One screen for a typical person:
@@ -367,7 +368,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         final repo = await ref.read(accountRepositoryProvider.future);
         await repo.drainOutboxOnce().timeout(const Duration(seconds: 5));
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     await AccountRepository.discardQueued(ref.read(appDatabaseProvider));
   }
 
@@ -422,11 +425,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       }
       await _sendAccountChanges();
       if (_userId != null) await _ocrTrainingData.clear(_userId!);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     try {
       final authService = await ref.read(authServiceProviderAsync.future);
       await authService.logout();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     // logout() clears the tokens even when its network cleanup fails, so the
     // auth state must flip regardless of what the wipe below does — otherwise
     // a throw leaves a tokenless session the router still treats as signed in
@@ -434,7 +441,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     ref.read(authStateProvider.notifier).state = false;
     try {
       await ref.read(appDatabaseProvider).clearAllUserData();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     unawaited(ref.read(currentGroupIdProvider.notifier).set(null));
     ref.invalidate(cachedGroupsProvider);
     if (mounted) context.goNamed('welcome');

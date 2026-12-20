@@ -33,6 +33,7 @@ import '../../utils/list_line_match.dart';
 import '../../services/scan/resolution/string_sim.dart';
 import 'list_undo_stack.dart';
 import '../../utils/connection_trouble.dart';
+import '../../utils/silent_failure.dart';
 
 /// What an [ListDetailController.addItem] call actually did, so the screen can
 /// tell the user when the add landed on a row that was already there instead of
@@ -630,7 +631,9 @@ class ListDetailController extends ChangeNotifier {
         unawaited(_watchItems(repo));
         _notify();
       });
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Keeps the undo history pointing at items whose temporary id moved to
@@ -655,7 +658,9 @@ class ListDetailController extends ChangeNotifier {
         // open edit over to the new id instead of closing it.
         onItemIdAdopted?.call(change.from, change.to);
       });
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _watchItems(ListRepository repo) async {
@@ -700,7 +705,9 @@ class ListDetailController extends ChangeNotifier {
         _groupId ??= cachedList.groupId;
       }
       _applyQueuedReminder(await repo.queuedListReminder(listId));
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// The reminder change still queued here; best-effort.
@@ -740,7 +747,9 @@ class ListDetailController extends ChangeNotifier {
             _groceryRepo ?? await ref.read(groceryRepositoryProvider.future);
         _groceryRepo = groceryRepo;
         if (!_disposed) groceryRepo.attachSse(sseService, groupId);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
 
     await Future.wait([attachGrocerySse(), _loadPeople(groupId)]);
@@ -793,7 +802,9 @@ class ListDetailController extends ChangeNotifier {
         _userId = saved.id;
         _notify();
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _loadMe() async {
@@ -805,7 +816,9 @@ class ListDetailController extends ChangeNotifier {
         _userId = me.id;
         _notify();
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _savedThenLive<T>(
@@ -834,7 +847,9 @@ class ListDetailController extends ChangeNotifier {
       } finally {
         await saved;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _ensureGroceryCategories() async {
@@ -960,7 +975,9 @@ class ListDetailController extends ChangeNotifier {
             _photosByItemId[item.id] = photos;
             _notify();
           }
-        } catch (_) {}
+        } catch (e, st) {
+          reportSilentFailure(e, st);
+        }
       }
     }
 
@@ -1738,11 +1755,15 @@ class ListDetailController extends ChangeNotifier {
           .read(outboxCoordinatorProvider)
           .valueOrNull
           ?.flushSession(reason: 'generate expense');
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     try {
       // Changes to an item the widget's add just made on the server.
       await repo.sendListOpsNow(listId);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     // What the summary showed must be what the server sums.
     switch (await repo.unsentSumChanges(listId)) {
       case UnsentSumChanges.failed:
@@ -1766,7 +1787,9 @@ class ListDetailController extends ChangeNotifier {
     try {
       final finance = await ref.read(financeRepositoryProvider.future);
       await finance.refreshGroup(groupId);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     return generated;
   }
 
@@ -1876,7 +1899,9 @@ class ListDetailController extends ChangeNotifier {
       }
       _photosByItemId[itemId] = photos;
       _notify();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> removeItemPhoto(ListItem item) async {
@@ -1913,7 +1938,9 @@ class ListDetailController extends ChangeNotifier {
           groupId: groupId,
           attachmentId: attachmentId,
         );
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }());
   }
 
@@ -2448,7 +2475,9 @@ class ListDetailController extends ChangeNotifier {
         suggestions,
       );
       _bumpSuggestions();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _refreshGrocerySuggestions(
@@ -2465,7 +2494,9 @@ class ListDetailController extends ChangeNotifier {
     if (seedDone || _disposed || _suggestGeneration != generation) return;
     try {
       await ref.read(grocerySeedProvider.future);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     if (_disposed || _suggestGeneration != generation) return;
     await _queryGrocerySuggestions(query, groupId, generation);
   }
@@ -2490,7 +2521,9 @@ class ListDetailController extends ChangeNotifier {
         grocery,
       );
       _bumpSuggestions();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _refreshProductSuggestions(
