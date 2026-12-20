@@ -323,6 +323,9 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 	// The order ingredients are first met in (plan by plan, recipe order):
 	// the order they join the list in.
 	var keyOrder []ingredientKey
+	// The planned meal each line is for (plans/072 threads): the first meal
+	// that needs it, the one the shop has to be in for first.
+	mealOf := make(map[ingredientKey]uuid.UUID)
 
 	recipeIDs := make([]uuid.UUID, 0, len(plans))
 	recipes := make(map[uuid.UUID]*models.Recipe, len(plans))
@@ -365,6 +368,7 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 			if _, seen := displayNames[key]; !seen {
 				displayNames[key] = ingredientKey{name: strings.TrimSpace(ing.Name), unit: strings.TrimSpace(ing.Unit)}
 				keyOrder = append(keyOrder, key)
+				mealOf[key] = plan.ID
 			}
 			qty := parseIngredientAmount(ing.Quantity) * scale
 			if qty <= 0 {
@@ -447,13 +451,15 @@ func (s *MealPlanService) GenerateShoppingList(ctx context.Context, user *models
 			openNames[key.name] = struct{}{}
 			continue
 		}
+		mealID := mealOf[key]
 		item := models.ListItem{
-			ListID:   targetList.ID,
-			Name:     displayNames[key].name,
-			Quantity: qty,
-			Unit:     displayNames[key].unit,
-			AddedBy:  &user.ID,
-			Position: -1, // after the list's last row
+			ListID:        targetList.ID,
+			Name:          displayNames[key].name,
+			Quantity:      qty,
+			Unit:          displayNames[key].unit,
+			AddedBy:       &user.ID,
+			Position:      -1, // after the list's last row
+			ForMealPlanID: &mealID,
 		}
 		if s.resolveCanonical != nil {
 			if canonicalID, resolveErr := s.resolveCanonical(ctx, groupID, displayNames[key].name); resolveErr == nil {

@@ -357,6 +357,11 @@ func (h *ListHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 		ProductID       *uuid.UUID `json:"product_id"`
 		StoreID         *uuid.UUID `json:"store_id"`
 		CanonicalItemID *uuid.UUID `json:"canonical_item_id"`
+		// What the line is for (plans/072 threads; "item_links" in
+		// /oauth/providers): kept only when it names the household's own
+		// meal or chore.
+		ForMealPlanID *uuid.UUID `json:"for_meal_plan_id"`
+		ForChoreID    *uuid.UUID `json:"for_chore_id"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
@@ -364,6 +369,8 @@ func (h *ListHandler) CreateItem(w http.ResponseWriter, r *http.Request) {
 	}
 
 	item := &models.ListItem{
+		ForMealPlanID:   req.ForMealPlanID,
+		ForChoreID:      req.ForChoreID,
 		ListID:          listID,
 		Name:            req.Name,
 		Quantity:        req.Quantity,
@@ -432,6 +439,10 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		// CanonicalItemID is the grocery link the edited words have, when the
 		// app knows it.
 		CanonicalItemID *uuid.UUID `json:"canonical_item_id,omitempty"`
+		// ForMealPlanID and ForChoreID set what the line is for (plans/072
+		// threads); left out, they stay.
+		ForMealPlanID *uuid.UUID `json:"for_meal_plan_id,omitempty"`
+		ForChoreID    *uuid.UUID `json:"for_chore_id,omitempty"`
 		// ExpectedUpdatedAt enables optimistic concurrency: the client sends the
 		// updated_at it based its edit on. If the server's row has moved on since
 		// (another member edited it), we return 409 with the current item instead
@@ -492,6 +503,12 @@ func (h *ListHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
 		}
 		if req.Position != nil {
 			existing.Position = *req.Position
+		}
+		if req.ForMealPlanID != nil {
+			existing.ForMealPlanID = req.ForMealPlanID
+		}
+		if req.ForChoreID != nil {
+			existing.ForChoreID = req.ForChoreID
 		}
 		return nil
 	})
@@ -570,13 +587,17 @@ func (h *ListHandler) AddItemAmount(w http.ResponseWriter, r *http.Request) {
 		Unit            string     `json:"unit"`
 		Note            string     `json:"note"`
 		CanonicalItemID *uuid.UUID `json:"canonical_item_id"`
+		// A line for no meal or chore takes these (plans/072 threads).
+		ForMealPlanID *uuid.UUID `json:"for_meal_plan_id"`
+		ForChoreID    *uuid.UUID `json:"for_chore_id"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		api.RespondError(w, &api.ValidationError{Message: "invalid request body"})
 		return
 	}
 
-	item, err := h.service.AddItemAmount(r.Context(), user, listID, req.Name, req.Amount, req.Unit, req.Note, req.CanonicalItemID)
+	item, err := h.service.AddItemAmount(r.Context(), user, listID, req.Name, req.Amount, req.Unit, req.Note, req.CanonicalItemID,
+		models.ListItemLinks{ForMealPlanID: req.ForMealPlanID, ForChoreID: req.ForChoreID})
 	if err != nil {
 		api.RespondError(w, err)
 		return

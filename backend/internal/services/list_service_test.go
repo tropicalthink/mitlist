@@ -466,7 +466,7 @@ func TestListService_AddItemAmount_IncrementsExisting(t *testing.T) {
 		ID: itemID, ListID: listID, Name: "Milk", Quantity: 5, Unit: "L", Note: "whole",
 	}, false, nil)
 
-	item, err := svc.AddItemAmount(ctx, user, listID, " Milk ", 3, " L ", " whole ", nil)
+	item, err := svc.AddItemAmount(ctx, user, listID, " Milk ", 3, " L ", " whole ", nil, models.ListItemLinks{})
 	require.NoError(t, err)
 	assert.Equal(t, 5.0, item.Quantity)
 }
@@ -489,7 +489,7 @@ func TestListService_AddItemAmount_CreatesWhenMissing(t *testing.T) {
 			item.AddedBy != nil && *item.AddedBy == user.ID
 	})).Return(&models.ListItem{ListID: listID, Name: "Milk", Quantity: 2, AddedBy: &user.ID}, true, nil)
 
-	item, err := svc.AddItemAmount(ctx, user, listID, "Milk", 2, "", "", nil)
+	item, err := svc.AddItemAmount(ctx, user, listID, "Milk", 2, "", "", nil, models.ListItemLinks{})
 	require.NoError(t, err)
 	assert.Equal(t, "Milk", item.Name)
 	require.NotNil(t, item.AddedBy, "an add-amount create must credit the adder like a plain create")
