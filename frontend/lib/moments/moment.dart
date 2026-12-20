@@ -290,7 +290,67 @@ final class PaymentArrived extends Moment {
   MomentTier get tier => MomentTier.together;
 }
 
-/// A rare household first, on the pinwall board (phase 3).
+/// Cook mode finished: the recipe gets its cooked mark, drawn in the cook's
+/// hand, dated.
+final class RecipeCooked extends Moment {
+  const RecipeCooked(this.recipeId);
+  final String recipeId;
+  @override
+  String get kind => 'cook.finished';
+  @override
+  MomentTier get tier => MomentTier.done;
+}
+
+/// What the house remembers about the recipe just cooked: the first time
+/// anyone made it here, or a round number of times. One line, the lowest
+/// in a collision.
+final class CookRemembered extends Moment {
+  const CookRemembered(this.recipeId, this.times);
+  final String recipeId;
+
+  /// How many times the household has cooked it now (1: the first).
+  final int times;
+  @override
+  String get kind => 'cook.memory';
+  @override
+  MomentTier get tier => MomentTier.done;
+  @override
+  MomentPriority get priority => MomentPriority.memory;
+  @override
+  bool get speaks => true;
+  @override
+  String get budgetKey => 'cook:$recipeId:$times';
+}
+
+/// A planned meal marked cooked: the mark stamped in the person's ink.
+final class MealCooked extends Moment {
+  const MealCooked(this.mealPlanId);
+  final String mealPlanId;
+  @override
+  String get kind => 'plan.cooked';
+  @override
+  MomentTier get tier => MomentTier.done;
+}
+
+/// Every dinner from today to the week's end is planned: one ink line under
+/// the week and one line of words.
+final class DinnersPlanned extends Moment {
+  const DinnersPlanned(this.groupId, this.week);
+  final String groupId;
+
+  /// The week's first day: once a week, not once a day.
+  final String week;
+  @override
+  String get kind => 'plan.week_full';
+  @override
+  MomentTier get tier => MomentTier.closed;
+  @override
+  bool get speaks => true;
+  @override
+  String get budgetKey => 'plan_week:$groupId:$week';
+}
+
+/// A rare household first or anniversary, pinned on the pinwall board.
 final class Keepsake extends Moment {
   const Keepsake(this.id);
   final String id;
@@ -325,5 +385,9 @@ const List<Moment> momentSamples = [
   ExpenseSaved(),
   BalanceEven('g', 'u'),
   PaymentArrived('s', 'u'),
+  RecipeCooked('r'),
+  CookRemembered('r', 5),
+  MealCooked('m'),
+  DinnersPlanned('g', '2026-12-14'),
   Keepsake('k'),
 ];

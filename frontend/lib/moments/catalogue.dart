@@ -164,7 +164,7 @@ const List<MomentCard> momentCatalogue = [
     forWhom: 'The household.',
     whyNow: 'The day it became true.',
     next: 'Nothing.',
-    where: 'Pinwall board (phase 3)',
+    where: 'Pinwall board only',
   ),
   MomentCard(
     kind: 'chore.done',
@@ -237,6 +237,25 @@ const List<MomentCard> momentCatalogue = [
     whyNow: 'The last free dinner was just planned.',
     next: 'Shop for this week.',
     where: 'Kitchen',
+  ),
+  MomentCard(
+    kind: 'cook.memory',
+    tier: MomentTier.done,
+    what:
+        'The first time anyone made this recipe here, or a round number of times.',
+    forWhom: 'The cook; it is about the recipe, never them.',
+    whyNow: 'The cook was just recorded and the count is known to be true.',
+    next: 'Nothing.',
+    where: 'Cook mode, finished',
+  ),
+  MomentCard(
+    kind: 'plan.cooked',
+    tier: MomentTier.done,
+    what: 'A planned meal was cooked.',
+    forWhom: 'The person who marked it; the mark keeps their ink.',
+    whyNow: 'They marked it cooked.',
+    next: 'Nothing.',
+    where: 'Meal plan',
   ),
   MomentCard(
     kind: 'member.merged',

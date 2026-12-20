@@ -9980,4 +9980,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String momentPaidYou(String name, String amount) {
     return '$name hat dir $amount gezahlt';
   }
+
+  @override
+  String get momentCookFirst => 'Hier zum ersten Mal gekocht.';
+
+  @override
+  String momentCookTimes(String nth) {
+    return 'Hier zum $nth Mal gekocht.';
+  }
+
+  @override
+  String momentCookedOn(String date) {
+    return 'Gekocht am $date';
+  }
+
+  @override
+  String momentDinnersPlanned(String day) {
+    return 'Abendessen bis $day geplant.';
+  }
+
+  @override
+  String get momentKeepsakeMonth => 'Seit einem Monat hier.';
+
+  @override
+  String momentKeepsakeYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Seit $count Jahren hier.',
+      one: 'Seit einem Jahr hier.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentKeepsakeCooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Hier $count-mal gekocht.',
+      one: 'Hier einmal gekocht.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentKeepsakeTakeDown => 'Abnehmen';
 }

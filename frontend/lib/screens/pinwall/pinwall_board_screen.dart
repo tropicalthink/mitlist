@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../moments/moment_director.dart';
 import '../../models/auth_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/auth_provider.dart';
@@ -20,7 +21,6 @@ import '../../l10n/app_localizations.dart';
 import '../../router.dart' show currentGroupIdProvider;
 import '../../services/group_id_validator.dart';
 import '../../utils/active_group_context.dart';
-import '../../utils/haptics.dart';
 import '../../sheets/pinwall_note_editor_sheet.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/pinwall/pinwall_composer.dart';
@@ -28,6 +28,7 @@ import '../../widgets/pinwall/pinwall_note_card.dart';
 import 'pinwall_board_controller.dart';
 import 'pinwall_board_layout.dart';
 import 'pinwall_board_canvas.dart';
+import 'pinwall_board_keepsake.dart';
 import 'pinwall_board_presence.dart';
 import 'pinwall_board_summary.dart';
 import 'pinwall_board_controls.dart';
@@ -135,6 +136,9 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       persistPosition: _persistPosition,
     )
       ..onMoveFailed = _moveFailed
+      ..onTouch = (() {
+        if (mounted) MomentDirector.of(context).touch();
+      })
       ..addListener(_onBoardChanged);
 
     // The whole pin-in, however many notes, fits in [BoardLayout.pinInDuration]: a
@@ -290,7 +294,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   /// composer as the hub (text, reminder, entity link, photos), and closes
   /// itself leaving the board open underneath.
   Future<void> _composeNote() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await PinwallComposer.show(
       context,
       groupId: widget.groupId,
@@ -352,7 +356,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       width: width,
       onOpenLinkedEntity: (ctx) => _openLinkedEntity(ctx, post),
       onEdit: () {
-        unawaited(Haptics.light());
+        MomentDirector.of(context).touch();
         showPinwallNoteEditorSheet(
           context,
           groupId: widget.groupId,
@@ -422,6 +426,13 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                 insets.bottom + chrome,
               ),
               children: [
+                // A household keepsake (plan 072), above the newest note.
+                Padding(
+                  padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
+                  child: Center(
+                    child: BoardKeepsake(groupId: widget.groupId, width: width),
+                  ),
+                ),
                 if (_board.posts.isEmpty) BoardEmptyHint(dark: dark),
                 for (var i = 0; i < newestFirst.length; i++)
                   Padding(
@@ -639,6 +650,17 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                         clipBehavior: Clip.none,
                         children: [
                           ..._buildBoardItems(context, dark: dark),
+                          // A household keepsake (plan 072), pinned beside
+                          // the summary band.
+                          Positioned(
+                            left: BoardLayout.summaryRight +
+                                BoardLayout.summaryGap,
+                            top: BoardLayout.margin,
+                            child: BoardKeepsake(
+                              groupId: widget.groupId,
+                              width: BoardLayout.cardW * 1.4,
+                            ),
+                          ),
                           if (_board.posts.isEmpty)
                             Positioned(
                               left: BoardLayout.margin,
@@ -710,8 +732,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
             // Pan/zoom hint
             if (_board.posts.isNotEmpty && !phone)
               AnimatedPositioned(
-                duration: MitlistAnimations.medium,
-                curve: MitlistAnimations.easeEnter,
+                duration: SpringCurve.settleTime(MitlistSprings.settle),
+                curve: const SpringCurve(MitlistSprings.settle),
                 bottom: _showHint ? 32 : -40,
                 left: 0,
                 right: 0,

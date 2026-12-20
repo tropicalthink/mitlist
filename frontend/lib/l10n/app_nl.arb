@@ -1556,7 +1556,7 @@
   "@cookModeIngredients": {
     "description": "Ingredients bottom sheet title"
   },
-  "cookModeFinished": "Klaar, goed gedaan",
+  "cookModeFinished": "Klaar. Eet smakelijk.",
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
@@ -6187,5 +6187,13 @@
   "momentChoreDoneBy": "{chore}, gedaan door {name}",
   "momentBalanceEven": "Jij en {name} staan quitte.",
   "momentBalanceEvenAll": "Je staat quitte met iedereen.",
-  "momentPaidYou": "{name} heeft je {amount} betaald"
+  "momentPaidYou": "{name} heeft je {amount} betaald",
+  "momentCookFirst": "Voor het eerst hier gekookt.",
+  "momentCookTimes": "Hier voor de {nth} keer gekookt.",
+  "momentCookedOn": "Gekookt op {date}",
+  "momentDinnersPlanned": "Avondeten gepland tot en met {day}.",
+  "momentKeepsakeMonth": "Al een maand hier.",
+  "momentKeepsakeYears": "{count, plural, =1{Al een jaar hier.} other{Al {count} jaar hier.}}",
+  "momentKeepsakeCooks": "{count, plural, =1{Hier één keer gekookt.} other{Hier {count} keer gekookt.}}",
+  "momentKeepsakeTakeDown": "Weghalen"
 }

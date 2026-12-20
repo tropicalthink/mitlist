@@ -163,8 +163,8 @@ class BoardPinOnEntrance extends StatelessWidget {
     if (MediaQuery.of(context).disableAnimations) return child;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
-      duration: MitlistAnimations.medium,
-      curve: MitlistAnimations.easeEnter,
+      duration: SpringCurve.settleTime(MitlistSprings.settle),
+      curve: const SpringCurve(MitlistSprings.settle),
       builder: (context, t, child) {
         return Opacity(
           opacity: t.clamp(0.0, 1.0),
@@ -239,8 +239,8 @@ class BoardDraggableItem extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       child: AnimatedScale(
         scale: isActive ? 1.04 : 1.0,
-        duration: MitlistAnimations.micro,
-        curve: MitlistAnimations.easeEnter,
+        duration: SpringCurve.settleTime(MitlistSprings.snap),
+        curve: const SpringCurve(MitlistSprings.snap),
         child: child,
       ),
     );
