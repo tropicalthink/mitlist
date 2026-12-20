@@ -219,9 +219,8 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
     } catch (_) {
       if (mounted) {
         setState(
-          () =>
-              _error = AppLocalizations.of(context)!
-                  .liveSmartCaptureCouldNotCapture,
+          () => _error =
+              AppLocalizations.of(context)!.liveSmartCaptureCouldNotCapture,
         );
       }
     } finally {
@@ -302,7 +301,9 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
                               child: Text(
                                 _error ??
                                     l10n.liveSmartCaptureCameraUnavailable,
-                                style: Theme.of(context).textTheme.bodyLarge
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
                                     ?.copyWith(color: Colors.white70),
                                 textAlign: TextAlign.center,
                               ),
@@ -430,8 +431,8 @@ class _ShutterButton extends StatelessWidget {
     final coreColor = !enabled && !capturing
         ? Colors.white38
         : emphasized
-        ? colorScheme.primary
-        : Colors.white;
+            ? colorScheme.primary
+            : Colors.white;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -512,13 +513,11 @@ class _LiveHint extends StatelessWidget {
     final b = boundary;
     final hint =
         (b?.level == CaptureBoundaryLevel.found ? q?.hint : b?.hint) ?? q?.hint;
-    final text =
-        error ??
+    final text = error ??
         (hint == null
             ? l10n.liveSmartCaptureFrameList
             : captureHintText(hint, l10n));
-    final isReady =
-        q?.level == CaptureQualityLevel.good &&
+    final isReady = q?.level == CaptureQualityLevel.good &&
         b?.level == CaptureBoundaryLevel.found;
 
     return Container(

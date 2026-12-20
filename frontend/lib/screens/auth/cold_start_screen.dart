@@ -121,9 +121,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   }
 
   List<String> get _openLines => [
-    for (final (i, line) in _lines.indexed)
-      if (!_ticked.contains(i)) line,
-  ];
+        for (final (i, line) in _lines.indexed)
+          if (!_ticked.contains(i)) line,
+      ];
 
   void _add() {
     final text = _composer.text.trim();

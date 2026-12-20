@@ -154,28 +154,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// tick, an add or an undo redraws the lines it changed, not every line on
   /// screen.
   final Map<
-    String,
-    ({
+      String,
       ({
-        ListItem item,
-        int? index,
-        bool canMoveDown,
-        bool collapsing,
-        bool enters,
-        LineInk ink,
-        ListItemPhoto? photo,
-        Uint8List? photoBytes,
-        bool photoSending,
-        bool photoFailed,
-        String currency,
-        String category,
-        bool pictures,
-      })
-      inputs,
-      Widget line,
-    })
-  >
-  _lineCache = {};
+        ({
+          ListItem item,
+          int? index,
+          bool canMoveDown,
+          bool collapsing,
+          bool enters,
+          LineInk ink,
+          ListItemPhoto? photo,
+          Uint8List? photoBytes,
+          bool photoSending,
+          bool photoFailed,
+          String currency,
+          String category,
+          bool pictures,
+        }) inputs,
+        Widget line,
+      })> _lineCache = {};
 
   /// The items list's scroll, so an add or a jump can bring its line into
   /// view.
@@ -229,8 +226,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final full = c.memberName(arriving)?.trim() ?? '';
       if (full.isNotEmpty) {
         name = full.split(RegExp(r'\s+')).first;
-        announcement = AppLocalizations.of(context)!
-            .momentTickedBy(item.name, name);
+        announcement =
+            AppLocalizations.of(context)!.momentTickedBy(item.name, name);
       }
     }
     return LineInk.of(
@@ -376,12 +373,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   final Set<Future<void>> _commitsInFlight = {};
 
   List<FocusNode> get _editFocusNodes => [
-    _editFocusNode,
-    _editNoteFocusNode,
-    _editQuantityFocusNode,
-    _editUnitFocusNode,
-    _editPriceFocusNode,
-  ];
+        _editFocusNode,
+        _editNoteFocusNode,
+        _editQuantityFocusNode,
+        _editUnitFocusNode,
+        _editPriceFocusNode,
+      ];
   final TextEditingController _newItemController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _titleFocusNode = FocusNode();
@@ -417,16 +414,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     super.initState();
     final handoff = ref.read(coldStartHandoffProvider);
     _fromColdStart = handoff?.listId == widget.listId;
-    _controller =
-        ListDetailController(
-            ref: ref,
-            listId: widget.listId,
-            initialListName: widget.initialListName,
-            initialList: _fromColdStart ? handoff?.list : null,
-            initialItems: _fromColdStart ? handoff!.items : const [],
-          )
-          ..addListener(_onControllerChanged)
-          ..onItemIdAdopted = _onItemIdAdopted;
+    _controller = ListDetailController(
+      ref: ref,
+      listId: widget.listId,
+      initialListName: widget.initialListName,
+      initialList: _fromColdStart ? handoff?.list : null,
+      initialItems: _fromColdStart ? handoff!.items : const [],
+    )
+      ..addListener(_onControllerChanged)
+      ..onItemIdAdopted = _onItemIdAdopted;
     // The add line as the cold start left it, from the first frame.
     final carried = _fromColdStart ? handoff!.composerText : '';
     if (carried.isNotEmpty) {
@@ -478,8 +474,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// within moments ([SyncScheduler.live]), so they see each add.
   void _syncOutboxHold() {
     final ownPath = _ownPath;
-    final visible =
-        mounted &&
+    final visible = mounted &&
         (_router == null || ownPath == null || _currentRouterPath() == ownPath);
     if (visible && _housematesHere) {
       _liveHandle ??= _scheduler?.live('list ${widget.listId}');
@@ -674,8 +669,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final groupId = _controller.groupId;
     if (groupId == null) return;
     final l10n = AppLocalizations.of(context)!;
-    final householdName =
-        ref
+    final householdName = ref
             .read(cachedGroupsProvider)
             .valueOrNull
             ?.where((g) => g.id == groupId)
@@ -752,9 +746,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         // Hide first: Android can still think the keyboard is requested
         // from before the app went to the background, and then ignores a
         // plain show.
-        SystemChannels.textInput
-            .invokeMethod<void>('TextInput.hide')
-            .then(
+        SystemChannels.textInput.invokeMethod<void>('TextInput.hide').then(
               (_) =>
                   SystemChannels.textInput.invokeMethod<void>('TextInput.show'),
             );
@@ -934,14 +926,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _releaseOutboxHold();
       _ownPath = _currentRouterPath();
       _syncOutboxHold();
-      _controller =
-          ListDetailController(
-              ref: ref,
-              listId: widget.listId,
-              initialListName: widget.initialListName,
-            )
-            ..addListener(_onControllerChanged)
-            ..onItemIdAdopted = _onItemIdAdopted;
+      _controller = ListDetailController(
+        ref: ref,
+        listId: widget.listId,
+        initialListName: widget.initialListName,
+      )
+        ..addListener(_onControllerChanged)
+        ..onItemIdAdopted = _onItemIdAdopted;
       if (widget.autoFocusTitle) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _startEditingTitle();
@@ -1054,8 +1045,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // the pen lifts, so the toast adds none. An untick is a touch.
     final speed = value
         ? director
-              .play(ItemTicked(item.id), reduceMotion: disableAnimations)
-              .speed
+            .play(ItemTicked(item.id), reduceMotion: disableAnimations)
+            .speed
         : 1.0;
     if (!value) director.touch();
     try {
@@ -1289,9 +1280,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final index = _controller.openItemsSorted.indexWhere(
       (item) => _controller.rowKeyFor(item.id) == key,
     );
-    final estimate = index < 0
-        ? position.maxScrollExtent
-        : index * _averageLineHeight();
+    final estimate =
+        index < 0 ? position.maxScrollExtent : index * _averageLineHeight();
     position.jumpTo(
       estimate.clamp(position.minScrollExtent, position.maxScrollExtent),
     );
@@ -1514,8 +1504,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       builder: (context, _) {
         final history = _controller.undoStack;
         if (!history.hasHistory) return const SizedBox.shrink();
-        final disabled = Theme.of(context).colorScheme.onSurface
-            .withValues(alpha: 0.38);
+        final disabled =
+            Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
         return IconButton(
           key: const ValueKey('list-undo'),
           icon: AppIcon(
@@ -1544,24 +1534,24 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final sections =
         ref.read(householdSectionsProvider(groupId)).valueOrNull ?? const [];
     final listId = _controller.listId;
-    final current = sections
-        .where((s) => s.listIds.contains(listId))
-        .firstOrNull
-        ?.id;
+    final current =
+        sections.where((s) => s.listIds.contains(listId)).firstOrNull?.id;
     Widget option(String label, String? id) => InkWell(
-      onTap: () => Navigator.of(context).pop((id: id)),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          onTap: () => Navigator.of(context).pop((id: id)),
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            child: Row(
+              children: [
+                Expanded(
+                  child:
+                      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                if (id == current) const AppIcon(name: 'check', size: 18),
+              ],
             ),
-            if (id == current) const AppIcon(name: 'check', size: 18),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
     final picked = await showAppDialog<({String? id})>(
       context: context,
       title: l10n.listSectionPickTitle,
@@ -1633,8 +1623,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           e is ListChangesFailedException
               ? l10n.listItemFailedSave
               : _needsConnection(e)
-              ? l10n.commonCheckConnection
-              : friendlyErrorMessage(e, l10n),
+                  ? l10n.commonCheckConnection
+                  : friendlyErrorMessage(e, l10n),
         );
       }
     } finally {
@@ -1864,9 +1854,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       final summary = await _controller.getCostSummary();
       final totalCents = summary['total_cents'] as int? ?? 0;
       final equalShareCents = summary['equal_share_cents'] as int? ?? 0;
-      final pricedItems = _controller.items
-          .where((i) => i.priceCents != null)
-          .length;
+      final pricedItems =
+          _controller.items.where((i) => i.priceCents != null).length;
 
       if (!mounted) return;
       await CostSummarySheet.show(
@@ -1954,8 +1943,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             title: _controller.listName,
             otherActions: 0,
           )
-        ? _GuestDoors.inBar
-        : _GuestDoors.inMenu;
+            ? _GuestDoors.inBar
+            : _GuestDoors.inMenu;
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -2076,8 +2065,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       child: Text(
                         l10n.listDetailClearTitle,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                       ),
                     ),
                     PopupMenuItem(
@@ -2085,8 +2074,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                       child: Text(
                         l10n.commonDelete,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                       ),
                     ),
                   ],
@@ -2343,8 +2332,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     tapRegionGroupId: _composerTapGroup,
                     onAdd: _addItem,
                     onScan: () => _launchScan(),
-                    hint:
-                        _shoppingList &&
+                    hint: _shoppingList &&
                             (_controller.items.isEmpty || _fromColdStart)
                         ? AppLocalizations.of(context)!.coldStartComposerHint
                         : null,
@@ -2546,8 +2534,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       onPhotoTap: pending != null && pending.failed
           ? () => _controller.retryPhoto(pending)
           : photo != null
-          ? () => _viewEditPhoto(item)
-          : null,
+              ? () => _viewEditPhoto(item)
+              : null,
       currency: _controller.groupCurrency,
       claimed: item.claimedBy != null,
       showPicture: _shoppingList,

@@ -159,15 +159,13 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         ref.watch(listItemCountsProvider(_groupId)).valueOrNull ?? const {};
     final settlements =
         ref.watch(cachedSettlementsByGroupProvider(_groupId)).valueOrNull ??
-        const <Settlement>[];
-    final meals =
-        ref.watch(todayMealPlansProvider(_groupId)).valueOrNull ??
+            const <Settlement>[];
+    final meals = ref.watch(todayMealPlansProvider(_groupId)).valueOrNull ??
         const <TodayMeal>[];
     final posts =
         ref.watch(pinwallPostsByGroupProvider(_groupId)).valueOrNull ??
-        const <PinwallPost>[];
-    final currency =
-        ref
+            const <PinwallPost>[];
+    final currency = ref
             .watch(cachedGroupsProvider)
             .valueOrNull
             ?.firstWhereOrNull((g) => g.id == _groupId)
@@ -228,15 +226,14 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
         .toList();
     final roster = toMe.any((s) => s.createdBy == userId)
         ? ref.watch(boardMembersProvider(_groupId)).valueOrNull ??
-              const <GroupMemberProfile>[]
+            const <GroupMemberProfile>[]
         : const <GroupMemberProfile>[];
     final paidMe = toMe.where(
       (s) => canAnswerSettlement(
         s,
         userId,
         roster,
-        seniority:
-            ref.watch(
+        seniority: ref.watch(
               serverFeaturesProvider.select(
                 (f) => f.valueOrNull?.householdSeniority,
               ),
@@ -245,8 +242,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       ),
     );
     for (final s in paidMe.take(2)) {
-      final name =
-          finance.value!.balances
+      final name = finance.value!.balances
               .firstWhereOrNull((b) => b.userId == s.fromUserId)
               ?.displayName ??
           l10n.calendarExternalSomeone;
@@ -319,8 +315,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       }
     }
     final items = openListItems(lists.value!, counts);
-    final hasData =
-        chores.value!.isNotEmpty ||
+    final hasData = chores.value!.isNotEmpty ||
         myBalance(finance.value, userId).hasExpenses ||
         items.total > 0;
 
@@ -331,14 +326,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     // "Not set up yet", as it does for its creator. Someone who joined holds
     // the member role (a household's creator is its admin); until the
     // roster answers they read as its creator.
-    final freshJoiner =
-        onYou == 0 &&
+    final freshJoiner = onYou == 0 &&
         hasData &&
         _joined(
           ref.watch(boardMembersProvider(_groupId)).valueOrNull,
           userId,
-          seniority:
-              ref.watch(
+          seniority: ref.watch(
                 serverFeaturesProvider.select(
                   (f) => f.valueOrNull?.householdSeniority,
                 ),
@@ -398,9 +391,9 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
             0 => l10n.needsYouBillDueToday(amount),
             1 => l10n.needsYouBillDueTomorrow(amount),
             _ => l10n.needsYouBillDueOn(
-              amount,
-              DateFormat.EEEE(locale).format(bill.bill.nextDue.toLocal()),
-            ),
+                amount,
+                DateFormat.EEEE(locale).format(bill.bill.nextDue.toLocal()),
+              ),
           },
           action: l10n.needsYouOpen,
           onAction: openBills,
@@ -414,18 +407,17 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     final mealIsTomorrow = mealDay.isAfter(today);
     final dayMeals = mealIsTomorrow
         ? ref
-                  .watch(
-                    mealsOnDayProvider((
-                      groupId: _groupId,
-                      day: mealDayKey(mealDay),
-                    )),
-                  )
-                  .valueOrNull ??
-              const <TodayMeal>[]
+                .watch(
+                  mealsOnDayProvider((
+                    groupId: _groupId,
+                    day: mealDayKey(mealDay),
+                  )),
+                )
+                .valueOrNull ??
+            const <TodayMeal>[]
         : meals;
-    final tonight = areas.contains(AppArea.kitchen)
-        ? _tonightsMeal(dayMeals)
-        : null;
+    final tonight =
+        areas.contains(AppArea.kitchen) ? _tonightsMeal(dayMeals) : null;
     if (tonight != null) {
       void openMealPlan() {
         _trackAction('meal_open');
@@ -437,8 +429,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
           id: 'meal:${tonight.plan.id}',
           kind: l10n.navKitchen,
           accent: scheme.tertiary,
-          title:
-              mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
+          title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
               l10n.tonightRecipe,
           detail: [
             mealIsTomorrow ? l10n.needsYouTomorrow : l10n.tonightHeader,
@@ -524,10 +515,10 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
 
   /// Product events (plans/048 stage 8): which Needs you action was used.
   void _trackAction(String type) => ProductEvents.instance.track(
-    ProductEventName.homeNeedsYouAction,
-    groupId: _groupId,
-    props: {'type': type},
-  );
+        ProductEventName.homeNeedsYouAction,
+        groupId: _groupId,
+        props: {'type': type},
+      );
 
   void _retry() {
     ref.invalidate(cachedCurrentChoresByGroupProvider(_groupId));

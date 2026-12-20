@@ -286,14 +286,11 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         final auth = await authF;
         me = auth.cachedMe;
         unawaited(
-          auth
-              .getMe()
-              .then((fresh) {
-                if (mounted) setState(() => _me = fresh);
-              })
-              .catchError(
-                (Object e, StackTrace st) => reportSilentFailure(e, st),
-              ),
+          auth.getMe().then((fresh) {
+            if (mounted) setState(() => _me = fresh);
+          }).catchError(
+            (Object e, StackTrace st) => reportSilentFailure(e, st),
+          ),
         );
       } catch (_) {
         me = null;
@@ -319,11 +316,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       // household list does: that names the app bar, and every section below
       // paints from its own cache, so Home need not wait on the network
       // (offline, a whole connect timeout) to show them.
-      final listedGroup = households
-          .where((g) => g.id == _resolvedGroupId)
-          .firstOrNull;
-      final hadCache =
-          cachedGroup != null ||
+      final listedGroup =
+          households.where((g) => g.id == _resolvedGroupId).firstOrNull;
+      final hadCache = cachedGroup != null ||
           listedGroup != null ||
           cachedActivities.$1.isNotEmpty;
       setState(() {
@@ -371,8 +366,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
       if (!mounted) return;
       setState(() {
         _data = _data;
-        _snapshot =
-            _snapshot ??
+        _snapshot = _snapshot ??
             _HubSnapshot(activities: activities, activityError: activityError);
         // `_me` may already hold the fresh profile from the background fetch.
         _me ??= me;
@@ -792,8 +786,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   Widget _buildAppBarTitle(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final name = _data?.name ?? l10n.hubAppBarTitle;
-    final titleTextStyle =
-        Theme.of(context).appBarTheme.titleTextStyle ??
+    final titleTextStyle = Theme.of(context).appBarTheme.titleTextStyle ??
         Theme.of(context).textTheme.titleLarge;
 
     return Semantics(
@@ -829,8 +822,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                 AppIcon(
                   name: 'chevronDown',
                   size: 24,
-                  color:
-                      titleTextStyle?.color ??
+                  color: titleTextStyle?.color ??
                       Theme.of(context).colorScheme.onSurface,
                 ),
               ],
@@ -860,8 +852,7 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     return Scaffold(
       // Quick add offers what the quick start already asks for; a household
       // with nothing in it gets the one button there instead of two.
-      floatingActionButton:
-          _isLoading ||
+      floatingActionButton: _isLoading ||
               _error != null ||
               _resolvedGroupId == null ||
               ref.watch(householdInUseProvider(_resolvedGroupId!)) != true
@@ -885,119 +876,128 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     return _isLoading
         ? const HubSkeleton()
         : _error != null && _resolvedGroupId == null
-        ? ScreenErrorShown(
-            child: LoadErrorState(
-              title: l10n.hubLoadErrorTitle,
-              onRetry: () {
-                setState(() {
-                  _isLoading = true;
-                  _error = null;
-                });
-                _resolveAndLoad();
-              },
-            ),
-          )
-        // No household: _resolveAndLoad already sent us to the board
-        // setup flow; keep the skeleton up while the redirect lands.
-        : _resolvedGroupId == null
-        ? const HubSkeleton()
-        : _error != null
-        ? ScreenErrorShown(
-            child: LoadErrorState(
-              title: l10n.hubLoadErrorTitle,
-              onRetry: _loadData,
-            ),
-          )
-        : RefreshIndicator(
-            onRefresh: _onRefresh,
-            child: CustomScrollView(
-              physics: AlwaysScrollableScrollPhysics(),
-              // The pinwall composer's return key inserts a
-              // newline, so iOS shows no "Done" and there is no
-              // hardware back to close the keyboard: dragging
-              // the hub is one of the two ways out (the other
-              // is a tap on empty space, see the body wrapper).
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  elevation: 0,
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  leading: null,
-                  // A long name wraps (FittingTitle); the bar
-                  // grows with it instead of cutting it.
-                  toolbarHeight: math.max(kToolbarHeight, _titleBarHeight ?? 0),
-                  title: _buildAppBarTitle(context),
-                  actions: [
-                    IconButton(
-                      key: _calendarButtonKey,
-                      tooltip: l10n.hubCalendarTooltip,
-                      icon: const AppIcon(name: 'calendarDays'),
-                      onPressed: () => context.pushNamed('calendar'),
-                    ),
-                    ...shellTrailingActions(context),
-                    const SizedBox(width: MitlistSpacing.xs),
-                  ],
+            ? ScreenErrorShown(
+                child: LoadErrorState(
+                  title: l10n.hubLoadErrorTitle,
+                  onRetry: () {
+                    setState(() {
+                      _isLoading = true;
+                      _error = null;
+                    });
+                    _resolveAndLoad();
+                  },
                 ),
-                SliverPadding(
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      // Someone said the reader moved out
-                      // (D-82): their answer comes first.
-                      MovedOutAskLine(groupId: _resolvedGroupId!),
-                      // A housemate's "That was me" (D-83).
-                      MemberClaimLine(groupId: _resolvedGroupId!),
-                      NeedsYouSection(groupId: _resolvedGroupId!, me: _me),
-                      // A guest in a shared household: one quiet
-                      // line to save the account (D-79).
-                      SaveAccountLine(
-                        groupId: _resolvedGroupId!,
-                        inList: false,
-                        padding: const EdgeInsets.only(
-                          bottom: MitlistSpacing.md,
+              )
+            // No household: _resolveAndLoad already sent us to the board
+            // setup flow; keep the skeleton up while the redirect lands.
+            : _resolvedGroupId == null
+                ? const HubSkeleton()
+                : _error != null
+                    ? ScreenErrorShown(
+                        child: LoadErrorState(
+                          title: l10n.hubLoadErrorTitle,
+                          onRetry: _loadData,
                         ),
-                      ),
-                      PinwallSection(groupId: _resolvedGroupId!, me: _me),
-                      // An empty feed is one more section saying
-                      // "nothing yet"; it arrives with the first
-                      // thing that happens.
-                      if (_snapshot!.activities.isNotEmpty ||
-                          _snapshot!.activityError) ...[
-                        const SizedBox(height: MitlistSpacing.lg),
-                        ActivityWall(
-                          activities: _snapshot!.activities,
-                          activityError: _snapshot!.activityError,
-                          currentUserId: _me?.id,
-                          onSeeAll: () => context.pushNamed(
-                            'activityFeed',
-                            queryParameters: {'group': _resolvedGroupId!},
-                            extra: _me?.id,
-                          ),
-                          // Already fetched for the notes'
-                          // authors.
-                          roster: [
-                            for (final m
-                                in ref
-                                        .watch(
-                                          boardMembersProvider(
-                                            _resolvedGroupId!,
-                                          ),
-                                        )
-                                        .valueOrNull ??
-                                    const <GroupMemberProfile>[])
-                              m.userId,
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _onRefresh,
+                        child: CustomScrollView(
+                          physics: AlwaysScrollableScrollPhysics(),
+                          // The pinwall composer's return key inserts a
+                          // newline, so iOS shows no "Done" and there is no
+                          // hardware back to close the keyboard: dragging
+                          // the hub is one of the two ways out (the other
+                          // is a tap on empty space, see the body wrapper).
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          slivers: [
+                            SliverAppBar(
+                              pinned: true,
+                              elevation: 0,
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.surface,
+                              leading: null,
+                              // A long name wraps (FittingTitle); the bar
+                              // grows with it instead of cutting it.
+                              toolbarHeight: math.max(
+                                  kToolbarHeight, _titleBarHeight ?? 0),
+                              title: _buildAppBarTitle(context),
+                              actions: [
+                                IconButton(
+                                  key: _calendarButtonKey,
+                                  tooltip: l10n.hubCalendarTooltip,
+                                  icon: const AppIcon(name: 'calendarDays'),
+                                  onPressed: () =>
+                                      context.pushNamed('calendar'),
+                                ),
+                                ...shellTrailingActions(context),
+                                const SizedBox(width: MitlistSpacing.xs),
+                              ],
+                            ),
+                            SliverPadding(
+                              padding: const EdgeInsets.all(MitlistSpacing.md),
+                              sliver: SliverList(
+                                delegate: SliverChildListDelegate([
+                                  // Someone said the reader moved out
+                                  // (D-82): their answer comes first.
+                                  MovedOutAskLine(groupId: _resolvedGroupId!),
+                                  // A housemate's "That was me" (D-83).
+                                  MemberClaimLine(groupId: _resolvedGroupId!),
+                                  NeedsYouSection(
+                                      groupId: _resolvedGroupId!, me: _me),
+                                  // A guest in a shared household: one quiet
+                                  // line to save the account (D-79).
+                                  SaveAccountLine(
+                                    groupId: _resolvedGroupId!,
+                                    inList: false,
+                                    padding: const EdgeInsets.only(
+                                      bottom: MitlistSpacing.md,
+                                    ),
+                                  ),
+                                  PinwallSection(
+                                      groupId: _resolvedGroupId!, me: _me),
+                                  // An empty feed is one more section saying
+                                  // "nothing yet"; it arrives with the first
+                                  // thing that happens.
+                                  if (_snapshot!.activities.isNotEmpty ||
+                                      _snapshot!.activityError) ...[
+                                    const SizedBox(height: MitlistSpacing.lg),
+                                    ActivityWall(
+                                      activities: _snapshot!.activities,
+                                      activityError: _snapshot!.activityError,
+                                      currentUserId: _me?.id,
+                                      onSeeAll: () => context.pushNamed(
+                                        'activityFeed',
+                                        queryParameters: {
+                                          'group': _resolvedGroupId!
+                                        },
+                                        extra: _me?.id,
+                                      ),
+                                      // Already fetched for the notes'
+                                      // authors.
+                                      roster: [
+                                        for (final m in ref
+                                                .watch(
+                                                  boardMembersProvider(
+                                                    _resolvedGroupId!,
+                                                  ),
+                                                )
+                                                .valueOrNull ??
+                                            const <GroupMemberProfile>[])
+                                          m.userId,
+                                      ],
+                                    ),
+                                  ],
+                                  // Clear the Quick add FAB so it never sits
+                                  // on the last activity row.
+                                  SizedBox(
+                                      height: MitlistSpacing.fabClearanceOf(
+                                          context)),
+                                ]),
+                              ),
+                            ),
                           ],
                         ),
-                      ],
-                      // Clear the Quick add FAB so it never sits
-                      // on the last activity row.
-                      SizedBox(height: MitlistSpacing.fabClearanceOf(context)),
-                    ]),
-                  ),
-                ),
-              ],
-            ),
-          );
+                      );
   }
 }
