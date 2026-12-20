@@ -1805,7 +1805,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cookModeIngredients => 'Ingredientes';
 
   @override
-  String get cookModeFinished => 'Terminado. Buen trabajo';
+  String get cookModeFinished => 'Terminado. Buen provecho.';
 
   @override
   String get cookModeRecordedCooked => 'Anotado como cocinado';
@@ -9949,4 +9949,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String momentPaidYou(String name, String amount) {
     return '$name te ha pagado $amount';
   }
+
+  @override
+  String get momentCookFirst => 'Cocinado aquí por primera vez.';
+
+  @override
+  String momentCookTimes(String nth) {
+    return 'Cocinado aquí por $nth vez.';
+  }
+
+  @override
+  String momentCookedOn(String date) {
+    return 'Cocinado el $date';
+  }
+
+  @override
+  String momentDinnersPlanned(String day) {
+    return 'Cenas planeadas hasta el $day.';
+  }
+
+  @override
+  String get momentKeepsakeMonth => 'Un mes aquí.';
+
+  @override
+  String momentKeepsakeYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count años aquí.',
+      one: 'Un año aquí.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String momentKeepsakeCooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cocinado aquí $count veces.',
+      one: 'Cocinado aquí una vez.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get momentKeepsakeTakeDown => 'Quitar';
 }

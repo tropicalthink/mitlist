@@ -3009,5 +3009,13 @@
   "momentChoreDoneBy": "{chore}, erledigt von {name}",
   "momentBalanceEven": "Du und {name} seid quitt.",
   "momentBalanceEvenAll": "Du bist mit allen quitt.",
-  "momentPaidYou": "{name} hat dir {amount} gezahlt"
+  "momentPaidYou": "{name} hat dir {amount} gezahlt",
+  "momentCookFirst": "Hier zum ersten Mal gekocht.",
+  "momentCookTimes": "Hier zum {nth} Mal gekocht.",
+  "momentCookedOn": "Gekocht am {date}",
+  "momentDinnersPlanned": "Abendessen bis {day} geplant.",
+  "momentKeepsakeMonth": "Seit einem Monat hier.",
+  "momentKeepsakeYears": "{count, plural, =1{Seit einem Jahr hier.} other{Seit {count} Jahren hier.}}",
+  "momentKeepsakeCooks": "{count, plural, =1{Hier einmal gekocht.} other{Hier {count}-mal gekocht.}}",
+  "momentKeepsakeTakeDown": "Abnehmen"
 }

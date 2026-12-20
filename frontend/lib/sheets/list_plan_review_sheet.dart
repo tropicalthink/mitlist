@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../moments/moment_director.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/spacing.dart';
 import '../utils/grocery_merge.dart';
-import '../utils/haptics.dart';
 import '../utils/recipe_ingredient_sections.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -105,7 +105,7 @@ class _ListPlanReviewSheetState extends State<ListPlanReviewSheet> {
                   now: widget.now, locale: locale),
               value: _addAnyway.contains(i),
               onChanged: (add) {
-                unawaited(Haptics.selection());
+                MomentDirector.of(context).touch();
                 setState(() {
                   if (add) {
                     _addAnyway.add(i);

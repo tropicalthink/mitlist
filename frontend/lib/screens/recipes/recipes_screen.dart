@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../moments/patina.dart';
+import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/group_provider.dart';
@@ -18,7 +20,6 @@ import '../../theme/theme.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/format_number.dart';
-import '../../utils/haptics.dart';
 import '../../utils/household_cooks.dart';
 import '../../services/recipe_service.dart';
 import '../../widgets/alert.dart';
@@ -202,7 +203,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       _searchQuery.trim().isNotEmpty;
 
   Future<void> _onAddRecipe() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final created = await context.pushNamed<bool>('recipeCreate');
     if (created == true) {
       await _loadKitchen();
@@ -210,7 +211,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   }
 
   Future<void> _openRecipeDetail(_Recipe recipe) async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final changed = await context.pushNamed<bool>(
       'recipeDetail',
       pathParameters: {'recipeId': recipe.id},
@@ -221,7 +222,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   }
 
   Future<void> _openCookbooks() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     await context.pushNamed('cookbooks');
     // Cookbooks may have been created or deleted; the tile count should not
     // lag behind what the user just did.
@@ -229,7 +230,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   }
 
   Future<void> _openMealPlan() async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final groupId = await _resolveGroupId();
     if (!mounted || groupId == null) return;
     await context.pushNamed('mealPlan');
@@ -741,6 +742,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Widget _buildLoadedBody() {
     final visible = _filteredRecipes;
+    // Patina (plan 072): how often each was cooked here, and the one the
+    // house cooks most.
+    final cooked = {for (final r in _recipes) r.id: _tally(r).count};
+    final favouriteId = houseFavourite(cooked);
     final footerCount = _isLoadingMore || _loadMoreErrorMessage != null ? 1 : 0;
 
     return RefreshIndicator(
@@ -835,6 +840,9 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     child: _RecipeCard(
                       recipe: recipe,
                       favourite: _cooks.isFavourite(recipe.id),
+                      wear: patinaLevel(
+                          cooked[recipe.id] ?? _tally(recipe).count),
+                      houseFavourite: recipe.id == favouriteId,
                       cookCount: _sort == _SortOption.mostCooked
                           ? _tally(recipe).count
                           : 0,
@@ -1316,12 +1324,20 @@ class _RecipeCard extends StatelessWidget {
   /// nothing.
   final int cookCount;
 
+  /// The row's wear (plan 072 patina): 0 new, 1 used, 2 well used.
+  final int wear;
+
+  /// The one the house cooks most: its corner is dog-eared.
+  final bool houseFavourite;
+
   const _RecipeCard({
     required this.recipe,
     this.onTap,
     this.onAddToList,
     this.favourite = false,
     this.cookCount = 0,
+    this.wear = 0,
+    this.houseFavourite = false,
   });
 
   static const double _thumb = MitlistSpacing.space14;
@@ -1384,68 +1400,83 @@ class _RecipeCard extends StatelessWidget {
         ?.copyWith(color: colorScheme.onSurfaceVariant);
     final thumbnail = _thumbnail(context);
     final meta = _metaLine(l10n);
+    final worn = wear > 0 || houseFavourite;
 
+    Widget row = Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: colorScheme.outlineVariant),
+        ),
+      ),
+      child: Row(
+        children: <Widget>[
+          if (thumbnail != null) ...[
+            thumbnail,
+            const SizedBox(width: MitlistSpacing.md),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(
+                  recipe.title,
+                  style: theme.textTheme.bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w500),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(meta,
+                      style: muted,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
+                ],
+                if (recipe.tags.isNotEmpty)
+                  Text(
+                    recipe.tags.join(', '),
+                    style: muted,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.recipeAddToList,
+            icon: AppIcon(
+              name: 'shoppingCartOutline',
+              size: 20,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            onPressed: onAddToList,
+          ),
+        ],
+      ),
+    );
+    if (worn) {
+      final dark = theme.brightness == Brightness.dark;
+      row = CustomPaint(
+        painter: RecipePatinaPainter(
+          level: wear,
+          dogEar: houseFavourite,
+          seed: patinaSeed(recipe.id),
+          mark: colorScheme.onSurface.withValues(alpha: dark ? 0.09 : 0.06),
+          flap: colorScheme.surfaceContainerHighest,
+          fold: colorScheme.outlineVariant,
+          paper: theme.scaffoldBackgroundColor,
+          rtl: Directionality.of(context) == TextDirection.rtl,
+        ),
+        child: row,
+      );
+    }
     return Semantics(
       button: true,
       label: l10n.recipeOpenRecipe(recipe.title),
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 64),
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: colorScheme.outlineVariant),
-            ),
-          ),
-          child: Row(
-            children: <Widget>[
-              if (thumbnail != null) ...[
-                thumbnail,
-                const SizedBox(width: MitlistSpacing.md),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      recipe.title,
-                      style: theme.textTheme.bodyLarge
-                          ?.copyWith(fontWeight: FontWeight.w500),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (meta.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(meta,
-                          style: muted,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis),
-                    ],
-                    if (recipe.tags.isNotEmpty)
-                      Text(
-                        recipe.tags.join(', '),
-                        style: muted,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.recipeAddToList,
-                icon: AppIcon(
-                  name: 'shoppingCartOutline',
-                  size: 20,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                onPressed: onAddToList,
-              ),
-            ],
-          ),
-        ),
-      ),
+      child: InkWell(onTap: onTap, child: row),
     );
   }
 }

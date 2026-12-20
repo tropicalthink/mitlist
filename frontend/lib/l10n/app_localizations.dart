@@ -2831,7 +2831,7 @@ abstract class AppLocalizations {
   /// Text shown when all steps complete
   ///
   /// In en, this message translates to:
-  /// **'Finished — nice work'**
+  /// **'Finished. Enjoy your meal.'**
   String get cookModeFinished;
 
   /// Toast when finishing cook mode recorded the cook in the household history; has Undo
@@ -15290,6 +15290,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name} paid you {amount}'**
   String momentPaidYou(String name, String amount);
+
+  /// Plan 072 memory line in cook mode's finish: nobody in the household had cooked this recipe before. About the recipe, never the cook.
+  ///
+  /// In en, this message translates to:
+  /// **'First time anyone made this here.'**
+  String get momentCookFirst;
+
+  /// Plan 072 memory line in cook mode's finish: the household has now cooked this recipe a round number of times (5, 10, 20...). nth is the ordinal as written in the language (5th, 5., 5e, 5.ª).
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked here for the {nth} time.'**
+  String momentCookTimes(String nth);
+
+  /// Plan 072: the dated cooked mark under the drawn tick when cook mode finishes (date like 'Sunday, 20 December').
+  ///
+  /// In en, this message translates to:
+  /// **'Cooked {date}'**
+  String momentCookedOn(String date);
+
+  /// Plan 072 Closed line on the meal plan: every dinner from today to the week's last day is planned. day is that weekday's name as the language writes it (Sunday, Sonntag, dimanche, domingo, zondag).
+  ///
+  /// In en, this message translates to:
+  /// **'Dinners planned to {day}.'**
+  String momentDinnersPlanned(String day);
+
+  /// Plan 072 keepsake note on the pinwall board, under the household's name: the household is one month old.
+  ///
+  /// In en, this message translates to:
+  /// **'One month here.'**
+  String get momentKeepsakeMonth;
+
+  /// Plan 072 keepsake note on the pinwall board, under the household's name: years since the household began.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A year here.} other{{count} years here.}}'**
+  String momentKeepsakeYears(int count);
+
+  /// Plan 072 keepsake note on the pinwall board, under a recipe's title: the household has cooked it this many times (10, 25, 50, 100).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Cooked here once.} other{Cooked here {count} times.}}'**
+  String momentKeepsakeCooks(int count);
+
+  /// Plan 072: tooltip of the button that takes a keepsake note off the pinwall board.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it down'**
+  String get momentKeepsakeTakeDown;
 }
 
 class _AppLocalizationsDelegate

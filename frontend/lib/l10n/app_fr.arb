@@ -1556,7 +1556,7 @@
   "@cookModeIngredients": {
     "description": "Ingredients bottom sheet title"
   },
-  "cookModeFinished": "Terminé, beau travail",
+  "cookModeFinished": "Terminé. Bon appétit.",
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
@@ -6187,5 +6187,13 @@
   "momentChoreDoneBy": "{chore}, fait par {name}",
   "momentBalanceEven": "{name} et toi, vous êtes quittes.",
   "momentBalanceEvenAll": "Tu es quitte avec tout le monde.",
-  "momentPaidYou": "{name} t’a payé {amount}"
+  "momentPaidYou": "{name} t’a payé {amount}",
+  "momentCookFirst": "Cuisiné ici pour la première fois.",
+  "momentCookTimes": "Cuisiné ici pour la {nth} fois.",
+  "momentCookedOn": "Cuisiné le {date}",
+  "momentDinnersPlanned": "Dîners prévus jusqu’à {day}.",
+  "momentKeepsakeMonth": "Ici depuis un mois.",
+  "momentKeepsakeYears": "{count, plural, =1{Ici depuis un an.} other{Ici depuis {count} ans.}}",
+  "momentKeepsakeCooks": "{count, plural, =1{Cuisiné ici une fois.} other{Cuisiné ici {count} fois.}}",
+  "momentKeepsakeTakeDown": "Retirer"
 }

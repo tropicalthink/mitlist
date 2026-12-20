@@ -2230,7 +2230,7 @@
   "@cookModeIngredients": {
     "description": "Ingredients bottom sheet title"
   },
-  "cookModeFinished": "Finished — nice work",
+  "cookModeFinished": "Finished. Enjoy your meal.",
   "@cookModeFinished": {
     "description": "Text shown when all steps complete"
   },
@@ -12375,5 +12375,62 @@
         "type": "String"
       }
     }
+  },
+  "momentCookFirst": "First time anyone made this here.",
+  "@momentCookFirst": {
+    "description": "Plan 072 memory line in cook mode's finish: nobody in the household had cooked this recipe before. About the recipe, never the cook."
+  },
+  "momentCookTimes": "Cooked here for the {nth} time.",
+  "@momentCookTimes": {
+    "description": "Plan 072 memory line in cook mode's finish: the household has now cooked this recipe a round number of times (5, 10, 20...). nth is the ordinal as written in the language (5th, 5., 5e, 5.ª).",
+    "placeholders": {
+      "nth": {
+        "type": "String"
+      }
+    }
+  },
+  "momentCookedOn": "Cooked {date}",
+  "@momentCookedOn": {
+    "description": "Plan 072: the dated cooked mark under the drawn tick when cook mode finishes (date like 'Sunday, 20 December').",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "momentDinnersPlanned": "Dinners planned to {day}.",
+  "@momentDinnersPlanned": {
+    "description": "Plan 072 Closed line on the meal plan: every dinner from today to the week's last day is planned. day is that weekday's name as the language writes it (Sunday, Sonntag, dimanche, domingo, zondag).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "momentKeepsakeMonth": "One month here.",
+  "@momentKeepsakeMonth": {
+    "description": "Plan 072 keepsake note on the pinwall board, under the household's name: the household is one month old."
+  },
+  "momentKeepsakeYears": "{count, plural, =1{A year here.} other{{count} years here.}}",
+  "@momentKeepsakeYears": {
+    "description": "Plan 072 keepsake note on the pinwall board, under the household's name: years since the household began.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "momentKeepsakeCooks": "{count, plural, =1{Cooked here once.} other{Cooked here {count} times.}}",
+  "@momentKeepsakeCooks": {
+    "description": "Plan 072 keepsake note on the pinwall board, under a recipe's title: the household has cooked it this many times (10, 25, 50, 100).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "momentKeepsakeTakeDown": "Take it down",
+  "@momentKeepsakeTakeDown": {
+    "description": "Plan 072: tooltip of the button that takes a keepsake note off the pinwall board."
   }
 }

@@ -11,7 +11,11 @@ import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
 import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/external_calendar_provider.dart'
+    show currentUserIdProvider;
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/presence_provider.dart'
+    show boardMembersProvider;
 import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/providers/recipe_provider.dart';
 import 'package:mitlist/repositories/recipe_repository.dart';
@@ -130,6 +134,18 @@ class _FailingCookRepo extends RecipeRepository {
       Future<Never>.error(StateError('local store refused the cook'));
 }
 
+/// The finished page draws the cook's mark in their ink: who they are and
+/// the household's roster, answered here instead of over the network.
+final _cookFinish = [
+  currentUserIdProvider.overrideWith((ref) async => 'me'),
+  boardMembersProvider
+      .overrideWith((ref, groupId) async => const <GroupMemberProfile>[]),
+];
+
+/// The dated cooked mark's words, empty while there is none.
+String _markDate(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const ValueKey('cook-finished-date'))).data!;
+
 /// The queued cooks, as the outbox would send them.
 Future<List<Map<String, dynamic>>> _queued(
     WidgetTester tester, AppDatabase db, String type) async {
@@ -171,7 +187,8 @@ void main() {
     await tester.pumpWidget(ProviderScope(
         overrides: [
           recipeRepositoryProvider.overrideWith((ref) async => repo),
-          cookHouseholdProvider.overrideWith((ref) async => _groupId)
+          cookHouseholdProvider.overrideWith((ref) async => _groupId),
+          ..._cookFinish,
         ],
         child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -199,7 +216,9 @@ void main() {
         .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await _settle(tester);
 
-    expect(find.text(l10n.cookModeRecordedCooked), findsOneWidget);
+    // The recipe's cooked mark, dated, and its Undo on the page: no toast.
+    expect(_markDate(tester), startsWith(l10n.momentCookedOn('').trim()));
+    expect(find.text(l10n.cookModeRecordedCooked), findsNothing);
     final cooks = await _queued(tester, db, 'recordRecipeCook');
     expect(cooks, hasLength(1));
     expect(cooks.single['recipe_id'], 'r1');
@@ -213,7 +232,59 @@ void main() {
     await _settle(tester);
     expect(await _queued(tester, db, 'recordRecipeCook'), isEmpty);
     expect(await _queued(tester, db, 'deleteRecipeCook'), isEmpty);
+    // Taken back: the date goes and Undo with it.
+    expect(_markDate(tester), isEmpty);
+    expect(find.text(l10n.commonUndo), findsNothing);
   });
+
+  for (final (count, said) in [
+    (0, 'First time anyone made this here.'),
+    (4, 'Cooked here for the 5th time.'),
+    (5, null),
+    (null, null),
+  ]) {
+    testWidgets(
+        'finishing says what the house remembers only when the count is '
+        'known: ${count ?? 'unknown'} before', (tester) async {
+      final db = _memoryDb();
+      addTearDown(db.close);
+      final server = _Server([_recipe('r1', 'Lentil soup', cookCount: count)]);
+      final repo = RecipeRepository(db: db, remote: server, autoSync: false);
+      await tester.pumpWidget(ProviderScope(
+          overrides: [
+            recipeRepositoryProvider.overrideWith((ref) async => repo),
+            cookHouseholdProvider.overrideWith((ref) async => _groupId),
+            ..._cookFinish,
+          ],
+          child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: CookModeScreen(
+                  recipeId: 'r1',
+                  recipe: server.recipes.single,
+                  ingredients: const [],
+                  steps: const [
+                    RecipeStep(
+                        id: 's1',
+                        recipeId: 'r1',
+                        description: 'Simmer',
+                        position: 0)
+                  ],
+                  servings: 2))));
+      await tester.tap(find.text('Start cooking'));
+      await tester.pump();
+      await tester.tap(find.text('Finish'));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await _settle(tester);
+      final memory = find.byKey(const ValueKey('cook-finished-memory'));
+      if (said == null) {
+        expect(memory, findsNothing);
+      } else {
+        expect(tester.widget<Text>(memory).data, said);
+      }
+    });
+  }
 
   testWidgets('a cook that does not save says so, and cooking still ends',
       (tester) async {
@@ -225,7 +296,8 @@ void main() {
     await tester.pumpWidget(ProviderScope(
         overrides: [
           recipeRepositoryProvider.overrideWith((ref) async => repo),
-          cookHouseholdProvider.overrideWith((ref) async => _groupId)
+          cookHouseholdProvider.overrideWith((ref) async => _groupId),
+          ..._cookFinish,
         ],
         child: MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -274,7 +346,8 @@ void main() {
         overrides: [
           recipeRepositoryProvider.overrideWith((ref) async => repo),
           appDatabaseProvider.overrideWithValue(db),
-          cookHouseholdProvider.overrideWith((ref) async => _groupId)
+          cookHouseholdProvider.overrideWith((ref) async => _groupId),
+          ..._cookFinish,
         ],
         child: MaterialApp(
             locale: locale,

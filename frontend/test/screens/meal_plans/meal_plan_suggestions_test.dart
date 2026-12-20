@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/recipe_models.dart';
+import 'package:mitlist/moments/moment_director.dart';
 import 'package:mitlist/providers/list_provider.dart'
     show appDatabaseProvider, sseServiceProvider;
 import 'package:mitlist/providers/meal_plan_provider.dart';
@@ -254,8 +255,40 @@ void main() {
     // Tonight is the most planned recipe that is due.
     expect(queued.firstWhere((q) => q.day == _ymd.format(_today)).recipe,
         'bolognese');
-    expect(find.text('Planned 6 dinners'), findsOneWidget);
+    // One answer (plan 072): the whole week planned is the week's Closed
+    // line, carrying the fill's Undo, and no toast besides it.
+    final lastDay = DateFormat.EEEE('en').format(_in(6));
+    expect(find.text('Dinners planned to $lastDay.'), findsOneWidget);
+    expect(find.text('Planned 6 dinners'), findsNothing);
     expect(find.text('Fill empty dinners'), findsNothing);
+  });
+
+  testWidgets(
+      'once the week has said so today, a fill answers with its Undo toast '
+      'alone', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'moment_closed::plan_week:$_groupId:${_ymd.format(_today)}':
+          _ymd.format(DateTime.now()),
+    });
+    await _open(tester);
+    // The director reads its budgets from the saved preferences.
+    ProviderScope.containerOf(tester.element(find.byType(MealPlanScreen)))
+        .read(momentDirectorProvider);
+    await _settle(tester);
+    await tester.tap(find.text('Fill empty dinners'));
+    await _settle(tester);
+    expect(find.text('Planned 6 dinners'), findsOneWidget);
+    expect(find.textContaining('Dinners planned to'), findsNothing);
+  });
+
+  testWidgets('Undo on the week\'s line takes the line away with the dinners',
+      (tester) async {
+    await _open(tester);
+    await tester.tap(find.text('Fill empty dinners'));
+    await _settle(tester);
+    await tester.tap(find.text('Undo'));
+    await _settle(tester);
+    expect(find.textContaining('Dinners planned to'), findsNothing);
   });
 
   testWidgets('Undo takes back exactly the dinners it planned', (tester) async {
