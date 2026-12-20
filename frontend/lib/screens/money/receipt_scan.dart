@@ -17,6 +17,7 @@ import '../../sheets/expense_creation_sheet.dart';
 import '../../utils/format_currency.dart';
 import '../../widgets/app_toast.dart';
 import '../scanner/document_photo_reader.dart';
+import '../../utils/silent_failure.dart';
 
 /// How old a printed date may be and still be taken as when the expense
 /// happened; anything older is far more likely a misread than a find.
@@ -194,7 +195,9 @@ Future<String> _householdCurrency(WidgetRef ref, String? groupId) async {
     for (final group in groups) {
       if (group.id == groupId) return group.currency;
     }
-  } catch (_) {}
+  } catch (e, st) {
+    reportSilentFailure(e, st);
+  }
   return '';
 }
 

@@ -8,6 +8,7 @@ import '../storage/app_database.dart';
 import '../utils/chore_next_due.dart';
 import 'meal_plan_repository.dart';
 import 'outbox_drainer.dart';
+import '../utils/silent_failure.dart';
 
 /// Read-through cache for the household calendar.
 ///
@@ -67,7 +68,9 @@ class CalendarRepository {
       // deleted). Best effort: the fresh window is already saved.
       try {
         await _dropStaleExternal(groupId, key, from, to, raw);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
       return await _withPendingMeals(
           CalendarService.parseCalendarEvents(raw), groupId, from, to);
     } catch (_) {

@@ -23,6 +23,7 @@ import '../../widgets/app_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../services/product_events.dart';
 import '../../services/prompt_budget.dart';
+import '../../utils/silent_failure.dart';
 
 enum _Phase { loading, idle, joining, success }
 
@@ -149,7 +150,9 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
             for (final m in members)
               if (m.isActive) m,
           ]);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   /// Into the household, on Home: the shell otherwise reopens whichever tab

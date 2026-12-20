@@ -55,6 +55,7 @@ import '../widgets/skeleton.dart';
 
 import '../widgets/app_switch.dart';
 import '../widgets/app_toast.dart';
+import '../utils/silent_failure.dart';
 
 /// What the sheet closes with when the person chose to scan a receipt.
 const Object _scanReceiptInstead = Object();
@@ -479,7 +480,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       try {
         cachedMembers = await ResponseCacheInterceptor.savedOnly(
             () => groupService.listMembers(groupId));
-      } catch (_) {}
+      } catch (_) {
+        // Cache first: a miss leaves the live list to load below.
+      }
       if (!mounted) return;
       final cachedMe = authService.cachedMe;
       var appliedFromCache = false;
@@ -641,7 +644,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         byId[b.userId] = GroupMemberProfile(
             userId: b.userId, displayName: b.displayName, role: 'member');
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     byId.putIfAbsent(
       me.id,
       () => GroupMemberProfile(
@@ -666,7 +671,9 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         ruleKeys = {
           for (final r in rules ?? const []) expenseKey(r.description)
         };
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
       final prefs = await SharedPreferences.getInstance();
       final dismissed =
           prefs.getStringList(_repeatDismissedPref(groupId)) ?? const [];
@@ -1224,7 +1231,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     unawaited(ref
         .read(lineSplitSourceProvider)
         .remember(groupId, _itemKeys, people)
-        .catchError((_) {}));
+        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
   }
 
   /// Shows [pattern] in the split editor, or puts back the plain "everyone,

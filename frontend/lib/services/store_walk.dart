@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/silent_failure.dart';
 
 /// The order this household walks its shop in, by kind of item (produce,
 /// bakery, dairy...), learned from the order things are ticked on a trip.
@@ -75,7 +76,9 @@ class StoreWalk {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key(groupId), jsonEncode(places));
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 }
 

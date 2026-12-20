@@ -4,6 +4,7 @@ import '../models/group_models.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
 import '../router.dart' show currentGroupIdProvider, resetLastShellTab;
+import 'silent_failure.dart';
 
 /// Where someone who just joined [group] lands (D-79): the household's newest
 /// open list, the one they were most likely invited into, not Home. Seeds the
@@ -21,7 +22,9 @@ Future<String?> landingAfterJoinIn(
     ProviderContainer container, Group group) async {
   try {
     await container.read(refreshCachedGroupsProvider)(ensure: group);
-  } catch (_) {}
+  } catch (e, st) {
+    reportSilentFailure(e, st);
+  }
   await container.read(currentGroupIdProvider.notifier).set(group.id);
   await resetLastShellTab();
   try {

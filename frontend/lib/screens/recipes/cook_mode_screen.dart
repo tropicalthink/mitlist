@@ -21,6 +21,7 @@ import '../../utils/cook_mode.dart';
 import '../../utils/haptics.dart';
 import '../../utils/recipe_ingredient_sections.dart';
 import '../../utils/recipe_quantity.dart';
+import '../../utils/silent_failure.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
@@ -477,7 +478,9 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
       if (decoded is List) {
         return decoded.whereType<String>().toList();
       }
-    } catch (_) {}
+    } on FormatException {
+      // Not in the expected format: nothing to read.
+    }
     return [];
   }
 
@@ -1594,8 +1597,15 @@ class _FinishedViewState extends ConsumerState<_FinishedView> {
           container.invalidate(householdCooksProvider(groupId));
         },
       );
-    } catch (_) {
-      // Not recorded; cooking still finished.
+    } catch (e, st) {
+      // The cook did not save: say so. Cooking itself already finished.
+      reportSilentFailure(e, st);
+      if (mounted) {
+        AppToast.error(
+          context,
+          AppLocalizations.of(context)!.cookModeCouldNotRecord,
+        );
+      }
     }
   }
 

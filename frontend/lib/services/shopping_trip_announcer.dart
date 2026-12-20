@@ -83,6 +83,8 @@ class ShoppingTripAnnouncer {
   static Future<void> _quietly(Future<void> Function() call) async {
     try {
       await call();
-    } catch (_) {}
+    } catch (_) {
+      // Presence is best-effort; the shopping trip works without it.
+    }
   }
 }

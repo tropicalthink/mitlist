@@ -1561,6 +1561,7 @@
     "description": "Text shown when all steps complete"
   },
   "cookModeRecordedCooked": "Genoteerd als gekookt",
+  "cookModeCouldNotRecord": "Kon niet noteren dat je dit gekookt hebt.",
   "cookModeFinishCooking": "Koken afronden",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"

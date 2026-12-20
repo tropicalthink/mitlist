@@ -1561,6 +1561,7 @@
     "description": "Text shown when all steps complete"
   },
   "cookModeRecordedCooked": "Noté comme cuisiné",
+  "cookModeCouldNotRecord": "Impossible de noter que vous avez cuisiné.",
   "cookModeFinishCooking": "Terminer la cuisson",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"

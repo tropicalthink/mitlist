@@ -443,6 +443,7 @@
   "cookModeIngredients": "Zutaten",
   "cookModeFinished": "Fertig. Guten Appetit",
   "cookModeRecordedCooked": "Als gekocht vermerkt",
+  "cookModeCouldNotRecord": "Das Kochen konnte nicht vermerkt werden.",
   "cookModeFinishCooking": "Kochen beenden",
   "cookModeAdvanceStep": "Fertig, zum nächsten Schritt",
   "expenseAppBarTitle": "Geld",

@@ -60,7 +60,9 @@ Future<void> markTabIntroDone(WidgetRef ref, TabIntroScope scope) async {
   String? userId;
   try {
     userId = await ref.read(currentUserIdProvider.future);
-  } catch (_) {}
+  } catch (_) {
+    // No signed-in person yet: the line stays until one is there to record it for.
+  }
   if (userId == null) return;
   await TabIntroStore.markDone(scope.tab, userId, scope.groupId);
   ref.invalidate(tabIntroOwedProvider(scope));

@@ -34,6 +34,7 @@ import '../../widgets/app_currency_dropdown.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_toast.dart';
+import '../../utils/silent_failure.dart';
 
 /// A signed-in person without a household.
 ///
@@ -218,7 +219,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
               .read(serverFeaturesProvider.future)
               .timeout(const Duration(seconds: 3)))
           .guestStart;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
     if (!mounted) return;
     if (guestStart != true) {
       _revealChoose();

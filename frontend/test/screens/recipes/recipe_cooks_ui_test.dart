@@ -113,6 +113,23 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// A repository whose cook write fails, as a broken local store would.
+class _FailingCookRepo extends RecipeRepository {
+  _FailingCookRepo(AppDatabase db, RecipeService remote)
+      : super(db: db, remote: remote, autoSync: false);
+
+  @override
+  Future<RecipeCook> recordCookOfflineFirst({
+    required String groupId,
+    required String recipeId,
+    String? id,
+    DateTime? cookedAt,
+    int? servings,
+    String? mealPlanId,
+  }) =>
+      Future<Never>.error(StateError('local store refused the cook'));
+}
+
 /// The queued cooks, as the outbox would send them.
 Future<List<Map<String, dynamic>>> _queued(
     WidgetTester tester, AppDatabase db, String type) async {
@@ -196,6 +213,48 @@ void main() {
     await _settle(tester);
     expect(await _queued(tester, db, 'recordRecipeCook'), isEmpty);
     expect(await _queued(tester, db, 'deleteRecipeCook'), isEmpty);
+  });
+
+  testWidgets('a cook that does not save says so, and cooking still ends',
+      (tester) async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final server = _Server([_recipe('r1', 'Lentil soup')]);
+    final repo = _FailingCookRepo(db, server);
+    late AppLocalizations l10n;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          recipeRepositoryProvider.overrideWith((ref) async => repo),
+          cookHouseholdProvider.overrideWith((ref) async => _groupId)
+        ],
+        child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(builder: (context) {
+              l10n = AppLocalizations.of(context)!;
+              return CookModeScreen(
+                  recipeId: 'r1',
+                  recipe: server.recipes.single,
+                  ingredients: const [],
+                  steps: const [
+                    RecipeStep(
+                        id: 's1',
+                        recipeId: 'r1',
+                        description: 'Simmer',
+                        position: 0)
+                  ],
+                  servings: 3,
+                  mealPlanId: 'meal-7');
+            }))));
+    await tester.tap(find.text(l10n.cookModeStartCooking));
+    await tester.pump();
+    await tester.tap(find.text(l10n.cookModeFinish));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await _settle(tester);
+
+    expect(find.text(l10n.cookModeCouldNotRecord), findsOneWidget);
+    expect(find.text(l10n.cookModeRecordedCooked), findsNothing);
   });
 
   Future<AppLocalizations> openRecipe(

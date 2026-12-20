@@ -63,6 +63,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/app_toast.dart';
 import '../../theme/theme.dart';
 import '../../utils/connection_trouble.dart';
+import '../../utils/silent_failure.dart';
 
 enum _ChoreMenuAction { starter, howItSplits, away, manageZones }
 
@@ -266,7 +267,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       _memberNames = {for (final m in members) m.userId: m.displayName};
       _members = members;
       _applyCurrentChores(_current, allowSkeleton: _isLoading);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _loadFairnessContext(String gid, {required bool whoAmI}) async {
@@ -275,7 +278,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         final authService = await ref.read(authServiceProviderAsync.future);
         final me = authService.cachedMe ?? await authService.getMe();
         if (mounted) setState(() => _myUserId = me.id);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
     }
     try {
       final choreService = await ref.read(choreServiceProviderAsync.future);
@@ -865,7 +870,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // server's stats and subtasks fill in.
       try {
         subtasks = await repo.getCachedSubtasks(id);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
       statsLater = fetchDetails().then((d) => d == null
           ? null
           : ChoreDetailStats(
@@ -1208,7 +1215,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         try {
           await listRepo.refreshLists(groupId);
           lists = await listRepo.getListsByGroupOnce(groupId);
-        } catch (_) {}
+        } catch (e, st) {
+          reportSilentFailure(e, st);
+        }
       }
       final shoppingLists = lists
           .where((l) =>
@@ -1277,7 +1286,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           // Linked like a typed item, so supplies feed restock and aisles.
           canonicalItemId =
               await links.resolveHighConfidence(toCreate[i], groupId);
-        } catch (_) {}
+        } catch (e, st) {
+          reportSilentFailure(e, st);
+        }
         await listRepo.createItemOfflineFirst(
           selectedList,
           CreateListItemRequest(

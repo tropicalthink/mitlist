@@ -1561,6 +1561,7 @@
     "description": "Text shown when all steps complete"
   },
   "cookModeRecordedCooked": "Anotado como cocinado",
+  "cookModeCouldNotRecord": "No se pudo anotar que lo cocinaste.",
   "cookModeFinishCooking": "Terminar de cocinar",
   "@cookModeFinishCooking": {
     "description": "Semantics: finish cooking"
