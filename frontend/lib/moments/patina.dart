@@ -20,6 +20,10 @@ int patinaLevel(int cooks) => cooks >= 10
 int patinaSeed(String id) =>
     id.codeUnits.fold(17, (a, b) => (a * 31 + b) & 0x7fffffff);
 
+/// Whether recipe rows show their wear. Off for 1.1.2 (owner, 2026-12-20): the
+/// rings and the folded corner read as a drawing glitch, to be redone.
+const recipePatinaShown = false;
+
 /// The fewest cooks the house favourite has.
 const houseFavouriteCooks = 5;
 

@@ -191,5 +191,5 @@ void main() {
     expect(p(worn, .5), lessThan(p(plain, .5) * 1.3 + 2));
     expect(p(worn, .9), lessThan(p(plain, .9) * 1.3 + 4));
     expect(tester.takeException(), isNull);
-  });
+  }, skip: !recipePatinaShown);
 }

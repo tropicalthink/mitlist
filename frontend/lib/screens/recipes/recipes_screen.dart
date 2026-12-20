@@ -1457,7 +1457,7 @@ class _RecipeCard extends StatelessWidget {
         ],
       ),
     );
-    if (worn) {
+    if (worn && recipePatinaShown) {
       final dark = theme.brightness == Brightness.dark;
       row = CustomPaint(
         painter: RecipePatinaPainter(
