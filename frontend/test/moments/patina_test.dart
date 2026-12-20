@@ -36,31 +36,24 @@ void main() {
     testWidgets('the wear paints, static, in ${mode.name}', (tester) async {
       await pumpPiece(
         tester,
-        Builder(builder: (context) {
-          final scheme = Theme.of(context).colorScheme;
-          return SizedBox(
-            width: 360,
-            height: 64,
-            child: CustomPaint(
-              key: const ValueKey('patina'),
-              painter: RecipePatinaPainter(
-                level: 2,
-                dogEar: true,
-                seed: patinaSeed('r'),
-                mark: scheme.onSurface.withValues(alpha: 0.06),
-                flap: scheme.surfaceContainerHighest,
-                fold: scheme.outlineVariant,
-                paper: scheme.surface,
-              ),
-            ),
-          );
-        }),
+        const SizedBox(
+          width: 360,
+          child: Column(children: [
+            PatinaTitle('Lentil soup', level: 2, seed: 7),
+            PatinaTitle('New', level: 0, seed: 7),
+          ]),
+        ),
         mode: mode,
       );
-      expect(find.byKey(const ValueKey('patina')), findsOneWidget);
+      bool worn(Widget w) =>
+          w is CustomPaint && w.foregroundPainter is RecipePatinaPainter;
+      expect(find.byWidgetPredicate(worn), findsOneWidget,
+          reason: 'nothing new looks worn');
+      expect(find.text('Lentil soup'), findsOneWidget);
       await tester.pump(const Duration(seconds: 1));
       expect(tester.binding.hasScheduledFrame, isFalse,
           reason: 'patina never animates');
+      expect(tester.takeException(), isNull);
     });
   }
 }
