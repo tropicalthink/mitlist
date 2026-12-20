@@ -46,16 +46,16 @@ class _FlatEntry {
   final int? itemIndex; // index in the owner's _items list
 
   const _FlatEntry.header(String label)
-      : isHeader = true,
-        aisleLabel = label,
-        prediction = null,
-        itemIndex = null;
+    : isHeader = true,
+      aisleLabel = label,
+      prediction = null,
+      itemIndex = null;
 
   const _FlatEntry.item(GroceryPrediction p, int idx)
-      : isHeader = false,
-        aisleLabel = null,
-        prediction = p,
-        itemIndex = idx;
+    : isHeader = false,
+      aisleLabel = null,
+      prediction = p,
+      itemIndex = idx;
 }
 
 class ScanReviewScreen extends ConsumerStatefulWidget {
@@ -243,8 +243,10 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   Future<void> _loadSuggestions() async {
     final db = ref.read(appDatabaseProvider);
-    final presentIds =
-        _items.map((p) => p.canonicalItemId).whereType<String>().toList();
+    final presentIds = _items
+        .map((p) => p.canonicalItemId)
+        .whereType<String>()
+        .toList();
     if (presentIds.isEmpty) return;
     final svc = SuggestionService(db);
     final suggestions = await svc.suggest(
@@ -277,7 +279,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
 
   void _updateItem(int index, GroceryPrediction updated) {
     final prev = _items[index];
-    final confirmed = updated.userConfirmed ||
+    final confirmed =
+        updated.userConfirmed ||
         updated.canonicalItemId != prev.canonicalItemId ||
         updated.displayName != prev.displayName;
     setState(() => _items[index] = updated.copyWith(userConfirmed: confirmed));
@@ -570,8 +573,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     // title it was cut to "Add to Weekly ...".
     final ctaLabel = widget.targetListId != null
         ? (widget.targetListName != null
-            ? l10n.scanReviewAddItemsTo(_items.length, widget.targetListName!)
-            : l10n.scanReviewAddItems(_items.length))
+              ? l10n.scanReviewAddItemsTo(_items.length, widget.targetListName!)
+              : l10n.scanReviewAddItems(_items.length))
         : l10n.scanReviewAddItemsToList(_items.length);
 
     return Scaffold(
@@ -652,7 +655,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
               padding: const EdgeInsets.all(MitlistSpacing.md),
               buildDefaultDragHandles: false,
               onReorderItem: _onReorder,
-              itemCount: flatEntries.length +
+              itemCount:
+                  flatEntries.length +
                   (_ignored.isNotEmpty ? _ignored.length + 2 : 0) +
                   (_suggestions.isNotEmpty ? _suggestions.length + 2 : 0),
               itemBuilder: (context, index) {
@@ -695,8 +699,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                 }
 
                 // Ignored section
-                final afterSuggestions =
-                    _suggestions.isNotEmpty ? afterItems - 2 : afterItems;
+                final afterSuggestions = _suggestions.isNotEmpty
+                    ? afterItems - 2
+                    : afterItems;
                 if (_ignored.isNotEmpty) {
                   if (afterSuggestions == 0) {
                     return _SectionLabel(
@@ -937,7 +942,8 @@ class _PredictionTile extends StatelessWidget {
         prediction.confidenceLevel != ConfidenceLevel.autoAccept;
     final leadWithRaw = prediction.leadsWithWrittenText;
     final headline = prediction.listName;
-    final showGuess = leadWithRaw &&
+    final showGuess =
+        leadWithRaw &&
         prediction.canonicalItemId != null &&
         prediction.displayName.toLowerCase() !=
             prediction.cleanName.toLowerCase();
@@ -1131,11 +1137,11 @@ class _IgnoredTile extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    decoration: prediction.markStatus == MarkStatus.crossedOut
-                        ? TextDecoration.lineThrough
-                        : null,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                decoration: prediction.markStatus == MarkStatus.crossedOut
+                    ? TextDecoration.lineThrough
+                    : null,
+              ),
             ),
           ),
           AppButton(
@@ -1243,8 +1249,8 @@ class _ItemEditorSheetState extends State<_ItemEditorSheet> {
             child: Text(
               l10n.scanReviewOCRSaw(widget.prediction.rawText),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         AppInput(controller: _nameCtrl, label: l10n.scanReviewItemName),

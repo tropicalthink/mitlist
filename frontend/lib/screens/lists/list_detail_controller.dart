@@ -111,10 +111,10 @@ class ListDetailController extends ChangeNotifier {
     String? initialListName,
     ItemList? initialList,
     List<ListItem> initialItems = const [],
-  })  : _listId = listId,
-        _listName = (initialListName != null && initialListName.isNotEmpty)
-            ? initialListName
-            : '' {
+  }) : _listId = listId,
+       _listName = (initialListName != null && initialListName.isNotEmpty)
+           ? initialListName
+           : '' {
     // Handed over with the route (the first launch's list): the first frame
     // shows it, and the load refreshes it like any cached list.
     if (initialList != null) {
@@ -263,9 +263,9 @@ class ListDetailController extends ChangeNotifier {
   /// pen draws the tick and the strike (plan 072), then the line settles.
   /// A run of ticks plays faster (tempo), and so settles sooner.
   static Duration _settleHoldAt(double speed) => Duration(
-        microseconds:
-            (MitlistAnimations.inkSettleHold.inMicroseconds / speed).round(),
-      );
+    microseconds: (MitlistAnimations.inkSettleHold.inMicroseconds / speed)
+        .round(),
+  );
 
   // ---- Ink (plan 072) --------------------------------------------------------
 
@@ -681,7 +681,8 @@ class ListDetailController extends ChangeNotifier {
       for (final pending in _pendingCreates.values) {
         final since = pending.createdAt.subtract(
           Duration(
-            microseconds: pending.createdAt.microsecondsSinceEpoch %
+            microseconds:
+                pending.createdAt.microsecondsSinceEpoch %
                 Duration.microsecondsPerSecond,
           ),
         );
@@ -832,12 +833,12 @@ class ListDetailController extends ChangeNotifier {
     try {
       final service = await ref.read(groupServiceProviderAsync.future);
       var live = false;
-      final saved =
-          ResponseCacheInterceptor.savedOnly(() => load(service)).then((saved) {
-        if (live || _disposed) return;
-        apply(saved);
-        _notify();
-      }, onError: (Object _) {});
+      final saved = ResponseCacheInterceptor.savedOnly(() => load(service))
+          .then((saved) {
+            if (live || _disposed) return;
+            apply(saved);
+            _notify();
+          }, onError: (Object _) {});
       try {
         final value = await load(service);
         live = true;
@@ -1102,8 +1103,9 @@ class ListDetailController extends ChangeNotifier {
         item.id,
         UpdateListItemRequest(checked: value),
       );
-      final takenBack =
-          value ? const <String>[] : await _takeBackTicks(repo, [item.id]);
+      final takenBack = value
+          ? const <String>[]
+          : await _takeBackTicks(repo, [item.id]);
       if (item.checked != value) {
         _record(
           ItemsCheckedStep(
@@ -1165,8 +1167,9 @@ class ListDetailController extends ChangeNotifier {
       checked: checked,
     );
     if (changed.isNotEmpty) {
-      final takenBack =
-          checked ? const <String>[] : await _takeBackTicks(repo, changed);
+      final takenBack = checked
+          ? const <String>[]
+          : await _takeBackTicks(repo, changed);
       _record(
         ItemsCheckedStep(
           itemIds: changed,
@@ -1241,7 +1244,8 @@ class ListDetailController extends ChangeNotifier {
       quantity: parsed.quantity,
       unit: parsed.unit,
       checked: false,
-      position: _items.fold(
+      position:
+          _items.fold(
             -1,
             (max, item) => item.position > max ? item.position : max,
           ) +
@@ -1315,8 +1319,8 @@ class ListDetailController extends ChangeNotifier {
       final outcome = merged == null
           ? AddItemOutcome.created
           : (merged.checked
-              ? AddItemOutcome.restored
-              : AddItemOutcome.increased);
+                ? AddItemOutcome.restored
+                : AddItemOutcome.increased);
       if (canonicalItemId != null && pickedFromQuery != null) {
         unawaited(_learnFromPick(pickedFromQuery, canonicalItemId));
       }
@@ -1383,7 +1387,9 @@ class ListDetailController extends ChangeNotifier {
       ])) {
         return;
       }
-      await ref.read(correctionMemoryProvider).recordAlias(
+      await ref
+          .read(correctionMemoryProvider)
+          .recordAlias(
             groupId: groupId,
             userId: _userId ?? '',
             rawText: typed,
@@ -1611,7 +1617,8 @@ class ListDetailController extends ChangeNotifier {
     // resolving. This is now a fast, version-gated file copy (not the old
     // ~280k-row runtime seed), so awaiting it no longer stalls the add.
     await ref.read(grocerySeedProvider.future);
-    final context = listContext ??
+    final context =
+        listContext ??
         _items
             .map((item) => item.canonicalItemId)
             .whereType<String>()
@@ -1767,12 +1774,9 @@ class ListDetailController extends ChangeNotifier {
   /// server that charges each item once makes a second expense of only the
   /// items added since, so the amount can be less than the list's total.
   Future<
-      ({
-        String id,
-        String description,
-        int amountCents,
-        bool alreadyRecorded
-      })?> generateExpense() async {
+    ({String id, String description, int amountCents, bool alreadyRecorded})?
+  >
+  generateExpense() async {
     final service = _service;
     if (service == null) return null;
     if (ListRepository.isLocalListId(listId)) {
@@ -2036,10 +2040,11 @@ class ListDetailController extends ChangeNotifier {
     try {
       final repo = await ref.read(listRepositoryProvider.future);
       await repo.reorderItemsOfflineFirst(listId, itemIdsInOrder);
-      final before = (originalPositions.entries.toList()
-            ..sort((a, b) => a.value.compareTo(b.value)))
-          .map((entry) => entry.key)
-          .toList(growable: false);
+      final before =
+          (originalPositions.entries.toList()
+                ..sort((a, b) => a.value.compareTo(b.value)))
+              .map((entry) => entry.key)
+              .toList(growable: false);
       if (!listEquals(before, itemIdsInOrder)) {
         _record(ItemsReorderedStep(before: before, after: itemIdsInOrder));
       }
@@ -2061,23 +2066,23 @@ class ListDetailController extends ChangeNotifier {
   }
 
   ListItem _withPosition(ListItem item, int position) => ListItem(
-        id: item.id,
-        listId: item.listId,
-        name: item.name,
-        quantity: item.quantity,
-        unit: item.unit,
-        note: item.note,
-        checked: item.checked,
-        position: position,
-        priceCents: item.priceCents,
-        canonicalItemId: item.canonicalItemId,
-        claimedBy: item.claimedBy,
-        addedBy: item.addedBy,
-        forMealPlanId: item.forMealPlanId,
-        forChoreId: item.forChoreId,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-      );
+    id: item.id,
+    listId: item.listId,
+    name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    note: item.note,
+    checked: item.checked,
+    position: position,
+    priceCents: item.priceCents,
+    canonicalItemId: item.canonicalItemId,
+    claimedBy: item.claimedBy,
+    addedBy: item.addedBy,
+    forMealPlanId: item.forMealPlanId,
+    forChoreId: item.forChoreId,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  );
 
   // ---- Undo / redo ----------------------------------------------------------
 
@@ -2169,11 +2174,11 @@ class ListDetailController extends ChangeNotifier {
         return (step: step, restored: 0);
 
       case ItemsCheckedStep(
-          :final itemIds,
-          :final checked,
-          :final at,
-          :final purchasesTakenBack,
-        ):
+        :final itemIds,
+        :final checked,
+        :final at,
+        :final purchasesTakenBack,
+      ):
         final target = undo ? !checked : checked;
         final eligible = [
           for (final id in itemIds)
@@ -2289,10 +2294,10 @@ class ListDetailController extends ChangeNotifier {
       case ItemsReorderedStep(:final before, :final after):
         final from = undo ? after : before;
         final to = undo ? before : after;
-        final currentOrder = (rows.toList()
-              ..sort((a, b) => a.position.compareTo(b.position)))
-            .map((row) => row.id)
-            .toList(growable: false);
+        final currentOrder =
+            (rows.toList()..sort((a, b) => a.position.compareTo(b.position)))
+                .map((row) => row.id)
+                .toList(growable: false);
         final fromIds = from.toSet();
         final stillThere = currentOrder.toSet();
         // The rows this drag moved must still sit in the order it left them;
@@ -2403,8 +2408,9 @@ class ListDetailController extends ChangeNotifier {
           : null,
       unit: changed(from.unit, to.unit, current.unit) ? to.unit : null,
       note: changed(from.note, to.note, current.note) ? to.note : null,
-      priceCents:
-          changed(fromPrice, toPrice, current.priceCents ?? 0) ? toPrice : null,
+      priceCents: changed(fromPrice, toPrice, current.priceCents ?? 0)
+          ? toPrice
+          : null,
       checked: changed(from.checked, to.checked, current.checked)
           ? to.checked
           : null,
@@ -2547,7 +2553,9 @@ class ListDetailController extends ChangeNotifier {
     int generation,
   ) async {
     try {
-      final grocery = await ref.read(grocerySuggestionServiceProvider).suggest(
+      final grocery = await ref
+          .read(grocerySuggestionServiceProvider)
+          .suggest(
             query,
             groupId,
             suggestionContext: _isShoppingList
@@ -2578,11 +2586,11 @@ class ListDetailController extends ChangeNotifier {
       final matches = normalizedQuery.isEmpty
           ? products
           : products
-              .where(
-                (product) =>
-                    normaliseText(product.name).contains(normalizedQuery),
-              )
-              .toList();
+                .where(
+                  (product) =>
+                      normaliseText(product.name).contains(normalizedQuery),
+                )
+                .toList();
       _suggestionEngine.setProducts(matches.take(8).toList());
       _bumpSuggestions();
     } catch (_) {
@@ -2614,7 +2622,9 @@ class ListDetailController extends ChangeNotifier {
           .where((it) => !it.checked)
           .map((it) => it.name.toLowerCase())
           .toSet();
-      final restock = await ref.read(restockServiceProvider).due(
+      final restock = await ref
+          .read(restockServiceProvider)
+          .due(
             groupId: groupId,
             currentItemNames: currentNames,
             currentCanonicalIds: _openCanonicalContextIds.toSet(),

@@ -122,7 +122,7 @@ class _WidgetPromoBody extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final canPin =
         ref.watch(homeWidgetPlatformProvider) == TargetPlatform.android &&
-            (ref.watch(pinWidgetSupportedProvider).valueOrNull ?? false);
+        (ref.watch(pinWidgetSupportedProvider).valueOrNull ?? false);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

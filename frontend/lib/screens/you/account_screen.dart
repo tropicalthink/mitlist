@@ -510,8 +510,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       child: Text(
                         avatarInitials(_name),
                         style: textTheme.titleMedium?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onPrimaryContainer,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -682,8 +683,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             Text(
               l10n.accountVerifyPendingBody(pending.email),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: MitlistSpacing.md),
             SizedBox(
@@ -779,7 +780,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             subtitle: active.memberCount == null
                 ? l10n.hubHouseholdSettings
                 : '${l10n.hubHouseholdSettings} · '
-                    '${l10n.commonMember(active.memberCount!)}',
+                      '${l10n.commonMember(active.memberCount!)}',
             onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
           ),
         if (_households.length >= 2)
@@ -849,29 +850,29 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// mitlist to the rest of the phone and the home. Calendars and Home
   /// Assistant need a household; widgets need a platform that has them.
   List<({String icon, String label, String? subtitle, String route})>
-      _connections(AppLocalizations l10n) => [
-            if (_households.isNotEmpty)
-              (
-                icon: 'calendarDays',
-                label: l10n.sharedCalendarsTitle,
-                subtitle: l10n.sharedCalendarsAccountRowValue,
-                route: 'sharedCalendars',
-              ),
-            if (ref.watch(widgetBridgeProvider).isSupported)
-              (
-                icon: 'devicePhoneMobile',
-                label: l10n.widgetsPageTitle,
-                subtitle: l10n.widgetsPageAccountRowValue,
-                route: 'widgets',
-              ),
-            if (_households.isNotEmpty)
-              (
-                icon: 'homeOutline',
-                label: l10n.integrationsTitle,
-                subtitle: l10n.homeAssistantTitle,
-                route: 'homeAssistantConnections',
-              ),
-          ];
+  _connections(AppLocalizations l10n) => [
+    if (_households.isNotEmpty)
+      (
+        icon: 'calendarDays',
+        label: l10n.sharedCalendarsTitle,
+        subtitle: l10n.sharedCalendarsAccountRowValue,
+        route: 'sharedCalendars',
+      ),
+    if (ref.watch(widgetBridgeProvider).isSupported)
+      (
+        icon: 'devicePhoneMobile',
+        label: l10n.widgetsPageTitle,
+        subtitle: l10n.widgetsPageAccountRowValue,
+        route: 'widgets',
+      ),
+    if (_households.isNotEmpty)
+      (
+        icon: 'homeOutline',
+        label: l10n.integrationsTitle,
+        subtitle: l10n.homeAssistantTitle,
+        route: 'homeAssistantConnections',
+      ),
+  ];
 
   void _showConnectionsSheet() {
     final l10n = AppLocalizations.of(context)!;
@@ -1086,9 +1087,9 @@ TextStyle? _dropdownValueStyle(BuildContext context) {
 /// The value a row's menu shows when closed: right-aligned and cut short
 /// with an ellipsis, so a long choice at large text keeps to the row.
 Widget _dropdownValue(String text) => Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
-    );
+  alignment: AlignmentDirectional.centerEnd,
+  child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis),
+);
 
 /// "System" / "Dark · Deutsch": what the display row is set to, in one line.
 String _displaySummary(
@@ -1301,10 +1302,8 @@ class _MenuRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                   ],
                 ),

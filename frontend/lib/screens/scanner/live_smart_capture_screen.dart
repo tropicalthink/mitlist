@@ -21,10 +21,7 @@ import 'capture_hint_text.dart';
 import 'smart_capture_screen.dart';
 
 class LiveSmartCaptureScreen extends StatefulWidget {
-  const LiveSmartCaptureScreen({
-    super.key,
-    required this.title,
-  });
+  const LiveSmartCaptureScreen({super.key, required this.title});
 
   final String title;
 
@@ -221,8 +218,11 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
       await _startQualityStream(controller);
     } catch (_) {
       if (mounted) {
-        setState(() => _error =
-            AppLocalizations.of(context)!.liveSmartCaptureCouldNotCapture);
+        setState(
+          () =>
+              _error = AppLocalizations.of(context)!
+                  .liveSmartCaptureCouldNotCapture,
+        );
       }
     } finally {
       if (mounted) setState(() => _capturing = false);
@@ -244,8 +244,10 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
     if (result != null) Navigator.of(context).pop(result);
   }
 
-  Future<SmartCaptureResult?> _reviewFile(String path,
-      {CaptureCropHint? cropHint}) async {
+  Future<SmartCaptureResult?> _reviewFile(
+    String path, {
+    CaptureCropHint? cropHint,
+  }) async {
     final originalBytes = Uint8List.fromList(await File(path).readAsBytes());
     final processed = await preprocessCaptureInBackground(originalBytes);
     if (!mounted) return null;
@@ -300,9 +302,7 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
                               child: Text(
                                 _error ??
                                     l10n.liveSmartCaptureCameraUnavailable,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge
+                                style: Theme.of(context).textTheme.bodyLarge
                                     ?.copyWith(color: Colors.white70),
                                 textAlign: TextAlign.center,
                               ),
@@ -430,8 +430,8 @@ class _ShutterButton extends StatelessWidget {
     final coreColor = !enabled && !capturing
         ? Colors.white38
         : emphasized
-            ? colorScheme.primary
-            : Colors.white;
+        ? colorScheme.primary
+        : Colors.white;
     return Semantics(
       button: true,
       enabled: enabled,
@@ -512,11 +512,13 @@ class _LiveHint extends StatelessWidget {
     final b = boundary;
     final hint =
         (b?.level == CaptureBoundaryLevel.found ? q?.hint : b?.hint) ?? q?.hint;
-    final text = error ??
+    final text =
+        error ??
         (hint == null
             ? l10n.liveSmartCaptureFrameList
             : captureHintText(hint, l10n));
-    final isReady = q?.level == CaptureQualityLevel.good &&
+    final isReady =
+        q?.level == CaptureQualityLevel.good &&
         b?.level == CaptureBoundaryLevel.found;
 
     return Container(
