@@ -184,7 +184,7 @@ Most of the delight is in how ordinary things move and feel, not in extra things
 - Typing "mil…": the milk drawing fades in at the front of the add line before you press enter (Done preview).
 - Tick: the check is drawn in your hand and ink, the words take a faint ink strike, the line settles to the ticked group (Done).
 - A housemate ticks while you look: their stroke draws itself on the line and their first name shows beside it for a moment (Together).
-- The last open item ticked: an ink line is drawn under the list, then "All 14 got. You and Sam." The split offer sits under it when items had prices (Closed).
+- The last open item ticked: an ink line is drawn under the list, then "All 14 done, between you and Sam." The split offer sits under it when items had prices (Closed).
 - Someone new ticks for the first time: "Mira's first tick" in her ink, once ever (First).
 - An item back after weeks: its line says "Back after three weeks" on add (Memory).
 
