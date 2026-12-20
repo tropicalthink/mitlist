@@ -148,13 +148,15 @@ void main() {
         'lines=${builds.of('ListItemLine')} checks=${builds.of('InkCheck')} '
         'builds=${builds.total}\n  top: ${builds.top()}');
 
-    // A tick redraws its own line (and the lines around a section change),
-    // never the list's 500.
-    expect(builds.of('ListItemLine'), lessThan(12));
-    // Test-machine frame time (build, layout, paint) is a bound, not a
-    // device figure: generous so a loaded machine does not fail it, tight
-    // enough that a rebuild of the whole list would.
-    expect(worst, lessThan(60));
+    // A tick redraws the lines on screen at most once per step (the press,
+    // the pen lifting, the move into Checked off), never the list's 500.
+    expect(builds.of('ListItemLine'), lessThan(40));
+    // Test-machine time per pump (build, layout, paint, and the database
+    // write the tick makes) is a bound, not a device figure. Most frames
+    // hold a 60 Hz frame; the tap and the move into Checked off carry the
+    // write and the re-query, so the worst is held loosely.
+    expect(p90, lessThan(16));
+    expect(worst, lessThan(500));
 
     await tester.pump(const Duration(seconds: 2));
     for (var i = 0; i < 30; i++) {

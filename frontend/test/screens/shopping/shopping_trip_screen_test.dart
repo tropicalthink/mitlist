@@ -288,7 +288,8 @@ void main() {
     await _settle(tester);
     await tester.tap(find.byKey(const ValueKey('trip-finish')));
     await _settle(tester);
-    expect(find.text('Trip done, 1 item'), findsOneWidget);
+    // Plan 072: the trip's close speaks while the day's words allow.
+    expect(find.text("That's the shop. One thing got."), findsOneWidget);
     await tester.tap(find.text('Add expense'));
     await _settle(tester);
 
@@ -385,7 +386,8 @@ void main() {
     await _settle(tester);
     expect(find.text('Milk'), findsNothing);
     expect(find.text('Eggs'), findsOneWidget);
-    expect(find.text('Trip done, 1 item'), findsOneWidget);
+    // Plan 072: the trip's close speaks while the day's words allow.
+    expect(find.text("That's the shop. One thing got."), findsOneWidget);
   });
 
   testWidgets('with reduced motion the finished lines leave at once',

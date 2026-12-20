@@ -39,6 +39,7 @@ import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/moments/ink_makers.dart';
 import 'package:mitlist/moments/pieces/closing_line.dart';
 import 'package:mitlist/moments/pieces/ink_check.dart';
+import 'package:mitlist/moments/pieces/settle_move.dart';
 import 'package:mitlist/widgets/list/list_composer_bar.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/list/list_line_motion.dart';
@@ -1096,14 +1097,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
 
-      final growing = find.ancestor(
-          of: find.text('Lemons'), matching: find.byType(SizeTransition));
-      expect(growing, findsOneWidget);
-      expect(
-          tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+      expect(_growth(tester, 'Lemons'), lessThan(1));
 
       await _settle(tester);
-      expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+      expect(_growth(tester, 'Lemons'), 1);
       expect(onScreen(tester, 'Lemons'), isTrue);
       expect(tester.takeException(), isNull);
     });
@@ -1120,12 +1117,8 @@ void main() {
       var sawGrowing = false;
       for (var i = 0; i < 90 && !sawGrowing; i++) {
         await tester.pump(const Duration(milliseconds: 16));
-        final growing = find.ancestor(
-            of: find.text('Milk'), matching: find.byType(SizeTransition));
-        if (growing.evaluate().isNotEmpty) {
-          final t = tester.widget<SizeTransition>(growing).sizeFactor.value;
-          sawGrowing = t > 0 && t < 1;
-        }
+        final t = _growth(tester, 'Milk');
+        if (t != null) sawGrowing = t > 0 && t < 1;
       }
       expect(sawGrowing, isTrue);
       await _settle(tester);
@@ -1153,22 +1146,22 @@ void main() {
         tester.getTopLeft(find.text('Milk')).dy,
         greaterThan(tester.getTopLeft(find.text('Bananas')).dy),
       );
-      expect(
-          find.ancestor(
-              of: find.text('Milk'), matching: find.byType(SizeTransition)),
-          findsNothing);
+      expect(_growth(tester, 'Milk') ?? 1, 1);
     });
 
-    testWidgets('the last tick ends on a quiet "All done" line',
+    testWidgets('the last tick ends on the closing line and Clear checked',
         (tester) async {
       await _openReal(tester, [
         _row('a', 'Milk', 0),
         _row('c', 'Coffee', 1, checked: true),
       ]);
-      expect(find.text('All done'), findsNothing);
+      expect(find.byType(ClosingLine), findsNothing);
       await tester.tap(find.byType(InkCheck).first);
       await _settle(tester);
-      expect(find.text('All done'), findsOneWidget);
+      // Plan 072: the moment's words while the day's words allow (the
+      // plain "All done" only past them).
+      expect(find.byType(ClosingLine), findsOneWidget);
+      expect(find.text('All 2 got.'), findsOneWidget);
       expect(find.widgetWithText(AppButton, 'Clear checked'), findsOneWidget);
     });
   });
@@ -1475,7 +1468,9 @@ void main() {
       await _settle(tester);
 
       expect(repo.created, ['Milk', 'Eggs', 'flour']);
-      expect(find.text('3 items added to list'), findsOneWidget);
+      // Plan 072: the three lines grow in where they land; no toast
+      // repeats what is on screen.
+      expect(find.text('3 items added to list'), findsNothing);
       expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
     });
 
@@ -1536,13 +1531,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
 
-    final growing = find.ancestor(
-        of: find.text('Lemons'), matching: find.byType(SizeTransition));
-    expect(growing, findsOneWidget);
-    expect(
-        tester.widget<SizeTransition>(growing).sizeFactor.value, lessThan(1));
+    expect(_growth(tester, 'Lemons'), lessThan(1));
     await _settle(tester);
-    expect(tester.widget<SizeTransition>(growing).sizeFactor.value, 1);
+    expect(_growth(tester, 'Lemons'), 1);
   });
 
   group('item pictures', () {
@@ -2087,4 +2078,19 @@ Future<GoRouter> _openRouted(
   ));
   await _settle(tester);
   return router;
+}
+
+/// How far the line showing [text] has grown open where it landed (plan
+/// 072's [SettleMove]): null when it is not settling in at all, 1 once open.
+double? _growth(WidgetTester tester, String text) {
+  final settle =
+      find.ancestor(of: find.text(text), matching: find.byType(SettleMove));
+  if (settle.evaluate().isEmpty) return null;
+  final room = find.descendant(
+    of: settle.first,
+    matching:
+        find.byWidgetPredicate((w) => w is Align && w.heightFactor != null),
+  );
+  if (room.evaluate().isEmpty) return 1;
+  return tester.widget<Align>(room.first).heightFactor;
 }
