@@ -2980,5 +2980,16 @@
   "thatWasMeReturned": "{guest} hat mitlist seitdem benutzt, es ist also jemand anderes.",
   "thatWasMeRefusedRecently": "Jemand aus dem Haushalt hat zu {guest} kürzlich Nein gesagt. In einem Monat kannst du wieder fragen.",
   "activityClaimedMember": "Sagt, {person} gewesen zu sein · {when}",
-  "activityMergedMember": "War {person} auf einem anderen Handy · {when}"
+  "activityMergedMember": "War {person} auf einem anderen Handy · {when}",
+  "accountGuestSaveRow": "Konto sichern",
+  "accountSwitchHousehold": "Haushalt wechseln",
+  "accountNotificationsRow": "Benachrichtigungen",
+  "accountConnectionsRow": "Verbindungen",
+  "accountAccountSection": "Konto",
+  "accountYourDataRow": "Deine Daten",
+  "accountYourDataRowValue": "Export, Datenschutz, Konto löschen",
+  "accountYourDataTitle": "Deine Daten",
+  "accountAboutSupportRow": "Über mitlist und Hilfe",
+  "householdChoreZonesCount": "{count, plural, =0{Noch keine} =1{1 Bereich} other{{count} Bereiche}}",
+  "householdSectionsCount": "{count, plural, =0{Noch keine} =1{1 Bereich} other{{count} Bereiche}}"
 }
