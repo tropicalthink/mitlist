@@ -132,12 +132,11 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
     if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
-    unawaited(refreshCachedGroups(ref)
-        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
+    unawaited(refreshCachedGroups(ref).then<void>((_) {},
+        onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
     unawaited(
-      _hubRepo
-          ?.refresh(groupId, activityLimit: 10)
-          .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
+      _hubRepo?.refresh(groupId, activityLimit: 10).then<void>((_) {},
+          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)),
     );
   }
 
@@ -286,7 +285,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         me = auth.cachedMe;
         unawaited(auth.getMe().then((fresh) {
           if (mounted) setState(() => _me = fresh);
-        }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
+        }).then<void>((_) {},
+            onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
       } catch (_) {
         me = null;
       }
