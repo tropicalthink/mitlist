@@ -109,6 +109,9 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 // and without it keeps the admin UI it had.
 // "meal_plan_entries" says a planned meal can be leftovers or eating out; an
 // older server refuses kind and note, so the app sends them only when told.
+// "item_links" says a list item takes what it is for (a planned meal, a
+// chore's supplies); an older server refuses the fields, so the app sends
+// them only when told.
 // "expense_split_edit" says an expense's edit takes fx_rate, base_amount,
 // split_mode and splits; "recipe_content_edit" says a recipe's edit takes
 // ingredients and steps. An older server refuses those fields, and with them
@@ -141,6 +144,10 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 		// POST/PATCH /meal-plans, and include=entries returns them on
 		// GET /meal-plans, /calendar and /groups/{id}/home.
 		"meal_plan_entries": true,
+		// List items take for_meal_plan_id and for_chore_id (plans/072
+		// threads) on POST /lists/{id}/items, .../items/add and PATCH
+		// .../items/{item_id}, and send them back.
+		"item_links": true,
 		// How many bought-together links one purchase upload may carry
 		// (POST /groups/{id}/grocery/purchases). A missing key means 250.
 		"purchase_peer_links": maxPurchasePeerLinks,

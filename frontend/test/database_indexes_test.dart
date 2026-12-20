@@ -33,6 +33,8 @@ void main() {
       const expected = {
         'idx_lists_table_group_id',
         'idx_list_items_table_list_id',
+        'idx_list_items_table_for_meal',
+        'idx_list_items_table_for_chore',
         'idx_expenses_table_group_id',
         'idx_outbox_ops_created_at',
         'idx_canonical_items_table_group_id',

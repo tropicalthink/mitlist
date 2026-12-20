@@ -51,6 +51,12 @@ class ListItemsTable extends Table {
   DateTimeColumn get createdAt => dateTime().named('created_at')();
   DateTimeColumn get updatedAt => dateTime().named('updated_at')();
 
+  /// The planned meal the line is for, and the chore whose supplies it is
+  /// (plans/072 threads, schema v24). A meal or chore made on this device
+  /// keeps its local id here until its create syncs.
+  TextColumn get forMealPlanId => text().named('for_meal_plan_id').nullable()();
+  TextColumn get forChoreId => text().named('for_chore_id').nullable()();
+
   @override
   Set<Column<Object>>? get primaryKey => {id};
 }
@@ -484,7 +490,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -509,6 +515,7 @@ class AppDatabase extends _$AppDatabase {
     // list_items_table
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_list_items_table_list_id ON list_items_table(list_id);');
+    await _createListItemLinkIndexes();
     // expenses_table
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_expenses_table_group_id ON expenses_table(group_id);');
@@ -551,6 +558,15 @@ class AppDatabase extends _$AppDatabase {
     // unresolved check-off.
     await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_local_item_signals_group_id ON local_item_signals_table(group_id);');
+  }
+
+  /// The thread providers (plans/072) read the lines for a meal or a chore;
+  /// most lines are for neither, so the indexes hold only those that are.
+  Future<void> _createListItemLinkIndexes() async {
+    await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_list_items_table_for_meal ON list_items_table(for_meal_plan_id) WHERE for_meal_plan_id IS NOT NULL;');
+    await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_list_items_table_for_chore ON list_items_table(for_chore_id) WHERE for_chore_id IS NOT NULL;');
   }
 
   /// Every check-off asks whether its row already made a purchase since a
@@ -951,6 +967,25 @@ FROM recipes_table;
             if (hasExpenses.isNotEmpty &&
                 !await hasColumn('expenses_table', 'created_by')) {
               await m.addColumn(expensesTable, expensesTable.createdBy);
+            }
+          }
+          if (from < 24) {
+            // What a list line is for: a planned meal, a chore's supplies
+            // (plans/072 threads). Rows cached before read null until the
+            // next list refresh. Guarded like v19: migration tests build
+            // partial databases.
+            final hasItems = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'list_items_table';",
+            ).get();
+            if (hasItems.isNotEmpty) {
+              if (!await hasColumn('list_items_table', 'for_meal_plan_id')) {
+                await m.addColumn(listItemsTable, listItemsTable.forMealPlanId);
+              }
+              if (!await hasColumn('list_items_table', 'for_chore_id')) {
+                await m.addColumn(listItemsTable, listItemsTable.forChoreId);
+              }
+              await _createListItemLinkIndexes();
             }
           }
         },
@@ -1588,6 +1623,37 @@ FROM recipes_table;
         .write(OutboxOpsCompanion(entityId: Value(newId)));
   }
 
+  /// Per meal and per chore, how many of the household's list lines are for
+  /// it and how many of those are ticked (plans/072 threads), redone on
+  /// every list write. Only lines with a link are read (two partial indexes).
+  Stream<List<({String? meal, String? chore, int total, int ticked})>>
+      watchListItemLinkTallies(String groupId) {
+    return customSelect(
+      'SELECT li.for_meal_plan_id AS meal, li.for_chore_id AS chore, '
+      'COUNT(*) AS total, SUM(li.checked) AS ticked '
+      'FROM list_items_table li JOIN lists_table l ON l.id = li.list_id '
+      'WHERE l.group_id = ? '
+      'AND (li.for_meal_plan_id IS NOT NULL OR li.for_chore_id IS NOT NULL) '
+      'GROUP BY li.for_meal_plan_id, li.for_chore_id',
+      variables: [Variable<String>(groupId)],
+      readsFrom: {listItemsTable, listsTable},
+    ).watch().map((rows) => [
+          for (final row in rows)
+            (
+              meal: row.readNullable<String>('meal'),
+              chore: row.readNullable<String>('chore'),
+              total: row.read<int>('total'),
+              ticked: row.readNullable<int>('ticked') ?? 0,
+            ),
+        ]);
+  }
+
+  /// Replaces the payload of the queued op [id].
+  Future<void> setOutboxPayload(String id, Map<String, dynamic> payload) =>
+      (update(outboxOps)..where((t) => t.id.equals(id))).write(
+        OutboxOpsCompanion(payloadJson: Value(jsonEncode(payload))),
+      );
+
   /// Updates the canonical link carried by a queued list-item create/add.
   /// Local grocery ids are deliberately kept out of the public list API when
   /// they are not UUIDs, but retaining them in the durable outbox lets temp-id
@@ -1646,8 +1712,49 @@ FROM recipes_table;
         note: Value(server.note.isNotEmpty ? server.note : (local?.note ?? '')),
         createdAt: Value(server.createdAt),
         updatedAt: Value(server.updatedAt),
+        // What the line is for (plans/072): the server's, else the one the
+        // optimistic row carried (its meal or chore not synced yet, or a
+        // server without links).
+        forMealPlanId: Value(server.forMealPlanId ?? local?.forMealPlanId),
+        forChoreId: Value(server.forChoreId ?? local?.forChoreId),
       )
     ]);
+  }
+
+  /// Points every list line for [oldId] (a meal or chore made on this
+  /// device) at [newId], its server id, and answers the lines whose links
+  /// the server has not been told: all but those whose queued create still
+  /// carries the link (the caller's [rewriteOutboxPayloadIds] has already
+  /// moved it to [newId]); one sent, or whose link was withheld, gets it
+  /// through an edit.
+  Future<List<({String listId, String itemId, bool meal})>>
+      adoptListItemLinkTarget({
+    required String oldId,
+    required String newId,
+  }) async {
+    final rows = await (select(listItemsTable)
+          ..where((t) =>
+              t.forMealPlanId.equals(oldId) | t.forChoreId.equals(oldId)))
+        .get();
+    if (rows.isEmpty) return const [];
+    await (update(listItemsTable)..where((t) => t.forMealPlanId.equals(oldId)))
+        .write(ListItemsTableCompanion(forMealPlanId: Value(newId)));
+    await (update(listItemsTable)..where((t) => t.forChoreId.equals(oldId)))
+        .write(ListItemsTableCompanion(forChoreId: Value(newId)));
+    final queuedCreates = {
+      for (final op
+          in await getOutboxOpsByTypes(const ['createItem', 'addItemAmount']))
+        if (op.entityId != null && op.payloadJson.contains(newId)) op.entityId!,
+    };
+    return [
+      for (final row in rows)
+        if (!queuedCreates.contains(row.id))
+          (
+            listId: row.listId,
+            itemId: row.id,
+            meal: row.forMealPlanId == oldId
+          ),
+    ];
   }
 
   // ---------------------------------------------------------------------------

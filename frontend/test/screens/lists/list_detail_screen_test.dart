@@ -165,6 +165,8 @@ class _Repo implements ListRepository {
     String? canonicalItemId,
     bool deferImmediateSync = false,
     String? addedBy,
+    String? forMealPlanId,
+    String? forChoreId,
   }) async {
     created.add(name);
     return _item('new-${created.length}', name, items.length, quantity: amount);

@@ -140,6 +140,9 @@ const (
 	HouseholdChangeMovedOutWithdrawn = "moved_out_withdrawn"
 	HouseholdChangeHouseholdEdited   = "household_edited"
 	HouseholdChangeSectionEdited     = "section_edited"
+	// HouseholdChangeMemberAway: a member set time away (chores' away
+	// mode). Detail is the first day, DueOn the last (plans/072 ripples).
+	HouseholdChangeMemberAway = "member_away"
 )
 
 // FormerHousehold is a household someone used to live in and still has

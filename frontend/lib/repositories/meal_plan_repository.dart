@@ -92,10 +92,15 @@ class MealPlanShoppingDraft {
   final ItemList? list;
   final ListPlan plan;
 
+  /// The open lines [plan] was planned against, so [ListPlan.covering] can
+  /// name them.
+  final List<ListItem> open;
+
   const MealPlanShoppingDraft({
     required this.groupId,
     required this.list,
     required this.plan,
+    this.open = const [],
   });
 }
 
@@ -132,6 +137,9 @@ Future<void> writeListLines(
       amount: line.amount ?? 1,
       unit: line.unit,
       canonicalItemId: line.canonicalItemId,
+      // What the line is for (plans/072 threads); a line already for a
+      // meal stays for it.
+      forMealPlanId: line.forMealPlanId,
       // A line the person already had keeps their note.
       note: line.into != null
           ? ''
@@ -649,6 +657,7 @@ class MealPlanRepository {
       final recipeServings = recipe?.servings ?? 0;
       final recipeLines = ingredients[plan.cookedRecipeId];
       meals.add(PlannedMeal(
+        id: resolveId(plan.id),
         date: plan.date,
         title: recipe?.title ?? '',
         scale: recipeServings > 0 && plan.servings > 0
@@ -671,13 +680,14 @@ class MealPlanRepository {
     }
 
     final list = openShoppingList(await lists.getListsByGroupOnce(groupId));
+    final open = [
+      if (list != null)
+        for (final item in await lists.getItemsByListOnce(list.id))
+          if (!item.checked) item,
+    ];
     final plan = planList(
       meals: meals,
-      open: [
-        if (list != null)
-          for (final item in await lists.getItemsByListOnce(list.id))
-            if (!item.checked) GroceryLine.of(item),
-      ],
+      open: [for (final item in open) GroceryLine.of(item)],
       now: now,
       purchases: [
         for (final p in await _db.getGroupPurchasesSince(
@@ -692,7 +702,8 @@ class MealPlanRepository {
           ? MealPlanShoppingListFailure.ingredientsUnavailable
           : MealPlanShoppingListFailure.noIngredients);
     }
-    return MealPlanShoppingDraft(groupId: groupId, list: list, plan: plan);
+    return MealPlanShoppingDraft(
+        groupId: groupId, list: list, plan: plan, open: open);
   }
 
   static final _none = Future<String?>.value();
@@ -721,6 +732,18 @@ class MealPlanRepository {
         if (added.contains(i)) p.line,
     ];
     await writeListLines(lists, list.id, lines);
+    // A line already on the list that covers a meal is for it too, when it
+    // is for nothing yet (plans/072 threads).
+    for (final MapEntry(key: i, value: mealId) in draft.plan.covering.entries) {
+      final item = draft.open.elementAtOrNull(i);
+      if (item == null || item.forMealPlanId != null) continue;
+      try {
+        await lists.updateItemOfflineFirst(
+            list.id, item.id, UpdateListItemRequest(forMealPlanId: mealId));
+      } on StateError {
+        // Gone from the list meanwhile.
+      }
+    }
     StapleLine staple(ListLine l) =>
         (name: l.name, canonicalItemId: l.canonicalItemId);
     await HouseholdStaples.update(
@@ -803,6 +826,9 @@ class MealPlanRepository {
             await _db.rewriteOutboxPayloadIds(
                 oldId: localId, newId: created.id);
             await _db.rewriteOutboxEntityIds(oldId: localId, newId: created.id);
+            // Lines bought for this meal now name it (plans/072 threads).
+            await ListRepository.adoptLinkTarget(_db,
+                oldId: localId, newId: created.id);
             await _db.deleteOutboxOp(op.id);
             await _patchCaches(created.groupId,
                 put: created, title: payload['title'] as String?);

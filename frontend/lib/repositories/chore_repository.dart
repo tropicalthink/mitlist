@@ -15,6 +15,7 @@ import '../storage/app_database.dart';
 import '../utils/calendar_days.dart';
 import '../utils/chore_next_due.dart';
 import '../utils/coalesced_refresh.dart';
+import 'list_repository.dart';
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
 import '../utils/silent_failure.dart';
@@ -1359,6 +1360,9 @@ class ChoreRepository {
           final groupId = payload['groupId'] as String?;
           _idRemap[localId] = created.id;
           await _db.rewriteOutboxPayloadIds(oldId: localId, newId: created.id);
+          // Supply lines for this chore now name it (plans/072 threads).
+          await ListRepository.adoptLinkTarget(_db,
+              oldId: localId, newId: created.id);
           // Deleted on this device while the request was in flight: the
           // delete dropped the op, so the server copy is the only one left.
           final deletedMeanwhile = await _db.getOutboxOpById(op.id) == null;

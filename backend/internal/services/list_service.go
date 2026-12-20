@@ -588,7 +588,7 @@ func (s *ListService) ClearItems(ctx context.Context, user *models.User, listID 
 
 // AddItemAmount adds an amount to an existing matching item or creates it.
 // canonicalItemID is the grocery link of the words added, when known.
-func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, listID uuid.UUID, name string, amount float64, unit, note string, canonicalItemID *uuid.UUID) (*models.ListItem, error) {
+func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, listID uuid.UUID, name string, amount float64, unit, note string, canonicalItemID *uuid.UUID, links models.ListItemLinks) (*models.ListItem, error) {
 	if err := s.requireActiveVerifiedUser(user); err != nil {
 		return nil, err
 	}
@@ -623,6 +623,8 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		Unit:            unit,
 		Note:            note,
 		CanonicalItemID: canonicalItemID,
+		ForMealPlanID:   links.ForMealPlanID,
+		ForChoreID:      links.ForChoreID,
 		AddedBy:         &user.ID,
 		Position:        -1, // append at the end (repo resolves to max+1)
 	}, checkItemNumbers)

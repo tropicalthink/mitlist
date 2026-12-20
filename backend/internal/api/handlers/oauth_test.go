@@ -139,21 +139,21 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 		{
 			name: "none configured",
 			cfg:  func() *config.Config { return &config.Config{} },
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "google only",
 			cfg: func() *config.Config {
 				return &config.Config{GoogleClientID: "id", GoogleClientSecret: "secret"}
 			},
-			want: `{"apple":false,"google":true,"email":false,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":true,"email":false,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "google secret missing",
 			cfg: func() *config.Config {
 				return &config.Config{GoogleClientID: "id"}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "both configured",
@@ -167,49 +167,49 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 					ApplePrivateKey:    "pem",
 				}
 			},
-			want: `{"apple":true,"google":true,"email":false,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":true,"google":true,"email":false,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "apple partially configured",
 			cfg: func() *config.Config {
 				return &config.Config{AppleClientID: "me.mitlist", AppleTeamID: "TEAM"}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "password only, the self-hosted default",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":true,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":true,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "password with an email provider offers reset",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true, SMTPHost: "mail.example.org"}
 			},
-			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":true,"password_reset":true,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":true,"password_reset":true,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "email provider without password auth offers no reset",
 			cfg: func() *config.Config {
 				return &config.Config{SESRegion: "eu-central-1"}
 			},
-			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":true,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "guests opted in",
 			cfg: func() *config.Config {
 				return &config.Config{GuestAuthEnabled: true, GuestStartEnabled: true}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":true,"guest_start":true,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":true,"guest_start":true,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			name: "guests opted in without guest start",
 			cfg: func() *config.Config {
 				return &config.Config{GuestAuthEnabled: true}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":true,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":true,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"open"}`,
 		},
 		{
 			// An invite-only server lets a guest in only with a working
@@ -218,14 +218,14 @@ func TestOAuth_GetProviders_ReflectsConfiguration(t *testing.T) {
 			cfg: func() *config.Config {
 				return &config.Config{GuestAuthEnabled: true, GuestStartEnabled: true, SignupMode: "invite"}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":true,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"invite"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":true,"guest_start":false,"spoken_invites":true,"password":false,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"invite"}`,
 		},
 		{
 			name: "invite-only sign-up",
 			cfg: func() *config.Config {
 				return &config.Config{PasswordAuthEnabled: true, SignupMode: "invite"}
 			},
-			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":true,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"invite"}`,
+			want: `{"apple":false,"google":false,"email":false,"meal_plan_entries":true,"item_links":true,"guest":false,"guest_start":false,"spoken_invites":true,"password":true,"password_reset":false,"member_stay":true,"household_seniority":true,"member_merge":true,"pinwall_reminder_edit":true,"expense_split_edit":true,"recipe_content_edit":true,"recurring_anchor_day":true,"purchase_peer_links":2000,"sections":true,"signup":"invite"}`,
 		},
 	}
 

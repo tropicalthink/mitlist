@@ -989,7 +989,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         }
       },
       onAddSuppliesToList: () async {
-        await _addSuppliesToList(supplies);
+        await _addSuppliesToList(repo.resolveId(id), supplies);
       },
       onEdit: choreForEdit == null
           ? null
@@ -1192,8 +1192,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   /// Adds the chore's [supplies] to a list the user picks, as ordinary queued
   /// list items: the same result as the server's add-supplies endpoint, but
-  /// it works offline and the items show on the list at once.
-  Future<void> _addSuppliesToList(List<String> supplies) async {
+  /// it works offline and the items show on the list at once. Each line says
+  /// it is for chore [choreId] (plans/072 threads); one already there for
+  /// nothing in particular becomes for it.
+  Future<void> _addSuppliesToList(String choreId, List<String> supplies) async {
     if (_isMutating) return;
     _isMutating = true;
     try {
@@ -1269,13 +1271,20 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       final toCreate = <String>[];
       for (final name in names) {
         final row = byName[normaliseText(name)];
+        final link = row?.forChoreId == null ? choreId : null;
         if (row == null) {
           toCreate.add(name);
         } else if (row.checked) {
           await listRepo.updateItemOfflineFirst(
             selectedList,
             row.id,
-            const UpdateListItemRequest(checked: false),
+            UpdateListItemRequest(checked: false, forChoreId: link),
+          );
+        } else if (link != null) {
+          await listRepo.updateItemOfflineFirst(
+            selectedList,
+            row.id,
+            UpdateListItemRequest(forChoreId: link),
           );
         }
       }
@@ -1294,6 +1303,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           CreateListItemRequest(
             name: toCreate[i],
             canonicalItemId: canonicalItemId,
+            forChoreId: choreId,
           ),
           // One sync for the batch, after the last item.
           deferImmediateSync: i < toCreate.length - 1,

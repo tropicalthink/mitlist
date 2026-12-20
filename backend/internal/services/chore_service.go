@@ -1278,6 +1278,14 @@ func (s *ChoreService) SetAway(ctx context.Context, user *models.User, groupID u
 	if err := s.passOnTurns(ctx, groupID, user.ID, choreschedule.DateRange{Start: start, End: end}, now); err != nil {
 		return nil, err
 	}
+	// Household news (plans/072 ripples): each housemate's app tells it once
+	// in the features it changes. Best effort: the time away stands.
+	if err := s.groupRepo.RecordHouseholdChange(ctx, models.HouseholdChange{
+		GroupID: groupID, Kind: models.HouseholdChangeMemberAway, ActorID: user.ID,
+		TargetUserID: &user.ID, Detail: start.Format(time.DateOnly), DueOn: &end,
+	}); err != nil {
+		log.Warn().Err(err).Str("group_id", groupID.String()).Msg("record time away")
+	}
 	return &models.MemberAway{UserID: user.ID, StartsOn: startsOn, EndsOn: endsOn}, nil
 }
 
@@ -1626,11 +1634,13 @@ func (s *ChoreService) AddSuppliesToList(ctx context.Context, user *models.User,
 		if supply == "" {
 			continue
 		}
+		// The line says which chore it is for (plans/072 threads).
 		item := &models.ListItem{
-			ListID:  listID,
-			Name:    supply,
-			Checked: false,
-			AddedBy: &user.ID,
+			ListID:     listID,
+			Name:       supply,
+			Checked:    false,
+			AddedBy:    &user.ID,
+			ForChoreID: &choreID,
 		}
 		if s.resolveCanonical != nil {
 			if canonicalID, resolveErr := s.resolveCanonical(ctx, chore.GroupID, supply); resolveErr == nil {

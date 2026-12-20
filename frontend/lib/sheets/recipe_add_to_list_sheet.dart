@@ -19,7 +19,7 @@ import '../providers/list_provider.dart';
 import '../providers/recipe_provider.dart';
 import '../repositories/list_repository.dart';
 import '../repositories/meal_plan_repository.dart'
-    show ingredientListName, writeListLines;
+    show MealPlanRepository, ingredientListName, writeListLines;
 import '../services/household_staples.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/spacing.dart';
@@ -53,6 +53,10 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
   /// when null or empty.
   final List<RecipeIngredient>? ingredients;
 
+  /// The planned meal the recipe page was opened from, when it was: the
+  /// lines added are for it (plans/072 threads).
+  final String? mealPlanId;
+
   const RecipeAddToListSheet({
     super.key,
     required this.recipeId,
@@ -60,6 +64,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     required this.recipeServings,
     this.servings,
     this.ingredients,
+    this.mealPlanId,
   });
 
   static Future<void> show(
@@ -69,6 +74,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
     required int recipeServings,
     int? servings,
     List<RecipeIngredient>? ingredients,
+    String? mealPlanId,
   }) async {
     final l10n = AppLocalizations.of(context)!;
     return showAppBottomSheet(
@@ -80,6 +86,7 @@ class RecipeAddToListSheet extends ConsumerStatefulWidget {
         recipeServings: recipeServings,
         servings: servings,
         ingredients: ingredients,
+        mealPlanId: mealPlanId,
       ),
     );
   }
@@ -440,6 +447,10 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
     return planList(
       meals: [
         PlannedMeal(
+          id: switch (widget.mealPlanId) {
+            final id? => MealPlanRepository.resolveId(id),
+            null => null,
+          },
           date: now,
           title: widget.recipeTitle,
           scale: scale,

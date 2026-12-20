@@ -145,12 +145,17 @@ class PlannedMeal {
     required this.title,
     required this.ingredients,
     this.scale = 1,
+    this.id,
   });
 
   final DateTime date;
   final String title;
   final double scale;
   final List<MealIngredient>? ingredients;
+
+  /// The planned meal's id, when the meal is on the plan: the lines it adds
+  /// say they are for it ([ListLine.forMealPlanId], plans/072 threads).
+  final String? id;
 }
 
 /// A line the plan puts on a list. [amount] is null for a thing with no
@@ -167,6 +172,7 @@ class ListLine {
     this.canonicalItemId,
     this.into,
     this.alsoNeeded = const [],
+    this.forMealPlanId,
   });
 
   final String name;
@@ -175,6 +181,13 @@ class ListLine {
   final String? canonicalItemId;
   final int? into;
   final List<(double, String)> alsoNeeded;
+
+  /// The planned meal the line is for (plans/072 threads): the earliest meal
+  /// from [now]'s day on that needs it, the one the shop has to be in for
+  /// first. A line two meals share is for the first; a later meal reads
+  /// lines for earlier meals too ([mealLinesAllTicked]). Null when no meal
+  /// with an id needs it.
+  final String? forMealPlanId;
 }
 
 /// Why a line is left off as "Probably have".
@@ -213,10 +226,17 @@ class ListPlan {
     this.alreadyOnList = const [],
     this.probablyHave = const [],
     this.skippedRecipes = const [],
+    this.covering = const {},
   });
 
   final List<ListLine> toAdd;
   final List<String> alreadyOnList;
+
+  /// Open lines (by index into the `open` lines given) that already cover
+  /// what a meal needs, with the earliest such meal: the line is for that
+  /// meal too (plans/072 threads), and the writer links it when it is for
+  /// nothing yet.
+  final Map<int, String> covering;
   final List<ProbablyHave> probablyHave;
   final List<String> skippedRecipes;
 
@@ -279,6 +299,8 @@ ListPlan planList({
         canonicalItemId: ing.canonicalItemId,
         amount: bare ? null : ing.quantity * meal.scale,
         unit: bare ? '' : unit,
+        mealId: meal.id,
+        day: day,
       );
     }
   }
@@ -294,8 +316,13 @@ ListPlan planList({
   final toAdd = <ListLine>[];
   final already = <String>[];
   final probablyHave = <ProbablyHave>[];
-  void alreadyThere(int i) {
+  final covering = <int, (String, DateTime)>{};
+  void alreadyThere(int i, _Draft d) {
     if (!already.contains(open[i].name)) already.add(open[i].name);
+    final meal = d.mealId;
+    if (meal == null) return;
+    final had = covering[i];
+    if (had == null || d.day.isBefore(had.$2)) covering[i] = (meal, d.day);
   }
 
   for (final d in drafts) {
@@ -312,14 +339,14 @@ ListPlan planList({
                   null)
               .firstOrNull;
       if (amount == null || into == null) {
-        alreadyThere(same.first);
+        alreadyThere(same.first, d);
         continue;
       }
       final line = open[into];
       final topUp = roundListAmount(
           convertUnitAmount(amount, from: d.unit, to: line.unit)!, line.unit);
       if (topUp <= 0) {
-        alreadyThere(into);
+        alreadyThere(into, d);
         continue;
       }
       toAdd.add(ListLine(
@@ -328,6 +355,7 @@ ListPlan planList({
         amount: topUp,
         canonicalItemId: line.canonicalItemId ?? d.canonicalItemId,
         into: into,
+        forMealPlanId: d.mealId,
       ));
       continue;
     }
@@ -340,6 +368,7 @@ ListPlan planList({
         for (final (amount, unit) in d.alsoNeeded)
           (roundListAmount(amount, unit), unit),
       ],
+      forMealPlanId: d.mealId,
     );
     final boughtOn = bought[d.canonicalItemId];
     final reason = boughtOn != null
@@ -360,6 +389,7 @@ ListPlan planList({
     alreadyOnList: already,
     probablyHave: probablyHave,
     skippedRecipes: skipped,
+    covering: {for (final e in covering.entries) e.key: e.value.$1},
   );
 }
 
@@ -374,12 +404,17 @@ double roundListAmount(double amount, String unit) {
 
 /// One thing on the plan while it is being merged.
 class _Draft {
-  _Draft(this.name, this.unit, this.amount, this.canonicalItemId);
+  _Draft(this.name, this.unit, this.amount, this.canonicalItemId, this.mealId,
+      this.day);
 
   final String name;
   String unit;
   double? amount;
   String? canonicalItemId;
+
+  /// The earliest meal that needs this thing, and its day.
+  String? mealId;
+  DateTime day;
   final alsoNeeded = <(double, String)>[];
 
   GroceryLine get line =>
@@ -392,16 +427,28 @@ void _mergeDraft(
   required String? canonicalItemId,
   required double? amount,
   required String unit,
+  required String? mealId,
+  required DateTime day,
 }) {
   final same = _sameThing([for (final d in drafts) d.line],
           name: name, canonicalItemId: canonicalItemId)
       .toList();
   if (same.isEmpty) {
-    drafts.add(_Draft(name, unit, amount, canonicalItemId));
+    drafts.add(_Draft(name, unit, amount, canonicalItemId, mealId, day));
     return;
   }
   final first = drafts[same.first];
   first.canonicalItemId ??= canonicalItemId;
+  // The line is for the earliest meal that needs it (meals may come in any
+  // order).
+  for (final i in same) {
+    final d = drafts[i];
+    if (mealId != null && (d.mealId == null || day.isBefore(d.day))) {
+      d
+        ..mealId = mealId
+        ..day = day;
+    }
+  }
   if (amount == null) return;
   for (final i in same) {
     final d = drafts[i];
