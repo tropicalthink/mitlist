@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart';
 import '../../models/pinwall_media_models.dart';
@@ -15,7 +16,6 @@ import '../../services/background_uploads.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
-import '../../utils/haptics.dart';
 import '../../utils/hub_helpers.dart';
 import '../app_bottom_sheet.dart';
 import '../app_button.dart';
@@ -143,7 +143,7 @@ class PinwallNoteCard extends ConsumerWidget {
     WidgetRef ref, {
     required PinwallMediaItem media,
   }) async {
-    unawaited(Haptics.light());
+    MomentDirector.of(context).touch();
     final l10n = AppLocalizations.of(context)!;
     final action = await showAppBottomSheet<String>(
       context: context,

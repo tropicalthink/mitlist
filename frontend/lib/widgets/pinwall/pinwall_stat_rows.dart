@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/chore_models.dart';
 import '../../models/list_models.dart';
@@ -15,7 +14,6 @@ import '../../providers/list_provider.dart';
 import '../../screens/money/expense_format.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
-import '../../utils/haptics.dart';
 import '../../utils/home_summary.dart';
 
 /// Which chrome a [PinwallStatRow] renders in:
@@ -60,7 +58,7 @@ class PinwallStatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     void handleTap() {
-      unawaited(Haptics.light());
+      MomentDirector.of(context).touch();
       onTap!();
     }
 
