@@ -138,6 +138,8 @@ Direction: calm (plans/051). Warm, quiet, organized: the household's content is 
 | `/you/notification-preferences` | notificationPreferences | Preference toggles |
 | `/you/household` | householdSettings | Household settings (name, members, invites, money, zones, leave); `?id=` picks the household, default the active one. `GroupSettingsSheet.show` opens it |
 | `/you/calendars` | sharedCalendars | Shared calendars: connect own calendars, choose what each household sees |
+| `/you/data` | yourData | Your data: exports, "Share how you use mitlist", OCR training, Delete account (You → Your data) |
+| `/you/about` | about | About and support: Premium, supporter pack, feature board, Send feedback, terms, open data, version, server |
 | `/you/widgets` | widgets | Home screen widgets page (also `mitlist:///you/widgets`; Android/iOS only) |
 | `/scanner` | scanner | OCR scanner for receipts, lists, recipes, chores |
 
@@ -260,7 +262,7 @@ func (m *MockListRepo) ClaimItem(ctx context.Context, itemID uuid.UUID, userID u
 
 ## In-App Feature Requests (reqtrack)
 
-Users can submit feature requests from the You screen ("Send feedback" row) to the
+Users can submit feature requests from You → About and support ("Send feedback" row) to the
 studio's request tracker (the `reqtrack` repo, Cloudflare Worker at
 `reqtrack.tropicalthink.com`). Not routed through the Go backend.
 

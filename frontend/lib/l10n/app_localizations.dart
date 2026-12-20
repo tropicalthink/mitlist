@@ -15116,6 +15116,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Was {person} on another phone · {when}'**
   String activityMergedMember(String person, String when);
+
+  /// You: a guest's one line that opens the save-account sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Save your account'**
+  String get accountGuestSaveRow;
+
+  /// You: row (2+ households) and sheet title for picking the household in use
+  ///
+  /// In en, this message translates to:
+  /// **'Switch household'**
+  String get accountSwitchHousehold;
+
+  /// You: row opening notification preferences
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get accountNotificationsRow;
+
+  /// You: row and sheet title for shared calendars, home screen widgets and Home Assistant
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get accountConnectionsRow;
+
+  /// You: heading over password and your data
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountAccountSection;
+
+  /// You: row opening the Your data page
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get accountYourDataRow;
+
+  /// You: what the Your data page holds
+  ///
+  /// In en, this message translates to:
+  /// **'Export, privacy, delete account'**
+  String get accountYourDataRowValue;
+
+  /// Title of the Your data page
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get accountYourDataTitle;
+
+  /// You: row and page title for premium, feedback, terms and version
+  ///
+  /// In en, this message translates to:
+  /// **'About and support'**
+  String get accountAboutSupportRow;
+
+  /// Household settings: how many chore zones the household has
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} =1{1 zone} other{{count} zones}}'**
+  String householdChoreZonesCount(int count);
+
+  /// Household settings: how many sections a big household has
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None yet} =1{1 section} other{{count} sections}}'**
+  String householdSectionsCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../models/notification_models.dart';
 import '../../providers/account_provider.dart';
+import '../../providers/auth_provider.dart' show authServiceProviderAsync;
 import '../../providers/group_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/oauth_provider.dart';
@@ -422,7 +423,7 @@ class _NotificationPreferencesScreenState
                     ),
                     const SizedBox(height: MitlistSpacing.md),
                   ],
-                  if (!_hasHousehold)
+                  if (!_hasHousehold) ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(
                           vertical: MitlistSpacing.xl),
@@ -434,8 +435,8 @@ class _NotificationPreferencesScreenState
                           onPressed: () => context.goNamed('groupsList'),
                         ),
                       ),
-                    )
-                  else if (_preferences.isNotEmpty) ...[
+                    ),
+                  ] else if (_preferences.isNotEmpty) ...[
                     if (!_deviceCanNotify) _buildDeviceOffCard(),
                     ..._preferences.map(_buildPreferenceCard),
                   ] else
@@ -443,9 +444,87 @@ class _NotificationPreferencesScreenState
                       title: l10n.notifPrefNoPreferences,
                       description: l10n.notifPrefNoPreferencesDesc,
                     ),
+                  // The account's own email, whatever the households say.
+                  const _TipsEmailCard(),
                 ],
               ),
             ),
+    );
+  }
+}
+
+/// Tips by email: a few emails in the person's first weeks, for the account
+/// rather than a household, so one card under the households'. Guests have
+/// no address, so they see none. Queued offline-first, like a rename.
+class _TipsEmailCard extends ConsumerStatefulWidget {
+  const _TipsEmailCard();
+
+  @override
+  ConsumerState<_TipsEmailCard> createState() => _TipsEmailCardState();
+}
+
+class _TipsEmailCardState extends ConsumerState<_TipsEmailCard> {
+  bool? _enabled;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      var me = auth.cachedMe ?? await auth.getMe();
+      // A change still queued offline is newer than the saved profile.
+      final account = await ref.read(accountRepositoryProvider.future);
+      me = await account.withPendingProfile(me);
+      if (!mounted || me.isGuest) return;
+      setState(() => _enabled = me.tipsEmailsEnabled);
+    } catch (_) {
+      // Without the profile there is nothing to show the switch from.
+    }
+  }
+
+  Future<void> _set(bool enabled) async {
+    final previous = _enabled;
+    if (_busy || previous == null) return;
+    // Flip first so the switch answers the tap; roll back if it fails.
+    setState(() {
+      _busy = true;
+      _enabled = enabled;
+    });
+    try {
+      final account = await ref.read(accountRepositoryProvider.future);
+      await account.queueProfileUpdate(tipsEmailsEnabled: enabled);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _enabled = previous);
+      AppToast.error(
+          context, AppLocalizations.of(context)!.notifPrefFailedSave);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = _enabled;
+    if (enabled == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.only(top: MitlistSpacing.md),
+      child: AppCard(
+        padding: AppCardPadding.md,
+        child: _ToggleRow(
+          label: l10n.accountTipsEmailsTitle,
+          subtitle: l10n.accountTipsEmailsDescription,
+          value: enabled,
+          saving: false,
+          onChanged: _busy ? null : _set,
+        ),
+      ),
     );
   }
 }

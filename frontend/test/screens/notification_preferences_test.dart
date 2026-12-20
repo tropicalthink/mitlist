@@ -8,12 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/notification_models.dart';
+import 'package:mitlist/models/auth_models.dart';
 import 'package:mitlist/providers/account_provider.dart';
+import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/notification_provider.dart';
 import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/screens/notifications/notification_preferences_screen.dart';
 import 'package:mitlist/repositories/account_repository.dart';
+import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/notification_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 
@@ -64,6 +67,37 @@ class _PreferenceService implements NotificationService {
   );
 }
 
+/// Who is signed in, for the tips card: none shows no card.
+class _Auth implements AuthService {
+  _Auth(this.me);
+  final User? me;
+
+  @override
+  User? get cachedMe => me;
+
+  @override
+  Future<User> getMe() async => me ?? (throw StateError('signed out'));
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
+      '${invocation.memberName} not implemented on _Auth');
+}
+
+Override _profile(User? me) =>
+    authServiceProviderAsync.overrideWith((ref) async => _Auth(me));
+
+User _person({bool guest = false}) => User(
+      id: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      email: guest ? '' : 'mira@example.com',
+      firstName: 'Mira',
+      lastName: '',
+      isActive: true,
+      isVerified: true,
+      isGuest: guest,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+
 void main() {
   testWidgets('default rows are updated by household rather than zero id',
       (tester) async {
@@ -107,6 +141,7 @@ void main() {
           cachedGroupsProvider.overrideWith((ref) async => groups),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          _profile(null),
           serverProvidersAnswerProvider
               .overrideWith((ref) async => const {'email': true}),
         ],
@@ -168,6 +203,7 @@ void main() {
               ]),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          _profile(null),
           serverProvidersAnswerProvider
               .overrideWith((ref) async => const {'email': true}),
         ],
@@ -224,6 +260,7 @@ void main() {
               ]),
           notificationServiceProviderAsync.overrideWith((ref) async => service),
           accountOverride,
+          _profile(null),
           serverProvidersAnswerProvider.overrideWith((ref) async => server),
         ],
         child: const MaterialApp(
@@ -338,5 +375,62 @@ void main() {
     await pumpOne(tester, defaults, server: null);
 
     expect(find.text('Email notifications'), findsOneWidget);
+  });
+
+  testWidgets(
+      'tips by email sit under the households for an account, not a guest',
+      (tester) async {
+    // Moved here from You (shorter settings): it is an email you receive.
+    await tester.binding.setSurfaceSize(const Size(400, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final now = DateTime.utc(2026, 1, 1);
+    for (final guest in [false, true]) {
+      final service = _PreferenceService([defaults]);
+      final updates = <UpdateUserRequest>[];
+      final db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+          closeStreamsSynchronously: true));
+      addTearDown(db.close);
+      await tester.pumpWidget(ProviderScope(
+        key: ValueKey(guest),
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [
+                Group(
+                    id: defaults.groupId,
+                    name: 'Home',
+                    createdAt: now,
+                    updatedAt: now),
+              ]),
+          notificationServiceProviderAsync.overrideWith((ref) async => service),
+          accountRepositoryProvider.overrideWith((ref) async =>
+              AccountRepository(
+                  db: db,
+                  updateMe: (request) async => updates.add(request),
+                  notifications: service)),
+          _profile(_person(guest: guest)),
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => const {'email': true}),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NotificationPreferencesScreen(),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      if (guest) {
+        expect(find.text('Tips by email'), findsNothing);
+        continue;
+      }
+      expect(find.text('Tips by email'), findsOneWidget);
+      final tips = find
+          .ancestor(of: find.text('Tips by email'), matching: find.byType(Row))
+          .first;
+      final toggle = find.descendant(of: tips, matching: find.byType(Switch));
+      expect(tester.widget<Switch>(toggle).value, isTrue);
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(toggle).value, isFalse);
+    }
   });
 }

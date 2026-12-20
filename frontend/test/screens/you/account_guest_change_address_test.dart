@@ -23,7 +23,11 @@ void main() {
     final auth = GuestAuth(claim: 'claim-2');
     await pumpGuestAccount(tester, auth, google: true);
     expect(find.text('Finish setting up your account'), findsOneWidget);
+    // Google waits behind the guest's one line, beside the code card.
+    await tapText(tester, en.accountGuestSaveRow);
     expect(find.text(en.authLoginGoogle), findsOneWidget);
+    Navigator.of(tester.element(find.text(en.authLoginGoogle))).pop();
+    await settle(tester);
 
     await tapText(tester, 'Use a different address');
     await fillUpgradeSheet(tester, 'sam@example.com');

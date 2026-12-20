@@ -27,6 +27,7 @@ import 'screens/money/expenses_screen.dart';
 import 'screens/money/former_household_money_screen.dart';
 import 'screens/money/recurring_expenses_screen.dart';
 import 'screens/calendar/calendar_screen.dart';
+import 'screens/you/about_screen.dart';
 import 'screens/you/account_screen.dart';
 import 'screens/you/household_settings_screen.dart';
 import 'screens/you/feature_board_detail_screen.dart';
@@ -35,6 +36,7 @@ import 'screens/you/weekly_summary_screen.dart';
 import 'screens/you/home_assistant_connections_screen.dart';
 import 'screens/you/shared_calendars_screen.dart';
 import 'screens/you/widgets_screen.dart';
+import 'screens/you/your_data_screen.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/premium/premium_screen.dart';
 import 'screens/auth/login_screen.dart';
@@ -585,6 +587,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => HouseholdSettingsScreen(
               groupId: state.uri.queryParameters['id'],
             ),
+          ),
+          // Your data: exports, product events, OCR training, deleting the
+          // account. About and support: premium, feedback, terms, version.
+          GoRoute(
+            path: 'data',
+            name: 'yourData',
+            builder: (context, state) => const YourDataScreen(),
+          ),
+          GoRoute(
+            path: 'about',
+            name: 'about',
+            builder: (context, state) => const AboutScreen(),
           ),
           GoRoute(
             path: 'notifications',

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/screens/notifications/notification_preferences_screen.dart';
 import 'package:mitlist/theme/theme.dart';
@@ -36,6 +37,9 @@ void main() {
         ProviderScope(
           overrides: [
             cachedGroupsProvider.overrideWith((ref) async => const []),
+            // Signed out here: the tips card stays away.
+            authServiceProviderAsync
+                .overrideWith((ref) async => throw StateError('signed out')),
           ],
           child: MaterialApp(
             theme: MitlistTheme.light,

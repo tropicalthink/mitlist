@@ -1,16 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../config/api_config.dart';
-import '../../config/feedback_config.dart';
 import '../../models/auth_models.dart';
 import '../../models/group_models.dart';
 import '../../providers/app_areas_provider.dart';
@@ -26,51 +20,46 @@ import '../../providers/locale_provider.dart';
 import '../../providers/list_provider.dart' show appDatabaseProvider;
 import '../../providers/account_provider.dart';
 import '../../providers/outbox_provider.dart' show connectivityServiceProvider;
-import '../../sheets/failed_changes_sheet.dart';
 import '../../repositories/account_repository.dart';
-import '../../providers/finance_provider.dart';
-import '../../providers/calendar_provider.dart';
-import '../../router.dart' show currentGroupIdProvider;
-import '../../services/auth_service.dart'
-    show AuthService, DataExportUnsupported;
-import '../../services/pending_guest_conversion.dart';
-import '../../services/product_events.dart';
-import '../../services/scan/ocr_training_data_service.dart';
 import '../../providers/billing_provider.dart';
-import '../../config/iap_config.dart';
+import '../../router.dart' show currentGroupIdProvider;
+import '../../services/auth_service.dart' show AuthService;
+import '../../services/app_version.dart';
+import '../../services/pending_guest_conversion.dart';
+import '../../services/scan/ocr_training_data_service.dart';
 import '../../sheets/accent_picker_sheet.dart';
-import 'delete_account_body.dart';
 import '../../sheets/email_verification_sheet.dart';
 import '../../sheets/save_account_sheet.dart'
-    show ConvertGuestBody, GuestConversion;
-import '../../sheets/feedback_sheet.dart';
+    show ConvertGuestBody, GuestConversion, showSaveAccountSheet;
 import '../../sheets/group_settings_sheet.dart';
-import '../../sheets/supporter_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/former_households_card.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
-import '../../widgets/google_logo.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
-import '../../utils/calendar_export_window.dart';
 import '../../widgets/mitlist_app_bar.dart';
+import '../../widgets/settings_list.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/supporter_badge.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/friendly_error.dart';
-import '../../utils/oauth_flow.dart';
 import '../../utils/active_group_context.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../utils/password_policy.dart';
-import '../../services/app_version.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
+import 'account_leaving.dart';
 
+/// You (/you): the person, their household, how the app behaves for them,
+/// their account, and a way to log out. One screen for a typical person:
+/// everything looked up rarely is one row away (Your data, About and
+/// support, Connections, Notifications), and the household's own settings
+/// live with the household.
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
 
@@ -88,7 +77,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   String _email = '';
   String? _userId;
   bool _isGuest = false;
-  final _guestUpgradeKey = GlobalKey();
 
   /// A guest's email upgrade still waiting for its code, or null.
   PendingGuestConversion? _pendingConversion;
@@ -96,31 +84,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// False for an account a Google or Apple sign-in made: no password to
   /// change.
   bool _hasPassword = true;
-
-  /// Provider whose upgrade round-trip is in flight, or null.
-  String? _linkingProvider;
   bool _isEditingName = false;
-  bool _isExporting = false;
-  bool _ocrTrainingEnabled = false;
-  bool _isOcrTrainingBusy = false;
-
-  /// Whether the Data card shows its developer-facing rows (OCR training).
-  bool _showAdvanced = false;
-
-  /// Account-level opt-out for the post-sign-up tips emails.
-  bool _tipsEmailsEnabled = true;
-  bool _isTipsEmailsBusy = false;
-  int _ocrTrainingSamples = 0;
   List<Group> _households = [];
-
-  /// The household this screen's actions apply to — exports, the danger zone,
-  /// and the tick in the household card.
-  ///
-  /// Derived from [currentGroupIdProvider] rather than stored, because a copy
-  /// captured at load time goes stale the moment the group is switched from
-  /// anywhere else (the hub, the groups list, a deep link).
-  String? get _activeHouseholdId =>
-      resolveActiveGroupId(_households, ref.read(currentGroupIdProvider));
 
   late final TextEditingController _nameController;
   late final FocusNode _nameFocusNode;
@@ -204,15 +169,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     // .first and shows the wrong household as selected.
     await ref.read(currentGroupIdProvider.notifier).ensureLoaded();
 
-    var ocrTrainingEnabled = false;
-    var ocrTrainingSamples = 0;
-    try {
-      ocrTrainingEnabled = await _ocrTrainingData.isEnabled(user.id);
-      ocrTrainingSamples = await _ocrTrainingData.sampleCount(user.id);
-    } catch (_) {
-      // Local training collection is optional and must not block the profile.
-    }
-
     final pendingConversion = user.isGuest
         ? PendingGuestConversion.read(
             await SharedPreferences.getInstance(), user.id)
@@ -226,12 +182,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       _isGuest = user.isGuest;
       _pendingConversion = pendingConversion;
       _hasPassword = user.hasPassword;
-      _tipsEmailsEnabled = user.tipsEmailsEnabled;
       _households = households;
       _isLoading = false;
       _error = null;
-      _ocrTrainingEnabled = ocrTrainingEnabled;
-      _ocrTrainingSamples = ocrTrainingSamples;
     });
   }
 
@@ -241,7 +194,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     User fresh;
     try {
       fresh = await authService.getMe();
-      // A rename or tips toggle still queued offline is newer than any
+      // A rename still queued offline is newer than any
       // answer the server (or its offline copy) can give.
       final account = await ref.read(accountRepositoryProvider.future);
       fresh = await account.withPendingProfile(fresh);
@@ -255,7 +208,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       _userId = fresh.id;
       _isGuest = fresh.isGuest;
       _hasPassword = fresh.hasPassword;
-      _tipsEmailsEnabled = fresh.tipsEmailsEnabled;
     });
   }
 
@@ -405,90 +357,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  void _showTermsSheet() {
-    final l10n = AppLocalizations.of(context)!;
-    showAppBottomSheet(
-      context: context,
-      title: l10n.accountTermsTitle,
-      body: Builder(
-        builder: (context) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.accountTermsBody,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              variant: AppButtonVariant.ghost,
-              color: AppButtonColor.neutral,
-              text: l10n.legalReadFullText,
-              onPressed: () => _openLegalUrl(IapConfig.termsUrl),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openLegalUrl(String value) async {
-    final launched = await launchUrl(
-      Uri.parse(value),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched && mounted) {
-      AppToast.error(
-          context, AppLocalizations.of(context)!.commonSomethingWentWrong);
-    }
-  }
-
-  /// Whether leaving the account (Log out, Delete account) may go ahead with
-  /// what is in the outbox. The account's own queued changes do not count:
-  /// they go with the session. A change still on its way holds it until it
-  /// syncs; one the server refused for good never will, so the person is
-  /// told and chooses between reviewing it and losing it.
-  Future<bool> _outboxLetsAccountGo({required bool deleting}) async {
-    final counts = await ref
-        .read(appDatabaseProvider)
-        .outboxCountsExcept(AccountRepository.opTypes);
-    if (!mounted) return false;
-    final l10n = AppLocalizations.of(context)!;
-    if (counts.pending > 0) {
-      AppToast.info(
-        context,
-        deleting ? l10n.accountDeleteNeedsSync : l10n.accountLogoutNeedsSync,
-      );
-      return false;
-    }
-    if (counts.failed == 0) return true;
-    final goAnyway = await showAppDialog<bool>(
-      context: context,
-      title: l10n.accountFailedChangesTitle(counts.failed),
-      body: Text(deleting
-          ? l10n.accountDeleteFailedChangesBody
-          : l10n.accountLogoutFailedChangesBody),
-      actions: [
-        AppButton(
-          text: l10n.accountReviewFailedChanges,
-          variant: AppButtonVariant.outline,
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(false),
-        ),
-        const SizedBox(width: MitlistSpacing.sm),
-        AppButton(
-          text: deleting ? l10n.accountDeleteAnyway : l10n.accountLogOutAnyway,
-          color: AppButtonColor.error,
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
-        ),
-      ],
-    );
-    if (goAnyway == false && mounted) {
-      unawaited(showFailedChangesSheet(context));
-    }
-    return goAnyway == true;
-  }
-
   /// The account's own queued changes (UI language, profile, inbox,
   /// notification preferences) need this session, so they are sent now or
   /// never: what does not go out within a few seconds is dropped, so it
@@ -531,7 +399,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return logOut == true;
   }
 
-  /// The email upgrade where the server takes it, else the guest card with
+  /// The email upgrade where the server takes it, else the sheet with
   /// whatever sign-in it offers.
   Future<void> _createAccountInstead() async {
     final password =
@@ -539,8 +407,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (password && _pendingConversion == null) {
       return _showConvertGuestSheet();
     }
-    final card = _guestUpgradeKey.currentContext;
-    if (card != null) await Scrollable.ensureVisible(card);
+    return _openSaveAccount();
   }
 
   Future<void> _onLogout() async {
@@ -548,7 +415,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     if (_isGuest && !await _guestLogsOutAnyway()) return;
     _isSaving = true;
     try {
-      if (!await _outboxLetsAccountGo(deleting: false)) {
+      if (!mounted ||
+          !await outboxLetsAccountGo(context, ref, deleting: false)) {
         _isSaving = false;
         return;
       }
@@ -571,62 +439,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     ref.invalidate(cachedGroupsProvider);
     if (mounted) context.goNamed('welcome');
     _isSaving = false;
-  }
-
-  Future<void> _confirmDeleteAccount() async {
-    if (_isSaving) return;
-    _isSaving = true;
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showAppDialog<bool>(
-      context: context,
-      title: l10n.accountDeleteAccount,
-      body: DeleteAccountBody(
-        subscription: ref.read(billingStatusProvider).valueOrNull?.subscription,
-      ),
-      actions: [
-        AppButton(
-          text: l10n.commonCancel,
-          variant: AppButtonVariant.outline,
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(false),
-        ),
-        const SizedBox(width: MitlistSpacing.sm),
-        AppButton(
-          text: l10n.commonDelete,
-          color: AppButtonColor.error,
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
-        ),
-      ],
-    );
-    if (confirmed != true || !mounted) {
-      _isSaving = false;
-      return;
-    }
-    try {
-      if (!await _outboxLetsAccountGo(deleting: true)) {
-        _isSaving = false;
-        return;
-      }
-      if (_userId != null) await _ocrTrainingData.clear(_userId!);
-    } catch (_) {}
-    try {
-      final authService = await ref.read(authServiceProviderAsync.future);
-      await authService.deleteMe();
-      // The account is gone, and its queued changes with it.
-      await AccountRepository.discardQueued(ref.read(appDatabaseProvider));
-      await ref.read(appDatabaseProvider).clearAllUserData();
-      ref.read(authStateProvider.notifier).state = false;
-      unawaited(ref.read(currentGroupIdProvider.notifier).set(null));
-      ref.invalidate(cachedGroupsProvider);
-      if (!mounted) return;
-      context.goNamed('welcome');
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      _isSaving = false;
-    }
   }
 
   Widget _buildSkeletonProfileCard() {
@@ -751,758 +563,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         ],
       ),
     );
-  }
-
-  /// The household: its settings (members, invite, leave), the switcher when
-  /// there is more than one, and what the household shares.
-  Widget _buildHouseholdCard() {
-    final l10n = AppLocalizations.of(context)!;
-    final divider =
-        Divider(color: Theme.of(context).colorScheme.outlineVariant);
-    // Watched, not read, so the tick follows a switch made anywhere else.
-    final activeId =
-        resolveActiveGroupId(_households, ref.watch(currentGroupIdProvider));
-    final active = _households.where((h) => h.id == activeId).firstOrNull;
-
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (active != null) ...[
-            // The household first: its name, and the way into its
-            // settings, members and invites.
-            _MenuRow(
-              icon: const AppIcon(name: 'homeOutline'),
-              label: active.name,
-              value: active.memberCount == null
-                  ? l10n.hubHouseholdSettings
-                  : '${l10n.hubHouseholdSettings} · '
-                      '${l10n.commonMember(active.memberCount!)}',
-              onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
-            ),
-            divider,
-          ],
-          if (_households.length >= 2) ...[
-            ..._households.map((h) {
-              final isActive = h.id == activeId;
-              return Semantics(
-                button: true,
-                label: l10n.accountSwitchToHousehold(h.name),
-                child: InkWell(
-                  onTap: () async {
-                    // Await the switch before navigating. `set` only
-                    // publishes the new id after persisting it, and the hub
-                    // reads the provider once on entry — navigating first
-                    // means it reads the *previous* household and then
-                    // writes that back over this selection.
-                    await ref.read(currentGroupIdProvider.notifier).set(h.id);
-                    if (!mounted) return;
-                    context.goNamed('home');
-                  },
-                  borderRadius: BorderRadius.zero,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: MitlistSpacing.sm),
-                      child: Row(
-                        children: [
-                          const SizedBox(width: MitlistSpacing.xl),
-                          Expanded(
-                            child: Text(
-                              h.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    fontWeight: isActive
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                            ),
-                          ),
-                          if (isActive)
-                            AppIcon(
-                              name: 'check',
-                              size: 18,
-                              color: MitlistTones.of(context).primaryText,
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-            divider,
-          ],
-          _MenuRow(
-            icon: const AppIcon(name: 'calendarDays'),
-            label: l10n.sharedCalendarsTitle,
-            value: l10n.sharedCalendarsAccountRowValue,
-            onTap: () => context.pushNamed('sharedCalendars'),
-          ),
-          divider,
-          _MenuRow(
-            icon: const AppIcon(name: 'tagOutline'),
-            label: l10n.productsTitle,
-            onTap: _activeHouseholdId == null
-                ? null
-                : () => context.pushNamed('products'),
-          ),
-          divider,
-          _MenuRow(
-            icon: const AppIcon(name: 'storeOutline'),
-            label: l10n.shoppingLocationsTitle,
-            onTap: _activeHouseholdId == null
-                ? null
-                : () => context.pushNamed('shoppingLocations'),
-          ),
-          divider,
-          _MenuRow(
-            icon: const AppIcon(name: 'homeOutline'),
-            label: l10n.integrationsTitle,
-            value: l10n.homeAssistantTitle,
-            onTap: () => context.pushNamed('homeAssistantConnections'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPreferencesCard() {
-    final l10n = AppLocalizations.of(context)!;
-    final themeMode = ref.watch(themeModeProvider);
-    final locale = ref.watch(localeProvider);
-
-    return AppCard(
-      child: Column(
-        children: [
-          _MenuRow(
-            icon: const AppIcon(name: 'squares2x2'),
-            label: l10n.appAreasTitle,
-            value: appAreasSummary(l10n, ref.watch(appAreasProvider)),
-            onTap: () => showAppAreasSheet(context),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          if (ref.watch(widgetBridgeProvider).isSupported) ...[
-            _MenuRow(
-              icon: const AppIcon(name: 'devicePhoneMobile'),
-              label: l10n.widgetsPageTitle,
-              value: l10n.widgetsPageAccountRowValue,
-              onTap: () => context.pushNamed('widgets'),
-            ),
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          ],
-          // One row: preferences are a gear in the inbox's app bar.
-          _MenuRow(
-            icon: const AppIcon(name: 'inbox'),
-            label: l10n.accountNotificationInbox,
-            onTap: () => context.pushNamed('notifications'),
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          // Guests have no email address, so there is nothing to switch.
-          if (!_isGuest) ...[
-            _MenuRow(
-              icon: const AppIcon(name: 'inbox'),
-              label: l10n.accountTipsEmailsTitle,
-              value: l10n.accountTipsEmailsDescription,
-              onTap: _isTipsEmailsBusy
-                  ? null
-                  : () => _setTipsEmailsEnabled(!_tipsEmailsEnabled),
-              trailing: Switch.adaptive(
-                value: _tipsEmailsEnabled,
-                onChanged: _isTipsEmailsBusy ? null : _setTipsEmailsEnabled,
-              ),
-            ),
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          ],
-          _MenuRow(
-            icon: const AppIcon(name: 'sun'),
-            label: l10n.accountDisplayRow,
-            value: _displaySummary(l10n, themeMode, locale),
-            onTap: () => showAppBottomSheet<void>(
-              context: context,
-              title: l10n.accountDisplayRow,
-              body: const _DisplaySettings(),
-            ),
-          ),
-          if (!_isGuest && _hasPassword && _passwordAuthEnabled) ...[
-            Divider(color: Theme.of(context).colorScheme.outlineVariant),
-            _MenuRow(
-              icon: const AppIcon(name: 'key'),
-              label: l10n.accountChangePasswordRow,
-              onTap: _showPasswordSheet,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  /// Whether the server offers email + password sign-in. Assumed on until
-  /// the server says otherwise, matching the login screen's fallback.
-  bool get _passwordAuthEnabled =>
-      ref.watch(oauthProvidersProvider).valueOrNull?.password ?? true;
-
-  Widget _buildAboutCard() {
-    final l10n = AppLocalizations.of(context)!;
-    return AppCard(
-      child: Column(
-        children: [
-          _MenuRow(
-            icon: const AppIcon(name: 'informationCircle'),
-            label: l10n.accountAboutRow,
-            value: ref.watch(appVersionProvider).valueOrNull,
-            onTap: _showAboutSheet,
-          ),
-          Divider(color: Theme.of(context).colorScheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'heart'),
-            label: l10n.accountSupportRow,
-            onTap: _openSupportPage,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Version, server, terms and open data: looked up now and then, so they
-  /// sit one tap away instead of filling You.
-  void _showAboutSheet() {
-    final l10n = AppLocalizations.of(context)!;
-    final divider =
-        Divider(color: Theme.of(context).colorScheme.outlineVariant);
-    // Each link replaces this sheet rather than stacking a second one on it.
-    void then(VoidCallback open) {
-      Navigator.of(context).pop();
-      open();
-    }
-
-    showAppBottomSheet<void>(
-      context: context,
-      title: l10n.accountAboutRow,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _MenuRow(
-            icon: const AppIcon(name: 'identification'),
-            label: l10n.accountTermsRow,
-            onTap: () => then(_showTermsSheet),
-          ),
-          divider,
-          _MenuRow(
-            icon: const AppIcon(name: 'server'),
-            label: l10n.accountOpenDataRow,
-            onTap: () => then(_showOpenDataSheet),
-          ),
-          divider,
-          _MenuRow(
-            icon: const AppIcon(name: 'informationCircle'),
-            label: l10n.accountVersion,
-            value: ref.read(appVersionProvider).valueOrNull,
-          ),
-          divider,
-          _MenuRow(
-            icon: const AppIcon(name: 'server'),
-            label: l10n.accountServerRow,
-            value: Uri.tryParse(ApiConfig.baseUrl)?.host ?? ApiConfig.baseUrl,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Premium status and its entry points.
-  ///
-  /// Hidden entirely when the server has no payment provider configured — a
-  /// self-hosted instance never shows billing, mirroring the feedback card.
-  Widget _buildPremiumCard() {
-    final l10n = AppLocalizations.of(context)!;
-    final status = ref.watch(billingStatusProvider).valueOrNull;
-    if (status == null || !status.enabled) return const SizedBox.shrink();
-
-    final sub = status.subscription;
-    final theme = Theme.of(context);
-
-    // Name the covered household when we can resolve it; a subscription can
-    // also be live with no household chosen yet.
-    String body;
-    if (sub == null) {
-      body = l10n.billingAccountCardFree(status.freeLimit);
-    } else if (sub.primaryGroupId == null) {
-      body = l10n.billingAccountCardUnassigned;
-    } else {
-      final household = _households
-          .where((h) => h.id == sub.primaryGroupId)
-          .map((h) => h.name)
-          .firstOrNull;
-      body = household == null
-          ? l10n.billingAccountCardUnassigned
-          : l10n.billingAccountCardActive(household);
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: AppCard(
-        variant: AppCardVariant.filled,
-        padding: AppCardPadding.md,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIcon(
-                    name: 'star', color: MitlistTones.of(context).primaryText),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    l10n.billingAccountCardTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              body,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (sub?.currentPeriodEnd != null) ...[
-              const SizedBox(height: MitlistSpacing.xs),
-              Text(
-                sub!.cancelAtPeriodEnd
-                    ? l10n.billingEndsOn(_formatDate(sub.currentPeriodEnd!))
-                    : l10n.billingRenewsOn(_formatDate(sub.currentPeriodEnd!)),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            const SizedBox(height: MitlistSpacing.md),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                text: sub == null ? l10n.billingSubscribe : l10n.billingManage,
-                variant: AppButtonVariant.solid,
-                color: AppButtonColor.primary,
-                onPressed: sub == null ? _openPremiumFlow : _openBillingPortal,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// The one-time supporter pack: a way to pay that gates nothing.
-  ///
-  /// Hidden when this server does not sell it, or when this client has no
-  /// store to buy it through (an Android build against a web-only server).
-  Widget _buildSupporterCard() {
-    final l10n = AppLocalizations.of(context)!;
-    final status = ref.watch(billingStatusProvider).valueOrNull;
-    if (status == null || !status.supporterEnabled) {
-      return const SizedBox.shrink();
-    }
-    if (!status.supporter && !billingCheckoutEnabled(status)) {
-      return const SizedBox.shrink();
-    }
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: AppCard(
-        variant: AppCardVariant.filled,
-        padding: AppCardPadding.md,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIcon(
-                  name: status.supporter ? 'heartSolid' : 'heart',
-                  color: MitlistTones.of(context).primaryText,
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    l10n.supporterCardTitle,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              status.supporter
-                  ? l10n.supporterCardActiveBody
-                  : l10n.supporterCardBody,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (!status.supporter) ...[
-              const SizedBox(height: MitlistSpacing.md),
-              SizedBox(
-                width: double.infinity,
-                child: AppButton(
-                  text: l10n.supporterBuy,
-                  variant: AppButtonVariant.outline,
-                  color: AppButtonColor.primary,
-                  onPressed: () => showSupporterSheet(context),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _formatDate(DateTime date) =>
-      MaterialLocalizations.of(context).formatMediumDate(date.toLocal());
-
-  /// Opens the premium flow for the active household. Without one there is
-  /// nothing to make premium, so the flow is skipped.
-  void _openPremiumFlow() {
-    final groupId = _activeHouseholdId;
-    if (groupId == null) return;
-    context.pushNamed('premium', pathParameters: {'groupId': groupId});
-  }
-
-  Future<void> _openBillingPortal() async {
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final sub = ref.read(billingStatusProvider).valueOrNull?.subscription;
-      final String url;
-      switch (sub?.provider) {
-        case 'apple':
-          url = IapConfig.appleManageSubscriptionsUrl;
-        case 'google':
-          url = IapConfig.googleManageSubscriptionsUrl;
-        default:
-          final service = await ref.read(billingServiceProvider.future);
-          url = await service.openPortal();
-      }
-      if (!mounted) return;
-      final launched = await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-        webOnlyWindowName: '_self',
-      );
-      if (!launched && mounted) {
-        AppToast.error(context, l10n.billingPortalFailed);
-      }
-    } catch (_) {
-      if (!mounted) return;
-      AppToast.error(context, l10n.billingPortalFailed);
-    }
-  }
-
-  Widget _buildFeedbackCard() {
-    final l10n = AppLocalizations.of(context)!;
-    if (!FeedbackConfig.isConfigured) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: AppCard(
-        variant: AppCardVariant.filled,
-        padding: AppCardPadding.md,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                AppIcon(
-                  name: 'bolt',
-                  color: MitlistTones.of(context).primaryText,
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    l10n.featureBoardBannerTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              l10n.featureBoardBannerBody,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                text: l10n.featureBoardBannerAction,
-                variant: AppButtonVariant.solid,
-                color: AppButtonColor.primary,
-                icon: const AppIcon(name: 'arrowRight'),
-                onPressed: () => context.pushNamed('featureBoard'),
-              ),
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                text: l10n.accountSendFeedback,
-                variant: AppButtonVariant.ghost,
-                color: AppButtonColor.neutral,
-                onPressed: () => showFeedbackSheet(context, ref),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openSupportPage() async {
-    await launchUrl(
-      Uri.parse('https://mitlist.me/#support'),
-      mode: LaunchMode.externalApplication,
-    );
-  }
-
-  void _showOpenDataSheet() {
-    final l10n = AppLocalizations.of(context)!;
-    showAppBottomSheet(
-      context: context,
-      title: l10n.accountOpenDataTitle,
-      body: Builder(
-        builder: (context) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.accountOpenDataBody,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _setTipsEmailsEnabled(bool enabled) async {
-    if (_isTipsEmailsBusy) return;
-    final previous = _tipsEmailsEnabled;
-    // Flip first so the switch answers the tap; roll back if the save fails.
-    setState(() {
-      _isTipsEmailsBusy = true;
-      _tipsEmailsEnabled = enabled;
-    });
-    try {
-      // Queued offline-first, like the name.
-      final account = await ref.read(accountRepositoryProvider.future);
-      await account.queueProfileUpdate(tipsEmailsEnabled: enabled);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _tipsEmailsEnabled = previous);
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      if (mounted) setState(() => _isTipsEmailsBusy = false);
-    }
-  }
-
-  Future<void> _setOcrTrainingEnabled(bool enabled) async {
-    final userId = _userId;
-    if (userId == null || _isOcrTrainingBusy) return;
-    setState(() => _isOcrTrainingBusy = true);
-    try {
-      await _ocrTrainingData.setEnabled(userId, enabled);
-      if (mounted) setState(() => _ocrTrainingEnabled = enabled);
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      if (mounted) setState(() => _isOcrTrainingBusy = false);
-    }
-  }
-
-  Future<void> _exportOcrTrainingData() async {
-    final userId = _userId;
-    if (userId == null || _isOcrTrainingBusy) return;
-    setState(() => _isOcrTrainingBusy = true);
-    try {
-      final archive = await _ocrTrainingData.exportArchive(userId);
-      if (!mounted) return;
-      if (archive == null) {
-        AppToast.info(context,
-            AppLocalizations.of(context)!.accountOcrTrainingExportEmpty);
-        return;
-      }
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(archive.path, mimeType: 'application/zip')],
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      if (mounted) setState(() => _isOcrTrainingBusy = false);
-    }
-  }
-
-  Future<void> _clearOcrTrainingData() async {
-    final userId = _userId;
-    if (userId == null || _isOcrTrainingBusy) return;
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showAppDialog<bool>(
-      context: context,
-      title: l10n.accountOcrTrainingClearTitle,
-      body: Text(l10n.accountOcrTrainingClearBody),
-      actions: [
-        AppButton(
-          text: l10n.commonCancel,
-          variant: AppButtonVariant.outline,
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(false),
-        ),
-        const SizedBox(width: MitlistSpacing.sm),
-        AppButton(
-          text: l10n.commonDelete,
-          color: AppButtonColor.error,
-          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
-        ),
-      ],
-    );
-    if (confirmed != true || !mounted) return;
-    setState(() => _isOcrTrainingBusy = true);
-    try {
-      await _ocrTrainingData.clear(userId);
-      if (!mounted) return;
-      setState(() {
-        _ocrTrainingEnabled = false;
-        _ocrTrainingSamples = 0;
-      });
-    } finally {
-      if (mounted) setState(() => _isOcrTrainingBusy = false);
-    }
-  }
-
-  Future<void> _exportExpenses(String format) async {
-    if (_isExporting || _activeHouseholdId == null) return;
-    setState(() => _isExporting = true);
-    try {
-      final financeService = await ref.read(financeServiceProviderAsync.future);
-      final groupId = _activeHouseholdId!;
-      String data;
-      String extension;
-      String mime;
-
-      if (format == 'csv') {
-        data = await financeService.exportExpensesCsv(groupId);
-        extension = 'csv';
-        mime = 'text/csv';
-      } else {
-        final expenses = await financeService.exportExpensesJson(groupId);
-        // Emit real, pretty-printed JSON. The old `.toString()` on the list
-        // produced Dart's `[{key: value}]` notation (unquoted keys) — not valid
-        // JSON, which is why the export read as a placeholder.
-        data = const JsonEncoder.withIndent('  ')
-            .convert(expenses.map((e) => e.toJson()).toList());
-        extension = 'json';
-        mime = 'application/json';
-      }
-
-      await _shareTextFile(data, 'mitlist_expenses.$extension', mime);
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
-    }
-  }
-
-  /// Hands a text file to the share sheet, or downloads it on the web: built
-  /// from memory, so it needs no temporary directory (the web has none).
-  Future<void> _shareTextFile(String text, String name, String mime) {
-    return SharePlus.instance.share(
-      ShareParams(
-        files: [
-          XFile.fromData(utf8.encode(text), mimeType: mime, name: name),
-        ],
-        fileNameOverrides: [name],
-      ),
-    );
-  }
-
-  /// Everything the person may take with them, from the server, as one JSON
-  /// file: their account and what is tied to it, and each household's
-  /// content as they see it.
-  Future<void> _exportEverything() async {
-    if (_isExporting) return;
-    setState(() => _isExporting = true);
-    try {
-      final authService = await ref.read(authServiceProviderAsync.future);
-      final json = await authService.exportMyData();
-      await _shareTextFile(json, 'mitlist_export.json', 'application/json');
-    } on DataExportUnsupported {
-      if (!mounted) return;
-      AppToast.info(
-          context, AppLocalizations.of(context)!.accountExportUnsupported);
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
-    }
-  }
-
-  Future<void> _exportCalendar() async {
-    if (_isExporting || _activeHouseholdId == null) return;
-    setState(() => _isExporting = true);
-    try {
-      final calendarService =
-          await ref.read(calendarServiceProviderAsync.future);
-      final groupId = _activeHouseholdId!;
-      // A broad window so the export is useful: a year around today.
-      final (:from, :to) = calendarExportWindow(DateTime.now());
-      final ics = await calendarService.exportIcal(groupId, from, to);
-
-      await _shareTextFile(ics, 'mitlist_calendar.ics', 'text/calendar');
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    } finally {
-      if (mounted) setState(() => _isExporting = false);
-    }
-  }
-
-  void _copyExpensesJson() async {
-    final l10n = AppLocalizations.of(context)!;
-    if (_activeHouseholdId == null) return;
-    try {
-      final financeService = await ref.read(financeServiceProviderAsync.future);
-      final expenses = await financeService.exportExpensesJson(
-        _activeHouseholdId!,
-      );
-      final json = const JsonEncoder.withIndent('  ')
-          .convert(expenses.map((e) => e.toJson()).toList());
-      await Clipboard.setData(ClipboardData(text: json));
-      if (!mounted) return;
-      AppToast.success(context, l10n.accountJSONCopied);
-    } catch (e) {
-      if (!mounted) return;
-      AppToast.error(
-          context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
-    }
   }
 
   Future<void> _showConvertGuestSheet() async {
@@ -1634,306 +694,282 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  /// Upgrades the guest through [provider]. The backend carries the link
-  /// token through the round-trip and the callback screen brings us back.
-  Future<void> _startOAuthLink(String provider) async {
+  /// A guest saves their account (Google, Apple, or email and its code)
+  /// through the same sheet the lists and Home offer.
+  Future<void> _openSaveAccount() async {
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _linkingProvider = provider);
-    try {
-      final authService = await ref.read(authServiceProviderAsync.future);
-      final linkToken = await authService.createOAuthLinkToken();
-      final launch = await launchOAuthProvider(
-        ref,
-        provider: provider,
-        rememberMe: true,
-        linkToken: linkToken,
-      );
-      if (!mounted) return;
-      switch (launch.outcome) {
-        case OAuthLaunchOutcome.unsupported:
-          setState(() => _linkingProvider = null);
-          AppToast.error(context, l10n.authLoginOAuthUnsupported(provider));
-        case OAuthLaunchOutcome.redirecting:
-          break;
-        case OAuthLaunchOutcome.completed:
-          setState(() => _linkingProvider = null);
-          final callback = Uri.parse(launch.callbackUrl!);
-          context.go('/auth/callback?${callback.query}');
-        case OAuthLaunchOutcome.pendingDeepLink:
-        case OAuthLaunchOutcome.cancelled:
-          setState(() => _linkingProvider = null);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _linkingProvider = null);
-      AppToast.error(context, friendlyErrorMessage(e, l10n));
-    }
-  }
-
-  /// Google and Apple first: one tap, no code to type, no password to
-  /// remember. Email and password stays as the fallback for people without
-  /// either, or on a server that offers nothing else. While an email upgrade
-  /// waits for its code, the pending card offers the email path and this one
-  /// only Google and Apple.
-  Widget _buildGuestUpgradeCard() {
-    final l10n = AppLocalizations.of(context)!;
-    if (!_isGuest) return const SizedBox.shrink();
-    final offerEmail = _pendingConversion == null;
-    final providers = ref.watch(oauthProvidersProvider).valueOrNull ??
-        (
-          google: false,
-          apple: false,
-          password: true,
-          guest: false,
-          passwordReset: true,
-          signup: SignupMode.open,
-        );
-    final hasOAuth = providers.google || providers.apple;
-    if (!hasOAuth && !(providers.password && offerEmail)) {
-      return const SizedBox.shrink();
-    }
-    final busy = _linkingProvider != null;
-
-    return Padding(
-      key: _guestUpgradeKey,
-      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: AppCard(
-        variant: AppCardVariant.filled,
-        padding: AppCardPadding.md,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                AppIcon(
-                  name: 'star',
-                  color: MitlistTones.of(context).primaryText,
-                ),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    l10n.accountGuestTitle,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: MitlistSpacing.sm),
-            Text(
-              l10n.accountGuestDesc,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: MitlistSpacing.md),
-            if (providers.google) ...[
-              AppButton(
-                text: l10n.authLoginGoogle,
-                icon: const GoogleLogo(size: 20),
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.neutral,
-                isLoading: _linkingProvider == 'google',
-                onPressed: busy ? null : () => _startOAuthLink('google'),
-              ),
-              const SizedBox(height: MitlistSpacing.sm),
-            ],
-            if (providers.apple) ...[
-              AppButton(
-                text: l10n.authLoginApple,
-                icon: const AppIcon(name: 'apple', size: 20),
-                variant: AppButtonVariant.outline,
-                color: AppButtonColor.neutral,
-                isLoading: _linkingProvider == 'apple',
-                onPressed: busy ? null : () => _startOAuthLink('apple'),
-              ),
-              const SizedBox(height: MitlistSpacing.sm),
-            ],
-            if (providers.password && offerEmail)
-              AppButton(
-                text: hasOAuth
-                    ? l10n.accountUpgradeWithEmail
-                    : l10n.accountCreateFullAccount,
-                variant:
-                    hasOAuth ? AppButtonVariant.ghost : AppButtonVariant.solid,
-                color:
-                    hasOAuth ? AppButtonColor.neutral : AppButtonColor.primary,
-                onPressed: busy ? null : _showConvertGuestSheet,
-              ),
-          ],
-        ),
-      ),
+    await showSaveAccountSheet(
+      context,
+      householdName: _activeHousehold?.name ?? '',
+      title: l10n.accountGuestSaveRow,
     );
+    // An email upgrade may now wait for its code, or be done.
+    if (mounted) await _loadData();
   }
 
-  /// Exports, then the developer-facing OCR training rows behind "Advanced".
-  Widget _buildDataCard() {
-    final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    final events = ProductEvents.instance;
-    return AppCard(
-      child: Column(
+  /// A guest's one quiet line: what they are, and the way to keep it.
+  Widget _buildGuestRow(AppLocalizations l10n) {
+    if (!_isGuest) return const SizedBox.shrink();
+    final providers = ref.watch(oauthProvidersProvider).valueOrNull;
+    final hasOAuth =
+        (providers?.google ?? false) || (providers?.apple ?? false);
+    final email = (providers?.password ?? true) && _pendingConversion == null;
+    // While an email upgrade waits for its code, its card above offers
+    // another address; this line only adds Google and Apple.
+    if (!hasOAuth && !email) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
+      child: SettingsSection(
         children: [
-          // Off until the person turns it on (D-25); only offered by a build
-          // that can send them.
-          if (events.isAvailable && _userId != null) ...[
-            _MenuRow(
-              icon: const AppIcon(name: 'chartBar'),
-              label: l10n.accountProductEventsTitle,
-              value: l10n.accountProductEventsBody,
-              onTap: () => _setProductEvents(!events.consented),
-              trailing: Switch.adaptive(
-                value: events.consented,
-                onChanged: _setProductEvents,
-              ),
+          SettingsRow(
+            icon: AppIcon(
+              name: 'star',
+              color: MitlistTones.of(context).primaryText,
             ),
-            Divider(color: scheme.outlineVariant),
-          ],
-          _MenuRow(
-            icon: const AppIcon(name: 'arrowDownTray'),
-            label: l10n.accountExportRow,
-            value: l10n.accountExportRowValue,
-            onTap: _showExportSheet,
+            label: l10n.accountGuestSaveRow,
+            subtitle: l10n.accountGuestTitle,
+            onTap: _openSaveAccount,
           ),
-          Divider(color: scheme.outlineVariant),
-          _MenuRow(
-            icon: const AppIcon(name: 'cog6Tooth'),
-            label: l10n.accountAdvancedRow,
-            value: l10n.accountAdvancedRowValue,
-            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
-            trailing: AppIcon(
-              name: _showAdvanced ? 'chevronUp' : 'chevronDown',
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          if (_showAdvanced) ...[
-            Divider(color: scheme.outlineVariant),
-            _MenuRow(
-              icon: const AppIcon(name: 'documentScanner'),
-              label: l10n.accountOcrTrainingTitle,
-              value: l10n.accountOcrTrainingDescription,
-              onTap: _userId == null || _isOcrTrainingBusy
-                  ? null
-                  : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
-              trailing: Switch.adaptive(
-                value: _ocrTrainingEnabled,
-                onChanged: _userId == null || _isOcrTrainingBusy
-                    ? null
-                    : _setOcrTrainingEnabled,
-              ),
-            ),
-            Divider(color: scheme.outlineVariant),
-            _MenuRow(
-              icon: const AppIcon(name: 'arrowDownTray'),
-              label: l10n.accountOcrTrainingExport,
-              value: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
-              onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
-                  ? null
-                  : _exportOcrTrainingData,
-            ),
-            if (_ocrTrainingSamples > 0) ...[
-              Divider(color: scheme.outlineVariant),
-              _MenuRow(
-                icon: const AppIcon(name: 'trashOutline'),
-                label: l10n.accountOcrTrainingClear,
-                onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
-              ),
-            ],
-          ],
         ],
       ),
     );
   }
 
-  Future<void> _setProductEvents(bool on) async {
-    await ProductEvents.instance.setConsent(on);
-    if (mounted) setState(() {});
+  Group? get _activeHousehold {
+    // Watched, not read, so the row follows a switch made anywhere else.
+    final activeId =
+        resolveActiveGroupId(_households, ref.watch(currentGroupIdProvider));
+    return _households.where((h) => h.id == activeId).firstOrNull;
   }
 
-  /// One sheet for every export: all of the person's data, and the active
-  /// household's expenses as CSV or JSON and its calendar.
-  void _showExportSheet() {
-    final l10n = AppLocalizations.of(context)!;
-    void run(VoidCallback action) {
-      Navigator.of(context).pop();
-      action();
-    }
+  /// The household in use, the way into its settings, and the switch for
+  /// someone in more than one. Everything the household owns (members,
+  /// money, zones, products, shops) is in its settings.
+  Widget _buildHouseholdSection(AppLocalizations l10n) {
+    final active = _activeHousehold;
+    return SettingsSection(
+      title: l10n.accountHouseholdSection,
+      children: [
+        if (active != null)
+          SettingsRow(
+            icon: const AppIcon(name: 'homeOutline'),
+            label: active.name,
+            subtitle: active.memberCount == null
+                ? l10n.hubHouseholdSettings
+                : '${l10n.hubHouseholdSettings} · '
+                    '${l10n.commonMember(active.memberCount!)}',
+            onTap: () => GroupSettingsSheet.show(context, groupId: active.id),
+          ),
+        if (_households.length >= 2)
+          SettingsRow(
+            icon: const AppIcon(name: 'arrowPath'),
+            label: l10n.accountSwitchHousehold,
+            value: '${_households.length}',
+            onTap: _showHouseholdPicker,
+          ),
+      ],
+    );
+  }
 
+  /// Every household the person lives in, the one in use ticked; a tap
+  /// switches to it and opens its Home.
+  void _showHouseholdPicker() {
+    final l10n = AppLocalizations.of(context)!;
+    final activeId = _activeHousehold?.id;
     showAppBottomSheet<void>(
       context: context,
-      title: l10n.accountExportRow,
+      title: l10n.accountSwitchHousehold,
       body: Builder(
-        builder: (sheetContext) {
-          final divider =
-              Divider(color: Theme.of(sheetContext).colorScheme.outlineVariant);
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _MenuRow(
-                icon: const AppIcon(name: 'arrowDownTray'),
-                label: l10n.accountExportEverything,
-                onTap: _isExporting ? null : () => run(_exportEverything),
+        builder: (sheetContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, h) in _households.indexed) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  color: Theme.of(sheetContext).colorScheme.outlineVariant,
+                ),
+              SettingsRow(
+                semanticsLabel: l10n.accountSwitchToHousehold(h.name),
+                selected: h.id == activeId,
+                icon: const AppIcon(name: 'homeOutline'),
+                label: h.name,
+                subtitle: h.memberCount == null
+                    ? null
+                    : l10n.commonMember(h.memberCount!),
+                trailing: h.id == activeId
+                    ? AppIcon(
+                        name: 'check',
+                        color: MitlistTones.of(sheetContext).primaryText,
+                      )
+                    : const SizedBox(width: MitlistSpacing.lg),
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  // Await the switch before navigating. `set` only
+                  // publishes the new id after persisting it, and the hub
+                  // reads the provider once on entry — navigating first
+                  // means it reads the *previous* household and then
+                  // writes that back over this selection.
+                  await ref.read(currentGroupIdProvider.notifier).set(h.id);
+                  if (!mounted) return;
+                  context.goNamed('home');
+                },
               ),
-              if (_activeHouseholdId != null) ...[
-                divider,
-                _MenuRow(
-                  icon: const AppIcon(name: 'arrowDownTray'),
-                  label: l10n.accountExportCSV,
-                  onTap: _isExporting
-                      ? null
-                      : () => run(() => _exportExpenses('csv')),
-                ),
-                divider,
-                _MenuRow(
-                  icon: const AppIcon(name: 'arrowDownTray'),
-                  label: l10n.accountShareJSON,
-                  onTap: _isExporting
-                      ? null
-                      : () => run(() => _exportExpenses('json')),
-                ),
-                divider,
-                _MenuRow(
-                  icon: const AppIcon(name: 'copy'),
-                  label: l10n.accountCopyJSON,
-                  onTap: () => run(_copyExpensesJson),
-                ),
-                divider,
-                _MenuRow(
-                  icon: const AppIcon(name: 'arrowDownTray'),
-                  label: l10n.accountExportCalendar,
-                  onTap: _isExporting ? null : () => run(_exportCalendar),
-                ),
-              ],
             ],
-          );
-        },
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildDangerZone() {
+  /// Shared calendars, home screen widgets and Home Assistant: what connects
+  /// mitlist to the rest of the phone and the home. Calendars and Home
+  /// Assistant need a household; widgets need a platform that has them.
+  List<({String icon, String label, String? subtitle, String route})>
+      _connections(AppLocalizations l10n) => [
+            if (_households.isNotEmpty)
+              (
+                icon: 'calendarDays',
+                label: l10n.sharedCalendarsTitle,
+                subtitle: l10n.sharedCalendarsAccountRowValue,
+                route: 'sharedCalendars',
+              ),
+            if (ref.watch(widgetBridgeProvider).isSupported)
+              (
+                icon: 'devicePhoneMobile',
+                label: l10n.widgetsPageTitle,
+                subtitle: l10n.widgetsPageAccountRowValue,
+                route: 'widgets',
+              ),
+            if (_households.isNotEmpty)
+              (
+                icon: 'homeOutline',
+                label: l10n.integrationsTitle,
+                subtitle: l10n.homeAssistantTitle,
+                route: 'homeAssistantConnections',
+              ),
+          ];
+
+  void _showConnectionsSheet() {
     final l10n = AppLocalizations.of(context)!;
-    return Column(
+    final connections = _connections(l10n);
+    showAppBottomSheet<void>(
+      context: context,
+      title: l10n.accountConnectionsRow,
+      body: Builder(
+        builder: (sheetContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, c) in connections.indexed) ...[
+              if (i > 0)
+                Divider(
+                  height: 1,
+                  color: Theme.of(sheetContext).colorScheme.outlineVariant,
+                ),
+              SettingsRow(
+                icon: AppIcon(name: c.icon),
+                label: c.label,
+                subtitle: c.subtitle,
+                // Each one replaces this sheet rather than opening over it.
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  context.pushNamed(c.route);
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// How the app behaves for this person, on this phone.
+  Widget _buildPreferencesSection(AppLocalizations l10n) {
+    final connections = _connections(l10n);
+    return SettingsSection(
+      title: l10n.accountPreferencesSection,
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            text: l10n.accountLogOut,
-            variant: AppButtonVariant.outline,
-            color: AppButtonColor.neutral,
-            size: AppButtonSize.lg,
-            onPressed: _onLogout,
+        // Settings first; the inbox itself is the bell on every tab.
+        SettingsRow(
+          icon: const AppIcon(name: 'bellOutline'),
+          label: l10n.accountNotificationsRow,
+          onTap: () => context.pushNamed('notificationPreferences'),
+        ),
+        SettingsRow(
+          icon: const AppIcon(name: 'sun'),
+          label: l10n.accountDisplayRow,
+          value: _displaySummary(
+              l10n, ref.watch(themeModeProvider), ref.watch(localeProvider)),
+          onTap: () => showAppBottomSheet<void>(
+            context: context,
+            title: l10n.accountDisplayRow,
+            body: const _DisplaySettings(),
           ),
         ),
-        const SizedBox(height: MitlistSpacing.sm),
-        SizedBox(
-          width: double.infinity,
-          child: AppButton(
-            text: l10n.accountDeleteAccountButton,
-            variant: AppButtonVariant.ghost,
-            color: AppButtonColor.error,
-            size: AppButtonSize.lg,
-            onPressed: _confirmDeleteAccount,
+        SettingsRow(
+          icon: const AppIcon(name: 'squares2x2'),
+          label: l10n.appAreasTitle,
+          value: appAreasSummary(l10n, ref.watch(appAreasProvider)),
+          onTap: () => showAppAreasSheet(context),
+        ),
+        if (connections.isNotEmpty)
+          SettingsRow(
+            icon: const AppIcon(name: 'link'),
+            label: l10n.accountConnectionsRow,
+            subtitle: connections.map((c) => c.label).join(', '),
+            onTap: _showConnectionsSheet,
           ),
+      ],
+    );
+  }
+
+  /// Whether the server offers email + password sign-in. Assumed on until
+  /// the server says otherwise, matching the login screen's fallback.
+  bool get _passwordAuthEnabled =>
+      ref.watch(oauthProvidersProvider).valueOrNull?.password ?? true;
+
+  /// The account itself: its password, and its data (exports, what is
+  /// shared with mitlist, deleting it).
+  Widget _buildAccountSection(AppLocalizations l10n) {
+    return SettingsSection(
+      title: l10n.accountAccountSection,
+      children: [
+        if (!_isGuest && _hasPassword && _passwordAuthEnabled)
+          SettingsRow(
+            icon: const AppIcon(name: 'key'),
+            label: l10n.accountChangePasswordRow,
+            onTap: _showPasswordSheet,
+          ),
+        SettingsRow(
+          icon: const AppIcon(name: 'shieldCheck'),
+          label: l10n.accountYourDataRow,
+          subtitle: l10n.accountYourDataRowValue,
+          onTap: () => context.pushNamed('yourData'),
+        ),
+      ],
+    );
+  }
+
+  /// Premium, the supporter pack, feedback and the app's details, behind one
+  /// row; a premium household or a supporter is named on it.
+  Widget _buildAboutSection(AppLocalizations l10n) {
+    final billing = ref.watch(billingStatusProvider).valueOrNull;
+    final version = ref.watch(appVersionProvider).valueOrNull;
+    final String? value;
+    if (billing != null && billing.enabled && billing.subscription != null) {
+      value = l10n.billingAccountCardTitle;
+    } else {
+      value = version;
+    }
+    return SettingsSection(
+      children: [
+        SettingsRow(
+          icon: const AppIcon(name: 'informationCircle'),
+          label: l10n.accountAboutSupportRow,
+          value: value,
+          onTap: () => context.pushNamed('about'),
         ),
       ],
     );
@@ -1978,39 +1014,37 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ),
               const SizedBox(height: MitlistSpacing.md),
             ],
-            if (_isLoading) ...[
-              _buildSkeletonProfileCard(),
-              const SizedBox(height: MitlistSpacing.md),
-            ] else ...[
+            if (_isLoading)
+              _buildSkeletonProfileCard()
+            else
               _buildProfileCard(),
-              const SizedBox(height: MitlistSpacing.md),
-            ],
+            const SizedBox(height: MitlistSpacing.md),
             // Only what needs the person's attention sits above their
-            // household: finishing sign-up. Plans, support and feedback live
-            // with About.
+            // household: finishing sign-up.
             _buildPendingVerificationCard(),
-            _buildGuestUpgradeCard(),
+            _buildGuestRow(l10n),
             if (_households.isNotEmpty) ...[
-              _SectionLabel(l10n.accountHouseholdSection),
-              _buildHouseholdCard(),
-              const SizedBox(height: MitlistSpacing.lg),
+              _buildHouseholdSection(l10n),
+              const SizedBox(height: MitlistSpacing.md),
             ],
             // Households left with money still in them (D-82).
             const FormerHouseholdsCard(),
-            _SectionLabel(l10n.accountPreferencesSection),
-            _buildPreferencesCard(),
-            const SizedBox(height: MitlistSpacing.lg),
-            _SectionLabel(l10n.accountDataSection),
-            _buildDataCard(),
-            const SizedBox(height: MitlistSpacing.lg),
-            _SectionLabel(l10n.accountAboutSection),
-            _buildPremiumCard(),
-            _buildAboutCard(),
+            _buildPreferencesSection(l10n),
             const SizedBox(height: MitlistSpacing.md),
-            _buildSupporterCard(),
-            _buildFeedbackCard(),
+            _buildAccountSection(l10n),
+            const SizedBox(height: MitlistSpacing.md),
+            _buildAboutSection(l10n),
             const SizedBox(height: MitlistSpacing.lg),
-            _buildDangerZone(),
+            SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                text: l10n.accountLogOut,
+                variant: AppButtonVariant.outline,
+                color: AppButtonColor.neutral,
+                size: AppButtonSize.lg,
+                onPressed: _onLogout,
+              ),
+            ),
           ],
         ),
       ),
@@ -2184,35 +1218,6 @@ class _DisplaySettings extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// The small heading over one of You's groups of rows.
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(
-        left: MitlistSpacing.xs,
-        bottom: MitlistSpacing.sm,
-      ),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
     );
   }
 }

@@ -6158,5 +6158,16 @@
   "thatWasMeReturned": "{guest} a utilisé mitlist depuis : c’est quelqu’un d’autre.",
   "thatWasMeRefusedRecently": "Un colocataire a dit non pour {guest} récemment. Tu pourras redemander dans un mois.",
   "activityClaimedMember": "Dit avoir été {person} · {when}",
-  "activityMergedMember": "Était {person} sur un autre téléphone · {when}"
+  "activityMergedMember": "Était {person} sur un autre téléphone · {when}",
+  "accountGuestSaveRow": "Enregistrer ton compte",
+  "accountSwitchHousehold": "Changer de foyer",
+  "accountNotificationsRow": "Notifications",
+  "accountConnectionsRow": "Connexions",
+  "accountAccountSection": "Compte",
+  "accountYourDataRow": "Tes données",
+  "accountYourDataRowValue": "Export, confidentialité, suppression du compte",
+  "accountYourDataTitle": "Tes données",
+  "accountAboutSupportRow": "À propos et aide",
+  "householdChoreZonesCount": "{count, plural, =0{Aucune pour l’instant} =1{1 zone} other{{count} zones}}",
+  "householdSectionsCount": "{count, plural, =0{Aucune pour l’instant} =1{1 section} other{{count} sections}}"
 }

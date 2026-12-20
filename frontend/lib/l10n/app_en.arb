@@ -12174,5 +12174,51 @@
         "type": "String"
       }
     }
+  },
+  "accountGuestSaveRow": "Save your account",
+  "@accountGuestSaveRow": {
+    "description": "You: a guest's one line that opens the save-account sheet"
+  },
+  "accountSwitchHousehold": "Switch household",
+  "@accountSwitchHousehold": {
+    "description": "You: row (2+ households) and sheet title for picking the household in use"
+  },
+  "accountNotificationsRow": "Notifications",
+  "@accountNotificationsRow": {
+    "description": "You: row opening notification preferences"
+  },
+  "accountConnectionsRow": "Connections",
+  "@accountConnectionsRow": {
+    "description": "You: row and sheet title for shared calendars, home screen widgets and Home Assistant"
+  },
+  "accountAccountSection": "Account",
+  "@accountAccountSection": {
+    "description": "You: heading over password and your data"
+  },
+  "accountYourDataRow": "Your data",
+  "@accountYourDataRow": {
+    "description": "You: row opening the Your data page"
+  },
+  "accountYourDataRowValue": "Export, privacy, delete account",
+  "@accountYourDataRowValue": {
+    "description": "You: what the Your data page holds"
+  },
+  "accountYourDataTitle": "Your data",
+  "@accountYourDataTitle": {
+    "description": "Title of the Your data page"
+  },
+  "accountAboutSupportRow": "About and support",
+  "@accountAboutSupportRow": {
+    "description": "You: row and page title for premium, feedback, terms and version"
+  },
+  "householdChoreZonesCount": "{count, plural, =0{None yet} =1{1 zone} other{{count} zones}}",
+  "@householdChoreZonesCount": {
+    "description": "Household settings: how many chore zones the household has",
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "householdSectionsCount": "{count, plural, =0{None yet} =1{1 section} other{{count} sections}}",
+  "@householdSectionsCount": {
+    "description": "Household settings: how many sections a big household has",
+    "placeholders": {"count": {"type": "int"}}
   }
 }

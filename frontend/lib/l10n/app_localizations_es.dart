@@ -9775,4 +9775,56 @@ class AppLocalizationsEs extends AppLocalizations {
   String activityMergedMember(String person, String when) {
     return 'Era $person en otro teléfono · $when';
   }
+
+  @override
+  String get accountGuestSaveRow => 'Guardar tu cuenta';
+
+  @override
+  String get accountSwitchHousehold => 'Cambiar de hogar';
+
+  @override
+  String get accountNotificationsRow => 'Notificaciones';
+
+  @override
+  String get accountConnectionsRow => 'Conexiones';
+
+  @override
+  String get accountAccountSection => 'Cuenta';
+
+  @override
+  String get accountYourDataRow => 'Tus datos';
+
+  @override
+  String get accountYourDataRowValue =>
+      'Exportar, privacidad, eliminar la cuenta';
+
+  @override
+  String get accountYourDataTitle => 'Tus datos';
+
+  @override
+  String get accountAboutSupportRow => 'Información y ayuda';
+
+  @override
+  String householdChoreZonesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zonas',
+      one: '1 zona',
+      zero: 'Ninguna todavía',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String householdSectionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count secciones',
+      one: '1 sección',
+      zero: 'Ninguna todavía',
+    );
+    return '$_temp0';
+  }
 }
