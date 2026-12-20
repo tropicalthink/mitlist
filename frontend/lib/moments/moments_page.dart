@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../theme/spacing.dart';
+import '../utils/format_currency.dart';
 import '../theme/theme.dart';
 import '../widgets/app_button.dart';
 import '../widgets/mitlist_app_bar.dart';
@@ -167,7 +168,7 @@ class _MomentsPageState extends ConsumerState<MomentsPage> {
           _Row(
             label: 'RollingFigure',
             child: RollingFigure(
-              text: '€${(_figure / 100).toStringAsFixed(2)}',
+              text: formatCurrency(_figure, 'EUR'),
               style: theme.textTheme.headlineSmall ?? body,
               speed: _speed,
             ),

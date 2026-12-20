@@ -191,7 +191,9 @@ class _InkStrokeState extends State<InkStroke> with TickerProviderStateMixin {
   }
 
   void _dried() {
-    // Dry: nothing left to run.
+    // Dry: nothing left to run. A cancel at dispose lands here after the
+    // painter's notifier is gone.
+    if (!mounted) return;
     _rim?.dispose();
     _rim = null;
     _repaint.ping();

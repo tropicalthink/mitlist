@@ -243,7 +243,15 @@ class SpringMotion extends ChangeNotifier implements ValueListenable<double> {
       velocity ?? _controller.velocity,
       tolerance: tolerance,
     );
-    return _controller.animateWith(simulation);
+    final run = _controller.animateWith(simulation);
+    // A spring settles within its tolerance, a hair short of the target
+    // (0.99996): land on it exactly, so a finished motion reads as done.
+    run.then((_) {
+      if (!_disposed && _target == target && !_controller.isAnimating) {
+        _controller.value = target;
+      }
+    });
+    return run;
   }
 
   /// Sets the value at once and stops any motion.
@@ -253,8 +261,11 @@ class SpringMotion extends ChangeNotifier implements ValueListenable<double> {
     _controller.value = value;
   }
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     _controller.dispose();
     super.dispose();
   }

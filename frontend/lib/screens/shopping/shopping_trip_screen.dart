@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -704,8 +705,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// one has, the trip is read back from the cache (the ticks are saved).
   void _lineLeft(String itemId) {
     if (!_leaving.contains(itemId)) return;
-    // Called from the fold's end, which can land inside a build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    void drop() {
       if (!mounted || !_leaving.remove(itemId)) return;
       setState(() {
         _checkedItemIds.remove(itemId);
@@ -715,7 +715,17 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
         _itemsByList.removeWhere((_, items) => items.isEmpty);
       });
       if (_leaving.isEmpty) unawaited(_load());
-    });
+    }
+
+    // The fold's end can land inside a build: wait for the frame then.
+    // Otherwise (the spring's last tick, reduced motion's post-frame) the
+    // line goes in the next frame, not one later.
+    if (WidgetsBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => drop());
+    } else {
+      drop();
+    }
   }
 
   _TripLines get _lines => _TripLines(

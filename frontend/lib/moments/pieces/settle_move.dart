@@ -35,6 +35,10 @@ class SettleMove extends StatefulWidget {
 class _SettleMoveState extends State<SettleMove> with TickerProviderStateMixin {
   SpringMotion? _size;
   SpringMotion? _glide;
+
+  /// Where the glide started: the widget may be rebuilt without [from]
+  /// while it is still travelling.
+  Offset? _from;
   bool _still = false;
 
   @override
@@ -60,6 +64,7 @@ class _SettleMoveState extends State<SettleMove> with TickerProviderStateMixin {
     }
     if (widget.from != null) {
       pending++;
+      _from = widget.from;
       _glide = SpringMotion(
         vsync: this,
         spring: MitlistSprings.settle,
@@ -106,7 +111,7 @@ class _SettleMoveState extends State<SettleMove> with TickerProviderStateMixin {
     // lines between.
     final glide = _glide;
     if (glide != null) {
-      child = _Glide(from: widget.from!, travel: glide, child: child);
+      child = _Glide(from: widget.from ?? _from!, travel: glide, child: child);
     }
     return child;
   }

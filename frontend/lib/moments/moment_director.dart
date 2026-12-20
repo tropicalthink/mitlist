@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +53,9 @@ class MomentDirector {
     Future<SharedPreferences>? prefs,
   })  : _prompts = prompts,
         _userId = userId ?? (() => null),
-        _now = now ?? DateTime.now {
+        // The clock tests can move (package:clock), so a held stage ends
+        // on the test's time as on the phone's.
+        _now = now ?? clock.now {
     unawaited((prefs ?? SharedPreferences.getInstance()).then<void>(
       (p) => _prefs = p,
       onError: (Object _) {},
@@ -115,7 +118,9 @@ class MomentDirector {
         now.difference(_stageAt!) < stageHold;
     final outranked = stageLive && onStage.index < moment.priority.index;
     final words = moment.speaks && !outranked && _maySpeak(moment, now);
-    if (words || !outranked) {
+    // Only words hold the stage: a silent moment (a tick landing) never
+    // quiets the words that follow it (the list it just finished).
+    if (moment.speaks && (words || !outranked)) {
       if (moment.tier != MomentTier.touch) {
         _stage = moment.priority;
         _stageAt = now;
