@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../moments/pieces/ink_flow.dart';
+import '../../../moments/pieces/rolling_figure.dart';
 import '../../../theme/animations.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/theme.dart';
@@ -14,6 +16,11 @@ import '../expense_format.dart';
 /// a "Settle up" button when a suggested payment involves the current user,
 /// else a line on the household's open balances.
 /// Tapping the header opens the settlements tab when other suggestions exist.
+///
+/// A new balance rolls to its value like an odometer (plan 072): [onRolled]
+/// is the frame its last digit locks. When the person's balance reached
+/// zero during this visit ([even]), the two people's inks meet in a bar
+/// under the figure and the moment's words take the line under it.
 class ExpenseBalanceCard extends StatelessWidget {
   final double balance;
   final String currency;
@@ -27,6 +34,12 @@ class ExpenseBalanceCard extends StatelessWidget {
   /// Opens the breakdown of the balance; null hides the link to it.
   final VoidCallback? onExplain;
 
+  /// The figure finished rolling to a new balance.
+  final VoidCallback? onRolled;
+
+  /// The balance reached zero during this visit.
+  final BalanceEvenLine? even;
+
   const ExpenseBalanceCard({
     super.key,
     required this.balance,
@@ -38,6 +51,8 @@ class ExpenseBalanceCard extends StatelessWidget {
     this.onTap,
     this.onSettleUp,
     this.onExplain,
+    this.onRolled,
+    this.even,
   });
 
   String _headline(AppLocalizations l10n) {
@@ -47,6 +62,8 @@ class ExpenseBalanceCard extends StatelessWidget {
   }
 
   String _description(AppLocalizations l10n) {
+    final words = even?.words;
+    if (words != null) return words;
     if (suggestionCount > 0) {
       return l10n.expenseSuggestedPayments(suggestionCount);
     }
@@ -90,34 +107,37 @@ class ExpenseBalanceCard extends StatelessWidget {
           style: textTheme.titleSmall,
         ),
         const SizedBox(height: MitlistSpacing.xs),
-        // A new balance (a payment confirmed, an expense added) counts over
-        // to its value instead of jumping, so the change is seen; reduced
-        // motion shows it at once.
-        TweenAnimationBuilder<double>(
-          tween: Tween<double>(end: balance.abs()),
-          duration: MitlistAnimations.resolve(context, MitlistAnimations.slow),
-          curve: MitlistAnimations.easeMove,
-          builder: (context, value, _) => Text(
-            formatExpenseCurrency(value, currency: currency),
-            key: const ValueKey('expense-balance-amount'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.headlineMedium?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-              color: balanceColor,
-            ),
+        // A new balance (a payment confirmed, an expense added) rolls to its
+        // value instead of jumping, so the change is seen; reduced motion
+        // shows it at once.
+        RollingFigure(
+          key: const ValueKey('expense-balance-amount'),
+          text: formatExpenseCurrency(balance.abs(), currency: currency),
+          onLocked: onRolled,
+          style: textTheme.headlineMedium?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: balanceColor,
           ),
         ),
+        if (even case final even?) ...[
+          const SizedBox(height: MitlistSpacing.xs),
+          _EvenBar(key: const ValueKey('balance-even-bar'), even: even),
+        ],
         // With a Settle up button the button says it; the line would only
         // repeat it.
         if (onSettleUp == null) ...[
           const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            _description(l10n),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          AnimatedSwitcher(
+            duration:
+                MitlistAnimations.resolve(context, MitlistAnimations.medium),
+            child: Text(
+              _description(l10n),
+              key: ValueKey(even?.words != null),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -187,6 +207,66 @@ class ExpenseBalanceCard extends StatelessWidget {
                   ],
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// A balance that reached zero during this visit (plan 072, Closed): the
+/// person's ink and the other person's, and the moment's words when the
+/// director let it speak. [inkB] is null when they were even with several
+/// people: then only the words say it.
+@immutable
+class BalanceEvenLine {
+  const BalanceEvenLine({
+    required this.inkA,
+    this.inkB,
+    this.words,
+    this.play = true,
+  });
+
+  final Color inkA;
+  final Color? inkB;
+  final String? words;
+
+  /// The inks flow together now (false: already met).
+  final bool play;
+}
+
+/// The two inks meeting in a thin bar under the figure. The flow (the
+/// [InkFlow] shader) plays once and stops; at rest it is one painted bar.
+class _EvenBar extends StatefulWidget {
+  const _EvenBar({super.key, required this.even});
+
+  final BalanceEvenLine even;
+
+  @override
+  State<_EvenBar> createState() => _EvenBarState();
+}
+
+class _EvenBarState extends State<_EvenBar> {
+  late bool _met = !widget.even.play;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_met) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _met = true);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inkB = widget.even.inkB;
+    if (inkB == null) return const SizedBox.shrink();
+    return ExcludeSemantics(
+      child: InkFlow(
+        inkA: widget.even.inkA,
+        inkB: inkB,
+        met: _met,
+        height: MitlistSpacing.xs,
       ),
     );
   }

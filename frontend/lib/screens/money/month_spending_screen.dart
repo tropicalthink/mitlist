@@ -13,7 +13,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/expense_categories.dart';
 import '../../utils/format_currency.dart';
-import '../../utils/haptics.dart';
+import '../../moments/moment_director.dart';
 import '../../utils/month_spending.dart';
 import '../../widgets/app_divider.dart';
 import '../../widgets/app_icon.dart';
@@ -145,7 +145,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
   }
 
   void _moveMonth(int by) {
-    Haptics.selection();
+    MomentDirector.of(context).touch();
     setState(() {
       _month = DateTime(_month.year, _month.month + by);
       _open = null;
@@ -243,7 +243,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
               money: money,
               open: _open == category.key,
               onTap: () {
-                Haptics.selection();
+                MomentDirector.of(context).touch();
                 setState(
                     () => _open = _open == category.key ? null : category.key);
               },
