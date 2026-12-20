@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 
 class MitlistAnimations {
@@ -54,6 +56,17 @@ class MitlistAnimations {
   static const Duration listItemEnter = Duration(milliseconds: 200);
   static const Duration listStagger = Duration(milliseconds: 30);
 
+  // Plan 072's ink: a fresh mark's wet rim dries over this (a fade), then
+  // nothing runs.
+  static const Duration inkDry = Duration(milliseconds: 600);
+
+  // A ticked line holds its place while the pen draws the tick and the
+  // strike, then settles into the ticked group. Scaled by tempo.
+  static const Duration inkSettleHold = Duration(milliseconds: 460);
+
+  // A housemate's first name beside their mark, for a moment.
+  static const Duration inkArrivalName = Duration(milliseconds: 1800);
+
   // ---- Offsets -------------------------------------------------------------
 
   static const double fadeOffset = 10.0;
@@ -92,4 +105,123 @@ class MitlistAnimations {
   /// animations off.
   static bool enabled(BuildContext context) =>
       !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+}
+
+/// Springs for everything that moves (plan 072, law 5): position, scale,
+/// rotation and a pen's progress run on spring simulations, never on a
+/// duration and an easing curve. Durations and curves stay for fades.
+///
+/// Each is a mass, a stiffness and a damping. All four are a little under
+/// critically damped, so a thing lands with the faintest give and never
+/// bounces.
+abstract final class MitlistSprings {
+  /// A pen's progress along a stroke: quick off the mark, slowing as it
+  /// lifts. Ratio 0.86, settles in about 330 ms.
+  static const SpringDescription ink =
+      SpringDescription(mass: 1, stiffness: 340, damping: 32);
+
+  /// A line gliding to a new place (a tick settling, an add landing).
+  /// Ratio 0.82, about 450 ms with the faintest give at the end.
+  static const SpringDescription settle =
+      SpringDescription(mass: 1, stiffness: 210, damping: 24);
+
+  /// Small things answering the finger (a box, a chip). Ratio 0.9, about
+  /// 180 ms.
+  static const SpringDescription snap =
+      SpringDescription(mass: 1, stiffness: 900, damping: 54);
+
+  /// One digit of a figure rolling to its place. Ratio 0.85, about 520 ms.
+  static const SpringDescription roll =
+      SpringDescription(mass: 1, stiffness: 160, damping: 21.5);
+
+  /// [spring] played [speed] times faster (tempo, law 4): stiffness grows
+  /// with the square and damping with the speed, so the damping ratio, and
+  /// with it the feel, stays the same.
+  static SpringDescription tempo(SpringDescription spring, double speed) {
+    if (speed == 1) return spring;
+    return SpringDescription(
+      mass: spring.mass,
+      stiffness: spring.stiffness * speed * speed,
+      damping: spring.damping * speed,
+    );
+  }
+
+  /// Where a spring counts as at rest: a thousandth of the way, for
+  /// progress values from 0 to 1; [pixels] for distances.
+  static const Tolerance progress = Tolerance(distance: 0.001, velocity: 0.01);
+  static const Tolerance pixels = Tolerance(distance: 0.25, velocity: 1);
+}
+
+/// One value moved by a spring, with velocity hand-off and retargeting:
+/// [to] while it is moving starts the new spring from where the value is,
+/// at the speed it has, instead of restarting; [fling] hands over the
+/// finger's speed. With motion off ([MitlistAnimations.enabled]) the value
+/// jumps.
+///
+/// At rest it holds no ticker and costs nothing.
+class SpringMotion extends ChangeNotifier implements ValueListenable<double> {
+  SpringMotion({
+    required TickerProvider vsync,
+    required this.spring,
+    double value = 0,
+    this.tolerance = MitlistSprings.progress,
+  }) : _controller = AnimationController.unbounded(
+          vsync: vsync,
+          value: value,
+        ) {
+    _controller.addListener(notifyListeners);
+  }
+
+  final AnimationController _controller;
+  SpringDescription spring;
+  final Tolerance tolerance;
+
+  @override
+  double get value => _controller.value;
+
+  /// The current speed, in value units per second.
+  double get velocity => _controller.velocity;
+
+  bool get isMoving => _controller.isAnimating;
+
+  /// The value the spring is heading for.
+  double get target => _target ?? _controller.value;
+  double? _target;
+
+  /// Springs to [target]. [velocity] overrides the speed it has now (a
+  /// fling); [speed] plays the spring faster (tempo). Completes when the
+  /// value settles, or when another [to] or [jump] takes over.
+  TickerFuture to(
+    double target, {
+    double? velocity,
+    double speed = 1,
+    bool animate = true,
+  }) {
+    _target = target;
+    if (!animate) {
+      jump(target);
+      return TickerFuture.complete();
+    }
+    final simulation = SpringSimulation(
+      MitlistSprings.tempo(spring, speed),
+      _controller.value,
+      target,
+      velocity ?? _controller.velocity,
+      tolerance: tolerance,
+    );
+    return _controller.animateWith(simulation);
+  }
+
+  /// Sets the value at once and stops any motion.
+  void jump(double value) {
+    _target = value;
+    _controller.stop();
+    _controller.value = value;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 }
