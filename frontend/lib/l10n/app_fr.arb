@@ -558,7 +558,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my, plural, =0{Aucune des {total} tâches en cours n'est pour toi} =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
+  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{La seule tâche en cours n'est pas pour toi} other{Aucune des {total} tâches en cours n'est pour toi}}} =1{{my} tâche sur {total} en cours est pour toi} other{{my} tâches sur {total} en cours sont pour toi}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {

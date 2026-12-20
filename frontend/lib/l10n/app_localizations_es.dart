@@ -688,13 +688,19 @@ class AppLocalizationsEs extends AppLocalizations {
       one: '$total tarea pendiente',
     );
     String _temp1 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Ninguna de las $total tareas pendientes es tuya',
+      one: 'La única tarea pendiente no es tuya',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
       my,
       locale: localeName,
       other: '$my de $total tareas pendientes son tuyas',
       one: '$my de $_temp0 es tuya',
-      zero: 'Ninguna de las $total tareas pendientes es tuya',
+      zero: '$_temp1',
     );
-    return '$_temp1';
+    return '$_temp2';
   }
 
   @override

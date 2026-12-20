@@ -558,7 +558,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my, plural, =0{Geen van de {total} open klusjes is van jou} =1{{my} van {total, plural, =1{{total} open klusje} other{de {total} open klusjes}} is van jou} other{{my} van de {total} open klusjes zijn van jou}}",
+  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{Het ene open klusje is niet van jou} other{Geen van de {total} open klusjes is van jou}}} =1{{my} van {total, plural, =1{{total} open klusje} other{de {total} open klusjes}} is van jou} other{{my} van de {total} open klusjes zijn van jou}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {

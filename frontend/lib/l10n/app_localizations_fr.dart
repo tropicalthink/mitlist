@@ -681,13 +681,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String choreCarryingShare(num my, num total) {
     String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Aucune des $total tâches en cours n\'est pour toi',
+      one: 'La seule tâche en cours n\'est pas pour toi',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
       my,
       locale: localeName,
       other: '$my tâches sur $total en cours sont pour toi',
       one: '$my tâche sur $total en cours est pour toi',
-      zero: 'Aucune des $total tâches en cours n\'est pour toi',
+      zero: '$_temp0',
     );
-    return '$_temp0';
+    return '$_temp1';
   }
 
   @override

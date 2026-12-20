@@ -1127,7 +1127,7 @@ abstract class AppLocalizations {
   /// Share of open chores
   ///
   /// In en, this message translates to:
-  /// **'{my, plural, =0{None of the {total} open chores are yours} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
+  /// **'{my, plural, =0{{total, plural, =1{The one open chore isn\'t yours} other{None of the {total} open chores are yours}}} =1{{my} of {total, plural, =1{{total} open chore} other{{total} open chores}} is yours} other{{my} of {total} open chores are yours}}'**
   String choreCarryingShare(num my, num total);
 
   /// Share label when no chores

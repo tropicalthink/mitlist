@@ -157,7 +157,7 @@
   "choreMarkNotDone": "{title} als unerledigt markieren",
   "choreMarkDone": "{title} als erledigt markieren",
   "choreAllCaughtUp": "Du hast alles erledigt",
-  "choreCarryingShare": "{my, plural, =0{Keine der {total} offenen Aufgaben ist deine} =1{{my} von {total, plural, =1{{total} offenen Aufgabe} other{{total} offenen Aufgaben}} ist deine} other{{my} von {total} offenen Aufgaben sind deine}}",
+  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{Die eine offene Aufgabe ist nicht deine} other{Keine der {total} offenen Aufgaben ist deine}}} =1{{my} von {total, plural, =1{{total} offenen Aufgabe} other{{total} offenen Aufgaben}} ist deine} other{{my} von {total} offenen Aufgaben sind deine}}",
   "choreNothingShare": "Aktuell nichts für dich",
   "choreCreationTitle": "Aufgabe hinzufügen",
   "choreEditTitle": "Aufgabe bearbeiten",

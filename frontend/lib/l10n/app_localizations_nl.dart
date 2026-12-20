@@ -689,13 +689,19 @@ class AppLocalizationsNl extends AppLocalizations {
       one: '$total open klusje',
     );
     String _temp1 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Geen van de $total open klusjes is van jou',
+      one: 'Het ene open klusje is niet van jou',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
       my,
       locale: localeName,
       other: '$my van de $total open klusjes zijn van jou',
       one: '$my van $_temp0 is van jou',
-      zero: 'Geen van de $total open klusjes is van jou',
+      zero: '$_temp1',
     );
-    return '$_temp1';
+    return '$_temp2';
   }
 
   @override

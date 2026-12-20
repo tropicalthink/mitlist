@@ -558,7 +558,7 @@
   "@choreAllCaughtUp": {
     "description": "Semantics when no chores pending"
   },
-  "choreCarryingShare": "{my, plural, =0{Ninguna de las {total} tareas pendientes es tuya} =1{{my} de {total, plural, =1{{total} tarea pendiente} other{{total} tareas pendientes}} es tuya} other{{my} de {total} tareas pendientes son tuyas}}",
+  "choreCarryingShare": "{my, plural, =0{{total, plural, =1{La única tarea pendiente no es tuya} other{Ninguna de las {total} tareas pendientes es tuya}}} =1{{my} de {total, plural, =1{{total} tarea pendiente} other{{total} tareas pendientes}} es tuya} other{{my} de {total} tareas pendientes son tuyas}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
     "placeholders": {

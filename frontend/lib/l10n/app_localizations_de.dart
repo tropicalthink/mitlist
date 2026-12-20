@@ -692,13 +692,19 @@ class AppLocalizationsDe extends AppLocalizations {
       one: '$total offenen Aufgabe',
     );
     String _temp1 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Keine der $total offenen Aufgaben ist deine',
+      one: 'Die eine offene Aufgabe ist nicht deine',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
       my,
       locale: localeName,
       other: '$my von $total offenen Aufgaben sind deine',
       one: '$my von $_temp0 ist deine',
-      zero: 'Keine der $total offenen Aufgaben ist deine',
+      zero: '$_temp1',
     );
-    return '$_temp1';
+    return '$_temp2';
   }
 
   @override
