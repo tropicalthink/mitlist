@@ -11,6 +11,7 @@ import 'package:mitlist/providers/onboarding_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/moments/pieces/settle_move.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/pinwall_section.dart';
 import 'package:mitlist/widgets/pinwall/pinwall_composer.dart';
@@ -155,5 +156,87 @@ void main() {
     expect(find.textContaining('Theo'), findsOneWidget);
     expect(find.textContaining('Aylin'), findsOneWidget);
     expect(find.textContaining('Member'), findsNothing);
+  });
+
+  // Plan 072: Home is where a note pinned from Quick add lands, the first
+  // one too (the wall only shows once there is a note).
+  Future<void Function(List<PinwallPost>)> pumpLive(WidgetTester tester,
+      {bool boardOpen = false}) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final live = StreamController<List<PinwallPost>>();
+    addTearDown(live.close);
+    live.add(const []);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pinwallRepositoryProvider
+              .overrideWith((ref) => Completer<PinwallRepository>().future),
+          pinwallPostsByGroupProvider(groupId)
+              .overrideWith((ref) => live.stream),
+          boardMembersProvider(groupId).overrideWith((ref) async => roster),
+          householdInUseProvider(groupId).overrideWithValue(true),
+          if (boardOpen)
+            pinwallBoardsOpenProvider
+                .overrideWithValue(PinwallBoardsOpen()..count = 1),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: PinwallSection(groupId: groupId, me: mira),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    return live.add;
+  }
+
+  testWidgets('the first note pinned on this phone lands on Home: Pinned.',
+      (tester) async {
+    final add = await pumpLive(tester);
+    expect(find.text('Pinwall'), findsNothing);
+
+    add([note('local-1', miraId, 'Bins out on Thursday', 0)]);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Bins out on Thursday'), findsOneWidget);
+    expect(
+        find.ancestor(
+            of: find.text('Bins out on Thursday'),
+            matching: find.byType(SettleMove)),
+        findsOneWidget);
+    expect(find.text('Pinned.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets("a housemate's note on Home just shows", (tester) async {
+    final add = await pumpLive(tester);
+    add([note('p9', jonasId, 'Oat milk is for the cake', 0)]);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Oat milk is for the cake'), findsOneWidget);
+    expect(find.byType(SettleMove), findsNothing);
+    expect(find.text('Pinned.'), findsNothing);
+  });
+
+  testWidgets('with a board open over Home, the note lands there instead',
+      (tester) async {
+    final add = await pumpLive(tester, boardOpen: true);
+    add([note('local-2', miraId, 'Bins out on Thursday', 0)]);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Bins out on Thursday'), findsOneWidget);
+    expect(find.byType(SettleMove), findsNothing);
+    expect(find.text('Pinned.'), findsNothing);
   });
 }

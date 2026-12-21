@@ -9905,6 +9905,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get momentKeepsakeTakeDown => 'Take it down';
 
   @override
+  String get momentPinned => 'Pinned.';
+
+  @override
+  String momentPinnedBy(String name) {
+    return '$name pinned this.';
+  }
+
+  @override
+  String momentMovedBy(String name) {
+    return '$name moved this.';
+  }
+
+  @override
   String momentLineForMeal(String day, String recipe) {
     return 'for $day’s $recipe';
   }

@@ -4273,6 +4273,9 @@ class FakePinwallRepository implements PinwallRepository {
   String resolveId(String id) => id;
 
   @override
+  Stream<PinwallNoteMove> get noteMoves => const Stream.empty();
+
+  @override
   Future<void> dropLinksTo(String entityId) async {}
 
   @override

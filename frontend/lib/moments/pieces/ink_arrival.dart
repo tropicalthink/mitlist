@@ -21,6 +21,7 @@ class InkArrival extends StatefulWidget {
     required this.show,
     required this.child,
     this.announcement,
+    this.alignment = AlignmentDirectional.centerEnd,
   });
 
   final String name;
@@ -30,6 +31,10 @@ class InkArrival extends StatefulWidget {
 
   /// What a screen reader says ("Milk ticked by Sam").
   final String? announcement;
+
+  /// Where on the child the name shows: at a line's end, or at a note's
+  /// foot.
+  final AlignmentGeometry alignment;
 
   @override
   State<InkArrival> createState() => _InkArrivalState();
@@ -87,34 +92,46 @@ class _InkArrivalState extends State<InkArrival>
   @override
   Widget build(BuildContext context) {
     final fade = _fade;
-    if (fade == null) return widget.child;
+    // Shown, it keeps one shape from its first frame, so the line or note
+    // under it is never built again when the name arrives.
+    if (fade == null && !widget.show) return widget.child;
     final scheme = Theme.of(context).colorScheme;
+    final foot = widget.alignment.resolve(Directionality.of(context)).y > 0;
     final style = Theme.of(context).textTheme.labelMedium?.copyWith(
           color: widget.ink,
         );
     return Stack(
       children: [
         widget.child,
-        PositionedDirectional(
-          end: MitlistSpacing.sm,
-          top: 0,
-          bottom: 0,
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: FadeTransition(
-                opacity: fade,
-                child: Center(
-                  child: ColoredBox(
-                    color: scheme.surface,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: MitlistSpacing.xs,
-                      ),
-                      child: Text(
-                        widget.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: style,
+        if (fade != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: FadeTransition(
+                  opacity: fade,
+                  child: Padding(
+                    // At a note's foot it keeps off the edge below too.
+                    padding: EdgeInsets.fromLTRB(
+                      MitlistSpacing.sm,
+                      0,
+                      MitlistSpacing.sm,
+                      foot ? MitlistSpacing.sm : 0,
+                    ),
+                    child: Align(
+                      alignment: widget.alignment,
+                      child: ColoredBox(
+                        color: scheme.surface,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MitlistSpacing.xs,
+                          ),
+                          child: Text(
+                            widget.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -122,7 +139,6 @@ class _InkArrivalState extends State<InkArrival>
               ),
             ),
           ),
-        ),
       ],
     );
   }
