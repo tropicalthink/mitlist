@@ -2,10 +2,13 @@
 // around it, a note's pin-in and drag handle, and the empty-board hint.
 
 import 'package:flutter/material.dart';
+import '../../moments/pieces/settle_move.dart';
 import '../../theme/animations.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/app_button.dart';
+import '../../widgets/app_icon.dart';
 
 /// The cork board itself: a filled, wood-framed surface that casts a soft
 /// shadow onto the wall behind it, so the whole board reads as one physical
@@ -151,29 +154,27 @@ class BoardWallPainter extends CustomPainter {
 
 // ─── Presence: who's on the board right now ──────────────────────────────────
 
-/// One-shot entrance for a note that arrives live: it drops and scales in as if
-/// pinned onto the board by a flatmate.
+/// One-shot entrance for a note that arrives live (pinned here, by a
+/// housemate, or a keepsake the house found): it is set down from a little
+/// above its place on the settle spring ([SettleMove], plan 072), appearing
+/// on the way. [onSettled] runs as it comes to rest (at once with reduced
+/// motion, where it is simply there).
 class BoardPinOnEntrance extends StatelessWidget {
-  const BoardPinOnEntrance({super.key, required this.child});
+  const BoardPinOnEntrance({super.key, required this.child, this.onSettled});
 
   final Widget child;
+  final VoidCallback? onSettled;
+
+  /// How far above its place a note starts.
+  static const double drop = MitlistSpacing.lg;
 
   @override
   Widget build(BuildContext context) {
-    if (MediaQuery.of(context).disableAnimations) return child;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: SpringCurve.settleTime(MitlistSprings.settle),
-      curve: const SpringCurve(MitlistSprings.settle),
-      builder: (context, t, child) {
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, (1 - t) * -12),
-            child: Transform.scale(scale: 0.85 + 0.15 * t, child: child),
-          ),
-        );
-      },
+    return SettleMove(
+      grow: false,
+      by: const Offset(0, -drop),
+      fadeIn: true,
+      onSettled: onSettled,
       child: child,
     );
   }
@@ -181,9 +182,12 @@ class BoardPinOnEntrance extends StatelessWidget {
 
 // ─── Empty board state ────────────────────────────────────────────────────────
 
+/// A board with nothing on it: what goes here, and the one way to pin the
+/// first note (the top row's add button waits until there is one).
 class BoardEmptyHint extends StatelessWidget {
-  const BoardEmptyHint({super.key, required this.dark});
+  const BoardEmptyHint({super.key, required this.dark, this.onAdd});
   final bool dark;
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -194,13 +198,27 @@ class BoardEmptyHint extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.xl),
-        child: Text(
-          l10n.pinwallEmptyBoard,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: textColor.withValues(alpha: 0.7),
-                height: 1.6,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.pinwallEmptyBoard,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: textColor.withValues(alpha: 0.7),
+                    height: 1.6,
+                  ),
+            ),
+            if (onAdd != null) ...[
+              const SizedBox(height: MitlistSpacing.md),
+              AppButton(
+                key: const ValueKey('pinwall-empty-add'),
+                text: l10n.pinwallAddNote,
+                icon: const AppIcon(name: 'pushPinOutline'),
+                onPressed: onAdd,
               ),
+            ],
+          ],
         ),
       ),
     );
@@ -219,10 +237,15 @@ class BoardDraggableItem extends StatelessWidget {
     required this.onDrag,
     required this.child,
     this.entrance,
+    this.onSettled,
   });
 
   final Offset position;
   final bool isActive;
+
+  /// Runs when a note let go of has come to rest in its place (plan 072:
+  /// the drop's contact frame).
+  final VoidCallback? onSettled;
   final VoidCallback onLift;
   final VoidCallback onDrop;
   final void Function(DragUpdateDetails) onDrag;
@@ -237,10 +260,18 @@ class BoardDraggableItem extends StatelessWidget {
       onPanEnd: (_) => onDrop(),
       onPanCancel: onDrop,
       behavior: HitTestBehavior.opaque,
+      // Lifted on the snap spring; let go, it settles into place on the
+      // settle spring (plan 072).
       child: AnimatedScale(
         scale: isActive ? 1.04 : 1.0,
-        duration: SpringCurve.settleTime(MitlistSprings.snap),
-        curve: const SpringCurve(MitlistSprings.snap),
+        duration: MitlistAnimations.resolve(
+          context,
+          SpringCurve.settleTime(
+              isActive ? MitlistSprings.snap : MitlistSprings.settle),
+        ),
+        curve:
+            SpringCurve(isActive ? MitlistSprings.snap : MitlistSprings.settle),
+        onEnd: isActive ? null : onSettled,
         child: child,
       ),
     );

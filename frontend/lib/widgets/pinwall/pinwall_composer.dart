@@ -242,7 +242,7 @@ class _PinwallComposerState extends ConsumerState<PinwallComposer> {
     _clearReminder();
     _clearLink();
     if (_pendingMedia.isNotEmpty) setState(_pendingMedia.clear);
-    MomentDirector.of(context).touch();
+    // No haptic here: the note's landing plays it (plan 072, NotePinned).
 
     try {
       final photos = restoreMedia;

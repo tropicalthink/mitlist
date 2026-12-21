@@ -62,11 +62,14 @@ func (s *PinwallService) SetAttachments(a attachmentDeleter) { s.attachments = a
 // publishPost emits an SSE event for a pinwall post change. The payload carries
 // just the post id; clients reconcile against their cache (refetch on create,
 // remove on delete) so they never trust unauthenticated event bodies.
-func (s *PinwallService) publishPost(eventType string, groupID, postID uuid.UUID) {
+// publishPost tells the household's open boards about a note. user_id names
+// who did it, so a board can say "Sam pinned this." or "Sam moved this." as
+// the change lands (plan 072); older apps read only post_id.
+func (s *PinwallService) publishPost(eventType string, groupID, postID, userID uuid.UUID) {
 	if s.hub == nil {
 		return
 	}
-	data, _ := json.Marshal(map[string]string{"post_id": postID.String()})
+	data, _ := json.Marshal(map[string]string{"post_id": postID.String(), "user_id": userID.String()})
 	s.hub.Publish(groupID.String(), sse.Event{
 		Type:    eventType,
 		GroupID: groupID.String(),
@@ -121,7 +124,7 @@ func (s *PinwallService) CreatePost(
 	if err := s.repo.CreatePost(ctx, p); err != nil {
 		return nil, err
 	}
-	s.publishPost("pinwall:post_created", groupID, p.ID)
+	s.publishPost("pinwall:post_created", groupID, p.ID, user.ID)
 	return p, nil
 }
 
@@ -172,7 +175,7 @@ func (s *PinwallService) DeletePost(ctx context.Context, user *models.User, grou
 		}
 		return err
 	}
-	s.publishPost("pinwall:post_deleted", groupID, postID)
+	s.publishPost("pinwall:post_deleted", groupID, postID, user.ID)
 	if s.attachments != nil && len(photos) > 0 {
 		if err := s.attachments.DeleteOrphaned(ctx, groupID, photos); err != nil {
 			// The note is gone; failing the request would only make the app
@@ -276,7 +279,7 @@ func (s *PinwallService) UpdatePost(
 		existing.RemindAt = reminder.At
 		existing.ReminderSentAt = nil
 	}
-	s.publishPost("pinwall:post_updated", groupID, postID)
+	s.publishPost("pinwall:post_updated", groupID, postID, user.ID)
 	return existing, nil
 }
 
@@ -322,7 +325,7 @@ func (s *PinwallService) UpdatePostPosition(
 	}
 	existing.PosX = &x
 	existing.PosY = &y
-	s.publishPost("pinwall:post_moved", groupID, postID)
+	s.publishPost("pinwall:post_moved", groupID, postID, user.ID)
 	return existing, nil
 }
 

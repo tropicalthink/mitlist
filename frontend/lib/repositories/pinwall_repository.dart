@@ -13,6 +13,9 @@ import '../storage/app_database.dart';
 import '../utils/coalesced_refresh.dart';
 import 'outbox_drainer.dart';
 
+/// A note moved on another phone, and by whom.
+typedef PinwallNoteMove = ({String groupId, String postId, String userId});
+
 class PinwallRepository {
   final AppDatabase _db;
   final PinwallService _remote;
@@ -77,8 +80,23 @@ class PinwallRepository {
     _sseRefreshes.cancel();
   }
 
+  final _moves = StreamController<PinwallNoteMove>.broadcast();
+
+  /// Notes moved on another phone, with who moved them when the server says
+  /// (a newer one sends `user_id` with each move): an open board names them
+  /// as the note glides to its new place once the refetch brings it (plan
+  /// 072). Nothing is said without it.
+  Stream<PinwallNoteMove> get noteMoves => _moves.stream;
+
   Future<void> _handleSseEvent(SseEvent event) async {
     if (_sseGroupId == null || event.groupId != _sseGroupId) return;
+    if (event.type == 'pinwall:post_moved') {
+      final postId = event.payload['post_id'];
+      final userId = event.payload['user_id'];
+      if (postId is String && userId is String && userId.isNotEmpty) {
+        _moves.add((groupId: event.groupId, postId: postId, userId: userId));
+      }
+    }
     switch (event.type) {
       case 'pinwall:post_created':
       case 'pinwall:post_moved':

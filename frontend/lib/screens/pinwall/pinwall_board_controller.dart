@@ -11,6 +11,21 @@ import 'pinwall_board_layout.dart';
 typedef PersistNotePosition = Future<void> Function(
     String postId, double x, double y);
 
+/// What a live sync brought (plan 072), for the screen's moments.
+@immutable
+class BoardLiveChange {
+  const BoardLiveChange({this.added = const [], this.moved = const {}});
+
+  /// Notes new to the board, as they came. A note pinned here that comes
+  /// back under its server id once its create synced is not new.
+  final List<PinwallPost> added;
+
+  /// Notes another phone put somewhere else: where each was.
+  final Map<String, Offset> moved;
+
+  static const BoardLiveChange none = BoardLiveChange();
+}
+
 /// The board's notes and where each sits: seeding from the snapshot the board
 /// opened with, laying out notes that arrive live, dragging and dropping, and
 /// saving a moved note (put back where it was when the save fails). The
@@ -31,6 +46,10 @@ class PinwallBoardController extends ChangeNotifier {
   /// Told when a moved note could not be saved and went back.
   VoidCallback? onMoveFailed;
 
+  /// The id a note has now: a note pinned on this phone gets its server id
+  /// once its create synced (the repository's `resolveId`).
+  String Function(String id)? resolveId;
+
   List<PinwallPost> _posts;
   List<PinwallPost> get posts => _posts;
 
@@ -47,6 +66,13 @@ class PinwallBoardController extends ChangeNotifier {
 
   /// Notes that arrived live (after the first paint): they pin on one by one.
   final Set<String> enteringIds = {};
+
+  final Map<String, int> _order = {};
+
+  /// A note's place in the order it reached the board, which picks its pin's
+  /// colour: it never changes while the board is open, so a note arriving
+  /// at the top neither recolours nor rebuilds every other note.
+  int orderOf(String id) => _order[id] ??= _order.length;
 
   /// The item being dragged, lifted and raised to the front so it cannot
   /// slide under its neighbours.
@@ -78,6 +104,7 @@ class PinwallBoardController extends ChangeNotifier {
       _cardScale = scale;
       for (var i = 0; i < _posts.length; i++) {
         positions[_posts[i].id] = positionFor(_posts[i], i);
+        orderOf(_posts[i].id);
       }
       _persistedPositions.addAll(positions);
     } else if (scale != _cardScale) {
@@ -94,20 +121,52 @@ class PinwallBoardController extends ChangeNotifier {
 
   /// Reconcile the board with the live post list: keep existing card
   /// positions, drop notes that were removed, and lay out newly-arrived ones
-  /// on the next free grid slot so they pin on in place.
-  void syncPosts(List<PinwallPost> incoming) {
-    if (_disposed) return;
+  /// on the next free grid slot so they pin on in place. Answers what came
+  /// new and what another phone moved, for the screen's moments.
+  BoardLiveChange syncPosts(List<PinwallPost> incoming) {
+    if (_disposed) return BoardLiveChange.none;
     final incomingIds = {for (final p in incoming) p.id};
+    // A note pinned here comes back under its server id once its create
+    // synced: the same note, where it was, not a new one pinning on again.
+    final adopted = <String, String>{};
+    final resolve = resolveId;
+    if (resolve != null) {
+      for (final id in positions.keys) {
+        if (incomingIds.contains(id)) continue;
+        final now = resolve(id);
+        if (now != id &&
+            incomingIds.contains(now) &&
+            !positions.containsKey(now)) {
+          adopted[now] = id;
+        }
+      }
+    }
     final added = <String>[];
+    final addedPosts = <PinwallPost>[];
+    final moved = <String, Offset>{};
     for (final p in incoming) {
+      final was = adopted[p.id];
+      if (was != null) {
+        positions[p.id] = positions[was]!;
+        _persistedPositions[p.id] = _persistedPositions[was] ?? positions[was]!;
+        final generation = _positionGenerations[was];
+        if (generation != null) _positionGenerations[p.id] = generation;
+        if (_activeId == was) _activeId = p.id;
+        final order = _order[was];
+        if (order != null) _order[p.id] = order;
+        continue;
+      }
       if (!positions.containsKey(p.id)) {
         positions[p.id] = positionFor(p, positions.length);
         _persistedPositions[p.id] = positions[p.id]!;
         added.add(p.id);
+        addedPosts.add(p);
       } else if (p.id != _activeId && p.posX != null && p.posY != null) {
         // Adopt a placement made on another device (or the server's confirmed
         // value), but never yank a card the user is actively dragging.
         final confirmed = clamp(Offset(p.posX!, p.posY!), noteWidth(p), cardH);
+        final before = positions[p.id]!;
+        if ((confirmed - before).distance > 1) moved[p.id] = before;
         positions[p.id] = confirmed;
         _persistedPositions[p.id] = confirmed;
       }
@@ -118,8 +177,11 @@ class PinwallBoardController extends ChangeNotifier {
 
     // The stream only emits on real cache writes, so always adopt the new list.
     _posts = incoming;
-    enteringIds.addAll(added);
+    enteringIds
+      ..removeWhere((id) => !incomingIds.contains(id))
+      ..addAll(added);
     notifyListeners();
+    return BoardLiveChange(added: addedPosts, moved: moved);
   }
 
   /// A note's rendered width on the board, which follows its chosen size and
