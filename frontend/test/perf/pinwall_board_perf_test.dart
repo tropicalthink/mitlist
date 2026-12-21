@@ -185,6 +185,8 @@ void main() {
           globalPosition: Offset.zero, delta: const Offset(6, 4)));
       await tester.pump(const Duration(milliseconds: 16));
     }
+    // While it moves, no card's face is built again.
+    final whileDragging = builds.of('PinwallNoteCard');
     pan.onPanEnd!(DragEndDetails());
     await tester.pump(const Duration(milliseconds: 16));
     builds.stop();
@@ -194,8 +196,11 @@ void main() {
         'items=${builds.of('_BoardDraggableItem')} '
         'cards=${builds.of('PinwallNoteCard')} '
         'builds=${builds.total}\n  top: ${builds.top()}');
-    // Only the moved note changes place; no card's face is built again.
-    expect(builds.of('PinwallNoteCard'), 0);
+    // Only the moved note changes place; no card's face is built again
+    // while it moves. Let go, its pin takes the person's ink (plan 072):
+    // that one card, once.
+    expect(whileDragging, 0);
+    expect(builds.of('PinwallNoteCard'), 1);
     await tester.pump(const Duration(seconds: 5));
   });
 }

@@ -9995,6 +9995,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get momentKeepsakeTakeDown => 'Weghalen';
 
   @override
+  String get momentPinned => 'Opgeprikt.';
+
+  @override
+  String momentPinnedBy(String name) {
+    return '$name heeft dit opgeprikt.';
+  }
+
+  @override
+  String momentMovedBy(String name) {
+    return '$name heeft dit verplaatst.';
+  }
+
+  @override
   String momentLineForMeal(String day, String recipe) {
     return 'voor $day: $recipe';
   }

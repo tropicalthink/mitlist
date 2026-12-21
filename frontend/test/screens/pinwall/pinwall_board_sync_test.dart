@@ -17,6 +17,7 @@ import 'package:mitlist/providers/meal_plan_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/screens/pinwall/pinwall_board_controls.dart';
 import 'package:mitlist/screens/pinwall/pinwall_board_screen.dart';
 import 'package:mitlist/services/pinwall_service.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -260,9 +261,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
-    // Calm: it sits with Close in the board's top controls, not over the
-    // notes in a corner.
-    expect(tester.getCenter(find.text('Add a note')).dy, lessThan(150));
+    // An empty board's one way to pin the first note is in its empty state;
+    // the top row's add button waits until there is a note.
+    expect(find.byType(BoardAddNoteButton), findsNothing);
+    expect(find.text('Add a note'), findsOneWidget);
 
     await tester.tap(find.text('Add a note'));
     await tester.pump();

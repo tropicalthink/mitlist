@@ -1,5 +1,6 @@
-// Plan 072, law 7: the Kitchen's wear (pot rings on recipes cooked often,
-// the house favourite's folded corner) is painted, static, per row. A long
+// Plan 072, law 7: the Kitchen's wear (a pencil line under the title of a
+// recipe cooked often, two under the most cooked and the house favourite)
+// is painted, static, per row. A long
 // collection scrolls within the frame budget, and at rest nothing runs.
 // Prints its numbers.
 
@@ -126,7 +127,8 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    bool wear(Widget w) => w is CustomPaint && w.painter is RecipePatinaPainter;
+    bool wear(Widget w) =>
+        w is CustomPaint && w.foregroundPainter is RecipePatinaPainter;
     expect(find.byWidgetPredicate(wear), worn ? findsWidgets : findsNothing);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse,
         reason: 'the collection at rest schedules nothing');
@@ -191,5 +193,5 @@ void main() {
     expect(p(worn, .5), lessThan(p(plain, .5) * 1.3 + 2));
     expect(p(worn, .9), lessThan(p(plain, .9) * 1.3 + 4));
     expect(tester.takeException(), isNull);
-  }, skip: !recipePatinaShown);
+  });
 }

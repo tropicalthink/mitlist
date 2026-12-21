@@ -369,6 +369,59 @@ final class Keepsake extends Moment {
   String get budgetKey => 'keepsake:$id';
 }
 
+/// The person pinned a note: it drops onto the board (or Home's wall) on
+/// the settle spring and "Pinned." shows at its foot for a moment, in their
+/// ink. The light haptic as it lands. The words share the budget: past it,
+/// the note just lands.
+final class NotePinned extends Moment {
+  const NotePinned(this.postId);
+  final String postId;
+  @override
+  String get kind => 'pinwall.pin';
+  @override
+  MomentTier get tier => MomentTier.done;
+  @override
+  bool get speaks => true;
+}
+
+/// The person let go of a note in a new place on the board: it settles
+/// there, its pin in their ink, the light haptic as it comes to rest. The
+/// place is saved on the drop, never while dragging.
+final class NoteMoved extends Moment {
+  const NoteMoved(this.postId);
+  final String postId;
+  @override
+  String get kind => 'pinwall.move';
+  @override
+  MomentTier get tier => MomentTier.done;
+}
+
+/// A housemate pinned a note while the board is open: it drops on with its
+/// pin in their ink and "Sam pinned this." at its foot for a moment. No
+/// haptic.
+final class HousematePinned extends Moment {
+  const HousematePinned(this.postId, this.userId);
+  final String postId;
+  final String userId;
+  @override
+  String get kind => 'pinwall.housemate_pin';
+  @override
+  MomentTier get tier => MomentTier.together;
+}
+
+/// A housemate moved a note while the board is open: it glides to where
+/// they put it, its pin in their ink, "Sam moved this." for a moment. No
+/// haptic.
+final class HousemateMovedNote extends Moment {
+  const HousemateMovedNote(this.postId, this.userId);
+  final String postId;
+  final String userId;
+  @override
+  String get kind => 'pinwall.housemate_move';
+  @override
+  MomentTier get tier => MomentTier.together;
+}
+
 /// The end of a thread (plan 072, law 8), told on the screen of the thing it
 /// started from, once, the first time that screen shows it. No haptic: the
 /// hand that made it true was somewhere else.
@@ -507,6 +560,10 @@ const List<Moment> momentSamples = [
   MealCooked('m'),
   DinnersPlanned('g', '2026-12-14'),
   Keepsake('k'),
+  NotePinned('p'),
+  NoteMoved('p'),
+  HousematePinned('p', 'u'),
+  HousemateMovedNote('p', 'u'),
   MealAllIn('m'),
   LeftoversOffered('c'),
   ShopInBalance('e'),

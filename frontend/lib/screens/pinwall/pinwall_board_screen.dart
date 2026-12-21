@@ -1,18 +1,26 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../moments/ink.dart';
+import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
+import '../../moments/pieces/ink_arrival.dart';
+import '../../moments/pieces/settle_move.dart';
 import '../../models/auth_models.dart';
+import '../../models/group_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/pinwall_provider.dart';
+import '../../providers/presence_provider.dart' show boardMembersProvider;
+import '../../repositories/pinwall_repository.dart' show PinwallNoteMove;
 import '../../theme/animations.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
@@ -34,6 +42,38 @@ import 'pinwall_board_summary.dart';
 import 'pinwall_board_controls.dart';
 
 // ─── Entry point ─────────────────────────────────────────────────────────────
+
+/// A note's moment this visit (plan 072): whose ink its pin is in, the words
+/// at its foot, and how it came to be where it is.
+@immutable
+class _NoteMark {
+  const _NoteMark({
+    required this.gen,
+    this.by,
+    this.words,
+    this.drop = false,
+    this.glide,
+    this.own = false,
+  });
+
+  /// Each new mark on a note plays afresh.
+  final int gen;
+
+  /// Whose ink the pin is in; null keeps its own colour.
+  final String? by;
+
+  /// Said at the note's foot for a moment (and to a screen reader).
+  final String? words;
+
+  /// Set down from a little above (pinned now).
+  final bool drop;
+
+  /// Moved by another phone: where it was, from where it is now.
+  final Offset? glide;
+
+  /// The person's own: its landing plays the haptic.
+  final bool own;
+}
 
 class PinwallBoardScreen extends ConsumerStatefulWidget {
   const PinwallBoardScreen({
@@ -109,6 +149,20 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   // Shown briefly on first open to hint at pan/zoom
   bool _showHint = true;
 
+  /// Notes with a moment this visit (plan 072).
+  final Map<String, _NoteMark> _marks = {};
+  int _markGen = 0;
+
+  /// Who moved which note, as the stream said, until the refetch brings the
+  /// new place.
+  final Map<String, ({String userId, DateTime at})> _movers = {};
+  StreamSubscription<PinwallNoteMove>? _moveSub;
+  late final PinwallBoardsOpen _boardsOpen;
+
+  /// Whether the notes were known when the board opened; when not, the
+  /// first list that arrives is what was already there, not news.
+  late bool _baselineOwed;
+
   /// The note to bring into view, until it has been.
   late String? _pendingFocus = widget.focusPostId;
   final GlobalKey _focusKey = GlobalKey(debugLabel: 'pinwall-focus-note');
@@ -131,6 +185,9 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   @override
   void initState() {
     super.initState();
+    _boardsOpen = ref.read(pinwallBoardsOpenProvider)..count += 1;
+    _baselineOwed =
+        !ref.read(pinwallPostsByGroupProvider(widget.groupId)).hasValue;
     _board = PinwallBoardController(
       posts: widget.posts,
       persistPosition: _persistPosition,
@@ -178,6 +235,11 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       // not detach on close (that would also silence the home hub).
       final repo = await ref.read(pinwallRepositoryProvider.future);
       if (!mounted) return;
+      _board.resolveId = repo.resolveId;
+      _moveSub = repo.noteMoves.listen((move) {
+        if (move.groupId != widget.groupId) return;
+        _movers[move.postId] = (userId: move.userId, at: clock.now());
+      });
       repo.attachSse(ref.read(sseServiceProvider), widget.groupId);
     });
   }
@@ -211,6 +273,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
 
   @override
   void dispose() {
+    _boardsOpen.count -= 1;
+    unawaited(_moveSub?.cancel());
     _washTimer?.cancel();
     for (final c in _ownedCurves) {
       c.dispose();
@@ -251,6 +315,13 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
       if (p.dy + _board.cardH > maxY) maxY = p.dy + _board.cardH;
     }
 
+    // An empty board frames its hint and the button that pins the first
+    // note, under the summary band.
+    if (_board.posts.isEmpty) {
+      maxY =
+          math.max(maxY, BoardLayout.margin + BoardLayout.summaryBandH + 240);
+    }
+
     final clusterW = maxX - minX;
     final clusterH = maxY - minY;
     final fit = size.width / (clusterW + 80);
@@ -273,6 +344,127 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
 
   void _onBoardChanged() {
     if (mounted) setState(() {});
+  }
+
+  /// A mover the stream named lately enough to be this move's.
+  static const Duration _moverFresh = Duration(seconds: 30);
+
+  /// The live list changed: the board follows it, and what came with it plays
+  /// as its moment (plan 072): a note pinned on this phone drops on with
+  /// "Pinned.", a housemate's note drops on in their ink with their name, a
+  /// note another phone moved glides there. Housemates' marks never buzz
+  /// (D-84); more than a few at once land without motion.
+  void _onLivePosts(List<PinwallPost> posts) {
+    final change = _board.syncPosts(posts);
+    if (_baselineOwed) {
+      _baselineOwed = false;
+      return;
+    }
+    if (!mounted) return;
+    final me = widget.me?.id;
+    final director = MomentDirector.of(context);
+    final reduce = !MitlistAnimations.enabled(context);
+    final l10n = AppLocalizations.of(context)!;
+    final names = ref.read(pinwallAuthorNamesProvider(widget.groupId));
+
+    final theirs = [
+      for (final p in change.added)
+        if (p.userId.isNotEmpty && p.userId != me) p,
+    ];
+    // A few land with their moment (with reduced motion, at once, the
+    // words for a screen reader); more at once land plainly.
+    final moving = director.arrivalsMove(theirs.length + change.moved.length);
+    if (!moving) _board.enteringIds.removeAll([for (final p in theirs) p.id]);
+    var changed = false;
+    for (final p in change.added) {
+      if (me != null && p.userId == me && p.id.startsWith('local-')) {
+        // Pinned on this phone just now.
+        final play = director.play(NotePinned(p.id), reduceMotion: reduce);
+        _marks[p.id] = _NoteMark(
+          gen: ++_markGen,
+          by: me,
+          words: play.words ? l10n.momentPinned : null,
+          drop: true,
+          own: true,
+        );
+        changed = true;
+      } else if (theirs.contains(p)) {
+        director.play(HousematePinned(p.id, p.userId), reduceMotion: reduce);
+        if (!moving) continue;
+        final name = names[p.userId];
+        _marks[p.id] = _NoteMark(
+          gen: ++_markGen,
+          by: p.userId,
+          words: name == null ? null : l10n.momentPinnedBy(name),
+          drop: true,
+        );
+        changed = true;
+      }
+    }
+    final now = clock.now();
+    _movers.removeWhere((_, m) => now.difference(m.at) > _moverFresh);
+    for (final entry in change.moved.entries) {
+      final id = entry.key;
+      final mover = _movers.remove(id)?.userId;
+      if (mover != null && mover != me) {
+        director.play(HousemateMovedNote(id, mover), reduceMotion: reduce);
+      }
+      if (!moving) continue;
+      final to = _board.positions[id];
+      if (to == null) continue;
+      final name = mover == null || mover == me ? null : names[mover];
+      _marks[id] = _NoteMark(
+        gen: ++_markGen,
+        by: mover ?? _marks[id]?.by,
+        words: name == null ? null : l10n.momentMovedBy(name),
+        glide: entry.value - to,
+      );
+      changed = true;
+    }
+    if (changed) setState(() {});
+  }
+
+  /// The person let go of a note: it settles where they put it, its pin in
+  /// their ink (plan 072). Its place is saved now, once, never while it was
+  /// dragged; the haptic plays as it comes to rest ([_settled]).
+  void _drop() {
+    final id = _board.activeId;
+    _board.drop();
+    if (id == null ||
+        id == PinwallBoardController.statsId ||
+        id == PinwallBoardController.tonightId) {
+      return;
+    }
+    MomentDirector.of(context).play(
+      NoteMoved(id),
+      reduceMotion: !MitlistAnimations.enabled(context),
+    );
+    final me = widget.me?.id;
+    if (me == null) return;
+    setState(() => _marks[id] = _NoteMark(gen: ++_markGen, by: me));
+  }
+
+  /// A note the person put down, or pinned here, came to rest: the Done
+  /// moment's contact frame.
+  void _settled() {
+    if (mounted) MomentDirector.of(context).contact();
+  }
+
+  /// [userId]'s ink on this board.
+  Color _inkOf(String userId) {
+    final theme = Theme.of(context);
+    final roster = [
+      for (final m
+          in ref.read(boardMembersProvider(widget.groupId)).valueOrNull ??
+              const <GroupMemberProfile>[])
+        m.userId,
+    ];
+    return InkColor.of(
+      userId,
+      theme.brightness,
+      roster: roster,
+      surface: theme.colorScheme.surface,
+    );
   }
 
   Future<void> _persistPosition(String postId, double x, double y) async {
@@ -303,11 +495,19 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   }
 
   /// Each note's card as last built. Dragging a note rebuilds the board every
-  /// frame; a card whose note, place in the order and width are unchanged is
-  /// handed back as the same widget, so only the moved note's position
-  /// changes.
-  final Map<String, ({PinwallPost post, int index, double width, Widget card})>
-      _cardCache = {};
+  /// frame; a card whose note, place in the order, width, moment and
+  /// entrance are unchanged is handed back as the same widget, so only the
+  /// moved note's position changes.
+  final Map<
+      String,
+      ({
+        PinwallPost post,
+        int index,
+        double width,
+        _NoteMark? mark,
+        bool live,
+        Widget card,
+      })> _cardCache = {};
 
   @override
   void didUpdateWidget(covariant PinwallBoardScreen oldWidget) {
@@ -317,7 +517,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   }
 
   /// One note as the board shows it. A note that arrived live (after the
-  /// first paint) pins on by itself.
+  /// first paint) pins on by itself; one with a moment (plan 072) plays it.
   Widget _noteCard(
     BuildContext context,
     PinwallPost post,
@@ -326,19 +526,61 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   }) {
     final isLive = _initialEntranceById[post.id] == null &&
         _board.enteringIds.contains(post.id);
+    final mark = _marks[post.id];
     final cached = _cardCache[post.id];
-    final Widget card;
     if (cached != null &&
         identical(cached.post, post) &&
         cached.index == index &&
-        cached.width == width) {
-      card = cached.card;
-    } else {
-      card = _buildNoteCard(context, post, index, width: width);
-      _cardCache[post.id] =
-          (post: post, index: index, width: width, card: card);
+        cached.width == width &&
+        identical(cached.mark, mark) &&
+        cached.live == isLive) {
+      return cached.card;
     }
-    return isLive ? BoardPinOnEntrance(child: card) : card;
+    final by = mark?.by;
+    Widget card = _buildNoteCard(
+      context,
+      post,
+      index,
+      width: width,
+      pinInk: by == null ? null : _inkOf(by),
+    );
+    if (mark != null && mark.drop) {
+      card = BoardPinOnEntrance(
+        key: ValueKey('pin-on-${mark.gen}'),
+        onSettled: mark.own ? _settled : null,
+        child: card,
+      );
+    } else if (mark?.glide case final glide?) {
+      card = SettleMove(
+        key: ValueKey('glide-${mark!.gen}'),
+        grow: false,
+        by: glide,
+        child: card,
+      );
+    } else if (isLive) {
+      card = BoardPinOnEntrance(child: card);
+    }
+    final words = mark?.words;
+    if (mark != null && words != null && by != null) {
+      card = InkArrival(
+        key: ValueKey('words-${mark.gen}'),
+        name: words,
+        ink: _inkOf(by),
+        show: true,
+        announcement: words,
+        alignment: AlignmentDirectional.bottomEnd,
+        child: card,
+      );
+    }
+    _cardCache[post.id] = (
+      post: post,
+      index: index,
+      width: width,
+      mark: mark,
+      live: isLive,
+      card: card,
+    );
+    return card;
   }
 
   Widget _buildNoteCard(
@@ -346,8 +588,10 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     PinwallPost post,
     int index, {
     required double width,
+    Color? pinInk,
   }) {
     return PinwallNoteCard(
+      pinInk: pinInk,
       variant: PinwallNoteCardVariant.board,
       index: index,
       groupId: widget.groupId,
@@ -433,7 +677,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                     child: BoardKeepsake(groupId: widget.groupId, width: width),
                   ),
                 ),
-                if (_board.posts.isEmpty) BoardEmptyHint(dark: dark),
+                if (_board.posts.isEmpty)
+                  BoardEmptyHint(dark: dark, onAdd: _composeNote),
                 for (var i = 0; i < newestFirst.length; i++)
                   Padding(
                     key: newestFirst[i].id == widget.focusPostId
@@ -446,7 +691,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                         child: _noteCard(
                           context,
                           newestFirst[i],
-                          i,
+                          _board.orderOf(newestFirst[i].id),
                           width: width,
                         ),
                       ),
@@ -489,14 +734,17 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
         cached.child == childKey) {
       return cached.item;
     }
+    final note = id != PinwallBoardController.statsId &&
+        id != PinwallBoardController.tonightId;
     final item = BoardDraggableItem(
       key: ValueKey(id),
       position: position,
       isActive: active,
       entrance: entrance,
       onLift: () => _board.lift(id),
-      onDrop: _board.drop,
+      onDrop: _drop,
       onDrag: onDrag,
+      onSettled: note ? _settled : null,
       child: child(),
     );
     _itemCache[id] = (
@@ -551,8 +799,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
           // Grow the card with the viewer's text size so bigger note text
           // gets a bigger sticky note instead of a tighter one. Matches the
           // width the board clamps and measures with.
-          final card =
-              _noteCard(context, post, i, width: _board.noteWidth(post));
+          final card = _noteCard(context, post, _board.orderOf(post.id),
+              width: _board.noteWidth(post));
           return (
             id: id,
             order: 2 + i,
@@ -596,7 +844,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     // flatmate pinning or removing a note repaints here without a reopen.
     ref.listen<AsyncValue<List<PinwallPost>>>(
       pinwallPostsByGroupProvider(widget.groupId),
-      (_, next) => next.whenData(_board.syncPosts),
+      (_, next) => next.whenData(_onLivePosts),
     );
 
     return Scaffold(
@@ -668,7 +916,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                                   BoardLayout.margin + BoardLayout.summaryBandH,
                               width:
                                   BoardLayout.summaryRight - BoardLayout.margin,
-                              child: BoardEmptyHint(dark: dark),
+                              child: BoardEmptyHint(
+                                  dark: dark, onAdd: _composeNote),
                             ),
                         ],
                       ),
@@ -711,14 +960,17 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                         ],
                       ),
                     ),
-                    const SizedBox(width: MitlistSpacing.sm),
                     // With the board's other controls, not floating over the
-                    // notes in a corner.
-                    BoardAddNoteButton(
-                      dark: dark,
-                      compact: phone,
-                      onTap: _composeNote,
-                    ),
+                    // notes in a corner. An empty board has its one way to
+                    // pin the first note in its middle instead.
+                    if (_board.posts.isNotEmpty) ...[
+                      const SizedBox(width: MitlistSpacing.sm),
+                      BoardAddNoteButton(
+                        dark: dark,
+                        compact: phone,
+                        onTap: _composeNote,
+                      ),
+                    ],
                     const SizedBox(width: MitlistSpacing.sm),
                     BoardCloseButton(
                       dark: dark,

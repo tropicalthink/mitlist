@@ -132,12 +132,11 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
     if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
-    unawaited(refreshCachedGroups(ref)
-        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
+    unawaited(refreshCachedGroups(ref).then<void>((_) {},
+        onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
     unawaited(
-      _hubRepo
-          ?.refresh(groupId, activityLimit: 10)
-          .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
+      _hubRepo?.refresh(groupId, activityLimit: 10).then<void>((_) {},
+          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)),
     );
   }
 
@@ -286,7 +285,8 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
         me = auth.cachedMe;
         unawaited(auth.getMe().then((fresh) {
           if (mounted) setState(() => _me = fresh);
-        }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
+        }).then<void>((_) {},
+            onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
       } catch (_) {
         me = null;
       }
@@ -862,6 +862,21 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   }
 
   Widget _buildBody(AppLocalizations l10n) {
+    return LayoutBuilder(
+      builder: (context, constraints) => _buildPage(
+        l10n,
+        pinInBar: hubBarHoldsPinwall(
+          context,
+          _data?.name ?? l10n.hubAppBarTitle,
+          Theme.of(context).appBarTheme.titleTextStyle ??
+              Theme.of(context).textTheme.titleLarge,
+          width: constraints.maxWidth,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPage(AppLocalizations l10n, {required bool pinInBar}) {
     return _isLoading
         ? const HubSkeleton()
         : _error != null && _resolvedGroupId == null
@@ -919,6 +934,20 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   onPressed: () =>
                                       context.pushNamed('calendar'),
                                 ),
+                                // The way to the board whatever is on it:
+                                // Home's notes only show once there is one.
+                                // A name that needs the room keeps it, and
+                                // the way in moves to the pinwall section.
+                                if (pinInBar)
+                                  IconButton(
+                                    key: const ValueKey('hub-pinwall-button'),
+                                    tooltip: l10n.pinwallBoardLabel,
+                                    icon: const AppIcon(name: 'pushPinOutline'),
+                                    onPressed: () {
+                                      MomentDirector.of(context).touch();
+                                      context.pushNamed('pinwallBoard');
+                                    },
+                                  ),
                                 ...shellTrailingActions(context),
                                 const SizedBox(width: MitlistSpacing.xs),
                               ],
@@ -945,7 +974,10 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                         bottom: MitlistSpacing.md),
                                   ),
                                   PinwallSection(
-                                      groupId: _resolvedGroupId!, me: _me),
+                                    groupId: _resolvedGroupId!,
+                                    me: _me,
+                                    wayIn: !pinInBar,
+                                  ),
                                   // An empty feed is one more section saying
                                   // "nothing yet"; it arrives with the first
                                   // thing that happens.
@@ -996,4 +1028,44 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                         ),
                       );
   }
+}
+
+/// Whether Home's top bar can hold the pinwall button beside the household's
+/// [name] on a page [width] wide: every word of it must still fit a line of the title at
+/// [FittingTitle]'s smallest size, or the name would be cut inside a word
+/// (a long German compound on a 360 dp phone). The bar is the screen less
+/// what is not the title: its spacing on both sides, the chevron and its
+/// gap, four buttons (calendar, pinwall, notifications, account) and the
+/// end gap.
+bool hubBarHoldsPinwall(
+  BuildContext context,
+  String name,
+  TextStyle? style, {
+  required double width,
+}) {
+  const chrome = 2 * NavigationToolbar.kMiddleSpacing +
+      MitlistSpacing.xs +
+      24 +
+      4 * kMinInteractiveDimension +
+      MitlistSpacing.xs;
+  final room = width - chrome;
+  final base = DefaultTextStyle.of(context).style.merge(style);
+  final size =
+      (base.fontSize ?? 22) * const FittingTitle('', style: null).minWordScale;
+  // An app bar draws its title at no more than 1.34 times the text size.
+  final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.34);
+  final direction = Directionality.of(context);
+  for (final word in name.split(RegExp(r'\s+'))) {
+    if (word.isEmpty) continue;
+    final painter = TextPainter(
+      text: TextSpan(text: word, style: base.copyWith(fontSize: size)),
+      textDirection: direction,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width <= room;
+    painter.dispose();
+    if (!fits) return false;
+  }
+  return true;
 }

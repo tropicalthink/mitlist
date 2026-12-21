@@ -575,13 +575,16 @@ class ExpensesController extends ChangeNotifier {
     await Future.wait<void>([
       authService.getMe().then<void>((u) {
         me = u;
-      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
+      }).then<void>((_) {},
+          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)),
       groupService.listMembers(groupId).then<void>((m) {
         members = m;
-      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
+      }).then<void>((_) {},
+          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)),
       groupService.getGroup(groupId).then<void>((g) {
         _groupCurrency = g.currency;
-      }).catchError((Object e, StackTrace st) => reportSilentFailure(e, st)),
+      }).then<void>((_) {},
+          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)),
     ]);
     if (_disposed || _groupId != groupId) return;
 

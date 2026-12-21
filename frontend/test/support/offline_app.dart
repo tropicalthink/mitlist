@@ -57,7 +57,8 @@ String _iso(DateTime t) => t.toUtc().toIso8601String();
 /// read. List items are state: PATCH and POST /lists/ops change them, so a
 /// test can make a housemate edit and watch the phone merge it.
 class HouseholdServer {
-  HouseholdServer() {
+  /// [notes]: false for a household with nothing on its pinwall yet.
+  HouseholdServer({this.notes = true}) {
     final created = DateTime.utc(2026, 1, 1);
     items[Household.itemId] = {
       'id': Household.itemId,
@@ -72,6 +73,7 @@ class HouseholdServer {
     };
   }
 
+  final bool notes;
   final Map<String, Map<String, dynamic>> items = {};
   int _itemSeq = 0;
 
@@ -179,7 +181,7 @@ class HouseholdServer {
         'GET /groups/${Household.groupId}/home': (_) => FakeReply.ok({
               'group': group,
               'activities': const [],
-              'pinwall_posts': [post],
+              'pinwall_posts': [if (notes) post],
               'today_meals': const [],
             }),
         'GET /activity': (_) => const FakeReply.ok({'events': []}),
@@ -199,7 +201,7 @@ class HouseholdServer {
         'GET /recipes': (_) => FakeReply.ok([recipe]),
         'GET /recipes/tags': (_) => const FakeReply.ok([]),
         'GET /collections': (_) => const FakeReply.ok([]),
-        'GET /pinwall/posts': (_) => FakeReply.ok([post]),
+        'GET /pinwall/posts': (_) => FakeReply.ok([if (notes) post]),
         'GET /calendar': (_) => FakeReply.ok({
               'events': [calendarChore]
             }),
@@ -388,23 +390,26 @@ class OfflineApp {
   /// banner on top as in the app, and the cold-start refresh started.
   /// [locale] picks the app language (the device's when null); [wrap] goes
   /// around the app below its localizations, as a test's text size or
-  /// screen does. [size] is the screen, 390 x 844 unless given.
+  /// screen does. [size] is the screen, 390 x 844 unless given. [routes]
+  /// are pages the screen may open by name; [dark] uses the dark theme.
   Future<void> open(WidgetTester tester, Widget screen,
       {bool initialSync = true,
       Locale? locale,
       TransitionBuilder? wrap,
-      Size size = const Size(390, 844)}) async {
+      Size size = const Size(390, 844),
+      List<RouteBase> routes = const [],
+      bool dark = false}) async {
     _closed = false;
     await tester.binding.setSurfaceSize(size);
     final router = GoRouter(
       initialLocation: '/',
-      routes: [GoRoute(path: '/', builder: (_, __) => screen)],
+      routes: [GoRoute(path: '/', builder: (_, __) => screen), ...routes],
     );
     await tester.pumpWidget(ProviderScope(
       key: UniqueKey(),
       overrides: overrides(),
       child: MaterialApp.router(
-        theme: MitlistTheme.light,
+        theme: dark ? MitlistTheme.dark : MitlistTheme.light,
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

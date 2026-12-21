@@ -1262,7 +1262,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     unawaited(ref
         .read(lineSplitSourceProvider)
         .remember(groupId, _itemKeys, people)
-        .catchError((Object e, StackTrace st) => reportSilentFailure(e, st)));
+        .then<void>((_) {},
+            onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
   }
 
   /// Shows [pattern] in the split editor, or puts back the plain "everyone,

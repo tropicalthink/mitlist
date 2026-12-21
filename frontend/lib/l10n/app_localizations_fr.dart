@@ -10004,6 +10004,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get momentKeepsakeTakeDown => 'Retirer';
 
   @override
+  String get momentPinned => 'Épinglée.';
+
+  @override
+  String momentPinnedBy(String name) {
+    return '$name l’a épinglée.';
+  }
+
+  @override
+  String momentMovedBy(String name) {
+    return '$name l’a déplacée.';
+  }
+
+  @override
   String momentLineForMeal(String day, String recipe) {
     return 'pour $day : $recipe';
   }

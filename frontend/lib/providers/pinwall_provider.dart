@@ -132,3 +132,13 @@ Map<String, String> householdFirstNames(List<GroupMemberProfile> members) {
           : e.value.first,
   };
 }
+
+/// How many pinwall boards are open (plan 072): a note pinned with one open
+/// lands on the board, not on Home's wall under it.
+class PinwallBoardsOpen {
+  int count = 0;
+  bool get any => count > 0;
+}
+
+final pinwallBoardsOpenProvider =
+    Provider<PinwallBoardsOpen>((ref) => PinwallBoardsOpen());

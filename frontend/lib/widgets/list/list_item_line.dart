@@ -59,9 +59,7 @@ class ListItemLine extends ConsumerWidget {
     this.onPhotoTap,
     this.currency = 'USD',
     this.claimed = false,
-    this.reorderIndex,
-    this.onMoveUp,
-    this.onMoveDown,
+    this.onMove,
     this.checked,
     this.showPicture = false,
     this.category = '',
@@ -131,12 +129,10 @@ class ListItemLine extends ConsumerWidget {
   final String currency;
   final bool claimed;
 
-  /// Index in the open items' reorderable list; null where lines don't move.
-  final int? reorderIndex;
-
-  /// Screen-reader stand-ins for dragging.
-  final VoidCallback? onMoveUp;
-  final VoidCallback? onMoveDown;
+  /// The line moves among the open lines: long-press drags it to the
+  /// [LinePlace] above it, and a screen reader moves it a place up (-1) or
+  /// down (1) through this. Null where lines don't move.
+  final ValueChanged<int>? onMove;
 
   /// Shown ticked state when it runs ahead of [item] (the shopping trip
   /// ticks a line before the cache row it was read from catches up).
@@ -513,11 +509,8 @@ class ListItemLine extends ConsumerWidget {
       ),
     );
 
-    if (reorderIndex != null && !editing) {
-      body = ReorderableDelayedDragStartListener(
-        index: reorderIndex!,
-        child: body,
-      );
+    if (onMove case final move?) {
+      body = _PlacedLine(onMove: move, drag: !editing, child: body);
     }
 
     final arrival = lineInk.arrivalName;
@@ -531,16 +524,74 @@ class ListItemLine extends ConsumerWidget {
       );
     }
 
+    if (receipt != null) {
+      body = Semantics(
+        customSemanticsActions: {
+          CustomSemanticsAction(label: l10n.listItemReceiptOpen): openReceipt,
+        },
+        child: body,
+      );
+    }
+
+    return body;
+  }
+}
+
+/// Where a line sits among the open lines that can be reordered: its place
+/// in the reorderable list, and whether it is the first or last open line.
+/// Given around the line rather than to it, so a line whose place changed
+/// is not built again: only what drags and moves it reads this (plan 072,
+/// law 7).
+class LinePlace extends InheritedWidget {
+  const LinePlace({
+    super.key,
+    required this.slot,
+    required this.first,
+    required this.last,
+    required super.child,
+  });
+
+  /// Index in the reorderable list.
+  final int slot;
+  final bool first;
+  final bool last;
+
+  static LinePlace? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LinePlace>();
+
+  @override
+  bool updateShouldNotify(LinePlace old) =>
+      old.slot != slot || old.first != first || old.last != last;
+}
+
+/// A line that moves: long-press drags it (unless it is being edited), and
+/// a screen reader can move it a place up or down.
+class _PlacedLine extends StatelessWidget {
+  const _PlacedLine({
+    required this.onMove,
+    required this.drag,
+    required this.child,
+  });
+
+  final ValueChanged<int> onMove;
+  final bool drag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final place = LinePlace.maybeOf(context);
+    if (place == null) return child;
+    final l10n = AppLocalizations.of(context)!;
     return Semantics(
       customSemanticsActions: {
-        if (onMoveUp != null)
-          CustomSemanticsAction(label: l10n.listItemMoveUp): onMoveUp!,
-        if (onMoveDown != null)
-          CustomSemanticsAction(label: l10n.listItemMoveDown): onMoveDown!,
-        if (receipt != null)
-          CustomSemanticsAction(label: l10n.listItemReceiptOpen): openReceipt,
+        if (!place.first)
+          CustomSemanticsAction(label: l10n.listItemMoveUp): () => onMove(-1),
+        if (!place.last)
+          CustomSemanticsAction(label: l10n.listItemMoveDown): () => onMove(1),
       },
-      child: body,
+      child: drag
+          ? ReorderableDelayedDragStartListener(index: place.slot, child: child)
+          : child,
     );
   }
 }

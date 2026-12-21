@@ -15333,6 +15333,24 @@ abstract class AppLocalizations {
   /// **'Take it down'**
   String get momentKeepsakeTakeDown;
 
+  /// Plan 072: shown for a moment at the foot of a note the person just pinned, as it lands on the pinwall (and what a screen reader hears). Past tense, about the note.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned.'**
+  String get momentPinned;
+
+  /// Plan 072: shown for a moment at the foot of a note a housemate pinned while the board is open, in their colour (and what a screen reader hears). Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} pinned this.'**
+  String momentPinnedBy(String name);
+
+  /// Plan 072: shown for a moment at the foot of a note a housemate moved on the board while it is open, in their colour (and what a screen reader hears). Their first name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} moved this.'**
+  String momentMovedBy(String name);
+
   /// Plan 072 thread: the faint mark on a list line bought for a planned meal within the next six days: the weekday and the recipe's title.
   ///
   /// In en, this message translates to:

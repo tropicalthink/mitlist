@@ -12429,6 +12429,30 @@
   "@momentKeepsakeTakeDown": {
     "description": "Plan 072: tooltip of the button that takes a keepsake note off the pinwall board."
   },
+  "momentPinned": "Pinned.",
+  "@momentPinned": {
+    "description": "Plan 072: shown for a moment at the foot of a note the person just pinned, as it lands on the pinwall (and what a screen reader hears). Past tense, about the note."
+  },
+  "momentPinnedBy": "{name} pinned this.",
+  "@momentPinnedBy": {
+    "description": "Plan 072: shown for a moment at the foot of a note a housemate pinned while the board is open, in their colour (and what a screen reader hears). Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sam"
+      }
+    }
+  },
+  "momentMovedBy": "{name} moved this.",
+  "@momentMovedBy": {
+    "description": "Plan 072: shown for a moment at the foot of a note a housemate moved on the board while it is open, in their colour (and what a screen reader hears). Their first name.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Sam"
+      }
+    }
+  },
   "momentLineForMeal": "for {day}’s {recipe}",
   "@momentLineForMeal": {
     "description": "Plan 072 thread: the faint mark on a list line bought for a planned meal within the next six days: the weekday and the recipe's title.",

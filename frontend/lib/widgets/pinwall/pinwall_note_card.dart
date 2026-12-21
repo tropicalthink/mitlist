@@ -55,6 +55,7 @@ class PinwallNoteCard extends ConsumerWidget {
     required this.onOpenLinkedEntity,
     this.onEdit,
     this.width,
+    this.pinInk,
   });
 
   final PinwallNoteCardVariant variant;
@@ -76,6 +77,10 @@ class PinwallNoteCard extends ConsumerWidget {
   /// once the system display-size setting is raised — the wrap breaks to one
   /// card per row and leaves the rest of the row empty.
   final double? width;
+
+  /// The ink of whoever last put the note in its place this visit (plan
+  /// 072): its pin is drawn in it. Null keeps the pin's own colour.
+  final Color? pinInk;
 
   /// Navigates to the entity this post is linked to. Each surface owns its
   /// own navigation (the hub and the board route slightly differently), so
@@ -249,7 +254,7 @@ class PinwallNoteCard extends ConsumerWidget {
       Theme.of(context).colorScheme.secondary,
       Theme.of(context).colorScheme.error,
     ];
-    final pinColor = pinColors[index % pinColors.length];
+    final pinColor = pinInk ?? pinColors[index % pinColors.length];
 
     // The post list carries the photos; only a list without them (an older
     // server) costs a request per note.
