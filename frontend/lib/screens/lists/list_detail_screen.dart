@@ -158,8 +158,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ({
         ({
           ListItem item,
-          int? index,
-          bool canMoveDown,
+          bool reorderable,
           bool collapsing,
           bool enters,
           LineInk ink,
@@ -173,6 +172,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         }) inputs,
         Widget line,
       })> _lineCache = {};
+
+  /// The theme the cached lines were built in.
+  ThemeData? _lineTheme;
+
+  /// The add line as last built, with what it was built from: it changes
+  /// with its hint and the pictures switch, not with each change to the
+  /// list's lines, so a tick does not build it again.
+  ({bool pictures, String? hint, Widget line})? _addLine;
 
   /// The items list's scroll, so an add or a jump can bring its line into
   /// view.
@@ -447,7 +454,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // A cached line holds this screen's theme colours (its swipe background).
-    _lineCache.clear();
+    // Other dependencies (the keyboard's insets, the animations switch)
+    // change nothing a cached line shows.
+    final theme = Theme.of(context);
+    if (!identical(theme, _lineTheme)) {
+      _lineTheme = theme;
+      _lineCache.clear();
+    }
     final router = GoRouter.maybeOf(context);
     if (!identical(router, _router)) {
       _router?.routerDelegate.removeListener(_syncOutboxHold);
@@ -1022,7 +1035,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (_editingItemId != null) unawaited(_commitEdit());
     final operation = _operationKey('toggle:${item.id}');
     if (!_beginOperation(operation)) return;
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
     // A tick into a folded Done section leaves the view: its toast offers
     // Undo. In view, unticking is the undo.
     final offerUndo = value && !_controller.doneSectionExpanded;
@@ -1233,7 +1246,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       }
       final clamped =
           target.clamp(position.minScrollExtent, position.maxScrollExtent);
-      if (MediaQuery.of(context).disableAnimations) {
+      if (MediaQuery.disableAnimationsOf(context)) {
         position.jumpTo(clamped);
       } else {
         // The list glides there on the settle spring (plan 072).
@@ -1832,9 +1845,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
-  Future<void> _onReorder(int oldIndex, int newIndex) async {
+  /// A line dragged from [from] to [to] among the open list's places (see
+  /// [ListDetailController.openSlots]).
+  Future<void> _onReorderSlots(int from, int to) =>
+      _onReorder(() => _controller.reorderSlots(from, to));
+
+  /// [itemId]'s line one place up ([by] -1) or down (1).
+  Future<void> _moveLine(String itemId, int by) =>
+      _onReorder(() => _controller.moveOpen(itemId, by));
+
+  Future<void> _onReorder(Future<void> Function() reorder) async {
     try {
-      await _controller.reorderOpen(oldIndex, newIndex);
+      await reorder();
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
@@ -2150,6 +2172,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
 
     final open = _controller.openItemsSorted;
+    final slots = _controller.openSlots;
     final done = _controller.doneItemsSorted;
 
     final items = CustomScrollView(
@@ -2172,15 +2195,23 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           ),
         if (open.isNotEmpty)
           SliverReorderableList(
-            itemCount: open.length,
-            onReorderItem: (oldIndex, newIndex) =>
-                unawaited(_onReorder(oldIndex, newIndex)),
-            itemBuilder: (context, index) {
-              final item = open[index];
-              return _buildDismissibleItemRow(
-                item,
-                reorderIndex: index,
-                openCount: open.length,
+            itemCount: slots.length,
+            onReorderItem: (from, to) => unawaited(_onReorderSlots(from, to)),
+            itemBuilder: (context, slot) {
+              final item = slots[slot];
+              // A line ticked this visit keeps its place, empty, so the
+              // lines below keep theirs (the list keys each by its index).
+              if (_controller.holdsPlace(item)) {
+                return SizedBox.shrink(
+                    key: ValueKey('held-${_controller.rowKeyFor(item.id)}'));
+              }
+              final at = _controller.openIndexOfSlot(slot);
+              return LinePlace(
+                key: ValueKey(_controller.rowKeyFor(item.id)),
+                slot: slot,
+                first: at == 0,
+                last: at == open.length - 1,
+                child: _buildDismissibleItemRow(item, reorderable: true),
               );
             },
           ),
@@ -2278,19 +2309,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ListAddLine(
-                    key: _addLineKey,
-                    pictures: _shoppingList,
-                    controller: _newItemController,
-                    focusNode: _composerFocusNode,
-                    tapRegionGroupId: _composerTapGroup,
-                    onAdd: _addItem,
-                    onScan: () => _launchScan(),
-                    hint: _shoppingList &&
-                            (_controller.items.isEmpty || _fromColdStart)
-                        ? AppLocalizations.of(context)!.coldStartComposerHint
-                        : null,
-                  ),
+                  _buildAddLine(),
                   if (_offerStaples)
                     StapleChips(
                       onList: {
@@ -2335,22 +2354,41 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
   }
 
-  Widget _buildDismissibleItemRow(
-    ListItem item, {
-    int? reorderIndex,
-    int openCount = 0,
-  }) {
+  Widget _buildAddLine() {
+    final hint = _shoppingList && (_controller.items.isEmpty || _fromColdStart)
+        ? AppLocalizations.of(context)!.coldStartComposerHint
+        : null;
+    final cached = _addLine;
+    if (cached != null &&
+        cached.pictures == _shoppingList &&
+        cached.hint == hint) {
+      return cached.line;
+    }
+    final line = ListAddLine(
+      key: _addLineKey,
+      pictures: _shoppingList,
+      controller: _newItemController,
+      focusNode: _composerFocusNode,
+      tapRegionGroupId: _composerTapGroup,
+      onAdd: _addItem,
+      onScan: () => _launchScan(),
+      hint: hint,
+    );
+    _addLine = (pictures: _shoppingList, hint: hint, line: line);
+    return line;
+  }
+
+  Widget _buildDismissibleItemRow(ListItem item, {bool reorderable = false}) {
     // The line being edited holds live fields: always built fresh.
     if (_editingItemId == item.id) {
       _lineCache.remove(item.id);
-      return _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
+      return _buildLine(item, reorderable: reorderable);
     }
     final photos = _controller.photosFor(item.id);
     final pending = _controller.pendingPhotoFor(item.id);
     final inputs = (
       item: item,
-      index: reorderIndex,
-      canMoveDown: reorderIndex != null && reorderIndex < openCount - 1,
+      reorderable: reorderable,
       collapsing: _controller.isCollapsing(item.id),
       enters: _entering.contains(_controller.rowKeyFor(item.id)),
       ink: _lineInkFor(item),
@@ -2364,13 +2402,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
     final cached = _lineCache[item.id];
     if (cached != null && cached.inputs == inputs) return cached.line;
-    final line =
-        _buildLine(item, reorderIndex: reorderIndex, openCount: openCount);
+    final line = _buildLine(item, reorderable: reorderable);
     _lineCache[item.id] = (inputs: inputs, line: line);
     return line;
   }
 
-  Widget _buildLine(ListItem item, {int? reorderIndex, int openCount = 0}) {
+  Widget _buildLine(ListItem item, {bool reorderable = false}) {
     final rowKey = _controller.rowKeyFor(item.id);
     return SettleCollapse(
       key: ValueKey(rowKey),
@@ -2412,20 +2449,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
             _scrollTo(rowKey, 0);
           }
         },
-        child: _buildDismissibleCore(
-          item,
-          reorderIndex: reorderIndex,
-          openCount: openCount,
-        ),
+        child: _buildDismissibleCore(item, reorderable: reorderable),
       ),
     );
   }
 
-  Widget _buildDismissibleCore(
-    ListItem item, {
-    int? reorderIndex,
-    int openCount = 0,
-  }) {
+  Widget _buildDismissibleCore(ListItem item, {bool reorderable = false}) {
     final editing = _editingItemId == item.id;
     return Dismissible(
       key: ValueKey('dismiss-${item.id}'),
@@ -2449,20 +2478,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ),
       // The removal's toast plays the haptic.
       onDismissed: (_) => _deleteItem(item),
-      child: _buildItemRow(
-        item,
-        reorderIndex: reorderIndex,
-        openCount: openCount,
-      ),
+      child: _buildItemRow(item, reorderable: reorderable),
     );
   }
 
-  Widget _buildItemRow(ListItem item, {int? reorderIndex, int openCount = 0}) {
+  Widget _buildItemRow(ListItem item, {bool reorderable = false}) {
     final photos = _controller.photosFor(item.id);
     final photo = (photos != null && photos.isNotEmpty) ? photos.first : null;
     final pending = _controller.pendingPhotoFor(item.id);
     final editing = _editingItemId == item.id;
-    final index = reorderIndex;
 
     final line = ListItemLine(
       item: item,
@@ -2492,13 +2516,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       showPicture: _shoppingList,
       category: _controller.categoryFor(item),
       ink: _lineInkFor(item),
-      reorderIndex: index,
-      onMoveUp: index != null && index > 0
-          ? () => _onReorder(index, index - 1)
-          : null,
-      onMoveDown: index != null && index < openCount - 1
-          ? () => _onReorder(index, index + 2)
-          : null,
+      // Up or down a place, for a screen reader: by the line's id, so the
+      // line need not be built again when its place changes.
+      onMove: reorderable ? (by) => unawaited(_moveLine(item.id, by)) : null,
     );
     if (!editing) return line;
     return TapRegion(

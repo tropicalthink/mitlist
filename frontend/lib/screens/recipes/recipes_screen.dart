@@ -1327,7 +1327,7 @@ class _RecipeCard extends StatelessWidget {
   /// The row's wear (plan 072 patina): 0 new, 1 used, 2 well used.
   final int wear;
 
-  /// The one the house cooks most: its corner is dog-eared.
+  /// The one the house cooks most: underlined twice, like the most cooked.
   final bool houseFavourite;
 
   const _RecipeCard({
@@ -1400,9 +1400,7 @@ class _RecipeCard extends StatelessWidget {
         ?.copyWith(color: colorScheme.onSurfaceVariant);
     final thumbnail = _thumbnail(context);
     final meta = _metaLine(l10n);
-    final worn = wear > 0 || houseFavourite;
-
-    Widget row = Container(
+    final Widget row = Container(
       constraints: const BoxConstraints(minHeight: 64),
       padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
       decoration: BoxDecoration(
@@ -1421,12 +1419,13 @@ class _RecipeCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                Text(
+                PatinaTitle(
                   recipe.title,
+                  // The house favourite is marked like the most cooked.
+                  level: houseFavourite ? 2 : wear,
+                  seed: patinaSeed(recipe.id),
                   style: theme.textTheme.bodyLarge
                       ?.copyWith(fontWeight: FontWeight.w500),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 if (meta.isNotEmpty) ...[
                   const SizedBox(height: 2),
@@ -1457,22 +1456,6 @@ class _RecipeCard extends StatelessWidget {
         ],
       ),
     );
-    if (worn && recipePatinaShown) {
-      final dark = theme.brightness == Brightness.dark;
-      row = CustomPaint(
-        painter: RecipePatinaPainter(
-          level: wear,
-          dogEar: houseFavourite,
-          seed: patinaSeed(recipe.id),
-          mark: colorScheme.onSurface.withValues(alpha: dark ? 0.09 : 0.06),
-          flap: colorScheme.surfaceContainerHighest,
-          fold: colorScheme.outlineVariant,
-          paper: theme.scaffoldBackgroundColor,
-          rtl: Directionality.of(context) == TextDirection.rtl,
-        ),
-        child: row,
-      );
-    }
     return Semantics(
       button: true,
       label: l10n.recipeOpenRecipe(recipe.title),
