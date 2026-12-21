@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -204,6 +205,26 @@ func TestPinwallService_UpdatePostPosition(t *testing.T) {
 		require.NotNil(t, post.PosY)
 		assert.Equal(t, 120.5, *post.PosX)
 		assert.Equal(t, 340.0, *post.PosY)
+	})
+
+	// Open boards name who moved the note as it glides there (plan 072).
+	t.Run("the move event names who moved it", func(t *testing.T) {
+		pinwallRepo := new(mocks.MockPinwallRepo)
+		groupRepo := new(mocks.MockGroupRepo)
+		svc := NewPinwallService(pinwallRepo, groupRepo)
+		hub, events := recordEvents(t)
+		svc.SetHub(hub)
+
+		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		pinwallRepo.On("GetPostByID", ctx, postID).Return(&models.PinwallPost{ID: postID, GroupID: groupID}, nil)
+		pinwallRepo.On("UpdatePostPosition", ctx, postID, 10.0, 20.0).Return(nil)
+
+		_, err := svc.UpdatePostPosition(ctx, user, groupID, postID, 10, 20)
+		require.NoError(t, err)
+		require.Eventually(t, func() bool { return len(events()) == 1 }, time.Second, 5*time.Millisecond)
+		got := events()[0]
+		assert.Equal(t, "pinwall:post_moved", got.Type)
+		assert.Equal(t, map[string]string{"post_id": postID.String(), "user_id": userID.String()}, got.Payload)
 	})
 
 	t.Run("non-finite coordinate rejected", func(t *testing.T) {
