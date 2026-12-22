@@ -8878,6 +8878,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shareCopied => 'Copied. Paste it into a message.';
+
+  @override
+  String get shareCopyByHand => 'Copy this and send it';
+
+  @override
   String listShareHeader(String list) {
     return 'On our $list list:';
   }

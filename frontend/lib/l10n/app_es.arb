@@ -5954,6 +5954,8 @@
   "haveInviteContinue": "Continuar",
   "joinPreviewHousehold": "Vas a unirte a {household} · {count, plural, =1{1 persona} other{{count} personas}}",
   "joinPreviewInviter": "Vas a unirte al hogar de {inviter} · {count, plural, =1{1 persona} other{{count} personas}}",
+  "shareCopied": "Copiado. Pégalo en un mensaje.",
+  "shareCopyByHand": "Copia esto y envíalo",
   "listShareHeader": "En nuestra lista «{list}»:",
   "listShareMore": "{count, plural, =1{…y 1 más} other{…y {count} más}}",
   "listShareJoin": "Añade cosas conmigo en mitlist: {link}",

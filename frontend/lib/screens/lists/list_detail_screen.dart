@@ -126,6 +126,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The router path this screen was opened at, read when it first built.
   String? _ownPath;
+  Timer? _addressTimer;
 
   /// The line being edited moved to its server id: its fields stay open
   /// while the row rebuilds under the new key, instead of the lost focus
@@ -577,11 +578,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// a copied link means something to someone else. Only the browser's own
   /// address: the router stays where it is.
   void _onListIdAdopted(String listId) {
-    if (!kIsWeb || _currentRouterPath() != _ownPath) return;
-    unawaited(SystemNavigator.routeInformationUpdated(
-      uri: Uri(path: '/lists/$listId'),
-      replace: true,
-    ));
+    if (!kIsWeb) return;
+    // The router writes its own address just after it opens a page, which can
+    // be as late as this: the new one goes in after that.
+    _addressTimer?.cancel();
+    _addressTimer = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted || _currentRouterPath() != _ownPath) return;
+      unawaited(SystemNavigator.routeInformationUpdated(
+        uri: Uri(path: '/lists/$listId'),
+        replace: true,
+      ));
+    });
   }
 
   void _onItemIdAdopted(String from, String to) {
@@ -981,6 +988,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         ..onItemIdAdopted = null
         ..onListIdAdopted = null
         ..dispose();
+      _addressTimer?.cancel();
       // A new list is a new visit: the old one's writes go out now.
       _releaseOutboxHold();
       _ownPath = _currentRouterPath();
@@ -1010,6 +1018,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   @override
   void dispose() {
+    _addressTimer?.cancel();
     // First, so nothing below can keep the visit's writes from going out.
     _router?.routerDelegate.removeListener(_syncOutboxHold);
     _releaseOutboxHold();

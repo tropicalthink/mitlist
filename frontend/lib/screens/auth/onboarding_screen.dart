@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/auth_models.dart' show User;
@@ -18,6 +17,7 @@ import '../../providers/list_provider.dart';
 import '../../providers/oauth_provider.dart';
 import '../../services/first_home.dart';
 import '../../utils/open_joined_household.dart';
+import '../../utils/share_text.dart';
 import '../../router.dart' show currentGroupIdProvider, resetLastShellTab;
 import '../../screens/scanner/invite_qr_scan_screen.dart';
 import '../../theme/animations.dart';
@@ -957,13 +957,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
                   icon: const AppIcon(name: 'share', size: 18),
                   onPressed: () {
                     _markInvited();
-                    unawaited(SharePlus.instance.share(
-                      ShareParams(
-                        text: inviteShareText(
-                          code,
-                          l10n,
-                          base: ref.read(inviteLinkBaseProvider).valueOrNull,
-                        ),
+                    unawaited(shareText(
+                      context,
+                      text: inviteShareText(
+                        code,
+                        l10n,
+                        base: ref.read(inviteLinkBaseProvider).valueOrNull,
                       ),
                     ));
                   },

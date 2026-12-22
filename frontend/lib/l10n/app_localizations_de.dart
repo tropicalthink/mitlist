@@ -8996,6 +8996,12 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get shareCopied => 'Kopiert. Füge es in eine Nachricht ein.';
+
+  @override
+  String get shareCopyByHand => 'Kopieren und verschicken';
+
+  @override
   String listShareHeader(String list) {
     return 'Auf unserer Liste „$list“:';
   }

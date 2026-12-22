@@ -19,6 +19,7 @@ import '../widgets/app_toast.dart';
 import '../widgets/list/list_share_card.dart';
 import 'friendly_error.dart';
 import 'invite_link.dart';
+import 'share_text.dart';
 
 /// How many open items a shared list names before "…and N more".
 const kListShareShownItems = 5;
@@ -180,11 +181,8 @@ Future<bool> shareList(
         ];
       }
     }
-    await SharePlus.instance.share(ShareParams(
-      text: message,
-      subject: listName,
-      files: files,
-    ));
+    if (!context.mounted) return false;
+    await shareText(context, text: message, subject: listName, files: files);
     await ListShareStore.markDone(groupId);
     return true;
   } catch (e) {

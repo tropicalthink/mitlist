@@ -2797,6 +2797,8 @@
   "haveInviteContinue": "Weiter",
   "joinPreviewHousehold": "Du trittst gleich {household} bei · {count, plural, =1{1 Person} other{{count} Personen}}",
   "joinPreviewInviter": "Du trittst gleich dem Haushalt von {inviter} bei · {count, plural, =1{1 Person} other{{count} Personen}}",
+  "shareCopied": "Kopiert. Füge es in eine Nachricht ein.",
+  "shareCopyByHand": "Kopieren und verschicken",
   "listShareHeader": "Auf unserer Liste „{list}“:",
   "listShareMore": "{count, plural, =1{…und 1 weiteres} other{…und {count} weitere}}",
   "listShareJoin": "Schreib mit mir in mitlist dazu: {link}",

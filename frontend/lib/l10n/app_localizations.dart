@@ -14049,6 +14049,18 @@ abstract class AppLocalizations {
   /// **'You\'re about to join {inviter}\'s household · {count, plural, =1{1 person} other{{count} people}}'**
   String joinPreviewInviter(String inviter, int count);
 
+  /// Toast after sharing in a browser that has no share menu: the message with the link is on the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Copied. Paste it into a message.'**
+  String get shareCopied;
+
+  /// Title over the message to copy by hand, in a browser with neither a share menu nor clipboard access
+  ///
+  /// In en, this message translates to:
+  /// **'Copy this and send it'**
+  String get shareCopyByHand;
+
   /// First line of the message that shares a list.
   ///
   /// In en, this message translates to:

@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import 'package:share_plus/share_plus.dart';
-
 import '../models/group_models.dart';
 import '../providers/billing_provider.dart';
 import '../providers/group_provider.dart';
@@ -16,6 +14,7 @@ import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
+import '../utils/share_text.dart';
 import '../utils/invite_link.dart';
 import '../widgets/alert.dart';
 import '../widgets/app_bottom_sheet.dart';
@@ -78,15 +77,10 @@ class InviteHouseholdSheet extends ConsumerStatefulWidget {
         groupId,
         const InviteMemberRequest(role: 'member'),
       );
-      await SharePlus.instance.share(
-        ShareParams(
-          text: inviteShareText(
-            invite.code,
-            l10n,
-            base: await container.read(inviteLinkBaseProvider.future),
-          ),
-        ),
-      );
+      final base = await container.read(inviteLinkBaseProvider.future);
+      if (!context.mounted) return;
+      await shareText(context,
+          text: inviteShareText(invite.code, l10n, base: base));
     } catch (e) {
       if (e is ApiException && e.isPaymentRequired) {
         container.invalidate(householdEntitlementProvider(groupId));
@@ -389,13 +383,12 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
             icon: const AppIcon(name: 'share', size: 18),
             onPressed: code.isEmpty
                 ? null
-                : () => SharePlus.instance.share(
-                      ShareParams(
-                        text: inviteShareText(
-                          code,
-                          l10n,
-                          base: ref.read(inviteLinkBaseProvider).valueOrNull,
-                        ),
+                : () => shareText(
+                      context,
+                      text: inviteShareText(
+                        code,
+                        l10n,
+                        base: ref.read(inviteLinkBaseProvider).valueOrNull,
                       ),
                     ),
           ),

@@ -11054,6 +11054,14 @@
       }
     }
   },
+  "shareCopied": "Copied. Paste it into a message.",
+  "@shareCopied": {
+    "description": "Toast after sharing in a browser that has no share menu: the message with the link is on the clipboard"
+  },
+  "shareCopyByHand": "Copy this and send it",
+  "@shareCopyByHand": {
+    "description": "Title over the message to copy by hand, in a browser with neither a share menu nor clipboard access"
+  },
   "listShareHeader": "On our {list} list:",
   "@listShareHeader": {
     "description": "First line of the message that shares a list.",

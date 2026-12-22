@@ -8968,6 +8968,12 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get shareCopied => 'Gekopieerd. Plak het in een bericht.';
+
+  @override
+  String get shareCopyByHand => 'Kopieer dit en verstuur het';
+
+  @override
   String listShareHeader(String list) {
     return 'Op onze lijst ‘$list’:';
   }

@@ -5954,6 +5954,8 @@
   "haveInviteContinue": "Doorgaan",
   "joinPreviewHousehold": "Je gaat lid worden van {household} · {count, plural, =1{1 persoon} other{{count} mensen}}",
   "joinPreviewInviter": "Je gaat lid worden van het huishouden van {inviter} · {count, plural, =1{1 persoon} other{{count} mensen}}",
+  "shareCopied": "Gekopieerd. Plak het in een bericht.",
+  "shareCopyByHand": "Kopieer dit en verstuur het",
   "listShareHeader": "Op onze lijst ‘{list}’:",
   "listShareMore": "{count, plural, =1{…en nog 1} other{…en nog {count}}}",
   "listShareJoin": "Vul hem samen met mij aan in mitlist: {link}",

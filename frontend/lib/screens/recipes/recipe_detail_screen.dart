@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../moments/moment_director.dart';
 import '../../l10n/app_localizations.dart';
@@ -23,6 +22,7 @@ import '../../theme/theme.dart';
 import '../../theme/typography.dart';
 import '../../utils/cook_mode.dart' show cookScale;
 import '../../utils/cooked_summary.dart';
+import '../../utils/share_text.dart';
 import '../../utils/household_cooks.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/format_number.dart';
@@ -221,14 +221,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       final origin =
           box == null ? null : box.localToGlobal(Offset.zero) & box.size;
       final asLink = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-      await SharePlus.instance.share(
-        ShareParams(
-          uri: asLink ? Uri.parse(link.url) : null,
-          text: asLink ? null : l10n.recipeShareText(recipe.title, link.url),
-          subject: l10n.recipeShareSubject(recipe.title),
-          title: recipe.title,
-          sharePositionOrigin: origin,
-        ),
+      await shareText(
+        context,
+        uri: asLink ? Uri.parse(link.url) : null,
+        text: asLink ? null : l10n.recipeShareText(recipe.title, link.url),
+        subject: l10n.recipeShareSubject(recipe.title),
+        title: recipe.title,
+        sharePositionOrigin: origin,
       );
     } catch (e) {
       if (!mounted) return;

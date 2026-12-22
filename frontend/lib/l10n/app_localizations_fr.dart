@@ -8978,6 +8978,12 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get shareCopied => 'Copié. Colle-le dans un message.';
+
+  @override
+  String get shareCopyByHand => 'À copier et envoyer';
+
+  @override
   String listShareHeader(String list) {
     return 'Sur notre liste « $list » :';
   }
