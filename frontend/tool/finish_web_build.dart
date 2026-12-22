@@ -1,0 +1,207 @@
+// Turns `flutter build web` output into what the web image serves:
+//
+//   flutter build web --release --pwa-strategy none --no-web-resources-cdn …
+//   dart run tool/finish_web_build.dart [--api-base=https://api…] build/web
+//
+// * Files that change with the app get the hash of their content in their
+//   address: js/ (the app and its parts), a/<hash>/ (assets), ck/<hash>/
+//   (CanvasKit). A browser keeps those for good, and index.html, which it
+//   asks for every time, names the ones to use: the second visit downloads
+//   nothing, and an update reaches everyone on their next one
+//   (nginx/default.conf.template serves them so).
+// * index.html holds the loader and the invite page itself and names the
+//   fonts, so nothing waits for a file that only names the next one.
+// * The fonts are the web's own cuts (tool/subset_web_fonts.py).
+//
+// The build works without this step too, as `flutter run` does.
+import 'dart:convert';
+import 'dart:io';
+
+void main(List<String> args) {
+  final options = args.where((a) => a.startsWith('--api-base=')).toList();
+  final paths = args.where((a) => !a.startsWith('--')).toList();
+  if (paths.length != 1) {
+    stderr.writeln('Usage: finish_web_build.dart [--api-base=URL] <build/web>');
+    exitCode = 64;
+    return;
+  }
+  finishWebBuild(
+    Directory(paths.single),
+    apiBase:
+        options.isEmpty ? '' : options.last.substring('--api-base='.length),
+  );
+}
+
+void finishWebBuild(Directory web, {String apiBase = ''}) {
+  final root = web.path;
+  File at(String path) => File('$root/$path');
+
+  // Renderers this build does not use.
+  for (final e in Directory('$root/canvaskit').listSync()) {
+    final name = e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+    if (RegExp('^(skwasm|wimp|webparagraph)').hasMatch(name) ||
+        name.endsWith('.symbols')) {
+      e.deleteSync(recursive: true);
+    }
+  }
+
+  _useWebFonts(web);
+
+  // The parts first: the app names them.
+  Directory('$root/js').createSync();
+  var main = at('main.dart.js').readAsStringSync();
+  final parts = web
+      .listSync()
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.part.js'))
+      .toList();
+  for (final part in parts) {
+    final name = part.uri.pathSegments.last;
+    final number = RegExp(r'_(\d+)\.part\.js$').firstMatch(name)![1];
+    final hashed = '$number.${_hash([part])}.js';
+    if (!main.contains('"$name"')) {
+      throw StateError('main.dart.js does not name $name');
+    }
+    main = main.replaceAll('"$name"', '"$hashed"');
+    part.renameSync('$root/js/$hashed');
+  }
+  if (main.contains('.part.js"')) {
+    throw StateError('main.dart.js names a part that is not there');
+  }
+  at('main.dart.js').writeAsStringSync(main);
+  final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
+  at('main.dart.js').renameSync('$root/$mainJs');
+
+  String moved(String from, String under, {required bool keepName}) {
+    final dir = Directory('$root/$from');
+    final files = dir.listSync(recursive: true).whereType<File>().toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
+    final base = '$under/${_hash(files, relativeTo: dir.path)}';
+    Directory('$root/$under').createSync();
+    if (keepName) Directory('$root/$base').createSync();
+    dir.renameSync(keepName ? '$root/$base/$from' : '$root/$base');
+    return base;
+  }
+
+  // Flutter adds "assets/" to the base itself.
+  final assets = moved('assets', 'a', keepName: true);
+  final canvasKit = moved('canvaskit', 'ck', keepName: false);
+
+  var bootstrap = at('flutter_bootstrap.js').readAsStringSync();
+  bootstrap = _replaceOnce(
+      bootstrap, '"mainJsPath":"main.dart.js"', '"mainJsPath":"$mainJs"');
+  bootstrap = _replaceOnce(
+    bootstrap,
+    '_flutter.loader.load();',
+    '_flutter.loader.load({config: {assetBase: "/$assets/", '
+        'canvasKitBaseUrl: "/$canvasKit/"}});',
+  ).replaceAll(RegExp(r'^//# sourceMappingURL=.*$', multiLine: true), '');
+
+  final fonts = [
+    'FontManifest.json',
+    for (final family in (jsonDecode(
+            at('$assets/assets/FontManifest.json').readAsStringSync()) as List)
+        .cast<Map<String, dynamic>>())
+      for (final font in (family['fonts'] as List).cast<Map<String, dynamic>>())
+        font['asset'] as String,
+  ].toSet();
+
+  var html = at('index.html').readAsStringSync();
+  // The page has the comments a reader of the source needs; a visitor's
+  // phone does not.
+  html = html.replaceAll(RegExp(r'\s*<!--[\s\S]*?-->'), '');
+  html = _replaceOnce(
+    html,
+    '<meta name="mitlist-api" content="">',
+    '<meta name="mitlist-api" content="${_attribute(apiBase)}">\n'
+        '  <meta name="mitlist-build" content="${_text('$mainJs $assets $canvasKit')}">',
+  );
+  html = _replaceOnce(
+    html,
+    '<link rel="manifest"',
+    [
+      '<link rel="preload" href="/$mainJs" as="script">',
+      for (final font in fonts)
+        '<link rel="preload" href="/$assets/assets/${Uri.encodeFull(font)}" '
+            'as="fetch" crossorigin fetchpriority="low">',
+      '<link rel="manifest"',
+    ].join('\n  '),
+  );
+  html = _replaceOnce(html, '<script src="invite_page.js"></script>',
+      '<script>${_inline(at('invite_page.js').readAsStringSync())}</script>');
+  html = _replaceOnce(
+      html,
+      '<script src="flutter_bootstrap.js" async></script>',
+      '<script>${_inline(bootstrap)}</script>');
+  at('index.html').writeAsStringSync(html);
+
+  for (final gone in ['invite_page.js', 'flutter_bootstrap.js', 'flutter.js']) {
+    at(gone).deleteSync();
+  }
+}
+
+/// Puts the web's cuts of the text faces in place of the full ones, and names
+/// one of them Roboto: the engine otherwise fetches its own from Google
+/// before the first frame, for text that names no face.
+void _useWebFonts(Directory web) {
+  final cuts = Directory('${web.path}/fonts');
+  final manifestFile = File('${web.path}/assets/FontManifest.json');
+  final manifest = (jsonDecode(manifestFile.readAsStringSync()) as List)
+      .cast<Map<String, dynamic>>();
+  if (cuts.existsSync()) {
+    for (final cut in cuts.listSync().whereType<File>()) {
+      final full =
+          File('${web.path}/assets/assets/fonts/${cut.uri.pathSegments.last}');
+      if (!full.existsSync()) throw StateError('${cut.path} replaces nothing');
+      cut.copySync(full.path);
+    }
+    cuts.deleteSync(recursive: true);
+  }
+  if (!manifest.any((f) => f['family'] == 'Roboto')) {
+    final inter = manifest.firstWhere((f) => f['family'] == 'Inter');
+    manifest.add({'family': 'Roboto', 'fonts': inter['fonts']});
+  }
+  manifestFile.writeAsStringSync(jsonEncode(manifest));
+}
+
+String _replaceOnce(String text, String from, String to) {
+  final parts = text.split(from);
+  if (parts.length != 2) {
+    throw StateError(
+        'expected "$from" once, found it ${parts.length - 1} times');
+  }
+  return parts.join(to);
+}
+
+String _attribute(String value) =>
+    const HtmlEscape(HtmlEscapeMode.attribute).convert(value);
+
+/// A script inside a page ends at the first closing tag, wherever it is.
+String _inline(String script) =>
+    script.replaceAll('</script', r'<\/script').replaceAll('<!--', r'<\!--');
+
+String _hash(List<File> files, {String? relativeTo}) {
+  var hash = _seed;
+  for (final file in files) {
+    if (relativeTo != null) {
+      hash = _fnv(hash, utf8.encode(file.path.substring(relativeTo.length)));
+    }
+    hash = _fnv(hash, file.readAsBytesSync());
+  }
+  return _hex(hash);
+}
+
+String _text(String text) => _hex(_fnv(_seed, utf8.encode(text)));
+
+// FNV-1a, 64 bits: names for a few hundred files, not a signature.
+const _seed = 0xcbf29ce484222325;
+
+int _fnv(int hash, List<int> bytes) {
+  for (final byte in bytes) {
+    hash = (hash ^ byte) * 0x100000001b3;
+  }
+  return hash;
+}
+
+String _hex(int hash) =>
+    (hash.toUnsigned(64) >>> 16).toRadixString(16).padLeft(12, '0');
