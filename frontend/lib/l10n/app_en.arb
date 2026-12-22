@@ -1424,42 +1424,6 @@
   "@productsNoHouseholdDesc": {
     "description": "Products no-household description"
   },
-  "shoppingLocationsTitle": "Shopping locations",
-  "@shoppingLocationsTitle": {
-    "description": "Shopping locations screen title"
-  },
-  "shoppingLocationsEmptyTitle": "No locations yet",
-  "@shoppingLocationsEmptyTitle": {
-    "description": "Shopping locations empty state title"
-  },
-  "shoppingLocationsEmptyDesc": "Name the stores you shop at to organize your trips.",
-  "@shoppingLocationsEmptyDesc": {
-    "description": "Shopping locations empty state description"
-  },
-  "shoppingLocationsAdd": "Add location",
-  "@shoppingLocationsAdd": {
-    "description": "Add shopping location button"
-  },
-  "shoppingLocationsSheetTitle": "New location",
-  "@shoppingLocationsSheetTitle": {
-    "description": "New shopping location sheet title"
-  },
-  "shoppingLocationsFieldName": "Name",
-  "@shoppingLocationsFieldName": {
-    "description": "Location name field label"
-  },
-  "shoppingLocationsValidationName": "Enter a location name",
-  "@shoppingLocationsValidationName": {
-    "description": "Location name validation message"
-  },
-  "shoppingLocationsCouldNotCreate": "Couldn't create location",
-  "@shoppingLocationsCouldNotCreate": {
-    "description": "Location create error snackbar"
-  },
-  "shoppingLocationsNoHouseholdDesc": "Join or create a household to save shopping locations.",
-  "@shoppingLocationsNoHouseholdDesc": {
-    "description": "Shopping locations no-household description"
-  },
   "cookbooksTitle": "Cookbooks",
   "@cookbooksTitle": {
     "description": "Cookbooks screen title"

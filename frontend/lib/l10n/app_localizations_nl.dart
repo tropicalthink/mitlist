@@ -1156,35 +1156,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Sluit je aan bij een huishouden of maak er een aan om een productcatalogus bij te houden.';
 
   @override
-  String get shoppingLocationsTitle => 'Winkellocaties';
-
-  @override
-  String get shoppingLocationsEmptyTitle => 'Nog geen locaties';
-
-  @override
-  String get shoppingLocationsEmptyDesc =>
-      'Voeg de winkels toe waar je boodschappen doet, dan kun je je boodschappen per winkel ordenen.';
-
-  @override
-  String get shoppingLocationsAdd => 'Locatie toevoegen';
-
-  @override
-  String get shoppingLocationsSheetTitle => 'Nieuwe locatie';
-
-  @override
-  String get shoppingLocationsFieldName => 'Naam';
-
-  @override
-  String get shoppingLocationsValidationName => 'Voer een locatienaam in';
-
-  @override
-  String get shoppingLocationsCouldNotCreate => 'Kon locatie niet aanmaken';
-
-  @override
-  String get shoppingLocationsNoHouseholdDesc =>
-      'Sluit je aan bij een huishouden of maak er een aan om winkellocaties op te slaan.';
-
-  @override
   String get cookbooksTitle => 'Kookboeken';
 
   @override

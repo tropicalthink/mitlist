@@ -1844,60 +1844,6 @@ abstract class AppLocalizations {
   /// **'Join or create a household to keep a product catalog.'**
   String get productsNoHouseholdDesc;
 
-  /// Shopping locations screen title
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping locations'**
-  String get shoppingLocationsTitle;
-
-  /// Shopping locations empty state title
-  ///
-  /// In en, this message translates to:
-  /// **'No locations yet'**
-  String get shoppingLocationsEmptyTitle;
-
-  /// Shopping locations empty state description
-  ///
-  /// In en, this message translates to:
-  /// **'Name the stores you shop at to organize your trips.'**
-  String get shoppingLocationsEmptyDesc;
-
-  /// Add shopping location button
-  ///
-  /// In en, this message translates to:
-  /// **'Add location'**
-  String get shoppingLocationsAdd;
-
-  /// New shopping location sheet title
-  ///
-  /// In en, this message translates to:
-  /// **'New location'**
-  String get shoppingLocationsSheetTitle;
-
-  /// Location name field label
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get shoppingLocationsFieldName;
-
-  /// Location name validation message
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a location name'**
-  String get shoppingLocationsValidationName;
-
-  /// Location create error snackbar
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t create location'**
-  String get shoppingLocationsCouldNotCreate;
-
-  /// Shopping locations no-household description
-  ///
-  /// In en, this message translates to:
-  /// **'Join or create a household to save shopping locations.'**
-  String get shoppingLocationsNoHouseholdDesc;
-
   /// Cookbooks screen title
   ///
   /// In en, this message translates to:

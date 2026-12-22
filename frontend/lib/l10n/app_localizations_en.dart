@@ -1133,35 +1133,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Join or create a household to keep a product catalog.';
 
   @override
-  String get shoppingLocationsTitle => 'Shopping locations';
-
-  @override
-  String get shoppingLocationsEmptyTitle => 'No locations yet';
-
-  @override
-  String get shoppingLocationsEmptyDesc =>
-      'Name the stores you shop at to organize your trips.';
-
-  @override
-  String get shoppingLocationsAdd => 'Add location';
-
-  @override
-  String get shoppingLocationsSheetTitle => 'New location';
-
-  @override
-  String get shoppingLocationsFieldName => 'Name';
-
-  @override
-  String get shoppingLocationsValidationName => 'Enter a location name';
-
-  @override
-  String get shoppingLocationsCouldNotCreate => 'Couldn\'t create location';
-
-  @override
-  String get shoppingLocationsNoHouseholdDesc =>
-      'Join or create a household to save shopping locations.';
-
-  @override
   String get cookbooksTitle => 'Cookbooks';
 
   @override

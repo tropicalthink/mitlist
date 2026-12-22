@@ -1136,35 +1136,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rejoins ou crée un foyer pour tenir un catalogue de produits.';
 
   @override
-  String get shoppingLocationsTitle => 'Lieux d\'achat';
-
-  @override
-  String get shoppingLocationsEmptyTitle => 'Aucun lieu pour l\'instant';
-
-  @override
-  String get shoppingLocationsEmptyDesc =>
-      'Nomme les magasins où tu fais tes courses pour mieux les organiser.';
-
-  @override
-  String get shoppingLocationsAdd => 'Ajouter un lieu';
-
-  @override
-  String get shoppingLocationsSheetTitle => 'Nouveau lieu';
-
-  @override
-  String get shoppingLocationsFieldName => 'Nom';
-
-  @override
-  String get shoppingLocationsValidationName => 'Saisis un nom de lieu';
-
-  @override
-  String get shoppingLocationsCouldNotCreate => 'Impossible de créer le lieu';
-
-  @override
-  String get shoppingLocationsNoHouseholdDesc =>
-      'Rejoins ou crée un foyer pour enregistrer des lieux d\'achat.';
-
-  @override
   String get cookbooksTitle => 'Livres de recettes';
 
   @override

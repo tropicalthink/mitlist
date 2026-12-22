@@ -1139,35 +1139,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Únete a un hogar o crea uno para mantener un catálogo de productos.';
 
   @override
-  String get shoppingLocationsTitle => 'Lugares de compra';
-
-  @override
-  String get shoppingLocationsEmptyTitle => 'Aún no hay lugares';
-
-  @override
-  String get shoppingLocationsEmptyDesc =>
-      'Añade las tiendas donde compras para organizar tus compras.';
-
-  @override
-  String get shoppingLocationsAdd => 'Añadir lugar';
-
-  @override
-  String get shoppingLocationsSheetTitle => 'Nuevo lugar';
-
-  @override
-  String get shoppingLocationsFieldName => 'Nombre';
-
-  @override
-  String get shoppingLocationsValidationName => 'Introduce un nombre de lugar';
-
-  @override
-  String get shoppingLocationsCouldNotCreate => 'No se pudo crear el lugar';
-
-  @override
-  String get shoppingLocationsNoHouseholdDesc =>
-      'Únete a un hogar o crea uno para guardar lugares de compra.';
-
-  @override
   String get cookbooksTitle => 'Recetarios';
 
   @override

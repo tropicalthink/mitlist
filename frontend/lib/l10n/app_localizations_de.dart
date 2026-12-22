@@ -1158,36 +1158,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tritt einem Haushalt bei oder erstelle einen, um einen Produktkatalog zu führen.';
 
   @override
-  String get shoppingLocationsTitle => 'Einkaufsorte';
-
-  @override
-  String get shoppingLocationsEmptyTitle => 'Noch keine Orte';
-
-  @override
-  String get shoppingLocationsEmptyDesc =>
-      'Benenne die Läden, in denen du einkaufst, um deine Einkäufe zu organisieren.';
-
-  @override
-  String get shoppingLocationsAdd => 'Ort hinzufügen';
-
-  @override
-  String get shoppingLocationsSheetTitle => 'Neuer Ort';
-
-  @override
-  String get shoppingLocationsFieldName => 'Name';
-
-  @override
-  String get shoppingLocationsValidationName => 'Gib einen Ortsnamen ein';
-
-  @override
-  String get shoppingLocationsCouldNotCreate =>
-      'Ort konnte nicht erstellt werden';
-
-  @override
-  String get shoppingLocationsNoHouseholdDesc =>
-      'Tritt einem Haushalt bei oder erstelle einen, um Einkaufsorte zu speichern.';
-
-  @override
   String get cookbooksTitle => 'Kochbücher';
 
   @override

@@ -1952,52 +1952,6 @@ class ListRepository {
     return products;
   }
 
-  /// Queues a shopping location; see [createProductOfflineFirst].
-  Future<ShoppingLocation> createShoppingLocationOfflineFirst(
-    CreateShoppingLocationRequest req,
-  ) async {
-    final tempId = '$localListIdPrefix${_uuid.v4()}';
-    final now = DateTime.now();
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: 'createShoppingLocation',
-      payload: {'tempId': tempId, 'name': req.name, 'request': req.toJson()},
-      idempotencyKey: 'createShoppingLocation:$tempId',
-      entityType: 'shoppingLocation',
-      entityId: tempId,
-    );
-    _afterLocalWrite();
-    return ShoppingLocation(
-      id: tempId,
-      groupId: req.groupId,
-      name: req.name,
-      sortOrder: req.sortOrder,
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
-
-  /// Shopping locations of [groupId] still waiting in the outbox.
-  Future<List<ShoppingLocation>> queuedShoppingLocations(
-    String groupId,
-  ) async {
-    final locations = <ShoppingLocation>[];
-    for (final op in await _db.getOutboxOpsByType('createShoppingLocation')) {
-      final payload = _decodePayload(op.payloadJson);
-      final request = payload?['request'];
-      if (request is! Map || request['group_id'] != groupId) continue;
-      locations.add(ShoppingLocation(
-        id: payload?['tempId'] as String? ?? op.id,
-        groupId: groupId,
-        name: request['name'] as String? ?? '',
-        sortOrder: (request['sort_order'] as num?)?.toInt() ?? 0,
-        createdAt: op.createdAt,
-        updatedAt: op.createdAt,
-      ));
-    }
-    return locations;
-  }
-
   // ---------------------------------------------------------------------------
   // Outbox helpers for list ops
   // ---------------------------------------------------------------------------

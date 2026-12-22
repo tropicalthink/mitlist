@@ -895,11 +895,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             label: l10n.productsTitle,
             onTap: () => context.pushNamed('products'),
           ),
-          SettingsRow(
-            icon: const AppIcon(name: 'storeOutline'),
-            label: l10n.shoppingLocationsTitle,
-            onTap: () => context.pushNamed('shoppingLocations'),
-          ),
         ],
         if (storage != null)
           SettingsRow(
