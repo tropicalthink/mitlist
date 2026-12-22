@@ -283,9 +283,12 @@
     });
 
     var foot = el('footer');
-    var signIn = button('ghost', words.signIn);
-    signIn.addEventListener('click', function () { press(signIn, 'signin'); });
-    foot.appendChild(signIn);
+    // An older server without the key has passwords.
+    if (features.password !== false || features.google || features.apple) {
+      var signIn = button('ghost', words.signIn);
+      signIn.addEventListener('click', function () { press(signIn, 'signin'); });
+      foot.appendChild(signIn);
+    }
     // The same two addresses as lib/utils/open_in_app.dart.
     var android = /android/i.test(navigator.userAgent);
     if (android || /iphone|ipad|ipod/i.test(navigator.userAgent)) {
@@ -303,6 +306,14 @@
     var loading = document.getElementById('loading');
     if (loading) loading.remove();
     document.body.appendChild(door);
+    // The app takes the focus as it starts, which would close the keyboard on
+    // someone typing their name: its view cannot have it from the moment it is
+    // there.
+    keepAppBehind(true);
+    new MutationObserver(function (_, watch) {
+      if (door && document.querySelector('flutter-view')) keepAppBehind(true);
+      if (!door || frame) watch.disconnect();
+    }).observe(document.body, {childList: true, subtree: true});
   }
 
   function mark(provider) {

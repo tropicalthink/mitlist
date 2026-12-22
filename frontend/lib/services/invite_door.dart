@@ -163,11 +163,10 @@ class InviteDoor {
     _ref.read(authStateProvider.notifier).state = true;
     if (group == null) return;
 
-    // The household and its other lists come in behind; the page only waits for
-    // what the person sees next.
+    // The list page needs the list and its rows to be drawn whole.
     final landing = landingAfterJoinIn(_container, group)
         .timeout(_patience, onTimeout: () => null);
-    await (list == null ? landing : _rowsOf(list));
+    await Future.wait([landing, if (list != null) _rowsOf(list)]);
   }
 
   /// Long enough for a slow phone; after it the app shows its own loading.
