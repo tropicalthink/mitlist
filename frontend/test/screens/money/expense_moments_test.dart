@@ -113,6 +113,13 @@ class LiveFinanceRepo extends FakeFinanceRepository {
 
   @override
   Future<int> serverExpenseCount(String groupId) async => 0;
+
+  /// Expenses whose create has not reached the server.
+  final waiting = <String>{};
+
+  @override
+  Future<bool> waitsToSync(String expenseId) async =>
+      waiting.contains(expenseId);
 }
 
 class _Sse extends SseService {
@@ -141,6 +148,7 @@ class Money {
     List<Expense> expenses = const [],
     Map<String, Object> prefs = const {},
     int settleFrames = 10,
+    Set<String> waiting = const {},
     Widget Function(Widget child)? wrap,
   }) async {
     SharedPreferences.setMockInitialValues(
@@ -191,7 +199,7 @@ class Money {
       updatedAt: DateTime.utc(2026, 1, 1),
     );
     final service = FakeFinanceService(expenses: List.of(expenses));
-    repo = LiveFinanceRepo(service, summary);
+    repo = LiveFinanceRepo(service, summary)..waiting.addAll(waiting);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         authStateProvider.overrideWith((ref) => true),
@@ -414,6 +422,22 @@ void main() {
           find.text(money.l10n.momentShopInBalance(
               'Groceries', DateFormat.EEEE('en').format(at))),
           findsOneWidget);
+    });
+
+    // A trip's expense added with no signal: the balance does not count it
+    // yet, so it cannot be what moved it.
+    testWidgets('a shop still waiting to sync is told once it counts',
+        (tester) async {
+      final money = Money();
+      await money.pump(tester,
+          summary: owing(1000),
+          expenses: [shop()],
+          waiting: {'e-shop'},
+          prefs: note(DateTime.now().subtract(const Duration(hours: 2))));
+      expect(find.byKey(const ValueKey('balance-thread-note')), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(ShopThreadNote.prefKey(me, groupId)), isNotNull,
+          reason: 'kept for the visit after it syncs');
     });
 
     testWidgets('a week-old shop is history: nothing said', (tester) async {

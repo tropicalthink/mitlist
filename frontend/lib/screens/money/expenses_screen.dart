@@ -254,9 +254,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         userId: me, groupId: gid, now: DateTime.now());
     if (note == null || !mounted) return;
     // A trip's expense saved offline (plans/072) was noted under the id it
-    // had on the device.
-    final synced = await ref
-        .read(financeRepositoryProvider.future)
+    // had on the device. The balance counts it only once it syncs: until
+    // then the note waits.
+    final repo = ref.read(financeRepositoryProvider.future);
+    final waits = await repo
+        .then((repo) => repo.waitsToSync(note.expenseId))
+        .catchError((Object _) => false);
+    if (waits) return;
+    final synced = await repo
         .then((repo) => repo.resolveId(note.expenseId))
         .catchError((Object _) => note.expenseId);
     if (!mounted) return;
