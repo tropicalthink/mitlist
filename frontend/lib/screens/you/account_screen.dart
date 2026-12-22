@@ -559,13 +559,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: MitlistSpacing.sm),
-                Text(
-                  _email,
-                  style: textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                // A guest's address is one the server made up: it says
+                // nothing to them.
+                if (!_isGuest) ...[
+                  const SizedBox(height: MitlistSpacing.sm),
+                  Text(
+                    _email,
+                    style: textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),
@@ -945,7 +949,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return SettingsSection(
       title: l10n.accountAccountSection,
       children: [
-        if (!_isGuest && _hasPassword && _passwordAuthEnabled)
+        if (!_isLoading && !_isGuest && _hasPassword && _passwordAuthEnabled)
           SettingsRow(
             icon: const AppIcon(name: 'key'),
             label: l10n.accountChangePasswordRow,

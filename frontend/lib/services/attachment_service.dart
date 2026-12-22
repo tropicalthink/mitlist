@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Ref;
 import 'package:logger/logger.dart';
 
 import '../config/api_config.dart';
@@ -14,8 +15,8 @@ class AttachmentService {
 
   AttachmentService._(this._dio);
 
-  static Future<AttachmentService> create() async {
-    final dio = createApiClient();
+  static Future<AttachmentService> create([Ref? ref]) async {
+    final dio = resolveDio(ref);
     return AttachmentService._(dio);
   }
 

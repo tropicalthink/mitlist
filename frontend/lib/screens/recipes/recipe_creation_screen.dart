@@ -391,7 +391,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       });
 
       final stepCount = clip.instructionsMd
-          .split('\n\n')
+          .split('\n')
           .where((s) => s.trim().isNotEmpty)
           .length;
       final l10n = AppLocalizations.of(context)!;

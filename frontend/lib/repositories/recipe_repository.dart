@@ -1648,7 +1648,7 @@ class RecipeRepository {
       cookTime: row.cookTime,
       totalTime: row.totalTime,
       servings: row.servings,
-      imageUrl: row.imageUrl,
+      imageUrl: row.imageUrl?.isEmpty ?? true ? null : row.imageUrl,
       visibility: row.visibility,
       groupId: row.groupId,
       tags: _decodeTags(row.tagsJson),
