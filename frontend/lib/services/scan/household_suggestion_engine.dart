@@ -78,7 +78,9 @@ class HouseholdSuggestionEngine {
     for (final source in _sources.keys.toList()) {
       _sources[source] = [
         for (final s in _sources[source]!)
-          if (' ${foldItemWords(s.name)}'.contains(' $words')) s,
+          if (' ${foldItemWords(s.name)}'.contains(' $words') ||
+              ' ${foldItemWords(s.matched)}'.contains(' $words'))
+            s,
       ];
     }
   }
@@ -119,6 +121,7 @@ class HouseholdSuggestionEngine {
           category: suggestions[i].category,
           unit: suggestions[i].unit,
           household: suggestions[i].household,
+          matched: suggestions[i].matched,
         ),
     ];
   }
@@ -185,6 +188,17 @@ class HouseholdSuggestionEngine {
             ? null
             : byCanonicalId[suggestion.canonicalItemId!];
         candidate ??= byName[normalizedName];
+        // "Œuf" and "Œufs": the catalog's own item for an everyday thing.
+        if (candidate == null &&
+            (source == HouseholdSuggestionSource.catalog ||
+                source == HouseholdSuggestionSource.bundled)) {
+          candidate = merged
+              .where((m) =>
+                  !m.brand &&
+                  m.indexes.containsKey(HouseholdSuggestionSource.everyday) &&
+                  sameEverydayThing(m.name, suggestion.name))
+              .firstOrNull;
+        }
         if (candidate == null) {
           candidate = _MergedSuggestion.fromSource(suggestion);
           merged.add(candidate);
@@ -274,9 +288,13 @@ class _SourceSuggestion {
     this.checked = false,
     this.household = false,
     this.brand = false,
+    this.matched = '',
   });
 
   final bool brand;
+
+  /// [GrocerySuggestion.matched].
+  final String matched;
   final HouseholdSuggestionSource source;
   final int sourceIndex;
   final String? canonicalItemId;

@@ -27,6 +27,7 @@ import '../../services/response_cache_interceptor.dart';
 import '../../services/restock_service.dart';
 import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/scan/correction_memory_service.dart';
+import '../../services/scan/dutch_item_names.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
@@ -1526,8 +1527,12 @@ class ListDetailController extends ChangeNotifier {
       final items = await db.getCanonicalItemsByIds([canonicalItemId]);
       if (items.isEmpty) return;
       final item = items.single;
-      if (!CorrectionMemoryService.isLearnablePick(typed,
-          [item.nameEn, item.nameDe, item.nameFr, item.nameEs, pickedName])) {
+      if (!CorrectionMemoryService.isLearnablePick(typed, [
+        item.nameEn, item.nameDe, item.nameFr, item.nameEs, //
+        everydayName(item.id, 'nl') ?? '',
+        kDutchItemNames[item.id] ?? '',
+        pickedName,
+      ])) {
         return;
       }
       await ref.read(correctionMemoryProvider).recordAlias(
@@ -2672,8 +2677,8 @@ class ListDetailController extends ChangeNotifier {
     _suggestionEngine.beginQuery(q);
     _setListItemSuggestions(q);
     if (_isShoppingList) {
-      _suggestionEngine.setEveryday(
-          everydayGroceries(q, lang: groceryDisplayLang, listLang: _listLang));
+      _suggestionEngine
+          .setEveryday(everydayGroceries(q, lang: groceryDisplayLang));
       final repertoire = _repertoire;
       if (repertoire != null) {
         _suggestionEngine.setHousehold(repertoire.matching(q));
@@ -2685,9 +2690,6 @@ class ListDetailController extends ChangeNotifier {
   /// What this household buys, read between two adds so that it is there with
   /// the first letter of the next.
   HouseholdRepertoire? _repertoire;
-
-  /// The language the list is written in, when its lines say so.
-  String? _listLang;
 
   Future<void> _readRepertoire(String groupId) async {
     try {
@@ -2705,7 +2707,6 @@ class ListDetailController extends ChangeNotifier {
     // "2 mil" asks for "mil".
     final q = composerQuery(query ?? '');
     if (_isShoppingList && (q.isEmpty || _repertoire == null)) {
-      _listLang = everydayLanguageOf([for (final item in _items) item.name]);
       if (_groupId case final groupId?) unawaited(_readRepertoire(groupId));
     }
     final gen = generation;

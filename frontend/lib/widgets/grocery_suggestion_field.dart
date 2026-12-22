@@ -93,8 +93,11 @@ class _GrocerySuggestionFieldState
     // Preserve the brand/word the user typed ("Pringles") and link the
     // canonical item ("Chips") underneath; only fall back to the canonical
     // name when the typed text is a fragment or typo (see labelForSelection).
-    final label = GrocerySuggestionService.labelForSelection(
-        widget.controller.text, s.name);
+    // A word of another language ("milch") becomes the reader's, as shown.
+    final label = s.matched.isNotEmpty
+        ? s.name
+        : GrocerySuggestionService.labelForSelection(
+            widget.controller.text, s.name);
     widget.controller.text = label;
     widget.controller.selection = TextSelection.collapsed(offset: label.length);
     setState(() => _suggestions = const []);

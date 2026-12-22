@@ -33,77 +33,85 @@ class EverydayGrocery {
   final String name;
 }
 
-/// The everyday words [query] begins, in the reader's language and in
-/// [listLang], the one the list is written in when it is another: a word
+/// The everyday words [query] begins, in the reader's language [lang]: a word
 /// typed in full first ("tomato" is Tomatoes), then by how common they are;
-/// from three letters also words inside a name ("juice" is orange juice).
-///
-/// When nothing starts that way: a word of another language, and the words a
-/// slip or two away ("tomatos", "yoghu", "brocolli"). One line per thing.
+/// from three letters also words inside a name ("juice" is orange juice), and
+/// after them the same for the other languages' words, offered under the
+/// reader's: "milch" is Milk in an English app. Then the words a slip or two
+/// away ("tomatos", "yoghu", "brocolli"), when nothing starts that way. One
+/// line per thing, and none for a thing with no name in the reader's language.
 List<EverydayGrocery> everydayGroceries(
   String query, {
   required String lang,
-  String? listLang,
   int limit = 8,
 }) {
   final q = foldItemWords(query);
   if (q.isEmpty || limit <= 0) return const [];
+  final words = _wordsFor(lang);
   // "fresh basil", "verse melk": what follows is the thing.
   final fresh = q.split(' ');
   if (fresh.length > 1 && fresh[1].length > 1 && _fresh.contains(fresh[0])) {
-    final whole = _matches(_wordsFor(lang), q, inside: false);
-    if (whole.isEmpty) {
+    if (_matches(words, q, inside: false).isEmpty) {
       return everydayGroceries(fresh.skip(1).join(' '),
-          lang: lang, listLang: listLang, limit: limit);
+          lang: lang, limit: limit);
     }
   }
-  final words = listLang == null || listLang == lang
-      ? _wordsFor(lang)
-      : _byRow(_wordsFor(listLang), _wordsFor(lang));
-  var found = _matches(words, q);
-  if (found.isEmpty) {
-    // "kaese", "broetchen": umlauts typed as two letters.
-    final plain = q.replaceAllMapped(_umlaut, (m) => m[1]!);
-    if (plain != q) found = _matches(words, plain);
+  // "kaese", "broetchen": umlauts typed as two letters.
+  final plain = q.replaceAllMapped(_umlaut, (m) => m[1]!);
+  List<_Word> matches(List<_Word> words, {bool inside = true}) {
+    final found = _matches(words, q, inside: inside);
+    return found.isEmpty && plain != q
+        ? _matches(words, plain, inside: inside)
+        : found;
   }
-  if (found.isEmpty && q.length >= 3) {
-    final foreign = _matches([
+
+  var found = matches(words);
+  if (q.length >= 3) {
+    final foreign = matches([
       for (final other in _langs)
-        if (other != lang && other != listLang) ..._wordsFor(other),
-    ], q, inside: false);
-    final near = q.length >= 4 ? _nearly(words, q) : const <_Word>[];
-    // "brocoli" is Spanish, and to an English reader broccoli misspelt.
-    final spelt = {for (final w in near) w.row};
+        if (other != lang) ..._wordsFor(other),
+    ], inside: false);
+    bool whole(_Word w) => w.names(q) || w.names(plain);
+    // A brand it begins ("Milka") or a word inside a name ("Cottage cheese")
+    // comes after what the word means in another language.
+    bool aside(_Word w) =>
+        q.length >= 4 && !whole(w) && (w.isBrand || w.folded.contains(' $q'));
     found = [
-      ...foreign.where((w) =>
-          (w.folded == q || (q.length > 4 && w.names(q))) &&
-          !spelt.contains(w.row)),
-      ...near,
-      ...foreign.where((w) => q.length > 4 && !w.names(q)),
+      ...found.where((w) => !aside(w)),
+      ...foreign.where(whole),
+      ...found.where(aside),
+      if (found.isEmpty && q.length >= 4) ..._nearly(words, q),
+      // A beginning says little while the reader's own words go on that way.
+      if (found.isEmpty || q.length >= 4) ...foreign.where((w) => !whole(w)),
     ];
   }
   final seen = <int>{};
   return [
     for (final word in found)
       if (seen.add(word.row))
-        EverydayGrocery(
-          canonicalItemId: word.id,
-          name: word.name,
-          brand: word.row >= kEverydayGroceries.length,
-        ),
+        if (_named(word, lang) case final name?)
+          EverydayGrocery(
+            canonicalItemId: word.id,
+            name: name,
+            brand: word.isBrand,
+          ),
   ].take(limit).toList(growable: false);
 }
 
-/// Two languages' words as one list, still commonest first.
-List<_Word> _byRow(List<_Word> a, List<_Word> b) {
-  final merged = <_Word>[];
-  var i = 0, j = 0;
-  while (i < a.length || j < b.length) {
-    final fromA = j == b.length || (i < a.length && a[i].row <= b[j].row);
-    merged.add(fromA ? a[i++] : b[j++]);
-  }
-  return merged;
+/// What the thing [word] names is called in [lang]; a brand is its own name.
+String? _named(_Word word, String lang) {
+  if (word.isBrand) return word.name;
+  final names = _namesByRow.putIfAbsent(lang, () {
+    final first = <int, _Word>{};
+    for (final w in _wordsFor(lang)) {
+      first[w.row] ??= w;
+    }
+    return first;
+  });
+  return word.lang == lang ? word.name : names[word.row]?.name;
 }
+
+final _namesByRow = <String, Map<int, _Word>>{};
 
 const _fresh = {
   'fresh', 'frische', 'frischer', 'frisches', 'frais', 'fraiche', 'verse', //
@@ -251,30 +259,16 @@ String _figures(String name) => name.replaceAll(_notDigits, '');
 final _notDigits = RegExp(r'\D+');
 
 /// The everyday word for the catalog's [canonicalItemId] in [lang].
-String? everydayName(String canonicalItemId, String lang) {
-  for (final word in _wordsFor(lang)) {
-    if (word.id == canonicalItemId) return word.name;
-  }
-  return null;
-}
+String? everydayName(String canonicalItemId, String lang) =>
+    _nameById.putIfAbsent(lang, () {
+      final names = <String, String>{};
+      for (final word in _wordsFor(lang)) {
+        if (word.id case final id? when !word.isBrand) names[id] ??= word.name;
+      }
+      return names;
+    })[canonicalItemId];
 
-/// The language most of [names] are written in, when they say so clearly:
-/// the words only one language has decide.
-String? everydayLanguageOf(Iterable<String> names) {
-  final votes = <String, int>{};
-  var said = 0;
-  for (final name in names) {
-    final langs = _index.exact[foldItemWords(name)];
-    if (langs == null || langs.length != 1) continue;
-    said++;
-    votes.update(langs.keys.first, (n) => n + 1, ifAbsent: () => 1);
-  }
-  if (said < 3) return null;
-  for (final MapEntry(key: lang, value: n) in votes.entries) {
-    if (n * 3 > said * 2) return lang;
-  }
-  return null;
-}
+final _nameById = <String, Map<String, String>>{};
 
 /// What one word (folded) may be the plural of, in any of the languages:
 /// "tomatoes" of "tomato", "peren" of "peer", "eier" of "ei".
@@ -310,9 +304,15 @@ const _langs = ['en', 'de', 'fr', 'es', 'nl'];
 final _umlaut = RegExp('([aou])e');
 
 class _Word {
-  _Word(this.row, this.id, this.name) : folded = foldItemWords(name);
+  _Word(this.row, this.id, this.name, this.lang) : folded = foldItemWords(name);
+
+  /// The language it is a word of.
+  final String lang;
 
   final int row;
+
+  bool get isBrand => row >= kEverydayGroceries.length;
+
   final String? id;
   final String name;
   final String folded;
@@ -349,12 +349,13 @@ List<_Word> _wordsFor(String lang) => _byLang.putIfAbsent(lang, () {
             _ => row.$2,
           }
               .split('/'))
-            if (name.isNotEmpty) _Word(i, row.$1.isEmpty ? null : row.$1, name),
+            if (name.isNotEmpty)
+              _Word(i, row.$1.isEmpty ? null : row.$1, name, lang),
         for (final (i, (id, names, where)) in kEverydayBrands.indexed)
           if (where.isEmpty || where == lang)
             for (final name in names.split('/'))
-              _Word(
-                  kEverydayGroceries.length + i, id.isEmpty ? null : id, name),
+              _Word(kEverydayGroceries.length + i, id.isEmpty ? null : id, name,
+                  lang),
       ];
     });
 
@@ -1296,6 +1297,7 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
     'Suero de mantequilla',
     'Karnemelk'
   ),
+  ('coconut', 'Coconut', 'Kokosnuss', 'Noix de coco', 'Coco', 'Kokosnoot'),
   (
     'coconut_milk',
     'Coconut milk',
@@ -2357,17 +2359,52 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
     'Fideos de chocolate',
     'Hagelslag'
   ),
-  ('', '', '', '', '', 'Stroopwafels'),
+  (
+    '',
+    'Stroopwafels',
+    'Stroopwafeln',
+    'Stroopwafels',
+    'Stroopwafels',
+    'Stroopwafels'
+  ),
   ('', '', '', '', '', 'Ontbijtkoek'),
   ('', '', '', '', '', 'Filet americain'),
-  ('', 'Smoked sausage', 'Räucherwurst', 'Saucisse fumée', '', 'Rookworst'),
+  (
+    '',
+    'Smoked sausage',
+    'Räucherwurst',
+    'Saucisse fumée',
+    'Salchicha ahumada',
+    'Rookworst'
+  ),
   ('liquorice', 'Liquorice', 'Lakritz', 'Réglisse', 'Regaliz', 'Drop'),
-  ('', '', '', '', '', 'Kroketten/Bitterballen'),
+  (
+    '',
+    'Croquettes',
+    'Kroketten',
+    'Croquettes',
+    'Croquetas',
+    'Kroketten/Bitterballen'
+  ),
   ('', '', 'Maultaschen', '', '', ''),
-  ('spatzle', '', 'Spätzle', '', '', ''),
-  ('meatloaf', '', 'Leberkäse', '', '', ''),
-  ('apple_spritzer', 'Apple spritzer', 'Apfelschorle/Schorle', '', '', ''),
-  ('radler', '', 'Radler', '', '', ''),
+  ('spatzle', 'Spätzle', 'Spätzle', 'Spätzle', 'Spätzle', 'Spätzle'),
+  (
+    'meatloaf',
+    'Meatloaf',
+    'Leberkäse',
+    'Pain de viande',
+    'Pastel de carne',
+    'Gehaktbrood'
+  ),
+  (
+    'apple_spritzer',
+    'Apple spritzer',
+    'Apfelschorle/Schorle',
+    'Jus de pomme pétillant',
+    'Zumo de manzana con gas',
+    'Appelsap met bubbels'
+  ),
+  ('radler', 'Shandy', 'Radler', 'Panaché', 'Clara', 'Radler'),
   (
     'rice_pudding',
     'Rice pudding',
@@ -2376,8 +2413,8 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
     'Arroz con leche',
     'Rijstepap'
   ),
-  ('', '', '', 'Comté', '', ''),
-  ('', '', '', 'Reblochon', '', ''),
+  ('', 'Comté', 'Comté', 'Comté', 'Comté', 'Comté'),
+  ('', 'Reblochon', 'Reblochon', 'Reblochon', 'Reblochon', 'Reblochon'),
   (
     'apple_sauce',
     'Apple sauce',
@@ -2386,7 +2423,7 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
     'Compota de manzana',
     'Appelmoes'
   ),
-  ('', '', '', 'Rillettes', '', ''),
+  ('', 'Rillettes', 'Rillettes', 'Rillettes', 'Rillettes', 'Rillettes'),
   ('', '', '', '', 'Tomate frito', ''),
   ('', 'Manchego', 'Manchego', 'Manchego', 'Queso manchego', 'Manchego'),
   (
@@ -2395,15 +2432,21 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
     'Kochschinken',
     'Jambon blanc',
     'Jamón york/Jamón cocido',
-    ''
+    'Gekookte ham'
   ),
   ('hake', 'Hake', 'Seehecht', 'Colin/Merlu', 'Merluza', 'Heek'),
-  ('', '', '', '', 'Tortilla de patatas', ''),
-  ('', '', '', '', 'Croquetas', ''),
-  ('', '', '', '', 'Gazpacho', ''),
-  ('', '', '', '', 'Morcilla', ''),
+  (
+    '',
+    'Spanish omelette',
+    'Spanische Tortilla',
+    'Tortilla espagnole',
+    'Tortilla de patatas',
+    'Spaanse tortilla'
+  ),
+  ('', 'Gazpacho', 'Gazpacho', 'Gaspacho', 'Gazpacho', 'Gazpacho'),
+  ('', 'Black pudding', 'Blutwurst', 'Boudin noir', 'Morcilla', 'Bloedworst'),
   ('', 'Crumpets', '', '', '', ''),
-  ('gravy', 'Gravy', 'Bratensoße', '', '', 'Jus'),
+  ('gravy', 'Gravy', 'Bratensoße', 'Jus de viande', 'Salsa de carne', 'Jus'),
   ('cider', 'Cider', 'Cider', 'Cidre', 'Sidra', 'Cider'),
   ('', 'Coleslaw', 'Krautsalat', 'Coleslaw', 'Ensalada de col', 'Koolsalade'),
   (

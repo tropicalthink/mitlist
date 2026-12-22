@@ -6,6 +6,7 @@ import '../../storage/app_database.dart';
 import '../../utils/item_glyph.dart' show foldItemWords;
 import '../canonical_display.dart';
 import '../household_prior_service.dart';
+import 'dutch_item_names.dart';
 import 'everyday_groceries.dart' show everydayName;
 import 'resolution/string_sim.dart';
 import 'static_embedding_service.dart';
@@ -35,7 +36,12 @@ class GrocerySuggestion {
     required this.category,
     required this.unit,
     this.household = false,
+    this.matched = '',
   });
+
+  /// Its name in another language, when that is what the words begin: "milch"
+  /// finds Milk in an English app.
+  final String matched;
 
   /// The household has bought it.
   final bool household;
@@ -165,6 +171,11 @@ class GrocerySuggestionService {
       // Dutch has no catalog names, only curated words: a matched one can
       // name the item for someone who typed Dutch ("havermelk").
       if (alias.lang == 'nl') evidence.dutchNames.add(text);
+      if (alias.groupId != kGlobalGroupId ||
+          alias.lang == groceryDisplayLang ||
+          !_langs.contains(alias.lang)) {
+        evidence.ownWords.add(text);
+      }
       if (text == q) evidence.isExact = true;
       if (text.startsWith(q)) evidence.lexPrefix = 1;
       final similarity = stringSimilarity(q, text);
@@ -192,6 +203,16 @@ class GrocerySuggestionService {
       ..sort((a, b) => b.score.compareTo(a.score));
     for (final match in fuzzyBest.take(limit * 8)) {
       mergeAlias(match.alias);
+    }
+
+    for (final (id, name) in dutchItemsFor(foldItemWords(q))) {
+      final evidence = candidate(id), text = normaliseText(name);
+      evidence.dutchNames.add(name);
+      evidence.matchedAliases.add(text);
+      if (text == q) evidence.isExact = true;
+      if (text.startsWith(q)) evidence.lexPrefix = 1;
+      final similarity = stringSimilarity(q, text);
+      if (similarity > evidence.lexSim) evidence.lexSim = similarity;
     }
 
     for (final match in semanticMatches) {
@@ -249,7 +270,7 @@ class GrocerySuggestionService {
           _prior.featuresFor(item.id, context, listContextIds: listContextIds);
       if (prior.familiarity < _stillBought) continue;
       final own = everydayName(item.id, groceryDisplayLang) ??
-          _namesIn(groceryDisplayLang, item, const []).firstOrNull;
+          _ownNames(item, const []).firstOrNull;
       final names = [..._canonicalNames(item)];
       final name = own ?? names.firstOrNull;
       if (name == null) continue;
@@ -341,9 +362,7 @@ class GrocerySuggestionService {
     for (final evidence in candidates) {
       final item = itemsById[evidence.canonicalItemId];
       if (item == null) continue;
-      final onlySemantic = evidence.matchedAliases.isEmpty &&
-          evidence.lexPrefix == 0 &&
-          evidence.nameSim < _fuzzyFloor;
+      final onlySemantic = evidence.onlySemantic;
       final priorFeatures = priorContext == null
           ? const HouseholdPriorFeatures()
           : _prior.featuresFor(
@@ -394,51 +413,81 @@ class GrocerySuggestionService {
       return scoreOrder != 0 ? scoreOrder : stableTie(a, b);
     });
     if (exact.isEmpty && blended.isEmpty) return const [];
+    // Every line is named in the reader's language, whichever was typed: an
+    // item with no name in it is left out, unless the household buys it.
+    //
     // A word begun ("bro") is read in the reader's language first: things
-    // whose own name goes on that way lead, the ones another language's word
-    // or a loose alias brought in ("Brocha de maquillaje") follow. Bought
-    // things keep their place.
-    bool readsOn(_ScoredSuggestion s) =>
-        s.priorScore > unknownToHousehold ||
-        _namesIn(groceryDisplayLang, s.item, s.evidence.dutchNames)
-            .any((name) => ' ${foldItemWords(name)}'.contains(' $foldedQuery'));
-    final ordered = [
-      ...exact,
-      ...blended.where(readsOn),
-      ...blended.where((s) => !readsOn(s)),
-    ];
-    // Every line is named in the language of the words typed, read off the
-    // first line ("havermelk" is Dutch, "milch" German on an English phone),
-    // else the reader's. Under the first, an item with no name in either
-    // would show in another language (French "lait d'avoine" offering Hay
-    // Milk and Condensed Milk): a shorter list reads better, unless the
-    // household buys it.
-    final typed = _typedLanguage(ordered.first, query);
-    final shown = <GrocerySuggestion>[];
-    for (final entry in ordered) {
-      if (shown.length == limit) break;
-      final dutch = entry.evidence.dutchNames;
-      var own = _namesIn(typed, entry.item, dutch);
-      if (own.isEmpty) own = _namesIn(groceryDisplayLang, entry.item, dutch);
-      if (shown.isNotEmpty &&
-          own.isEmpty &&
-          entry.priorScore <= unknownToHousehold) {
-        continue;
+    // whose own name goes on that way lead, then those another language's
+    // name found ("milc" is Milch, so Milk). Bought things keep their place.
+    // What a loose alias or a slip brought in ("Minced beef" for "milc") is
+    // for when nothing came closer; a synonym always is close.
+    bool goesOn(String name) =>
+        ' ${foldItemWords(name)}'.contains(' $foldedQuery');
+    final reads = <_ScoredSuggestion>[], translated = <_ScoredSuggestion>[];
+    final far = <_ScoredSuggestion>[];
+    for (final s in [...exact, ...blended]) {
+      s.names = _ownNames(s.item, s.evidence.dutchNames);
+      if (!s.names.any(goesOn)) {
+        s.matched = _otherNames(s.item, s.evidence.dutchNames)
+                .where(goesOn)
+                .firstOrNull ??
+            '';
       }
+      if (s.evidence.isExact) continue;
+      if (s.priorScore > unknownToHousehold || s.names.any(goesOn)) {
+        reads.add(s);
+      } else {
+        (s.matched.isNotEmpty ? translated : far).add(s);
+      }
+    }
+    // Three letters of another language say little while the reader's own
+    // words go on that way.
+    if (foldedQuery.length < 4 && (exact.isNotEmpty || reads.isNotEmpty)) {
+      translated.removeWhere((s) => foldItemWords(s.matched) != foldedQuery);
+    }
+    final near = exact.isNotEmpty || reads.isNotEmpty || translated.isNotEmpty;
+    bool close(_ScoredSuggestion s) =>
+        s.evidence.onlySemantic ||
+        s.names.any((name) => _oneSlip(foldedQuery, name)) ||
+        s.evidence.ownWords.any((word) =>
+            goesOn(word) &&
+            !s.names
+                .any((name) => editDistance(word, normaliseText(name)) <= 2));
+    final shown = <GrocerySuggestion>[];
+    for (final entry in [
+      ...exact,
+      ...reads,
+      ...translated,
+      ...far.where((s) => !near || close(s)),
+    ]) {
+      if (shown.length == limit) break;
+      final own = entry.names;
+      if (own.isEmpty && entry.priorScore <= unknownToHousehold) continue;
       shown.add(GrocerySuggestion(
         canonicalItemId: entry.item.id,
-        name: _cap(_closest(
-              query,
-              own.isNotEmpty ? own : _namesIn(null, entry.item, dutch),
-            ) ??
-            entry.item.id),
+        name: _cap(own.isEmpty
+            ? _closest(query, [..._canonicalNames(entry.item)]) ?? entry.item.id
+            : entry.matched.isNotEmpty
+                ? own.first
+                : _closest(query, own) ?? own.first),
         category: entry.item.category,
         unit: entry.item.defaultUnit,
         household: entry.priorScore > unknownToHousehold,
+        matched: entry.matched,
       ));
     }
     return List.unmodifiable(shown);
   }
+
+  /// Whether a word of [name] is [query] but for one letter; short words are
+  /// all one letter from another.
+  static bool _oneSlip(String query, String name) =>
+      query.length >= 5 &&
+      foldItemWords(name)
+          .split(' ')
+          .any((word) => editDistance(query, word) <= 1);
+
+  static const _langs = {'en', 'de', 'fr', 'es', 'nl'};
 
   static Iterable<String> _canonicalNames(CanonicalItemsTableData item) sync* {
     for (final name in [item.nameEn, item.nameDe, item.nameFr, item.nameEs]) {
@@ -446,28 +495,41 @@ class GrocerySuggestionService {
     }
   }
 
-  /// The item's names in [lang]: the catalog's, and for Dutch, which the
-  /// catalog does not name, the curated words that matched. Every language's
-  /// when [lang] is null, English first.
-  static List<String> _namesIn(
-    String? lang,
+  /// The item's names in the reader's language: the catalog's, and for Dutch,
+  /// which the catalog does not name, the app's own ([kDutchItemNames]) and the
+  /// curated words that matched ([dutch]).
+  static List<String> _ownNames(
     CanonicalItemsTableData item,
     Iterable<String> dutch,
-  ) {
-    final names = switch (lang) {
-      'en' => [item.nameEn],
-      'de' => [item.nameDe],
-      'fr' => [item.nameFr],
-      'es' => [item.nameEs],
-      'nl' => [...dutch],
-      null => [item.nameEn, item.nameDe, item.nameFr, item.nameEs, ...dutch],
-      _ => const <String>[],
-    };
-    return [
-      for (final name in names)
-        if (name.isNotEmpty) name
-    ];
-  }
+  ) =>
+      [
+        ...switch (groceryDisplayLang) {
+          'en' => [item.nameEn],
+          'de' => [item.nameDe],
+          'fr' => [item.nameFr],
+          'es' => [item.nameEs],
+          'nl' => [
+              everydayName(item.id, 'nl') ?? '',
+              kDutchItemNames[item.id] ?? '',
+              ...dutch,
+            ],
+          _ => _canonicalNames(item),
+        }
+            .where((name) => name.isNotEmpty),
+      ];
+
+  /// Its names in the other languages, as far as they are known.
+  static Iterable<String> _otherNames(
+    CanonicalItemsTableData item,
+    Iterable<String> dutch,
+  ) =>
+      [
+        if (groceryDisplayLang != 'en') item.nameEn,
+        if (groceryDisplayLang != 'de') item.nameDe,
+        if (groceryDisplayLang != 'fr') item.nameFr,
+        if (groceryDisplayLang != 'es') item.nameEs,
+        if (groceryDisplayLang != 'nl') ...dutch,
+      ];
 
   static int _distance(String query, String name) {
     final text = normaliseText(name);
@@ -488,26 +550,6 @@ class GrocerySuggestionService {
       }
     }
     return best;
-  }
-
-  /// The language the words were typed in, read off the item they name: one
-  /// of its names said exactly, else one they start, the reader's language
-  /// first on a tie; the reader's when none fits (a typo).
-  static String _typedLanguage(_ScoredSuggestion first, String query) {
-    const langs = ['en', 'de', 'fr', 'es', 'nl'];
-    final order = [
-      groceryDisplayLang,
-      ...langs.where((l) => l != groceryDisplayLang)
-    ];
-    final dutch = first.evidence.dutchNames;
-    String? started;
-    for (final lang in order) {
-      for (final name in _namesIn(lang, first.item, dutch)) {
-        if (normaliseText(name) == query) return lang;
-        if (started == null && _distance(query, name) == 0) started = lang;
-      }
-    }
-    return started ?? groceryDisplayLang;
   }
 
   static String _cap(String value) =>
@@ -536,6 +578,17 @@ class _CandidateEvidence {
   final int firstSeen;
   final Set<String> matchedAliases = {};
   final Set<String> dutchNames = {};
+
+  /// Matched words that are the reader's: aliases in their language, and what
+  /// the household calls it.
+  final Set<String> ownWords = {};
+
+  /// Near it only in meaning.
+  bool get onlySemantic =>
+      matchedAliases.isEmpty &&
+      lexPrefix == 0 &&
+      nameSim < GrocerySuggestionService._fuzzyFloor;
+
   double lexPrefix = 0;
   double lexSim = 0;
   double lexSemantic = 0;
@@ -549,7 +602,7 @@ class _CandidateEvidence {
 }
 
 class _ScoredSuggestion {
-  const _ScoredSuggestion({
+  _ScoredSuggestion({
     required this.item,
     required this.evidence,
     required this.score,
@@ -560,4 +613,10 @@ class _ScoredSuggestion {
   final _CandidateEvidence evidence;
   final double score;
   final double priorScore;
+
+  /// What it is called in the reader's language.
+  List<String> names = const [];
+
+  /// [GrocerySuggestion.matched].
+  String matched = '';
 }

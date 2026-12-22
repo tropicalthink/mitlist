@@ -72,7 +72,7 @@ void main() {
     expect(_names('chesee', 'en').first, 'Cheese');
     expect(_names('brocoli', 'en').first, 'Broccoli');
     expect(_names('qqqq', 'en'), isEmpty);
-    expect(_names('lamp', 'en'), isEmpty);
+    expect(_names('lamp', 'en'), isNot(contains('Lamb')));
   });
 
   test('a brand is an answer of its own, after ordinary words', () {
@@ -91,13 +91,9 @@ void main() {
   test('a missing space, an umlaut as two letters, another language', () {
     expect(_names('icecream', 'en').first, 'Ice cream');
     expect(_names('kaese', 'de').first, 'Käse');
-    expect(_names('leche', 'en').first, 'Leche');
+    expect(_names('leche', 'en').first, 'Milk');
+    expect(_names('milc', 'en').first, 'Milk');
     expect(_names('fresh basil', 'en').first, 'Basil');
-    // A household that writes its list in German gets German words too.
-    expect([
-      for (final e in everydayGroceries('sch', lang: 'en', listLang: 'de'))
-        e.name
-    ], contains('Schinken'));
   });
 
   test('the same thing in other words', () {
@@ -120,12 +116,6 @@ void main() {
       expect(sameEverydayThing(a, b), same, reason: '$a / $b');
       expect(sameEverydayThing(b, a), same, reason: '$b / $a');
     }
-  });
-
-  test('a list says which language it is written in', () {
-    expect(everydayLanguageOf(['Milch', 'Eier', 'Brot', 'Butter']), 'de');
-    expect(everydayLanguageOf(['Milk', 'Eggs']), isNull);
-    expect(everydayLanguageOf(['Milk', 'Eier', 'Pain', 'Leche']), isNull);
   });
 
   test('held-out everyday words show within a few letters', () async {

@@ -363,6 +363,24 @@ void main() {
       await _end(tester);
     });
 
+    testWidgets('a German word offers the English one, and stays addable',
+        (tester) async {
+      await _pump(tester, server: server, inBrowser: true);
+      await type(tester, '2 kartoffeln');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump(const Duration(milliseconds: 300));
+      ListItem line(int i) => tester
+          .widget<ListItemLine>(find.byKey(ValueKey('cold-start-line-$i')))
+          .item;
+      expect(line(0).name.toLowerCase(), 'kartoffeln');
+      await type(tester, '2 fromage');
+      await tester.tap(find.byKey(const ValueKey('suggestion-cheese')));
+      await tester.pump(const Duration(milliseconds: 300));
+      final cheese = [line(0), line(1)].where((l) => l.name == 'Cheese');
+      expect(cheese.single.quantity, 2);
+      await _end(tester);
+    });
+
     testWidgets('the same thing twice is one line', (tester) async {
       await _pump(tester, server: server, inBrowser: true);
       for (var i = 0; i < 2; i++) {
