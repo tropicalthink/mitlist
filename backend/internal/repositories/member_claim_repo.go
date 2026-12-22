@@ -123,7 +123,8 @@ func (r *MemberClaimRepository) GuestLastSeenAt(ctx context.Context, userID uuid
 
 // ClaimsToSettle returns the open claims the job looks at now: those older
 // than pairAfter (in a household of only the two they complete), and those
-// whose guest was seen after the claim was made. At most 200 at a time.
+// whose guest was seen after the claim was made, or has an account by now. At
+// most 200 at a time.
 func (r *MemberClaimRepository) ClaimsToSettle(ctx context.Context, now time.Time, pairAfter time.Duration) ([]models.MemberClaim, error) {
 	rows, err := r.db.Query(ctx, `
 		SELECT `+memberClaimColumns+`
@@ -131,7 +132,7 @@ func (r *MemberClaimRepository) ClaimsToSettle(ctx context.Context, now time.Tim
 		WHERE mc.ended_at IS NULL
 		  AND (mc.created_at < $1
 		       OR EXISTS (SELECT 1 FROM users u WHERE u.id = mc.guest_id
-		                  AND u.guest_last_seen_at > mc.created_at))
+		                  AND (NOT u.is_guest OR u.guest_last_seen_at > mc.created_at)))
 		ORDER BY mc.created_at, mc.id
 		LIMIT 200`, now.Add(-pairAfter))
 	if err != nil {

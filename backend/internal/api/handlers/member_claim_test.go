@@ -200,6 +200,36 @@ func TestThatWasMe_TheGuestComingBackEndsIt(t *testing.T) {
 	assert.True(t, w.lives(t, w.alice))
 }
 
+// A guest who saves their account (Apple, Google, an email) while a claim is
+// open is there, and using it: neither a housemate's yes nor the job may
+// merge them away, though an account has no guest's last use to compare.
+func TestThatWasMe_AGuestWhoSavedTheirAccountIsBack(t *testing.T) {
+	w := newClaimWorld(t)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	execSQL(t, `UPDATE users SET is_guest = FALSE WHERE id = $1`, w.alice.ID)
+
+	res := w.call(t, w.claims, http.MethodGet, "/api/v1/groups/"+w.group.ID.String()+"/claims", nil, w.bobTok)
+	require.Equal(t, http.StatusOK, res.code)
+	var open models.MemberClaims
+	require.NoError(t, json.Unmarshal(res.body, &open))
+	assert.Empty(t, open.Claims, "nobody is asked about it any more")
+	assert.Equal(t, services.ReasonGuestReturned, w.confirm(t, w.bobTok, w.alice).reason)
+	assert.Equal(t, models.ClaimReturned, w.outcome(t, w.alice))
+	assert.True(t, w.lives(t, w.alice))
+
+	w = newClaimWorld(t)
+	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.bob.ID)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	execSQL(t, `UPDATE users SET is_guest = FALSE WHERE id = $1`, w.alice.ID)
+	merged, err := w.svc.SettleDue(context.Background())
+	require.NoError(t, err)
+	assert.Zero(t, merged)
+	assert.Equal(t, models.ClaimReturned, w.outcome(t, w.alice), "at the job's next run, not a day later")
+	assert.True(t, w.lives(t, w.alice))
+}
+
 // In a household of only the two, nobody can confirm: it completes after a
 // day with no sign of the guest.
 func TestThatWasMe_HouseholdOfTwoCompletesAfterADay(t *testing.T) {
