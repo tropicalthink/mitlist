@@ -411,12 +411,24 @@ void main() {
     // The very field goes on into the list: a new one would open its own
     // connection to the keyboard, and what is typed meanwhile would be lost.
     final field = tester.state(find.byType(EditableText).first);
+    tester.testTextInput.log.clear();
     phone.auth.guestMade.complete();
     await phone.settleUntil(tester, find.byType(ListDetailScreen));
     expect(tester.state(find.byType(EditableText).first), same(field));
     await phone.settle(tester, 8);
     expect(find.byType(ListDetailScreen), findsOneWidget);
     expect(tester.state(find.byType(EditableText).first), same(field));
+    // Its keyboard connection stays open the whole way.
+    expect(
+      [
+        for (final call in tester.testTextInput.log)
+          if (call.method == 'TextInput.clearClient' ||
+              call.method == 'TextInput.setClient' ||
+              call.method == 'TextInput.hide')
+            call.method,
+      ],
+      isEmpty,
+    );
     await phone.shoot(tester, 'list-after-swap');
     return line;
   }

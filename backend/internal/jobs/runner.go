@@ -51,7 +51,7 @@ type jobMeta struct {
 // NewRunner creates a new job runner.
 func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       cron.New(cron.WithChain(cron.SkipIfStillRunning(nil), cron.Recover(cron.DefaultLogger))),
+		cron:       newCron(),
 		db:         db,
 		push:       pushSvc,
 		log:        log,
@@ -62,12 +62,24 @@ func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner
 // NewRunnerWithDispatcher creates a Runner that routes notifications through the dispatcher.
 func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       cron.New(cron.WithChain(cron.SkipIfStillRunning(nil), cron.Recover(cron.DefaultLogger))),
+		cron:       newCron(),
 		db:         db,
 		dispatcher: dispatcher,
 		log:        log,
 		entryNames: make(map[cron.EntryID]string),
 	}
+}
+
+// newCron runs each job on its own schedule, one at a time: a run still going
+// at the next tick makes that tick pass. The skip is written down through the
+// logger, so it has to have one: with nil it took the whole server down the
+// first time a slow database made a job outlast its interval. Recover is
+// outermost, so nothing around a job can do that either.
+func newCron() *cron.Cron {
+	return cron.New(cron.WithChain(
+		cron.Recover(cron.DefaultLogger),
+		cron.SkipIfStillRunning(cron.DiscardLogger),
+	))
 }
 
 // RegisterAll registers all background jobs with their schedules.

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
@@ -646,6 +647,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         !_controller.isLoading &&
         !_controller.hasError) {
       _autoFocusDone = true;
+      // The cold start's add line came with its focus and its keyboard.
+      if (_composerFocusNode.hasFocus) {
+        // The page asks for the focus as it is built; asked for again in the
+        // same frame, the line never loses it, nor its keyboard connection.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _composerFocusNode.requestFocus();
+        });
+        return;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _focusComposer();
       });
@@ -778,6 +788,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// keyboard is asked for again once the app has resumed.
   void _focusComposer() {
     _requestComposerFocus();
+    // A browser has no such window to wait for, and there hiding the
+    // keyboard takes the field's focus, with what is typed at that moment.
+    if (kIsWeb) return;
     void show() {
       if (mounted &&
           _composerFocusNode.hasFocus &&

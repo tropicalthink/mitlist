@@ -323,8 +323,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            BottomNavScaffold(navigationShell: navigationShell),
+        builder: (context, state, navigationShell) => _FocusOnceShown(
+          child: BottomNavScaffold(navigationShell: navigationShell),
+        ),
         branches: [
           StatefulShellBranch(
             navigatorKey: _homeNavKey,
@@ -744,6 +745,33 @@ Future<void> forgetLastShellTabIf(AppArea area) async {
   final saved = prefs.getInt(_lastShellTabKey) ?? 0;
   if (areaForShellBranch(saved) == area) {
     await prefs.setInt(_lastShellTabKey, 0);
+  }
+}
+
+/// Tabs built underneath a page that is already showing (the first launch's
+/// list, a list opened from a link) keep their hands off the keyboard focus
+/// until they are first on top: their navigators ask for it as they are
+/// built, which took it from the add line being typed in. In a browser that
+/// closes the field's connection, and the letters typed meanwhile are gone.
+class _FocusOnceShown extends StatefulWidget {
+  const _FocusOnceShown({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FocusOnceShown> createState() => _FocusOnceShownState();
+}
+
+class _FocusOnceShownState extends State<_FocusOnceShown> {
+  bool _shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    // Not again once shown: a sheet over a tab gives its field back.
+    if (!_shown) _shown = ModalRoute.isCurrentOf(context) ?? true;
+    // A scope of its own: a navigator's pages also ask through the scope
+    // they are in.
+    return FocusScope(canRequestFocus: _shown, child: widget.child);
   }
 }
 
