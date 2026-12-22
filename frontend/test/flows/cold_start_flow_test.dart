@@ -746,4 +746,20 @@ void main() {
     expect(find.byType(WelcomeScreen), findsOneWidget);
     await phone.close(tester);
   });
+
+  // The cold start signs a new guest in by itself, and a sign-in by anyone
+  // else wipes what this phone still holds for the last account.
+  testWidgets(
+      'someone whose session ended is not signed in as a new guest: the '
+      'welcome page offers their account', (tester) async {
+    final phone = _Phone();
+    phone.auth.owner = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+    phone.auth.guestMade.complete();
+    await phone.open(tester);
+    await phone.settle(tester, 20);
+    expect(phone.auth.guestsMade, 0);
+    expect(find.byType(ColdStartScreen), findsNothing);
+    expect(find.text('I have an account'), findsOneWidget);
+    await phone.close(tester);
+  });
 }
