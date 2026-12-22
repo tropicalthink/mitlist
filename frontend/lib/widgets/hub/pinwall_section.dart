@@ -195,12 +195,16 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
               Flexible(
                 child: Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: AppButton(
-                    text: l10n.pinwallAllNotes,
-                    semanticLabel: l10n.pinwallOpenBoard,
-                    variant: AppButtonVariant.ghost,
-                    size: AppButtonSize.sm,
-                    onPressed: _openBoard,
+                  // Its word ends on the section's edge, as in the feed.
+                  child: Transform.translate(
+                    offset: const Offset(MitlistSpacing.space3, 0),
+                    child: AppButton(
+                      text: l10n.pinwallAllNotes,
+                      semanticLabel: l10n.pinwallOpenBoard,
+                      variant: AppButtonVariant.ghost,
+                      size: AppButtonSize.sm,
+                      onPressed: _openBoard,
+                    ),
                   ),
                 ),
               ),

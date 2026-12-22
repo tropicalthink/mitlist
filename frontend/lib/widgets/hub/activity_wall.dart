@@ -55,11 +55,16 @@ class ActivityWall extends StatelessWidget {
               ),
             ),
             if (onSeeAll != null && activities.isNotEmpty)
-              AppButton(
-                text: l10n.hubActivitySeeAll,
-                variant: AppButtonVariant.ghost,
-                size: AppButtonSize.sm,
-                onPressed: onSeeAll,
+              // The button's own padding would hold its word off the edge
+              // the rows below end on.
+              Transform.translate(
+                offset: const Offset(MitlistSpacing.space3, 0),
+                child: AppButton(
+                  text: l10n.hubActivitySeeAll,
+                  variant: AppButtonVariant.ghost,
+                  size: AppButtonSize.sm,
+                  onPressed: onSeeAll,
+                ),
               ),
           ],
         ),
