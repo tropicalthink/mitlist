@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/extraction_service.dart';
@@ -37,7 +36,7 @@ AppDatabase _memoryDb() => AppDatabase(
     );
 
 Future<void> _ingestSeed(AppDatabase db) async {
-  final raw = await rootBundle.loadString('assets/grocery/seed.json');
+  final raw = File('assets/grocery/seed.json').readAsStringSync();
   final parsed = jsonDecode(raw);
   final decoded = ((parsed is Map ? parsed['items'] : parsed) as List)
       .cast<Map<String, dynamic>>();

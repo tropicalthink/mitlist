@@ -633,42 +633,10 @@ CREATE TRIGGER IF NOT EXISTS item_aliases_fts_au
 ''');
   }
 
-  /// Drops the FTS-sync triggers so a large bulk insert into
-  /// `item_aliases_table` (e.g. the initial grocery seed, ~280k rows) doesn't
-  /// pay a per-row tokenize-and-index cost on every insert. Callers MUST
-  /// re-run [rebuildAliasFts] and [createAliasFts] (idempotent, `IF NOT
-  /// EXISTS`) afterwards so the FTS index reflects the bulk-inserted rows
-  /// again. Deliberately NOT wrapped in one transaction with the bulk insert:
-  /// a transaction spanning the whole seed serializes every interactive write
-  /// behind it for its full duration (see `GrocerySeedLoader`). An interrupted
-  /// seed instead leaves the index stale/partial until the next launch, where
-  /// the version-gated seed re-runs and repairs it.
   Future<void> dropAliasFtsTriggers() async {
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ai;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_ad;');
     await customStatement('DROP TRIGGER IF EXISTS item_aliases_fts_au;');
-  }
-
-  /// Recreates the indexes dropped by [dropAliasIndexes] (idempotent,
-  /// `IF NOT EXISTS`). Each CREATE INDEX is a single bulk sort over the table.
-  Future<void> createAliasIndexes() async {
-    await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_item_aliases_table_group_id ON item_aliases_table(group_id);');
-    await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_item_aliases_table_alias_text ON item_aliases_table(alias_text);');
-    await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_item_aliases_group_alias ON item_aliases_table(group_id, alias_text);');
-  }
-
-  /// Rebuilds the `item_aliases_fts` index from `item_aliases_table` in one
-  /// bulk pass (FTS5's documented 'rebuild' command) — dramatically cheaper
-  /// than the per-row trigger-maintained index for a large bulk insert. Only
-  /// correct to call while the FTS triggers are down (see
-  /// [dropAliasFtsTriggers]); otherwise rows inserted after triggers are
-  /// restored would already be indexed once and this would re-index them.
-  Future<void> rebuildAliasFts() async {
-    await customStatement(
-        "INSERT INTO item_aliases_fts(item_aliases_fts) VALUES ('rebuild');");
   }
 
   @override
@@ -2425,28 +2393,61 @@ FROM recipes_table;
     });
   }
 
-  /// Hard-deletes the bundled global seed (canonical items + their aliases)
-  /// so a newer seed version can be re-ingested cleanly. Household-scoped
-  /// items, aliases, and corrections are untouched.
-  Future<void> clearGlobalSeed(String globalGroupId) async {
-    await batch((b) {
-      b.deleteWhere<ItemAliasesTable, ItemAliasesTableData>(itemAliasesTable,
-          (t) => t.groupId.equals(globalGroupId) & t.source.equals('seed'));
-      b.deleteWhere<CanonicalItemsTable, CanonicalItemsTableData>(
-          canonicalItemsTable,
-          (t) => t.groupId.equals(globalGroupId) | t.isGlobal.equals(true));
-    });
+  /// Removes the catalogue a browser's database holds (see
+  /// [insertGlobalGroceries]), a slice at a time so other writes get their
+  /// turn. Household rows stay. Nothing on the web reads the full-text index
+  /// earlier versions kept beside it, and it made every alias write slower.
+  Future<void> clearGlobalGroceries() async {
+    await dropAliasFtsTriggers();
+    await customStatement('DROP TABLE IF EXISTS item_aliases_fts;');
+    for (final (table, rows) in [
+      ('item_aliases_table', "group_id = '$kGlobalGroupId'"),
+      (
+        'canonical_items_table',
+        "group_id = '$kGlobalGroupId' OR is_global = 1"
+      ),
+      ('store_aisles_table', "group_id = '$kGlobalGroupId'"),
+    ]) {
+      while (await customUpdate(
+            'DELETE FROM $table WHERE rowid IN '
+            '(SELECT rowid FROM $table WHERE $rows LIMIT 10000)',
+          ) >
+          0) {}
+    }
   }
 
-  /// Deletes the global aliases that came from a given [source] (e.g. 'off').
-  /// Used to re-ingest a versioned external alias set without disturbing the
-  /// seed aliases or household corrections.
-  Future<void> clearGlobalAliasesBySource(
-      String globalGroupId, String source) async {
-    await (delete(itemAliasesTable)
-          ..where(
-              (t) => t.groupId.equals(globalGroupId) & t.source.equals(source)))
-        .go();
+  /// Writes one line of the web catalogue (lib/services/grocery_web_seed.dart).
+  /// SQLite takes the JSON apart itself, in the database's worker.
+  Future<void> insertGlobalGroceries(String kind, Uint8List json) {
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return customStatement(
+      switch (kind) {
+        'I' => '''
+INSERT OR REPLACE INTO canonical_items_table
+  (id, group_id, name_de, name_en, name_fr, name_es, category, default_unit,
+   is_global, version, created_at, updated_at)
+SELECT value->>0, '$kGlobalGroupId', value->>1, value->>2, value->>3,
+  value->>4, value->>5, value->>6, 1, 0, ?2, ?2
+FROM json_each(CAST(?1 AS TEXT))''',
+        'A' => '''
+INSERT INTO item_aliases_table
+  (id, group_id, canonical_item_id, alias_text, lang, source, weight, version,
+   created_at, updated_at)
+SELECT lower(hex(randomblob(16))), '$kGlobalGroupId', item.value->>0,
+  alias.value, lang.value->>0, item.value->>1, 1, 0, ?2, ?2
+FROM json_each(CAST(?1 AS TEXT)) item, json_each(item.value, '\$[2]') lang,
+  json_each(lang.value, '\$[1]') alias''',
+        'S' => '''
+INSERT INTO store_aisles_table
+  (id, group_id, store_id, canonical_item_id, aisle, sort_order, confidence,
+   version, created_at, updated_at)
+SELECT lower(hex(randomblob(16))), '$kGlobalGroupId', value->>0, value->>1,
+  value->>2, value->>3, value->>4, 0, ?2, ?2
+FROM json_each(CAST(?1 AS TEXT))''',
+        _ => throw ArgumentError.value(kind, 'kind'),
+      },
+      [json, now],
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -2580,72 +2581,6 @@ FROM recipes_table;
     });
   }
 
-  /// Fast-path bulk insert for `item_aliases_table`, bypassing the
-  /// Companion/Table insert machinery that [upsertItemAliases] uses.
-  ///
-  /// For the one-time ~280k-row grocery seed, [upsertItemAliases] measured
-  /// ~6-7s (with FTS triggers already dropped, see [dropAliasFtsTriggers]) —
-  /// this measured ~1.8s for the same data. There is nothing wrong with
-  /// [upsertItemAliases] for normal-sized writes; the gap is Companion→SQL
-  /// conversion overhead that only matters at seed-sized row counts, so this
-  /// method exists solely for that bulk-load path, not as a general
-  /// replacement.
-  ///
-  /// Each row in [rows] must be exactly:
-  /// `[id, groupId, canonicalItemId, aliasText, lang, source, weight,
-  /// version, createdAt, updatedAt]` — the two [DateTime]s are converted to
-  /// epoch seconds here to match how drift itself encodes `DateTimeColumn`
-  /// (confirmed empirically: `typeof(created_at)` is `integer`, matching
-  /// seconds-since-epoch, not milliseconds or ISO text).
-  Future<void> bulkInsertItemAliasesRaw(
-    List<
-            (
-              String id,
-              String groupId,
-              String canonicalItemId,
-              String aliasText,
-              String lang,
-              String source,
-              int weight,
-              int version,
-              DateTime createdAt,
-              DateTime updatedAt,
-            )>
-        rows,
-  ) async {
-    const sql = '''
-INSERT INTO item_aliases_table
-  (id, group_id, canonical_item_id, alias_text, lang, source, weight, version, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(id) DO UPDATE SET
-    group_id = excluded.group_id,
-    canonical_item_id = excluded.canonical_item_id,
-    alias_text = excluded.alias_text,
-    lang = excluded.lang,
-    source = excluded.source,
-    weight = excluded.weight,
-    version = excluded.version,
-    created_at = excluded.created_at,
-    updated_at = excluded.updated_at;
-''';
-    await batch((b) {
-      for (final r in rows) {
-        b.customStatement(sql, [
-          r.$1,
-          r.$2,
-          r.$3,
-          r.$4,
-          r.$5,
-          r.$6,
-          r.$7,
-          r.$8,
-          r.$9.toUtc().millisecondsSinceEpoch ~/ 1000,
-          r.$10.toUtc().millisecondsSinceEpoch ~/ 1000,
-        ]);
-      }
-    });
-  }
-
   Future<void> incrementAliasWeight(String id) async {
     await customUpdate(
       'UPDATE item_aliases_table SET weight = weight + 1, updated_at = ? WHERE id = ?',
@@ -2721,12 +2656,6 @@ INSERT INTO item_aliases_table
 
   /// Hard-deletes the shipped global store layout so a newer version can be
   /// re-ingested cleanly. Household-specific aisle overrides are untouched.
-  Future<void> clearGlobalStoreAisles(String globalGroupId) async {
-    await (delete(storeAislesTable)
-          ..where((t) => t.groupId.equals(globalGroupId)))
-        .go();
-  }
-
   Future<List<StoreAislesTableData>> getStoreAisles({
     required String groupId,
     String? storeId,

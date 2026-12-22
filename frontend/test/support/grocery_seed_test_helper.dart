@@ -3,13 +3,12 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/services.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/storage/grocery_reference_database.dart';
 import 'package:sqlite3/sqlite3.dart' as s3;
 
 /// Shared test scaffolding for the resolution eval/baseline/export tests:
-/// an in-memory Drift DB seeded from the real shipped `assets/grocery/seed.json`
+/// an in-memory Drift DB seeded from the real `assets/grocery/seed.json`
 /// (full 3,239-item catalogue + aliases), so resolution runs against the real
 /// candidate space rather than a toy fixture.
 
@@ -93,11 +92,10 @@ AppDatabase memoryDb() => AppDatabase(
       ),
     );
 
-/// Loads `assets/grocery/seed.json` via rootBundle and ingests every canonical
-/// item + alias into [db] under the global scope, mirroring GrocerySeedLoader.
-/// Requires `TestWidgetsFlutterBinding.ensureInitialized()` to have been called.
+/// Reads `assets/grocery/seed.json` and ingests every canonical item + alias
+/// into [db] under the global scope.
 Future<void> ingestRealSeed(AppDatabase db) async {
-  final raw = await rootBundle.loadString('assets/grocery/seed.json');
+  final raw = File('assets/grocery/seed.json').readAsStringSync();
   final parsed = jsonDecode(raw);
   final items = ((parsed is Map ? parsed['items'] : parsed) as List)
       .cast<Map<String, dynamic>>();
