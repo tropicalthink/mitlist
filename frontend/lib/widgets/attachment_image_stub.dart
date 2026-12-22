@@ -1,17 +1,20 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'attachment_image.dart';
 
-/// Web: the widget uses [NetworkImage] and never reaches these.
-Future<Uint8List> fetchImageBytes(String url) =>
-    throw UnsupportedError('No attachment image fetch on this platform');
+final Dio _client = Dio(BaseOptions(
+  connectTimeout: const Duration(seconds: 15),
+  receiveTimeout: const Duration(seconds: 60),
+  responseType: ResponseType.bytes,
+));
 
-AttachmentImageDisk createImageDisk() => _NoDisk();
-
-class _NoDisk implements AttachmentImageDisk {
-  @override
-  Future<Uint8List?> read(String key) async => null;
-
-  @override
-  Future<void> write(String key, Uint8List bytes) async {}
+/// Web: a plain request, without the app's own headers (the URL is signed).
+Future<Uint8List> fetchImageBytes(String url) async {
+  final response = await _client.get<List<int>>(url);
+  return Uint8List.fromList(response.data ?? const []);
 }
+
+/// The browser's own HTTP cache is keyed by URL and the server signs a new
+/// one in every answer, so photos are kept here for the visit instead.
+AttachmentImageDisk createImageDisk() => MemoryImageStore();

@@ -395,87 +395,93 @@ class _Banner extends ConsumerWidget {
 
     return Material(
       color: color,
-      child: InkWell(
-        onTap: () {
-          // The banner lives in MaterialApp.builder, above the Navigator, so
-          // its own context cannot open routes — showModalBottomSheet would
-          // throw "no Navigator found" and the tap would silently do nothing.
-          // Borrow a context from inside the root navigator instead.
-          final sheetContext = rootNavigatorKey.currentContext;
-          if (sheetContext == null) return;
-          if (state.hasConflicts) {
-            unawaited(
-                _openOnce(() => showConflictResolutionSheet(sheetContext)));
-          } else if (state.hasErrors) {
-            unawaited(_openOnce(() => showFailedChangesSheet(sheetContext)));
-          } else {
-            if (state.isOffline) _recheck(ref);
-            unawaited(_openOnce(() => _showDetails(sheetContext)));
-          }
-        },
-        child: Padding(
-          padding: EdgeInsets.only(top: topInset),
-          child: Container(
-            width: double.infinity,
-            // With Retry the bar is its 44 dp height, so it adds no padding.
-            constraints: state.hasErrors
-                ? const BoxConstraints(minHeight: MitlistSpacing.space11)
-                : null,
-            padding: EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: state.hasErrors ? 0 : MitlistSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 16, color: onColor),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    message,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: onColor,
-                        ),
+      // A node of its own: merged upwards, the bar's tap area for a screen
+      // reader was the whole screen, and its middle opened the page below.
+      child: Semantics(
+        container: true,
+        button: true,
+        child: InkWell(
+          onTap: () {
+            // The banner lives in MaterialApp.builder, above the Navigator, so
+            // its own context cannot open routes — showModalBottomSheet would
+            // throw "no Navigator found" and the tap would silently do nothing.
+            // Borrow a context from inside the root navigator instead.
+            final sheetContext = rootNavigatorKey.currentContext;
+            if (sheetContext == null) return;
+            if (state.hasConflicts) {
+              unawaited(
+                  _openOnce(() => showConflictResolutionSheet(sheetContext)));
+            } else if (state.hasErrors) {
+              unawaited(_openOnce(() => showFailedChangesSheet(sheetContext)));
+            } else {
+              if (state.isOffline) _recheck(ref);
+              unawaited(_openOnce(() => _showDetails(sheetContext)));
+            }
+          },
+          child: Padding(
+            padding: EdgeInsets.only(top: topInset),
+            child: Container(
+              width: double.infinity,
+              // With Retry the bar is its 44 dp height, so it adds no padding.
+              constraints: state.hasErrors
+                  ? const BoxConstraints(minHeight: MitlistSpacing.space11)
+                  : null,
+              padding: EdgeInsets.symmetric(
+                horizontal: MitlistSpacing.md,
+                vertical: state.hasErrors ? 0 : MitlistSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Icon(icon, size: 16, color: onColor),
+                  const SizedBox(width: MitlistSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: onColor,
+                          ),
+                    ),
                   ),
-                ),
-                if (state.hasErrors) ...[
-                  Semantics(
-                    container: true,
-                    button: true,
-                    child: InkWell(
-                      onTap: () => _retry(ref),
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minHeight: MitlistSpacing.space11,
-                          minWidth: MitlistSpacing.space11,
-                        ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: MitlistSpacing.xs,
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              l10n.offlineBannerRetry,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: onColor,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                            const SizedBox(width: MitlistSpacing.xs),
-                            Icon(Icons.refresh, size: 14, color: onColor),
-                          ],
+                  if (state.hasErrors) ...[
+                    Semantics(
+                      container: true,
+                      button: true,
+                      child: InkWell(
+                        onTap: () => _retry(ref),
+                        child: Container(
+                          constraints: const BoxConstraints(
+                            minHeight: MitlistSpacing.space11,
+                            minWidth: MitlistSpacing.space11,
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MitlistSpacing.xs,
+                          ),
+                          alignment: Alignment.center,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l10n.offlineBannerRetry,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: onColor,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              const SizedBox(width: MitlistSpacing.xs),
+                              Icon(Icons.refresh, size: 14, color: onColor),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
+                  const SizedBox(width: MitlistSpacing.xs),
+                  Icon(Icons.chevron_right, size: 14, color: onColor),
                 ],
-                const SizedBox(width: MitlistSpacing.xs),
-                Icon(Icons.chevron_right, size: 14, color: onColor),
-              ],
+              ),
             ),
           ),
         ),

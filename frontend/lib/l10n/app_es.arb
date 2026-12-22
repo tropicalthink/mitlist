@@ -1187,15 +1187,6 @@
       }
     }
   },
-  "recipeCreationNutrition": "Información nutricional: {info}",
-  "@recipeCreationNutrition": {
-    "description": "Nutrition info displayed as description",
-    "placeholders": {
-      "info": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationNotesInput": "Notas",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1331,6 +1322,10 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "Esta receta ya no existe",
+  "recipeDetailGoneDesc": "Se eliminó o no está compartida contigo.",
+  "pageNotFoundTitle": "Esta página no existe",
+  "pageNotFoundDesc": "Puede que el enlace sea antiguo o esté mal escrito.",
   "recipeDetailCouldNotLoad": "Esta receta no se ha cargado",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -1379,6 +1374,100 @@
   "recipeDetailNutrition": "Información nutricional",
   "@recipeDetailNutrition": {
     "description": "Section header: nutrition"
+  },
+  "recipeNutritionPerServing": "Información nutricional por ración",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Información nutricional por ración ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Información nutricional por {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} de proteínas",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} de carbohidratos",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} de grasas",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} de grasas saturadas",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} de azúcares",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} de fibra",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} de sodio",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} de colesterol",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "recipeDetailEquipment": "Equipamiento",
   "@recipeDetailEquipment": {
@@ -4288,9 +4377,9 @@
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "No hay tiques adjuntos. Añade uno al editar el gasto.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Añadir foto del tique",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "expenseDetailNotSplitYet": "Este gasto aún no está repartido.",
   "@expenseDetailNotSplitYet": {
@@ -5119,6 +5208,7 @@
   "recipeAddToCookbookFailed": "No se pudo añadir al recetario",
   "sharedRecipeOpenInApp": "Abrir en mitlist",
   "openInAppButton": "Abrir en mitlist",
+  "recipeShareCopied": "Enlace copiado",
   "recipeShareSubject": "{title} en mitlist",
   "accountExportCalendar": "Exportar calendario (.ics)",
   "billingAutoRenewDisclosure": "El pago se carga a tu cuenta de la tienda. La suscripción se renueva automáticamente salvo que se cancele al menos 24 horas antes de que termine el periodo actual. Gestiónala o cancélala en tu cuenta de App Store o Google Play.",
@@ -6119,6 +6209,7 @@
   "momentRippleRotaFrom": "{name} entra en los turnos a partir del {day}.",
   "momentRippleRotaNow": "{name} ya entra en los turnos.",
   "momentRippleTurnsPassed": "Los turnos de {name} pasan ahora al resto.",
+  "momentRippleAwayLater": "{name} está fuera del {start} al {end}; sus turnos pasan al resto.",
   "momentRippleAway": "{name} está fuera hasta el {date}; sus turnos pasan al resto.",
   "momentRippleBillsJoin": "Las facturas recurrentes incluyen a {name} desde la próxima.",
   "momentRippleBillsLeave": "Las facturas recurrentes siguen sin {name} desde la próxima.",

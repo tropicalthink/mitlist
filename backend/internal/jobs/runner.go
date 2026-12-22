@@ -48,10 +48,21 @@ type jobMeta struct {
 	NextRun  time.Time `json:"next_run,omitempty"`
 }
 
+// skipLogger says that a job was skipped because its last run still goes.
+type skipLogger struct{ log *logger.Logger }
+
+func (l skipLogger) Info(string, ...interface{}) {
+	l.log.Warn().Msg("job skipped: its last run is still going")
+}
+
+func (l skipLogger) Error(err error, msg string, _ ...interface{}) {
+	l.log.Error().Err(err).Msg(msg)
+}
+
 // NewRunner creates a new job runner.
 func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       newCron(),
+		cron:       newCron(log),
 		db:         db,
 		push:       pushSvc,
 		log:        log,
@@ -62,7 +73,7 @@ func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner
 // NewRunnerWithDispatcher creates a Runner that routes notifications through the dispatcher.
 func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       newCron(),
+		cron:       newCron(log),
 		db:         db,
 		dispatcher: dispatcher,
 		log:        log,
@@ -70,15 +81,24 @@ func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispat
 	}
 }
 
+// jobLimit is the longest a run of a job may take. A run that waits for
+// something that never answers would otherwise be its last: the schedule
+// passes every tick while it is still going.
+const jobLimit = 10 * time.Minute
+
+func jobContext() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), jobLimit)
+}
+
 // newCron runs each job on its own schedule, one at a time: a run still going
 // at the next tick makes that tick pass. The skip is written down through the
 // logger, so it has to have one: with nil it took the whole server down the
 // first time a slow database made a job outlast its interval. Recover is
 // outermost, so nothing around a job can do that either.
-func newCron() *cron.Cron {
+func newCron(log *logger.Logger) *cron.Cron {
 	return cron.New(cron.WithChain(
 		cron.Recover(cron.DefaultLogger),
-		cron.SkipIfStillRunning(cron.DiscardLogger),
+		cron.SkipIfStillRunning(skipLogger{log}),
 	))
 }
 

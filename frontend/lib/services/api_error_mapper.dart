@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../exceptions.dart';
+
 /// Exception that carries a clean, user-facing message.
 class ApiException implements Exception {
   final String message;
@@ -193,4 +195,11 @@ class ApiErrorMapper {
     'unauthorized': 'Your session expired. Please sign in again.',
     'internal_error': 'Something went wrong on our end. Please try again.',
   };
+}
+
+/// Whether the server answered that what was asked for does not exist.
+bool isNotFoundError(Object error) {
+  final cause = error is ApiException ? error.cause : error;
+  return error is NotFoundException ||
+      cause is DioException && cause.response?.statusCode == 404;
 }

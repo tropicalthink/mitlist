@@ -2210,12 +2210,6 @@ abstract class AppLocalizations {
   /// **'Recipe from {host}'**
   String recipeCreationFromHost(String host);
 
-  /// Nutrition info displayed as description
-  ///
-  /// In en, this message translates to:
-  /// **'Nutrition: {info}'**
-  String recipeCreationNutrition(String info);
-
   /// Input label for recipe notes
   ///
   /// In en, this message translates to:
@@ -2408,6 +2402,30 @@ abstract class AppLocalizations {
   /// **'Cook'**
   String get recipeDetailCook;
 
+  /// Recipe page: the recipe was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This recipe is gone'**
+  String get recipeDetailGone;
+
+  /// Recipe page: under 'This recipe is gone'
+  ///
+  /// In en, this message translates to:
+  /// **'It was deleted, or it isn’t shared with you.'**
+  String get recipeDetailGoneDesc;
+
+  /// An address the app has no page for
+  ///
+  /// In en, this message translates to:
+  /// **'This page doesn’t exist'**
+  String get pageNotFoundTitle;
+
+  /// Under 'This page doesn’t exist'
+  ///
+  /// In en, this message translates to:
+  /// **'The link may be old or mistyped.'**
+  String get pageNotFoundDesc;
+
   /// Empty state when recipe fails to load
   ///
   /// In en, this message translates to:
@@ -2473,6 +2491,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nutrition'**
   String get recipeDetailNutrition;
+
+  /// Section header over a recipe’s nutrition
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per serving'**
+  String get recipeNutritionPerServing;
+
+  /// Same, with what the page calls a serving: “2 pancakes”
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per serving ({size})'**
+  String recipeNutritionPerServingSize(String size);
+
+  /// Same, for a page that gives values per “100 g”
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per {size}'**
+  String recipeNutritionPer(String size);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} protein'**
+  String recipeNutritionProtein(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} carbs'**
+  String recipeNutritionCarbs(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} fat'**
+  String recipeNutritionFat(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} saturated fat'**
+  String recipeNutritionSaturated(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} sugar'**
+  String recipeNutritionSugar(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} fiber'**
+  String recipeNutritionFiber(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} sodium'**
+  String recipeNutritionSodium(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} cholesterol'**
+  String recipeNutritionCholesterol(String amount);
 
   /// Section header: equipment
   ///
@@ -8313,11 +8397,11 @@ abstract class AppLocalizations {
   /// **'This expense isn\'t split yet.'**
   String get expenseDetailNotSplitYet;
 
-  /// Empty state when expense has no receipts
+  /// Button on an expense that attaches a photo of its receipt
   ///
   /// In en, this message translates to:
-  /// **'No receipts attached. Add one when editing the expense.'**
-  String get expenseDetailNoReceipts;
+  /// **'Add a receipt photo'**
+  String get expenseDetailAddReceipt;
 
   /// Semantics label for linked entity
   ///
@@ -10257,6 +10341,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in mitlist'**
   String get openInAppButton;
+
+  /// Toast after sharing a recipe in a browser that has no share sheet: the link is on the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get recipeShareCopied;
 
   /// Share sheet subject line
   ///
@@ -15038,6 +15128,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}’s turns go to the rest of you now.'**
   String momentRippleTurnsPassed(String name);
+
+  /// Like momentRippleAway, for time away that has not started: first and last day (short dates)
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away {start} – {end}. Their turns go to the rest of you.'**
+  String momentRippleAwayLater(String name, String start, String end);
 
   /// Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).
   ///

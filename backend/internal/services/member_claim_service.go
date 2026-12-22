@@ -182,6 +182,11 @@ func (s *MemberClaimService) Preview(ctx context.Context, reader, groupID, guest
 		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return models.MemberClaimPreview{}, err
+	} else if reader != guestID && pairOnly(st, models.MemberClaim{ClaimerID: reader, GuestID: guestID}) {
+		// Nobody else lives there to confirm it: said before the claim, it
+		// would complete on its own after a day.
+		at := s.now().Add(claimPairAfter)
+		completesAt = &at
 	}
 	p, err := s.repo.ClaimPreview(ctx, groupID, guestID)
 	if err != nil {

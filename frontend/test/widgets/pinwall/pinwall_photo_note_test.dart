@@ -62,6 +62,7 @@ class _Server implements PinwallService {
     DateTime? remindAt,
     String? linkedEntityType,
     String? linkedEntityId,
+    String? color,
     String? idempotencyKey,
   }) async {
     await Future<void>.delayed(_createLatency);

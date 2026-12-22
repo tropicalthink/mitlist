@@ -64,6 +64,41 @@ func TestRecipeService_DeleteRecipeTellsHouseholdsTheirMealsAreGone(t *testing.T
 	}, events())
 }
 
+// A recipe shared with a household shows up in the housemates' open kitchens;
+// a private one is nobody else's news.
+func TestRecipeService_TellsTheHouseholdAboutItsRecipes(t *testing.T) {
+	ctx := context.Background()
+	owner, recipeID, home := uuid.New(), uuid.New(), uuid.New()
+	svc, recipeRepo, groupRepo, _ := newRecipeSvc()
+	hub, events := recordEvents(t)
+	svc.SetHub(hub)
+	memberOf(groupRepo, home, owner)
+	shared := func() *models.Recipe {
+		return &models.Recipe{
+			ID: recipeID, UserID: owner, Title: "Lasagne",
+			GroupID: &home, Visibility: models.RecipeVisibilityHousehold,
+		}
+	}
+	private := &models.Recipe{ID: recipeID, UserID: owner, Title: "Lasagne", Visibility: models.RecipeVisibilityPrivate}
+	recipeRepo.On("CreateRecipe", ctx, mock.Anything).Return(nil)
+	recipeRepo.On("UpdateRecipe", ctx, mock.Anything).Return(nil)
+
+	require.NoError(t, svc.CreateRecipe(ctx, owner, shared()))
+	recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(shared(), nil).Twice()
+	require.NoError(t, svc.UpdateRecipe(ctx, owner, shared()))
+	// Made private: gone from their kitchen.
+	require.NoError(t, svc.UpdateRecipe(ctx, owner, private))
+	recipeRepo.On("GetRecipeByID", ctx, recipeID).Return(private, nil)
+	require.NoError(t, svc.UpdateRecipe(ctx, owner, private))
+
+	payload := map[string]string{"recipe_id": recipeID.String()}
+	require.Equal(t, []recordedEvent{
+		{Type: "recipe:created", GroupID: home.String(), Payload: payload},
+		{Type: "recipe:updated", GroupID: home.String(), Payload: payload},
+		{Type: "recipe:deleted", GroupID: home.String(), Payload: payload},
+	}, events())
+}
+
 func TestRecipeService_CreateRecipe(t *testing.T) {
 	ctx := context.Background()
 	userID := uuid.New()

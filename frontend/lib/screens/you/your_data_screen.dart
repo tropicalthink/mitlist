@@ -25,6 +25,7 @@ import '../../theme/spacing.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/calendar_export_window.dart';
 import '../../utils/friendly_error.dart';
+import '../scanner/document_photo_reader.dart' show canReadDocumentPhotos;
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
@@ -373,39 +374,42 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
               ],
             ),
           ],
-          const SizedBox(height: MitlistSpacing.lg),
-          SettingsSection(
-            title: l10n.accountAdvancedRow,
-            children: [
-              SettingsRow(
-                icon: const AppIcon(name: 'documentScanner'),
-                label: l10n.accountOcrTrainingTitle,
-                subtitle: l10n.accountOcrTrainingDescription,
-                subtitleLines: 3,
-                onTap: ocrBusy
-                    ? null
-                    : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
-                trailing: Switch.adaptive(
-                  value: _ocrTrainingEnabled,
-                  onChanged: ocrBusy ? null : _setOcrTrainingEnabled,
-                ),
-              ),
-              SettingsRow(
-                icon: download,
-                label: l10n.accountOcrTrainingExport,
-                subtitle: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
-                onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
-                    ? null
-                    : _exportOcrTrainingData,
-              ),
-              if (_ocrTrainingSamples > 0)
+          // Only where the app reads photos at all: not in a browser.
+          if (canReadDocumentPhotos) ...[
+            const SizedBox(height: MitlistSpacing.lg),
+            SettingsSection(
+              title: l10n.accountAdvancedRow,
+              children: [
                 SettingsRow(
-                  icon: const AppIcon(name: 'trashOutline'),
-                  label: l10n.accountOcrTrainingClear,
-                  onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
+                  icon: const AppIcon(name: 'documentScanner'),
+                  label: l10n.accountOcrTrainingTitle,
+                  subtitle: l10n.accountOcrTrainingDescription,
+                  subtitleLines: 3,
+                  onTap: ocrBusy
+                      ? null
+                      : () => _setOcrTrainingEnabled(!_ocrTrainingEnabled),
+                  trailing: Switch.adaptive(
+                    value: _ocrTrainingEnabled,
+                    onChanged: ocrBusy ? null : _setOcrTrainingEnabled,
+                  ),
                 ),
-            ],
-          ),
+                SettingsRow(
+                  icon: download,
+                  label: l10n.accountOcrTrainingExport,
+                  subtitle: l10n.accountOcrTrainingSamples(_ocrTrainingSamples),
+                  onTap: _isOcrTrainingBusy || _ocrTrainingSamples == 0
+                      ? null
+                      : _exportOcrTrainingData,
+                ),
+                if (_ocrTrainingSamples > 0)
+                  SettingsRow(
+                    icon: const AppIcon(name: 'trashOutline'),
+                    label: l10n.accountOcrTrainingClear,
+                    onTap: _isOcrTrainingBusy ? null : _clearOcrTrainingData,
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: MitlistSpacing.xl),
           // Where app stores ask for it: the account's own data, the last
           // thing on the page.

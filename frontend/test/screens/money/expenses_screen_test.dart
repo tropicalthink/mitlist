@@ -930,6 +930,8 @@ void main() {
           isActive: true,
           createdAt: DateTime.utc(2026, 1, 1),
         );
+    final rules = [rule('r1'), rule('r2')];
+    final sse = _FakeSse();
 
     await tester.pumpWidget(
       ProviderScope(
@@ -942,10 +944,9 @@ void main() {
           financeServiceProviderAsync
               .overrideWith((ref) async => financeService),
           financeRepositoryProvider.overrideWith((ref) async =>
-              FakeFinanceRepository(financeService,
-                  recurring: [rule('r1'), rule('r2')])),
+              FakeFinanceRepository(financeService, recurring: rules)),
           appDatabaseProvider.overrideWithValue(db),
-          sseServiceProvider.overrideWithValue(_FakeSse()),
+          sseServiceProvider.overrideWithValue(sse),
         ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -962,6 +963,15 @@ void main() {
     expect(find.textContaining('Spent this month'), findsOneWidget);
     // The unlabelled icon is gone.
     expect(find.byTooltip('Recurring'), findsNothing);
+
+    // A housemate adds one while the screen is open.
+    rules.add(rule('r3'));
+    sse.emit(const SseEvent(
+        type: 'recurring_expense:created', groupId: groupId, payload: {}));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Repeating · 3 bills'), findsOneWidget);
   });
 
   testWidgets('Settle up records the suggested payment to the housemate',
@@ -1343,7 +1353,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Needs your confirmation'), findsOneWidget);
+    // On the balance card and above the payment itself.
+    expect(find.text('Needs your confirmation'), findsNWidgets(2));
     expect(find.byWidgetPredicate((w) => w is AppButton && w.text == 'Confirm'),
         findsOneWidget);
   });

@@ -13,13 +13,15 @@ import 'package:mitlist/storage/app_database.dart';
 
 // A recipe typed in without times shows what it has, not "Not set" twice.
 
-Recipe _recipe({required int prep, required int cook}) => Recipe(
+Recipe _recipe({required int prep, required int cook, String nutrition = ''}) =>
+    Recipe(
       id: 'r1',
       title: 'Lentil soup',
       description: '',
       prepTime: prep,
       cookTime: cook,
       servings: 4,
+      nutritionJson: nutrition,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     );
@@ -72,6 +74,22 @@ void main() {
     expect(find.text('Prep'), findsNothing);
     expect(find.text('Servings'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
+  });
+
+  testWidgets('nutrition reads as words, per serving', (tester) async {
+    await _open(
+        tester,
+        _recipe(
+          prep: 0,
+          cook: 0,
+          nutrition: '{"calories":"417 kcal","carbohydrateContent":"10 g",'
+              '"sodiumContent":"143 mg","servingSize":"1 serving"}',
+        ));
+
+    expect(find.text('Nutrition per serving'), findsOneWidget);
+    expect(find.text('417\u{a0}kcal · 10\u{a0}g carbs'), findsOneWidget);
+    expect(find.text('143\u{a0}mg sodium'), findsOneWidget);
+    expect(find.textContaining('carbohydrateContent'), findsNothing);
   });
 
   testWidgets('a recipe with times shows them', (tester) async {

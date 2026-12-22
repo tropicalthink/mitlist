@@ -466,7 +466,9 @@ func (l *LocalStore) servePut(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, errSizeMismatch.Error(), http.StatusBadRequest)
 		return
 	}
+	// The answer comes after the body, so both have the longer limit.
 	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(localTransferTimeout))
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(localTransferTimeout + 30*time.Second))
 
 	body := http.MaxBytesReader(w, r.Body, length)
 	if err := l.put(key, body, length, contentType); err != nil {

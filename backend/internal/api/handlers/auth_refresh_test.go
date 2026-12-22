@@ -104,9 +104,33 @@ func ageSessions(t *testing.T, userID any, interval string) {
 	require.NoError(t, err)
 }
 
-// Presenting a rotated token long after its rotation is a replay, not a
-// retry: the whole family is revoked, the legitimate successor included.
-func TestAuth_Refresh_ReuseLongAfterRotationRevokesFamily(t *testing.T) {
+// The answer to a refresh was lost and the phone comes back hours later (a
+// flight, the app killed): it still holds only the old token, and for a
+// guest a sign-out would mean losing the household.
+func TestAuth_Refresh_LateRetryAfterLostResponseKeepsSession(t *testing.T) {
+	clearTables(t)
+	router, _ := newAuthRouter(t)
+	user := createTestUser(t, "refresh-late-retry@example.com", "Password123!")
+	_, first, err := testJWT.GenerateTokenPair(user.ID.String(), nil)
+	require.NoError(t, err)
+
+	code, _, _ := refreshWith(t, router, first)
+	require.Equal(t, http.StatusOK, code, "the refresh whose response is lost")
+	ageSessions(t, user.ID, "10 hours")
+	code, _, _ = refreshWith(t, router, first)
+	require.Equal(t, http.StatusOK, code, "the late retry, its answer lost as well")
+	ageSessions(t, user.ID, "10 hours")
+
+	code, access, next := refreshWith(t, router, first)
+	require.Equal(t, http.StatusOK, code, "the next retry")
+	requireSignedIn(t, router, access)
+	code, _, _ = refreshWith(t, router, next)
+	require.Equal(t, http.StatusOK, code, "the session it got keeps refreshing")
+}
+
+// When both the old token and the one that replaced it turn out to be held
+// by someone, the token was copied: the whole family is revoked.
+func TestAuth_Refresh_LateReuseWithLiveSuccessorRevokesFamily(t *testing.T) {
 	clearTables(t)
 	router, _ := newAuthRouter(t)
 	user := createTestUser(t, "refresh-late-replay@example.com", "Password123!")
@@ -117,9 +141,11 @@ func TestAuth_Refresh_ReuseLongAfterRotationRevokesFamily(t *testing.T) {
 	require.Equal(t, http.StatusOK, code)
 	ageSessions(t, user.ID, "10 minutes")
 
-	code, _, _ = refreshWith(t, router, first)
-	require.Equal(t, http.StatusUnauthorized, code, "the late replay")
+	code, _, copied := refreshWith(t, router, first)
+	require.Equal(t, http.StatusOK, code, "not to be told from a lost response yet")
 	code, _, _ = refreshWith(t, router, second)
+	require.Equal(t, http.StatusUnauthorized, code, "the second holder shows up")
+	code, _, _ = refreshWith(t, router, copied)
 	require.Equal(t, http.StatusUnauthorized, code, "the family is revoked")
 }
 

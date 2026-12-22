@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
 	"github.com/mitlist-app/mitlist/internal/sse"
@@ -41,104 +42,82 @@ func (j *GuestCleanup) Run() {
 	if j.db == nil {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := jobContext()
 	defer cancel()
-	tx, err := j.db.Begin(ctx)
-	if err != nil {
-		j.log.WithError(err).Error().Msg("begin guest cleanup failed")
-		return
-	}
-	defer tx.Rollback(ctx)
-	rows, err := tx.Query(ctx, `
-		SELECT id FROM users
+	tag, err := j.db.Exec(ctx, `
+		UPDATE users
+		SET is_active = FALSE, guest_locked_at = NOW(), auth_valid_after = NOW(), updated_at = NOW()
 		WHERE is_guest AND is_active AND deleted_at IS NULL
 		  AND COALESCE(guest_last_seen_at, created_at) < NOW() - INTERVAL '30 days'
-		FOR UPDATE
 	`)
 	if err != nil {
-		j.log.WithError(err).Error().Msg("list expired guests failed")
+		j.log.WithError(err).Error().Msg("lock inactive guests failed")
 		return
 	}
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			j.log.WithError(err).Error().Msg("scan expired guest failed")
-			return
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		j.log.WithError(err).Error().Msg("read expired guests failed")
-		return
-	}
-	if len(ids) > 0 {
-		_, err = tx.Exec(ctx, `
-			UPDATE users
-			SET is_active = FALSE, guest_locked_at = NOW(), auth_valid_after = NOW(), updated_at = NOW()
-			WHERE id = ANY($1)
-		`, ids)
-		if err != nil {
-			j.log.WithError(err).Error().Msg("lock inactive guests failed")
-			return
-		}
+	if tag.RowsAffected() > 0 {
+		j.log.Info().Int64("guests", tag.RowsAffected()).Msg("inactive guests locked")
 	}
 
-	// Locked guests retain their identity and data long enough for a valid
-	// guest refresh session to bring them back. Cleanup is deliberately based
-	// on guest_locked_at, not created_at, so active guests are never retired.
-	rows, err = tx.Query(ctx, `
+	// A few at a time: what one night does not finish the next one goes on
+	// with, and a guest coming back does not wait for all the others.
+	total := 0
+	for ctx.Err() == nil {
+		retired, err := j.retire(ctx, retireBatch)
+		if err != nil {
+			j.log.WithError(err).Error().Msg("retire expired guests failed")
+			break
+		}
+		total += retired
+		if retired < retireBatch {
+			break
+		}
+	}
+	if total > 0 {
+		j.log.Info().Int("guests", total).Msg("locked guests retired")
+	}
+}
+
+const retireBatch = 50
+
+// retire anonymizes up to limit guests locked long enough, in one
+// transaction, and returns how many.
+//
+// Locked guests retain their identity and data long enough for a valid
+// guest refresh session to bring them back. Cleanup is deliberately based
+// on guest_locked_at, not created_at, so active guests are never retired.
+func (j *GuestCleanup) retire(ctx context.Context, limit int) (int, error) {
+	tx, err := j.db.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
+	rows, err := tx.Query(ctx, `
 		SELECT id FROM users
 		WHERE is_guest AND NOT is_active AND deleted_at IS NULL
 		  AND guest_locked_at <= NOW() - INTERVAL '180 days'
+		ORDER BY guest_locked_at LIMIT $1
 		FOR UPDATE
-	`)
+	`, limit)
 	if err != nil {
-		j.log.WithError(err).Error().Msg("list locked guests failed")
-		return
+		return 0, err
 	}
-	var retiredIDs []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			j.log.WithError(err).Error().Msg("scan locked guest failed")
-			return
-		}
-		retiredIDs = append(retiredIDs, id)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		j.log.WithError(err).Error().Msg("read locked guests failed")
-		return
-	}
-	if len(retiredIDs) == 0 {
-		if err := tx.Commit(ctx); err != nil {
-			j.log.WithError(err).Error().Msg("commit guest locks failed")
-		}
-		if len(ids) > 0 {
-			j.log.Info().Int("guests", len(ids)).Msg("inactive guests locked")
-		}
-		return
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil || len(ids) == 0 {
+		return 0, err
 	}
 	now := time.Now().UTC()
-	_, left, err := repositories.AnonymizeAccounts(ctx, tx, retiredIDs, now)
+	_, left, err := repositories.AnonymizeAccounts(ctx, tx, ids, now)
 	if err != nil {
-		j.log.WithError(err).Error().Msg("retire expired guests failed")
-		return
+		return 0, err
 	}
 	// Marked, as an anonymized account otherwise looks like a deleted one:
 	// AbandonedHouseholds reads it.
-	if _, err := tx.Exec(ctx, `UPDATE users SET guest_retired_at = $1 WHERE id = ANY($2)`, now, retiredIDs); err != nil {
-		j.log.WithError(err).Error().Msg("mark retired guests failed")
-		return
+	if _, err := tx.Exec(ctx, `UPDATE users SET guest_retired_at = $1 WHERE id = ANY($2)`, now, ids); err != nil {
+		return 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		j.log.WithError(err).Error().Msg("commit guest cleanup failed")
-		return
+		return 0, err
 	}
 	services.PublishMembersLeft(j.hub, left)
-	j.log.Info().Int("guests", len(retiredIDs)).Msg("locked guests retired")
+	return len(ids), nil
 }

@@ -241,6 +241,26 @@ void main() {
     ]);
   });
 
+  testWidgets('an edit shows the saved nutrition and sends only a change to it',
+      (tester) async {
+    final server = _Server();
+    server.recipe['nutrition_json'] = '{"calories":"417 kcal"}';
+    final app = _App(server);
+    await app.pump(tester);
+    await app.openEdit(tester);
+    await tester.tap(find.text(app.l10n.recipeCreationMoreDetails));
+    await tester.pumpAndSettle();
+
+    final field = find.widgetWithText(TextField, '417\u{a0}kcal');
+    expect(field, findsOneWidget);
+    await tester.enterText(field, '430 kcal');
+    await app.save(tester);
+    await app.sync(tester);
+    expect(app.server.updates, [
+      {'nutrition_json': '{"note":"430 kcal"}'}
+    ]);
+  });
+
   testWidgets(
       'a changed ingredient line sends the list; untouched lines stay as saved',
       (tester) async {

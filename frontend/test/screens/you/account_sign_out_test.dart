@@ -183,6 +183,19 @@ void main() {
     expect(find.text('Delete anyway'), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
   });
+
+  testWidgets('You has a way home when a page on top of it is closed',
+      (tester) async {
+    final app = await pumpAccount(tester, (_) async {});
+    // A page of You opened by its address (a reload), then Back.
+    app.router.go('/welcome');
+    await settle(tester);
+    app.router.go('/you/data');
+    await settle(tester);
+    app.router.pop();
+    await settle(tester);
+    expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+  });
 }
 
 Future<void> _queue(AppDatabase db, String id, String type,

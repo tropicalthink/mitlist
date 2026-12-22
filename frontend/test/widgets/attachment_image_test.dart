@@ -61,6 +61,21 @@ void main() {
     expect(fetches, 1);
   });
 
+  test('a browser keeps photos for the visit, the oldest going first',
+      () async {
+    final store = MemoryImageStore(maxBytes: 10);
+    await store.write('a', Uint8List(4));
+    await store.write('b', Uint8List(4));
+    await store.read('a');
+    await store.write('c', Uint8List(4));
+    expect(await store.read('b'), isNull);
+    expect(await store.read('a'), hasLength(4));
+    expect(await store.read('c'), hasLength(4));
+    // One photo larger than the whole store still paints from it.
+    await store.write('d', Uint8List(40));
+    expect(await store.read('d'), hasLength(40));
+  });
+
   test('a re-signed URL is the same image to the in-memory image cache', () {
     const first = AttachmentImageProvider(
         cacheKey: 'attachment-1', url: 'https://f.test/a?sig=1');

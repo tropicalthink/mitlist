@@ -202,6 +202,8 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 		// Tell everyone still on the board that this viewer left.
 		h.hub.BroadcastPresence(groupID)
 	}()
+	// What the replay sent may be waiting in ch as well. After that the hub
+	// hands on each event once.
 	sentIDs := make(map[string]struct{}, len(replay))
 	for _, event := range replay {
 		if event.ID != "" {
@@ -320,9 +322,6 @@ func (h *SSEHandler) Events(w http.ResponseWriter, r *http.Request) {
 					envelope.Payload.UserID == user.ID.String()
 			_, duplicate := sentIDs[envelope.ID]
 			if !duplicate && integrationMayReceiveEvent(r, envelope.Type) {
-				if envelope.ID != "" {
-					sentIDs[envelope.ID] = struct{}{}
-				}
 				if !write(sseFrame(envelope.ID, event)) {
 					return
 				}

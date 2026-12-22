@@ -1447,11 +1447,6 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String recipeCreationNutrition(String info) {
-    return 'Información nutricional: $info';
-  }
-
-  @override
   String get recipeCreationNotesInput => 'Notas';
 
   @override
@@ -1558,6 +1553,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeDetailCook => 'Cocinar';
 
   @override
+  String get recipeDetailGone => 'Esta receta ya no existe';
+
+  @override
+  String get recipeDetailGoneDesc => 'Se eliminó o no está compartida contigo.';
+
+  @override
+  String get pageNotFoundTitle => 'Esta página no existe';
+
+  @override
+  String get pageNotFoundDesc =>
+      'Puede que el enlace sea antiguo o esté mal escrito.';
+
+  @override
   String get recipeDetailCouldNotLoad => 'Esta receta no se ha cargado';
 
   @override
@@ -1592,6 +1600,59 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get recipeDetailNutrition => 'Información nutricional';
+
+  @override
+  String get recipeNutritionPerServing => 'Información nutricional por ración';
+
+  @override
+  String recipeNutritionPerServingSize(String size) {
+    return 'Información nutricional por ración ($size)';
+  }
+
+  @override
+  String recipeNutritionPer(String size) {
+    return 'Información nutricional por $size';
+  }
+
+  @override
+  String recipeNutritionProtein(String amount) {
+    return '$amount de proteínas';
+  }
+
+  @override
+  String recipeNutritionCarbs(String amount) {
+    return '$amount de carbohidratos';
+  }
+
+  @override
+  String recipeNutritionFat(String amount) {
+    return '$amount de grasas';
+  }
+
+  @override
+  String recipeNutritionSaturated(String amount) {
+    return '$amount de grasas saturadas';
+  }
+
+  @override
+  String recipeNutritionSugar(String amount) {
+    return '$amount de azúcares';
+  }
+
+  @override
+  String recipeNutritionFiber(String amount) {
+    return '$amount de fibra';
+  }
+
+  @override
+  String recipeNutritionSodium(String amount) {
+    return '$amount de sodio';
+  }
+
+  @override
+  String recipeNutritionCholesterol(String amount) {
+    return '$amount de colesterol';
+  }
 
   @override
   String get recipeDetailEquipment => 'Equipamiento';
@@ -5035,8 +5096,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseDetailNotSplitYet => 'Este gasto aún no está repartido.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'No hay tiques adjuntos. Añade uno al editar el gasto.';
+  String get expenseDetailAddReceipt => 'Añadir foto del tique';
 
   @override
   String pinwallLinkedTo(String entity) {
@@ -6348,6 +6408,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get openInAppButton => 'Abrir en mitlist';
+
+  @override
+  String get recipeShareCopied => 'Enlace copiado';
 
   @override
   String recipeShareSubject(String title) {
@@ -9807,6 +9870,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String momentRippleTurnsPassed(String name) {
     return 'Los turnos de $name pasan ahora al resto.';
+  }
+
+  @override
+  String momentRippleAwayLater(String name, String start, String end) {
+    return '$name está fuera del $start al $end; sus turnos pasan al resto.';
   }
 
   @override

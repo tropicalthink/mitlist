@@ -33,6 +33,8 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../utils/loaded_prefs.dart';
 import '../../utils/calendar_days.dart';
+import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
 import '../../utils/chore_catalog.dart';
 import '../../utils/chore_next_due.dart';
 import '../../utils/chore_rhythm_label.dart';
@@ -140,6 +142,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   AppLocalizations get _l10n => AppLocalizations.of(context)!;
   StreamSubscription<List<CurrentChore>>? _sub;
   StreamSubscription<SseEvent>? _groupEventsSub;
+  late final CoalescedRefresh<String> _membersLive =
+      CoalescedRefresh(_loadMemberNames);
+  late final CoalescedRefresh<String> _splitLive = CoalescedRefresh(_loadSplit);
   bool _filterMe = true;
 
   /// True once the person picked Me or Everyone on this visit. Until then a
@@ -218,6 +223,8 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
     _sub?.cancel();
     _groupEventsSub?.cancel();
+    _membersLive.cancel();
+    _splitLive.cancel();
     super.dispose();
   }
 
@@ -268,9 +275,18 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // added it.
       await _groupEventsSub?.cancel();
       _groupEventsSub = sseService.events.listen((event) {
-        if ((event.type == 'group:updated' || event.isResync) &&
-            event.groupId == gid) {
+        if (!mounted || event.groupId != gid) return;
+        if (event.type == 'group:updated' || event.isResync) {
           unawaited(refreshCachedGroups(ref));
+        }
+        // Someone joined, left or goes by a new name: the rows, and who can
+        // be handed a turn, say so.
+        if (event.changesMembers) _membersLive.schedule(gid);
+        // A turn done or taken back, here or by a housemate, counts at once.
+        if (event.isResync ||
+            event.type.startsWith('chore:') &&
+                !event.type.startsWith('chore:subtask')) {
+          _splitLive.schedule(gid);
         }
       });
 
@@ -346,6 +362,17 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
+  /// Who did how much in the last 30 days.
+  Future<void> _loadSplit(String gid) async {
+    try {
+      final choreService = await ref.read(choreServiceProviderAsync.future);
+      final load = await choreService.getChoreLoad(gid, days: 30);
+      if (mounted && _groupId == gid) setState(() => _load = load);
+    } catch (e) {
+      _logger.w('Chore load fetch failed', error: e);
+    }
+  }
+
   Future<void> _loadFairnessContext(String gid) async {
     try {
       final me = await ref.read(currentUserIdProvider.future);
@@ -356,14 +383,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     try {
       final choreService = await ref.read(choreServiceProviderAsync.future);
       await Future.wait([
-        () async {
-          try {
-            final load = await choreService.getChoreLoad(gid, days: 30);
-            if (mounted && _groupId == gid) setState(() => _load = load);
-          } catch (e) {
-            _logger.w('Chore load fetch failed', error: e);
-          }
-        }(),
+        _loadSplit(gid),
         () async {
           try {
             final away = await choreService.listAway(gid);
@@ -476,6 +496,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           frequency: entry.chore.frequency,
           schedule: entry.chore,
           turnDue: entry.pendingAssignment?.dueDate,
+          hasPastTurn: entry.lastAssignment != null,
           periodInterval: entry.chore.periodInterval,
           category: entry.chore.category,
           isMine: entry.assignedToMe,
@@ -1030,8 +1051,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
             (from == null || DateUtils.isSameDay(a.startsOn, from)))) {
           return RippleWords.drop;
         }
-        return RippleWords(
-            l10n.momentRippleAway(name, DateFormat.MMMd(locale).format(until)));
+        final day = DateFormat.MMMd(locale).format;
+        return RippleWords(from != null && from.isAfter(today)
+            ? l10n.momentRippleAwayLater(name, day(from), day(until))
+            : l10n.momentRippleAway(name, day(until)));
       case RippleKind.merge ||
             RippleKind.rename ||
             RippleKind.currency ||
@@ -1372,10 +1395,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
               Navigator.of(context).pop();
               await _rescheduleTomorrow(id, choreTitle);
             },
-      onUndo: () async {
-        Navigator.of(context).pop();
-        await _undoLastExecution(id, announce: choreTitle);
-      },
+      onUndo: chore.completed || chore.hasPastTurn
+          ? () async {
+              Navigator.of(context).pop();
+              await _undoLastExecution(id, announce: choreTitle);
+            }
+          : null,
       // Subtask edits are local + queued, so they work offline; a failure
       // here is a local storage error, not the network.
       onToggleSubtask: (subtaskId, completed) async {
@@ -2579,6 +2604,15 @@ class _Chore {
   /// False for `no-assignment` chores — rendered as "Up for grabs" rather
   /// than a "?" avatar.
   final bool hasAssignee;
+
+  /// Nobody's turn on purpose. A chore that goes round and has not reached
+  /// the server yet has nobody only until the server says who starts: the
+  /// row leaves that out rather than offer it to everyone for a moment.
+  bool get isUpForGrabs =>
+      !hasAssignee &&
+      !(id.startsWith('local-') &&
+          schedule != null &&
+          schedule!.assignmentType != 'no-assignment');
   final DateTime dueDate;
   final String frequency;
   final int periodInterval;
@@ -2590,6 +2624,10 @@ class _Chore {
   /// The open turn's own due day, when it has one: done early, the next
   /// turn counts from it.
   final DateTime? turnDue;
+
+  /// Whether a turn of it was ever finished (done or skipped): the one
+  /// "Undo last round" would take back.
+  final bool hasPastTurn;
   final String? category;
   final bool isMine;
   bool completed;
@@ -2644,6 +2682,7 @@ class _Chore {
     this.periodInterval = 1,
     this.schedule,
     this.turnDue,
+    this.hasPastTurn = true,
     this.category,
     this.isMine = true,
     this.completed = false,
@@ -3465,7 +3504,7 @@ class _ChoreItem extends StatelessWidget {
       if (turnLabel != null && !isComplete) turnLabel,
       if (chore.nextTurnName != null && !isComplete)
         l10n.choreNextInRotation(chore.nextTurnName!),
-      if (!chore.hasAssignee && !isComplete) l10n.choreUpForGrabs,
+      if (chore.isUpForGrabs && !isComplete) l10n.choreUpForGrabs,
       choreRhythmLabel(l10n, chore.frequency, chore.periodInterval),
       if (zone != null) zone,
       if (suppliesLabel != null) suppliesLabel,
@@ -3481,12 +3520,12 @@ class _ChoreItem extends StatelessWidget {
         !isComplete && DateUtils.dateOnly(chore.dueDate).isBefore(today);
     final dueToday = DateUtils.dateOnly(chore.dueDate) == today;
     final who = !chore.hasAssignee
-        ? l10n.choreUpForGrabs
+        ? (chore.isUpForGrabs ? l10n.choreUpForGrabs : null)
         : chore.isMine
             ? l10n.activityYou
             : _firstName(chore.assigneeName) ?? l10n.choreLedgerSomeone;
     final rowLine = [
-      if (!isComplete) who,
+      if (!isComplete && who != null) who,
       _dueWords(l10n, chore.dueDate),
       if (suppliesLabel != null) suppliesLabel,
     ].join(' · ');

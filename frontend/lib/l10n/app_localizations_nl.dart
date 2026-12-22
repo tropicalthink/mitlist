@@ -1464,11 +1464,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String recipeCreationNutrition(String info) {
-    return 'Voedingswaarde: $info';
-  }
-
-  @override
   String get recipeCreationNotesInput => 'Notities';
 
   @override
@@ -1574,6 +1569,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeDetailCook => 'Koken';
 
   @override
+  String get recipeDetailGone => 'Dit recept is er niet meer';
+
+  @override
+  String get recipeDetailGoneDesc =>
+      'Het is verwijderd of niet met je gedeeld.';
+
+  @override
+  String get pageNotFoundTitle => 'Deze pagina bestaat niet';
+
+  @override
+  String get pageNotFoundDesc => 'De link is misschien oud of verkeerd getypt.';
+
+  @override
   String get recipeDetailCouldNotLoad => 'Dit recept kon niet worden geladen';
 
   @override
@@ -1608,6 +1616,59 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeDetailNutrition => 'Voedingswaarde';
+
+  @override
+  String get recipeNutritionPerServing => 'Voedingswaarde per portie';
+
+  @override
+  String recipeNutritionPerServingSize(String size) {
+    return 'Voedingswaarde per portie ($size)';
+  }
+
+  @override
+  String recipeNutritionPer(String size) {
+    return 'Voedingswaarde per $size';
+  }
+
+  @override
+  String recipeNutritionProtein(String amount) {
+    return '$amount eiwit';
+  }
+
+  @override
+  String recipeNutritionCarbs(String amount) {
+    return '$amount koolhydraten';
+  }
+
+  @override
+  String recipeNutritionFat(String amount) {
+    return '$amount vet';
+  }
+
+  @override
+  String recipeNutritionSaturated(String amount) {
+    return '$amount verzadigd vet';
+  }
+
+  @override
+  String recipeNutritionSugar(String amount) {
+    return '$amount suikers';
+  }
+
+  @override
+  String recipeNutritionFiber(String amount) {
+    return '$amount vezels';
+  }
+
+  @override
+  String recipeNutritionSodium(String amount) {
+    return '$amount natrium';
+  }
+
+  @override
+  String recipeNutritionCholesterol(String amount) {
+    return '$amount cholesterol';
+  }
 
   @override
   String get recipeDetailEquipment => 'Keukengerei';
@@ -5055,8 +5116,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get expenseDetailNotSplitYet => 'Deze uitgave is nog niet verdeeld.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'Geen bonnen bijgevoegd. Voeg er een toe bij het bewerken van de uitgave.';
+  String get expenseDetailAddReceipt => 'Foto van de bon toevoegen';
 
   @override
   String pinwallLinkedTo(String entity) {
@@ -6371,6 +6431,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get openInAppButton => 'Openen in mitlist';
+
+  @override
+  String get recipeShareCopied => 'Link gekopieerd';
 
   @override
   String recipeShareSubject(String title) {
@@ -9809,6 +9872,11 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String momentRippleTurnsPassed(String name) {
     return 'De beurten van $name gaan nu naar de rest.';
+  }
+
+  @override
+  String momentRippleAwayLater(String name, String start, String end) {
+    return '$name is weg van $start tot $end; de anderen nemen de beurten over.';
   }
 
   @override

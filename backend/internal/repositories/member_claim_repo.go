@@ -271,6 +271,8 @@ var mergeSteps = []struct{ name, sql string }{
 		UPDATE member_away SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"dinners to cook", `
 		UPDATE meal_plans SET cook_user_id = $3 WHERE group_id = $1 AND cook_user_id = $2`},
+	{"meals planned", `
+		UPDATE meal_plans SET created_by = $3 WHERE group_id = $1 AND created_by = $2`},
 	{"cooks", `
 		UPDATE recipe_cooks SET user_id = $3 WHERE group_id = $1 AND user_id = $2`},
 	{"recipes", `

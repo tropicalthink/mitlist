@@ -171,6 +171,40 @@ void main() {
       await _elapse(tester, const Duration(seconds: 1));
       expect(server.requests, hasLength(1));
       expect(server.liveStreams, 1);
+
+      // Offline, nobody is shown as here.
+      server.publishTransient('presence:state', 'g1', {
+        'user_ids': ['me', 'jonas']
+      });
+      await _elapse(tester, const Duration(seconds: 1));
+      List<Object?> here() =>
+          sse.lastEvent('presence:state', 'g1')!.payload['user_ids'] as List;
+      expect(here(), ['me', 'jonas']);
+      offline = true;
+      server.link = SseLink.down;
+      server.endOpenStreams();
+      await _elapse(tester, const Duration(minutes: 1));
+      expect(here(), isEmpty);
+      return sse;
+    });
+  });
+
+  testWidgets('a stream that outlived the outage makes every screen read again',
+      (tester) async {
+    final server = FakeSseServer();
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(server.liveStreams, 1);
+
+      sse.backOnline();
+      await _elapse(tester, const Duration(seconds: 2));
+      expect(server.requests, hasLength(2));
+      expect(server.liveStreams, 1);
+      expect(types.where((t) => t == SseEvent.resyncType), hasLength(1));
       return sse;
     });
   });

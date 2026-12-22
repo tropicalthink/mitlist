@@ -19,6 +19,10 @@ final financeRepositoryProvider =
   );
 });
 
+/// The households whose Money screen is open and fetches its own live
+/// changes; see householdLiveProvider.
+final liveMoneyScreensProvider = Provider<Set<String>>((ref) => {});
+
 final cachedExpensesByGroupProvider =
     StreamProvider.family<List<Expense>, String>((ref, groupId) async* {
   ref.keepAlive();

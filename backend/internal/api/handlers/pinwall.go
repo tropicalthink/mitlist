@@ -38,6 +38,9 @@ type createPinwallPostRequest struct {
 	// never a reason to refuse the note.
 	LinkedEntityType *string `json:"linked_entity_type,omitempty"`
 	LinkedEntityID   *string `json:"linked_entity_id,omitempty"`
+	// A palette name the app picked as the note was pinned; one the server
+	// does not know is dropped, like a link.
+	Color string `json:"color,omitempty"`
 }
 
 func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -72,7 +75,7 @@ func (h *PinwallHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	post, err := h.service.CreatePost(r.Context(), user, req.GroupID, req.Content, remindAt, link)
+	post, err := h.service.CreatePost(r.Context(), user, req.GroupID, req.Content, req.Color, remindAt, link)
 	if err != nil {
 		api.RespondError(w, err)
 		return

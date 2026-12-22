@@ -85,7 +85,7 @@ func (s *PinwallService) CreatePost(
 	ctx context.Context,
 	user *models.User,
 	groupID uuid.UUID,
-	content string,
+	content, color string,
 	remindAt *time.Time,
 	link *models.PinwallLink,
 ) (*models.PinwallPost, error) {
@@ -117,14 +117,29 @@ func (s *PinwallService) CreatePost(
 		Content:  content,
 		RemindAt: remindAt,
 	}
+	if models.ValidPinwallNoteColors[color] {
+		p.Color = &color
+	}
 	if link != nil {
 		p.LinkedEntityType = &link.Type
 		p.LinkedEntityID = &link.ID
+	}
+	if done, err := createOnce(ctx, "note", &p.ID, func(id uuid.UUID) error {
+		made, err := s.repo.GetPostByID(ctx, id)
+		if err == nil {
+			p = made
+			s.publishPost("pinwall:post_created", groupID, p.ID, user.ID)
+		}
+		return err
+	}); done || err != nil {
+		return p, err
 	}
 	if err := s.repo.CreatePost(ctx, p); err != nil {
 		return nil, err
 	}
 	s.publishPost("pinwall:post_created", groupID, p.ID, user.ID)
+	// A new note has no photos: said here, the app does not ask for them.
+	p.Media = &[]models.PinwallPostMedia{}
 	return p, nil
 }
 

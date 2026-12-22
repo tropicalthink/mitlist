@@ -683,7 +683,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
                   Padding(
                     key: newestFirst[i].id == widget.focusPostId
                         ? _focusKey
-                        : ValueKey(newestFirst[i].id),
+                        // Not the id: that changes as a note pinned here syncs.
+                        : ValueKey(_board.orderOf(newestFirst[i].id)),
                     padding: const EdgeInsets.only(bottom: MitlistSpacing.lg),
                     child: Center(
                       child: PinwallFocusWash(
@@ -803,7 +804,8 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
               width: _board.noteWidth(post));
           return (
             id: id,
-            order: 2 + i,
+            // Newest first in the list, so the newest is on top of the pile.
+            order: 2 + _board.posts.length - i,
             child: _boardItem(
               id,
               position: _board.positions[id]!,

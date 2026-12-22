@@ -499,6 +499,10 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 	}
 
 	mock.ExpectBegin()
+	household := uuid.New()
+	mock.ExpectQuery("SELECT g.id FROM groups g JOIN chores c .* FOR KEY SHARE OF g").
+		WithArgs(nextAssignment.ChoreID).
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(household))
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
@@ -513,6 +517,9 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_FullAdvance(t *testing.T) 
 			nextAssignment.Status, nextAssignment.DueDate, nextAssignment.AssignedAt,
 			nextAssignment.CompletedAt, nextAssignment.SkipReason).
 		WillReturnResult(pgxmock.NewResult("INSERT", 1))
+	mock.ExpectQuery("SELECT EXISTS .* FROM group_memberships").
+		WithArgs(household, nextAssignment.UserID).
+		WillReturnRows(pgxmock.NewRows([]string{"exists"}).AddRow(true))
 	mock.ExpectCommit()
 
 	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment)
@@ -527,15 +534,19 @@ func TestChoreRepository_CompleteAssignmentAndAdvance_AlreadyProcessed(t *testin
 
 	assignID := uuid.New()
 
+	completion := &models.ChoreCompletion{AssignmentID: assignID}
+	nextState := &models.ChoreRotationState{ID: uuid.New()}
+	nextAssignment := &models.ChoreAssignment{ChoreID: fixedUUID()}
+
 	mock.ExpectBegin()
+	household := uuid.New()
+	mock.ExpectQuery("SELECT g.id FROM groups g JOIN chores c .* FOR KEY SHARE OF g").
+		WithArgs(nextAssignment.ChoreID).
+		WillReturnRows(pgxmock.NewRows([]string{"id"}).AddRow(household))
 	mock.ExpectExec("UPDATE chore_assignments").
 		WithArgs("completed", fixedTime(), (*string)(nil), assignID).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 	mock.ExpectRollback()
-
-	completion := &models.ChoreCompletion{AssignmentID: assignID}
-	nextState := &models.ChoreRotationState{ID: uuid.New()}
-	nextAssignment := &models.ChoreAssignment{ChoreID: fixedUUID()}
 
 	processed, err := repo.CompleteAssignmentAndAdvance(context.Background(), assignID, "completed", fixedTime(), nil, completion, nextState, nextAssignment)
 	require.NoError(t, err)

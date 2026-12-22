@@ -5,7 +5,7 @@ import '../services/attachment_service.dart';
 
 final attachmentServiceProviderAsync =
     FutureProvider<AttachmentService>((ref) async {
-  return AttachmentService.create();
+  return AttachmentService.create(ref);
 });
 
 final attachmentRepositoryProvider =

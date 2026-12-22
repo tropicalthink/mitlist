@@ -10,7 +10,9 @@ import '../services/pinwall_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../services/sse_service.dart';
 import '../storage/app_database.dart';
+import '../theme/colors.dart';
 import '../utils/coalesced_refresh.dart';
+import '../utils/note_seed.dart';
 import 'outbox_drainer.dart';
 
 /// A note moved on another phone, and by whom.
@@ -330,6 +332,7 @@ class PinwallRepository {
       createdAt: (createdRaw == null ? null : DateTime.tryParse(createdRaw)) ??
           op.createdAt,
       remindAt: remindRaw == null ? null : DateTime.tryParse(remindRaw),
+      color: payload['color'] as String?,
       linkedEntityType: payload['linkedEntityType'] as String?,
       linkedEntityId: payload['linkedEntityId'] as String?,
     );
@@ -361,6 +364,9 @@ class PinwallRepository {
     String? linkedEntityId,
   }) async {
     final tempId = 'local-${_uuid.v4()}';
+    // Picked here and sent: picked from the id, it changed as the note synced.
+    final colors = MitlistColors.notePaletteByName.keys;
+    final color = colors.elementAt(noteSeed(tempId) % colors.length);
     final createdAt = DateTime.now();
     final hasLink = linkedEntityType != null &&
         linkedEntityId != null &&
@@ -375,6 +381,7 @@ class PinwallRepository {
           'tempId': tempId,
           'userId': userId,
           'createdAt': createdAt.toUtc().toIso8601String(),
+          'color': color,
           if (remindAt != null) 'remindAt': remindAt.toUtc().toIso8601String(),
           if (hasLink) 'linkedEntityType': linkedEntityType,
           if (hasLink) 'linkedEntityId': linkedEntityId,
@@ -390,6 +397,7 @@ class PinwallRepository {
         content: content,
         createdAt: createdAt,
         remindAt: remindAt,
+        color: color,
         linkedEntityType: hasLink ? linkedEntityType : null,
         linkedEntityId: hasLink ? linkedEntityId : null,
       ));
@@ -728,6 +736,7 @@ class PinwallRepository {
             remindAt: remindRaw != null ? DateTime.parse(remindRaw) : null,
             linkedEntityType: linkedType,
             linkedEntityId: linkedId,
+            color: payload['color'] as String?,
             idempotencyKey: op.idempotencyKey,
           );
           await _onCreateSynced(op, groupId, tempId, created);
@@ -843,7 +852,10 @@ class PinwallRepository {
     String? tempId,
     PinwallPost created,
   ) async {
-    if (tempId != null) _syncedIds[tempId] = created.id;
+    if (tempId != null) {
+      _syncedIds[tempId] = created.id;
+      keepNoteSeed(from: tempId, to: created.id);
+    }
     await _db.transaction(() async {
       final stillWanted = await _db.getOutboxOpById(op.id) != null;
       await _db.deleteOutboxOp(op.id);

@@ -123,3 +123,38 @@ func webPost(t *testing.T, router chi.Router, path string, body map[string]any) 
 	router.ServeHTTP(rec, req)
 	return rec
 }
+
+// A guest has no email or password: when the cookie ended with the browser,
+// closing it lost the account and the household for good. A session made
+// before this was fixed is kept from its next refresh on.
+func TestAuth_WebGuestStaysSignedInWhenTheBrowserCloses(t *testing.T) {
+	clearTables(t)
+	router, _ := newAuthRouter(t)
+
+	rec := webPost(t, router, "/api/v1/auth/guest", map[string]any{})
+	requireStatus(t, rec, http.StatusCreated)
+	cookie := webRefreshCookie(t, rec)
+	require.Greater(t, cookie.MaxAge, int((6 * 24 * time.Hour).Seconds()), "a new guest's cookie outlives the browser")
+	require.Greater(t, webRefresh(t, router, cookie).MaxAge, int((6 * 24 * time.Hour).Seconds()), "and so does its successor")
+}
+
+// Saving a guest's account must not sign them out at the next browser start.
+func TestAuth_WebGuestUpgradeKeepsTheSessionAcrossBrowserRestarts(t *testing.T) {
+	clearTables(t)
+	router, _, _ := newAuthRouterWithoutEmail(t)
+	rec := webPost(t, router, "/api/v1/auth/guest", map[string]any{})
+	requireStatus(t, rec, http.StatusCreated)
+	guest := webRefreshCookie(t, rec)
+	var resp map[string]any
+	parseJSONResponse(t, rec, &resp)
+
+	req := buildRequest(t, "POST", "/api/v1/auth/guest/convert", map[string]any{
+		"email": "kept@example.com", "password": "Password123!", "first_name": "Sam", "last_name": "Otter",
+	}, resp["access_token"].(string))
+	req.Header.Set("X-Mitlist-Client", "web")
+	req.AddCookie(&http.Cookie{Name: guest.Name, Value: guest.Value})
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	requireStatus(t, rec, http.StatusOK)
+	requireOutlivesBrowser(t, webRefreshCookie(t, rec), "guest upgrade")
+}

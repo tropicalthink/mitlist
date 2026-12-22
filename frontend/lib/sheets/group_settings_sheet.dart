@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +12,7 @@ import '../providers/attachment_provider.dart';
 import '../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../providers/group_provider.dart';
+import '../providers/list_provider.dart' show sseServiceProvider;
 import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../providers/household_departure_provider.dart';
 import '../providers/member_claims_provider.dart';
@@ -37,6 +38,9 @@ import '../l10n/app_localizations.dart';
 import '../services/api_error_mapper.dart' show ApiException;
 import '../services/device_time_zone.dart';
 import '../services/response_cache_interceptor.dart';
+import '../services/sse_service.dart' show SseEvent;
+import '../utils/coalesced_refresh.dart';
+import '../utils/live_events.dart';
 import 'chore_zones_sheet.dart';
 import 'invite_household_sheet.dart';
 import 'moved_out_sheet.dart';
@@ -106,10 +110,18 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     deviceTimeZone().then((zone) {
       if (mounted) setState(() => _deviceZone = zone);
     });
+    _liveSub = ref.read(sseServiceProvider).events.listen((event) {
+      if (event.groupId != widget.groupId) return;
+      if (event.changesMembers || event.type == 'group:updated') {
+        _live.schedule(0);
+      }
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
     _memberSearch.dispose();
     super.dispose();
   }
@@ -160,7 +172,16 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     setState(() => _drawIn = {..._drawIn, ...draw});
   }
 
-  Future<void> _loadData() async {
+  /// Someone joined, left, goes by a new name, or changed the household
+  /// while it is open here.
+  StreamSubscription<SseEvent>? _liveSub;
+  late final CoalescedRefresh<int> _live = CoalescedRefresh((_) async {
+    if (mounted) await _loadData(quiet: true);
+  });
+
+  /// Reads the household again. [quiet]: nobody asked, so a failure keeps
+  /// what is shown and says nothing.
+  Future<void> _loadData({bool quiet = false}) async {
     setState(() {
       _isLoading = _group == null;
       _error = null;
@@ -184,19 +205,23 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ResponseCacheInterceptor.savedOnly(load)
               .then<T?>((value) => value)
               .catchError((Object _) => null);
-      unawaited(() async {
-        final (cached, members, me, storage) = await (
-          repo.getCachedGroup(widget.groupId),
-          saved(() => svc.listMembers(widget.groupId)),
-          meId(),
-          saved(() => attachmentSvc.getStorageUsage(groupId: widget.groupId)),
-        ).wait;
-        if (cached == null || liveLanded || !mounted) return;
-        final group = await repo.applyPendingEdits(cached);
-        if (liveLanded || !mounted) return;
-        _show(group, members ?? const [], me, storage);
-      }()
-          .catchError((Object _) {}));
+      // Only to open with: what is shown already is as new as that copy, or
+      // newer.
+      if (_group == null) {
+        unawaited(() async {
+          final (cached, members, me, storage) = await (
+            repo.getCachedGroup(widget.groupId),
+            saved(() => svc.listMembers(widget.groupId)),
+            meId(),
+            saved(() => attachmentSvc.getStorageUsage(groupId: widget.groupId)),
+          ).wait;
+          if (cached == null || liveLanded || !mounted) return;
+          final group = await repo.applyPendingEdits(cached);
+          if (liveLanded || !mounted) return;
+          _show(group, members ?? const [], me, storage);
+        }()
+            .catchError((Object _) {}));
+      }
       // Offline the household's details come from the device's cache, so
       // the sheet still opens (and a rename can be queued); only the parts
       // the server alone knows (members, storage) may be missing.
@@ -215,7 +240,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           return await svc.listMembers(widget.groupId);
         } catch (_) {
           if (await repo.getCachedGroup(widget.groupId) == null) rethrow;
-          return const [];
+          return _members;
         }
       }
 
@@ -244,6 +269,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       if (!mounted) return;
       if (_group != null) {
         setState(() => _isLoading = false);
+        if (quiet) return;
         AppToast.error(
             context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
         return;

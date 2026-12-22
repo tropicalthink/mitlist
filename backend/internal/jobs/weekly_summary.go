@@ -70,7 +70,9 @@ func (s *WeeklySummary) RunAt(now time.Time) {
 	if !mondayMorningSomewhere(now) {
 		return
 	}
-	ctx := context.Background()
+	// It has the household's one morning hour to reach everyone.
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Minute)
+	defer cancel()
 	s.log.Info().Msg("weekly summary job started")
 	if claimer, ok := s.repo.(weeklySummaryClaimer); ok {
 		release, acquired, err := claimer.TryClaim(ctx)
@@ -351,7 +353,9 @@ func (r *weeklySummaryRepoImpl) TryClaim(ctx context.Context) (func() error, boo
 		return nil, false, fmt.Errorf("begin weekly summary claim: %w", err)
 	}
 	var acquired bool
-	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock($1)`, weeklySummaryAdvisoryLockKey).Scan(&acquired); err != nil {
+	// The transaction only holds the lock while the job works elsewhere, so the
+	// pool's limit on idle transactions must not end it.
+	if err := tx.QueryRow(ctx, `SELECT pg_try_advisory_xact_lock($1) FROM set_config('idle_in_transaction_session_timeout', '0', true)`, weeklySummaryAdvisoryLockKey).Scan(&acquired); err != nil {
 		_ = tx.Rollback(ctx)
 		return nil, false, fmt.Errorf("acquire weekly summary claim: %w", err)
 	}

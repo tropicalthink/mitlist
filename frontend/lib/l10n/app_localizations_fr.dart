@@ -1448,11 +1448,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String recipeCreationNutrition(String info) {
-    return 'Nutrition : $info';
-  }
-
-  @override
   String get recipeCreationNotesInput => 'Notes';
 
   @override
@@ -1558,6 +1553,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeDetailCook => 'Cuisson';
 
   @override
+  String get recipeDetailGone => 'Cette recette n’existe plus';
+
+  @override
+  String get recipeDetailGoneDesc =>
+      'Elle a été supprimée ou n’est pas partagée avec toi.';
+
+  @override
+  String get pageNotFoundTitle => 'Cette page n’existe pas';
+
+  @override
+  String get pageNotFoundDesc => 'Le lien est peut-être ancien ou mal écrit.';
+
+  @override
   String get recipeDetailCouldNotLoad =>
       'Cette recette n\'a pas pu être chargée';
 
@@ -1593,6 +1601,59 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recipeDetailNutrition => 'Nutrition';
+
+  @override
+  String get recipeNutritionPerServing => 'Nutrition par portion';
+
+  @override
+  String recipeNutritionPerServingSize(String size) {
+    return 'Nutrition par portion ($size)';
+  }
+
+  @override
+  String recipeNutritionPer(String size) {
+    return 'Nutrition pour $size';
+  }
+
+  @override
+  String recipeNutritionProtein(String amount) {
+    return '$amount de protéines';
+  }
+
+  @override
+  String recipeNutritionCarbs(String amount) {
+    return '$amount de glucides';
+  }
+
+  @override
+  String recipeNutritionFat(String amount) {
+    return '$amount de lipides';
+  }
+
+  @override
+  String recipeNutritionSaturated(String amount) {
+    return '$amount d’acides gras saturés';
+  }
+
+  @override
+  String recipeNutritionSugar(String amount) {
+    return '$amount de sucres';
+  }
+
+  @override
+  String recipeNutritionFiber(String amount) {
+    return '$amount de fibres';
+  }
+
+  @override
+  String recipeNutritionSodium(String amount) {
+    return '$amount de sodium';
+  }
+
+  @override
+  String recipeNutritionCholesterol(String amount) {
+    return '$amount de cholestérol';
+  }
 
   @override
   String get recipeDetailEquipment => 'Équipement';
@@ -5054,8 +5115,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette dépense n\'est pas encore partagée.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'Aucun ticket joint. Ajoute-en un en modifiant la dépense.';
+  String get expenseDetailAddReceipt => 'Ajouter une photo du ticket';
 
   @override
   String pinwallLinkedTo(String entity) {
@@ -6372,6 +6432,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openInAppButton => 'Ouvrir dans mitlist';
+
+  @override
+  String get recipeShareCopied => 'Lien copié';
 
   @override
   String recipeShareSubject(String title) {
@@ -9817,6 +9880,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String momentRippleTurnsPassed(String name) {
     return 'Les tours de $name passent maintenant aux autres.';
+  }
+
+  @override
+  String momentRippleAwayLater(String name, String start, String end) {
+    return '$name s’absente du $start au $end ; ses tours passent aux autres.';
   }
 
   @override

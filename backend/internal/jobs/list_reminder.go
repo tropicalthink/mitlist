@@ -58,7 +58,8 @@ func NewListReminderWithDispatcher(db repositories.DBTX, dispatcher Notification
 }
 
 func (r *ListReminder) Run() {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	// Microseconds, as Postgres keeps it: this run's claim is this time.
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	r.log.Info().Time("now", now).Msg("list reminder job started")

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/sheets/chore_detail_sheet.dart';
 import 'package:mitlist/widgets/app_button.dart';
@@ -45,6 +46,57 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Zone'), findsNothing);
+  });
+
+  // The sheet opens in its tab's own navigator, the question about it in the
+  // root one: closing the wrong one took the sheet away, left the question
+  // standing and skipped nothing.
+  testWidgets('Skip works from a tab, with the reason typed', (tester) async {
+    final skipped = <String?>[];
+    final router = GoRouter(routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => shell,
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => ChoreDetailSheet.show(
+                      context,
+                      choreId: 'c1',
+                      title: 'Wipe counters',
+                      statusLabel: 'Due today',
+                      assignee: 'Sam',
+                      dueDate: DateTime(2026, 9, 22),
+                      onSkip: skipped.add,
+                    ),
+                    child: const Text('open'),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ],
+      ),
+    ]);
+    await tester.pumpWidget(MaterialApp.router(
+      routerConfig: router,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reason (optional)'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'On holiday');
+    await tester.tap(find.text('Skip').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Reason (optional)'), findsNothing);
+    expect(skipped, ['On holiday']);
   });
 
   // plans/051 finding 6: the one thing people open the sheet for comes
