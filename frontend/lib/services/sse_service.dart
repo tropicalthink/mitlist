@@ -119,6 +119,9 @@ class SseService {
   int _generation = 0;
   bool _loopRunning = false;
 
+  /// The server's stream is open.
+  bool _streaming = false;
+
   /// Set by [wake]: the retry loop skips what is left of its backoff and
   /// starts again from the shortest one.
   bool _wakeRequested = false;
@@ -357,6 +360,7 @@ class SseService {
       }
 
       _log.i('SSE connected for group $groupId');
+      _streaming = true;
       if (cursor == null && !_streamedGroups.add(groupId)) {
         _emit(SseEvent(
             type: SseEvent.resyncType, groupId: groupId, payload: const {}));
@@ -397,7 +401,10 @@ class SseService {
       // ended or the connect failed, so a long offline stretch does not pile
       // up one abandoned client per retry.
       client.close();
-      if (identical(_connection, client)) _connection = null;
+      if (identical(_connection, client)) {
+        _connection = null;
+        _streaming = false;
+      }
     }
   }
 
@@ -455,6 +462,19 @@ class SseService {
       groupId: delta.groupId,
       payload: {'user_ids': online.toList()},
     );
+  }
+
+  /// The network is back after being known gone. A stream that outlived the
+  /// outage brought events whose reads failed, and nothing sends those again:
+  /// start over from now, so every live screen reads once. A stream that
+  /// ended is replayed from its cursor.
+  void backOnline() {
+    final groupId = _currentGroupId;
+    if (groupId != null && _streaming) {
+      _cursors.remove(groupId);
+      _connection?.close();
+    }
+    wake();
   }
 
   /// Call on app resume. After [suspend] this opens the stream again, and

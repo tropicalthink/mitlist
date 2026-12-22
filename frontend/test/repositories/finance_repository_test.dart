@@ -1104,6 +1104,61 @@ void _offlineGroups() {
           isEmpty);
     });
 
+    Expense dinner(int share) => Expense(
+          id: 'dinner',
+          groupId: groupId,
+          payerId: 'a',
+          amount: share * 2,
+          baseAmount: share * 2,
+          description: 'Dinner',
+          category: 'food',
+          currency: 'EUR',
+          notes: '',
+          date: _date,
+          createdAt: _date,
+          updatedAt: _date,
+          splits: [
+            for (final who in ['a', 'b'])
+              Split(
+                id: 'split-$who',
+                expenseId: 'dinner',
+                userId: who,
+                amount: share,
+                isSettled: false,
+                createdAt: _date,
+              ),
+          ],
+        );
+
+    test('offline, the splits are the newest the list brought', () async {
+      remote.expenses = [dinner(800)];
+      await repo.refreshGroup(groupId);
+      remote.offline = true;
+
+      final splits = await repo.loadExpenseSplits('dinner');
+
+      expect(splits.map((s) => s.amount), [800, 800]);
+    });
+
+    test('taking the other version of an expense reads the balance again',
+        () async {
+      remote.expenses = [dinner(800)];
+      await repo.refreshGroup(groupId);
+      await repo.updateExpenseOfflineFirst(
+          'dinner', const UpdateExpenseRequest(amount: 1800));
+      remote.throwOnUpdate = fakeDioException(statusCode: 409, data: {
+        'error': 'conflict',
+        'current': dinner(1000).toJson(),
+      });
+      await repo.drainOutboxOnce();
+      remote.summaryCalls.clear();
+
+      await repo.resolveConflictAcceptServer((await db.getConflicts()).single);
+      await pumpEventQueue();
+
+      expect(remote.summaryCalls, [groupId]);
+    });
+
     test('balances are re-fetched once a queued expense syncs', () async {
       await repo.createExpenseOfflineFirst(_req());
       await repo.drainOutboxOnce();

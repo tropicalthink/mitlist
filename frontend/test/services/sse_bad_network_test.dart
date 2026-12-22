@@ -189,6 +189,26 @@ void main() {
     });
   });
 
+  testWidgets('a stream that outlived the outage makes every screen read again',
+      (tester) async {
+    final server = FakeSseServer();
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final types = <String>[];
+      sse.events.listen((e) => types.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(server.liveStreams, 1);
+
+      sse.backOnline();
+      await _elapse(tester, const Duration(seconds: 2));
+      expect(server.requests, hasLength(2));
+      expect(server.liveStreams, 1);
+      expect(types.where((t) => t == SseEvent.resyncType), hasLength(1));
+      return sse;
+    });
+  });
+
   testWidgets('a dead network the app has not noticed keeps the old pace',
       (tester) async {
     final server = FakeSseServer()..link = SseLink.down;

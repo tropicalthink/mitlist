@@ -408,7 +408,18 @@ class FinanceRepository {
         final queued = (await cachedExpense(id))?.splits;
         if (queued != null) return queued;
       }
-      return _remote.listExpenseSplits(id);
+      // The answer saved for this expense can be older than its row, which
+      // every read of the list renews.
+      final row = (await cachedExpense(id))?.splits;
+      if (row == null) return _remote.listExpenseSplits(id);
+      if (ResponseCacheInterceptor.inSavedOnly) return row;
+      try {
+        return await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listExpenseSplits(id));
+      } catch (e) {
+        if (_statusCode(e) != null) rethrow;
+        return row;
+      }
     }
     final request = _decode(create.payloadJson)?['request'];
     if (request is! Map) return const [];
@@ -2030,10 +2041,13 @@ class FinanceRepository {
                 api.Expense.fromJson(before.cast<String, dynamic>()), theirs));
       }
       await _db.upsertExpensesRows([_toExpensesRow(theirs)]);
+      _summaryDirty.add(theirs.groupId);
     } catch (_) {
       // If the server payload can't be parsed, still clear the conflict.
     }
     await _db.resolveConflict(conflict.id);
+    // The balance counts their version, which may not have been read since.
+    unawaited(_refreshDirtySummaries());
   }
 
   /// "Keep mine": re-apply the local edit on top of the server's version by

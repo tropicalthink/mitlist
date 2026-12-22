@@ -51,6 +51,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
   StreamSubscription? _fcmSub;
   StreamSubscription? _fcmTapSub;
   StreamSubscription<bool>? _connectivitySub;
+  bool _wasOffline = false;
   bool _deferredInitDone = false;
   Future<void> _languageReport = Future.value();
 
@@ -62,7 +63,13 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     // gone; reconnect as soon as it is back rather than at the next tick.
     _connectivitySub =
         ref.read(connectivityServiceProvider).onStatusChange.listen((online) {
-      if (online) ref.read(sseServiceProvider).wake();
+      if (!online) {
+        _wasOffline = true;
+        return;
+      }
+      final sse = ref.read(sseServiceProvider);
+      _wasOffline ? sse.backOnline() : sse.wake();
+      _wasOffline = false;
     });
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
