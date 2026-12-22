@@ -29,6 +29,8 @@
       apple: "Continue with Apple",
       signIn: "Sign in to join",
       openApp: "Open in mitlist",
+      offline: "Check your connection and try again.",
+      retry: "Retry",
     },
     de: {
       tagline: "Dein Haushalt, gut sortiert.",
@@ -46,6 +48,8 @@
       apple: "Mit Apple fortfahren",
       signIn: "Anmelden und beitreten",
       openApp: "In mitlist öffnen",
+      offline: "Überprüfe deine Verbindung und versuche es erneut.",
+      retry: "Erneut versuchen",
     },
     fr: {
       tagline: "Ton foyer, organisé.",
@@ -63,6 +67,8 @@
       apple: "Continuer avec Apple",
       signIn: "Connecte-toi pour rejoindre",
       openApp: "Ouvrir dans mitlist",
+      offline: "Vérifie ta connexion et réessaie.",
+      retry: "Réessayer",
     },
     es: {
       tagline: "Tu hogar, organizado.",
@@ -80,6 +86,8 @@
       apple: "Continuar con Apple",
       signIn: "Inicia sesión para unirte",
       openApp: "Abrir en mitlist",
+      offline: "Comprueba tu conexión e inténtalo de nuevo.",
+      retry: "Reintentar",
     },
     nl: {
       tagline: "Jullie huishouden, overzichtelijk.",
@@ -97,6 +105,8 @@
       apple: "Doorgaan met Apple",
       signIn: "Log in om mee te doen",
       openApp: "Openen in mitlist",
+      offline: "Controleer je verbinding en probeer het opnieuw.",
+      retry: "Opnieuw",
     },
   };
 
@@ -114,11 +124,54 @@
   if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
 
   var frame = false;
+  var languages = [saved('app_locale')].concat(navigator.languages || []);
+  var language = 'en';
+  for (var i = 0; i < languages.length; i++) {
+    var l = String(languages[i] || '').slice(0, 2).toLowerCase();
+    if (WORDS[l]) { language = l; break; }
+  }
+  var words = WORDS[language];
+  var door = null, form, name, join, failure, buttons = [];
+
+  // The app could not be fetched, or not all of it: say so instead of showing
+  // the name for ever. Loading the page again gets what is missing; the rest
+  // is in the browser's cache by now. main.dart calls this too.
+  var stuck = false;
+  window.mitlistStuck = function () {
+    if (frame || stuck) return;
+    stuck = true;
+    if (door) {
+      failure.textContent = words.offline;
+      busy(null);
+      return;
+    }
+    var loading = document.getElementById('loading');
+    if (!loading) return;
+    loading.removeAttribute('aria-hidden');
+    var note = el('div');
+    note.setAttribute('role', 'alert');
+    var again = el('button', '', words.retry);
+    again.onclick = function () { location.reload(); };
+    note.append(el('p', '', words.offline), again);
+    loading.appendChild(note);
+  };
+  // The app's script, and the renderer the loader asks for beside it.
+  addEventListener('error', function (event) {
+    // Not its parts: those are asked for again (lib/pages/app_part.dart).
+    if (event.target && /\/main\.[^/]*$/.test(event.target.src)) mitlistStuck();
+  }, true);
+  addEventListener('unhandledrejection', function () { mitlistStuck(); });
+  addEventListener('online', function () {
+    if (stuck && !frame) location.reload();
+  });
+
   addEventListener('flutter-first-frame', function () {
     frame = true;
     var loading = document.getElementById('loading');
     if (loading) loading.remove();
     if (door) keepAppBehind(true);
+    // It came after all.
+    if (door && stuck) failure.textContent = '';
   });
 
   var linked = /^\/join\/([A-Za-z0-9-]{4,})\/?$/.exec(location.pathname);
@@ -143,18 +196,10 @@
       });
   }
 
-  var languages = [saved('app_locale')].concat(navigator.languages || []);
-  var language = 'en';
-  for (var i = 0; i < languages.length; i++) {
-    var l = String(languages[i] || '').slice(0, 2).toLowerCase();
-    if (WORDS[l]) { language = l; break; }
-  }
-  var words = WORDS[language];
   function say(text, values) {
     return text.replace(/\{(\w+)\}/g, function (_, key) { return values[key]; });
   }
 
-  var door = null, form, name, join, failure, buttons = [];
   var listener = null, waiting = null, done = false;
 
   function el(tag, className, text) {
@@ -190,6 +235,11 @@
 
   function press(b, action) {
     if (door.getAttribute('aria-busy') === 'true') return;
+    if (stuck && !frame) {
+      try { sessionStorage.setItem('invite_name', name.value); } catch (_) {}
+      location.reload();
+      return;
+    }
     failure.textContent = '';
     busy(b);
     waiting = action;
@@ -262,6 +312,7 @@
     name.maxLength = 80;
     name.placeholder = words.hint;
     name.enterKeyHint = 'go';
+    try { name.value = sessionStorage.getItem('invite_name') || ''; } catch (_) {}
     name.addEventListener('input', refresh);
     failure = el('p', 'failure');
     failure.setAttribute('role', 'alert');
@@ -302,6 +353,8 @@
     page.appendChild(foot);
     door.appendChild(page);
     refresh();
+    // The app failed to load before this page was up.
+    if (stuck) failure.textContent = words.offline;
 
     var loading = document.getElementById('loading');
     if (loading) loading.remove();

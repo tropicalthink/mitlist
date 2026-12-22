@@ -12,6 +12,7 @@ import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/oauth_provider.dart';
+import '../providers/presence_provider.dart';
 import '../router.dart';
 import '../router_redirect.dart';
 import '../theme/animations.dart';
@@ -166,7 +167,10 @@ class InviteDoor {
     // The list page needs the list and its rows to be drawn whole.
     final landing = landingAfterJoinIn(_container, group)
         .timeout(_patience, onTimeout: () => null);
-    await Future.wait([landing, if (list != null) _rowsOf(list)]);
+    await Future.wait([
+      landing,
+      if (list != null) ...[_rowsOf(list), _peopleOf(group.id)],
+    ]);
   }
 
   /// Long enough for a slow phone; after it the app shows its own loading.
@@ -179,6 +183,18 @@ class InviteDoor {
       await lists.refreshItems(list).timeout(_patience);
     } catch (_) {
       // The list says it itself.
+    }
+  }
+
+  /// Who lives there: the list's first line, which would push the rows down
+  /// if it came after them.
+  Future<void> _peopleOf(String household) async {
+    try {
+      await _container
+          .read(boardMembersProvider(household).future)
+          .timeout(_patience);
+    } catch (_) {
+      // The list does without.
     }
   }
 

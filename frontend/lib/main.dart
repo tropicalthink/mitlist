@@ -16,6 +16,7 @@ import 'services/app_check_service.dart';
 import 'services/error_reporter.dart';
 import 'services/fcm_service.dart';
 import 'services/server_language_sync.dart' show effectiveLanguageCode;
+import 'utils/app_update.dart';
 import 'utils/loaded_prefs.dart';
 import 'utils/url_strategy.dart';
 import 'widgets/item_icon.dart';
@@ -55,10 +56,17 @@ Future<void> main() async {
 
   // A browser holds only the reader's language; the first frame needs it.
   if (kIsWeb) {
-    await loadAppLanguage(Locale(effectiveLanguageCode(
-      LocaleNotifier.saved(prefs),
-      WidgetsBinding.instance.platformDispatcher.locales,
-    )));
+    try {
+      await loadAppLanguage(Locale(effectiveLanguageCode(
+        LocaleNotifier.saved(prefs),
+        WidgetsBinding.instance.platformDispatcher.locales,
+      )));
+    } catch (_) {
+      // Offline by now, or a deploy replaced the file. Loading the page again
+      // mends both.
+      if (!await reloadIfAppUpdated()) sayAppCannotStart();
+      return;
+    }
   }
 
   // Crash and error reports only when the build sets GLITCHTIP_DSN.

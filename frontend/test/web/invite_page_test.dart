@@ -26,6 +26,8 @@ void main() {
     'apple': 'authLoginApple',
     'signIn': 'authJoinSignInToJoin',
     'openApp': 'openInAppButton',
+    'offline': 'commonCheckConnection',
+    'retry': 'commonRetry',
   };
 
   for (final language in ['en', 'de', 'fr', 'es', 'nl']) {

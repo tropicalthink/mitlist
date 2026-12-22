@@ -21,7 +21,9 @@ const _toStringAsFixedAllowed = <String, int>{
   'lib/screens/shopping/shopping_trip_screen.dart': 1,
   'lib/screens/money/receipt_scan.dart': 2,
   // The advisory FX rate, put through the device's decimal point.
-  'lib/sheets/expense_creation_sheet.dart': 3,
+  'lib/sheets/expense_creation_sheet.dart': 2,
+  // deviceDecimalText, which puts in the device's decimal point.
+  'lib/utils/format_number.dart': 1,
   // Developer-only eval report.
   'lib/services/scan/resolution/eval_harness.dart': 2,
   // Recipe quantities: feat/064-meals replaces these with

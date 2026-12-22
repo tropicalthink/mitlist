@@ -45,6 +45,13 @@ Future<bool> reloadIfAppUpdated() async {
   }
 }
 
+@JS('mitlistStuck')
+external JSFunction? get _stuck;
+
+/// The app cannot draw its first frame: the page says so and offers a retry
+/// (web/invite_page.js).
+void sayAppCannotStart() => _stuck?.callAsFunction();
+
 /// The browser's next idle moment, at most two seconds away.
 Future<void> whenBrowserIsIdle() {
   final done = Completer<void>();
