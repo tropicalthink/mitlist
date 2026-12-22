@@ -28,7 +28,7 @@ import 'pages/app_pages.dart';
 import 'router_redirect.dart';
 import 'screens/auth/join_landing_screen.dart';
 import 'screens/auth/session_bootstrap_screen.dart';
-import 'screens/auth/welcome_screen.dart';
+import 'pages/welcome_page.dart';
 import 'screens/lists/list_detail_screen.dart';
 import 'screens/pinwall/pinwall_board_page.dart';
 import 'utils/loaded_prefs.dart';
@@ -207,7 +207,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'welcome',
         pageBuilder: (context, state) => const NoTransitionPage<void>(
           key: _firstListPageKey,
-          child: WelcomeScreen(),
+          child: WelcomePage(),
         ),
       ),
       GoRoute(

@@ -320,7 +320,8 @@
     'user-select:text;-webkit-user-select:text;touch-action:manipulation;',
     'animation:invite-in 200ms ease-out}',
     '#invite.gone{opacity:0;transition:opacity 150ms ease-in;pointer-events:none}',
-    '@keyframes invite-in{from{opacity:0}}',
+    // Not from 0: a browser does not count what is fully clear as painted.
+    '@keyframes invite-in{from{opacity:.01}}',
     '#invite *{box-sizing:border-box;margin:0}',
     '#invite main{max-width:440px;min-height:100%;margin:0 auto;',
     'padding:calc(48px + env(safe-area-inset-top)) 16px',

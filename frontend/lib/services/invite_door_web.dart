@@ -7,6 +7,7 @@ external _Page? get _page;
 
 extension type _Page._(JSObject _) implements JSObject {
   external String get code;
+  external bool get open;
   external void listen(JSFunction callback);
   external void failed(String message);
   external void leave();
@@ -24,6 +25,9 @@ class _InvitePage implements InvitePage {
 
   @override
   String get code => _page.code;
+
+  @override
+  bool get open => _page.open;
 
   @override
   void listen(void Function(InviteAction action, String name) act) =>

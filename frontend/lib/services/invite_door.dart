@@ -28,6 +28,11 @@ import 'prompt_budget.dart';
 import 'server_language_sync.dart' show effectiveLanguageCode;
 import 'turnstile_service.dart';
 
+/// The HTML invite page is over the app, which need not draw what nobody sees
+/// (WelcomePage).
+final invitePageCoversProvider =
+    StateProvider<bool>((ref) => openInvitePage()?.open ?? false);
+
 /// Does what the person pressed on the HTML invite page.
 ///
 /// Opening an invite link in a browser shows web/invite_page.js at once,
@@ -35,7 +40,7 @@ import 'turnstile_service.dart';
 /// the app has something further on to show: the list they were invited to,
 /// or the sign-in page. So the person sees one invite page, never two, and no
 /// loading page between Join and the list. The app's own invite page
-/// (WelcomeScreen) is drawn behind it, for whoever comes back to it.
+/// (WelcomeScreen) is for everyone the HTML one is not shown to.
 class InviteDoor {
   InviteDoor(this._ref, {InvitePage? page})
       : _page = page ?? openInvitePage(),
@@ -58,9 +63,11 @@ class InviteDoor {
       reportSilentFailure(e, st);
     }
     // They have an account here after all: the app asks them its own way.
-    if (signedIn) return page.leave();
-    // Loaded while they type: Join needs it, and it takes a moment.
+    if (signedIn) return _leave(page);
+    // Made ready while they type: Join needs all of it, and it takes a moment.
     TurnstileService.instance.warm();
+    unawaited(_ref.read(serverFeaturesProvider.future));
+    unawaited(loadArea(PageArea.lists).catchError((_) {}));
     page.listen((action, name) => unawaited(_act(page, action, name)));
   }
 
@@ -70,14 +77,14 @@ class InviteDoor {
         case InviteAction.join:
           await _join(page.code, name);
           await _settled();
-          page.leave();
+          await _leave(page);
         case InviteAction.signin:
           await loadArea(PageArea.account);
           _ref
               .read(routerProvider)
               .goNamed('login', queryParameters: {'invite': page.code});
           await _settled();
-          page.leave();
+          await _leave(page);
         case InviteAction.google || InviteAction.apple:
           _ref.read(pendingAuthNavigationProvider.notifier).state =
               acceptInvitePath(page.code);
@@ -156,9 +163,11 @@ class InviteDoor {
     _ref.read(authStateProvider.notifier).state = true;
     if (group == null) return;
 
-    await landingAfterJoinIn(_container, group)
+    // The household and its other lists come in behind; the page only waits for
+    // what the person sees next.
+    final landing = landingAfterJoinIn(_container, group)
         .timeout(_patience, onTimeout: () => null);
-    if (list != null) await _rowsOf(list);
+    await (list == null ? landing : _rowsOf(list));
   }
 
   /// Long enough for a slow phone; after it the app shows its own loading.
@@ -172,6 +181,12 @@ class InviteDoor {
     } catch (_) {
       // The list says it itself.
     }
+  }
+
+  Future<void> _leave(InvitePage page) async {
+    _container.read(invitePageCoversProvider.notifier).state = false;
+    await WidgetsBinding.instance.endOfFrame;
+    page.leave();
   }
 
   /// The page the app went to is drawn and has stopped moving.

@@ -22,6 +22,8 @@ class _Page implements InvitePage {
   @override
   String get code => 'SUNNY-TACO';
   @override
+  bool get open => !gone;
+  @override
   void listen(void Function(InviteAction action, String name) act) =>
       this.act = act;
   @override

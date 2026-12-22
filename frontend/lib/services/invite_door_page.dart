@@ -3,6 +3,9 @@
 abstract interface class InvitePage {
   String get code;
 
+  /// It is on screen, over the app.
+  bool get open;
+
   /// Calls [act] with what the person pressed and the name they typed, at
   /// once if they were quicker than the app.
   void listen(void Function(InviteAction action, String name) act);

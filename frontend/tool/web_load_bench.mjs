@@ -68,7 +68,8 @@ const probe = () => {
   };
   window.__find = () => {
     const o = [];
-    for (const e of all(document)) {
+    // While the HTML invite page is up, the app behind it cannot be reached.
+    for (const e of all(document.getElementById('invite') ?? document)) {
       const tag = e.tagName.toLowerCase();
       const field = tag === 'input' || tag === 'textarea';
       const button = tag === 'button' || e.getAttribute('role') === 'button';
