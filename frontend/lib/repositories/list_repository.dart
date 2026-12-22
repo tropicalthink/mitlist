@@ -3701,7 +3701,9 @@ class ListRepository {
       groupId: Value(list.groupId),
       name: Value(list.name),
       type: Value(list.type),
-      itemCount: Value(list.itemCount),
+      // The server sends no count: what this device counted stays, so an
+      // empty list is known from one it has not read.
+      itemCount: Value.absentIfNull(list.itemCount),
       itemPreviewJson: Value(jsonEncode(list.itemPreview)),
       createdAt: Value(list.createdAt),
       updatedAt: Value(list.updatedAt),

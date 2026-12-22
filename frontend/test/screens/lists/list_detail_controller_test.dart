@@ -137,7 +137,7 @@ class _ControlledListRepository implements ListRepository {
   final String? cachedListType;
   final Completer<void>? refreshGate;
   final Error? refreshError;
-  int cachedItemCount = 0;
+  int? cachedItemCount;
   final Error? deleteError;
   final Error? reorderError;
   int refreshCalls = 0;
@@ -861,7 +861,7 @@ void main() {
       cachedGroupId: 'group-1',
       refreshGate: gate,
       refreshError: StateError('offline'),
-    )..cachedItemCount = 3;
+    );
     ListDetailController? controller;
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -884,11 +884,44 @@ void main() {
     await pumpUntil(tester, () => repo.refreshCalls == 1);
     expect(controller!.isLoading, isTrue);
 
-    // It could not be read: said so, rather than an empty list.
+    // It could not be read: the list still opens, to add to.
     gate.complete();
     await load;
     expect(controller!.isLoading, isFalse);
-    expect(controller!.hasError, isTrue);
+    expect(controller!.hasError, isFalse);
+  });
+
+  testWidgets('a list known to be empty opens empty, with no loading',
+      (tester) async {
+    final gate = Completer<void>();
+    final repo = _ControlledListRepository(
+      cachedItems: [],
+      cachedGroupId: 'group-1',
+      refreshGate: gate,
+    )..cachedItemCount = 0;
+    ListDetailController? controller;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        grocerySeedProvider.overrideWith((ref) async {}),
+        listServiceProviderAsync
+            .overrideWith((ref) async => _UnusedListService()),
+        listRepositoryProvider.overrideWith((ref) async => repo),
+        authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+      ],
+      child: MaterialApp(
+        home: Consumer(builder: (context, ref, _) {
+          controller ??= ListDetailController(ref: ref, listId: 'list-1');
+          return const SizedBox.shrink();
+        }),
+      ),
+    ));
+    addTearDown(() => controller?.dispose());
+
+    final load = controller!.load();
+    await pumpUntil(tester, () => repo.refreshCalls == 1);
+    expect(controller!.isLoading, isFalse);
+    gate.complete();
+    await load;
   });
 
   testWidgets('cached content survives a failed refresh', (tester) async {

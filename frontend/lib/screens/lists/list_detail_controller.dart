@@ -570,19 +570,16 @@ class ListDetailController extends ChangeNotifier {
       ).wait;
       if (_disposed) return;
       final cachedList = cached.list;
-      // A list this device knows only from the household's lists (just
-      // joined, a new phone) has things on it that are still to come: it is
-      // loading, not empty.
-      final itemsToCome = cachedList != null &&
-          cached.items.isEmpty &&
-          (cachedList.itemCount ?? 0) > 0;
-      _hasLocalSnapshot =
-          _hasLocalSnapshot || (cachedList != null && !itemsToCome);
+      final shownBefore = _hasLocalSnapshot;
+      _hasLocalSnapshot = shownBefore || cachedList != null;
       _sectionsDirty = true;
       _items
         ..clear()
         ..addAll(cached.items);
-      _isLoading = cached.items.isEmpty && !_hasLocalSnapshot;
+      // A list this device has not read yet (just joined, a new phone) is
+      // loading, not empty: only a count of 0 says there is nothing on it.
+      _isLoading =
+          cached.items.isEmpty && !shownBefore && cachedList?.itemCount != 0;
       _listType = cachedList?.type;
       if (cachedList != null) {
         if (cachedList.name.isNotEmpty) _listName = cachedList.name;

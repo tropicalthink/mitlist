@@ -269,6 +269,25 @@ void main() {
     expect((await repo.getItemsByListOnce(local.id)).length, 2);
   });
 
+  test('a list read as empty stays known as empty when the lists refresh',
+      () async {
+    ItemList list(String id) => ItemList(
+          id: id,
+          groupId: _groupId,
+          name: id,
+          type: 'shopping',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        );
+    remote.serverLists.addAll([list('read'), list('unread')]);
+    await repo.refreshLists(_groupId);
+    await repo.refreshItems('read');
+    await repo.refreshLists(_groupId);
+
+    expect((await repo.getListOnce('read'))?.itemCount, 0);
+    expect((await repo.getListOnce('unread'))?.itemCount, isNull);
+  });
+
   test('after a restart an address with the temporary id still finds the list',
       () async {
     SharedPreferences.setMockInitialValues({});
