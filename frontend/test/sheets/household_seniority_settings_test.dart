@@ -221,6 +221,10 @@ Future<void> openSettings(
               builder: (context, state) => HouseholdSettingsScreen(
                   groupId: state.uri.queryParameters['id']),
             ),
+            GoRoute(
+              path: '/you',
+              builder: (context, state) => const Scaffold(body: Text('You')),
+            ),
           ],
         ),
       ),
@@ -274,6 +278,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(groups.calls, ['remove $_sam']);
     expect(find.text('Sam Rivera removed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(groups.calls, ['remove $_sam', 'restore $_sam']);
+  });
+
+  testWidgets('Undo still puts them back once the settings were left',
+      (tester) async {
+    final groups = FakeGroups(roster(_mira));
+    await openSettings(tester, groups, me: _mira);
+    await tester.tap(find.descendant(
+        of: rowOf('Sam Rivera'), matching: find.text('Remove')));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.byType(GroupSettingsSheet))).go('/you');
+    await tester.pumpAndSettle();
+    expect(find.byType(GroupSettingsSheet), findsNothing);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(groups.calls, ['remove $_sam', 'restore $_sam']);
