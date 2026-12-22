@@ -224,6 +224,19 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 	if err := s.requireMembers(ctx, expense.GroupID, splitUsers); err != nil {
 		return err
 	}
+	if done, err := createOnce(ctx, "expense", &expense.ID, func(id uuid.UUID) error {
+		made, err := s.financeRepo.GetExpenseByID(ctx, id)
+		if err != nil {
+			return err
+		}
+		if made.Splits, err = s.financeRepo.ListSplitsByExpense(ctx, id); err != nil {
+			return err
+		}
+		*expense = *made
+		return nil
+	}); done || err != nil {
+		return err
+	}
 	if expense.CreatedBy == nil && userID != expense.PayerID {
 		creator := userID
 		expense.CreatedBy = &creator
@@ -1002,6 +1015,15 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 		return &api.ValidationError{Message: "only the payer or the receiver can record a settlement"}
 	}
 	settlement.CreatedBy = userID
+	if done, err := createOnce(ctx, "settlement", &settlement.ID, func(id uuid.UUID) error {
+		made, err := s.financeRepo.GetSettlementByID(ctx, id)
+		if err == nil {
+			*settlement = *made
+		}
+		return err
+	}); done || err != nil {
+		return err
+	}
 	counterpartyLeft, err := s.hasLeft(ctx, settlement.GroupID, settlement.Counterparty())
 	if err != nil {
 		return err
@@ -1377,6 +1399,15 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 		return err
 	}
 	if err := s.checkAnchorDay(ctx, re); err != nil {
+		return err
+	}
+	if done, err := createOnce(ctx, "recurring expense", &re.ID, func(id uuid.UUID) error {
+		made, err := s.financeRepo.GetRecurringExpenseByID(ctx, id)
+		if err == nil {
+			*re = *made
+		}
+		return err
+	}); done || err != nil {
 		return err
 	}
 	if err := s.financeRepo.CreateRecurringExpense(ctx, re); err != nil {

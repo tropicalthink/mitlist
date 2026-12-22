@@ -23,9 +23,25 @@ func NewChoreRepository(pool DBTX) *ChoreRepository {
 	return &ChoreRepository{pool: pool}
 }
 
+// InTx runs fn with a repository whose writes are saved together or not at
+// all.
+func (r *ChoreRepository) InTx(ctx context.Context, fn func(ChoreRepo) error) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
+	if err := fn(NewChoreRepository(tx)); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // CreateChore inserts a new chore.
 func (r *ChoreRepository) CreateChore(ctx context.Context, chore *models.Chore) error {
-	chore.ID = uuid.New()
+	if chore.ID == uuid.Nil {
+		chore.ID = uuid.New()
+	}
 	periodConfig := chore.PeriodConfig
 	if periodConfig == nil {
 		periodConfig = []string{}

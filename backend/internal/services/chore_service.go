@@ -109,6 +109,37 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 		return err
 	}
 
+	if done, err := createOnce(ctx, "chore", &chore.ID, func(id uuid.UUID) error {
+		made, err := s.choreRepo.GetChoreByID(ctx, id)
+		if err == nil {
+			*chore = *made
+		}
+		return err
+	}); done || err != nil {
+		return err
+	}
+	// A chore saved without its rotation could never be ticked off, so the
+	// two and the first turn are saved together.
+	if repo, ok := s.choreRepo.(interface {
+		InTx(context.Context, func(repositories.ChoreRepo) error) error
+	}); ok {
+		if err := repo.InTx(ctx, func(tx repositories.ChoreRepo) error {
+			within := *s
+			within.choreRepo = tx
+			return within.saveNewChore(ctx, chore)
+		}); err != nil {
+			return err
+		}
+	} else if err := s.saveNewChore(ctx, chore); err != nil {
+		return err
+	}
+	s.publishChore("chore:created", chore.GroupID, chore.ID)
+
+	return nil
+}
+
+// saveNewChore saves a checked chore, its rotation and its first turn.
+func (s *ChoreService) saveNewChore(ctx context.Context, chore *models.Chore) error {
 	if err := s.choreRepo.CreateChore(ctx, chore); err != nil {
 		return fmt.Errorf("failed to create chore: %w", err)
 	}
@@ -138,8 +169,6 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 			return fmt.Errorf("failed to advance initial rotation state: %w", err)
 		}
 	}
-	s.publishChore("chore:created", chore.GroupID, chore.ID)
-
 	return nil
 }
 

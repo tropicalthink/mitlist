@@ -197,6 +197,15 @@ func (s *ListService) CreateList(ctx context.Context, user *models.User, list *m
 	if !models.IsListType(list.Type) {
 		return &api.ValidationError{Field: "type", Message: "unknown list type"}
 	}
+	if done, err := createOnce(ctx, "list", &list.ID, func(id uuid.UUID) error {
+		made, err := s.listRepo.GetListByID(ctx, id)
+		if err == nil {
+			*list = *made
+		}
+		return err
+	}); done || err != nil {
+		return err
+	}
 	if err := s.listRepo.CreateList(ctx, list); err != nil {
 		return err
 	}
@@ -390,6 +399,15 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 	// Append at the end of the list (the repo resolves the sentinel to max+1).
 	item.Position = -1
 	if err := checkItemNumbers(item); err != nil {
+		return err
+	}
+	if done, err := createOnce(ctx, "list item", &item.ID, func(id uuid.UUID) error {
+		made, err := s.listRepo.GetItemByID(ctx, id)
+		if err == nil {
+			*item = *made
+		}
+		return err
+	}); done || err != nil {
 		return err
 	}
 	if err := s.listRepo.CreateItem(ctx, item); err != nil {
@@ -625,7 +643,18 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	// a line without one takes this one), else a new line is made. Adds and
 	// removals of one name wait for each other, so each one counts and two
 	// never make two lines.
+	var (
+		newID uuid.UUID
+		made  *models.ListItem
+	)
+	if done, err := createOnce(ctx, "list item", &newID, func(id uuid.UUID) (err error) {
+		made, err = s.listRepo.GetItemByID(ctx, id)
+		return err
+	}); done || err != nil {
+		return made, err
+	}
 	item, created, err := s.listRepo.AddAmountByName(ctx, &models.ListItem{
+		ID:              newID,
 		ListID:          listID,
 		Name:            name,
 		Quantity:        amount,

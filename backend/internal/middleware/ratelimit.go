@@ -19,10 +19,12 @@ const (
 	// one, not a person: opening the app is some 20 requests, and every
 	// change a housemate makes is fetched by each phone at home. The per-user
 	// budget below holds a single account.
-	ipCapacity               = 600
-	ipRefillRate             = 600.0 / 60.0
-	userCapacity             = 1000
-	userRefillRate           = 1000.0 / 3600.0
+	ipCapacity   = 600
+	ipRefillRate = 600.0 / 60.0
+	userCapacity = 1000
+	// One a second, all day: in a busy household every housemate's change is
+	// fetched, and an evening of that used up a budget of 1000 an hour.
+	userRefillRate           = 1.0
 	authIPCapacity           = 10
 	authIPRefillRate         = 10.0 / 60.0
 	authIdentifierCapacity   = 5

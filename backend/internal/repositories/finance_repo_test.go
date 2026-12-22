@@ -146,6 +146,10 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 	deleter := uuid.New()
 
 	mock.ExpectBegin()
+	// Before its splits, in the order an edit locks them.
+	mock.ExpectExec("SELECT 1 FROM expenses WHERE id = .* FOR UPDATE").
+		WithArgs(id).
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
@@ -173,6 +177,10 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	deleter := uuid.New()
 
 	mock.ExpectBegin()
+	// Before its splits, in the order an edit locks them.
+	mock.ExpectExec("SELECT 1 FROM expenses WHERE id = .* FOR UPDATE").
+		WithArgs(id).
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))

@@ -304,6 +304,12 @@ func (r *FinanceRepo) DeleteExpense(ctx context.Context, id, deletedBy uuid.UUID
 	}
 	defer tx.Rollback(ctx)
 
+	// The expense first, then its splits, as an edit does: the other way
+	// round, an edit and a delete at the same moment waited for each other.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM expenses WHERE id = $1 FOR UPDATE`, id); err != nil {
+		return nil, err
+	}
+
 	rows, err := tx.Query(ctx, `SELECT attachment_id FROM expense_attachments WHERE expense_id = $1`, id)
 	if err != nil {
 		return nil, err
