@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -8,11 +6,13 @@ import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/spacing.dart';
 import '../../utils/grocery_category_label.dart';
 import '../../utils/item_glyph.dart';
+import '../../utils/keeps_typing.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../theme/animations.dart';
 import '../app_icon.dart';
 import '../item_icon.dart';
 import 'list_suggestion_line.dart';
+import '../app_input.dart';
 
 /// The longest item name the server takes, counted in runes.
 const int kMaxItemNameRunes = 200;
@@ -218,42 +218,39 @@ class ListAddLine extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: TextField(
-                key: const ValueKey('list-add-line'),
-                controller: controller,
-                focusNode: focusNode,
-                groupId: tapRegionGroupId ?? EditableText,
-                style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
-                textCapitalization: TextCapitalization.sentences,
-                // Several lines are kept, so a pasted list arrives as its
-                // items; Return still adds (a text keyboard, not a multiline
-                // one) and adds every line at once.
-                minLines: 1,
-                maxLines: 4,
-                keyboardType: TextInputType.text,
-                // "Done" makes Flutter close and reopen the field's connection.
-                // In a browser with the accessibility tree on, the reopened
-                // one hears nothing: every item after the first was lost.
-                textInputAction:
-                    kIsWeb && SemanticsBinding.instance.semanticsEnabled
-                        ? TextInputAction.none
-                        : TextInputAction.done,
-                inputFormatters: const [_AddLineRuneLimit()],
-                // Return adds; the field stays focused for the next item.
-                onSubmitted: (_) => onAdd(),
-                onEditingComplete: () {},
-                decoration: InputDecoration(
-                  hintText: hint ?? l10n.composerAddItem,
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: MitlistSpacing.sm + 2,
-                  ),
-                ),
-              ),
+              child: FieldName(
+                  hint: hint ?? l10n.composerAddItem,
+                  controller: controller,
+                  child: TextField(
+                    key: const ValueKey('list-add-line'),
+                    controller: controller,
+                    focusNode: focusNode,
+                    groupId: tapRegionGroupId ?? EditableText,
+                    style: theme.textTheme.bodyLarge?.copyWith(height: 1.3),
+                    textCapitalization: TextCapitalization.sentences,
+                    // Several lines are kept, so a pasted list arrives as its
+                    // items; Return still adds (a text keyboard, not a multiline
+                    // one) and adds every line at once.
+                    minLines: 1,
+                    maxLines: 4,
+                    keyboardType: TextInputType.text,
+                    textInputAction: keepsTyping(),
+                    inputFormatters: const [_AddLineRuneLimit()],
+                    // Return adds; the field stays focused for the next item.
+                    onSubmitted: (_) => onAdd(),
+                    onEditingComplete: () {},
+                    decoration: InputDecoration(
+                      hintText: hint ?? l10n.composerAddItem,
+                      isCollapsed: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: MitlistSpacing.space3,
+                      ),
+                    ),
+                  )),
             ),
             if (onScan != null)
               IconButton(

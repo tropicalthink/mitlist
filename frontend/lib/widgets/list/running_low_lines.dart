@@ -10,6 +10,7 @@ import '../../services/restock_service.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 import '../item_icon.dart';
 import '../motion_size.dart';
 import 'list_suggestion_line.dart';
@@ -137,8 +138,10 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            InkWell(
+            AppTap(
               key: const ValueKey('running-low-toggle'),
+              ink: true,
+              expanded: _open,
               onTap: () => setState(() => _open = !_open),
               child: Container(
                 constraints:
@@ -181,6 +184,8 @@ class _RunningLowLinesState extends ConsumerState<RunningLowLines> {
                     detail: _detail(l10n, s),
                     semanticLabel: '${s.name}. ${_detail(l10n, s)}',
                     onTap: () => widget.onAdd(s),
+                    onRemove: () => unawaited(_dismiss(s)),
+                    removeLabel: l10n.commonDismiss,
                   ),
                 ),
           ],

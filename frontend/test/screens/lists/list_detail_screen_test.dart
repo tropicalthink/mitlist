@@ -9,7 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart'
-    show MethodChannel, FontLoader, SystemChannels;
+    show FontLoader, LogicalKeyboardKey, MethodChannel, SystemChannels;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -897,6 +897,45 @@ void main() {
       await tester.tap(_key('list-undo'));
       await _settle(tester);
       expect((await _stored(repo, 'a'))!.checked, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'with keys only: Enter edits a line, Escape saves it and stays on it, '
+        'Alt+arrow moves it, Delete removes it, Ctrl+Z puts it back',
+        (tester) async {
+      final (:repo, :db) = await _openReal(tester, [
+        _row('a', 'Milk', 0),
+        _row('b', 'Bananas', 1),
+        _row('c', 'Coffee', 2),
+      ]);
+      Future<void> press(LogicalKeyboardKey key,
+          {LogicalKeyboardKey? held}) async {
+        if (held != null) await tester.sendKeyDownEvent(held);
+        await tester.sendKeyEvent(key);
+        if (held != null) await tester.sendKeyUpEvent(held);
+        await _settle(tester);
+      }
+
+      await focusOn(tester, find.text('Bananas'));
+      await press(LogicalKeyboardKey.enter);
+      expect(_key('item-line-edit-b'), findsOneWidget);
+      await tester.enterText(_key('item-line-edit-b'), 'Plantains');
+      await press(LogicalKeyboardKey.escape);
+      expect(_key('item-line-edit-b'), findsNothing);
+      expect((await _stored(repo, 'b'))!.name, 'Plantains');
+
+      // Still on the line: the next key works on it.
+      await press(LogicalKeyboardKey.arrowUp, held: LogicalKeyboardKey.altLeft);
+      expect(
+        tester.getTopLeft(find.text('Plantains')).dy,
+        lessThan(tester.getTopLeft(find.text('Milk')).dy),
+      );
+      await press(LogicalKeyboardKey.delete);
+      expect(await _stored(repo, 'b'), isNull);
+      await press(LogicalKeyboardKey.keyZ,
+          held: LogicalKeyboardKey.controlLeft);
+      expect((await _stored(repo, 'b'))?.name, 'Plantains');
       expect(tester.takeException(), isNull);
     });
 

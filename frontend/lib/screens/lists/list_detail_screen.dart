@@ -29,6 +29,9 @@ import '../../models/section_models.dart';
 import '../../providers/presence_provider.dart' show onlineMemberIdsProvider;
 import '../../providers/section_provider.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_input.dart';
+import '../../widgets/app_tap.dart';
+import '../../widgets/page_keys.dart';
 import '../../widgets/app_toast.dart';
 import '../../sheets/cost_summary_sheet.dart';
 import '../../widgets/list/list_all_done_panel.dart';
@@ -1582,7 +1585,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final listId = _controller.listId;
     final current =
         sections.where((s) => s.listIds.contains(listId)).firstOrNull?.id;
-    Widget option(String label, String? id) => InkWell(
+    Widget option(String label, String? id) => AppTap(
+          ink: true,
+          selected: id == current,
           onTap: () => Navigator.of(context).pop((id: id)),
           child: ConstrainedBox(
             constraints:
@@ -1962,25 +1967,35 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // before it may leave the screen, matching the in-app back arrow.
       canPop: !_editingTitle && _editingItemId == null,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        if (_editingItemId != null) {
-          _editFocusNode.unfocus();
-          unawaited(_commitEdit());
-        } else if (_editingTitle) {
-          // Drop editing state before unfocusing so the blur listener doesn't
-          // treat this cancel as a submit.
-          setState(() => _editingTitle = false);
-          _titleFocusNode.unfocus();
-        }
+        if (!didPop) _closeEditing();
       },
-      // "That was me" re-inks the guest's ticks here once (plan 072).
-      child: ReInkHost(
-        groupId: _controller.groupId,
-        feature: RippleFeature.lists,
-        ready: _controller.isReady && !_controller.isLoading,
-        child: _buildScaffold(l10n),
+      child: PageKeys(
+        onEscape:
+            _editingTitle || _editingItemId != null ? _closeEditing : null,
+        onUndo: () => _undoOrRedo(undo: true),
+        onRedo: () => _undoOrRedo(undo: false),
+        // "That was me" re-inks the guest's ticks here once (plan 072).
+        child: ReInkHost(
+          groupId: _controller.groupId,
+          feature: RippleFeature.lists,
+          ready: _controller.isReady && !_controller.isLoading,
+          child: _buildScaffold(l10n),
+        ),
       ),
     );
+  }
+
+  /// Back and Escape while a line (saved) or the title (dropped) is edited.
+  void _closeEditing() {
+    if (_editingItemId != null) {
+      _editFocusNode.unfocus();
+      unawaited(_commitEdit());
+    } else if (_editingTitle) {
+      // Drop editing state before unfocusing so the blur listener doesn't
+      // treat this cancel as a submit.
+      setState(() => _editingTitle = false);
+      _titleFocusNode.unfocus();
+    }
   }
 
   Widget _buildScaffold(AppLocalizations l10n) {
@@ -2011,22 +2026,25 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 onPressed: () => Navigator.of(context).pop(_controller.dirty),
               ),
               title: _editingTitle
-                  ? TextField(
+                  ? FieldName(
+                      name: l10n.commonListName,
                       controller: _titleController,
-                      focusNode: _titleFocusNode,
-                      autofocus: true,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: const [
-                        RuneLimitFormatter(kMaxListNameRunes),
-                      ],
-                      style: Theme.of(context).textTheme.titleMedium,
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      onSubmitted: (_) => _submitTitleEdit(),
-                    )
+                      child: TextField(
+                        controller: _titleController,
+                        focusNode: _titleFocusNode,
+                        autofocus: true,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: const [
+                          RuneLimitFormatter(kMaxListNameRunes),
+                        ],
+                        style: Theme.of(context).textTheme.titleMedium,
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        onSubmitted: (_) => _submitTitleEdit(),
+                      ))
                   // How far along and when the house is reminded sit on the
                   // title line, not as bars of their own above the first item.
                   : _buildTitleLine(l10n),
@@ -2594,6 +2612,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // Up or down a place, for a screen reader: by the line's id, so the
       // line need not be built again when its place changes.
       onMove: reorderable ? (by) => unawaited(_moveLine(item.id, by)) : null,
+      onDelete: () {
+        if (!_isOperationActive(_operationKey('item:${item.id}'))) {
+          unawaited(_deleteItem(item));
+        }
+      },
     );
     if (!editing) return line;
     return TapRegion(

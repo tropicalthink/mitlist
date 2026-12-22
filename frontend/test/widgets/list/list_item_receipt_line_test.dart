@@ -100,7 +100,7 @@ void main() {
     await _pump(tester, _item());
     expect(
       tester.getSemantics(find.text('Ticked by the receipt')),
-      matchesSemantics(
+      isSemantics(
         label: 'Ticked by the receipt',
         hint: 'Open the expense',
         isButton: true,

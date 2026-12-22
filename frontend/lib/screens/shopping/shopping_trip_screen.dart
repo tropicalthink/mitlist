@@ -43,6 +43,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/hub/hub_create_actions.dart';
@@ -1026,42 +1027,40 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
               MitlistSpacing.md,
               MitlistSpacing.sm,
             ),
-            child: Semantics(
-              button: true,
-              label: l10n.shoppingTripChooseStore,
-              child: InkWell(
-                onTap: () => showStorePicker(context),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  child: Row(
-                    children: [
-                      AppIcon(
-                        name: 'storeOutline',
-                        size: 18,
-                        color: MitlistTones.of(context).primaryText,
-                      ),
-                      const SizedBox(width: MitlistSpacing.sm),
-                      Expanded(
-                        child: Text(
-                          storeName == null
-                              ? l10n.shoppingTripSortedByAisles
-                              : l10n.shoppingTripSortedByStoreAisles(storeName),
-                          style:
-                              Theme.of(context).textTheme.labelMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                        ),
-                      ),
-                      Text(
-                        l10n.commonChange,
+            child: AppTap(
+              ink: true,
+              label:
+                  '${storeName == null ? l10n.shoppingTripSortedByAisles : l10n.shoppingTripSortedByStoreAisles(storeName)}. ${l10n.shoppingTripChooseStore}',
+              onTap: () => showStorePicker(context),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Row(
+                  children: [
+                    AppIcon(
+                      name: 'storeOutline',
+                      size: 18,
+                      color: MitlistTones.of(context).primaryText,
+                    ),
+                    const SizedBox(width: MitlistSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        storeName == null
+                            ? l10n.shoppingTripSortedByAisles
+                            : l10n.shoppingTripSortedByStoreAisles(storeName),
                         style:
                             Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: MitlistTones.of(context).primaryText,
-                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
                       ),
-                    ],
-                  ),
+                    ),
+                    Text(
+                      l10n.commonChange,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: MitlistTones.of(context).primaryText,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1148,8 +1147,8 @@ class _BasketBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              label: l10n.listDetailProgress(checkedCount, totalCount),
+            // The count under it says it in words.
+            ExcludeSemantics(
               child: SizedBox(
                 height: 4,
                 child: Stack(
@@ -1223,14 +1222,14 @@ class _BasketBar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(children: count),
+                      MergeSemantics(child: Row(children: count)),
                       const SizedBox(height: MitlistSpacing.sm),
                       finish,
                     ],
                   );
                 }
                 return Row(children: [
-                  ...count,
+                  Expanded(child: MergeSemantics(child: Row(children: count))),
                   const SizedBox(width: MitlistSpacing.sm),
                   finish,
                 ]);
@@ -1267,13 +1266,16 @@ class _TripHeading extends StatelessWidget {
               const SizedBox(width: MitlistSpacing.sm),
             ],
             Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w700,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ),
@@ -1288,9 +1290,10 @@ class _TripHeading extends StatelessWidget {
       ),
     );
     if (onTap == null) return row;
-    return Semantics(
-      button: true,
-      child: InkWell(onTap: onTap, child: row),
+    return AppTap(
+      ink: true,
+      onTap: onTap,
+      child: row,
     );
   }
 }

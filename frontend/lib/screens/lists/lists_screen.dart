@@ -32,6 +32,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
@@ -1170,7 +1171,7 @@ class _ListCard extends ConsumerWidget {
 
   const _ListCard({required this.list, required this.onChanged});
 
-  String _semanticLabel() {
+  String _semanticLabel(String? countLabel) {
     final parts = <String>[list.name];
     final lines = list.itemPreview
         .map((s) => s.trim())
@@ -1179,6 +1180,7 @@ class _ListCard extends ConsumerWidget {
     if (lines.isNotEmpty) {
       parts.add(lines.join(', '));
     }
+    if (countLabel != null) parts.add(countLabel);
     return parts.join('. ');
   }
 
@@ -1350,77 +1352,92 @@ class _ListCard extends ConsumerWidget {
     return AppCard(
       backgroundColor: accent.tileBackground,
       interactive: true,
-      semanticLabel: _semanticLabel(),
+      holdsControls: true,
       onTap: () => _openList(context),
       onLongPress: () => _showActions(context, ref),
+      longPressHint: l10n.commonOptions,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // The type icon used to float in the top-right corner, which cost
-          // the title a notch out of every one of its lines. It reads the same
-          // down in the footer beside the count, and the title gets the card's
-          // full width back.
-          Text(
-            list.name,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: accent.titleColor,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                ),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (previewLines.isNotEmpty) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            for (var i = 0; i < previewLines.length; i++)
-              Padding(
-                padding: EdgeInsets.only(top: i == 0 ? 0 : MitlistSpacing.xs),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (isTodo) ...[
-                      AppIcon(
-                        name: 'checkCircleOutline',
-                        size: 14,
-                        color: snippetColor.withValues(alpha: 0.5),
+          TapWords(
+            label: _semanticLabel(countLabel),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // The type icon used to float in the top-right corner, which cost
+                // the title a notch out of every one of its lines. It reads the same
+                // down in the footer beside the count, and the title gets the card's
+                // full width back.
+                Text(
+                  list.name,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: accent.titleColor,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
                       ),
-                      const SizedBox(width: MitlistSpacing.xs),
-                    ],
-                    Expanded(
-                      child: Text(
-                        previewLines[i],
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: snippetColor,
-                              height: 1.35,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (previewLines.isNotEmpty) ...[
+                  const SizedBox(height: MitlistSpacing.sm),
+                  for (var i = 0; i < previewLines.length; i++)
+                    Padding(
+                      padding:
+                          EdgeInsets.only(top: i == 0 ? 0 : MitlistSpacing.xs),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (isTodo) ...[
+                            AppIcon(
+                              name: 'checkCircleOutline',
+                              size: 14,
+                              color: snippetColor.withValues(alpha: 0.5),
                             ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                            const SizedBox(width: MitlistSpacing.xs),
+                          ],
+                          Expanded(
+                            child: Text(
+                              previewLines[i],
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: snippetColor,
+                                    height: 1.35,
+                                  ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-          ],
-          if (groupName != null) ...[
-            const SizedBox(height: MitlistSpacing.sm),
-            Row(
-              children: [
-                AppIcon(name: 'userGroup', size: 11, color: snippetColor),
-                const SizedBox(width: MitlistSpacing.xs),
-                Expanded(
-                  child: Text(
-                    l10n.listSharedWith(groupName),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: snippetColor,
+                ],
+                if (groupName != null) ...[
+                  const SizedBox(height: MitlistSpacing.sm),
+                  Row(
+                    children: [
+                      AppIcon(name: 'userGroup', size: 11, color: snippetColor),
+                      const SizedBox(width: MitlistSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          l10n.listSharedWith(groupName),
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: snippetColor,
+                                  ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                ),
+                ],
               ],
             ),
-          ],
+          ),
           ShoppingNowLine(
             groupId: list.groupId,
             listId: list.id,
@@ -1436,6 +1453,8 @@ class _ListCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     countLabel,
+                    // The card's name ends with it.
+                    semanticsLabel: '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
@@ -1482,24 +1501,18 @@ class _CardActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: semanticLabel,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            MomentDirector.of(context).touch();
-            onTap();
-          },
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Center(
-              child: AppIcon(name: iconName, size: 22, color: color),
-            ),
-          ),
+    return AppTap(
+      label: semanticLabel,
+      tooltip: tooltip,
+      onTap: () {
+        MomentDirector.of(context).touch();
+        onTap();
+      },
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: AppIcon(name: iconName, size: 22, color: color),
         ),
       ),
     );

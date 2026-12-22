@@ -106,7 +106,6 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
             variant: AppCardVariant.outlined,
             interactive: true,
             onTap: () => Navigator.of(context).pop(g.id),
-            semanticLabel: g.name,
             padding: AppCardPadding.md,
             child: Row(
               children: [
@@ -448,7 +447,6 @@ class _ShareTargetScreenState extends ConsumerState<ShareTargetScreen> {
                         isSelected ? AppCardTint.primary : AppCardTint.neutral,
                     interactive: true,
                     onTap: () => _onDestinationTapped(option.id),
-                    semanticLabel: '${option.label}, ${option.description}',
                     selected: isSelected,
                     padding: AppCardPadding.md,
                     child: Row(
