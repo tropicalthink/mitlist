@@ -718,6 +718,7 @@ class FinanceRepository {
         createdBy: s.createdBy,
         respondedAt: DateTime.now(),
         createdAt: s.createdAt,
+        uncounted: approve,
       );
 
   /// Replaces the cached row of [settlement] with it.
@@ -1447,12 +1448,32 @@ class FinanceRepository {
     for (final groupId in groups) {
       try {
         final summary = await _remote.getFinanceSummary(groupId);
-        await _db.upsertFinanceSummary(
-            groupId: groupId, summaryJson: summary.toJson());
+        await _db.transaction(() async {
+          await _db.upsertFinanceSummary(
+              groupId: groupId, summaryJson: summary.toJson());
+          await _markPaymentsCounted(groupId);
+        });
       } catch (e, st) {
         reportSilentFailure(e, st);
       }
     }
+  }
+
+  /// The balances just read count every answer that reached the server.
+  Future<void> _markPaymentsCounted(String groupId) async {
+    final settlements = await getSettlementsOnce(groupId);
+    if (!settlements.any((s) => s.uncounted)) return;
+    final queued = {
+      for (final op in await _db.getOutboxOpsByType('respondSettlement'))
+        op.entityId,
+    };
+    await _db.upsertSettlements(
+      groupId: groupId,
+      settlementsJson: jsonEncode([
+        for (final s in settlements)
+          (queued.contains(s.id) ? s : s.withUncounted(false)).toJson(),
+      ]),
+    );
   }
 
   /// Sends a queued settlement, then swaps the optimistic row for the server's.
@@ -1575,7 +1596,8 @@ class FinanceRepository {
     }
     _summaryDirty.add(groupId);
     await _db.transaction(() async {
-      await _putSettlement(groupId, answered);
+      // Counted once the balances are read again, at the end of this pass.
+      await _putSettlement(groupId, answered.withUncounted(approve));
       await _db.deleteOutboxOp(opId);
     });
   }

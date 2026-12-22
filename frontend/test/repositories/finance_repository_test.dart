@@ -1244,6 +1244,24 @@ void _offlineGroups() {
       expect(await cachedStatus(), SettlementStatus.confirmed);
     });
 
+    test('a payment just confirmed is not suggested again', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+
+      // Confirmed here, but the balances on this device still show the debt.
+      expect(
+          (await repo.getSettlementsOnce(groupId)).single.coversDebt, isTrue);
+      await repo.loadSettlements(groupId);
+      expect(
+          (await repo.getSettlementsOnce(groupId)).single.coversDebt, isTrue);
+
+      // Sent, and the balances read again: a debt after this is a new one.
+      await repo.drainOutboxOnce();
+      expect(
+          (await repo.getSettlementsOnce(groupId)).single.coversDebt, isFalse);
+    });
+
     test('an answer made offline waits and goes out on the next drain',
         () async {
       remote.settlements = [server('s1')];

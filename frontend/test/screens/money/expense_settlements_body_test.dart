@@ -59,4 +59,44 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is AppButton && w.text == 'Record'),
         findsOneWidget);
   });
+
+  testWidgets('"All settled up" only when nobody owes anything',
+      (tester) async {
+    Widget body(double open) => MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ExpenseSettlementsBody(
+              suggestions: const [],
+              needsMyResponse: const [],
+              awaitingOthers: const [],
+              recentSettlements: const [],
+              balances: [
+                BalanceDisplayEntry(userId: _me, name: 'You', amount: -open),
+                BalanceDisplayEntry(
+                    userId: 'jonas', name: 'Jonas', amount: open),
+              ],
+              currency: 'EUR',
+              currentUserId: _me,
+              hasMoneyActivity: true,
+              isSettling: false,
+              isResponding: false,
+              onRefresh: () async {},
+              onAddExpense: () {},
+              onRecordSettlement: (_) {},
+              onRespondSettlement: (_, __) {},
+              onCancelSettlement: (_) {},
+            ),
+          ),
+        );
+
+    // A payment waits for its answer: nothing to suggest, not settled.
+    await tester.pumpWidget(body(21.25));
+    await tester.pump();
+    expect(find.text('All settled up'), findsNothing);
+
+    await tester.pumpWidget(body(0));
+    await tester.pump();
+    expect(find.text('All settled up'), findsOneWidget);
+  });
 }

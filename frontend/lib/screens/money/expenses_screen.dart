@@ -884,8 +884,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final canSettle = _controller.hasHousehold &&
         !_controller.isLoading &&
         _controller.errorMessage == null;
-    final showSettlementsNudge =
-        canSettle && (_controller.suggestions.isNotEmpty);
+    final needsMyAnswer = _controller.settlementsNeedingMyResponse.isNotEmpty;
+    final awaitingAnswer = _controller.settlementsAwaitingOthers.isNotEmpty;
+    final showSettlementsNudge = canSettle &&
+        (_controller.suggestions.isNotEmpty || needsMyAnswer || awaitingAnswer);
     // Before the first expense, a $0.00 balance and a Settlements tab only
     // add things to read around the one thing to do: add an expense. A
     // failed load has no balance to show: the error and Retry are the
@@ -964,6 +966,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                       _controller.isLoading || _controller.balancePending,
                   openBalanceCount: _controller.openBalanceCount,
                   suggestionCount: _controller.suggestions.length,
+                  needsMyAnswer: needsMyAnswer,
+                  awaitingAnswer: awaitingAnswer,
                   onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
                   onSettleUp: mySuggestion == null
                       ? null
