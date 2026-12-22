@@ -1945,7 +1945,7 @@ void main() {
       final onOpen = service.photoFetches;
 
       for (var i = 0; i < 5; i++) {
-        await controller!.addItem('eggs $i');
+        await controller!.addItem('thing $i');
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
       expect(controller!.items, hasLength(7));

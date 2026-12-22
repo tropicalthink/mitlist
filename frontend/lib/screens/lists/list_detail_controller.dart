@@ -1316,7 +1316,7 @@ class ListDetailController extends ChangeNotifier {
     // No wait for the list's load: an add is written on the device first, so
     // a line typed on the first frame (the cold start handing over, a quick
     // add from a widget) lands like any other.
-    final parsed = parseComposerItem(text);
+    final parsed = parseAddLine(text);
     final bareAdd = parsed.quantity == 1 && parsed.unit.isEmpty;
     final match = matchingLineFor(parsed);
     if (bareAdd && match != null) {
@@ -1331,6 +1331,7 @@ class ListDetailController extends ChangeNotifier {
       name: parsed.name,
       quantity: parsed.quantity,
       unit: parsed.unit,
+      note: parsed.note,
       checked: false,
       position: _items.fold(
               -1, (max, item) => item.position > max ? item.position : max) +
@@ -1356,6 +1357,7 @@ class ListDetailController extends ChangeNotifier {
           listId,
           CreateListItemRequest(
             name: parsed.name,
+            note: parsed.note,
             canonicalItemId: canonicalItemId,
           ),
           deferImmediateSync: shouldResolve,
@@ -1368,6 +1370,7 @@ class ListDetailController extends ChangeNotifier {
           name: match?.name ?? parsed.name,
           amount: parsed.quantity,
           unit: parsed.unit,
+          note: parsed.note,
           canonicalItemId: canonicalItemId,
           deferImmediateSync: shouldResolve,
           addedBy: author,
@@ -1416,7 +1419,8 @@ class ListDetailController extends ChangeNotifier {
               ? AddItemOutcome.restored
               : AddItemOutcome.increased);
       if (canonicalItemId != null && pickedFromQuery != null) {
-        unawaited(_learnFromPick(pickedFromQuery, canonicalItemId));
+        unawaited(
+            _learnFromPick(pickedFromQuery, canonicalItemId, parsed.name));
       }
       if (_disposed) return outcome;
       _pendingCreates.remove(pending.id);
@@ -1445,12 +1449,14 @@ class ListDetailController extends ChangeNotifier {
   /// The line an add of [parsed] lands on, as [addItem] and the repository
   /// match it: a bare name finds its line in any unit, open before ticked (a
   /// ticked one comes back); an amount finds only an open line of its unit,
-  /// since a bought line never takes an amount.
+  /// since a bought line never takes an amount. On a shopping list "tomato"
+  /// is the line "Tomatoes"; on a to-do list only the same words are.
   ListItem? matchingLineFor(ParsedComposerItem parsed) {
+    final matching = _isShoppingList ? matchingThing : matchingLine;
     if (parsed.quantity == 1 && parsed.unit.isEmpty) {
-      return matchingLine(_items, parsed.name);
+      return matching(_items, parsed.name);
     }
-    return matchingLine(
+    return matching(
       _items.where((item) => !item.checked),
       parsed.name,
       unit: parsed.unit,
@@ -1463,8 +1469,10 @@ class ListDetailController extends ChangeNotifier {
   ///
   /// Only words the catalog could not have matched by spelling are learned. A
   /// fragment ("mi" before tapping Milk) or a near-spelling of the item's own
-  /// name would teach a misleading household alias.
-  Future<void> _learnFromPick(String typedQuery, String canonicalItemId) async {
+  /// name, or of [pickedName] (Dutch and everyday words the catalog does not
+  /// have), would teach a misleading household alias.
+  Future<void> _learnFromPick(
+      String typedQuery, String canonicalItemId, String pickedName) async {
     final groupId = _groupId;
     final typed = normaliseText(parseComposerItem(typedQuery).name);
     if (groupId == null || typed.isEmpty) return;
@@ -1473,8 +1481,8 @@ class ListDetailController extends ChangeNotifier {
       final items = await db.getCanonicalItemsByIds([canonicalItemId]);
       if (items.isEmpty) return;
       final item = items.single;
-      if (!CorrectionMemoryService.isLearnablePick(
-          typed, [item.nameEn, item.nameDe, item.nameFr, item.nameEs])) {
+      if (!CorrectionMemoryService.isLearnablePick(typed,
+          [item.nameEn, item.nameDe, item.nameFr, item.nameEs, pickedName])) {
         return;
       }
       await ref.read(correctionMemoryProvider).recordAlias(
@@ -1532,7 +1540,7 @@ class ListDetailController extends ChangeNotifier {
   /// row is exactly the case this has to avoid duplicating.
   Future<AddItemOutcome> addRestockSuggestion(
       RestockSuggestion suggestion) async {
-    final match = matchingLine(_items, suggestion.name);
+    final match = matchingThing(_items, suggestion.name);
     if (match != null) {
       if (!match.checked) return AddItemOutcome.alreadyOnList;
       await _restoreCheckedItem(match);
@@ -2596,16 +2604,42 @@ class ListDetailController extends ChangeNotifier {
     _suggestionEngine.beginQuery(q);
     _setListItemSuggestions(q);
     if (_isShoppingList) {
-      _suggestionEngine
-          .setEveryday(everydayGroceries(q, lang: groceryDisplayLang));
+      _suggestionEngine.setEveryday(
+          everydayGroceries(q, lang: groceryDisplayLang, listLang: _listLang));
+      final repertoire = _repertoire;
+      if (repertoire != null) {
+        _suggestionEngine.setHousehold(repertoire.matching(q));
+      }
     }
     _bumpSuggestions();
+  }
+
+  /// What this household buys, read between two adds so that it is there with
+  /// the first letter of the next.
+  HouseholdRepertoire? _repertoire;
+
+  /// The language the list is written in, when its lines say so.
+  String? _listLang;
+
+  Future<void> _readRepertoire(String groupId) async {
+    try {
+      final read = await ref
+          .read(grocerySuggestionServiceProvider)
+          .repertoire(groupId, listContextIds: _openCanonicalContextIds);
+      if (!_disposed && groupId == _groupId) _repertoire = read;
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
   }
 
   Future<void> _refreshSuggestions(String? query, int generation) async {
     if (_disposed || _suggestGeneration != generation) return;
     // "2 mil" asks for "mil".
     final q = composerQuery(query ?? '');
+    if (_isShoppingList && (q.isEmpty || _repertoire == null)) {
+      _listLang = everydayLanguageOf([for (final item in _items) item.name]);
+      if (_groupId case final groupId?) unawaited(_readRepertoire(groupId));
+    }
     final gen = generation;
 
     _answerAtOnce(q);
@@ -2764,24 +2798,10 @@ class ListDetailController extends ChangeNotifier {
   /// Checked rows come first — an open row is already visible above the
   /// composer, so its card only exists to head off the duplicate.
   void _setListItemSuggestions(String query) {
-    final q = normaliseText(query);
-    if (q.isEmpty) {
-      _suggestionEngine.setListItemSuggestions(const []);
-      return;
-    }
-    final matches = <ListItem>[];
-    for (final item in _items) {
-      if (normaliseText(item.name).contains(q)) matches.add(item);
-    }
-    matches.sort((a, b) {
-      if (a.checked != b.checked) return a.checked ? -1 : 1;
-      final aPrefix = normaliseText(a.name).startsWith(q);
-      final bPrefix = normaliseText(b.name).startsWith(q);
-      if (aPrefix != bPrefix) return aPrefix ? -1 : 1;
-      return a.position.compareTo(b.position);
-    });
     _suggestionEngine.setListItemSuggestions(
-      matches.take(_listItemSuggestionLimit).toList(growable: false),
+      linesLike(_items, query)
+          .take(_listItemSuggestionLimit)
+          .toList(growable: false),
     );
   }
 

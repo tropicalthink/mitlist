@@ -1160,12 +1160,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final several = splitComposerItems(text);
     if (several.length > 1) {
       try {
-        await _addSeveral(several);
+        await _addSeveral(several, lastIs: _pendingCanonicalId);
       } finally {
         _finishOperation(operation);
       }
       return;
     }
+    // "- milk" is milk.
+    final line = several.isEmpty ? text : several.single;
     final canonicalId = _pendingCanonicalId;
     final typedQuery = _pendingTypedQuery;
     _pendingCanonicalId = null;
@@ -1177,7 +1179,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     // Clear only after that publish, so there is never a frame where the value
     // is visible in neither place.
     final addFuture = _controller.addItem(
-      text,
+      line,
       canonicalItemId: canonicalId,
       pickedFromQuery: canonicalId == null ? null : typedQuery,
     );
@@ -1221,13 +1223,13 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     try {
       final outcome = await addFuture;
       if (!mounted) return;
-      final parsed = parseComposerItem(text);
-      if (outcome != AddItemOutcome.created) {
-        // The words named a line the list already has: point at it.
-        final match = _controller.matchingLineFor(parsed);
-        if (match != null) _reveal(match.id, flash: true);
-      }
-      _reportAddOutcome(outcome, parsed.name);
+      final parsed = parseAddLine(line);
+      // The words named a line the list already has: point at it.
+      final match = outcome == AddItemOutcome.created
+          ? null
+          : _controller.matchingLineFor(parsed);
+      if (match != null) _reveal(match.id, flash: true);
+      _reportAddOutcome(outcome, match?.name ?? parsed.name);
     } catch (e) {
       if (!mounted) return;
       // Only restore if the field is still empty — the user may have already
@@ -1247,11 +1249,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// A pasted or dictated list: every item lands at once, each through the
   /// same add as a typed one (so "2 kg flour" keeps its amount and a line
   /// already on the list is not doubled), and one toast counts them.
-  Future<void> _addSeveral(List<String> names) async {
+  /// [lastIs] is the item a suggestion picked for the last of them named.
+  Future<void> _addSeveral(List<String> names, {String? lastIs}) async {
     _pendingCanonicalId = null;
     _pendingTypedQuery = null;
     final before = {for (final item in _controller.items) item.id};
-    final adds = [for (final name in names) _controller.addItem(name)];
+    final adds = [
+      for (final (i, name) in names.indexed)
+        _controller.addItem(name,
+            canonicalItemId: i == names.length - 1 ? lastIs : null),
+    ];
     _newItemController.clear();
     final added = _controller.items
         .where((item) => !before.contains(item.id))
@@ -2360,9 +2367,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     );
     final scheme = Theme.of(context).colorScheme;
     // The add line stays at the top whatever the scroll, and what matches
-    // the words being typed opens right under it, above the items. With the
-    // keyboard up on a small phone the two scroll on their own rather than
-    // push the list off the screen.
+    // the words being typed opens right under it, over the items: the list
+    // does not move with every letter.
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2392,38 +2398,41 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                           )
                         : const SizedBox.shrink(),
                   ),
-                  ListenableBuilder(
-                    listenable: Listenable.merge(
-                        [_controller.suggestionsRevision, _typing]),
-                    builder: (context, _) => _typingAnItem
-                        ? TapRegion(
-                            groupId: _composerTapGroup,
-                            child: Listener(
-                              onPointerDown: (_) =>
-                                  _pointerOnSuggestions = true,
-                              onPointerUp: (_) => _releaseSuggestionPointer(),
-                              onPointerCancel: (_) =>
-                                  _releaseSuggestionPointer(),
-                              child: ListComposerSuggestions(
-                                controller: _newItemController,
-                                onAdd: _addItem,
-                                suggestions: _controller.suggestions,
-                                pictures: _shoppingList,
-                                onSuggestionSelected: (s, typedQuery) {
-                                  _pendingCanonicalId = s.canonicalItemId;
-                                  _pendingTypedQuery = typedQuery;
-                                },
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
                 ],
               ),
             ),
           ),
           Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
-          Expanded(child: items),
+          Expanded(
+            child: SuggestionsOverList(
+              list: items,
+              suggestions: ListenableBuilder(
+                listenable: Listenable.merge(
+                    [_controller.suggestionsRevision, _typing]),
+                builder: (context, _) => _typingAnItem
+                    ? TapRegion(
+                        groupId: _composerTapGroup,
+                        child: Listener(
+                          onPointerDown: (_) => _pointerOnSuggestions = true,
+                          onPointerUp: (_) => _releaseSuggestionPointer(),
+                          onPointerCancel: (_) => _releaseSuggestionPointer(),
+                          child: ListComposerSuggestions(
+                            controller: _newItemController,
+                            onAdd: _addItem,
+                            suggestions: _controller.suggestions,
+                            pictures: _shoppingList,
+                            picker: _handedLine.picker,
+                            onSuggestionSelected: (s, typedQuery) {
+                              _pendingCanonicalId = s.canonicalItemId;
+                              _pendingTypedQuery = typedQuery;
+                            },
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -2445,6 +2454,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       controller: _newItemController,
       focusNode: _composerFocusNode,
       tapRegionGroupId: _composerTapGroup,
+      picker: _handedLine.picker,
       onAdd: _addItem,
       onScan: () => _launchScan(),
       hint: hint,

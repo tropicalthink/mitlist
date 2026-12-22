@@ -19,6 +19,7 @@ import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
+import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A device with no account yet: [createGuest] waits for the test.
@@ -354,7 +355,11 @@ void main() {
       await type(tester, '2 mil');
       await tester.tap(find.byKey(const ValueKey('suggestion-milk')));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('2 Milk'), findsOneWidget);
+      // As the list will have it: Milk, two of it.
+      final line = find.byKey(const ValueKey('cold-start-line-0'));
+      expect(find.descendant(of: line, matching: find.text('Milk')),
+          findsOneWidget);
+      expect(tester.widget<ListItemLine>(line).item.quantity, 2);
       await _end(tester);
     });
 
