@@ -8180,6 +8180,10 @@
   "@openInAppButton": {
     "description": "Button shown in a phone browser that hands the current invite or share link to the installed app"
   },
+  "recipeShareCopied": "Link copied",
+  "@recipeShareCopied": {
+    "description": "Toast after sharing a recipe in a browser that has no share sheet: the link is on the clipboard"
+  },
   "recipeShareSubject": "{title} on mitlist",
   "@recipeShareSubject": {
     "description": "Share sheet subject line",

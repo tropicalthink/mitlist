@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
@@ -238,15 +239,24 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       final origin =
           box == null ? null : box.localToGlobal(Offset.zero) & box.size;
       final asLink = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-      await SharePlus.instance.share(
-        ShareParams(
-          uri: asLink ? Uri.parse(link.url) : null,
-          text: asLink ? null : l10n.recipeShareText(recipe.title, link.url),
-          subject: l10n.recipeShareSubject(recipe.title),
-          title: recipe.title,
-          sharePositionOrigin: origin,
-        ),
-      );
+      try {
+        await SharePlus.instance.share(
+          ShareParams(
+            uri: asLink ? Uri.parse(link.url) : null,
+            text: asLink ? null : l10n.recipeShareText(recipe.title, link.url),
+            subject: l10n.recipeShareSubject(recipe.title),
+            title: recipe.title,
+            sharePositionOrigin: origin,
+            mailToFallbackEnabled: false,
+          ),
+        );
+      } catch (_) {
+        if (!kIsWeb) rethrow;
+        // A desktop browser without a share sheet: the plugin would open an
+        // email. The link itself is what the person came for.
+        await Clipboard.setData(ClipboardData(text: link.url));
+        if (mounted) AppToast.success(context, l10n.recipeShareCopied);
+      }
     } catch (e) {
       if (!mounted) return;
       AppToast.error(context, friendlyErrorMessage(e, l10n));

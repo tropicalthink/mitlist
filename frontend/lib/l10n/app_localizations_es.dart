@@ -6356,6 +6356,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get openInAppButton => 'Abrir en mitlist';
 
   @override
+  String get recipeShareCopied => 'Enlace copiado';
+
+  @override
   String recipeShareSubject(String title) {
     return '$title en mitlist';
   }

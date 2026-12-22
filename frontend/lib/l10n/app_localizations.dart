@@ -10264,6 +10264,12 @@ abstract class AppLocalizations {
   /// **'Open in mitlist'**
   String get openInAppButton;
 
+  /// Toast after sharing a recipe in a browser that has no share sheet: the link is on the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get recipeShareCopied;
+
   /// Share sheet subject line
   ///
   /// In en, this message translates to:

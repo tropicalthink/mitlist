@@ -6380,6 +6380,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get openInAppButton => 'Ouvrir dans mitlist';
 
   @override
+  String get recipeShareCopied => 'Lien copié';
+
+  @override
   String recipeShareSubject(String title) {
     return '$title sur mitlist';
   }

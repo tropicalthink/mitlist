@@ -5120,6 +5120,7 @@
   "recipeAddToCookbookFailed": "Kon niet aan kookboek toevoegen",
   "sharedRecipeOpenInApp": "Openen in mitlist",
   "openInAppButton": "Openen in mitlist",
+  "recipeShareCopied": "Link gekopieerd",
   "recipeShareSubject": "{title} op mitlist",
   "accountExportCalendar": "Agenda exporteren (.ics)",
   "billingAutoRenewDisclosure": "De betaling wordt via je store-account afgerekend. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de lopende periode opzegt. Beheer of annuleer het in je App Store- of Google Play-account.",

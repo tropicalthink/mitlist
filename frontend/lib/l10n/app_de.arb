@@ -1986,6 +1986,7 @@
   "recipeAddToCookbookFailed": "Konnte nicht zum Kochbuch hinzugefügt werden",
   "sharedRecipeOpenInApp": "In mitlist öffnen",
   "openInAppButton": "In mitlist öffnen",
+  "recipeShareCopied": "Link kopiert",
   "recipeShareSubject": "{title} auf mitlist",
   "accountExportCalendar": "Kalender exportieren (.ics)",
   "billingAutoRenewDisclosure": "Die Zahlung wird über dein Store-Konto abgerechnet. Das Abo verlängert sich automatisch, wenn es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird. Verwalte oder kündige es in deinem App-Store- oder Google-Play-Konto.",

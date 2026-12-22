@@ -5120,6 +5120,7 @@
   "recipeAddToCookbookFailed": "Impossible d’ajouter au livre",
   "sharedRecipeOpenInApp": "Ouvrir dans mitlist",
   "openInAppButton": "Ouvrir dans mitlist",
+  "recipeShareCopied": "Lien copié",
   "recipeShareSubject": "{title} sur mitlist",
   "accountExportCalendar": "Exporter le calendrier (.ics)",
   "billingAutoRenewDisclosure": "Le paiement est débité sur ton compte de la boutique. L'abonnement se renouvelle automatiquement, sauf annulation au moins 24 heures avant la fin de la période en cours. Gère-le ou annule-le dans ton compte App Store ou Google Play.",
