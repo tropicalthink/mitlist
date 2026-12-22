@@ -131,8 +131,10 @@ class SyncDevice {
 
   /// Kills the app wherever it is and starts it again. An open transaction
   /// is rolled back, as SQLite does with a journal it finds.
-  void restart() {
+  Future<void> restart() async {
     run.alive = false;
+    // A statement handed over just before runs still.
+    await Future<void>.delayed(Duration.zero);
     if (!raw.autocommit) raw.execute('ROLLBACK');
     run = AppRun(this, ++_runs);
   }

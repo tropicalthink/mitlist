@@ -156,6 +156,9 @@ class ListRepository {
 
   /// Per list and per household, the newest refresh laid into the cache.
   final Map<String, int> _itemsLanded = {};
+
+  /// Per list, how many refreshes had been asked for when that one came in.
+  final Map<String, int> _itemsLandedAt = {};
   final Map<String, int> _listsLanded = {};
   final Map<String, int> _listRowLanded = {};
 
@@ -572,11 +575,18 @@ class ListRepository {
       {int pageSize = 500}) async {
     final all = <ListItem>[];
     // Bounded, in case a server answers every page in full.
-    for (var pages = 0; pages < 40; pages++) {
-      final page = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.listItems(listId, limit: pageSize, offset: all.length));
-      all.addAll(page);
-      if (page.length < pageSize) break;
+    try {
+      for (var pages = 0; pages < 40; pages++) {
+        final page = await ResponseCacheInterceptor.liveOnly(() =>
+            _remote.listItems(listId, limit: pageSize, offset: all.length));
+        all.addAll(page);
+        if (page.length < pageSize) break;
+      }
+    } catch (e) {
+      // Asked for because something changed there, and nothing else will say
+      // so again: read once the server can be reached.
+      if (!_isNotFound(e)) _owedRefresh.add(listId);
+      rethrow;
     }
     return all;
   }
@@ -765,13 +775,44 @@ class ListRepository {
         if (!_db.isCurrent(since) || (_itemsLanded[listId] ?? 0) > asked) {
           return;
         }
+        final pending = await _pendingListWrites(listId, since);
+        // Another refresh came in while this one was on its way: which of the
+        // two the server wrote last is not knowable. Laid over the other, an
+        // older one would take a housemate's new line away again. They agree,
+        // or a third one asked for now decides.
+        if (asked <= (_itemsLandedAt[listId] ?? 0) &&
+            !await _agrees(listId, serverItems, pending, whole: whole)) {
+          _owedRefresh.add(listId);
+          _sseRefreshes.schedule(listId);
+          return;
+        }
         _itemsLanded[listId] = asked;
+        _itemsLandedAt[listId] = _asked;
+        if (whole && !pending.answered) _owedRefresh.remove(listId);
         await _reconcileListItemsNow(listId, serverItems,
-            pending: await _pendingListWrites(listId, since),
-            asked: asked,
-            whole: whole);
+            pending: pending, asked: asked, whole: whole);
         await _patchListPreviewFromLocalItems(listId);
       });
+
+  /// Whether [serverItems] say what the cache shows, but for the items this
+  /// device has changes of.
+  Future<bool> _agrees(
+    String listId,
+    List<ListItem> serverItems,
+    _PendingListWrites pending, {
+    required bool whole,
+  }) async {
+    final local = {
+      for (final row in await _db.getItemsByListOnce(listId))
+        if (!pending.itemIds.contains(row.id)) row.id: row,
+    };
+    for (final item in serverItems) {
+      if (pending.itemIds.contains(item.id)) continue;
+      final row = local.remove(item.id);
+      if (row == null || !_showsSame(item, _toListItem(row))) return false;
+    }
+    return !whole || local.isEmpty;
+  }
 
   Future<void> _reconcileListItemsNow(
     String listId,
@@ -1111,6 +1152,31 @@ class ListRepository {
 
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
       await _patchListPreviewFromLocalItems(listId);
+      if (existing != null && await _setsQuantity(existing.id)) {
+        // The amount goes onto one set here and still on its way. Sent as an
+        // amount it can overtake that edit (a housemate changed the line, so
+        // it goes twice), which then sets the line back: said as the new
+        // total it follows the edit like any later one.
+        await _db.enqueueOutbox(
+          id: _uuid.v4(),
+          type: 'updateItem',
+          payload: {
+            'listId': listId,
+            'itemId': existing.id,
+            'patch': UpdateListItemRequest(
+              quantity: local.quantity,
+              note: sent.note.isEmpty ? null : sent.note,
+              forMealPlanId:
+                  existing.forMealPlanId == null ? forMealPlanId : null,
+              forChoreId: existing.forChoreId == null ? forChoreId : null,
+            ).toJson(),
+          },
+          idempotencyKey: 'updateItem:${existing.id}:${_uuid.v4()}',
+          entityType: 'listItem',
+          entityId: existing.id,
+        );
+        return;
+      }
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'addItemAmount',
@@ -2151,6 +2217,9 @@ class ListRepository {
         _drainRequested = false;
         more = await _drainPass();
       } while (_drainRequested || (more && ++passes < 8));
+      for (final listId in [..._owedRefresh]) {
+        await _refreshIfOwed(listId);
+      }
     } finally {
       _isDraining = false;
       _activeDrain = null;
@@ -3372,6 +3441,16 @@ class ListRepository {
     return current is Map ? current.cast<String, dynamic>() : null;
   }
 
+  /// Whether an edit still on its way sets [itemId]'s quantity.
+  Future<bool> _setsQuantity(String itemId) async {
+    for (final op in await _queuedEditsOf(itemId)) {
+      if (outboxOpFailedForGood(op)) continue;
+      final patch = _decodePayload(op.payloadJson)?['patch'];
+      if (patch is Map && patch.containsKey('quantity')) return true;
+    }
+    return false;
+  }
+
   Future<List<OutboxOp>> _queuedEditsOf(String itemId) => (_db
           .select(_db.outboxOps)
         ..where((t) => t.type.equals('updateItem') & t.entityId.equals(itemId)))
@@ -3591,6 +3670,8 @@ class ListRepository {
           // meanwhile, so the server made a new one: read them both.
           _owedRefresh.add(value.listId);
           await _db.upsertListItemsRows([_toListItemsRow(value)]);
+          // Until then the old one is not there beside it.
+          await _db.deleteListItemsByIds([itemId]);
         }
       }
       for (final item in answers.values) {

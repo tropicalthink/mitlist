@@ -318,7 +318,9 @@ class _Meals extends _Feature {
   }
 
   Future<List<MealPlan>> _plans() async =>
-      await repo.getCached(_group, from: _from, to: _to) ?? const [];
+      await repo.getCached(_group, from: _from, to: _to) ??
+      // A week not read yet has what was planned here.
+      await repo.knownPlans(_group);
 
   @override
   Future<List<_Seen>> shown() async => [
@@ -565,6 +567,8 @@ class _Things {
         fail('"$t" has gone missing');
       }
       t.seen = true;
+      // Picked by the app as it is made (a note's colour), and kept.
+      if (t.mine && t.value.isEmpty) t.value = its.single.value;
       if (t.mine && its.single.value != t.value) {
         fail('"$t" was set to ${t.value} and shows ${its.single.value}');
       }
@@ -720,7 +724,7 @@ class _Things {
       s.note('slowness: ${s.device.slowness}');
     } else {
       s.note('=== the app is killed and started again');
-      s.device.restart();
+      await s.device.restart();
       _last = Future<void>.value();
       await start();
       unawaited(watch());
@@ -841,7 +845,9 @@ class _Things {
         expect(its, isEmpty, reason: '"$t" was removed by a housemate');
       } else {
         expect(its, hasLength(t.gone ? 0 : 1), reason: '"$t" on the server');
-        if (t.mine && !t.gone) expect(its.single.value, t.value);
+        if (t.mine && !t.gone && t.value.isNotEmpty) {
+          expect(its.single.value, t.value);
+        }
       }
     }
     Future<void> same(String when) async =>

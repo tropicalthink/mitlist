@@ -138,19 +138,19 @@ class ChoreRepository {
   /// response cache, whose older body would overwrite the cache (see
   /// [ResponseCacheInterceptor.liveOnly]). Callers keep showing the cache.
   Future<void> refreshCurrentChores(String groupId) async {
-    final fresh = await _answers.fresh(
-        const [..._choreOpTypes, _widgetOpType],
-        () => ResponseCacheInterceptor.liveOnly(
-            () => _remote.listCurrentChores(groupId)));
-    if (fresh == null) return;
-    await _db.transaction(() async {
-      if (!_answers.takes('chores:$groupId', fresh.asked)) return;
-      final entries = fresh.answer.map((c) => _encodeCurrentChore(c)).toList();
-      await _db.upsertCurrentChores(
-        groupId: groupId,
-        choresJson: jsonEncode(await _withPendingOps(groupId, entries)),
-      );
-    });
+    await _answers.save(
+      const [..._choreOpTypes, _widgetOpType],
+      () => ResponseCacheInterceptor.liveOnly(
+          () => _remote.listCurrentChores(groupId)),
+      (answer, asked) async {
+        if (!_answers.takes('chores:$groupId', asked)) return;
+        final entries = answer.map((c) => _encodeCurrentChore(c)).toList();
+        await _db.upsertCurrentChores(
+          groupId: groupId,
+          choresJson: jsonEncode(await _withPendingOps(groupId, entries)),
+        );
+      },
+    );
   }
 
   /// Takes out of [serverEntries] what the creates among [ops] made there
@@ -1014,11 +1014,11 @@ class ChoreRepository {
       try {
         // Live only: offline the HTTP response cache would answer with an
         // older body and erase edits that already synced.
-        final fresh = await _answers.fresh(
+        await _answers.save(
             _subtaskOpTypes,
             () => ResponseCacheInterceptor.liveOnly(
-                () => _remote.listSubtasks(id)));
-        if (fresh != null) await _storeSubtasks(id, fresh.answer, fresh.asked);
+                () => _remote.listSubtasks(id)),
+            (answer, asked) => _storeSubtasks(id, answer, asked));
       } catch (_) {
         // Offline. Seed from the HTTP response cache only when this chore
         // has no stored copy yet (first open since this cache existed).

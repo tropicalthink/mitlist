@@ -73,17 +73,15 @@ class HubRepository {
       final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
       // Live only (the service also marks the request): this aggregate is
       // written into Drift, and a stale offline body would roll it back.
-      final fresh = await _answers.fresh(
+      await _answers.save(
           const [
             GroupRepository.updateGroupOp,
             ...PinwallRepository.opTypes,
             ...MealPlanRepository.opTypes,
           ],
           () => ResponseCacheInterceptor.liveOnly(
-              () => _home.getSnapshot(groupId, date: today)));
-      if (fresh != null) {
-        await _cacheSnapshot(groupId, today, fresh.answer, fresh.asked);
-      }
+              () => _home.getSnapshot(groupId, date: today)),
+          (answer, asked) => _cacheSnapshot(groupId, today, answer, asked));
       return;
     } catch (e) {
       // Offline: the fallback pair would fail the same way, or worse, be

@@ -335,7 +335,7 @@ class FakeListService implements ListService {
 
   /// The open line of the server's an added amount goes onto; a new one when
   /// null.
-  String? amountGoesOnto;
+  ({String id, double quantity})? amountGoesOnto;
 
   @override
   Future<ListItem> addItemAmount(String listId, AddListItemAmountRequest req,
@@ -347,10 +347,10 @@ class FakeListService implements ListService {
     _counter++;
     final now = DateTime.utc(2026, 1, 1);
     return ListItem(
-      id: amountGoesOnto ?? '$serverItemIdPrefix$_counter',
+      id: amountGoesOnto?.id ?? '$serverItemIdPrefix$_counter',
       listId: listId,
       name: req.name,
-      quantity: total,
+      quantity: (amountGoesOnto?.quantity ?? 0) + total,
       unit: req.unit,
       note: req.note,
       checked: false,

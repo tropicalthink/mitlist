@@ -33,7 +33,13 @@ class _Line {
 
   /// [_Is.theirs]: a housemate took it off (or may have), so this device
   /// shows it until it hears.
-  _Is state = _Is.onTheList;
+  _Is get state => _state;
+  _Is _state = _Is.onTheList;
+  set state(_Is now) =>
+      _state = now == _Is.onTheList && deletedByThem ? _Is.theirs : now;
+
+  /// Put back by an undo after a housemate deleted it, it may be there or not.
+  bool deletedByThem = false;
 
   /// A housemate's line, once it has been on this screen.
   bool seen = false;
@@ -105,12 +111,20 @@ class _Lists {
     made.listenSseForTest(run.live.stream, SyncServer.groupId);
     repo = made;
     undo.clear();
+    _launchLanded = false;
     _background('launch refresh', () async {
-      await made.refreshLists(SyncServer.groupId);
-      for (final list in rowsOf('SELECT id FROM lists_table')) {
-        await made.refreshItems(list['id'] as String);
-      }
+      await _readAll(made);
+      _launchLanded = made == repo;
     });
+  }
+
+  bool _launchLanded = false;
+
+  Future<void> _readAll(ListRepository from) async {
+    await from.refreshLists(SyncServer.groupId);
+    for (final list in rowsOf('SELECT id FROM lists_table')) {
+      await from.refreshItems(list['id'] as String);
+    }
   }
 
   /// Runs [work] beside everything else; the network's errors are its own.
@@ -191,7 +205,8 @@ class _Lists {
         row = byName[renamed];
       }
       if (row == null) {
-        line.state = _Is.gone;
+        // One of the housemate's this device never had was not cleared here.
+        line.state = line.mine || line.seen ? _Is.gone : _Is.theirs;
         continue;
       }
       if (line.state == _Is.gone) line.state = _Is.onTheList;
@@ -521,14 +536,16 @@ class _Lists {
       ask('PATCH', path, {'note': note});
     } else if (line.busy == 0) {
       s.note('sam: delete ${line.name}');
-      line.state = _Is.theirs;
+      line
+        ..state = _Is.theirs
+        ..deletedByThem = true;
       ask('DELETE', path);
     }
   }
 
   // -- the run ---------------------------------------------------------------
 
-  void step() {
+  Future<void> step() async {
     final roll = random.nextInt(100);
     final list = _pickList();
     if (roll < 18) {
@@ -581,7 +598,7 @@ class _Lists {
       s.note('slowness: ${s.device.slowness}');
     } else {
       s.note('=== the app is killed and started again');
-      s.device.restart();
+      await s.device.restart();
       adoptWhatWasWritten();
       _last = Future<void>.value();
       unawaited(start());
@@ -600,7 +617,7 @@ class _Lists {
       await s.wait(500);
       final steps = 30 + random.nextInt(60);
       for (var i = 0; i < steps; i++) {
-        step();
+        await step();
         // Mostly on top of each other, now and then with a pause.
         final pause = random.nextInt(10);
         await s.wait(pause < 5
@@ -700,10 +717,16 @@ class _Lists {
     List<Map<String, Object?>> queued() => rowsOf(
         'SELECT type, entity_id, attempt_count, last_error, payload_json '
         'FROM outbox_ops');
-    for (var i = 0; i < 40 && queued().isNotEmpty; i++) {
+    // What was under way comes in or fails. The app reads the lists again
+    // when its launch could not, and with the next drain what an event or a
+    // screen asked for in vain.
+    await s.wait(60000);
+    if (!_launchLanded) await _readAll(repo);
+    var i = 0;
+    do {
       await repo.drainOutboxOnce();
       await s.wait(60000);
-    }
+    } while (++i < 40 && queued().isNotEmpty);
     expect(queued(), isEmpty, reason: 'a change never went out');
     await s.wait(60000);
     expect(rowsOf('SELECT * FROM conflicts WHERE resolved_at IS NULL'), isEmpty,

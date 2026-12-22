@@ -808,7 +808,7 @@ void main() {
         () async {
       const listId = 'list-009';
       const existingId = 'item-existing-1';
-      remote.amountGoesOnto = existingId;
+      remote.amountGoesOnto = (id: existingId, quantity: 1);
       await _insertList(db, listId);
       await db.upsertListItemsRows([
         ListItemsTableCompanion(

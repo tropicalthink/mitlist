@@ -1401,9 +1401,15 @@ class RecipeRepository {
           Iterable<api.Recipe> recipes, Asked asked) =>
       _db.transaction(() async {
         final pending = await _pending();
+        // Changed here and answered since the question: the row is newer.
+        final answered = {
+          for (final op in _answers.answeredWhile(asked, recipeOpTypes))
+            if (op.entityId case final id?) resolveRecipeId(id),
+        };
         final rows = [
           for (final r in recipes)
             if (!pending.touched.contains(r.id) &&
+                !answered.contains(r.id) &&
                 _answers.takes(_answerKey(r.id), asked))
               _toRow(r),
         ];

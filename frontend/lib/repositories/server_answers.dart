@@ -48,6 +48,30 @@ class ServerAnswers {
     return null;
   }
 
+  /// Asks [question] and hands the answer to [write], in the transaction that
+  /// finds no change of [types] made here answered since it was asked: one
+  /// that leaves the outbox between that look and the write would be put back.
+  /// Asked again when there is one. False when nothing was handed over: what
+  /// is saved here is newer, or the person signed out.
+  Future<bool> save<T>(
+    List<String> types,
+    Future<T> Function() question,
+    Future<void> Function(T answer, Asked asked) write,
+  ) async {
+    for (var i = 0; i < 3; i++) {
+      final asked = ask();
+      final answer = await question();
+      final written = await _db.transaction<bool?>(() async {
+        if (!_db.isCurrent(asked.since)) return false;
+        if (answeredWhile(asked, types).isNotEmpty) return null;
+        await write(answer, asked);
+        return true;
+      });
+      if (written != null) return written;
+    }
+    return false;
+  }
+
   /// Whether the answer to [asked] may still be written to the cache [key]:
   /// not when a newer one is there already, nor after a sign-out.
   bool takes(String key, Asked asked) {

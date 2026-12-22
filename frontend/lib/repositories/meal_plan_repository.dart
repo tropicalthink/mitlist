@@ -271,29 +271,28 @@ class MealPlanRepository {
     try {
       // Live only: the answer is written into the range cache, and a stale
       // HTTP body served offline would overwrite a newer window.
-      final fresh = await _answers.fresh(
+      List<MealPlan>? shown;
+      await _answers.save(
           opTypes,
           () => ResponseCacheInterceptor.liveOnly(
-              () => _remote.listMealPlansRaw(groupId, from: from, to: to)));
-      if (fresh != null) {
-        final (:asked, answer: raw) = fresh;
+              () => _remote.listMealPlansRaw(groupId, from: from, to: to)),
+          (raw, asked) async {
+        // Read before it is written: an answer that is no list of meals must
+        // not replace the saved week.
         final plans = MealPlanService.parseMealPlans(raw);
-        // Written and overlaid in one step: a change that syncs between the
-        // two would be in neither.
-        return await _db.transaction(() async {
-          if (!_answers.takes(answerKey(groupId, key), asked)) {
-            return await getCached(groupId, from: from, to: to) ?? const [];
-          }
-          await _db.upsertMealPlanRange(
-            groupId: groupId,
-            rangeKey: key,
-            plansJson: jsonEncode(raw),
-          );
-          return applyPending(plans, await pendingChanges(_db),
-              groupId: groupId, from: from, to: to);
-        });
-      }
-      return await getCached(groupId, from: from, to: to) ??
+        if (!_answers.takes(answerKey(groupId, key), asked)) return;
+        await _db.upsertMealPlanRange(
+          groupId: groupId,
+          rangeKey: key,
+          plansJson: jsonEncode(raw),
+        );
+        // Overlaid in the same step: a change that syncs between the two
+        // would be in neither.
+        shown = applyPending(plans, await pendingChanges(_db),
+            groupId: groupId, from: from, to: to);
+      });
+      return shown ??
+          await getCached(groupId, from: from, to: to) ??
           applyPending(const [], await pendingChanges(_db),
               groupId: groupId, from: from, to: to);
     } catch (_) {

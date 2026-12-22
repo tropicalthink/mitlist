@@ -58,29 +58,28 @@ class CalendarRepository {
     try {
       // Live only: the answer is persisted below, and a stale HTTP body
       // served offline would overwrite a newer cached window.
-      final fresh = await _answers.fresh(
-          const [...MealPlanRepository.opTypes, ..._choreOpTypes],
-          () => ResponseCacheInterceptor.liveOnly(
-              () => _remote.getCalendarRaw(groupId, from, to)));
-      final saved = fresh != null &&
-          await _db.transaction(() async {
-            if (!_answers.takes('calendar:$groupId:$key', fresh.asked)) {
-              return false;
-            }
-            await _db.upsertCalendarRange(
-              groupId: groupId,
-              rangeKey: key,
-              eventsJson: jsonEncode(fresh.answer),
-            );
-            return true;
-          });
-      if (!saved) return await getCached(groupId, from, to) ?? const [];
-      final raw = fresh.answer;
+      List<dynamic>? raw;
+      await _answers.save(
+        const [...MealPlanRepository.opTypes, ..._choreOpTypes],
+        () => ResponseCacheInterceptor.liveOnly(
+            () => _remote.getCalendarRaw(groupId, from, to)),
+        (answer, asked) async {
+          if (!_answers.takes('calendar:$groupId:$key', asked)) return;
+          await _db.upsertCalendarRange(
+            groupId: groupId,
+            rangeKey: key,
+            eventsJson: jsonEncode(answer),
+          );
+          raw = answer;
+        },
+      );
+      final saved = raw;
+      if (saved == null) return await getCached(groupId, from, to) ?? const [];
       // Other cached windows overlapping this one must not keep showing a
       // housemate's event the server no longer returns (unshared, hidden,
       // deleted). Best effort: the fresh window is already saved.
       try {
-        await _dropStaleExternal(groupId, key, from, to, raw);
+        await _dropStaleExternal(groupId, key, from, to, saved);
       } catch (e, st) {
         reportSilentFailure(e, st);
       }
