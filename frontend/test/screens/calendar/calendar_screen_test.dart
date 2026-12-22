@@ -346,9 +346,26 @@ void main() {
       shared('ext:1', 'sam',
           start: t.add(const Duration(hours: 9)),
           end: t.add(const Duration(hours: 10)),
+          title: 'Birthday',
+          busyOnly: false,
           free: true),
     ]);
     expect(find.textContaining('· free'), findsOneWidget);
+  });
+
+  testWidgets('free time without a title is not shown as "Busy · free"',
+      (tester) async {
+    await pumpCalendar(tester, events: [
+      shared('ext:1', 'sam',
+          start: today0(),
+          end: today0().add(const Duration(days: 1)),
+          allDay: true,
+          free: true),
+    ]);
+    expect(find.textContaining('Busy'), findsNothing);
+    expect(find.textContaining('All day'), findsNothing);
+    // Nothing else that week: the screen says so instead.
+    expect(find.text('Nothing ahead'), findsOneWidget);
   });
 
   /// A day of the current week that is not today (statuses for today
@@ -703,6 +720,12 @@ void main() {
     expect(badgeLabel('sam'), 'Sam Lee: Free from ${hm(20)}');
     expect(badgeLabel('ana'), 'Ana: Away all day');
     expect(badgeLabel('kim'), "Kim: Doesn't share a calendar");
+    // The reader's own badge has their initial, not "You"'s.
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('whos-around-badge-me')),
+            matching: find.text('M')),
+        findsOneWidget);
     expect(find.byTooltip("Show everyone's times"), findsOneWidget);
 
     // Expand, then collapse again.
