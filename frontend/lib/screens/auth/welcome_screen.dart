@@ -108,7 +108,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (!invited) {
       final features = ref.watch(serverFeaturesProvider);
       final guestStart = features.valueOrNull?.guestStart;
-      if (_returning == null ||
+      // A server without guest_start gets the account-first page either way.
+      if (guestStart != false && _returning == null ||
           features.isLoading && !features.hasValue && !_waited) {
         return const Scaffold(body: SizedBox.expand());
       }
