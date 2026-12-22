@@ -727,6 +727,13 @@ void main() {
       expect(service.generateCalls, 1);
     });
 
+    testWidgets('the lines it charged know at once', (tester) async {
+      final controller = await open(tester, paidFor: const []);
+      expect(await generate(tester, controller), 'e-new');
+      final rows = await tester.runAsync(() => db.getItemsByListOnce('list-1'));
+      expect(rows!.map((r) => r.generatedExpenseId), ['e-new']);
+    });
+
     testWidgets('one that cannot go out holds the charge back', (tester) async {
       final controller = await open(tester);
       server.throwOnCreate = _noAnswer();

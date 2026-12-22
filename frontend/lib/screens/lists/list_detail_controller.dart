@@ -1881,6 +1881,13 @@ class ListDetailController extends ChangeNotifier {
       amountCents: (answer['amount'] as num?)?.toInt() ?? 0,
       alreadyRecorded: answer['already_recorded'] == true,
     );
+    if (generated.id.isNotEmpty) {
+      try {
+        await repo.markListCharged(listId, generated.id);
+      } catch (e, st) {
+        reportSilentFailure(e, st);
+      }
+    }
     // The expense was made on the server; pull it into the Money cache so it
     // shows there without waiting for the next refresh. Best-effort.
     final groupId = _groupId;
@@ -2108,6 +2115,7 @@ class ListDetailController extends ChangeNotifier {
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
         tickedByExpenseId: item.tickedByExpenseId,
+        generatedExpenseId: item.generatedExpenseId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -2158,6 +2166,7 @@ class ListDetailController extends ChangeNotifier {
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
         tickedByExpenseId: item.tickedByExpenseId,
+        generatedExpenseId: item.generatedExpenseId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -2440,6 +2449,7 @@ class ListDetailController extends ChangeNotifier {
           forMealPlanId: item.forMealPlanId,
           forChoreId: item.forChoreId,
           tickedByExpenseId: item.tickedByExpenseId,
+          generatedExpenseId: item.generatedExpenseId,
           createdAt: item.createdAt,
           updatedAt: item.updatedAt,
         );
