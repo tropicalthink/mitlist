@@ -182,10 +182,10 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Couldn\'t sync 5 changes',
     ],
     'offlineBannerConflictCount': [
-      '0 changes need your review',
-      '1 change needs your review',
-      '2 changes need your review',
-      '5 changes need your review',
+      '0 things were changed twice. Choose what stays.',
+      '1 thing was changed twice. Choose what stays.',
+      '2 things were changed twice. Choose what stays.',
+      '5 things were changed twice. Choose what stays.',
     ],
     'hubStatsOverdueCount': [
       '0 overdue',
@@ -274,10 +274,10 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       '5 Änderungen konnten nicht synchronisiert werden',
     ],
     'offlineBannerConflictCount': [
-      'Bitte prüfe 0 Änderungen',
-      'Bitte prüfe 1 Änderung',
-      'Bitte prüfe 2 Änderungen',
-      'Bitte prüfe 5 Änderungen',
+      '0 Einträge zweimal geändert. Was soll bleiben?',
+      '1 Eintrag zweimal geändert. Was soll bleiben?',
+      '2 Einträge zweimal geändert. Was soll bleiben?',
+      '5 Einträge zweimal geändert. Was soll bleiben?',
     ],
     'hubStatsOverdueCount': [
       '0 überfällig',
@@ -366,10 +366,10 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Impossible de synchroniser 5 modifications',
     ],
     'offlineBannerConflictCount': [
-      '0 modification à vérifier',
-      '1 modification à vérifier',
-      '2 modifications à vérifier',
-      '5 modifications à vérifier',
+      '0 élément modifié deux fois. Choisis ce qui reste.',
+      '1 élément modifié deux fois. Choisis ce qui reste.',
+      '2 éléments modifiés deux fois. Choisis ce qui reste.',
+      '5 éléments modifiés deux fois. Choisis ce qui reste.',
     ],
     'hubStatsOverdueCount': [
       '0 en retard',
@@ -458,10 +458,10 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'No se pudieron sincronizar 5 cambios',
     ],
     'offlineBannerConflictCount': [
-      'Tienes 0 cambios por revisar',
-      'Tienes 1 cambio por revisar',
-      'Tienes 2 cambios por revisar',
-      'Tienes 5 cambios por revisar',
+      '0 cosas cambiaron dos veces. Elige cuáles se quedan.',
+      '1 cosa cambió dos veces. Elige cuál se queda.',
+      '2 cosas cambiaron dos veces. Elige cuáles se quedan.',
+      '5 cosas cambiaron dos veces. Elige cuáles se quedan.',
     ],
     'hubStatsOverdueCount': [
       '0 atrasadas',
@@ -550,10 +550,10 @@ const Map<String, Map<String, List<String>>> _reviewed = {
       'Kon 5 wijzigingen niet synchroniseren',
     ],
     'offlineBannerConflictCount': [
-      '0 wijzigingen vragen je aandacht',
-      '1 wijziging vraagt je aandacht',
-      '2 wijzigingen vragen je aandacht',
-      '5 wijzigingen vragen je aandacht',
+      '0 dingen zijn twee keer gewijzigd. Kies wat blijft.',
+      '1 ding is twee keer gewijzigd. Kies wat blijft.',
+      '2 dingen zijn twee keer gewijzigd. Kies wat blijft.',
+      '5 dingen zijn twee keer gewijzigd. Kies wat blijft.',
     ],
     'hubStatsOverdueCount': [
       '0 te laat',

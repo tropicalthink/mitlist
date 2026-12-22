@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -17,7 +18,8 @@ import 'package:mitlist/theme/theme.dart';
 
 /// Opens the conflict sheet in German over [conflicts], for a list in a
 /// household that keeps its money in euros.
-Future<void> _open(WidgetTester tester, List<Conflict> conflicts) async {
+Future<void> _open(WidgetTester tester, List<Conflict> conflicts,
+    {Stream<List<Conflict>>? later}) async {
   final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
       closeStreamsSynchronously: true));
   addTearDown(db.close);
@@ -34,7 +36,7 @@ Future<void> _open(WidgetTester tester, List<Conflict> conflicts) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
-      conflictsProvider.overrideWith((ref) => Stream.value(conflicts)),
+      conflictsProvider.overrideWith((ref) => later ?? Stream.value(conflicts)),
       cachedGroupsProvider.overrideWith((ref) async => [
             Group(
               id: 'group-1',
@@ -126,5 +128,58 @@ void main() {
     expect(shown, contains('2 l'));
     expect(shown, contains('Gekauft'));
     expect(shown, contains('Nicht gekauft'));
+  });
+
+  Conflict renamed() => Conflict(
+        id: 'c1',
+        entityType: 'updateItem',
+        entityId: 'item-1',
+        localPayloadJson: jsonEncode({
+          'listId': 'list-1',
+          'itemId': 'item-1',
+          'patch': {'name': 'Bread dark'},
+          'base': {'name': 'Bread'},
+        }),
+        serverPayloadJson: jsonEncode({
+          'id': 'item-1',
+          'list_id': 'list-1',
+          'name': 'Bread rolls',
+          'quantity': 2,
+          'checked': false,
+        }),
+        createdAt: DateTime.utc(2026),
+      );
+
+  testWidgets('two names for one line: only the names are compared, calmly',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _open(tester, [renamed()]);
+
+    expect(find.text('Bread'), findsOneWidget);
+    expect(find.text('Bread dark'), findsOneWidget);
+    expect(find.text('Bread rolls'), findsOneWidget);
+    expect(find.text('Behalten'), findsNWidgets(2));
+    expect(find.bySemanticsLabel('Deins behalten: Bread dark'), findsOneWidget);
+    final shown = _shown(tester);
+    expect(shown, isNot(contains('Server')));
+    expect(shown, isNot(contains('Nicht gekauft')),
+        reason: 'nobody touched it');
+  });
+
+  testWidgets('the sheet closes once the last one is settled', (tester) async {
+    final conflicts = StreamController<List<Conflict>>();
+    addTearDown(conflicts.close);
+    conflicts.add([renamed()]);
+    await _open(tester, const [], later: conflicts.stream);
+    expect(find.text('Bread rolls'), findsOneWidget);
+
+    conflicts.add(const []);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('Was soll bleiben?'), findsNothing);
+    expect(find.text('open'), findsOneWidget);
   });
 }

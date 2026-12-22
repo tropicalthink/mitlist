@@ -3420,8 +3420,8 @@
   "initialSyncSavedCopy": "Copia guardada · última actualización: {when}",
   "offlineBannerFailedCount": "{count, plural, =1{No se pudo sincronizar {count} cambio} other{No se pudieron sincronizar {count} cambios}}",
   "offlineBannerFailedOne": "No se pudo sincronizar un cambio",
-  "offlineBannerConflictCount": "{count, plural, =1{Tienes {count} cambio por revisar} other{Tienes {count} cambios por revisar}}",
-  "offlineBannerConflictOne": "Tienes un cambio por revisar",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} cosa cambió dos veces. Elige cuál se queda.} other{{count} cosas cambiaron dos veces. Elige cuáles se quedan.}}",
+  "offlineBannerConflictOne": "Cambió en dos sitios. Elige cuál se queda.",
   "offlineBannerRetry": "Reintentar",
   "composerScanList": "Escanear lista",
   "composerAddItem": "Añadir artículo",
@@ -4434,7 +4434,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinCodeFormatHintSpoken": "Cuatro letras o un código como PALABRA-PALABRA-X7WM2K9PQ6R8S. Pregunta a quien te invitó.",
+  "joinCodeFormatHintSpoken": "Las cuatro letras o el código de la invitación.",
   "oauthMissingParams": "Faltan datos en la respuesta de OAuth.",
   "@oauthMissingParams": {
     "description": "Error when OAuth callback has missing params"
@@ -4516,34 +4516,33 @@
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
   },
-  "sheetConflictDescription": "Este artículo se modificó en otro dispositivo mientras lo editabas. Elige qué versión conservar.",
+  "sheetConflictDescription": "Se cambió en otro sitio mientras lo editabas.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
-  "sheetConflictKeepLocal": "Usar la tuya",
+  "sheetConflictKeepLocal": "Conservar lo tuyo",
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Usar la del servidor",
+  "sheetConflictKeepServer": "Conservar lo otro",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
-  "sheetConflictLocal": "Tu versión",
+  "sheetConflictLocal": "Lo tuyo",
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Versión del servidor",
+  "sheetConflictServer": "Lo otro",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
-  "sheetConflictTitle": "Conflicto de sincronización",
+  "sheetConflictTitle": "¿Cuál se queda?",
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
+  "sheetConflictKeep": "Conservar",
   "sheetConflictNone": "No hay nada que resolver.",
-  "sheetConflictItemTitle": "Artículo: {name}",
   "sheetConflictItemChanged": "Un artículo ha cambiado",
-  "sheetConflictExpenseTitle": "Gasto: {name}",
   "sheetConflictExpenseChanged": "Un gasto ha cambiado",
   "sheetConflictField": "{label}: {value}",
   "sheetConflictNothingShown": "Sin cambios visibles",
@@ -5950,7 +5949,6 @@
   "stapleCoffee": "Café",
   "listStapleAdd": "Añadir {item}",
   "haveInviteTitle": "Tengo una invitación",
-  "haveInviteBody": "Escribe el código que te enviaron o escanea su código QR.",
   "haveInviteContinue": "Continuar",
   "joinPreviewHousehold": "Vas a unirte a {household} · {count, plural, =1{1 persona} other{{count} personas}}",
   "joinPreviewInviter": "Vas a unirte al hogar de {inviter} · {count, plural, =1{1 persona} other{{count} personas}}",

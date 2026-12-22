@@ -376,8 +376,8 @@ class _Banner extends ConsumerWidget {
               : l10n.offlineBannerFailedOne,
         ),
       OutboxStatus.conflict => (
-          colorScheme.tertiary,
-          colorScheme.onTertiary,
+          colorScheme.secondary,
+          colorScheme.onSecondary,
           Icons.merge_type,
           state.conflictCount > 1
               ? l10n.offlineBannerConflictCount(state.conflictCount)

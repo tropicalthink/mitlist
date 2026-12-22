@@ -6083,13 +6083,13 @@ abstract class AppLocalizations {
   /// Sync banner: multiple conflicts to resolve
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} change needs your review} other{{count} changes need your review}}'**
+  /// **'{count, plural, =1{{count} thing was changed twice. Choose what stays.} other{{count} things were changed twice. Choose what stays.}}'**
   String offlineBannerConflictCount(int count);
 
   /// Sync banner: one conflict to resolve
   ///
   /// In en, this message translates to:
-  /// **'A change needs your review'**
+  /// **'Changed in two places. Choose what stays.'**
   String get offlineBannerConflictOne;
 
   /// Retry button in offline banner
@@ -7577,8 +7577,14 @@ abstract class AppLocalizations {
   /// Conflict resolution sheet title
   ///
   /// In en, this message translates to:
-  /// **'Sync conflict'**
+  /// **'Which one stays?'**
   String get sheetConflictTitle;
+
+  /// Button beside each of two versions of the same thing: keep this one. Its spoken label names the version (sheetConflictKeepLocal, sheetConflictKeepServer)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get sheetConflictKeep;
 
   /// Conflict sheet when there are no conflicts left
   ///
@@ -7586,23 +7592,11 @@ abstract class AppLocalizations {
   /// **'Nothing to sort out.'**
   String get sheetConflictNone;
 
-  /// Conflict sheet: title of a list item conflict
-  ///
-  /// In en, this message translates to:
-  /// **'Item: {name}'**
-  String sheetConflictItemTitle(String name);
-
   /// Conflict card title when the item has no name
   ///
   /// In en, this message translates to:
   /// **'An item changed'**
   String get sheetConflictItemChanged;
-
-  /// Conflict sheet: title of an expense conflict
-  ///
-  /// In en, this message translates to:
-  /// **'Expense: {name}'**
-  String sheetConflictExpenseTitle(String name);
 
   /// Conflict card title when the expense has no description
   ///
@@ -7637,19 +7631,19 @@ abstract class AppLocalizations {
   /// Conflict resolution description
   ///
   /// In en, this message translates to:
-  /// **'This item was changed on another device while you were editing. Choose which version to keep.'**
+  /// **'This was changed somewhere else while you were editing it.'**
   String get sheetConflictDescription;
 
   /// Local version label
   ///
   /// In en, this message translates to:
-  /// **'Your version'**
+  /// **'Yours'**
   String get sheetConflictLocal;
 
   /// Server version label
   ///
   /// In en, this message translates to:
-  /// **'Server version'**
+  /// **'The other'**
   String get sheetConflictServer;
 
   /// Button to keep local version
@@ -7661,7 +7655,7 @@ abstract class AppLocalizations {
   /// Button to keep server version
   ///
   /// In en, this message translates to:
-  /// **'Keep server'**
+  /// **'Keep the other'**
   String get sheetConflictKeepServer;
 
   /// Sheet title for failed outbox changes
@@ -8202,7 +8196,7 @@ abstract class AppLocalizations {
   /// Under the invite code field on a server with spoken (four-letter) codes.
   ///
   /// In en, this message translates to:
-  /// **'Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.'**
+  /// **'The four letters, or the code from the invite message.'**
   String get joinCodeFormatHintSpoken;
 
   /// Label displaying the invite code
@@ -14024,12 +14018,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I have an invite'**
   String get haveInviteTitle;
-
-  /// Under the title of the code sheet on the first screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Type the code you were sent, or scan its QR code.'**
-  String get haveInviteBody;
 
   /// Button of the code sheet on the first screen: on to the invite page.
   ///

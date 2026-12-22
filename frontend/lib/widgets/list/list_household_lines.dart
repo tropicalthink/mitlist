@@ -563,6 +563,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   Future<void> _showCode() async {
     final l10n = AppLocalizations.of(context)!;
     if (!await ensureShownName(context, ref) || !mounted) return;
+    unawaited(_checkName());
     // As with Share this list: whoever types the code lands in this list.
     sendQueuedChangesNow(ref, reason: 'showing an invite code');
     await InviteCodeScreen.show(
