@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/api/handlers"
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/internal/container"
@@ -78,7 +79,15 @@ func main() {
 	defer db.Close(pool)
 
 	if cfg.RunMigrationsOnStartup {
-		if err := db.RunMigrations(cfg, log); err != nil {
+		err := db.RunMigrations(cfg, log)
+		// A database still starting, or failing over, is not a broken
+		// migration: keep trying instead of staying down.
+		for try := 0; err != nil && api.Unavailable(err) && try < 60; try++ {
+			log.Warn().Err(err).Msg("database not ready for migrations; trying again")
+			time.Sleep(5 * time.Second)
+			err = db.RunMigrations(cfg, log)
+		}
+		if err != nil {
 			// Wait before exiting so this error stays the last line in the
 			// log instead of scrolling away under restart attempts.
 			log.Error().Err(err).Msg("failed to run startup migrations; exiting in 5 minutes")
@@ -245,6 +254,7 @@ func registerRoutes(srv *server.Server, cfg *config.Config, cnt *container.Conta
 	authHandler.SetSignupPolicy(cnt.SignupPolicy())
 	authHandler.SetDataExport(repositories.NewDataExportRepository(cnt.DB()))
 	srv.Router().Route(cfg.APIPrefix+"/v1", func(r chi.Router) {
+		r.Use(middleware.Deadline(middleware.RequestDeadline))
 		authHandler.RegisterRoutes(r)
 		// Unsubscribe from the tips series: the token in the link is the
 		// credential, so this works from any mail client without a session.

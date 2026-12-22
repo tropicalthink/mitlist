@@ -109,6 +109,9 @@ func (s *RecipeService) CreateRecipe(ctx context.Context, userID uuid.UUID, reci
 	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
 		return err
 	}
+	if done, err := s.recipeMadeBefore(ctx, recipe); done || err != nil {
+		return err
+	}
 	return s.recipeRepo.CreateRecipe(ctx, recipe)
 }
 
@@ -117,6 +120,9 @@ func (s *RecipeService) CreateRecipe(ctx context.Context, userID uuid.UUID, reci
 // written.
 func (s *RecipeService) CreateRecipeWithContent(ctx context.Context, userID uuid.UUID, recipe *models.Recipe, ingredients []models.RecipeIngredient, steps []models.RecipeStep) error {
 	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
+		return err
+	}
+	if done, err := s.recipeMadeBefore(ctx, recipe); done || err != nil {
 		return err
 	}
 	for i := range ingredients {
@@ -172,6 +178,18 @@ func withRanges(ings []models.RecipeIngredient) []models.RecipeIngredient {
 		ing.QuantityMax = amountText(read.QuantityMax)
 	}
 	return ings
+}
+
+// recipeMadeBefore answers a request sent again with the recipe its first
+// try saved (createOnce).
+func (s *RecipeService) recipeMadeBefore(ctx context.Context, recipe *models.Recipe) (bool, error) {
+	return createOnce(ctx, "recipe", &recipe.ID, func(id uuid.UUID) error {
+		made, err := s.recipeRepo.GetRecipeByID(ctx, id)
+		if err == nil {
+			*recipe = *made
+		}
+		return err
+	})
 }
 
 func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {

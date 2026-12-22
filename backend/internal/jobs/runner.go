@@ -70,6 +70,15 @@ func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispat
 	}
 }
 
+// jobLimit is the longest a run of a job may take. A run that waits for
+// something that never answers would otherwise be its last: the schedule
+// passes every tick while it is still going.
+const jobLimit = 10 * time.Minute
+
+func jobContext() (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.Background(), jobLimit)
+}
+
 // newCron runs each job on its own schedule, one at a time: a run still going
 // at the next tick makes that tick pass. The skip is written down through the
 // logger, so it has to have one: with nil it took the whole server down the

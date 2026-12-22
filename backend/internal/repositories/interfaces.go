@@ -419,6 +419,7 @@ type AttachmentRepo interface {
 	FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error
 	MarkFailed(ctx context.Context, id uuid.UUID) error
 	ListCleanupCandidates(ctx context.Context, expiredBefore, unattachedBefore time.Time, limit int) ([]models.Attachment, error)
+	RetireUnattached(ctx context.Context, id uuid.UUID) (bool, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	DueFileDeletions(ctx context.Context, now time.Time, limit int) ([]string, error)
 	ForgetFileDeletion(ctx context.Context, objectKey string) error

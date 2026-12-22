@@ -121,6 +121,16 @@ func (s *PinwallService) CreatePost(
 		p.LinkedEntityType = &link.Type
 		p.LinkedEntityID = &link.ID
 	}
+	if done, err := createOnce(ctx, "note", &p.ID, func(id uuid.UUID) error {
+		made, err := s.repo.GetPostByID(ctx, id)
+		if err == nil {
+			p = made
+			s.publishPost("pinwall:post_created", groupID, p.ID, user.ID)
+		}
+		return err
+	}); done || err != nil {
+		return p, err
+	}
 	if err := s.repo.CreatePost(ctx, p); err != nil {
 		return nil, err
 	}

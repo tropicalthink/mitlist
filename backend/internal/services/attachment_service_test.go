@@ -27,6 +27,11 @@ type fakeAttachmentRepo struct {
 	reserveErr        error
 	finalizeErr       error
 	cleanupCandidates []models.Attachment
+	attachedSince     bool
+}
+
+func (r *fakeAttachmentRepo) RetireUnattached(ctx context.Context, id uuid.UUID) (bool, error) {
+	return !r.attachedSince, nil
 }
 
 func (r *fakeAttachmentRepo) GetStorageUsage(ctx context.Context, groupID uuid.UUID) (*models.AttachmentStorageUsage, error) {
@@ -289,6 +294,22 @@ func TestAttachmentService_CleanupExpiredUploads(t *testing.T) {
 	require.True(t, repo.markFailedCalled)
 	require.True(t, repo.deleteCalled)
 	require.True(t, deleted)
+}
+
+// A photo attached between the sweep's list and its turn keeps its file.
+func TestAttachmentService_CleanupKeepsAFileAttachedMeanwhile(t *testing.T) {
+	deleted := false
+	repo := &fakeAttachmentRepo{attachedSince: true, cleanupCandidates: []models.Attachment{{
+		ID: uuid.New(), ObjectKey: "groups/g/attachments/a/file.jpg", Status: models.AttachmentStatusReady,
+	}}}
+	svc := NewAttachmentServiceWithStorage(nil, repo, nil, fakeAttachmentStorage{deleted: &deleted})
+
+	cleaned, err := svc.CleanupExpiredUploads(context.Background())
+
+	require.NoError(t, err)
+	require.Zero(t, cleaned)
+	require.False(t, deleted)
+	require.False(t, repo.deleteCalled)
 }
 
 func TestAttachmentService_CleanupRetriesFailedObjectDeletion(t *testing.T) {
