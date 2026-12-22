@@ -114,7 +114,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   /// Open turns due this week at the last read, for the week's Closed line;
   /// null until read in this visit.
-  int? _weekOpen;
+  Map<String, String?>? _weekOpen;
   String? _weekGroup;
 
   /// Who finished the week's last turn and when, for whose hand draws the
@@ -587,12 +587,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final last = _weekGroup == gid ? _weekOpen : null;
     _weekGroup = gid;
     _weekOpen = open;
-    if (open > 0) {
+    if (open.isNotEmpty) {
       _weekClosing = null;
       _weekClosingOwed = false;
       return;
     }
-    if (last == null || last == 0 || _weekClosing != null) return;
+    if (last == null || last.isEmpty || _weekClosing != null) return;
+    // Put off, skipped or deleted leaves the week empty too, but not done.
+    final byId = {for (final entry in rows) entry.chore.id: entry};
+    if (!last.entries.every((e) => _turnDone(byId[e.key], e.value))) return;
     _weekClosingOwed = true;
     if (_held.isEmpty) _playWeekClosing();
   }
@@ -625,9 +628,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   /// Turns due before [weekEnd] that are still to do, the household's, not
   /// only the reader's. A turn done here and not sent yet counts as the
-  /// turn the server will make.
-  int _openThisWeek(List<CurrentChore> rows, DateTime now, DateTime weekEnd) {
-    var open = 0;
+  /// turn the server will make. Each chore's id with its open turn's.
+  Map<String, String?> _openThisWeek(
+      List<CurrentChore> rows, DateTime now, DateTime weekEnd) {
+    final open = <String, String?>{};
     for (final entry in rows) {
       if (!entry.chore.isActive) continue;
       final pending = entry.pendingAssignment;
@@ -645,9 +649,19 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       }
       if (due == null) continue;
       final day = DateTime(due.year, due.month, due.day);
-      if (day.isBefore(weekEnd)) open++;
+      if (day.isBefore(weekEnd)) open[entry.chore.id] = pending?.id;
     }
     return open;
+  }
+
+  /// Whether the turn [turnId] of [entry]'s chore, open when last read, was
+  /// done.
+  static bool _turnDone(CurrentChore? entry, String? turnId) {
+    bool completed(ChoreAssignment? a) =>
+        a != null && a.status.toLowerCase() == 'completed';
+    if (entry == null) return false;
+    return completed(entry.pendingAssignment) ||
+        (completed(entry.lastAssignment) && entry.lastAssignment!.id == turnId);
   }
 
   /// A held row finished its moment: it settles into the ledger, or, for a
