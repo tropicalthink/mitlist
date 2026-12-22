@@ -12,9 +12,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/mitlist-app/mitlist/internal/jobs"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 // "That was me" (plans/071, D-83): someone who came back says a lost guest
@@ -228,6 +230,30 @@ func TestThatWasMe_AGuestWhoSavedTheirAccountIsBack(t *testing.T) {
 	assert.Zero(t, merged)
 	assert.Equal(t, models.ClaimReturned, w.outcome(t, w.alice), "at the job's next run, not a day later")
 	assert.True(t, w.lives(t, w.alice))
+}
+
+// The job's merge, like a housemate's yes, takes the guest out of the chore
+// rotations: a later turn must not go to an account nobody has.
+func TestThatWasMe_TheJobsMergeLeavesNoTurnsForTheGuest(t *testing.T) {
+	w := newClaimWorld(t)
+	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.bob.ID)
+	rec := execRequest(t, w.chores, http.MethodPost, "/api/v1/chores", map[string]any{
+		"group_id": w.group.ID, "name": "Bins", "frequency": "daily", "assignment_type": "round-robin",
+	}, w.aliceTok)
+	requireStatus(t, rec, http.StatusCreated)
+	var chore models.Chore
+	parseJSONResponse(t, rec, &chore)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	w.age(t, w.alice, "25 hours")
+
+	jobs.NewMemberClaims(testDB, nil, logger.New("test")).Run()
+	require.False(t, w.lives(t, w.alice))
+
+	var order []uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(),
+		`SELECT member_order FROM chore_rotation_states WHERE chore_id = $1`, chore.ID).Scan(&order))
+	assert.Equal(t, []uuid.UUID{w.carol.ID}, order)
 }
 
 // In a household of only the two, nobody can confirm: it completes after a
