@@ -69,6 +69,7 @@ import 'screens/recipes/cookbook_add_recipes_screen.dart';
 import 'models/feature_board_models.dart';
 import 'models/recipe_models.dart';
 import 'screens/meal_plans/meal_plan_screen.dart';
+import 'screens/page_not_found_screen.dart';
 import 'screens/shopping/shopping_trip_screen.dart';
 import 'screens/scanner/scanner_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -197,6 +198,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootNavigatorKey,
     initialLocation: _sessionBootstrapPath,
     refreshListenable: refreshListenable,
+    errorBuilder: (context, state) => const PageNotFoundScreen(),
     redirect: (context, state) {
       final authState = ref.read(authStateProvider);
       final authBootstrap = ref.read(authBootstrapProvider);

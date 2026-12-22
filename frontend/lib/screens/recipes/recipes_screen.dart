@@ -1085,12 +1085,19 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Widget _buildEmptyState({TabIntroScope? intro}) {
     final l10n = AppLocalizations.of(context)!;
+    final groupId = _groupId;
+    final weekPlanned = isValidGroupId(groupId) &&
+        (ref
+                .watch(weekMealPlansSummaryProvider(groupId!))
+                .valueOrNull
+                ?.isNotEmpty ??
+            false);
     final addRecipe = AppButton(
       text: l10n.recipeAddRecipe,
       icon: const AppIcon(name: 'plus'),
       onPressed: _onAddRecipe,
     );
-    if (intro != null) {
+    if (intro != null && !weekPlanned) {
       // The line says what the empty state would, so it takes its place.
       return RefreshIndicator(
         color: Theme.of(context).colorScheme.primary,
@@ -1132,9 +1139,20 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // No cookbook or meal-plan tiles yet: both need a recipe
-                    // to hold, so before the first one they only lead to
-                    // another empty screen.
+                    // No cookbook or meal-plan tiles before the first recipe:
+                    // they only lead to another empty screen. A week with
+                    // meals in it (eating out, leftovers, a recipe since
+                    // deleted) keeps its way in.
+                    if (weekPlanned) ...[
+                      _QuickActions(
+                        collectionCount: _collections.length,
+                        showCookbooks: _collections.isNotEmpty,
+                        groupId: _groupId,
+                        onCookbooks: _openCookbooks,
+                        onMealPlan: _openMealPlan,
+                      ),
+                      const SizedBox(height: MitlistSpacing.md),
+                    ],
                     AppEmptyState(
                       title: l10n.recipeBuildKitchen,
                       description: l10n.recipeBuildKitchenDesc,
