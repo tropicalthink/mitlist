@@ -65,3 +65,42 @@ class OcrLine {
     this.alternatives = const [],
   });
 }
+
+/// Lines as plain JSON, for a worker that cannot hand objects over.
+List<Object?> encodeOcrLines(List<OcrLine> lines) => [
+      for (final line in lines)
+        [
+          line.text,
+          line.confidence,
+          line.markStatus.name,
+          if (line.bbox case final box?)
+            [box.left, box.top, box.width, box.height]
+          else
+            null,
+          [
+            for (final other in line.alternatives)
+              [other.text, other.relativeScore],
+          ],
+        ],
+    ];
+
+List<OcrLine> decodeOcrLines(List<Object?> json) => [
+      for (final line in json.cast<List<Object?>>())
+        OcrLine(
+          text: line[0] as String,
+          confidence: (line[1] as num?)?.toDouble(),
+          markStatus: MarkStatus.values.byName(line[2] as String),
+          bbox: switch (line[3]) {
+            [final num l, final num t, final num w, final num h] =>
+              OcrBBox(l.toDouble(), t.toDouble(), w.toDouble(), h.toDouble()),
+            _ => null,
+          },
+          alternatives: [
+            for (final other in (line[4] as List).cast<List<Object?>>())
+              OcrAlternative(
+                text: other[0] as String,
+                relativeScore: (other[1] as num).toDouble(),
+              ),
+          ],
+        ),
+    ];
