@@ -74,7 +74,8 @@ var errPasswordResetUnavailable = &api.EmailUnavailableError{
 	Message: "password reset is unavailable because this server has no email provider configured",
 }
 
-// SetHub lets account deletion tell the households the account leaves.
+// SetHub lets account deletion tell the households the account leaves, and a
+// new name reach the people who see it.
 func (s *UserService) SetHub(h *sse.Hub) { s.hub = h }
 
 // SetSignupPolicy sets who may register a new account.
@@ -605,6 +606,7 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 	if !user.IsVerified {
 		return nil, &api.ValidationError{Message: "account is not verified"}
 	}
+	before := *user
 
 	if input.FirstName != nil {
 		if err := validation.Name(*input.FirstName, "first_name"); err != nil {
@@ -644,6 +646,10 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 	if err := s.userRepo.Update(ctx, user); err != nil {
 		return nil, err
 	}
+	if before.FirstName != user.FirstName || before.LastName != user.LastName ||
+		input.AvatarURL != nil {
+		s.publishMemberUpdated(ctx, user.ID)
+	}
 	if input.Language != nil {
 		if err := s.userRepo.SetLanguage(ctx, user.ID, language); err != nil {
 			return nil, err
@@ -656,6 +662,21 @@ func (s *UserService) UpdateMe(ctx context.Context, userID uuid.UUID, input Upda
 		}
 	}
 	return user, nil
+}
+
+// publishMemberUpdated tells the person's households that how they are shown
+// changed, so open apps stop saying the old name. It never fails the change.
+func (s *UserService) publishMemberUpdated(ctx context.Context, userID uuid.UUID) {
+	if s.hub == nil {
+		return
+	}
+	households, err := s.userRepo.HouseholdIDs(ctx, userID)
+	if err != nil {
+		return
+	}
+	for _, id := range households {
+		publishDomainEvent(s.hub, "member:updated", id, map[string]string{"user_id": userID.String()})
+	}
 }
 
 // DeleteMe soft-deletes the authenticated user's account.

@@ -21,6 +21,8 @@ type UserRepo interface {
 	TouchGuestActivity(ctx context.Context, id uuid.UUID) error
 	TouchActivity(ctx context.Context, id uuid.UUID) error
 	SetLanguage(ctx context.Context, id uuid.UUID, language *string) error
+	// HouseholdIDs lists the households the user lives in now.
+	HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	// SetTimeZone stores the IANA zone the user's device reported.
 	SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error
 	ReactivateGuest(ctx context.Context, id uuid.UUID) error
