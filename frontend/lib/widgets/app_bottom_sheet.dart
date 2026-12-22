@@ -243,8 +243,9 @@ Future<T?> showAppBottomSheet<T>({
       ),
     ),
     clipBehavior: Clip.antiAlias,
-    barrierColor:
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    // The scrim, not the ink: in the dark theme the ink is cream, and the
+    // page behind lit up.
+    barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.6),
     isScrollControlled: true,
     // Without this the route wraps the sheet in MediaQuery.removePadding
     // (removeTop), which zeroes viewPadding.top too — AppBottomSheet then
