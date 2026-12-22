@@ -101,7 +101,7 @@ final class _SignedOut extends _Attempt {
 /// a keep-alive every 25 s) is dead, typically half-open after the phone
 /// moved between wifi and mobile, and is replaced. Retries back off with
 /// jitter, follow `Retry-After`, and stop entirely while the device is
-/// known to be offline: [wake] restarts them.
+/// known to be offline: [renew] restarts them.
 ///
 /// Call [dispose] when the stream is no longer needed (e.g. screen removed).
 class SseService {
@@ -486,6 +486,14 @@ class SseService {
     if (_currentGroupId == null || _disposed) return;
     _wakeRequested = true;
     _endNap();
+  }
+
+  /// The network came back or changed (wifi to mobile): replaces the stream,
+  /// whose socket may be dead without saying so, instead of waiting out
+  /// [_readIdleTimeout]. The cursor replays what the gap missed. Nothing
+  /// while [suspend]ed.
+  void renew() {
+    if (!_suspended) reconnect();
   }
 
   /// Stop the SSE connection and free resources.

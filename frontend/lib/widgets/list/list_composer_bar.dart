@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsBinding;
 import 'package:flutter/services.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -229,7 +231,13 @@ class ListAddLine extends StatelessWidget {
                 minLines: 1,
                 maxLines: 4,
                 keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.done,
+                // "Done" makes Flutter close and reopen the field's connection.
+                // In a browser with the accessibility tree on, the reopened
+                // one hears nothing: every item after the first was lost.
+                textInputAction:
+                    kIsWeb && SemanticsBinding.instance.semanticsEnabled
+                        ? TextInputAction.none
+                        : TextInputAction.done,
                 inputFormatters: const [_AddLineRuneLimit()],
                 // Return adds; the field stays focused for the next item.
                 onSubmitted: (_) => onAdd(),
