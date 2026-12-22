@@ -2,8 +2,13 @@ import 'dart:async';
 
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/grocery_provider.dart';
+import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
 
@@ -44,6 +49,11 @@ final _groceries = ListsTableCompanion(
   createdAt: drift.Value(DateTime.utc(2026)),
   updatedAt: drift.Value(DateTime.utc(2026)),
 );
+
+class _NoGrocery implements GroceryRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
 
 void main() {
   late AppDatabase db;
@@ -203,6 +213,60 @@ void main() {
     expect(remote.createItemCalls.last.req.toJson(),
         remote.createItemCalls.first.req.toJson(),
         reason: 'another body under the same key is refused');
+  });
+
+  test('a line sent before the server could be asked gets its link after',
+      () async {
+    links = null;
+    await repo.createItemOfflineFirst(_listId,
+        const CreateListItemRequest(name: 'Basil', forMealPlanId: _meal));
+    await repo.drainOutboxOnce();
+    expect(remote.createItemCalls.single.req.forMealPlanId, isNull,
+        reason: 'the line never waits for its link');
+
+    links = true;
+    await repo.drainOutboxOnce();
+    expect(remote.updateItemCalls.single.req.toJson(),
+        {'for_meal_plan_id': _meal});
+    await repo.drainOutboxOnce();
+    expect(remote.updateItemCalls, hasLength(1));
+  });
+
+  test('a line already there, linked before the server could be asked',
+      () async {
+    await repo.createItemOfflineFirst(
+        _listId, const CreateListItemRequest(name: 'Bleach'));
+    await repo.drainOutboxOnce();
+    repo = ListRepository(db: db, remote: remote, autoSync: false)
+      ..itemLinksLookup = () async => links;
+    links = null;
+    await repo.updateItemOfflineFirst(_listId, (await row('Bleach')).id,
+        const UpdateListItemRequest(forChoreId: _chore));
+    await repo.drainOutboxOnce();
+    expect(remote.updateItemCalls, isEmpty);
+
+    links = true;
+    await repo.drainOutboxOnce();
+    expect(
+        remote.updateItemCalls.single.req.toJson(), {'for_chore_id': _chore});
+  });
+
+  test('a server that could not be asked is asked at the next sync', () async {
+    Map<String, dynamic>? answer;
+    final container = ProviderContainer(overrides: [
+      appDatabaseProvider.overrideWithValue(db),
+      listServiceProviderAsync.overrideWith((ref) async => remote),
+      groceryRepositoryProvider.overrideWith((ref) async => _NoGrocery()),
+      serverProvidersAnswerProvider.overrideWith((ref) async => answer),
+    ]);
+    addTearDown(container.dispose);
+    final asked =
+        (await container.read(listRepositoryProvider.future)).itemLinksLookup!;
+    // The app opened without a connection, and synced twice in vain.
+    expect(await asked(), isNull);
+    expect(await asked(), isNull);
+    answer = {'item_links': true};
+    expect(await asked(), isTrue);
   });
 
   test('ticking keeps the link, whatever the server answers', () async {

@@ -2764,23 +2764,47 @@ class ListRepository {
         entityId: itemId,
       );
 
+  /// Lines whose add goes out without a link the server could know, because
+  /// it had not said that it takes links.
+  final Set<String> _linksUntold = {};
+
+  /// The server takes links after all: it is told those of [_linksUntold].
+  Future<void> _tellLinks() => _db.transaction(() async {
+        for (final id in _linksUntold.map(resolveItemId)) {
+          final row = await (_db.select(_db.listItemsTable)
+                ..where((t) => t.id.equals(id)))
+              .getSingleOrNull();
+          if (row == null) continue;
+          final patch = {
+            if (row.forMealPlanId case final meal? when isApiUuid(meal))
+              'for_meal_plan_id': meal,
+            if (row.forChoreId case final chore? when isApiUuid(chore))
+              'for_chore_id': chore,
+          };
+          if (patch.isEmpty) continue;
+          await _enqueueLink(_db, listId: row.listId, itemId: id, patch: patch);
+        }
+        _linksUntold.clear();
+      });
+
   /// Before a pass sends anything: a link a queued op cannot send now (its
   /// meal or chore exists only on this device, or the server does not take
   /// links) comes off the op for good while the op has never gone out, so
   /// its body never changes under its idempotency key. The line keeps the
   /// link on the device; [adoptLinkTarget] tells the server once the meal or
-  /// chore syncs.
+  /// chore syncs, [_tellLinks] once the server says it takes links.
   ///
   /// One transaction: a meal or chore syncing beside this pass puts its new
   /// id in these ops, which writing back an older read would undo.
   Future<void> _withholdUnsendableLinks() => _db.transaction(() async {
-        bool withhold(Map from, List<String> keys) {
+        bool withhold(Map from, List<String> keys, String? itemId) {
           var changed = false;
           for (final key in keys) {
             final value = from[key];
             if (value == null) continue;
             final known = isApiUuid(value as String?);
             if (_itemLinks && known) continue;
+            if (known && itemId != null) _linksUntold.add(itemId);
             from.remove(key);
             changed = true;
           }
@@ -2792,7 +2816,8 @@ class ListRepository {
           if (op.sent) continue;
           final payload = _decodePayload(op.payloadJson);
           if (payload == null) continue;
-          if (withhold(payload, const ['forMealPlanId', 'forChoreId'])) {
+          if (withhold(
+              payload, const ['forMealPlanId', 'forChoreId'], op.entityId)) {
             await _db.setOutboxPayload(op.id, payload);
           }
         }
@@ -2801,8 +2826,8 @@ class ListRepository {
           final payload = _decodePayload(op.payloadJson);
           final patch = payload?['patch'];
           if (patch is! Map) continue;
-          var changed =
-              withhold(patch, const ['for_meal_plan_id', 'for_chore_id']);
+          var changed = withhold(
+              patch, const ['for_meal_plan_id', 'for_chore_id'], op.entityId);
           // A tick's receipt (plans/072 thread 3), the same way. An expense
           // saved on this device has an id shaped like the server's: it is
           // still local while its create is queued.
@@ -2827,6 +2852,7 @@ class ListRepository {
       } catch (_) {
         // Unknown: links wait on the device, the lines go out without them.
       }
+      if (_itemLinks && _linksUntold.isNotEmpty) await _tellLinks();
     }
     final receipts = receiptInkLookup;
     if (receipts != null && !_receiptInk) {
