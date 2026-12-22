@@ -3,10 +3,17 @@ package sse
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"sort"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 // Event is a message broadcast to SSE subscribers.
@@ -87,8 +94,12 @@ type Hub struct {
 	closed        bool // guarded by mu
 	seenMu        sync.Mutex
 	seen          map[string]struct{}
-	observersMu   sync.RWMutex
-	observers     []func(Event)
+	seenOrder     []string // the ids in seen, oldest at seenNext once full
+	seenNext      int
+	// storing counts the batches storeLater is still trying to store.
+	storing     atomic.Int32
+	observersMu sync.RWMutex
+	observers   []func(Event)
 	// shopping is who is on a shopping trip in each household (shopping.go).
 	shopping *shoppingBoard
 	// shown is each household's online users as its streams last saw them,
@@ -112,8 +123,17 @@ func (h *Hub) OnPublish(fn func(Event)) {
 // preventing a single browser or address from exhausting the process.
 const (
 	DefaultMaxConnectionsPerUser = 8
-	DefaultMaxConnectionsPerIP   = 32
+	// An address is a dormitory's wifi or a phone carrier's shared one, with
+	// one stream per open app; the limit per user holds a single account.
+	DefaultMaxConnectionsPerIP = 512
 )
+
+// streamBuffer is how many frames a stream may lag behind: more than one
+// batch of list changes (100 ops) publishes at once.
+const streamBuffer = 256
+
+// seenLimit is how many event ids are remembered to deliver each once.
+const seenLimit = 8192
 
 type client struct {
 	userID string
@@ -165,7 +185,11 @@ func (h *Hub) SetStore(store Store) {
 			h.presenceDirty[groupID] = struct{}{}
 		}
 		h.mu.Unlock()
-		h.background.Go(func() { h.sharePresence(ctx, sharer) })
+		h.background.Go(func() {
+			for ctx.Err() == nil {
+				_ = safego.Run("share who is online", func() { h.sharePresence(ctx, sharer) })
+			}
+		})
 	}
 	h.background.Go(func() {
 		ch, err := watcher.Watch(ctx)
@@ -184,15 +208,16 @@ func (h *Hub) SetStore(store Store) {
 				if !open {
 					return
 				}
-				switch event.Type {
-				case NodePresenceType:
-					h.applyNodePresence(event)
-					continue
-				case NodeShoppingType:
-					h.applyNodeShopping(event)
-					continue
-				}
-				h.deliver(event)
+				_ = safego.Run("relay a live event", func() {
+					switch event.Type {
+					case NodePresenceType:
+						h.applyNodePresence(event)
+					case NodeShoppingType:
+						h.applyNodeShopping(event)
+					default:
+						h.deliver(event)
+					}
+				})
 			}
 		}
 	})
@@ -304,7 +329,7 @@ func (h *Hub) TrySubscribeWith(groupID, userID, ip string, opts SubscribeOptions
 }
 
 func (h *Hub) subscribe(groupID, userID, ip string, enforceLimits bool, opts SubscribeOptions) (chan []byte, bool) {
-	ch := make(chan []byte, 64)
+	ch := make(chan []byte, streamBuffer)
 	h.mu.Lock()
 	if h.closed {
 		// Shutting down: the stream ends as soon as it starts.
@@ -374,7 +399,8 @@ func (h *Hub) Unsubscribe(groupID string, ch chan []byte) {
 }
 
 // Publish sends an event to every subscriber for groupID.
-// Slow subscribers are skipped (channel full) to prevent head-of-line blocking.
+// A subscriber that lags too far behind is ended rather than waited for (see
+// deliver).
 //
 // The read lock is held across the send loop so a concurrent Unsubscribe cannot
 // close a channel mid-send (which would panic). Sends are non-blocking, so the
@@ -447,9 +473,13 @@ func (h *Hub) endShoppingOfFormerMember(event Event) {
 	}
 }
 
+// persistTimeout bounds how long a request waits for its events to be
+// stored: its own work is done by then.
+const persistTimeout = 5 * time.Second
+
 // persist stores the events that are not transient, replacing each with its
 // stored copy (id, version, origin, time). One that fails to store goes out
-// as it is.
+// here as it is, and is stored a little later for the other nodes.
 func (h *Hub) persist(events []Event) {
 	var durable []int
 	for i := range events {
@@ -462,54 +492,115 @@ func (h *Hub) persist(events []Event) {
 		for j, i := range durable {
 			pending[j] = events[i]
 		}
-		if stored, err := batch.AppendMany(context.Background(), pending); err == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), persistTimeout)
+		stored, err := batch.AppendMany(ctx, pending)
+		cancel()
+		if err == nil {
 			for j, i := range durable {
 				events[i] = stored[j]
 			}
+			return
 		}
+		// One event that cannot be stored (its household just deleted) must
+		// not take the others with it.
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), persistTimeout)
+	defer cancel()
+	var failed []Event
+	for _, i := range durable {
+		stored, err := h.store.Append(ctx, events[i])
+		if err == nil {
+			events[i] = stored
+		} else if storableLater(err) {
+			failed = append(failed, events[i])
+		}
+	}
+	h.storeLater(failed)
+}
+
+// storableLater reports whether an event may still be stored after err: not
+// one of a household that is gone.
+func storableLater(err error) bool {
+	var pgErr *pgconn.PgError
+	return !errors.As(err, &pgErr) || !strings.HasPrefix(pgErr.Code, "23") && !strings.HasPrefix(pgErr.Code, "22")
+}
+
+// storeLater keeps trying to store events the database could not take, so
+// the apps on the other nodes hear of a change made in that moment too. This
+// node's streams have them already.
+func (h *Hub) storeLater(events []Event) {
+	if len(events) == 0 {
 		return
 	}
-	for _, i := range durable {
-		if stored, err := h.store.Append(context.Background(), events[i]); err == nil {
-			events[i] = stored
-		}
+	if h.storing.Add(1) > 256 {
+		h.storing.Add(-1)
+		return
 	}
+	safego.Go("store live events", func() {
+		defer h.storing.Add(-1)
+		for wait := time.Second; wait <= 32*time.Second && len(events) > 0; wait *= 2 {
+			time.Sleep(wait)
+			var left []Event
+			for _, event := range events {
+				ctx, cancel := context.WithTimeout(context.Background(), persistTimeout)
+				_, err := h.store.Append(ctx, event)
+				cancel()
+				if err != nil && storableLater(err) {
+					left = append(left, event)
+				}
+			}
+			events = left
+		}
+	})
+}
+
+// firstTime reports whether id was not delivered here before, among the
+// newest seenLimit ids.
+func (h *Hub) firstTime(id string) bool {
+	h.seenMu.Lock()
+	defer h.seenMu.Unlock()
+	if _, exists := h.seen[id]; exists {
+		return false
+	}
+	h.seen[id] = struct{}{}
+	if len(h.seenOrder) < seenLimit {
+		h.seenOrder = append(h.seenOrder, id)
+		return true
+	}
+	delete(h.seen, h.seenOrder[h.seenNext])
+	h.seenOrder[h.seenNext] = id
+	h.seenNext = (h.seenNext + 1) % seenLimit
+	return true
 }
 
 // deliver fans an already persisted event to local subscribers. IDs are
 // deduplicated because PostgreSQL NOTIFY also wakes the process that inserted
 // a row; without this guard that process would deliver its own event twice.
+//
+// A stream whose buffer is full is ended. Skipping it would lose the event
+// for good: the next one that fits moves the app's cursor past it. Ended, the
+// app connects again and is replayed what it missed.
 func (h *Hub) deliver(event Event) {
 	data, err := json.Marshal(event)
 	if err != nil {
 		return
 	}
-	if event.ID != "" {
-		h.seenMu.Lock()
-		if _, exists := h.seen[event.ID]; exists {
-			h.seenMu.Unlock()
-			return
-		}
-		h.seen[event.ID] = struct{}{}
-		// Keep this bounded for long-running processes. A missed old ID is
-		// harmless: it can only cause a duplicate after a reconnect, and the
-		// client-side cursor still makes replay correct.
-		if len(h.seen) > 8192 {
-			for id := range h.seen {
-				delete(h.seen, id)
-				break
-			}
-		}
-		h.seenMu.Unlock()
+	if event.ID != "" && !h.firstTime(event.ID) {
+		return
 	}
 
+	var behind []chan []byte
 	h.mu.RLock()
-	defer h.mu.RUnlock()
 	for ch := range h.clients[event.GroupID] {
 		select {
 		case ch <- data:
 		default:
+			behind = append(behind, ch)
 		}
+	}
+	h.mu.RUnlock()
+	for _, ch := range behind {
+		h.Unsubscribe(event.GroupID, ch)
 	}
 }
 
