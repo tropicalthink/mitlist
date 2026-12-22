@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' as drift;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -21,6 +22,8 @@ import 'package:mitlist/services/notification_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/a11y.dart';
 
 // 061: the inbox shows what a person can read and act on, nothing internal.
 
@@ -160,6 +163,21 @@ void main() {
     await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
     expect(server.deleted, isEmpty);
+  });
+
+  testWidgets('the Delete key takes a notification away too, with Undo',
+      (tester) async {
+    await _pumpInbox(tester, [
+      _row('n1', 'chore_due', 'Chore due tomorrow', 'Bins out'),
+    ]);
+
+    await focusOn(tester, find.text('Chore due tomorrow'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await tester.pumpAndSettle();
+    expect(find.text('Chore due tomorrow'), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chore due tomorrow'), findsOneWidget);
   });
 
   testWidgets('without Undo, the delete reaches the server', (tester) async {

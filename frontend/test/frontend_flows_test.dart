@@ -1899,7 +1899,7 @@ void main() {
     );
 
     // The two documents are links inside one sentence.
-    await tester.tapOnText(find.textRange.ofSubstring('Terms of Service'));
+    await tester.tap(find.text('Terms of Service'));
     await _pumpAfter(tester);
     expect(find.text('Terms of Service'), findsWidgets);
     expect(
@@ -1910,7 +1910,7 @@ void main() {
     Navigator.of(tester.element(find.text('Terms of Service').first)).pop();
     await _pumpAfter(tester);
 
-    await tester.tapOnText(find.textRange.ofSubstring('Privacy Policy'));
+    await tester.tap(find.text('Privacy Policy'));
     await _pumpAfter(tester);
     expect(find.text('Privacy Policy'), findsWidgets);
     expect(
