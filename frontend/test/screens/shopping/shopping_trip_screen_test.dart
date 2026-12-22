@@ -361,6 +361,38 @@ void main() {
     expect(sheet.listItemIds, ['s-1']);
   });
 
+  testWidgets('"Add expense" still works after leaving the trip',
+      (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await _open(tester,
+        milkPriceCents: 249,
+        navigator: navigator,
+        overrides: [currentUserIdProvider.overrideWith((ref) async => 'me')]);
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump(const Duration(milliseconds: 600));
+    navigator.currentState!.pop();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(ShoppingTripScreen), findsNothing);
+
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, '2.49');
+    sheet.onCreated!(_tripExpense());
+    await _settle(tester);
+    final note = ShopThreadNote.read(await SharedPreferences.getInstance(),
+        userId: 'me', groupId: _gid, now: DateTime.now());
+    expect(note?.expenseId, 'e-trip');
+  });
+
+  // The sheet reads the amount as the device's keyboard types it: "2.49"
+  // was read as 249 on a German phone.
   testWidgets('on a German device the trip total takes a comma',
       (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');

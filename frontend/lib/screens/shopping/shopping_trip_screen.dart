@@ -671,6 +671,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       reduceMotion: !MitlistAnimations.enabled(context),
     );
     final total = formatCurrency(totalCents, _currency);
+    // The toast outlives the trip: its action opens over whatever screen
+    // the person has gone on to.
+    final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final groupId = _groupId;
     // Every trip ends at the till, priced or not: offer the expense straight
     // away, with the total when the items carried prices.
     AppToast.success(
@@ -685,14 +690,15 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       haptic: false,
       actionLabel: l10n.shoppingTripAddExpense,
       onAction: () => ExpenseCreationSheet.show(
-        context,
+        navigator.context,
         initialDescription: description,
         initialAmount: totalCents > 0
             ? deviceDecimalText(
                 totalCents / 100, currencyDecimalDigits(_currency))
             : null,
         listItemIds: pricedIds,
-        onCreated: (expense) => unawaited(_noteTripShop(expense, description)),
+        onCreated: (expense) =>
+            unawaited(_noteTripShop(container, groupId, expense, description)),
       ),
     );
   }
@@ -701,11 +707,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// came from on the next visit, as after "Split this shop" ("+ Groceries,
   /// Tuesday"). One list names it; a trip across lists says what the person
   /// called the expense.
-  Future<void> _noteTripShop(Expense expense, String? listName) async {
-    final groupId = _groupId;
+  static Future<void> _noteTripShop(ProviderContainer container,
+      String? groupId, Expense expense, String? listName) async {
     if (groupId == null) return;
     try {
-      final me = await ref.read(currentUserIdProvider.future);
+      final me = await container.read(currentUserIdProvider.future);
       if (me == null) return;
       await ShopThreadNote.save(
         await SharedPreferences.getInstance(),
