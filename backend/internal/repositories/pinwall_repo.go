@@ -47,12 +47,12 @@ var pinwallPostSelect = `
 // list or expense of the post's household (see pinwallLinkLive).
 func (r *PinwallRepository) CreatePost(ctx context.Context, p *models.PinwallPost) error {
 	q := `
-		INSERT INTO pinwall_posts (group_id, user_id, content, remind_at, linked_entity_type, linked_entity_id)
-		SELECT $1, $2, $3, $4, CASE WHEN link.live THEN $5::varchar END, CASE WHEN link.live THEN $6::uuid END
+		INSERT INTO pinwall_posts (group_id, user_id, content, remind_at, linked_entity_type, linked_entity_id, color)
+		SELECT $1, $2, $3, $4, CASE WHEN link.live THEN $5::varchar END, CASE WHEN link.live THEN $6::uuid END, $7
 		FROM (SELECT ` + pinwallLinkLive("$5::varchar", "$6::uuid", "$1::uuid") + ` AS live) link
 		RETURNING id, created_at, remind_at, reminder_sent_at, linked_entity_type, linked_entity_id, pos_x, pos_y, color, size
 	`
-	if err := r.db.QueryRow(ctx, q, p.GroupID, p.UserID, p.Content, p.RemindAt, p.LinkedEntityType, p.LinkedEntityID).
+	if err := r.db.QueryRow(ctx, q, p.GroupID, p.UserID, p.Content, p.RemindAt, p.LinkedEntityType, p.LinkedEntityID, p.Color).
 		Scan(&p.ID, &p.CreatedAt, &p.RemindAt, &p.ReminderSentAt, &p.LinkedEntityType, &p.LinkedEntityID, &p.PosX, &p.PosY, &p.Color, &p.Size); err != nil {
 		return fmt.Errorf("create pinwall post: %w", err)
 	}

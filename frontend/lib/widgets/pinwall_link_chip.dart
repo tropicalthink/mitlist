@@ -31,7 +31,9 @@ class PinwallLinkChip extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: l10n.pinwallLinkedTo(label),
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,

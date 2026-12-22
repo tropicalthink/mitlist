@@ -39,7 +39,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 			Content: "Hello household!",
 		}).Return(nil)
 
-		post, err := svc.CreatePost(ctx, user, groupID, "Hello household!", nil, nil)
+		post, err := svc.CreatePost(ctx, user, groupID, "Hello household!", "", nil, nil)
 		require.NoError(t, err)
 		require.NotNil(t, post)
 		assert.Equal(t, "Hello household!", post.Content)
@@ -53,7 +53,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		inactiveUser := &models.User{ID: userID, IsActive: false, IsVerified: true}
-		_, err := svc.CreatePost(ctx, inactiveUser, groupID, "Hi", nil, nil)
+		_, err := svc.CreatePost(ctx, inactiveUser, groupID, "Hi", "", nil, nil)
 		require.Error(t, err)
 		var pe *api.PermissionDeniedError
 		assert.ErrorAs(t, err, &pe)
@@ -65,7 +65,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		svc := NewPinwallService(pinwallRepo, groupRepo)
 
 		unverifiedUser := &models.User{ID: userID, IsActive: true, IsVerified: false}
-		_, err := svc.CreatePost(ctx, unverifiedUser, groupID, "Hi", nil, nil)
+		_, err := svc.CreatePost(ctx, unverifiedUser, groupID, "Hi", "", nil, nil)
 		require.Error(t, err)
 		var pe *api.PermissionDeniedError
 		assert.ErrorAs(t, err, &pe)
@@ -78,7 +78,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(nil, pgx.ErrNoRows)
 
-		_, err := svc.CreatePost(ctx, user, groupID, "Hi", nil, nil)
+		_, err := svc.CreatePost(ctx, user, groupID, "Hi", "", nil, nil)
 		require.Error(t, err)
 	})
 
@@ -91,7 +91,7 @@ func TestPinwallService_CreatePost(t *testing.T) {
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		pinwallRepo.On("CreatePost", ctx, mock.MatchedBy(func(p *models.PinwallPost) bool { return p.Content == "" })).Return(nil)
 
-		_, err := svc.CreatePost(ctx, user, groupID, "   ", nil, nil)
+		_, err := svc.CreatePost(ctx, user, groupID, "   ", "", nil, nil)
 		require.NoError(t, err)
 	})
 }

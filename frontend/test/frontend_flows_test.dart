@@ -3741,6 +3741,7 @@ class FakePinwallService implements PinwallService {
       DateTime? remindAt,
       String? linkedEntityType,
       String? linkedEntityId,
+      String? color,
       String? idempotencyKey}) async {
     throw UnimplementedError();
   }

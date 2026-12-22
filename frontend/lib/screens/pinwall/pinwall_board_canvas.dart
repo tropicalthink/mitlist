@@ -194,9 +194,10 @@ class BoardEmptyHint extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     // Written on the board itself, not on a note: a note's ink is meant for
     // its paper and disappears on the dark cork.
+    // Ink on the light cork: anything fainter falls under 4.5:1.
     final textColor = dark
         ? Theme.of(context).colorScheme.onSurfaceVariant
-        : MitlistColors.pinwallNoteTextLight.withValues(alpha: 0.7);
+        : Theme.of(context).colorScheme.onSurface;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.xl),

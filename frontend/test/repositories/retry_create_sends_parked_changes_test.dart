@@ -62,6 +62,7 @@ class _Notes extends PinwallServer {
     DateTime? remindAt,
     String? linkedEntityType,
     String? linkedEntityId,
+    String? color,
     String? idempotencyKey,
   }) {
     if (failCreates) throw _serverError('/groups/$groupId/pinwall');

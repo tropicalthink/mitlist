@@ -52,12 +52,15 @@ class PinwallService {
     }
   }
 
+  bool _takesColor = true;
+
   Future<PinwallPost> createPost(
     String groupId, {
     required String content,
     DateTime? remindAt,
     String? linkedEntityType,
     String? linkedEntityId,
+    String? color,
     String? idempotencyKey,
   }) async {
     ensureValidGroupId(groupId);
@@ -72,18 +75,36 @@ class PinwallService {
     };
     Future<Response<dynamic>> post(Map<String, dynamic> data, String? key) =>
         _dio.post('/pinwall/posts', data: data, options: outboxOptions(key));
+    String? keyed(String suffix) =>
+        idempotencyKey == null ? null : '$idempotencyKey:$suffix';
+    // A server up to v1.1.2 takes no colour with a new note and refuses the
+    // note over it: sent again without, under a key of its own (see below),
+    // and not offered to that server again.
+    Future<Response<dynamic>> withLink() async {
+      if (color == null) return post({...body, ...linked}, idempotencyKey);
+      if (_takesColor) {
+        try {
+          return await post(
+              {...body, ...linked, 'color': color}, idempotencyKey);
+        } on DioException catch (e) {
+          if (!refusedUnknownField(e)) rethrow;
+          _takesColor = false;
+        }
+      }
+      return post({...body, ...linked}, keyed('plain'));
+    }
+
     try {
       Response<dynamic> r;
       try {
-        r = await post({...body, ...linked}, idempotencyKey);
+        r = await withLink();
       } on DioException catch (e) {
         // A v1.0.5 server knows no linked entity and refuses the whole note
         // over it; the note itself still goes up there, without the link.
         // That server keeps its refusal under the key and refuses the key
         // for another body, so the unlinked note gets a key of its own.
         if (linked.isEmpty || !refusedUnknownField(e)) rethrow;
-        r = await post(
-            body, idempotencyKey == null ? null : '$idempotencyKey:unlinked');
+        r = await post(body, keyed('unlinked'));
       }
       return PinwallPost.fromJson((r.data as Map).cast<String, dynamic>());
     } on DioException catch (e) {
