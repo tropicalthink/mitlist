@@ -245,6 +245,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
       await _sub?.cancel();
       final gid = groupId!;
+      if (_groupId != null && _groupId != gid) _leaveHousehold();
       _groupId = gid;
       _sub = repo.watchCurrentChores(gid).listen((currentChores) {
         if (!mounted) return;
@@ -308,6 +309,20 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
+  /// What was read or said about the household left behind: none of it is
+  /// true of the next one, whose own answers may be slow or offline.
+  void _leaveHousehold() {
+    _away = null;
+    _awayEnded = const [];
+    _awayBackLine = null;
+    _load = const [];
+    _weekClosing = null;
+    _weekClosingOwed = false;
+    _lastDoneBy = null;
+    _memberNames = {};
+    _members = const [];
+  }
+
   /// Member display names, so assignee avatars and turn labels show real
   /// names. Re-applies the rows already on screen once they arrive.
   Future<void> _loadMemberNames(String gid) async {
@@ -339,7 +354,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         () async {
           try {
             final load = await choreService.getChoreLoad(gid, days: 30);
-            if (mounted) setState(() => _load = load);
+            if (mounted && _groupId == gid) setState(() => _load = load);
           } catch (e) {
             _logger.w('Chore load fetch failed', error: e);
           }
@@ -348,7 +363,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           try {
             final away = await choreService.listAway(gid);
             final today = DateUtils.dateOnly(DateTime.now());
-            if (mounted) {
+            if (mounted && _groupId == gid) {
               setState(() {
                 _away = away == null
                     ? null
@@ -1065,8 +1080,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final key = _awayBackKey(gid, ended);
     final prefs = await SharedPreferences.getInstance();
     if (ThreadLedger.toldOf(prefs, me, [key]).isNotEmpty || !mounted) return;
+    if (_groupId != gid) return;
     await ThreadLedger.markTold(prefs, me, [key]);
-    if (!mounted) return;
+    if (!mounted || _groupId != gid) return;
     final play = MomentDirector.of(context)
         .play(AwayBack(key), reduceMotion: !MitlistAnimations.enabled(context));
     if (!play.words) return;
