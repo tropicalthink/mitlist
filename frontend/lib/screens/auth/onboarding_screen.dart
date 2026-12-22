@@ -239,8 +239,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         if (!mounted) return;
         list = await makeFirstHome(ref.read, l10n, locale: locale);
       }
-      final lines = await ColdStartLines.read();
-      await ColdStartLines.write(const []);
+      final lines = await _takeFirstLines();
       if (!mounted) return;
       ref.read(coldStartHandoffProvider.notifier).state =
           ColdStartHandoff(listId: list.id, lines: lines);
@@ -250,11 +249,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
     }
   }
 
+  /// The lines typed on the first screen that this account's first list may
+  /// take, taken off the device's keeping.
+  Future<List<String>> _takeFirstLines() async {
+    final me = ref.read(authServiceProviderAsync).valueOrNull?.cachedMe;
+    final lines = await ColdStartLines.readFor(me?.id);
+    if (lines.isNotEmpty) await ColdStartLines.done();
+    return lines;
+  }
+
   /// Lines typed on the first screen of a server that turned out to keep the
   /// account-first path: they go into a "Groceries" list of the household
   /// just made, so nothing typed is lost.
   Future<void> _keepFirstLines(Group group) async {
-    final lines = await ColdStartLines.read();
+    final me = ref.read(authServiceProviderAsync).valueOrNull?.cachedMe;
+    final lines = await ColdStartLines.readFor(me?.id);
     if (lines.isEmpty || !mounted) return;
     final name = AppLocalizations.of(context)!.coldStartListName;
     try {
@@ -265,7 +274,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
         await repo.createItemOfflineFirst(
             list.id, CreateListItemRequest(name: line));
       }
-      await ColdStartLines.write(const []);
+      await ColdStartLines.done();
     } catch (_) {
       // Kept for the next household made on this device.
     }

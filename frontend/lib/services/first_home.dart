@@ -7,11 +7,13 @@ import '../models/group_models.dart';
 import '../models/list_models.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
+import '../providers/locale_provider.dart';
 import '../repositories/list_repository.dart' show ListRepository;
 import '../router.dart' show currentGroupIdProvider;
 import '../utils/list_composer_parser.dart' show parseComposerItem;
 import '../widgets/app_currency_dropdown.dart' show deviceCurrency;
 import 'response_cache_interceptor.dart';
+import 'server_language_sync.dart' show effectiveLanguageCode;
 
 /// The lines typed into the first list before it exists on the server
 /// (D-79): a first launch opens the list at once and makes the guest account
@@ -19,6 +21,36 @@ import 'response_cache_interceptor.dart';
 /// before the app was closed still reach the list once it exists.
 abstract final class ColdStartLines {
   static const key = 'cold_start_pending_lines';
+
+  /// The user id of the guest the lines were typed for, once it exists.
+  static const ownerKey = 'cold_start_pending_lines_owner';
+
+  /// Records that the lines are [userId]'s: the guest made for them exists,
+  /// so a later launch signed in as them may finish what a kill cut short,
+  /// and nobody else's list takes them.
+  static Future<void> own(String userId) async =>
+      (await SharedPreferences.getInstance()).setString(ownerKey, userId);
+
+  /// The person headed for an invite or their own account: the lines are no
+  /// longer that guest's to put on a list.
+  static Future<void> disown() async =>
+      (await SharedPreferences.getInstance()).remove(ownerKey);
+
+  static Future<String?> owner() async =>
+      (await SharedPreferences.getInstance()).getString(ownerKey);
+
+  /// The lines [userId]'s new household may take: theirs, or typed before
+  /// anyone had an account here.
+  static Future<List<String>> readFor(String? userId) async {
+    final of = await owner();
+    return of == null || of == userId ? read() : const [];
+  }
+
+  /// Every line has reached a list.
+  static Future<void> done() async {
+    await write(const []);
+    await disown();
+  }
 
   static Future<List<String>> read() async {
     final prefs = await SharedPreferences.getInstance();
@@ -104,23 +136,64 @@ Future<ItemList> makeFirstHome(ProviderReader read, AppLocalizations l10n,
   ));
   await read(refreshCachedGroupsProvider)(ensure: group);
   await read(currentGroupIdProvider.notifier).set(group.id);
+  return _firstListOf(await read(listRepositoryProvider.future), group.id, l10n,
+      refresh: !made);
+}
 
-  final lists = await read(listRepositoryProvider.future);
-  if (!made) {
+/// [groupId]'s newest open list, else a new "Groceries".
+Future<ItemList> _firstListOf(
+    ListRepository lists, String groupId, AppLocalizations l10n,
+    {required bool refresh}) async {
+  if (refresh) {
     try {
-      await lists.refreshLists(group.id);
+      await lists.refreshLists(groupId);
     } catch (_) {
       // Offline: what this device holds decides.
     }
   }
-  final known = await lists.getListsByGroupOnce(group.id);
+  final known = await lists.getListsByGroupOnce(groupId);
   final open = known.where((l) => !l.isArchived).toList()
     ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   if (open.isNotEmpty) return open.first;
   return lists.createListOfflineFirst(CreateListRequest(
-    groupId: group.id,
+    groupId: groupId,
     name: l10n.coldStartListName,
   ));
+}
+
+/// At launch, signed in as [userId]: finishes a cold start the app was
+/// killed in after the household existed but before every typed line was on
+/// its list. A line already there is not written again (the kill can fall
+/// between a write and its record). Without a household yet, onboarding makes
+/// it and takes the lines.
+Future<void> placeKeptFirstLines(ProviderReader read, String userId) async {
+  if (await ColdStartLines.owner() != userId) return;
+  final lines = await ColdStartLines.read();
+  if (lines.isEmpty) return;
+  final homes = [
+    for (final g in await read(cachedGroupsProvider.future))
+      if (g.isPersonal != true) g,
+  ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  if (homes.isEmpty) return;
+  await read(localeProvider.notifier).ready;
+  final l10n = lookupAppLocalizations(Locale(effectiveLanguageCode(
+    read(localeProvider),
+    WidgetsBinding.instance.platformDispatcher.locales,
+  )));
+  final repo = await read(listRepositoryProvider.future);
+  final list = await _firstListOf(repo, homes.first.id, l10n, refresh: true);
+  final there = [
+    for (final i in (await repo.getListWithItemsOnce(list.id)).items)
+      i.name.trim().toLowerCase(),
+  ];
+  for (final (i, line) in lines.indexed) {
+    if (!there.remove(parseComposerItem(line).name.trim().toLowerCase())) {
+      await writeFirstLine(repo, list.id, line,
+          addedBy: userId, deferImmediateSync: false);
+    }
+    await ColdStartLines.write(lines.sublist(i + 1));
+  }
+  await ColdStartLines.done();
 }
 
 /// Writes the lines typed on the cold start into the first list, in order,
@@ -134,6 +207,7 @@ Future<String?> writeFirstLine(
   String listId,
   String line, {
   String? addedBy,
+  bool deferImmediateSync = true,
 }) async {
   final parsed = parseComposerItem(line);
   if (parsed.name.trim().isEmpty) return null;
@@ -145,7 +219,7 @@ Future<String?> writeFirstLine(
       unit: parsed.unit,
     ),
     // The list recognises them (and sends them) once it is open.
-    deferImmediateSync: true,
+    deferImmediateSync: deferImmediateSync,
     addedBy: addedBy,
   );
   return item.id;

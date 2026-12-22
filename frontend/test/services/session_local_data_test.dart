@@ -16,6 +16,7 @@ import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
 import 'package:mitlist/repositories/group_repository.dart';
 import 'package:mitlist/services/api_client.dart' show dioProvider;
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/first_home.dart' show ColdStartLines;
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/services/response_cache_interceptor.dart';
 import 'package:mitlist/services/token_store.dart';
@@ -289,6 +290,18 @@ void main() {
     expect(await auth.getAccessToken(), _jwt('alice'));
     expect(auth.localDataOwner, endsWith(' alice'));
     expect(await db.outboxCount(), 1);
+  });
+
+  test(
+      'lines typed before signing in go with the sign-out: the next account '
+      'gets none of them', () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final auth = await _launch(db);
+    await ColdStartLines.write(['Oat milk']);
+    await _signIn(auth, 'alice');
+    await auth.logout();
+    expect(await ColdStartLines.readFor('bob'), isEmpty);
   });
 
   test(

@@ -14,6 +14,7 @@ import 'api_error_mapper.dart';
 import 'app_check_service.dart';
 import 'turnstile_service.dart';
 import 'fcm_service.dart';
+import 'first_home.dart' show ColdStartLines;
 import 'pending_guest_conversion.dart';
 import 'push_subscription_service.dart';
 import 'token_store.dart';
@@ -326,6 +327,9 @@ class AuthService {
       if (kDebugMode) _logger.e('Logout cleanup failed (${e.runtimeType})');
     } finally {
       cleanupDio.close(force: true);
+      // What was typed on the first screen before signing in is not the next
+      // person's either.
+      await ColdStartLines.done();
       await clearLocalSession();
     }
   }
