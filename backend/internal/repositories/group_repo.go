@@ -273,6 +273,7 @@ func (r *GroupRepository) CreateMembership(ctx context.Context, m *models.GroupM
 			SET role = EXCLUDED.role, joined_at = EXCLUDED.joined_at, left_at = NULL,
 			    leaves_on = NULL, leave_reminded_on = NULL,
 			    leave_requested_by = NULL, leave_requested_at = NULL, removed_by = NULL,
+			    merged_into = NULL,
 			    first_joined_at = COALESCE(group_memberships.first_joined_at, group_memberships.joined_at)
 			WHERE group_memberships.left_at IS NOT NULL
 		RETURNING id
@@ -704,7 +705,8 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 		       CASE WHEN u.is_guest THEN COALESCE(u.guest_last_seen_at, u.created_at) END,
 		       CASE WHEN gm.left_at IS NULL THEN gm.leave_requested_by END,
 		       CASE WHEN gm.left_at IS NULL THEN gm.leave_contested_at END,
-		       CASE WHEN gm.left_at IS NOT NULL THEN gm.removed_by END
+		       CASE WHEN gm.left_at IS NOT NULL THEN gm.removed_by END,
+		       CASE WHEN gm.left_at IS NOT NULL THEN gm.merged_into END
 		FROM group_memberships gm
 		JOIN users u ON u.id = gm.user_id
 		WHERE gm.group_id = $1
@@ -720,7 +722,7 @@ func (r *GroupRepository) ListMemberProfilesByGroup(ctx context.Context, groupID
 	for rows.Next() {
 		var p models.GroupMemberProfile
 		if err := rows.Scan(&p.UserID, &p.DisplayName, &p.Role, &p.Supporter, &p.LeftAt, &p.LeavesOn,
-			&p.FirstJoinedAt, &p.IsGuest, &p.LastSeenAt, &p.LeaveRequestedBy, &p.LeaveContestedAt, &p.RemovedBy); err != nil {
+			&p.FirstJoinedAt, &p.IsGuest, &p.LastSeenAt, &p.LeaveRequestedBy, &p.LeaveContestedAt, &p.RemovedBy, &p.MergedInto); err != nil {
 			return nil, err
 		}
 		profiles = append(profiles, p)

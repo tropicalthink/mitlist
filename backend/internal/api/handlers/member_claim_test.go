@@ -256,6 +256,74 @@ func TestThatWasMe_TheJobsMergeLeavesNoTurnsForTheGuest(t *testing.T) {
 	assert.Equal(t, []uuid.UUID{w.carol.ID}, order)
 }
 
+// A payment to the guest from a phone that had not heard of the merge
+// (offline, an old screen) is the claimer's: on the guest it would be a debt
+// nobody can ever settle.
+func TestThatWasMe_APaymentToTheGuestAfterTheMergeIsTheClaimers(t *testing.T) {
+	w := newClaimWorld(t)
+	w.expense(t, w.aliceTok, w.alice, w.alice, w.bob)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+	require.Equal(t, map[uuid.UUID]int64{w.bob.ID: -1500, w.carol.ID: 1500}, w.nets(t))
+
+	code, s := recordSettlement(t, w.money, w.group.ID, w.bob.ID, w.alice.ID, 1500, w.bobTok)
+	require.Equal(t, http.StatusCreated, code)
+	assert.Equal(t, w.carol.ID, s.ToUserID)
+	assert.Equal(t, models.SettlementStatusPending, s.Status, "carol lives there and confirms it herself")
+	rec := execRequest(t, w.money, http.MethodPost, "/api/v1/finance/settlements/"+s.ID.String()+"/confirm", nil, w.carolTok)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	assert.Empty(t, w.nets(t), "everyone is even")
+
+	// Moved in again as themselves and out again, the money is their own.
+	require.NoError(t, newTestGroupRepo().CreateMembership(context.Background(),
+		&models.GroupMembership{GroupID: w.group.ID, UserID: w.alice.ID, Role: "member"}))
+	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.alice.ID)
+	code, s = recordSettlement(t, w.money, w.group.ID, w.bob.ID, w.alice.ID, 100, w.bobTok)
+	require.Equal(t, http.StatusCreated, code)
+	assert.Equal(t, w.alice.ID, s.ToUserID)
+}
+
+// The awkward sums: both in one expense split by exact amounts, shares and
+// percentages, another currency with a rounded rate, the guest paying what
+// the claimer owes alone, and payments still waiting.
+func TestThatWasMe_MergeKeepsAwkwardBalances(t *testing.T) {
+	w := newClaimWorld(t)
+	add := func(token string, payer *models.User, amount int64, extra map[string]any) {
+		body := map[string]any{"group_id": w.group.ID, "payer_id": payer.ID, "amount": amount, "currency": "EUR", "description": "Shop"}
+		for k, v := range extra {
+			body[k] = v
+		}
+		requireStatus(t, execRequest(t, w.money, http.MethodPost, "/api/v1/expenses", body, token), http.StatusCreated)
+	}
+	part := func(u *models.User, key string, v any) map[string]any { return map[string]any{"user_id": u.ID, key: v} }
+	add(w.aliceTok, w.alice, 1001, map[string]any{"split_mode": "amount", "splits": []any{
+		part(w.alice, "amount", 334), part(w.bob, "amount", 333), part(w.carol, "amount", 334)}})
+	add(w.bobTok, w.bob, 1000, map[string]any{"split_mode": "percentage", "splits": []any{
+		part(w.alice, "percentage", 3333), part(w.bob, "percentage", 3333), part(w.carol, "percentage", 3334)}})
+	add(w.carolTok, w.carol, 1000, map[string]any{"split_mode": "shares", "splits": []any{
+		part(w.alice, "shares", 2), part(w.bob, "shares", 3), part(w.carol, "shares", 2)}})
+	add(w.aliceTok, w.alice, 1999, map[string]any{"split_user_ids": []uuid.UUID{w.carol.ID}})
+	add(w.bobTok, w.bob, 777, map[string]any{"currency": "USD", "fx_rate": 0.9137,
+		"split_user_ids": []uuid.UUID{w.alice.ID, w.bob.ID, w.carol.ID}})
+	w.confirmedPayment(t, w.aliceTok, w.alice, w.carol, 250)
+	code, pending := recordSettlement(t, w.money, w.group.ID, w.alice.ID, w.bob.ID, 111, w.aliceTok)
+	require.Equal(t, http.StatusCreated, code)
+	w.setGuest(t, w.alice, 3*time.Hour)
+
+	before := w.nets(t)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+	after := w.nets(t)
+	assert.Equal(t, before[w.bob.ID], after[w.bob.ID])
+	assert.Equal(t, before[w.alice.ID]+before[w.carol.ID], after[w.carol.ID])
+	assert.Equal(t, -after[w.bob.ID], after[w.carol.ID])
+
+	rec := execRequest(t, w.money, http.MethodPost, "/api/v1/finance/settlements/"+pending.ID.String()+"/confirm", nil, w.bobTok)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	assert.Equal(t, after[w.carol.ID]+111, w.nets(t)[w.carol.ID], "the waiting payment is hers")
+}
+
 // In a household of only the two, nobody can confirm: it completes after a
 // day with no sign of the guest.
 func TestThatWasMe_HouseholdOfTwoCompletesAfterADay(t *testing.T) {
