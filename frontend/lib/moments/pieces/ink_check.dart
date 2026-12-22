@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
+import '../../widgets/app_tap.dart';
 import '../ink.dart';
 import '../pen.dart';
 import 'ink_stroke.dart';
@@ -118,7 +119,7 @@ class _InkCheckState extends State<InkCheck> with TickerProviderStateMixin {
     // The tick is a little larger than the box and sits up and right of
     // its middle: the pen starts inside and runs out past the corner.
     final tickSize = s * 1.3;
-    Widget check = SizedBox(
+    final check = SizedBox(
       width: MitlistSpacing.space11,
       height: MitlistSpacing.space11,
       child: Stack(
@@ -145,23 +146,17 @@ class _InkCheckState extends State<InkCheck> with TickerProviderStateMixin {
         ],
       ),
     );
-    check = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: interactive ? (_) => _down() : null,
-      onTapUp: interactive ? (_) => _up() : null,
-      onTapCancel: interactive ? _up : null,
-      onTap: interactive ? () => widget.onChanged!(!widget.value) : null,
-      child: check,
-    );
-    check = Semantics(
+    // A checkbox, not a button: its state is the news.
+    return AppTap(
+      button: false,
       checked: widget.value,
-      button: interactive,
       label: label,
+      tooltip: interactive ? label : null,
+      onTap: interactive ? () => widget.onChanged!(!widget.value) : null,
+      onTapDown: (_) => _down(),
+      onTapUp: (_) => _up(),
+      onTapCancel: _up,
       child: check,
     );
-    if (interactive && label.isNotEmpty) {
-      check = Tooltip(message: label, child: check);
-    }
-    return check;
   }
 }

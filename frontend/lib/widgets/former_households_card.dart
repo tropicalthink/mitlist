@@ -10,6 +10,7 @@ import '../theme/spacing.dart';
 import 'app_card.dart';
 import 'app_divider.dart';
 import 'app_icon.dart';
+import 'app_tap.dart';
 
 /// The households the reader left where their money still is (D-82); none
 /// on a server without `household_seniority`.
@@ -71,39 +72,37 @@ class FormerHouseholdsCard extends ConsumerWidget {
 
   Widget _row(BuildContext context, FormerHousehold h, AppLocalizations l10n) {
     final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: () => context.pushNamed(
-          'formerHouseholdMoney',
-          queryParameters: {'id': h.id, 'name': h.name, 'currency': h.currency},
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-            child: Row(
-              children: [
-                AppIcon(
-                  name: 'homeOutline',
-                  color: theme.colorScheme.onSurfaceVariant,
+    return AppTap(
+      ink: true,
+      onTap: () => context.pushNamed(
+        'formerHouseholdMoney',
+        queryParameters: {'id': h.id, 'name': h.name, 'currency': h.currency},
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+          child: Row(
+            children: [
+              AppIcon(
+                name: 'homeOutline',
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: MitlistSpacing.md),
+              Expanded(
+                child: Text(
+                  l10n.formerMoneyTitle(h.name),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
                 ),
-                const SizedBox(width: MitlistSpacing.md),
-                Expanded(
-                  child: Text(
-                    l10n.formerMoneyTitle(h.name),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-                AppIcon(
-                  name: 'chevronRight',
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ),
+              ),
+              AppIcon(
+                name: 'chevronRight',
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
           ),
         ),
       ),

@@ -109,14 +109,14 @@ class _GrocerySuggestionFieldState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AnimatedSize(
-          duration: MitlistAnimations.micro,
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.micro),
           curve: MitlistAnimations.easeEnter,
           child: _suggestions.isEmpty
               ? const SizedBox(width: double.infinity)
               : Padding(
                   padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
                   child: SizedBox(
-                    height: 32,
+                    height: MitlistSpacing.space11,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: _suggestions.length,
@@ -138,7 +138,7 @@ class _GrocerySuggestionFieldState
           focusNode: widget.focusNode,
           label: widget.label,
           maxLength: widget.maxLength,
-          textInputAction: TextInputAction.done,
+          keepsFocus: true,
           onChanged: _onChanged,
           onSubmitted: widget.onSubmitted,
         ),

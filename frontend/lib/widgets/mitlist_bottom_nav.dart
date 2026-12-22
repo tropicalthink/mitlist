@@ -7,7 +7,9 @@ import '../theme/theme.dart';
 import '../theme/typography.dart';
 import '../utils/haptics.dart';
 import 'app_icon.dart';
+import 'focus_ring.dart';
 import 'odometer.dart';
+import 'reading_width.dart';
 
 /// One destination in [MitlistBottomNav].
 class MitlistNavItem {
@@ -127,120 +129,130 @@ class _MitlistBottomNavState extends State<MitlistBottomNav> {
           type: MaterialType.transparency,
           child: SafeArea(
             top: false,
-            child: LayoutBuilder(builder: (context, outer) {
-              final count = widget.items.length;
-              // When even one label would end in "…" at this size, every tab
-              // drops its label and shows a larger icon, as iOS tab bars do
-              // at accessibility sizes. A long press shows the name and a
-              // screen reader still reads it. A row of half-words is worse
-              // than a row of clear icons.
-              final showLabels = _labelsFit(
-                labelStyle,
-                scaler,
-                textDirection,
-                outer.maxWidth / count - MitlistBottomNav._labelPadding * 2,
-              );
-              final barHeight = MitlistBottomNav.contentHeight +
-                  (showLabels
-                      ? (labelExtent - 16).clamp(0.0, double.infinity)
-                      : 0.0);
-              return SizedBox(
-                height: barHeight,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cellWidth = constraints.maxWidth / count;
-                    final isRtl =
-                        Directionality.of(context) == TextDirection.rtl;
-                    // Keyboard focus is drawn in the control colour of the mode.
-                    final focusColor = colorScheme.outline;
+            // Under the page, which keeps to the same width on a desktop.
+            child: Center(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: ReadingWidth.max),
+                child: LayoutBuilder(builder: (context, outer) {
+                  final count = widget.items.length;
+                  // When even one label would end in "…" at this size, every tab
+                  // drops its label and shows a larger icon, as iOS tab bars do
+                  // at accessibility sizes. A long press shows the name and a
+                  // screen reader still reads it. A row of half-words is worse
+                  // than a row of clear icons.
+                  final showLabels = _labelsFit(
+                    labelStyle,
+                    scaler,
+                    textDirection,
+                    outer.maxWidth / count - MitlistBottomNav._labelPadding * 2,
+                  );
+                  final barHeight = MitlistBottomNav.contentHeight +
+                      (showLabels
+                          ? (labelExtent - 16).clamp(0.0, double.infinity)
+                          : 0.0);
+                  return SizedBox(
+                    height: barHeight,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final cellWidth = constraints.maxWidth / count;
+                        final isRtl =
+                            Directionality.of(context) == TextDirection.rtl;
+                        // Keyboard focus is drawn in the control colour of the mode.
+                        final focusColor = colorScheme.outline;
 
-                    const inset = MitlistBottomNav._slabInset;
-                    final slabWidth = cellWidth - inset * 2;
-                    final slabHeight = barHeight - inset * 2;
+                        const inset = MitlistBottomNav._slabInset;
+                        final slabWidth = cellWidth - inset * 2;
+                        final slabHeight = barHeight - inset * 2;
 
-                    return TweenAnimationBuilder<double>(
-                      tween: Tween<double>(end: widget.currentIndex.toDouble()),
-                      duration: disableAnimations
-                          ? Duration.zero
-                          : MitlistAnimations.navSlab,
-                      curve: MitlistAnimations.easeEnter,
-                      builder: (context, position, _) {
-                        final slabSlot =
-                            isRtl ? (count - 1) - position : position;
-                        final slabRect = Rect.fromLTWH(
-                          slabSlot * cellWidth + inset,
-                          inset,
-                          slabWidth,
-                          slabHeight,
-                        );
+                        return TweenAnimationBuilder<double>(
+                          tween: Tween<double>(
+                              end: widget.currentIndex.toDouble()),
+                          duration: disableAnimations
+                              ? Duration.zero
+                              : MitlistAnimations.navSlab,
+                          curve: MitlistAnimations.easeEnter,
+                          builder: (context, position, _) {
+                            final slabSlot =
+                                isRtl ? (count - 1) - position : position;
+                            final slabRect = Rect.fromLTWH(
+                              slabSlot * cellWidth + inset,
+                              inset,
+                              slabWidth,
+                              slabHeight,
+                            );
 
-                        Widget row(Color contentColor, {required bool live}) {
-                          return Row(
-                            children: [
-                              for (var i = 0; i < count; i++)
-                                Expanded(
-                                  child: _NavCell(
-                                    item: widget.items[i],
-                                    contentColor: contentColor,
-                                    focused: _focusedIndex == i,
-                                    selected: i == widget.currentIndex,
-                                    disableAnimations: disableAnimations,
-                                    labelStyle: labelStyle,
-                                    labelScaler: scaler,
-                                    showLabel: showLabels,
-                                    outlineColor: focusColor,
-                                    onTap: live ? () => _handleTap(i) : null,
-                                    onFocusChanged: live
-                                        ? (has) => setState(
-                                              () => _focusedIndex =
-                                                  has ? i : null,
-                                            )
-                                        : null,
+                            Widget row(Color contentColor,
+                                {required bool live}) {
+                              return Row(
+                                children: [
+                                  for (var i = 0; i < count; i++)
+                                    Expanded(
+                                      child: _NavCell(
+                                        item: widget.items[i],
+                                        contentColor: contentColor,
+                                        focused: _focusedIndex == i,
+                                        selected: i == widget.currentIndex,
+                                        disableAnimations: disableAnimations,
+                                        labelStyle: labelStyle,
+                                        labelScaler: scaler,
+                                        showLabel: showLabels,
+                                        outlineColor: focusColor,
+                                        onTap:
+                                            live ? () => _handleTap(i) : null,
+                                        onFocusChanged: live
+                                            ? (has) => setState(
+                                                  () => _focusedIndex =
+                                                      has ? i : null,
+                                                )
+                                            : null,
+                                      ),
+                                    ),
+                                ],
+                              );
+                            }
+
+                            return Stack(
+                              children: [
+                                Positioned.fromRect(
+                                  rect: slabRect,
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: slabColor,
+                                      borderRadius: BorderRadius.circular(
+                                          MitlistTheme.radiusFull),
+                                    ),
                                   ),
                                 ),
-                            ],
-                          );
-                        }
-
-                        return Stack(
-                          children: [
-                            Positioned.fromRect(
-                              rect: slabRect,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: slabColor,
-                                  borderRadius: BorderRadius.circular(
-                                      MitlistTheme.radiusFull),
-                                ),
-                              ),
-                            ),
-                            row(restColor, live: true),
-                            // The same row again in ink, clipped to the slab.
-                            // Lerping a label's colour as the slab arrives leaves
-                            // it a mid-tone on orange for the length of the slide,
-                            // which is exactly when it can't be read. Clipping
-                            // instead means the colour boundary IS the slab edge:
-                            // a label the slab is halfway across is ink where the
-                            // orange is and muted where it isn't, legible in both
-                            // halves, for every frame of the travel.
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: ExcludeSemantics(
-                                  child: ClipRect(
-                                    clipper: _RectClipper(slabRect),
-                                    child: row(onSlabColor, live: false),
+                                row(restColor, live: true),
+                                // The same row again in ink, clipped to the slab.
+                                // Lerping a label's colour as the slab arrives leaves
+                                // it a mid-tone on orange for the length of the slide,
+                                // which is exactly when it can't be read. Clipping
+                                // instead means the colour boundary IS the slab edge:
+                                // a label the slab is halfway across is ink where the
+                                // orange is and muted where it isn't, legible in both
+                                // halves, for every frame of the travel.
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: ExcludeSemantics(
+                                      child: ClipRect(
+                                        clipper: _RectClipper(slabRect),
+                                        child: row(onSlabColor, live: false),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                ),
-              );
-            }),
+                    ),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),
@@ -353,7 +365,8 @@ class _NavCell extends StatelessWidget {
     // label from here and the tap action and focusability from the InkWell.
     // Excluding the subtree instead would silence the action and leave a
     // button a screen reader cannot activate.
-    return MergeSemantics(
+    return OwnFocusRing(
+        child: MergeSemantics(
       child: Semantics(
         button: true,
         enabled: true,
@@ -386,7 +399,7 @@ class _NavCell extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

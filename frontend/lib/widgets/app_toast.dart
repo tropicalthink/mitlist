@@ -8,6 +8,7 @@ import '../theme/shadows.dart';
 import '../theme/spacing.dart';
 import '../utils/haptics.dart';
 import 'app_icon.dart';
+import 'app_tap.dart';
 
 /// What a toast is telling the user. This is the part Material's SnackBar
 /// never had: today a settlement recorded and a settlement that failed produce
@@ -116,7 +117,9 @@ class AppToast {
           padding: EdgeInsets.zero,
           behavior: SnackBarBehavior.floating,
           margin: const EdgeInsets.all(MitlistSpacing.space4),
-          duration: notificationDuration,
+          duration: _long(messenger.context, onAction)
+              ? screenReaderActionDuration
+              : notificationDuration,
           content: _ToastBody(
             message: body,
             title: title,
@@ -135,6 +138,13 @@ class AppToast {
   /// Errors linger: the user has to read them, and often act on them.
   static const Duration errorDuration = Duration(seconds: 5);
   static const Duration undoDuration = Duration(seconds: 10);
+
+  /// With a screen reader on, whoever is told of an Undo still has to find
+  /// it: a toast with something to press waits a minute for them.
+  static const Duration screenReaderActionDuration = Duration(minutes: 1);
+
+  static bool _long(BuildContext context, VoidCallback? onAction) =>
+      onAction != null && MediaQuery.accessibleNavigationOf(context);
 
   static Duration _durationFor(AppToastTone tone) => switch (tone) {
         AppToastTone.success => successDuration,
@@ -184,7 +194,9 @@ class AppToast {
           // It has to float clear of the edges or its ink offset is sheared
           // off against them and it stops reading as an object on the screen.
           margin: const EdgeInsets.all(MitlistSpacing.space4),
-          duration: duration ?? _durationFor(tone),
+          duration: _long(context, onAction)
+              ? screenReaderActionDuration
+              : duration ?? _durationFor(tone),
           content: _ToastBody(
             message: message,
             tone: tone,
@@ -242,8 +254,8 @@ class _ToastBody extends StatelessWidget {
         isDark ? MitlistColors.neutral900 : MitlistColors.surfacePrimary;
 
     // No Semantics wrapper here: SnackBar already declares its content a live
-    // region and merges the subtree into one node, so the message and any
-    // action are announced together. Adding another only duplicated the flag.
+    // region. The action is a button of its own in it, not a part of the
+    // message that happens to react to a press.
     return Container(
         decoration: BoxDecoration(
           color: surface,
@@ -337,16 +349,11 @@ class _ToastActionState extends State<_ToastAction> {
             theme.colorScheme.onSurface.withValues(alpha: 0.12), rest)
         : rest;
 
-    return InkWell(
+    return AppTap(
       onTap: widget.onPressed,
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      splashFactory: NoSplash.splashFactory,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      hoverColor: Colors.transparent,
-      focusColor: Colors.transparent,
       child: AnimatedContainer(
         duration: disableAnimations ? Duration.zero : MitlistAnimations.micro,
         curve: MitlistAnimations.easeExit,
