@@ -16,6 +16,7 @@ import '../utils/format_currency.dart';
 import '../utils/list_item_edit.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
+import '../widgets/app_button_pair.dart';
 import '../widgets/app_card.dart';
 
 /// Shows unresolved edit conflicts (someone else changed an item while your
@@ -122,26 +123,19 @@ class _ConflictCard extends ConsumerWidget {
           const SizedBox(height: MitlistSpacing.xs),
           _versionRow(context, l10n.sheetConflictServer, theirs),
           const SizedBox(height: MitlistSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: AppButton(
-                  text: l10n.sheetConflictKeepLocal,
-                  size: AppButtonSize.sm,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () => _resolve(ref, keepLocal: true),
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: AppButton(
-                  text: l10n.sheetConflictKeepServer,
-                  size: AppButtonSize.sm,
-                  variant: AppButtonVariant.outline,
-                  onPressed: () => _resolve(ref, keepLocal: false),
-                ),
-              ),
-            ],
+          AppButtonPair(
+            secondary: AppButton(
+              text: l10n.sheetConflictKeepLocal,
+              size: AppButtonSize.sm,
+              variant: AppButtonVariant.outline,
+              onPressed: () => _resolve(ref, keepLocal: true),
+            ),
+            primary: AppButton(
+              text: l10n.sheetConflictKeepServer,
+              size: AppButtonSize.sm,
+              variant: AppButtonVariant.outline,
+              onPressed: () => _resolve(ref, keepLocal: false),
+            ),
           ),
         ],
       ),

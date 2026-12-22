@@ -85,6 +85,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// False for an account a Google or Apple sign-in made: no password to
   /// change.
   bool _hasPassword = true;
+
+  /// [_isGuest] and [_hasPassword] are read, not their starting values.
+  bool _accountKnown = false;
   bool _isEditingName = false;
   List<Group> _households = [];
 
@@ -157,6 +160,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       }
     }
 
+    final pendingConversion = user.isGuest
+        ? PendingGuestConversion.read(
+            await SharedPreferences.getInstance(), user.id)
+        : null;
+    if (!mounted) return;
+    // Whose account this is does not wait for the households.
+    setState(() {
+      _isGuest = user!.isGuest;
+      _pendingConversion = pendingConversion;
+      _hasPassword = user.hasPassword;
+      _accountKnown = true;
+    });
+
     try {
       households = await ref.read(cachedGroupsProvider.future);
     } catch (_) {
@@ -170,19 +186,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     // .first and shows the wrong household as selected.
     await ref.read(currentGroupIdProvider.notifier).ensureLoaded();
 
-    final pendingConversion = user.isGuest
-        ? PendingGuestConversion.read(
-            await SharedPreferences.getInstance(), user.id)
-        : null;
-
     if (!mounted) return;
     setState(() {
       _name = user!.fullName;
       _email = user.email;
       _userId = user.id;
-      _isGuest = user.isGuest;
-      _pendingConversion = pendingConversion;
-      _hasPassword = user.hasPassword;
       _households = households;
       _isLoading = false;
       _error = null;
@@ -950,7 +958,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return SettingsSection(
       title: l10n.accountAccountSection,
       children: [
-        if (!_isLoading && !_isGuest && _hasPassword && _passwordAuthEnabled)
+        if (_accountKnown && !_isGuest && _hasPassword && _passwordAuthEnabled)
           SettingsRow(
             icon: const AppIcon(name: 'key'),
             label: l10n.accountChangePasswordRow,
