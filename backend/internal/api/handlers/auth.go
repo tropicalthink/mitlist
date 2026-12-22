@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -301,11 +302,20 @@ func setBrowserRefreshCookie(w http.ResponseWriter, r *http.Request, refresh str
 	http.SetCookie(w, cookie)
 }
 
+// outlivesBrowser reports whether a session's web cookie stays when the browser
+// closes: Remember me was ticked, or it is a guest's. A guest has no email or
+// password to come back with, so a cookie that ends with the browser would end
+// the account and its household with it.
+func outlivesBrowser(claims *jwtservice.Claims) bool {
+	return claims.Remember || slices.Contains(claims.Roles, "guest")
+}
+
 // rememberedUntil is when the web cookie for a refresh token expires: the
-// token's own expiry if it carries Remember me, else zero (a session cookie).
+// token's own expiry if the session outlives the browser, else zero (a session
+// cookie).
 func (h *AuthHandler) rememberedUntil(refresh string) time.Time {
 	claims, err := h.jwtService.ParseRefreshToken(refresh)
-	if err != nil || !claims.Remember || claims.ExpiresAt == nil {
+	if err != nil || !outlivesBrowser(claims) || claims.ExpiresAt == nil {
 		return time.Time{}
 	}
 	return claims.ExpiresAt.Time
@@ -340,7 +350,7 @@ func refreshCredential(r *http.Request, bodyToken string) string {
 	return ""
 }
 
-// respondSession answers with a new session as tokenResponse does; when the
+// respondSession answers with a new session; when the
 // web client asked to be remembered, its refresh cookie outlives the browser
 // as a remembered login's does. Every way of signing in honours the choice,
 // not only the password form.
@@ -360,11 +370,7 @@ func respondSession(w http.ResponseWriter, r *http.Request, sessions *jwtservice
 	tokenResponseUntil(w, r, status, user, access, refresh, until)
 }
 
-func tokenResponse(w http.ResponseWriter, r *http.Request, status int, user *models.User, access, refresh string) {
-	tokenResponseUntil(w, r, status, user, access, refresh, time.Time{})
-}
-
-// tokenResponseUntil is tokenResponse with a web refresh cookie that lasts
+// tokenResponseUntil answers with a new session and a web refresh cookie that lasts
 // until the given time (see setBrowserRefreshCookie).
 func tokenResponseUntil(w http.ResponseWriter, r *http.Request, status int, user *models.User, access, refresh string, until time.Time) {
 	setBrowserRefreshCookie(w, r, refresh, until)
@@ -712,7 +718,7 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 // that replaces it keeps the choice.
 func (h *AuthHandler) sessionRemembered(r *http.Request, userID uuid.UUID) bool {
 	claims, err := h.jwtService.ParseRefreshToken(refreshCredential(r, ""))
-	return err == nil && claims.Remember && claims.Subject == userID.String()
+	return err == nil && outlivesBrowser(claims) && claims.Subject == userID.String()
 }
 
 func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
@@ -792,7 +798,7 @@ func (h *AuthHandler) CreateGuest(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusCreated, user, access, refresh)
+	tokenResponseUntil(w, r, http.StatusCreated, user, access, refresh, h.rememberedUntil(refresh))
 }
 
 func (h *AuthHandler) ConvertGuest(w http.ResponseWriter, r *http.Request) {
@@ -813,8 +819,14 @@ func (h *AuthHandler) ConvertGuest(w http.ResponseWriter, r *http.Request) {
 	}
 	// The claim goes back with the code, so the guest's verify step proves
 	// this conversion and no other sign-up on the address.
-	setBrowserRefreshCookie(w, r, conv.RefreshToken, time.Time{})
 	refresh := conv.RefreshToken
+	if h.sessionRemembered(r, userID) {
+		if refresh, err = h.jwtService.RememberRefreshToken(refresh); err != nil {
+			api.RespondError(w, err)
+			return
+		}
+	}
+	setBrowserRefreshCookie(w, r, refresh, h.rememberedUntil(refresh))
 	if isWebClient(r) {
 		refresh = ""
 	}
@@ -878,7 +890,7 @@ func (h *AuthHandler) CompleteOAuthLink(w http.ResponseWriter, r *http.Request) 
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, user, access, refresh, h.sessionRemembered(r, userID))
 }
 
 func (h *AuthHandler) ClaimAccount(w http.ResponseWriter, r *http.Request) {
@@ -906,7 +918,7 @@ func (h *AuthHandler) ClaimAccount(w http.ResponseWriter, r *http.Request) {
 		api.RespondError(w, err)
 		return
 	}
-	tokenResponse(w, r, http.StatusOK, user, access, refresh)
+	respondSession(w, r, h.jwtService, http.StatusOK, user, access, refresh, h.sessionRemembered(r, userID))
 }
 
 // ---------------------------------------------------------------------------
