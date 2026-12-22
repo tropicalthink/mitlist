@@ -626,7 +626,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               currency: expense.baseCurrency)
           : null,
       payer: expense.payer,
-      createdAt: expense.createdAt,
+      payerIsMe: expense.payerIsMe,
+      date: expense.date,
+      notes: expense.notes,
       // Without an admin (D-82) someone whose money is in it, or whoever
       // added it, deletes it; when that is not known the server decides.
       onDelete:

@@ -51,6 +51,7 @@ class ExpenseDisplay {
   final String category;
   final DateTime date;
   final DateTime createdAt;
+  final String notes;
 
   /// What this expense means for the reader, in the household currency's
   /// minor units: positive they lent it, negative they owe it, 0 or null
@@ -75,6 +76,7 @@ class ExpenseDisplay {
     required this.category,
     required this.date,
     required this.createdAt,
+    this.notes = '',
     this.myNetMinor,
     this.deletableByMe,
   });
@@ -834,6 +836,7 @@ class ExpensesController extends ChangeNotifier {
       category: exp.category,
       date: exp.date,
       createdAt: exp.createdAt,
+      notes: exp.notes,
       myNetMinor: _currentUserId == null ? null : exp.netFor(_currentUserId!),
       deletableByMe:
           _currentUserId == null ? null : exp.deletableBy(_currentUserId!),

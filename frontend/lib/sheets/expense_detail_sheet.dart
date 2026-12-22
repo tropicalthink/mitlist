@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../models/expense_receipt_models.dart';
 import '../models/finance_models.dart';
@@ -19,7 +20,6 @@ import '../widgets/app_dialog.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_icon.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/alert.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/attachment_image.dart';
@@ -34,7 +34,9 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
     required this.amountLabel,
     this.convertedLabel,
     required this.payer,
-    required this.createdAt,
+    this.payerIsMe = false,
+    required this.date,
+    this.notes = '',
     this.onDelete,
     this.onEdit,
     this.currency = 'USD',
@@ -51,7 +53,13 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
   /// was recorded in a non-base currency. Null when no conversion applies.
   final String? convertedLabel;
   final String payer;
-  final DateTime createdAt;
+  final bool payerIsMe;
+
+  /// The day it was paid.
+  final DateTime date;
+
+  /// What was written with it: a receipt's lines, a remark.
+  final String notes;
   final VoidCallback? onDelete;
 
   /// Opens the expense in the edit form (the caller closes this sheet first).
@@ -71,7 +79,9 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
     required String amountLabel,
     String? convertedLabel,
     required String payer,
-    required DateTime createdAt,
+    bool payerIsMe = false,
+    required DateTime date,
+    String notes = '',
     VoidCallback? onDelete,
     VoidCallback? onEdit,
     String currency = 'USD',
@@ -89,7 +99,9 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
         amountLabel: amountLabel,
         convertedLabel: convertedLabel,
         payer: payer,
-        createdAt: createdAt,
+        payerIsMe: payerIsMe,
+        date: date,
+        notes: notes,
         onDelete: onDelete,
         onEdit: onEdit,
         currency: currency,
@@ -344,6 +356,9 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
+    final quietStyle = textTheme.bodyMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -379,6 +394,26 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
             ),
           ),
         ],
+        const SizedBox(height: MitlistSpacing.xs),
+        Text(
+          [
+            widget.payerIsMe
+                ? l10n.expenseRowYouPaid
+                : l10n.expensePaidBy(widget.payer),
+            DateFormat.MMMEd(Localizations.localeOf(context).toString())
+                .format(widget.date.toLocal()),
+          ].join(' · '),
+          style: quietStyle,
+        ),
+        if (widget.notes.trim().isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Text(
+            widget.notes.trim(),
+            maxLines: 12,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodyMedium,
+          ),
+        ],
         const SizedBox(height: MitlistSpacing.md),
         if (!_loadingSplits && _splits.isNotEmpty) ...[
           Text(l10n.sheetExpenseDetailSplits,
@@ -402,19 +437,15 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
           const SizedBox(height: MitlistSpacing.md),
         ],
         if (!_loadingSplits && _splits.isEmpty && !_splitsUnavailable)
-          AppAlert(
-            type: AppAlertType.info,
-            message: l10n.expenseDetailNotSplitYet,
-          ),
-        if (_loadingReceipts)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-            child: const LinearProgressIndicator(),
-          )
-        else if (_receipts.isEmpty)
-          AppAlert(
-            type: AppAlertType.info,
-            message: l10n.expenseDetailNoReceipts,
+          Text(l10n.expenseDetailNotSplitYet, style: quietStyle),
+        // No receipt is the usual case: a quiet line, once that is known.
+        if (_receipts.isEmpty)
+          Visibility(
+            visible: !_loadingReceipts,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: Text(l10n.expenseDetailNoReceipts, style: quietStyle),
           )
         else
           SizedBox(
