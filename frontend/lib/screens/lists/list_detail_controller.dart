@@ -1856,15 +1856,24 @@ class ListDetailController extends ChangeNotifier {
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-    // What the summary showed must be what the server sums.
-    switch (await repo.unsentSumChanges(listId)) {
-      case UnsentSumChanges.failed:
-        throw const ListChangesFailedException();
-      case UnsentSumChanges.queued:
-        throw const ListNotSyncedException();
-      case UnsentSumChanges.none:
-        break;
+    void mustBeSent(UnsentSumChanges unsent) {
+      switch (unsent) {
+        case UnsentSumChanges.failed:
+          throw const ListChangesFailedException();
+        case UnsentSumChanges.queued:
+          throw const ListNotSyncedException();
+        case UnsentSumChanges.none:
+          break;
+      }
     }
+
+    // What the summary showed must be what the server sums.
+    mustBeSent(await repo.unsentSumChanges(listId));
+    // What a shopping trip's expense paid for is not charged again, which the
+    // server knows only once it has that expense.
+    final lines = await repo.getItemsByListOnce(listId);
+    final money = await ref.read(financeRepositoryProvider.future);
+    mustBeSent(await money.sendExpensesFor({for (final i in lines) i.id}));
     final answer = await service.generateExpense(listId);
     final generated = (
       id: answer['id'] as String? ?? '',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
@@ -47,6 +48,23 @@ class _Repo implements ListRepository {
   final Map<String, List<ListItem>> items;
   final List<(String, bool)> writes = [];
   Error? failWith;
+
+  /// Lines made here that have synced: their id then, their id now.
+  final Map<String, String> synced = {};
+
+  @override
+  String resolveItemId(String itemId) => synced[itemId] ?? itemId;
+
+  /// The create of [from] lands: its row is now [to].
+  void sync(String from, String to) {
+    synced[from] = to;
+    for (final list in items.values) {
+      final i = list.indexWhere((e) => e.id == from);
+      if (i < 0) continue;
+      list[i] = _item(to, list[i].name,
+          checked: list[i].checked, priceCents: list[i].priceCents);
+    }
+  }
 
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => [
@@ -110,8 +128,26 @@ ListItem _item(String id, String name,
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
+Expense _tripExpense() => Expense(
+      id: 'e-trip',
+      groupId: _gid,
+      payerId: 'me',
+      amount: 249,
+      baseAmount: 249,
+      fxRate: 1,
+      description: 'Groceries',
+      category: 'groceries',
+      currency: 'EUR',
+      notes: '',
+      date: DateTime.utc(2026, 12, 20),
+      createdAt: DateTime.utc(2026, 12, 20),
+    );
+
+/// With [navigator], the trip is opened over another screen.
 Future<_Repo> _open(WidgetTester tester,
-    {SyncScheduler? scheduler,
+    {GlobalKey<NavigatorState>? navigator,
+    bool ownNavigator = false,
+    SyncScheduler? scheduler,
     int? milkPriceCents,
     List<ListItem>? items,
     _Presence? presence,
@@ -167,9 +203,20 @@ Future<_Repo> _open(WidgetTester tester,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const ShoppingTripScreen(),
+      navigatorKey: navigator,
+      home: navigator == null
+          ? const ShoppingTripScreen()
+          : const Scaffold(body: Text('Home')),
     ),
   ));
+  if (navigator != null) {
+    unawaited(navigator.currentState!.push<void>(MaterialPageRoute(
+        builder: (_) => ownNavigator
+            ? Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute(
+                    builder: (_) => const ShoppingTripScreen()))
+            : const ShoppingTripScreen())));
+  }
   await _settle(tester);
   return repo;
 }
@@ -286,25 +333,88 @@ void main() {
     final sheet =
         tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
     expect(sheet.listItemIds, ['a']);
-    sheet.onCreated!(Expense(
-      id: 'e-trip',
-      groupId: _gid,
-      payerId: 'me',
-      amount: 249,
-      baseAmount: 249,
-      fxRate: 1,
-      description: 'Groceries',
-      category: 'groceries',
-      currency: 'EUR',
-      notes: '',
-      date: DateTime.utc(2026, 12, 20),
-      createdAt: DateTime.utc(2026, 12, 20),
-    ));
+    sheet.onCreated!(_tripExpense());
     await _settle(tester);
     final note = ShopThreadNote.read(await SharedPreferences.getInstance(),
         userId: 'me', groupId: _gid, now: DateTime.now());
     expect(note?.expenseId, 'e-trip');
     expect(note?.listName, 'Groceries');
+  });
+
+  // Lines typed on the list a moment ago reach the server while the trip is
+  // open, and with it get another id.
+  testWidgets('a ticked line that syncs stays in the basket', (tester) async {
+    final repo = await _open(tester, items: [
+      _item('local-1', 'Milk', priceCents: 249),
+      _item('b', 'Eggs', position: 1),
+    ]);
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+
+    repo.sync('local-1', 's-1');
+    await tester.fling(find.text('Eggs'), const Offset(0, 400), 1000);
+    await _settle(tester);
+
+    expect(find.text('Milk'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await _settle(tester);
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, '2.49');
+    expect(sheet.listItemIds, ['s-1']);
+  });
+
+  testWidgets('"Add expense" still works after leaving the trip',
+      (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await _open(tester,
+        milkPriceCents: 249,
+        navigator: navigator,
+        overrides: [currentUserIdProvider.overrideWith((ref) async => 'me')]);
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump(const Duration(milliseconds: 600));
+    navigator.currentState!.pop();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(ShoppingTripScreen), findsNothing);
+
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, '2.49');
+    sheet.onCreated!(_tripExpense());
+    await _settle(tester);
+    final note = ShopThreadNote.read(await SharedPreferences.getInstance(),
+        userId: 'me', groupId: _gid, now: DateTime.now());
+    expect(note?.expenseId, 'e-trip');
+  });
+
+  // Signed out right after the trip: the screens it opened over are gone.
+  testWidgets('"Add expense" does nothing once the app around it is gone',
+      (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await _open(tester,
+        milkPriceCents: 249, navigator: navigator, ownNavigator: true);
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump(const Duration(milliseconds: 600));
+    navigator.currentState!.pop();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ExpenseCreationSheet), findsNothing);
   });
 
   // The sheet reads the amount as the device's keyboard types it: "2.49"

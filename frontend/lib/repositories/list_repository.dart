@@ -1850,7 +1850,8 @@ class ListRepository {
       final cached = {
         for (final row in await _db.getItemsByListOnce(listId)) row.id: row,
       };
-      for (final itemId in entry.value) {
+      // A line made here may have synced since the caller read it.
+      for (final itemId in entry.value.map(resolveItemId)) {
         final row = cached[itemId];
         if (row == null || row.checked) continue;
         // The receipt that ticked it (plans/072 thread 3): its expense's
@@ -2735,67 +2736,113 @@ class ListRepository {
     AppDatabase db, {
     required String oldId,
     required String newId,
-  }) async {
-    final lines = await db.adoptListItemLinkTarget(oldId: oldId, newId: newId);
-    for (final line in lines) {
-      await db.enqueueOutbox(
+  }) =>
+      // One step: a line's own create may sync beside it and change its id.
+      db.transaction(() async {
+        final lines =
+            await db.adoptListItemLinkTarget(oldId: oldId, newId: newId);
+        for (final line in lines) {
+          await _enqueueLink(db,
+              listId: line.listId,
+              itemId: line.itemId,
+              patch: {line.field: newId});
+        }
+      });
+
+  static Future<void> _enqueueLink(
+    AppDatabase db, {
+    required String listId,
+    required String itemId,
+    required Map<String, String> patch,
+  }) =>
+      db.enqueueOutbox(
         id: const Uuid().v4(),
         type: 'updateItem',
-        payload: {
-          'listId': line.listId,
-          'itemId': line.itemId,
-          'patch': {line.field: newId},
-        },
-        idempotencyKey: 'updateItem:${line.itemId}:link:$newId',
+        payload: {'listId': listId, 'itemId': itemId, 'patch': patch},
+        idempotencyKey: 'updateItem:$itemId:link:${patch.values.join('+')}',
         entityType: 'listItem',
-        entityId: line.itemId,
+        entityId: itemId,
       );
-    }
-  }
+
+  /// Lines whose add goes out without a link the server could know, because
+  /// it had not said that it takes links.
+  final Set<String> _linksUntold = {};
+
+  /// The server takes links after all: it is told those of [_linksUntold].
+  Future<void> _tellLinks() => _db.transaction(() async {
+        for (final id in _linksUntold.map(resolveItemId)) {
+          final row = await (_db.select(_db.listItemsTable)
+                ..where((t) => t.id.equals(id)))
+              .getSingleOrNull();
+          if (row == null) continue;
+          final patch = {
+            if (row.forMealPlanId case final meal? when isApiUuid(meal))
+              'for_meal_plan_id': meal,
+            if (row.forChoreId case final chore? when isApiUuid(chore))
+              'for_chore_id': chore,
+          };
+          if (patch.isEmpty) continue;
+          await _enqueueLink(_db, listId: row.listId, itemId: id, patch: patch);
+        }
+        _linksUntold.clear();
+      });
 
   /// Before a pass sends anything: a link a queued op cannot send now (its
   /// meal or chore exists only on this device, or the server does not take
   /// links) comes off the op for good while the op has never gone out, so
   /// its body never changes under its idempotency key. The line keeps the
   /// link on the device; [adoptLinkTarget] tells the server once the meal or
-  /// chore syncs.
-  Future<void> _withholdUnsendableLinks() async {
-    for (final op in await _db
-        .getOutboxOpsByTypes(const ['createItem', 'addItemAmount'])) {
-      if (op.lastAttemptAt != null) continue;
-      final payload = _decodePayload(op.payloadJson);
-      if (payload == null) continue;
-      var changed = false;
-      for (final key in const ['forMealPlanId', 'forChoreId']) {
-        final value = payload[key];
-        if (value == null || (_itemLinks && isApiUuid(value as String?))) {
-          continue;
+  /// chore syncs, [_tellLinks] once the server says it takes links.
+  ///
+  /// One transaction: a meal or chore syncing beside this pass puts its new
+  /// id in these ops, which writing back an older read would undo.
+  Future<void> _withholdUnsendableLinks() => _db.transaction(() async {
+        bool withhold(Map from, List<String> keys, String? itemId) {
+          var changed = false;
+          for (final key in keys) {
+            final value = from[key];
+            if (value == null) continue;
+            final known = isApiUuid(value as String?);
+            if (_itemLinks && known) continue;
+            if (known && itemId != null) _linksUntold.add(itemId);
+            from.remove(key);
+            changed = true;
+          }
+          return changed;
         }
-        payload.remove(key);
-        changed = true;
-      }
-      if (changed) await _db.setOutboxPayload(op.id, payload);
-    }
-    // A tick's receipt (plans/072 thread 3), the same way.
-    for (final op in await _db.getOutboxOpsByType('updateItem')) {
-      if (op.lastAttemptAt != null) continue;
-      final payload = _decodePayload(op.payloadJson);
-      final patch = payload?['patch'];
-      if (patch is! Map) continue;
-      // An expense saved on this device has an id shaped like the
-      // server's: it is still local while its create is queued.
-      final receipt = patch['ticked_by_expense_id'];
-      if (receipt is! String ||
-          (_receiptInk &&
-              isApiUuid(receipt) &&
-              await _db.pendingOpCountForEntity('createExpense', receipt) ==
-                  0)) {
-        continue;
-      }
-      patch.remove('ticked_by_expense_id');
-      await _db.setOutboxPayload(op.id, payload!);
-    }
-  }
+
+        for (final op in await _db
+            .getOutboxOpsByTypes(const ['createItem', 'addItemAmount'])) {
+          if (op.sent) continue;
+          final payload = _decodePayload(op.payloadJson);
+          if (payload == null) continue;
+          if (withhold(
+              payload, const ['forMealPlanId', 'forChoreId'], op.entityId)) {
+            await _db.setOutboxPayload(op.id, payload);
+          }
+        }
+        for (final op in await _db.getOutboxOpsByType('updateItem')) {
+          if (op.sent) continue;
+          final payload = _decodePayload(op.payloadJson);
+          final patch = payload?['patch'];
+          if (patch is! Map) continue;
+          var changed = withhold(
+              patch, const ['for_meal_plan_id', 'for_chore_id'], op.entityId);
+          // A tick's receipt (plans/072 thread 3), the same way. An expense
+          // saved on this device has an id shaped like the server's: it is
+          // still local while its create is queued.
+          final receipt = patch['ticked_by_expense_id'];
+          if (receipt is String &&
+              !(_receiptInk &&
+                  isApiUuid(receipt) &&
+                  await _db.pendingOpCountForEntity('createExpense', receipt) ==
+                      0)) {
+            patch.remove('ticked_by_expense_id');
+            changed = true;
+          }
+          if (changed) await _db.setOutboxPayload(op.id, payload!);
+        }
+      });
 
   Future<void> _askItemLinks() async {
     final lookup = itemLinksLookup;
@@ -2805,6 +2852,7 @@ class ListRepository {
       } catch (_) {
         // Unknown: links wait on the device, the lines go out without them.
       }
+      if (_itemLinks && _linksUntold.isNotEmpty) await _tellLinks();
     }
     final receipts = receiptInkLookup;
     if (receipts != null && !_receiptInk) {
@@ -2820,10 +2868,13 @@ class ListRepository {
   /// meal or chore made on this device is linked once its create syncs, by
   /// [adoptLinkTarget]), and only to a server that takes them.
   /// [_withholdUnsendableLinks] has already taken off what cannot go, so the
-  /// key ([key], kept) always meets the body it was first sent with.
+  /// key ([key], kept) always meets the body it was first sent with: one
+  /// already [sent] goes again as it was, whatever the server says now.
   ({String? meal, String? chore, String? key}) _linksToSend(
-      Object? meal, Object? chore, String? key) {
-    bool sends(Object? id) => _itemLinks && id is String && isApiUuid(id);
+      Object? meal, Object? chore, String? key,
+      {required bool sent}) {
+    bool sends(Object? id) =>
+        (_itemLinks || sent) && id is String && isApiUuid(id);
     return (
       meal: sends(meal) ? meal as String : null,
       chore: sends(chore) ? chore as String : null,
@@ -2841,8 +2892,9 @@ class ListRepository {
       case 'createItem':
         final name = payload['name'];
         if (payload['tempId'] is! String || name is! String) return null;
-        final links =
-            _linksToSend(payload['forMealPlanId'], payload['forChoreId'], key);
+        final links = _linksToSend(
+            payload['forMealPlanId'], payload['forChoreId'], key,
+            sent: op.sent);
         return ListOp.createItem(
           listId,
           CreateListItemRequest(
@@ -2861,10 +2913,11 @@ class ListRepository {
         final itemId = payload['itemId'];
         final patch = payload['patch'];
         if (itemId is! String || patch is! Map) return null;
-        final links =
-            _linksToSend(patch['for_meal_plan_id'], patch['for_chore_id'], key);
+        final links = _linksToSend(
+            patch['for_meal_plan_id'], patch['for_chore_id'], key,
+            sent: op.sent);
         final receipt = switch (patch['ticked_by_expense_id']) {
-          final String id when _receiptInk && isApiUuid(id) => id,
+          final String id when (_receiptInk || op.sent) && isApiUuid(id) => id,
           _ => null,
         };
         // A change of nothing but links goes nowhere a server cannot take
@@ -2910,7 +2963,8 @@ class ListRepository {
         final links = _linksToSend(
             payload['forMealPlanId'],
             payload['forChoreId'],
-            unlinked && key != null ? '$key:unlinked' : key);
+            unlinked && key != null ? '$key:unlinked' : key,
+            sent: op.sent);
         return ListOp.addItemAmount(
           listId,
           AddListItemAmountRequest(

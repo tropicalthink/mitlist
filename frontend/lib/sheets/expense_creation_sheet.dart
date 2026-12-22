@@ -19,7 +19,8 @@ import '../providers/finance_provider.dart';
 import '../providers/group_provider.dart';
 import '../providers/section_provider.dart';
 import '../providers/grocery_provider.dart';
-import '../providers/list_provider.dart' show grocerySeedProvider;
+import '../providers/list_provider.dart'
+    show grocerySeedProvider, listRepositoryProvider;
 import '../providers/oauth_provider.dart'
     show serverFeaturesProvider, serverProvidersAnswerProvider;
 import '../repositories/finance_repository.dart';
@@ -1618,7 +1619,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                   .read(serverProvidersAnswerProvider.future)
                   .then((answer) => answer?['trip_expense_lists'] == true)
                   .catchError((Object _) => false)
-              ? widget.listItemIds
+              ? await _currentLineIds(widget.listItemIds)
               : const <String>[];
       // Offline-first: the row lands in the local cache (which every money
       // surface watches) and the POST queues for the sync session.
@@ -1662,6 +1663,17 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       setState(() => _isSaving = false);
       AppToast.error(
           context, friendlyErrorMessage(e, AppLocalizations.of(context)!));
+    }
+  }
+
+  /// [lines] under the ids they have by now: one made on this device may
+  /// have synced since the trip ended, and the server knows no other id.
+  Future<List<String>> _currentLineIds(List<String> lines) async {
+    try {
+      final lists = await ref.read(listRepositoryProvider.future);
+      return [for (final id in lines) lists.resolveItemId(id)];
+    } catch (_) {
+      return lines;
     }
   }
 

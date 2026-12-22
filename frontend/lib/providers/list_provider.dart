@@ -109,10 +109,10 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
     bool? links(Map<String, dynamic>? answer) =>
         answer == null ? null : answer['item_links'] == true;
     final known = links(await ref.read(serverProvidersAnswerProvider.future));
-    if (known == true || askedAgain) return known;
-    // Asked before the server was updated, or never answered: ask once more
-    // this run.
-    askedAgain = true;
+    if (known == true || (known == false && askedAgain)) return known;
+    // Asked before the server was updated: ask once more this run. Never
+    // answered (the app opened offline): ask at each sync until it does.
+    if (known == false) askedAgain = true;
     return links(await ref.refresh(serverProvidersAnswerProvider.future));
   };
   // Which receipt ticked a line goes only to a server that keeps it

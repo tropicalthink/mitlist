@@ -1,3 +1,5 @@
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,8 +8,12 @@ import 'package:mitlist/models/chore_models.dart';
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/providers/chore_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/list_provider.dart' show appDatabaseProvider;
+import 'package:mitlist/providers/ripple_provider.dart';
 import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/screens/chores/chores_screen.dart';
+import 'package:mitlist/storage/app_database.dart' show AppDatabase;
+import 'package:mitlist/utils/ripples.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/chores_harness.dart';
@@ -206,4 +212,123 @@ void main() {
         ]);
     expect(find.text(h.l10n.momentAwayBack), findsNothing);
   });
+
+  group('time away that no longer holds', () {
+    final until = today.add(const Duration(days: 5));
+    Future<void> visit(WidgetTester tester, List<MemberAway> away) => h.pump(
+          tester,
+          chores: [houseChore('c1', 'Bins', mine: true)],
+          load: const [],
+          away: away,
+          userId: 'me',
+          prefs: {
+            RippleLedger.prefKey('me', choresGroupId): RippleLedger(
+              since: today.subtract(const Duration(days: 9)),
+            ).encode(),
+          },
+          overrides: [
+            householdRipplesProvider.overrideWith((ref, _) async => [
+                  Ripple(
+                    id: 'hc:1',
+                    kind: RippleKind.away,
+                    at: DateTime.now().subtract(const Duration(hours: 2)),
+                    actorId: aylinId,
+                    personId: aylinId,
+                    personName: 'Aylin',
+                    from: today,
+                    until: until,
+                  ),
+                ]),
+          ],
+        );
+    String told() =>
+        h.l10n.momentRippleAway('Aylin', DateFormat.MMMd('en').format(until));
+
+    testWidgets('a housemate still away is told', (tester) async {
+      await visit(tester, [
+        MemberAway(userId: aylinId, startsOn: today, endsOn: until),
+      ]);
+      expect(find.text(told()), findsOneWidget);
+    });
+
+    testWidgets('a housemate who took it back is not said to be away',
+        (tester) async {
+      await visit(tester, const []);
+      expect(find.text(told()), findsNothing);
+    });
+
+    testWidgets('nor till the day they first said, once they changed it',
+        (tester) async {
+      await visit(tester, [
+        MemberAway(
+            userId: aylinId,
+            startsOn: today,
+            endsOn: today.add(const Duration(days: 2))),
+      ]);
+      expect(find.text(told()), findsNothing);
+    });
+  });
+
+  testWidgets('back in one household says nothing in the other',
+      (tester) async {
+    final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
+        closeStreamsSynchronously: true));
+    addTearDown(db.close);
+    const otherId = '99999999-9999-4999-8999-999999999999';
+    final other = Group(
+      id: otherId,
+      name: 'Allotment',
+      memberCount: 3,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
+    await h.pump(tester,
+        chores: [houseChore('c1', 'Bins', mine: true)],
+        load: const [],
+        userId: 'me',
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          cachedGroupsProvider
+              .overrideWith((ref) async => [choresGroup, other]),
+          choreServiceProviderAsync.overrideWith((ref) async => _AwayByGroup({
+                choresGroupId: [
+                  MemberAway(
+                    userId: 'me',
+                    startsOn: today.subtract(const Duration(days: 6)),
+                    endsOn: today.subtract(const Duration(days: 1)),
+                    handed: 2,
+                  ),
+                ],
+                otherId: [
+                  MemberAway(
+                      userId: aylinId,
+                      startsOn: today,
+                      endsOn: today.add(const Duration(days: 2))),
+                ],
+              })),
+        ]);
+    expect(find.text(h.l10n.momentAwayBack), findsOneWidget);
+
+    final container =
+        ProviderScope.containerOf(tester.element(find.byType(ChoresScreen)));
+    container.read(currentGroupIdProvider.notifier).state = otherId;
+    // The old household's subscriptions end outside the test's fake clock.
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await h.settle(tester);
+    }
+    expect(find.text(h.l10n.momentAwayBack), findsNothing);
+    expect(
+        find.text(h.l10n.choreAwayOne('Aylin',
+            DateFormat.MMMd('en').format(today.add(const Duration(days: 2))))),
+        findsOneWidget);
+  });
+}
+
+class _AwayByGroup extends OfflineChoreService {
+  _AwayByGroup(this.byGroup) : super(load: const []);
+  final Map<String, List<MemberAway>> byGroup;
+
+  @override
+  Future<List<MemberAway>?> listAway(String groupId) async => byGroup[groupId];
 }
