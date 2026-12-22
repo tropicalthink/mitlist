@@ -248,6 +248,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       final repo = await ref.read(choreRepositoryProvider.future);
 
       await _sub?.cancel();
+      if (!mounted) return;
       final gid = groupId!;
       if (_groupId != gid) {
         // Time away is one household's: nothing of it carries to another.
