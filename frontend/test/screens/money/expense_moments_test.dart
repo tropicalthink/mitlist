@@ -320,7 +320,8 @@ void main() {
       expect(find.text('€0.00'), findsWidgets);
       expect(find.byType(InkFlow), findsOneWidget);
       expect(find.text('You and Jonas are even.'), findsOneWidget);
-      expect(money.haptics, isNotEmpty, reason: 'Closed lands with one');
+      expect(money.haptics, isEmpty,
+          reason: 'Jonas confirmed it on their phone (D-84)');
 
       await money.frames(tester, 20);
       expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);

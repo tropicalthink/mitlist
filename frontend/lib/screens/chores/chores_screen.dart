@@ -608,6 +608,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final play = MomentDirector.of(context).play(
       ChoresWeekDone(gid, DateFormat('yyyy-MM-dd').format(weekStart)),
       reduceMotion: !MitlistAnimations.enabled(context),
+      own: _lastDoneBy == _myUserId,
     );
     // Words are the moment here: without them the queue says enough.
     if (!play.words) return;

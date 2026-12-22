@@ -125,6 +125,17 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// not count it, so it is told once the balance moves.
   bool _shopWaits = false;
 
+  /// When the person last did something here that can move the balance (an
+  /// expense saved or deleted, a payment confirmed): only then does the
+  /// balance reaching zero buzz (D-84).
+  DateTime? _ownHandAt;
+
+  bool get _ownHand {
+    final at = _ownHandAt;
+    return at != null &&
+        DateTime.now().difference(at) < const Duration(seconds: 30);
+  }
+
   /// What the receipt just saved ticked, told once its expense lands.
   ReceiptOutcome? _receiptApplied;
   Timer? _arrivalsClear;
@@ -204,6 +215,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
         _rollFrom = null;
         _shopLooked = false;
         _shopWaits = false;
+        _ownHandAt = null;
       }
       _balanceGroup = gid;
       _lastBalanceCents = cents;
@@ -245,7 +257,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     _owedWith = evenWith;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _even != null || _lastBalanceCents != 0) return;
-      _playEven(MomentDirector.of(context));
+      _playEven(MomentDirector.of(context), own: false);
     });
   }
 
@@ -359,14 +371,14 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       _ownSaveHaptic?.cancel();
       if (_evenOwed) {
         _evenOwed = false;
-        _playEven(director);
+        _playEven(director, own: _ownHand);
       } else if (own) {
         director.contact();
       }
     });
   }
 
-  void _playEven(MomentDirector director) {
+  void _playEven(MomentDirector director, {required bool own}) {
     final c = _controller;
     final gid = c.groupId;
     if (gid == null || c.currentUserId == null) return;
@@ -374,6 +386,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final play = director.play(
       BalanceEven(gid, withId),
       reduceMotion: !MitlistAnimations.enabled(context),
+      own: own,
     );
     String? words;
     if (play.words) {
@@ -683,6 +696,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     );
     if (confirmed != true || !mounted) return;
     Navigator.of(context).pop();
+    _ownHandAt = DateTime.now();
     try {
       await _controller.deleteExpense(
           expense.id, AppLocalizations.of(context)!);
@@ -737,6 +751,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       // the server has not counted it yet, the landing is.
       MomentDirector.of(context).play(const ExpenseSaved());
       _tellReceipt();
+      _ownHandAt = DateTime.now();
       _ownSavePending = true;
       _ownSaveHaptic?.cancel();
       _ownSaveHaptic = Timer(MitlistAnimations.slow * 3, () {
@@ -791,6 +806,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   Future<void> _respondToSettlement(
       SettlementDisplay settlement, bool approve) async {
     if (_controller.isRespondingToSettlement) return;
+    if (approve) _ownHandAt = DateTime.now();
     try {
       await _controller.respondToSettlement(settlement.id, approve);
     } catch (_) {

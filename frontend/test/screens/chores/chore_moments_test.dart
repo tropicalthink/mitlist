@@ -324,6 +324,18 @@ void main() {
     }
   });
 
+  testWidgets("a housemate doing the week's last turn never buzzes (D-84)",
+      (tester) async {
+    final tab = Tab();
+    final bins = todayChore('c1', 'Bins');
+    await tab.pump(tester, chores: [bins], userId: theoId);
+    tab.haptics.clear();
+    tab.repo.push([doneBy(bins, aylinId)]);
+    await tab.letGo(tester);
+    expect(find.text(tab.l10n.momentChoresWeekDone), findsOneWidget);
+    expect(tab.haptics, isEmpty);
+  });
+
   testWidgets('the week\'s last turn done says so once', (tester) async {
     final tab = Tab();
     await tab.pump(tester, chores: [todayChore('c1', 'Bins')]);
