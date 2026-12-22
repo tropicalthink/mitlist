@@ -19,6 +19,7 @@ import '../../services/prompt_budget.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../utils/list_composer_parser.dart' show splitComposerItems;
+import '../../utils/loaded_prefs.dart';
 import '../../moments/ink.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/moment.dart';
@@ -97,12 +98,19 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       ProductEventName.welcomeShown,
       props: {'path': 'cold_start'},
     );
-    unawaited(_restoreLines());
+    // Lines from an earlier visit are on the first frame.
+    final kept = loadedPrefs?.getStringList(ColdStartLines.key);
+    if (kept != null) {
+      _lines.addAll(kept);
+    } else if (loadedPrefs == null) {
+      unawaited(_restoreLines());
+    }
     _composer.addListener(_onComposerText);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _composerFocus.requestFocus();
-      if (!ref.read(coldStartWaitsProvider)) _begin();
+      // Lines typed on an earlier visit still need their list.
+      if (_lines.isNotEmpty || !ref.read(coldStartWaitsProvider)) _begin();
     });
   }
 
@@ -141,7 +149,6 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     // Once the list exists its lines are on it, by their places here.
     if (!mounted || saved.isEmpty || _listId != null) return;
     setState(() => _lines.insertAll(0, saved));
-    // Typed on an earlier visit: they still need their list.
     _begin();
   }
 

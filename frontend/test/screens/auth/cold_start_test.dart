@@ -18,6 +18,7 @@ import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/utils/loaded_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A device with no account yet: [createGuest] waits for the test.
@@ -308,6 +309,20 @@ void main() {
       final s = await _pump(tester, server: server, inBrowser: true);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Eggs'), findsWidgets);
+      expect(s.auth.guestsAsked, 1);
+      await _end(tester);
+    });
+
+    testWidgets('with the settings read at launch, they are there at once',
+        (tester) async {
+      await ColdStartLines.write(['Eggs']);
+      loadedPrefs = await SharedPreferences.getInstance();
+      addTearDown(() => loadedPrefs = null);
+      final s = await _pump(tester, server: server, inBrowser: true);
+      expect(find.byKey(const ValueKey('staple-Eggs')), findsNothing);
+      expect(find.text('Eggs'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Eggs'), findsOneWidget);
       expect(s.auth.guestsAsked, 1);
       await _end(tester);
     });
