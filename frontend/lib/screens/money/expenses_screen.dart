@@ -121,6 +121,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
   /// The shop note was looked for on this visit.
   bool _shopLooked = false;
 
+  /// The shop's expense is still on its way to the server: the balance does
+  /// not count it, so it is told once the balance moves.
+  bool _shopWaits = false;
+
   /// What the receipt just saved ticked, told once its expense lands.
   ReceiptOutcome? _receiptApplied;
   Timer? _arrivalsClear;
@@ -194,6 +198,13 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (!c.balanceKnown) return;
     final cents = (c.balance * 100).round();
     if (gid != _balanceGroup) {
+      if (_balanceGroup != null) {
+        // The threads told so far are the other household's.
+        _threadNote = null;
+        _rollFrom = null;
+        _shopLooked = false;
+        _shopWaits = false;
+      }
       _balanceGroup = gid;
       _lastBalanceCents = cents;
       _owedWith = c.counterparts();
@@ -204,7 +215,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
     final last = _lastBalanceCents;
     _lastBalanceCents = cents;
-    if (last != cents) unawaited(_rememberBalance(gid, cents));
+    if (last != cents) {
+      unawaited(_rememberBalance(gid, cents));
+      if (_shopWaits) _shopLooked = false;
+    }
     if (cents != 0) {
       _owedWith = c.counterparts();
       _even = null;
@@ -257,11 +271,18 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (note == null || !mounted) return;
     // A trip's expense saved offline (plans/072) was noted under the id it
     // had on the device.
-    final synced = await ref
+    final (:synced, :queued) = await ref
         .read(financeRepositoryProvider.future)
-        .then((repo) => repo.resolveId(note.expenseId))
-        .catchError((Object _) => note.expenseId);
-    if (!mounted) return;
+        .then((repo) async => (
+              synced: repo.resolveId(note.expenseId),
+              queued: await repo.isPendingExpense(note.expenseId),
+            ))
+        .catchError((Object _) => (synced: note.expenseId, queued: false));
+    if (!mounted || gid != _controller.groupId) return;
+    // The balance counts it once the server has it: the note waits for that.
+    final waited = _shopWaits;
+    _shopWaits = queued;
+    if (queued) return;
     ExpenseDisplay? shop;
     for (final group in _controller.timelineGroups) {
       for (final e in group.expenses) {
@@ -278,7 +299,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final locale = Localizations.localeOf(context).toLanguageTag();
     final l10n = AppLocalizations.of(context)!;
     setState(() {
-      if (play.motion) _rollFrom = _controller.balance - net / 100;
+      // Waited for, it has just rolled in on its own.
+      if (play.motion && !waited) {
+        _rollFrom = _controller.balance - net / 100;
+      }
       if (play.words) {
         _threadNote = l10n.momentShopInBalance(
             note.listName, DateFormat.EEEE(locale).format(note.at));

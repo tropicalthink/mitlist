@@ -461,6 +461,43 @@ void main() {
           findsOneWidget);
     });
 
+    testWidgets('a shop the balance does not count yet waits', (tester) async {
+      final money = Money();
+      await money.pump(tester,
+          summary: owing(0),
+          expenses: [shop()],
+          pending: {'e-shop'},
+          prefs: note(DateTime.now().subtract(const Duration(hours: 2))));
+      await money.frames(tester, 10);
+      expect(find.byKey(const ValueKey('balance-thread-note')), findsNothing,
+          reason: 'the balance has not moved by it');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(ShopThreadNote.prefKey(me, groupId)), isNotNull);
+
+      // It synced and the balance counts it: now it is told.
+      money.repo.pending.clear();
+      money.repo.setSummary(owing(1000));
+      await money.frames(tester, 20);
+      expect(find.byKey(const ValueKey('balance-thread-note')), findsOneWidget);
+      expect(find.text('€10.00'), findsWidgets);
+    });
+
+    testWidgets("another household's balance does not carry this one's shop",
+        (tester) async {
+      final money = Money();
+      await money.pump(tester,
+          summary: owing(1000),
+          expenses: [shop()],
+          prefs: note(DateTime.now().subtract(const Duration(hours: 2))));
+      expect(find.byKey(const ValueKey('balance-thread-note')), findsOneWidget);
+      await ProviderScope.containerOf(
+              tester.element(find.byType(ExpensesScreen)))
+          .read(currentGroupIdProvider.notifier)
+          .set(otherGroupId);
+      await money.frames(tester, 20);
+      expect(find.byKey(const ValueKey('balance-thread-note')), findsNothing);
+    });
+
     testWidgets('a week-old shop is history: nothing said', (tester) async {
       final money = Money();
       await money.pump(tester,
