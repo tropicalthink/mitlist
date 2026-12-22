@@ -1474,6 +1474,77 @@ void main() {
       expect((await rows()).values.map((i) => i.name), ['Item a']);
     });
 
+    // A browser that has just joined unpacks the catalog into the same
+    // database for many seconds.
+    testWidgets('a line can be undone while the device is still storing it',
+        (tester) async {
+      final c = await open(tester, [row('a')]);
+      final busy = Completer<void>();
+      final unpacking = db.transaction(() => busy.future);
+
+      final add = c.addItem('Bread');
+      await tester.pump();
+      expect(c.items.map((i) => i.name), ['Item a', 'Bread']);
+      expect(c.undoStack.canUndo, isTrue);
+
+      final undo = c.undo();
+      await tester.pump();
+      expect(c.items.map((i) => i.name), ['Item a']);
+      // Added while the undo waits: not what it takes back.
+      final eggs = c.addItem('Eggs');
+      await tester.pump();
+      final shown = <List<String>>[];
+      c.addListener(() => shown.add([for (final i in c.items) i.name]));
+
+      busy.complete();
+      await unpacking;
+      await add;
+      await eggs;
+      expect((await undo).outcome, ListUndoOutcome.applied);
+      await tester.pump();
+      expect(shown.any((names) => names.contains('Bread')), isFalse);
+      expect((await rows()).values.map((i) => i.name), ['Item a', 'Eggs']);
+      expect(c.items.map((i) => i.name), ['Item a', 'Eggs']);
+      expect(await queued(), ['createItem']);
+
+      await c.undo();
+      expect((await rows()).values.map((i) => i.name), ['Item a']);
+    });
+
+    testWidgets('a line can be undone while it is still being recognised',
+        (tester) async {
+      final links = _SlowLinks();
+      final c = await open(tester, [row('a')], links: links);
+      final add = c.addItem('Bread');
+      await tester.pump();
+      await links.asked.future;
+      await tester.pump();
+      expect(c.undoStack.canUndo, isTrue);
+      await c.undo();
+      links.answer.complete('bread');
+      await add;
+      await tester.pump();
+      expect((await rows()).keys, ['a']);
+      expect(c.items.map((i) => i.name), ['Item a']);
+    });
+
+    testWidgets('a topped-up line that is still being stored goes back too',
+        (tester) async {
+      final c = await open(tester, [row('a', name: 'Milk')]);
+      final busy = Completer<void>();
+      final unpacking = db.transaction(() => busy.future);
+      final add = c.addItem('2 Milk');
+      await tester.pump();
+      final undo = c.undo();
+      busy.complete();
+      await unpacking;
+      await add;
+      await undo;
+      expect((await rows())['a']!.quantity, 1);
+      await c.redo();
+      expect((await rows())['a']!.quantity, 3);
+    });
+
     testWidgets('an add undoes and redoes under the same id', (tester) async {
       final c = await open(tester, [row('a')]);
 
