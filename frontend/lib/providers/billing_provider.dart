@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/billing_models.dart';
 import '../services/billing_service.dart';
+import '../utils/loaded_prefs.dart';
 import '../services/iap_service.dart';
 import 'auth_provider.dart' show authStateProvider, authServiceProviderAsync;
 
@@ -93,7 +94,9 @@ final householdEntitlementProvider =
 /// yields is ignored, so going offline neither grants nor revokes the perks.
 final supporterPerksProvider =
     StateNotifierProvider<SupporterPerksNotifier, bool>((ref) {
-  final notifier = SupporterPerksNotifier();
+  final notifier = SupporterPerksNotifier(
+    initial: loadedPrefs?.getBool(SupporterPerksNotifier._key) ?? false,
+  );
   // This provider is created lazily: the theme only reads it once a paid
   // accent is chosen, so for someone still on the default colour the first
   // reader is the accent picker, long after billing status has answered. A

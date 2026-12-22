@@ -66,8 +66,15 @@ class _AppSkeletonState extends State<AppSkeleton>
       );
     }
 
-    if (disableAnimations) {
-      return RepaintBoundary(child: box(base));
+    // Nothing at first, then in over the last part of [skeletonReveal]: a
+    // load the device answers at once never blinks a placeholder.
+    double shown() {
+      final since = _controller.lastElapsedDuration ?? Duration.zero;
+      final t = since.inMicroseconds /
+          MitlistAnimations.skeletonReveal.inMicroseconds;
+      return disableAnimations
+          ? (t < 1 ? 0 : 1)
+          : ((t - 0.6) / 0.4).clamp(0.0, 1.0);
     }
 
     // Use a lightweight pulse instead of a shader-based shimmer to avoid
@@ -77,10 +84,10 @@ class _AppSkeletonState extends State<AppSkeleton>
         animation: _controller,
         builder: (context, child) {
           // 0..1..0 triangle wave feels more "breathing" than constant sweep.
-          final t = _controller.value;
+          final t = disableAnimations ? 0.0 : _controller.value;
           final pulse = 1.0 - (t - 0.5).abs() * 2.0;
           final color = Color.lerp(base, highlight, pulse * 0.85)!;
-          return box(color);
+          return box(color.withValues(alpha: color.a * shown()));
         },
       ),
     );

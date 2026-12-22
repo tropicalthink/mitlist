@@ -255,7 +255,9 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
 
   Future<void> _loadData() async {
     setState(() {
-      _isLoading = true;
+      // Pulling to refresh keeps the page; only a first load, another
+      // household (_switchGroup) or a retry shows the skeleton.
+      _isLoading = _isLoading || _snapshot == null || _error != null;
       _error = null;
     });
     try {

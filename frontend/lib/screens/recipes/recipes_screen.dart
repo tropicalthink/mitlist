@@ -333,8 +333,13 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
 
   Future<void> _loadKitchen() async {
     final l10n = AppLocalizations.of(context)!;
+    // Pulling to refresh keeps the page; a first load, a retry or another
+    // household shows the skeleton.
+    final keeps =
+        (_viewState == _ViewState.loaded || _viewState == _ViewState.empty) &&
+            ref.read(currentGroupIdProvider) == _groupId;
     setState(() {
-      _viewState = _ViewState.loading;
+      if (!keeps) _viewState = _ViewState.loading;
       _errorMessage = null;
       _loadMoreErrorMessage = null;
       _hasMore = true;

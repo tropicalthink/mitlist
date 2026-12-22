@@ -13,7 +13,7 @@
 
          This Theme is only used starting with V2 of Flutter's Android embedding. -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:windowBackground">@color/launch_surface</item>
     </style>
     <!-- Native widget dialogs: quick add and widget settings (plans/047). -->
     <style name="WidgetDialogTheme" parent="@android:style/Theme.DeviceDefault.Dialog">

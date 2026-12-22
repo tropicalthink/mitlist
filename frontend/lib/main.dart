@@ -12,6 +12,7 @@ import 'moments/ink_shaders.dart';
 import 'services/app_check_service.dart';
 import 'services/error_reporter.dart';
 import 'services/fcm_service.dart';
+import 'utils/loaded_prefs.dart';
 import 'utils/url_strategy.dart';
 import 'widgets/item_icon.dart';
 
@@ -45,7 +46,7 @@ Future<void> main() async {
   usePathUrlStrategyKeepingFragment();
 
   // Apply a self-hoster's server choice before anything touches the network.
-  final prefs = await SharedPreferences.getInstance();
+  final prefs = loadedPrefs = await SharedPreferences.getInstance();
   ApiConfig.setRuntimeBaseUrl(prefs.getString(ApiConfig.serverUrlKey));
 
   // Crash and error reports only when the build sets GLITCHTIP_DSN.
