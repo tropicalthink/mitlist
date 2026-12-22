@@ -55,6 +55,12 @@ class _Tally {
     return h / a;
   }
 
+  /// Raise these when the numbers rise; never lower them.
+  void holds({required double tune, required double holdout}) {
+    expect(rate('tune'), greaterThanOrEqualTo(tune), reason: 'tune');
+    expect(rate('holdout'), greaterThanOrEqualTo(holdout), reason: 'holdout');
+  }
+
   void report(String title) {
     // ignore: avoid_print
     print('$title\n  ${[
@@ -122,7 +128,9 @@ void main() {
       tally.add(row, got.join(';') == want.join(';'),
           '${row['lang']} "${row['text']}": ${got.join(' ; ')}');
     }
-    tally.report('ENTRIES');
+    tally
+      ..report('ENTRIES')
+      ..holds(tune: 1, holdout: .99);
   });
 
   // Lines real recipe pages write, with what a person read in them (the
@@ -146,6 +154,9 @@ void main() {
     one.report('RECIPE LINE IS ONE THING');
     amount.report('RECIPE LINE AMOUNT');
     name.report('RECIPE LINE NAME');
+    one.holds(tune: .98, holdout: .96);
+    amount.holds(tune: .94, holdout: .91);
+    name.holds(tune: .79, holdout: .70);
   });
 
   test('a thing already on the list is recognised', () {
@@ -158,7 +169,9 @@ void main() {
           '${row['lang']} ${row['on']} / ${row['typed']}: $found');
     }
     setGroceryDisplayLang(null);
-    tally.report('SAME');
+    tally
+      ..report('SAME')
+      ..holds(tune: 1, holdout: 1);
   });
 
   group('typing a trip', () {
@@ -199,7 +212,14 @@ void main() {
       return engine.suggestions.take(4).toList();
     }
 
-    Future<void> score(String fixture) async {
+    /// [within3] and [firstWhole] are floors, the rest ceilings: (tune, holdout).
+    Future<void> score(
+      String fixture, {
+      required (double, double) within3,
+      required (double, double) firstWhole,
+      required (double, double) keys,
+      required double unrelatedShare,
+    }) async {
       final three = _Tally(), ever = _Tally(), first = _Tally();
       final atOnce = _Tally();
       final cost = <String, (int, int, int)>{};
@@ -214,10 +234,10 @@ void main() {
           if (lines.any((s) => _means(row, s))) found = n;
         }
         // A pick is one tap; without one the word is typed out and entered.
-        final keys = (found ?? typed.length) + 1;
+        final taps = (found ?? typed.length) + 1;
         for (final key in ['${row['split']}', '${row['split']} $lang']) {
           final (k, full, n) = cost[key] ?? (0, 0, 0);
-          cost[key] = (k + keys, full + typed.length + 1, n + 1);
+          cost[key] = (k + taps, full + typed.length + 1, n + 1);
         }
         final whole = await shown(typed, lang);
         final early = typed.length < 3 ? typed : typed.substring(0, 3);
@@ -248,10 +268,22 @@ void main() {
       // ignore: avoid_print
       print('UNRELATED LINES AT 3 LETTERS '
           '${(100 * unrelated / lines).toStringAsFixed(1)}% of $lines');
+      three.holds(tune: within3.$1, holdout: within3.$2);
+      first.holds(tune: firstWhole.$1, holdout: firstWhole.$2);
+      for (final (split, most) in [('tune', keys.$1), ('holdout', keys.$2)]) {
+        final (k, _, n) = cost[split]!;
+        expect(k / n, lessThanOrEqualTo(most), reason: '$split keys');
+      }
+      expect(unrelated / lines, lessThanOrEqualTo(unrelatedShare));
     }
 
-    test('keys and taps per thing, five trips a language',
-        () => score('add_line_words.jsonl'),
+    test(
+        'keys and taps per thing, five trips a language',
+        () => score('add_line_words.jsonl',
+            within3: (.94, .88),
+            firstWhole: (.96, .95),
+            keys: (2.9, 3.42),
+            unrelatedShare: .14),
         timeout: const Timeout(Duration(minutes: 10)));
 
     // A household with habits: things most people do not buy, every week.
@@ -326,7 +358,9 @@ void main() {
       }
       // ignore: avoid_print
       print('HOUSEHOLD KEYS PER THING ${(keys / all).toStringAsFixed(2)}, '
-          'lines that moved $moved\n  ${said.join('\n  ')}');
+          'lines that moved $moved');
+      expect(keys / all, lessThanOrEqualTo(2));
+      expect(moved, 0, reason: said.join('\n'));
     });
 
     test('a keystroke on a long list with a long history', () async {
@@ -363,12 +397,19 @@ void main() {
       // ignore: avoid_print
       print('A KEYSTROKE TAKES ${took[took.length ~/ 2]} µs, '
           'at most ${took.last} µs');
+      // A frame is 16 ms; measured 1.5 ms here, unoptimised.
+      expect(took[took.length ~/ 2], lessThan(8000));
     });
 
     // What recipes in five languages ask for: nobody picked these words for
     // the add line.
-    test('keys and taps per thing, words from recipes',
-        () => score('add_line_recipe_words.jsonl'),
+    test(
+        'keys and taps per thing, words from recipes',
+        () => score('add_line_recipe_words.jsonl',
+            within3: (.79, .70),
+            firstWhole: (.83, .78),
+            keys: (4.65, 5.3),
+            unrelatedShare: .08),
         timeout: const Timeout(Duration(minutes: 10)));
   });
 }
