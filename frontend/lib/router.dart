@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +19,7 @@ import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
 import 'services/error_reporter.dart';
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
+import 'utils/browser_back.dart';
 import 'utils/route_history.dart';
 import 'utils/shell_tab_load.dart';
 
@@ -701,6 +702,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  if (kIsWeb) {
+    final back =
+        BrowserBack(router: router, rootNavigatorKey: _rootNavigatorKey);
+    WidgetsBinding.instance.addObserver(back);
+    ref.onDispose(() => WidgetsBinding.instance.removeObserver(back));
+  }
 
   // Feed the feedback sheet's page attribution: record every location change
   // so submissions can report the screen the user was on (and came from).
