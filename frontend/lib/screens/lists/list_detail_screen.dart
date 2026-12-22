@@ -2619,8 +2619,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         }
       },
     );
-    if (!editing) return line;
+    // There also while it is not edited, so the line keeps its state (and
+    // the keyboard's focus comes back to it).
     return TapRegion(
+      enabled: editing,
       groupId: _editTapGroup,
       onTapOutside: _onTapOutsideEdit,
       onTapUpOutside: _onTapUpOutsideEdit,
