@@ -133,6 +133,21 @@
   var words = WORDS[language];
   var door = null, form, name, join, failure, buttons = [];
 
+  // The files of the app's parts, by language and area; filled in by
+  // tool/finish_web_build.dart. Asked for here, they come with the app instead
+  // of one after another once it runs.
+  var PARTS = {};
+  function fetchParts(of) {
+    (PARTS[of] || []).forEach(function (file) {
+      var link = el('link');
+      link.rel = 'preload';
+      link.as = 'script';
+      link.href = '/js/' + file;
+      document.head.appendChild(link);
+    });
+  }
+  fetchParts(language);
+
   // The app could not be fetched, or not all of it: say so instead of showing
   // the name for ever. Loading the page again gets what is missing; the rest
   // is in the browser's cache by now. main.dart calls this too.
@@ -359,6 +374,8 @@
     var loading = document.getElementById('loading');
     if (loading) loading.remove();
     document.body.appendChild(door);
+    // Where Join leads.
+    fetchParts('lists');
     // The app takes the focus as it starts, which would close the keyboard on
     // someone typing their name: its view cannot have it from the moment it is
     // there.

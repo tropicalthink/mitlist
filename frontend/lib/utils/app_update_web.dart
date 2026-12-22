@@ -52,8 +52,12 @@ external JSFunction? get _stuck;
 /// (web/invite_page.js).
 void sayAppCannotStart() => _stuck?.callAsFunction();
 
-/// The browser's next idle moment, at most two seconds away.
-Future<void> whenBrowserIsIdle() {
+/// The browser's next idle moment, at most two seconds away; never while the
+/// invite page (web/invite_page.js) is up, as what Join needs goes first.
+Future<void> whenBrowserIsIdle() async {
+  while (web.document.getElementById('invite') != null) {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
   final done = Completer<void>();
   // Safari has no requestIdleCallback before 18.
   if (!web.window.hasProperty('requestIdleCallback'.toJS).toDart) {

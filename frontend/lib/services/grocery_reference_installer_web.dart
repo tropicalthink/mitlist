@@ -21,6 +21,8 @@ class GroceryReferenceInstaller {
   Future<GroceryReferenceDatabase> installAndOpen() async {
     final loader = GrocerySeedLoader(_db, bundle: _bundle);
     if (!await loader.isLoaded()) {
+      // Not before an invite page has made way for the list.
+      await whenBrowserIsIdle();
       await Future<void>.delayed(_afterTheFirstScreen);
       await whenBrowserIsIdle();
       await loader.loadIfNeeded();

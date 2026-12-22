@@ -25,7 +25,10 @@ void main() {
     web.createSync();
     File('web/index.html').copySync('${web.path}/index.html');
     File('web/invite_page.js').copySync('${web.path}/invite_page.js');
-    put('main.dart.js', '$app;["main.dart.js_1.part.js"]');
+    put(
+        'main.dart.js',
+        '$app;x={deferredLibraryParts:{de:[],en:[0],es:[],fr:[],nl:[],lists:[0]},'
+            'deferredPartUris:["main.dart.js_1.part.js"]}');
     put('main.dart.js_1.part.js', part);
     put('flutter.js', '');
     put('flutter_bootstrap.js',
@@ -62,8 +65,10 @@ void main() {
     }
     final app = RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!;
     final code = File('${web.path}/$app').readAsStringSync();
-    final part = RegExp(r'\["(.+)"\]').firstMatch(code)![1]!;
+    final part = RegExp(r'Uris:\["(.+)"\]').firstMatch(code)![1]!;
     expect(File('${web.path}/js/$part').readAsStringSync(), 'part one');
+    // The page asks for the list's part itself.
+    expect(html, contains('"lists":["$part"]'));
     for (final base in ['assetBase', 'canvasKitBaseUrl']) {
       final dir = RegExp('$base: "/([^"]+)/"').firstMatch(html)![1]!;
       expect(Directory('${web.path}/$dir').existsSync(), isTrue);

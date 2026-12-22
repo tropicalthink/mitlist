@@ -69,6 +69,7 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     throw StateError('main.dart.js names a part that is not there');
   }
   at('main.dart.js').writeAsStringSync(main);
+  final early = _partsFor(main, ['de', 'en', 'es', 'fr', 'nl', 'lists']);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
   at('main.dart.js').renameSync('$root/$mainJs');
 
@@ -97,14 +98,14 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
         'canvasKitBaseUrl: "/$canvasKit/"}});',
   ).replaceAll(RegExp(r'^//# sourceMappingURL=.*$', multiLine: true), '');
 
-  final fonts = [
+  final fonts = {
     'FontManifest.json',
     for (final family in (jsonDecode(
             at('$assets/assets/FontManifest.json').readAsStringSync()) as List)
         .cast<Map<String, dynamic>>())
       for (final font in (family['fonts'] as List).cast<Map<String, dynamic>>())
         font['asset'] as String,
-  ].toSet();
+  };
 
   var html = at('index.html').readAsStringSync();
   // The page has the comments a reader of the source needs; a visitor's
@@ -127,8 +128,10 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
       '<link rel="manifest"',
     ].join('\n  '),
   );
+  final invitePage = _replaceOnce(at('invite_page.js').readAsStringSync(),
+      'var PARTS = {};', 'var PARTS = ${jsonEncode(early)};');
   html = _replaceOnce(html, '<script src="invite_page.js"></script>',
-      '<script>${_inline(at('invite_page.js').readAsStringSync())}</script>');
+      '<script>${_inline(invitePage)}</script>');
   html = _replaceOnce(
       html,
       '<script src="flutter_bootstrap.js" async></script>',
@@ -138,6 +141,25 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
   for (final gone in ['invite_page.js', 'flutter_bootstrap.js', 'flutter.js']) {
     at(gone).deleteSync();
   }
+}
+
+/// The files of [libraries], as dart2js lists them in the app: the page asks
+/// for the ones it knows will be needed while the app itself is on its way.
+Map<String, List<String>> _partsFor(String main, List<String> libraries) {
+  final parts = RegExp(r'deferredLibraryParts:(\{[^}]*\})').firstMatch(main);
+  final files = RegExp(r'deferredPartUris:(\[[^\]]*\])').firstMatch(main);
+  if (parts == null || files == null) {
+    throw StateError('main.dart.js does not list its parts');
+  }
+  final uris = (jsonDecode(files[1]!) as List).cast<String>();
+  return {
+    for (final library in libraries)
+      library: [
+        for (final i in jsonDecode(RegExp('[{,]$library:(\\[[0-9,]*\\])')
+            .firstMatch(parts[1]!)![1]!) as List)
+          uris[i as int],
+      ],
+  };
 }
 
 /// Puts the web's cuts of the text faces in place of the full ones, and names
@@ -157,10 +179,12 @@ void _useWebFonts(Directory web) {
     }
     cuts.deleteSync(recursive: true);
   }
-  if (!manifest.any((f) => f['family'] == 'Roboto')) {
-    final inter = manifest.firstWhere((f) => f['family'] == 'Inter');
-    manifest.add({'family': 'Roboto', 'fonts': inter['fonts']});
-  }
+  final inter = manifest.firstWhere((f) => f['family'] == 'Inter');
+  manifest
+    ..removeWhere((f) => f['family'] == 'Roboto')
+    ..add({'family': 'Roboto', 'fonts': inter['fonts']});
+  final roboto = File('${web.path}/assets/fonts/fallback/Roboto-Regular.ttf');
+  if (roboto.existsSync()) roboto.deleteSync();
   manifestFile.writeAsStringSync(jsonEncode(manifest));
 }
 
