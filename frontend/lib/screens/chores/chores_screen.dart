@@ -144,6 +144,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   StreamSubscription<SseEvent>? _groupEventsSub;
   late final CoalescedRefresh<String> _membersLive =
       CoalescedRefresh(_loadMemberNames);
+  late final CoalescedRefresh<String> _splitLive = CoalescedRefresh(_loadSplit);
   bool _filterMe = true;
 
   /// True once the person picked Me or Everyone on this visit. Until then a
@@ -223,6 +224,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     _sub?.cancel();
     _groupEventsSub?.cancel();
     _membersLive.cancel();
+    _splitLive.cancel();
     super.dispose();
   }
 
@@ -280,6 +282,11 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         // Someone joined, left or goes by a new name: the rows, and who can
         // be handed a turn, say so.
         if (event.changesMembers) _membersLive.schedule(gid);
+        // A turn done or taken back, here or by a housemate, counts at once.
+        if (event.type.startsWith('chore:') &&
+            !event.type.startsWith('chore:subtask')) {
+          _splitLive.schedule(gid);
+        }
       });
 
       final cached = await repo.getCurrentChoresOnce(gid);
@@ -354,6 +361,17 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
+  /// Who did how much in the last 30 days.
+  Future<void> _loadSplit(String gid) async {
+    try {
+      final choreService = await ref.read(choreServiceProviderAsync.future);
+      final load = await choreService.getChoreLoad(gid, days: 30);
+      if (mounted && _groupId == gid) setState(() => _load = load);
+    } catch (e) {
+      _logger.w('Chore load fetch failed', error: e);
+    }
+  }
+
   Future<void> _loadFairnessContext(String gid) async {
     try {
       final me = await ref.read(currentUserIdProvider.future);
@@ -364,14 +382,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     try {
       final choreService = await ref.read(choreServiceProviderAsync.future);
       await Future.wait([
-        () async {
-          try {
-            final load = await choreService.getChoreLoad(gid, days: 30);
-            if (mounted && _groupId == gid) setState(() => _load = load);
-          } catch (e) {
-            _logger.w('Chore load fetch failed', error: e);
-          }
-        }(),
+        _loadSplit(gid),
         () async {
           try {
             final away = await choreService.listAway(gid);
