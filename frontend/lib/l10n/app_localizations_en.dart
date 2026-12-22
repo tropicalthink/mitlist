@@ -3302,19 +3302,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseCreationNotesHint => 'Notes (optional)';
 
   @override
-  String get expenseCreationDateLabel => 'Expense date. Tap to change.';
-
-  @override
   String expenseCreationStartsOn(String date) {
     return 'Starts $date';
   }
-
-  @override
-  String get expenseCreationNextDueLabel => 'First occurrence. Tap to change.';
-
-  @override
-  String get expenseCreationEditRepeatSemantic =>
-      'Repeat schedule. Tap to change.';
 
   @override
   String get expenseCreationRepeatNever => 'Doesn\'t repeat';
@@ -3792,6 +3782,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get listItemMoveDown => 'Move down';
+
+  @override
+  String get pinwallMoveLeft => 'Move left';
+
+  @override
+  String get pinwallMoveRight => 'Move right';
 
   @override
   String listEditDetailsFor(String name) {

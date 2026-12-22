@@ -18,6 +18,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/hub/pinned_memo_card.dart';
 import '../../widgets/pinwall/pinwall_stat_rows.dart';
 import 'pinwall_board_layout.dart';
+import '../../widgets/app_tap.dart';
 
 /// Realistic drop shadow so summary artifacts read as physical paper resting
 /// on the cork, a touch heavier than the sticky notes.
@@ -323,7 +324,8 @@ class BoardTonightTicket extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    GestureDetector(
+                    AppTap(
+                      button: recipeId != null,
                       onTap: recipeId != null
                           ? () {
                               MomentDirector.of(context).touch();

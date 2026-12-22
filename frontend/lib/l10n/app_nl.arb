@@ -550,10 +550,6 @@
       }
     }
   },
-  "choreAllCaughtUp": "Je bent helemaal bij",
-  "@choreAllCaughtUp": {
-    "description": "Semantics when no chores pending"
-  },
   "choreCarryingShare": "{my, plural, =0{{total, plural, =1{Het ene open klusje is niet van jou} other{Geen van de {total} open klusjes is van jou}}} =1{{my} van {total, plural, =1{{total} open klusje} other{de {total} open klusjes}} is van jou} other{{my} van de {total} open klusjes zijn van jou}}",
   "@choreCarryingShare": {
     "description": "Share of open chores",
@@ -965,15 +961,6 @@
     "placeholders": {
       "servings": {
         "type": "num"
-      }
-    }
-  },
-  "recipeOpenRecipe": "Recept {title} openen",
-  "@recipeOpenRecipe": {
-    "description": "Semantics: open recipe",
-    "placeholders": {
-      "title": {
-        "type": "String"
       }
     }
   },
@@ -1705,14 +1692,6 @@
         "type": "num"
       }
     }
-  },
-  "expenseExpandBalances": "Saldi uitklappen",
-  "@expenseExpandBalances": {
-    "description": "Semantics: expand balances"
-  },
-  "expenseCollapseBalances": "Saldi inklappen",
-  "@expenseCollapseBalances": {
-    "description": "Semantics: collapse balances"
   },
   "expenseNoBalances": "Nog geen saldi. Voeg een uitgave toe die je verdeelt, dan begint het overzicht.",
   "@expenseNoBalances": {
@@ -2472,15 +2451,6 @@
   "@mealPlanMoreServings": {
     "description": "Tooltip to increase servings"
   },
-  "mealPlanOpenRecipe": "Recept voor {slot} openen",
-  "@mealPlanOpenRecipe": {
-    "description": "Semantics: open planned recipe",
-    "placeholders": {
-      "slot": {
-        "type": "String"
-      }
-    }
-  },
   "accountAppBarTitle": "Profiel",
   "@accountAppBarTitle": {
     "description": "AppBar title for account/profile screen"
@@ -3191,10 +3161,7 @@
   "@expenseCreationNotesHint": {
     "description": "Placeholder for optional notes"
   },
-  "expenseCreationDateLabel": "Uitgavedatum. Tik om te wijzigen.",
   "expenseCreationStartsOn": "Vanaf {date}",
-  "expenseCreationNextDueLabel": "Eerste keer. Tik om te wijzigen.",
-  "expenseCreationEditRepeatSemantic": "Herhaling. Tik om te wijzigen.",
   "expenseCreationRepeatNever": "Herhaalt niet",
   "expenseCreationRepeatNeverOption": "Nooit",
   "expenseCreationRepeatDaily": "Herhaalt dagelijks",
@@ -3209,9 +3176,6 @@
   "expenseCreationRecurringAdded": "Terugkerende uitgave toegevoegd",
   "expenseCreationRecurringSaved": "Terugkerende uitgave bijgewerkt",
   "recurringEditTooltip": "Bewerken",
-  "@expenseCreationDateLabel": {
-    "description": "Semantics label for date picker"
-  },
   "expenseCreationSplitMode": "Verdeelmodus",
   "@expenseCreationSplitMode": {
     "description": "Section label for split mode"
@@ -3442,6 +3406,8 @@
   "listItemUnit": "Eenheid",
   "listItemMoveUp": "Omhoog",
   "listItemMoveDown": "Omlaag",
+  "pinwallMoveLeft": "Naar links",
+  "pinwallMoveRight": "Naar rechts",
   "listEditDetailsFor": "Details van {name}",
   "listEditUnitAdd": "Eenheid toevoegen",
   "listEditUnitValue": "Eenheid: {unit}",
@@ -3726,14 +3692,6 @@
   "authLoginRememberMe": "Ingelogd blijven",
   "@authLoginRememberMe": {
     "description": "Remember me checkbox label"
-  },
-  "authLoginRememberMeOff": "Ingelogd blijven: uit",
-  "@authLoginRememberMeOff": {
-    "description": "Semantic label for remember me unchecked"
-  },
-  "authLoginRememberMeOn": "Ingelogd blijven: aan",
-  "@authLoginRememberMeOn": {
-    "description": "Semantic label for remember me checked"
   },
   "authLoginResetCodeHint": "Plak de code uit je e-mail",
   "@authLoginResetCodeHint": {
@@ -5106,7 +5064,6 @@
   "cookbooksPersonalDesc": "Alleen jij kunt dit kookboek zien.",
   "cookbooksEditSheetTitle": "Kookboek bewerken",
   "cookbooksEdit": "Bewerken",
-  "cookbooksOpen": "Kookboek {name} openen",
   "cookbookAddRecipesSearchHint": "Recepten zoeken",
   "cookbookAddRecipesSubmit": "{count, plural, =0{Kies recepten} =1{{count} recept toevoegen} other{{count} recepten toevoegen}}",
   "cookbookAddRecipesNoMatch": "Geen recepten gevonden",
@@ -5829,8 +5786,6 @@
   "listPlanAddedAlready": "{count} toegevoegd aan {list}, {already} stonden er al op",
   "listPlanAllThere": "Alles staat al op {list}",
   "commonOpen": "Openen",
-  "listPlanAddAnyway": "{item} toch toevoegen",
-  "listPlanLeaveOff": "{item} weglaten",
   "recipePlanForDinner": "Inplannen als avondeten",
   "recipePlanOn": "Inplannen voor {day}",
   "recipePlanDinnerPlanned": "Avondeten gepland",

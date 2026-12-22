@@ -5396,29 +5396,11 @@ abstract class AppLocalizations {
   /// **'Notes (optional)'**
   String get expenseCreationNotesHint;
 
-  /// Semantics label for date picker
-  ///
-  /// In en, this message translates to:
-  /// **'Expense date. Tap to change.'**
-  String get expenseCreationDateLabel;
-
   /// Date button label for a recurring expense's first occurrence
   ///
   /// In en, this message translates to:
   /// **'Starts {date}'**
   String expenseCreationStartsOn(String date);
-
-  /// Semantics label for the recurring start date picker
-  ///
-  /// In en, this message translates to:
-  /// **'First occurrence. Tap to change.'**
-  String get expenseCreationNextDueLabel;
-
-  /// Semantics label for the repeat summary line
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat schedule. Tap to change.'**
-  String get expenseCreationEditRepeatSemantic;
 
   /// Repeat summary line for a one-off expense
   ///
@@ -6211,6 +6193,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Move down'**
   String get listItemMoveDown;
+
+  /// Screen reader action: moves a note on the pinwall board a step to the left
+  ///
+  /// In en, this message translates to:
+  /// **'Move left'**
+  String get pinwallMoveLeft;
+
+  /// Screen reader action: moves a note on the pinwall board a step to the right
+  ///
+  /// In en, this message translates to:
+  /// **'Move right'**
+  String get pinwallMoveRight;
 
   /// Screen-reader label of the row of controls pinned above the keyboard while a list line is edited
   ///

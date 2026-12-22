@@ -37,6 +37,7 @@ import '../../widgets/fitting_title.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/hub/activity_wall.dart';
 import '../../widgets/hub/hub_skeleton.dart';
 import '../../widgets/list/save_account_line.dart';
@@ -561,31 +562,29 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
             required String label,
             required VoidCallback onTap,
           }) {
-            return Semantics(
-              button: true,
+            return AppTap(
               label: label,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.zero,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: MitlistSpacing.sm,
-                  ),
-                  child: Row(
-                    children: [
-                      AppIcon(name: iconName, size: 22, color: iconColor),
-                      const SizedBox(width: MitlistSpacing.md),
-                      Expanded(
-                        child: Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              rowStyle?.copyWith(fontWeight: FontWeight.w500),
-                        ),
+              onTap: onTap,
+              ink: true,
+              child: Container(
+                constraints:
+                    const BoxConstraints(minHeight: MitlistSpacing.space11),
+                padding: const EdgeInsets.symmetric(
+                  vertical: MitlistSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    AppIcon(name: iconName, size: 22, color: iconColor),
+                    const SizedBox(width: MitlistSpacing.md),
+                    Expanded(
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: rowStyle?.copyWith(fontWeight: FontWeight.w500),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -605,36 +604,39 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                     final initial = trimmed.isEmpty
                         ? '?'
                         : trimmed.substring(0, 1).toUpperCase();
-                    return Semantics(
-                      button: true,
-                      selected: isActive,
-                      label: AppLocalizations.of(context)!
-                          .hubSwitchToHousehold(h.name),
-                      child: Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: MitlistSpacing.xs),
-                        child: Material(
-                          color: isActive
-                              ? cs.surfaceContainerHighest
-                              : Colors.transparent,
-                          borderRadius:
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: MitlistSpacing.xs),
+                      child: Material(
+                        color: isActive
+                            ? cs.surfaceContainerHighest
+                            : Colors.transparent,
+                        borderRadius:
+                            BorderRadius.circular(MitlistTheme.radiusMd),
+                        child: AppTap(
+                          ink: true,
+                          label: [
+                            l10n.hubSwitchToHousehold(h.name),
+                            if (h.memberCount != null)
+                              l10n.commonMember(h.memberCount!),
+                          ].join(', '),
+                          selected: isActive,
+                          onTap: groups.length >= 2
+                              ? () {
+                                  Navigator.of(sheetContext).pop();
+                                  if (isActive) return;
+                                  MomentDirector.of(context).touch();
+                                  _switchGroup(h.id);
+                                }
+                              : null,
+                          inkRadius:
                               BorderRadius.circular(MitlistTheme.radiusMd),
-                          child: InkWell(
-                            onTap: groups.length >= 2
-                                ? () {
-                                    Navigator.of(sheetContext).pop();
-                                    if (isActive) return;
-                                    MomentDirector.of(context).touch();
-                                    _switchGroup(h.id);
-                                  }
-                                : null,
-                            borderRadius:
-                                BorderRadius.circular(MitlistTheme.radiusMd),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: MitlistSpacing.sm,
-                                horizontal: MitlistSpacing.sm,
-                              ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: MitlistSpacing.sm,
+                              horizontal: MitlistSpacing.sm,
+                            ),
+                            // Its name and size are in the label.
+                            child: ExcludeSemantics(
                               child: Row(
                                 children: [
                                   // Household initial chip, colour-seeded from
@@ -774,44 +776,42 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     final titleTextStyle = Theme.of(context).appBarTheme.titleTextStyle ??
         Theme.of(context).textTheme.titleLarge;
 
-    return Semantics(
-      button: true,
-      label: l10n.hubHouseholdsCurrent(name),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: InkWell(
-          onTap: () => _openHouseholdSwitcher(context),
-          borderRadius: BorderRadius.zero,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.xs),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: ExcludeSemantics(
-                    child: FittingTitle(
-                      name,
-                      style: titleTextStyle,
-                      onHeight: (height) {
-                        final needed = height + 2 * MitlistSpacing.sm;
-                        if (!mounted ||
-                            (needed - (_titleBarHeight ?? 0)).abs() < 0.5) {
-                          return;
-                        }
-                        setState(() => _titleBarHeight = needed);
-                      },
-                    ),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: AppTap(
+        ink: true,
+        label: l10n.hubHouseholdsCurrent(name),
+        onTap: () => _openHouseholdSwitcher(context),
+        inkRadius: BorderRadius.zero,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: ExcludeSemantics(
+                  child: FittingTitle(
+                    name,
+                    style: titleTextStyle,
+                    onHeight: (height) {
+                      final needed = height + 2 * MitlistSpacing.sm;
+                      if (!mounted ||
+                          (needed - (_titleBarHeight ?? 0)).abs() < 0.5) {
+                        return;
+                      }
+                      setState(() => _titleBarHeight = needed);
+                    },
                   ),
                 ),
-                const SizedBox(width: MitlistSpacing.xs),
-                AppIcon(
-                  name: 'chevronDown',
-                  size: 24,
-                  color: titleTextStyle?.color ??
-                      Theme.of(context).colorScheme.onSurface,
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: MitlistSpacing.xs),
+              AppIcon(
+                name: 'chevronDown',
+                size: 24,
+                color: titleTextStyle?.color ??
+                    Theme.of(context).colorScheme.onSurface,
+              ),
+            ],
           ),
         ),
       ),

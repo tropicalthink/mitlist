@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/spacing.dart';
 import 'app_icon.dart';
+import 'app_tap.dart';
 
 /// A small tappable chip shown on a pinwall note that links to a chore, list, or
 /// expense. Navigation-agnostic: the parent supplies [onTap]. Renders nothing for
@@ -29,33 +30,29 @@ class PinwallLinkChip extends StatelessWidget {
     };
     if (label == null) return const SizedBox.shrink();
 
-    return Semantics(
-      button: true,
+    return AppTap(
       label: l10n.pinwallLinkedTo(label),
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minWidth: MitlistSpacing.space11,
-            minHeight: MitlistSpacing.space11,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(name: 'link', size: 12, color: color),
-              const SizedBox(width: MitlistSpacing.xs),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: color, decoration: TextDecoration.underline),
-                ),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minWidth: MitlistSpacing.space11,
+          minHeight: MitlistSpacing.space11,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(name: 'link', size: 12, color: color),
+            const SizedBox(width: MitlistSpacing.xs),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color, decoration: TextDecoration.underline),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

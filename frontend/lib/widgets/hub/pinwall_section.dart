@@ -21,6 +21,7 @@ import '../../moments/pieces/settle_move.dart';
 import '../../theme/animations.dart';
 import '../app_button.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 import '../pinwall/pinwall_note_card.dart';
 
 /// Column count and card width for the hub pinwall at [availableWidth].
@@ -187,8 +188,11 @@ class _PinwallSectionState extends ConsumerState<PinwallSection> {
           child: Row(
             children: [
               Expanded(
-                child:
-                    Text(l10n.pinwallBoardLabel, style: textTheme.titleMedium),
+                child: Semantics(
+                  header: true,
+                  child: Text(l10n.pinwallBoardLabel,
+                      style: textTheme.titleMedium),
+                ),
               ),
               // Flexible shares the row with the title, so the button is
               // pushed to the end rather than left mid-row.
@@ -239,31 +243,28 @@ class _WayIn extends StatelessWidget {
     final muted = theme.colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.only(bottom: MitlistSpacing.md),
-      child: Semantics(
-        button: true,
+      child: AppTap(
         label: l10n.pinwallOpenBoard,
-        excludeSemantics: true,
-        child: InkWell(
-          key: const ValueKey('hub-pinwall-row'),
-          onTap: onOpen,
-          child: ConstrainedBox(
-            constraints:
-                const BoxConstraints(minHeight: kMinInteractiveDimension),
-            child: Row(
-              children: [
-                AppIcon(name: 'pushPinOutline', color: muted),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    l10n.pinwallBoardLabel,
-                    style: theme.textTheme.titleMedium,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+        key: const ValueKey('hub-pinwall-row'),
+        onTap: onOpen,
+        ink: true,
+        child: ConstrainedBox(
+          constraints:
+              const BoxConstraints(minHeight: kMinInteractiveDimension),
+          child: Row(
+            children: [
+              AppIcon(name: 'pushPinOutline', color: muted),
+              const SizedBox(width: MitlistSpacing.sm),
+              Expanded(
+                child: Text(
+                  l10n.pinwallBoardLabel,
+                  style: theme.textTheme.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                AppIcon(name: 'chevronRight', color: muted),
-              ],
-            ),
+              ),
+              AppIcon(name: 'chevronRight', color: muted),
+            ],
           ),
         ),
       ),

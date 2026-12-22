@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -26,6 +27,8 @@ import '../hub/pinned_memo_card.dart';
 import '../app_toast.dart';
 import '../attachment_image.dart';
 import '../spinner.dart';
+import '../app_tap.dart';
+import '../reading_width.dart';
 
 const _kNotePalette = MitlistColors.notePalette;
 const _kNotePaletteDark = MitlistColors.notePaletteDark;
@@ -54,6 +57,7 @@ class PinwallNoteCard extends ConsumerWidget {
     required this.post,
     required this.onOpenLinkedEntity,
     this.onEdit,
+    this.onMove,
     this.width,
     this.pinInk,
   });
@@ -68,6 +72,10 @@ class PinwallNoteCard extends ConsumerWidget {
   /// card triggers it; on the hub it appears as an "Edit" menu item. Null
   /// hides the affordance.
   final VoidCallback? onEdit;
+
+  /// Moves the note a step on the board, for whoever does not drag: actions
+  /// of a screen reader. Null where notes have no place (Home).
+  final ValueChanged<Offset>? onMove;
 
   /// Overrides the variant's default card width.
   ///
@@ -104,6 +112,7 @@ class PinwallNoteCard extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
+        settings: const RouteSettings(arguments: fullWidthPage),
         builder: (_) => Scaffold(
           backgroundColor: MitlistColors.neutral950,
           appBar: MitlistAppBar(
@@ -379,14 +388,12 @@ class PinwallNoteCard extends ConsumerWidget {
               ...pendingRest.take(mediaMaxCount - 1 - rest.length),
             ];
             Widget photo(PinwallMediaItem m, Widget child) {
-              return Semantics(
-                button: true,
+              return AppTap(
                 label: l10n.listItemViewPhoto,
-                child: GestureDetector(
-                  onTap: () => _openMediaViewer(context, m),
-                  onLongPress: () => _showMediaActions(context, ref, media: m),
-                  child: child,
-                ),
+                onTap: () => _openMediaViewer(context, m),
+                onLongPress: () => _showMediaActions(context, ref, media: m),
+                longPressHint: l10n.commonOptions,
+                child: child,
               );
             }
 
@@ -540,15 +547,13 @@ class PinwallNoteCard extends ConsumerWidget {
                       ),
                     ),
                   );
-                  return GestureDetector(
+                  return AppTap(
+                    label: l10n.listItemViewPhoto,
                     onTap: () => _openMediaViewer(context, m),
                     onLongPress: () =>
                         _showMediaActions(context, ref, media: m),
-                    child: Semantics(
-                      button: true,
-                      label: l10n.listItemViewPhoto,
-                      child: ClipRect(child: thumb),
-                    ),
+                    longPressHint: l10n.commonOptions,
+                    child: ClipRect(child: thumb),
                   );
                 },
               ),
@@ -607,6 +612,8 @@ class PinwallNoteCard extends ConsumerWidget {
     Widget footerRow() {
       return Text(
         '$userLabel · $when',
+        // The note's name says both.
+        semanticsLabel: '',
         style: textTheme.labelSmall?.copyWith(color: mutedColor),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -646,14 +653,31 @@ class PinwallNoteCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  content,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: textColor,
-                    height: 1.4,
+                TapWords(
+                  label: '${l10n.pinwallNoteSemantics(userLabel, content)}, '
+                      '$when',
+                  hint: onEdit != null ? l10n.pinwallEditNote : null,
+                  actions: {
+                    if (onMove case final move?) ...{
+                      CustomSemanticsAction(label: l10n.listItemMoveUp): () =>
+                          move(const Offset(0, -1)),
+                      CustomSemanticsAction(label: l10n.listItemMoveDown): () =>
+                          move(const Offset(0, 1)),
+                      CustomSemanticsAction(label: l10n.pinwallMoveLeft): () =>
+                          move(const Offset(-1, 0)),
+                      CustomSemanticsAction(label: l10n.pinwallMoveRight): () =>
+                          move(const Offset(1, 0)),
+                    },
+                  },
+                  child: Text(
+                    content,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: textColor,
+                      height: 1.4,
+                    ),
+                    maxLines: contentMaxLines,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: contentMaxLines,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 if (_isHub) ...[
                   linkedEntityRow(),
@@ -687,14 +711,7 @@ class PinwallNoteCard extends ConsumerWidget {
     // A plain tap opens the editor, on Home as on the board. Child gestures
     // (photos, the link chip, Home's menu) still win their own taps; the
     // board's drag wrapper keeps handling pans.
-    final Widget tappable =
-        onEdit == null ? card : GestureDetector(onTap: onEdit, child: card);
-    return Semantics(
-      label: l10n.pinwallNoteSemantics(userLabel, content),
-      button: onEdit != null,
-      hint: onEdit != null ? l10n.pinwallEditNote : null,
-      child: tappable,
-    );
+    return AppTapAround(onTap: onEdit, child: card);
   }
 }
 
@@ -716,34 +733,31 @@ class _PendingPhotoTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final failed = photo.failed;
-    return Semantics(
+    return AppTap(
       label:
           failed ? l10n.pinwallPhotoUploadFailed : l10n.pinwallPhotoUploading,
       button: failed,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: failed ? onRetry : null,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.memory(
-              photo.bytes,
-              fit: BoxFit.cover,
-              cacheWidth: cacheWidth,
-              gaplessPlayback: true,
-              errorBuilder: (_, __, ___) =>
-                  ColoredBox(color: scheme.surfaceContainerLow),
-            ),
-            ColoredBox(
-              color: scheme.surface.withValues(alpha: failed ? 0.6 : 0.3),
-            ),
-            Center(
-              child: failed
-                  ? Icon(Icons.refresh, size: 18, color: scheme.error)
-                  : AppSpinner(size: AppSpinnerSize.sm, color: scheme.primary),
-            ),
-          ],
-        ),
+      onTap: failed ? onRetry : null,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.memory(
+            photo.bytes,
+            fit: BoxFit.cover,
+            cacheWidth: cacheWidth,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) =>
+                ColoredBox(color: scheme.surfaceContainerLow),
+          ),
+          ColoredBox(
+            color: scheme.surface.withValues(alpha: failed ? 0.6 : 0.3),
+          ),
+          Center(
+            child: failed
+                ? Icon(Icons.refresh, size: 18, color: scheme.error)
+                : AppSpinner(size: AppSpinnerSize.sm, color: scheme.primary),
+          ),
+        ],
       ),
     );
   }

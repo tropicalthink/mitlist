@@ -23,6 +23,8 @@ import '../widgets/app_dialog.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/pinwall/pinwall_note_card.dart' show pinwallReminderLabel;
 import '../widgets/pinwall/pinwall_photo_upload.dart';
+import '../widgets/app_tap.dart';
+import '../widgets/app_input.dart';
 
 /// Asks before deleting a note, then deletes it offline-first: it leaves the
 /// cache at once and the server delete goes out with the next drain. Shared
@@ -321,19 +323,22 @@ class _PinwallNoteEditorBodyState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        TextField(
-          controller: _controller,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 6,
-          maxLength: 2000,
-          textInputAction: TextInputAction.newline,
-          style: textTheme.bodyMedium?.copyWith(height: 1.5),
-          decoration: InputDecoration(
-            hintText: l10n.pinwallPostHint,
-            counterText: '',
-          ),
-        ),
+        FieldName(
+            hint: l10n.pinwallPostHint,
+            controller: _controller,
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 2000,
+              textInputAction: TextInputAction.newline,
+              style: textTheme.bodyMedium?.copyWith(height: 1.5),
+              decoration: InputDecoration(
+                hintText: l10n.pinwallPostHint,
+                counterText: '',
+              ),
+            )),
         const SizedBox(height: MitlistSpacing.md),
         Text(
           l10n.pinwallNoteColor,
@@ -440,37 +445,31 @@ class _ColorSwatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
+    return AppTap(
       selected: selected,
       label: label,
-      child: Tooltip(
-        message: label,
-        child: GestureDetector(
-          onTap: onTap,
-          // 44dp touch target around the visible 32dp swatch.
-          child: Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            child: AnimatedContainer(
-              duration: MitlistAnimations.micro,
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? scheme.primary : MitlistColors.borderSubtle,
-                  width: selected ? 3 : 1.5,
-                ),
-              ),
-              child: selected
-                  ? Icon(Icons.check,
-                      size: 16, color: MitlistTones.of(context).primaryText)
-                  : null,
+      tooltip: label,
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        child: AnimatedContainer(
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.micro),
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: selected ? scheme.primary : MitlistColors.borderSubtle,
+              width: selected ? 3 : 1.5,
             ),
           ),
+          child: selected
+              ? Icon(Icons.check,
+                  size: 16, color: MitlistTones.of(context).primaryText)
+              : null,
         ),
       ),
     );

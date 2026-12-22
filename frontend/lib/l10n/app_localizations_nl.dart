@@ -3343,19 +3343,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get expenseCreationNotesHint => 'Notities (optioneel)';
 
   @override
-  String get expenseCreationDateLabel => 'Uitgavedatum. Tik om te wijzigen.';
-
-  @override
   String expenseCreationStartsOn(String date) {
     return 'Vanaf $date';
   }
-
-  @override
-  String get expenseCreationNextDueLabel => 'Eerste keer. Tik om te wijzigen.';
-
-  @override
-  String get expenseCreationEditRepeatSemantic =>
-      'Herhaling. Tik om te wijzigen.';
 
   @override
   String get expenseCreationRepeatNever => 'Herhaalt niet';
@@ -3838,6 +3828,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get listItemMoveDown => 'Omlaag';
+
+  @override
+  String get pinwallMoveLeft => 'Naar links';
+
+  @override
+  String get pinwallMoveRight => 'Naar rechts';
 
   @override
   String listEditDetailsFor(String name) {

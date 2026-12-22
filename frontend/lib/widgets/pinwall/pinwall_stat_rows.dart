@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import '../app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -71,7 +72,8 @@ class PinwallStatRow extends StatelessWidget {
         ),
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(
+          child: AppTap(
+            ink: true,
             onTap: onTap == null ? null : handleTap,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -126,56 +128,54 @@ class PinwallStatRow extends StatelessWidget {
       );
     }
 
-    return Semantics(
+    return AppTap(
       button: onTap != null,
       label: [label, value, if (subtitle != null) subtitle].join(', '),
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap == null ? null : handleTap,
-        child: Padding(
-          padding: const EdgeInsets.all(MitlistSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 16, color: accent),
-                  const SizedBox(width: MitlistSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: textTheme.labelSmall?.copyWith(color: muted),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+      onTap: onTap == null ? null : handleTap,
+      ink: true,
+      child: Padding(
+        padding: const EdgeInsets.all(MitlistSpacing.sm),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: accent),
+                const SizedBox(width: MitlistSpacing.xs),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: textTheme.labelSmall?.copyWith(color: muted),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ],
-              ),
-              const SizedBox(height: MitlistSpacing.xs),
-              // A long amount ("CHF 1,234.50") shrinks rather than clipping
-              // in a third of a phone's width.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
-                  style: textTheme.titleLarge?.copyWith(
-                    color: ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
                 ),
-              ),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: textTheme.labelSmall?.copyWith(color: accent),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              ],
+            ),
+            const SizedBox(height: MitlistSpacing.xs),
+            // A long amount ("CHF 1,234.50") shrinks rather than clipping
+            // in a third of a phone's width.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                style: textTheme.titleLarge?.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w700,
                 ),
-            ],
-          ),
+                maxLines: 1,
+              ),
+            ),
+            if (subtitle != null)
+              Text(
+                subtitle!,
+                style: textTheme.labelSmall?.copyWith(color: accent),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
         ),
       ),
     );
