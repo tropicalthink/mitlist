@@ -232,6 +232,10 @@ void main() {
         };
         expect(have, want, reason: 'phone ${phone.name} shows the server');
       }
+      for (final phone in phones) {
+        phone.repo.dispose();
+      }
+      await tester.pump(const Duration(seconds: 10));
       // ignore: avoid_print
       print('STRESS seed $seed: ${added.length} adds, ${ticked.length} '
           'ticks, ${server.replays} replays, '

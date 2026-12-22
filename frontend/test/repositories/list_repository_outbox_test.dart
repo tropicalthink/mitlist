@@ -808,6 +808,7 @@ void main() {
         () async {
       const listId = 'list-009';
       const existingId = 'item-existing-1';
+      remote.amountGoesOnto = existingId;
       await _insertList(db, listId);
       await db.upsertListItemsRows([
         ListItemsTableCompanion(
@@ -988,10 +989,10 @@ void main() {
 
     // -------------------------------------------------------------------------
     // Case 10: clearItemsOfflineFirst(onlyChecked) — optimistic local delete of
-    // checked rows + a single clearItems op synced on drain.
+    // checked rows + a delete for each, by its id.
     // -------------------------------------------------------------------------
     test(
-        'clearItemsOfflineFirst(onlyChecked): removes checked rows locally and syncs one clear op',
+        'clearItemsOfflineFirst(onlyChecked): removes checked rows locally and deletes just those',
         () async {
       const listId = 'list-010';
       await _insertList(db, listId);
@@ -1007,15 +1008,15 @@ void main() {
       final after = await db.getItemsByListOnce(listId);
       expect(after.map((i) => i.id), equals(['open1']));
 
-      // One clearItems op queued; nothing synced yet (autoSync: false).
-      expect(await db.outboxCount(), equals(1));
-      expect(remote.clearItemsCalls, isEmpty);
+      // Queued; nothing synced yet (autoSync: false).
+      expect(await db.outboxCount(), equals(2));
+      expect(remote.deleteItemCalls, isEmpty);
 
       await repo.drainOutboxOnce();
 
-      // Synced as a single clear(onlyChecked) call; op cleaned up.
-      expect(remote.clearItemsCalls.length, equals(1));
-      expect(remote.clearItemsCalls.first.onlyChecked, isTrue);
+      // Not the server's own clear, which would take lines ticked since.
+      expect(remote.deleteItemCalls, unorderedEquals(['k1', 'k2']));
+      expect(remote.clearItemsCalls, isEmpty);
       expect(await db.outboxCount(), equals(0));
     });
 
@@ -1226,16 +1227,13 @@ void main() {
       final cleared =
           await repo.clearItemsOfflineFirst(listId, onlyChecked: true);
       expect(cleared.items.map((item) => item.id), unorderedEquals(['b', 'c']));
-      expect(cleared.opId, isNotNull);
-
-      await repo.restoreItemsOfflineFirst(listId, cleared.items,
-          clearOpId: cleared.opId);
+      await repo.restoreItemsOfflineFirst(listId, cleared.items);
 
       final items = await repo.getItemsByListOnce(listId);
       expect(items.map((item) => item.id), ['a', 'b', 'c']);
       expect(await db.outboxCount(), 0);
       await repo.drainOutboxOnce();
-      expect(remote.clearItemsCalls, isEmpty);
+      expect(remote.deleteItemCalls, isEmpty);
     });
 
     test('undoing a clear that already synced restores each row', () async {
@@ -1244,10 +1242,9 @@ void main() {
       final cleared =
           await repo.clearItemsOfflineFirst(listId, onlyChecked: true);
       await repo.drainOutboxOnce();
-      expect(remote.clearItemsCalls, hasLength(1));
+      expect(remote.deleteItemCalls, unorderedEquals(['a', 'b']));
 
-      await repo.restoreItemsOfflineFirst(listId, cleared.items,
-          clearOpId: cleared.opId);
+      await repo.restoreItemsOfflineFirst(listId, cleared.items);
       expect(await opTypes(), ['restoreItem', 'restoreItem']);
       await repo.drainOutboxOnce();
       expect(remote.restoreItemCalls, unorderedEquals(['a', 'b']));

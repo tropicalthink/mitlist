@@ -41,17 +41,12 @@ typedef ListIdChange = ({String from, String to});
 /// list screen's undo history) moves over to [to].
 typedef ListItemIdChange = ({String from, String to});
 
-/// What a clear removed: the rows exactly as they were, and the queued op
-/// that tells the server ([opId], null when nothing was removed), so an undo
-/// made before that op syncs can withdraw it instead of restoring each row.
+/// What a clear removed: the rows exactly as they were.
 class ClearedListItems {
-  const ClearedListItems(this.items, this.opId);
-  const ClearedListItems.none()
-      : items = const [],
-        opId = null;
+  const ClearedListItems(this.items);
+  const ClearedListItems.none() : items = const [];
 
   final List<ListItem> items;
-  final String? opId;
 }
 
 /// A queued list item op on its way: the op, its payload, and its request.
@@ -154,6 +149,25 @@ class ListRepository {
   late final _sseListRefreshes =
       CoalescedRefresh<String>((groupId) => refreshLists(groupId));
 
+  /// Numbers every refresh as it asks the server, so an answer that comes in
+  /// after a newer one is not laid over it (two refreshes at once is common:
+  /// opening a list while an event refetches it).
+  int _asked = 0;
+
+  /// Per list and per household, the newest refresh laid into the cache.
+  final Map<String, int> _itemsLanded = {};
+  final Map<String, int> _listsLanded = {};
+  final Map<String, int> _listRowLanded = {};
+
+  /// Lists and items an event said are deleted, with the refresh count then:
+  /// an answer asked for before that may still hold them.
+  final Map<String, int> _deletedElsewhere = {};
+
+  /// Lists of which a refresh left something of the server's aside because a
+  /// change of this device still covers it. Read again once their changes are
+  /// answered: nothing else would bring it.
+  final Set<String> _owedRefresh = {};
+
   /// Lists whose whole item set has been fetched since this repository was
   /// created (opened, or refreshed by a live event). Others may only hold the
   /// preview lines `_hydrateMissingListPreviews` cached.
@@ -205,7 +219,7 @@ class ListRepository {
   String resolveItemId(String itemId) {
     var id = itemId;
     for (var hops = 0; hops < 4; hops++) {
-      final next = _adoptedItemIds[id];
+      final next = _adoptedItemIds[id] ?? _db.syncedIds[id];
       if (next == null) break;
       id = next;
     }
@@ -241,6 +255,7 @@ class ListRepository {
   /// Also after a restart, for an address that still names the old id.
   String resolveListId(String listId) =>
       _syncedListIds[listId] ??
+      _db.syncedIds[listId] ??
       (isLocalListId(listId) ? SyncedListIds.find(listId) : null) ??
       listId;
 
@@ -371,13 +386,10 @@ class ListRepository {
 
   Future<int> refreshLists(String groupId,
       {int limit = 200, int offset = 0}) async {
-    // Taken before the fetch: a create that syncs while it is in flight leaves
-    // the outbox, and the server answer may predate it — its new server id
-    // must not be pruned as "deleted elsewhere".
-    final pendingCreates = (await _db.getOutboxOpsByType('createList'))
-        .map((op) => op.entityId)
-        .whereType<String>()
-        .toList();
+    // A change that syncs while the fetch is in flight leaves the outbox, and
+    // the server's answer may predate it: see [_pendingListChanges].
+    final since = _db.moment;
+    final asked = ++_asked;
     // Live only: a cached (stale) answer must never be written over the
     // cache and pruned against; offline the refresh fails and the cache
     // stands.
@@ -398,64 +410,124 @@ class ListRepository {
     // One transaction, so a list made here cannot land between reading what is
     // queued and dropping what is not.
     await _db.transaction(() async {
-      await _db.upsertListsRows(await _mergePendingListChanges(remote));
+      if (!_db.isCurrent(since) || (_listsLanded[groupId] ?? 0) > asked) return;
+      _listsLanded[groupId] = asked;
+      final changes = await _pendingListChanges(since);
+      await _db.upsertListsRows(
+          await _mergePendingListChanges(remote, changes, asked: asked));
+      if (_db.answeredSince(since).any((op) => op.type == 'updateList')) {
+        _sseListRefreshes.schedule(groupId);
+      }
       if (offset == 0 && remote.length < limit) {
         // Lists created here and not yet on the server (or only just) are no
         // stale rows.
-        final creates = {
-          ...pendingCreates,
-          for (final op in await _db.getOutboxOpsByType('createList'))
-            if (op.entityId case final id?) id,
-        };
         await _db.deleteListsForGroupExcluding(
           groupId,
-          {
-            ...remote.map((l) => l.id),
-            ...creates,
-            ...creates.map(resolveListId),
-          },
+          {...remote.map((l) => l.id), ...changes.created},
         );
       }
     });
-    unawaited(_hydrateMissingListPreviews(remote));
+    unawaited(_hydrateMissingListPreviews(remote, since));
     return remote.length;
   }
 
-  /// Server [lists] as cache rows, minus the ones with a delete or archive
-  /// still on its way, and with a rename / type change still on its way kept
-  /// as it is locally. A change failed for good (refused) waits in the sync
-  /// sheet instead, and the list shows as the server holds it.
-  Future<List<ListsTableCompanion>> _mergePendingListChanges(
-    List<ItemList> lists,
-  ) async {
-    final pending = await (_db.select(_db.outboxOps)
-          ..where((t) =>
-              t.type.isIn(const ['updateList', 'archiveList', 'deleteList'])))
-        .get();
+  /// This device's list changes an answer asked for at [since] may not hold
+  /// yet: every one still queued (a refused one waits in the sync sheet
+  /// instead, and the list shows as the server holds it), and every one the
+  /// server answered while that answer was on its way.
+  Future<_PendingListChanges> _pendingListChanges(DatabaseMoment since) async {
+    final queued = await _db.getOutboxOpsByTypes(
+        const ['createList', 'updateList', 'archiveList', 'deleteList']);
     final removed = <String>{};
     final edited = <String>{};
-    for (final op in pending) {
-      if (outboxOpFailedForGood(op)) continue;
-      final listId = _decodePayload(op.payloadJson)?['listId'];
-      if (listId is! String) continue;
-      (op.type == 'updateList' ? edited : removed).add(listId);
+    final created = <String>{};
+    final unanswered = <({String name, String type})>[];
+    void read(OutboxOp op, {required bool answered}) {
+      final payload = _decodePayload(op.payloadJson);
+      if (op.type == 'createList') {
+        final id = op.entityId;
+        if (id == null) return;
+        created.addAll([id, resolveListId(id)]);
+        final name = payload?['name'];
+        if (!answered && outboxOpMayHaveLanded(op) && name is String) {
+          unanswered.add(
+              (name: name, type: payload?['type'] as String? ?? 'shopping'));
+        }
+        return;
+      }
+      final listId = payload?['listId'];
+      if (listId is! String || outboxOpFailedForGood(op)) return;
+      (op.type == 'updateList' ? edited : removed).add(resolveListId(listId));
     }
+
+    for (final op in _db.answeredSince(since)) {
+      read(op, answered: true);
+    }
+    for (final op in queued) {
+      read(op, answered: false);
+    }
+    return (
+      removed: removed,
+      edited: edited,
+      created: created,
+      unanswered: unanswered,
+    );
+  }
+
+  /// Server [lists] as cache rows, with this device's [changes] over them:
+  /// minus the ones deleted or archived here, and with a rename or type
+  /// change kept as it is locally. [asked] is the refresh they answer.
+  Future<List<ListsTableCompanion>> _mergePendingListChanges(
+    List<ItemList> lists,
+    _PendingListChanges changes, {
+    required int asked,
+  }) async {
+    final unanswered = [...changes.unanswered];
     final rows = <ListsTableCompanion>[];
     for (final list in lists) {
-      if (removed.contains(list.id)) continue;
+      if (changes.removed.contains(list.id)) continue;
+      if ((_deletedElsewhere[list.id] ?? 0) >= asked) continue;
+      if ((_listRowLanded[list.id] ?? 0) > asked) continue;
+      _listRowLanded[list.id] = asked;
+      final local = await _listRow(list.id);
+      if (local == null) {
+        // The answer to a create made here was lost: this is its list, which
+        // is on screen already under its temporary id. The create is sent
+        // again under its key and brings the server's id.
+        final mine = unanswered
+            .indexWhere((c) => c.name == list.name && c.type == list.type);
+        if (mine >= 0) {
+          unanswered.removeAt(mine);
+          _owedListsRefresh.add(list.groupId);
+          continue;
+        }
+      }
       var row = _toListsRow(list);
-      if (edited.contains(list.id)) {
-        final local = await (_db.select(_db.listsTable)
-              ..where((t) => t.id.equals(list.id)))
-            .getSingleOrNull();
-        if (local != null) {
+      if (local != null) {
+        if (changes.edited.contains(list.id)) {
           row = row.copyWith(name: Value(local.name), type: Value(local.type));
+        }
+        // A server that sends no preview leaves what this device read.
+        if (list.itemPreview.isEmpty) {
+          row = row.copyWith(itemPreviewJson: Value(local.itemPreviewJson));
         }
       }
       rows.add(row);
     }
     return rows;
   }
+
+  /// Households whose lists are read again once a create is answered, as
+  /// [_owedRefresh] does for items.
+  final Set<String> _owedListsRefresh = {};
+
+  Future<ListsTableData?> _listRow(String listId) =>
+      (_db.select(_db.listsTable)..where((t) => t.id.equals(listId)))
+          .getSingleOrNull();
+
+  Future<ListItemsTableData?> _itemRow(String itemId) =>
+      (_db.select(_db.listItemsTable)..where((t) => t.id.equals(itemId)))
+          .getSingleOrNull();
 
   /// Persists a rename into the local cache so screens watching the lists
   /// stream (the lists grid) reflect it immediately, whatever route the user
@@ -470,22 +542,18 @@ class ListRepository {
     if (isLocalListId(listId)) {
       return (await _db.getItemsByListOnce(listId)).length;
     }
-    final before = await _pendingListWrites(listId);
-    if (offset == 0) {
-      // Pruning compares against the whole list: a full first page is not
-      // all of it.
-      final remote = await _fetchAllItems(listId, pageSize: limit);
-      _noteInkMakers(remote);
-      await _reconcileListItems(listId, remote, before: before);
-      _itemsFetched.add(listId);
-      await _patchListPreviewFromLocalItems(listId);
-      return remote.length;
-    }
-    final remote = await ResponseCacheInterceptor.liveOnly(
-        () => _remote.listItems(listId, limit: limit, offset: offset));
+    final since = _db.moment;
+    final asked = ++_asked;
+    // Pruning compares against the whole list: a full first page is not
+    // all of it.
+    final remote = offset == 0
+        ? await _fetchAllItems(listId, pageSize: limit)
+        : await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listItems(listId, limit: limit, offset: offset));
     _noteInkMakers(remote);
-    await _db.upsertListItemsRows(remote.map(_toListItemsRow));
-    await _patchListPreviewFromLocalItems(listId);
+    await _reconcileListItems(listId, remote,
+        since: since, asked: asked, whole: offset == 0);
+    if (offset == 0) _itemsFetched.add(listId);
     return remote.length;
   }
 
@@ -547,183 +615,310 @@ class ListRepository {
     listId = resolveListId(listId);
     // Created offline and not synced yet: there is nothing to fetch.
     if (isLocalListId(listId)) return;
-    final before = await _pendingListWrites(listId);
+    final since = _db.moment;
+    final asked = ++_asked;
     final results = await Future.wait<Object>([
       ResponseCacheInterceptor.liveOnly(() => _remote.getList(listId)),
       _fetchAllItems(listId),
     ]);
     final list = results[0] as ItemList;
     final items = results[1] as List<ListItem>;
-    await _db.upsertListsRows(await _mergePendingListChanges([list]));
-    await _reconcileListItems(listId, items, before: before);
-    await _patchListPreviewFromLocalItems(listId);
+    await _db.transaction(() async {
+      if (!_db.isCurrent(since) || (_listsLanded[list.groupId] ?? 0) > asked) {
+        return;
+      }
+      await _db.upsertListsRows(await _mergePendingListChanges(
+          [list], await _pendingListChanges(since),
+          asked: asked));
+    });
+    await _reconcileListItems(listId, items, since: since, asked: asked);
   }
 
-  /// What the outbox still holds for [listId]'s items that lays over the
-  /// server's copy: the items with a change queued (see [_shownItemOps]), and
-  /// the queued whole-list clears and reorders. Taken before a refresh's GET
-  /// and again after it (see [_reconcileListItems]).
-  Future<_PendingListWrites> _pendingListWrites(String listId) async {
-    final itemOps = await (_db.select(_db.outboxOps)
-          ..where((t) => t.entityType.equals('listItem')))
-        .get();
-    final itemIds = {for (final op in _shownItemOps(itemOps)) op.entityId!};
-    // A queued clear or reorder of the whole list is not tied to any one item,
-    // so the server copy (or, offline, the cached copy of it) still shows the
-    // rows the clear removed and the order before the reorder.
-    final listOps = await (_db.select(_db.outboxOps)
-          ..where((t) =>
-              t.entityType.equals('list') &
-              t.entityId.equals(listId) &
-              t.type.isIn(const ['clearItems', 'reorderItems'])))
-        .get();
+  /// This device's changes to [listId]'s items an answer asked for at [since]
+  /// may not hold yet: the ones still queued (see [_shownItemOps]), and the
+  /// ones the server answered while that answer was on its way. A write that
+  /// synced meanwhile is no longer queued, but the answer can predate it: the
+  /// refresh would drop the new item, bring back a deleted or cleared one, or
+  /// put back the old value of an edit, with nothing left to correct it (the
+  /// app skips its own echoes).
+  Future<_PendingListWrites> _pendingListWrites(
+      String listId, DatabaseMoment since) async {
+    final queued = await _db.getOutboxOpsByTypes(_shownOverItems);
+    final answered = [
+      for (final op in _db.answeredSince(since))
+        if (_shownOverItems.contains(op.type)) op,
+    ];
+    final itemOps = [
+      ...answered.where((op) => op.entityType == 'listItem'),
+      ..._shownItemOps([
+        for (final op in queued)
+          if (op.entityType == 'listItem') op
+      ]),
+    ];
+    final itemIds = <String>{};
+    final waiting = {
+      for (final op in queued)
+        if (op.entityType == 'listItem' && op.entityId != null) op.entityId!,
+    };
+    // The fields each item has edits of, for the items changed only by edits
+    // (a create, a delete or a restore keeps the row as this device has it).
+    final fields = <String, Set<String>>{};
+    final other = <String>{};
+    for (final op in itemOps) {
+      final id = resolveItemId(op.entityId!);
+      itemIds.add(id);
+      final payload =
+          op.type == 'updateItem' ? _decodePayload(op.payloadJson) : null;
+      final patch = payload?['patch'];
+      if (patch is Map) {
+        (fields[id] ??= {}).addAll(patch.keys.cast<String>());
+      } else {
+        other.add(id);
+      }
+    }
+    // A clear or reorder of the whole list is not tied to any one item, so
+    // the server copy still shows the rows the clear removed and the order
+    // before the reorder.
     var clearsAll = false;
     var clearsChecked = false;
     var reorders = false;
-    for (final op in listOps) {
+    for (final op in [...answered, ...queued]) {
+      if (op.entityType != 'list') continue;
+      final payload = _decodePayload(op.payloadJson);
+      if (resolveListId(payload?['listId'] as String? ?? '') != listId) {
+        continue;
+      }
       if (op.type == 'reorderItems') {
         reorders = true;
-      } else if (!outboxChangeShows(op)) {
+      } else if (op.type != 'clearItems' || !outboxChangeShows(op)) {
         // Refused, a clear waits in the sync sheet; the items show as the
         // server holds them.
         continue;
-      } else if (_decodePayload(op.payloadJson)?['onlyChecked'] == true) {
+      } else if (payload?['onlyChecked'] == true) {
         clearsChecked = true;
       } else {
         clearsAll = true;
       }
     }
     return (
+      answered: answered.isNotEmpty,
       itemIds: itemIds,
+      waiting: waiting,
+      editedFields: {
+        for (final MapEntry(:key, :value) in fields.entries)
+          if (!other.contains(key)) key: value,
+      },
+      unanswered: [
+        for (final op in queued)
+          if (outboxOpMayHaveLanded(op))
+            if (_decodePayload(op.payloadJson) case final payload?
+                when payload['listId'] == listId)
+              if (_itemAddedBy(op.type, payload) case final id?)
+                (
+                  id: id,
+                  name: payload['name'] as String? ?? '',
+                  unit: payload['unit'] as String? ?? '',
+                ),
+      ],
+      restored: {
+        for (final op in itemOps)
+          if (op.type == 'restoreItem') resolveItemId(op.entityId!),
+      },
       clearsAll: clearsAll,
       clearsChecked: clearsChecked,
       reorders: reorders,
     );
   }
 
-  /// Reconciles local items for [listId] with the server's current
-  /// [serverItems] without ever wiping the table first: server rows are
-  /// upserted immediately (so the watch stream never emits an empty gap), then
-  /// only local rows the server no longer has AND that aren't still pending in
-  /// the outbox are removed. A row created (or edited) locally moments ago and
-  /// not yet synced therefore survives a concurrent refresh untouched instead
-  /// of vanishing for the round trip and being restored after the fact.
+  /// The op types [_pendingListWrites] reads.
+  static const List<String> _shownOverItems = [
+    'createItem',
+    'updateItem',
+    'deleteItem',
+    'addItemAmount',
+    'restoreItem',
+    'clearItems',
+    'reorderItems',
+    _widgetRequestOp,
+  ];
+
+  /// Lays the server's [serverItems] of [listId], asked for at [since] as
+  /// refresh number [asked], into the cache without ever wiping it first:
+  /// server rows are upserted (so the watch stream never emits an empty gap),
+  /// and only local rows the server no longer has and that no change of this
+  /// device explains are removed ([_pendingListWrites]). With [whole] false
+  /// the answer is one page, and nothing is removed for being absent.
   ///
-  /// [before] is what was pending when the GET behind [serverItems] went out.
-  /// A write that synced while it was in flight is no longer queued, but the
-  /// answer can predate it: it counts as pending here too (an item created
-  /// meanwhile under its server id), or the refresh would drop the new item,
-  /// bring back a deleted or cleared one, or put back the old value of an
-  /// edit, with nothing left to correct it (the app skips its own echoes).
+  /// An answer older than one already laid in is left out, and so is one that
+  /// comes in after a sign-out.
   ///
   /// One transaction: a line added between reading what is queued and reading
-  /// the rows would look like one the server no longer has. Its row went, its
-  /// queued create did not, and it was missing here until the next refresh
-  /// after it synced.
+  /// the rows would look like one the server no longer has.
   Future<void> _reconcileListItems(
     String listId,
     List<ListItem> serverItems, {
-    required _PendingListWrites before,
+    required DatabaseMoment since,
+    required int asked,
+    bool whole = true,
   }) =>
-      _db.transaction(
-          () => _reconcileListItemsNow(listId, serverItems, before: before));
+      _db.transaction(() async {
+        if (!_db.isCurrent(since) || (_itemsLanded[listId] ?? 0) > asked) {
+          return;
+        }
+        _itemsLanded[listId] = asked;
+        await _reconcileListItemsNow(listId, serverItems,
+            pending: await _pendingListWrites(listId, since),
+            asked: asked,
+            whole: whole);
+        await _patchListPreviewFromLocalItems(listId);
+      });
 
   Future<void> _reconcileListItemsNow(
     String listId,
     List<ListItem> serverItems, {
-    required _PendingListWrites before,
+    required _PendingListWrites pending,
+    required int asked,
+    required bool whole,
   }) async {
-    // Canonical slugs are an on-device enrichment and are intentionally not
-    // sent to the list API unless they happen to be API UUIDs. Preserve that
-    // enrichment when a server refresh returns the same words without a
-    // canonical id. Other words without one were renamed, and a rename drops
-    // the old words' link on the server: the local link is the old one.
-    final beforeRefresh = await _db.getItemsByListOnce(listId);
-    final localById = {for (final row in beforeRefresh) row.id: row};
-    final enrichedServerItems = serverItems
-        .map((item) => switch (localById[item.id]) {
-              final local?
-                  when item.canonicalItemId == null &&
-                      _sameItemWords(local.name, item.name) =>
-                _withCanonicalItemId(item, local.canonicalItemId),
-              _ => item,
-            })
-        .toList(growable: false);
-    final now = await _pendingListWrites(listId);
-    final pendingIds = {
-      ...now.itemIds,
-      for (final id in before.itemIds) ...[id, resolveItemId(id)],
-    };
-    // Hold the rows a queued clear removed, and the order a queued reorder
-    // set, back until the op has synced, or a refresh would undo them on
-    // screen.
-    final clearsAll = before.clearsAll || now.clearsAll;
-    final clearsChecked = before.clearsChecked || now.clearsChecked;
-    final reorders = before.reorders || now.reorders;
-    final localPositions = {
-      if (reorders)
-        for (final row in beforeRefresh) row.id: row.position,
-    };
-    // A row with an unsynced local edit (or delete) keeps its optimistic state:
-    // the server still holds the pre-edit value, and the op's own sync writes
-    // the server's answer back. Overwriting it here would flash the old value
-    // (or resurrect a deleted row) every time an SSE event lands mid-sync.
-    // An item with only queued edits still takes a housemate's change to
-    // the other fields now; the fields this device changed keep its values
-    // until its edits sync (a 409 then merges them, [_mergeDisjointEdits]).
-    final editedFields = await _queuedEditFields(pendingIds);
-    await _db.upsertListItemsRows([
-      for (final item in enrichedServerItems)
-        if ((editedFields[item.id], localById[item.id])
-            case (final fields?, final local?))
-          _toListItemsRow(_withLocalFields(
-              item, _toListItem(local), {...fields, if (reorders) 'position'})),
-    ]);
-    await _db.upsertListItemsRows(enrichedServerItems
-        .where((item) => !pendingIds.contains(item.id))
-        .where((item) => !(clearsAll || (clearsChecked && item.checked)))
-        .map((item) => switch (localPositions[item.id]) {
-              final position? when position != item.position =>
-                _withPosition(item, position),
-              _ => item,
-            })
-        .map(_toListItemsRow));
-
-    final serverIds = serverItems.map((i) => i.id).toSet();
     final localRows = await _db.getItemsByListOnce(listId);
-
-    final staleIds = localRows
-        .where((r) => !serverIds.contains(r.id) && !pendingIds.contains(r.id))
-        .map((r) => r.id)
-        .toList();
-    if (staleIds.isNotEmpty) {
-      await _db.deleteListItemsByIds(staleIds);
+    final localById = {for (final row in localRows) row.id: row};
+    final serverIds = {for (final item in serverItems) item.id};
+    // The answer to a create made here was lost: the server has the item and
+    // this device still shows it under its temporary id. Shown as well, it
+    // would be there twice until the create is sent again and answered. One
+    // taken off again meanwhile would be back.
+    final unanswered = [...pending.unanswered];
+    // Something of the server's is left aside for a change of ours.
+    var held = false;
+    final rows = <ListItemsTableCompanion>[];
+    for (var item in serverItems) {
+      if ((_deletedElsewhere[item.id] ?? 0) >= asked) continue;
+      final local = localById[item.id];
+      // Canonical slugs are an on-device enrichment and are intentionally not
+      // sent to the list API unless they happen to be API UUIDs. Preserve that
+      // enrichment when a server refresh returns the same words without a
+      // canonical id. Other words without one were renamed, and a rename drops
+      // the old words' link on the server: the local link is the old one.
+      if (local != null &&
+          item.canonicalItemId == null &&
+          _sameItemWords(local.name, item.name)) {
+        item = _withCanonicalItemId(item, local.canonicalItemId);
+      }
+      if (pending.itemIds.contains(item.id)) {
+        // A row with an unsynced edit (or delete) keeps its optimistic state:
+        // the server still holds the value before it. An item with only edits
+        // still takes a housemate's change to the other fields now; the
+        // fields this device changed keep its values until its edits sync (a
+        // 409 then merges them, [_mergeDisjointEdits]).
+        if (local == null) {
+          // Should the person take the delete back, this is read again.
+          held = true;
+          continue;
+        }
+        final mine = _toListItem(local);
+        final same = _showsSame(item, mine);
+        final waiting = pending.waiting.contains(item.id);
+        if (pending.editedFields[item.id] case final fields?) {
+          rows.add(_toListItemsRow(_withLocalFields(
+              item, mine, {...fields, if (pending.reorders) 'position'},
+              keepVersion: waiting)));
+          held = held || !waiting && !same;
+        } else {
+          held = held || !same;
+        }
+        continue;
+      }
+      if (pending.clearsAll || (pending.clearsChecked && item.checked)) {
+        held = true;
+        continue;
+      }
+      if (local == null) {
+        final mine = unanswered.indexWhere((made) {
+          final row = localById[made.id];
+          if (row?.addedBy != null &&
+              item.addedBy != null &&
+              row!.addedBy != item.addedBy) {
+            return false;
+          }
+          // As it was sent, or as it reads now: an edit may have landed too.
+          return _sameItemWords(made.name, item.name) &&
+                  made.unit == item.unit ||
+              row != null &&
+                  _sameItemWords(row.name, item.name) &&
+                  row.unit == item.unit;
+        });
+        if (mine >= 0) {
+          unanswered.removeAt(mine);
+          held = true;
+          continue;
+        }
+      } else if (pending.reorders && local.position != item.position) {
+        item = _withPosition(item, local.position);
+        held = true;
+      }
+      rows.add(_toListItemsRow(item));
     }
+    if (rows.isNotEmpty) await _db.upsertListItemsRows(rows);
+    // What was left aside comes with one more refresh: now, when the change
+    // that covers it was answered meanwhile, else once it is.
+    if (held) {
+      _owedRefresh.add(listId);
+      if (pending.answered) _sseRefreshes.schedule(listId);
+    }
+    if (!whole) return;
+
+    await _db.deleteListItemsByIds([
+      for (final row in localRows)
+        if (!serverIds.contains(row.id) && !pending.itemIds.contains(row.id))
+          row.id,
+    ]);
 
     // Push any surviving pending (not-yet-synced) rows past the server's max
     // position so they never collide with a synced position and stay
     // appended at the bottom until they sync, matching prior behavior.
+    if (pending.reorders) return;
     final pendingRows = localRows
-        .where((r) => !serverIds.contains(r.id) && pendingIds.contains(r.id))
+        .where((r) =>
+            !serverIds.contains(r.id) &&
+            pending.itemIds.contains(r.id) &&
+            // One put back by an undo goes back to its place.
+            !pending.restored.contains(r.id))
         .toList()
       ..sort((a, b) => a.position.compareTo(b.position));
-    if (pendingRows.isNotEmpty) {
-      var maxPos = -1;
-      for (final i in serverItems) {
-        if (i.position > maxPos) maxPos = i.position;
-      }
-      var pos = maxPos + 1;
-      final updates = <ListItemsTableCompanion>[];
-      for (final row in pendingRows) {
-        if (row.position != pos) {
-          updates.add(_toListItemsRow(_withPosition(_toListItem(row), pos)));
-        }
-        pos++;
-      }
-      if (updates.isNotEmpty) {
-        await _db.upsertListItemsRows(updates);
-      }
+    var pos =
+        serverItems.fold(-1, (max, i) => i.position > max ? i.position : max) +
+            1;
+    for (final row in pendingRows) {
+      if (row.position != pos) await _setPosition(row.id, pos);
+      pos++;
     }
+  }
+
+  Future<void> _setPosition(String itemId, int position) =>
+      (_db.update(_db.listItemsTable)..where((t) => t.id.equals(itemId)))
+          .write(ListItemsTableCompanion(position: Value(position)));
+
+  /// Whether two copies of an item look the same on screen.
+  static bool _showsSame(ListItem a, ListItem b) =>
+      const DeepCollectionEquality().equals(_itemFields(a), _itemFields(b));
+
+  /// Whether a change to [listId]'s items waits to be answered.
+  Future<bool> _hasQueuedItemOps(String listId) async {
+    for (final op in await _db.getOutboxOpsByTypes(_shownOverItems)) {
+      if (outboxOpFailedForGood(op)) continue;
+      if (_decodePayload(op.payloadJson)?['listId'] == listId) return true;
+    }
+    return false;
+  }
+
+  /// Reads [listId] again when a refresh left something of the server's
+  /// aside ([_owedRefresh]) and nothing covers it any more.
+  Future<void> _refreshIfOwed(String listId) async {
+    if (!_owedRefresh.contains(listId) || await _hasQueuedItemOps(listId)) {
+      return;
+    }
+    _owedRefresh.remove(listId);
+    _sseRefreshes.schedule(listId);
   }
 
   // ---------------------------------------------------------------------------
@@ -736,7 +931,6 @@ class ListRepository {
     bool deferImmediateSync = false,
     String? addedBy,
   }) async {
-    listId = resolveListId(listId);
     final tempId = _uuid.v4();
     final now = DateTime.now();
 
@@ -747,6 +941,7 @@ class ListRepository {
     // scan, a recipe) all took the same place and the card counted one.
     late final ListItem local;
     await _db.transaction(() async {
+      listId = resolveListId(listId);
       // Read once and reused for both the append position and the list-card
       // preview. The new row appends one past the highest local position so
       // it lands at the bottom and does not jump when the create syncs.
@@ -773,11 +968,7 @@ class ListRepository {
         forChoreId: req.forChoreId,
       );
       await _db.upsertListItemsRows([_toListItemsRow(local)]);
-      await _patchListPreviewFromItems(
-        listId,
-        [...existingRows.map(_toListItem), local],
-        itemCount: existingRows.length + 1,
-      );
+      await _patchListPreviewFromLocalItems(listId);
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'createItem',
@@ -844,7 +1035,6 @@ class ListRepository {
     String? forMealPlanId,
     String? forChoreId,
   }) async {
-    listId = resolveListId(listId);
     final now = DateTime.now();
     // Read in the transaction that writes, as in [createItemOfflineFirst]:
     // the same word added twice side by side tops up one line instead of
@@ -852,6 +1042,7 @@ class ListRepository {
     late final ListItem local;
     String? tempId;
     await _db.transaction(() async {
+      listId = resolveListId(listId);
       final existingRows = await _db.getItemsByListOnce(listId);
       // The first open line of the name, as the server picks
       // (GetOpenItemByListNameUnit): a ticked one was bought, so an amount
@@ -956,22 +1147,24 @@ class ListRepository {
     String itemId,
     String? canonicalItemId,
   ) async {
-    listId = resolveListId(listId);
-    final row = (await _db.getItemsByListOnce(listId))
-        .firstWhereOrNull((candidate) => candidate.id == itemId);
-    if (row == null) {
-      throw StateError('list item $itemId not found in local cache');
-    }
-    final item = _toListItem(row);
-    final patched = _withCanonicalItemId(item, canonicalItemId);
-    await _db.transaction(() async {
-      await _db.upsertListItemsRows([_toListItemsRow(patched)]);
+    // Finding the link takes a while, and the item may have reached the
+    // server, or changed, since the caller read it: only the link is
+    // written, on the item as it is now.
+    return _db.transaction(() async {
+      final id = resolveItemId(itemId);
+      final row = await _itemRow(id);
+      if (row == null || row.listId != resolveListId(listId)) {
+        throw StateError('list item $itemId not found in local cache');
+      }
+      await (_db.update(_db.listItemsTable)..where((t) => t.id.equals(id)))
+          .write(
+              ListItemsTableCompanion(canonicalItemId: Value(canonicalItemId)));
       await _db.updatePendingListItemCanonicalId(
-        entityId: itemId,
+        entityId: id,
         canonicalItemId: canonicalItemId,
       );
+      return _withCanonicalItemId(_toListItem(row), canonicalItemId);
     });
-    return patched;
   }
 
   /// Restarts best-effort sync after a caller briefly deferred it to enrich a
@@ -985,37 +1178,44 @@ class ListRepository {
     String itemId,
     UpdateListItemRequest req,
   ) async {
-    listId = resolveListId(listId);
-    itemId = resolveItemId(itemId);
-    // Optimistic local patch
-    final existingRow = await (_db.select(_db.listItemsTable)
-          ..where((t) => t.id.equals(itemId)))
-        .getSingleOrNull();
-    if (existingRow == null || existingRow.listId != listId) {
-      throw StateError('list item $itemId not found in local cache');
-    }
-    final existing = _toListItem(existingRow);
     // A home screen widget's tick of this item still queued would replay
     // after this change (widget requests drain last) and undo it; this
     // change sets the checked state either way.
-    if (req.checked != null) await withdrawWidgetCheck?.call(itemId);
-    final patched = req.applyTo(existing, at: DateTime.now());
-    // The list card previews the first names by position; a tick, a note or
-    // an amount leaves it as it is.
-    final previewChanges =
-        patched.name != existing.name || patched.position != existing.position;
+    if (req.checked != null) {
+      await withdrawWidgetCheck?.call(resolveItemId(itemId));
+    }
+    late final ListItemsTableData existingRow;
+    late final ListItem existing, patched;
+    // The item is read in the transaction that writes it, by the id it has
+    // by then: read before, it may have synced (and moved to the server's id)
+    // or changed by the time the edit is written, which then brought the old
+    // row back beside the new one, or undid the other change.
     await _db.transaction(() async {
+      listId = resolveListId(listId);
+      itemId = resolveItemId(itemId);
+      final row = await _itemRow(itemId);
+      if (row == null || row.listId != listId) {
+        throw StateError('list item $itemId not found in local cache');
+      }
+      existingRow = row;
+      existing = _toListItem(row);
+      patched = req.applyTo(existing, at: DateTime.now());
       await _db.upsertListItemsRows([_toListItemsRow(patched)]);
-      if (previewChanges) await _patchListPreviewFromLocalItems(listId);
+      // The list card previews the first names by position; a tick, a note or
+      // an amount leaves it as it is.
+      if (patched.name != existing.name ||
+          patched.position != existing.position) {
+        await _patchListPreviewFromLocalItems(listId);
+      }
 
       // Optimistic-concurrency base: the server updated_at this edit was based
-      // on. Skip it when an edit is already queued for this item — that chain is
-      // all ours, so there's no foreign server base to guard against (and using
-      // the locally-bumped value would self-conflict).
-      final hasPendingEdit =
-          await _db.pendingOpCountForEntity('updateItem', itemId) > 0;
-      final expectedUpdatedAt =
-          hasPendingEdit ? null : existing.updatedAt.toUtc().toIso8601String();
+      // on. Skip it when a change is already queued for this item — that chain
+      // is all ours, so there's no foreign server base to guard against, and
+      // the row's own time is this device's clock (an item not synced yet, an
+      // edit before this one): sent, it would conflict with ourselves.
+      final expectedUpdatedAt = await _hasQueuedOpFor(itemId)
+          ? null
+          : existing.updatedAt.toUtc().toIso8601String();
       final patch = req.toJson();
 
       await _db.enqueueOutbox(
@@ -1037,8 +1237,7 @@ class ListRepository {
             },
           },
         },
-        idempotencyKey:
-            'updateItem:$itemId:${patched.updatedAt.toIso8601String()}',
+        idempotencyKey: 'updateItem:$itemId:${_uuid.v4()}',
         entityType: 'listItem',
         entityId: itemId,
       );
@@ -1056,6 +1255,17 @@ class ListRepository {
     return patched;
   }
 
+  Future<bool> _hasQueuedOpFor(String itemId) async =>
+      (await (_db.select(_db.outboxOps)
+                ..where((t) =>
+                    t.entityType.equals('listItem') &
+                    t.entityId.equals(itemId) &
+                    // Not a widget's add of it, which its answer settles.
+                    t.id.equals(itemId).not())
+                ..limit(1))
+              .get())
+          .isNotEmpty;
+
   /// Deletes a home screen widget's queued tick of an item, unless it is
   /// being sent (set by `WidgetOpsRepository`).
   Future<void> Function(String itemId)? withdrawWidgetCheck;
@@ -1069,45 +1279,26 @@ class ListRepository {
   /// Shows [itemId] as checked in the local cache. No-op when it is not
   /// cached (a household the app has not opened yet).
   Future<void> applyExternalCheck(String listId, String itemId) async {
-    final rows = await _db.getItemsByListOnce(listId);
-    final row = rows.firstWhereOrNull((r) => r.id == itemId);
-    if (row == null || row.checked) return;
-    final item = _toListItem(row);
-    await _db.upsertListItemsRows([
-      _toListItemsRow(ListItem(
-        id: item.id,
-        listId: item.listId,
-        name: item.name,
-        quantity: item.quantity,
-        unit: item.unit,
-        note: item.note,
-        checked: true,
-        position: item.position,
-        priceCents: item.priceCents,
-        canonicalItemId: item.canonicalItemId,
-        claimedBy: item.claimedBy,
-        addedBy: item.addedBy,
-        forMealPlanId: item.forMealPlanId,
-        forChoreId: item.forChoreId,
-        tickedByExpenseId: item.tickedByExpenseId,
-        generatedExpenseId: item.generatedExpenseId,
-        createdAt: item.createdAt,
-        updatedAt: DateTime.now(),
-      )),
-    ]);
-    await _patchListPreviewFromLocalItems(listId);
+    final row = await _db.transaction(() async {
+      listId = resolveListId(listId);
+      itemId = resolveItemId(itemId);
+      final row = await _itemRow(itemId);
+      if (row == null || row.listId != listId || row.checked) return null;
+      await (_db.update(_db.listItemsTable)..where((t) => t.id.equals(itemId)))
+          .write(const ListItemsTableCompanion(checked: Value(true)));
+      return row;
+    });
     // A check-off from the widget is a purchase like one in the app.
-    await _recordPurchaseSignal(listId, itemId, row);
+    if (row != null) await _recordPurchaseSignal(listId, itemId, row);
   }
 
   /// Records the purchase for a check-off the widget already delivered to the
   /// server itself. A no-op when the row is not cached, and a repeat within
   /// [kPurchaseRecheckWindow] counts once.
   Future<void> recordExternalPurchase(String listId, String itemId) async {
-    final rows = await _db.getItemsByListOnce(listId);
-    final row = rows.firstWhereOrNull((r) => r.id == itemId);
+    final row = await _itemRow(resolveItemId(itemId));
     if (row == null) return;
-    await _recordPurchaseSignal(listId, itemId, row);
+    await _recordPurchaseSignal(row.listId, row.id, row);
   }
 
   /// Shows an item added outside the app under [tempId] (the native op id)
@@ -1118,29 +1309,33 @@ class ListRepository {
     required String tempId,
     required String name,
   }) async {
-    if (await _db.getListGroupId(listId) == null) return;
-    final rows = await _db.getItemsByListOnce(listId);
-    if (rows.any((r) => r.id == tempId)) return;
-    var maxPos = -1;
-    for (final r in rows) {
-      if (r.position > maxPos) maxPos = r.position;
-    }
-    final now = DateTime.now();
-    await _db.upsertListItemsRows([
-      _toListItemsRow(ListItem(
-        id: tempId,
-        listId: listId,
-        name: name,
-        quantity: 1,
-        unit: '',
-        note: '',
-        checked: false,
-        position: maxPos + 1,
-        createdAt: now,
-        updatedAt: now,
-      )),
-    ]);
-    await _patchListPreviewFromLocalItems(listId);
+    await _db.transaction(() async {
+      listId = resolveListId(listId);
+      if (await _db.getListGroupId(listId) == null) return;
+      // Shown already, or synced since: it has the server's id then.
+      if (await _itemRow(resolveItemId(tempId)) != null) return;
+      final rows = await _db.getItemsByListOnce(listId);
+      var maxPos = -1;
+      for (final r in rows) {
+        if (r.position > maxPos) maxPos = r.position;
+      }
+      final now = DateTime.now();
+      await _db.upsertListItemsRows([
+        _toListItemsRow(ListItem(
+          id: tempId,
+          listId: listId,
+          name: name,
+          quantity: 1,
+          unit: '',
+          note: '',
+          checked: false,
+          position: maxPos + 1,
+          createdAt: now,
+          updatedAt: now,
+        )),
+      ]);
+      await _patchListPreviewFromLocalItems(listId);
+    });
   }
 
   /// The server answered "Generate expense" on [listId] with [expenseId]: its
@@ -1151,79 +1346,55 @@ class ListRepository {
   /// Stores an item as the server returned it. With [tempId], replaces that
   /// optimistic row and points queued ops at the server id.
   Future<void> applyServerItem(ListItem server, {String? tempId}) async {
-    if (tempId != null && tempId != server.id) {
-      await _db.transaction(() async {
-        await _db.replaceTempItemId(tempId: tempId, server: server);
-        await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
-        await _db.rewriteOutboxEntityIds(oldId: tempId, newId: server.id);
-      });
-      _announceItemId(tempId, server.id);
-    } else {
-      await _db.upsertListItemsRows([_toListItemsRow(server)]);
-    }
-    await _patchListPreviewFromLocalItems(server.listId);
+    final swap = tempId != null && tempId != server.id;
+    await _db.transaction(() async {
+      if (swap) {
+        await _adoptServerItemId(tempId, server);
+      } else if (!await _hasQueuedOpFor(server.id)) {
+        // Changed again here meanwhile, the row stays as this device has it.
+        await _db.upsertListItemsRows([_toListItemsRow(server)]);
+      }
+      await _patchListPreviewFromLocalItems(server.listId);
+    });
+    if (swap) _announceItemId(tempId, server.id);
   }
 
   /// Drops the optimistic row of an outside add the server refused.
-  Future<void> discardExternalAdd(String listId, String tempId) async {
-    await _db.deleteListItemsByIds([tempId]);
-    await _patchListPreviewFromLocalItems(listId);
-  }
+  Future<void> discardExternalAdd(String listId, String tempId) =>
+      _db.transaction(() async {
+        await _db.deleteListItemsByIds([tempId]);
+        await _patchListPreviewFromLocalItems(resolveListId(listId));
+      });
 
-  Future<void> deleteListLocal(String listId) async {
-    await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId))).go();
-    await (_db.delete(_db.listItemsTable)
-          ..where((t) => t.listId.equals(listId)))
-        .go();
-  }
+  Future<void> deleteListLocal(String listId) => _db.transaction(() async {
+        listId = resolveListId(listId);
+        await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
+            .go();
+        await _db.deleteItemsForList(listId);
+      });
 
   Future<void> reorderItemsOfflineFirst(
     String listId,
     List<String> itemIdsInOrder,
   ) async {
-    listId = resolveListId(listId);
-    final existingRows = await _db.getItemsByListOnce(listId);
-    final byId = {for (final row in existingRows) row.id: _toListItem(row)};
-
-    final patched = <ListItemsTableCompanion>[];
-    for (var i = 0; i < itemIdsInOrder.length; i++) {
-      final existing = byId[itemIdsInOrder[i]];
-      if (existing == null) continue;
-      patched.add(
-        _toListItemsRow(
-          ListItem(
-            id: existing.id,
-            listId: existing.listId,
-            name: existing.name,
-            quantity: existing.quantity,
-            unit: existing.unit,
-            note: existing.note,
-            checked: existing.checked,
-            position: i,
-            priceCents: existing.priceCents,
-            canonicalItemId: existing.canonicalItemId,
-            claimedBy: existing.claimedBy,
-            addedBy: existing.addedBy,
-            forMealPlanId: existing.forMealPlanId,
-            forChoreId: existing.forChoreId,
-            tickedByExpenseId: existing.tickedByExpenseId,
-            generatedExpenseId: existing.generatedExpenseId,
-            createdAt: existing.createdAt,
-            updatedAt: DateTime.now(),
-          ),
-        ),
-      );
-    }
-
     await _db.transaction(() async {
-      await _db.upsertListItemsRows(patched);
+      listId = resolveListId(listId);
+      final order = [for (final id in itemIdsInOrder) resolveItemId(id)];
+      final there = {
+        for (final row in await _db.getItemsByListOnce(listId))
+          row.id: row.position,
+      };
+      for (final (i, id) in order.indexed) {
+        if (there[id] case final position? when position != i) {
+          await _setPosition(id, i);
+        }
+      }
       await _patchListPreviewFromLocalItems(listId);
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'reorderItems',
-        payload: {'listId': listId, 'itemIds': itemIdsInOrder},
-        idempotencyKey:
-            'reorderItems:$listId:${DateTime.now().toIso8601String()}',
+        payload: {'listId': listId, 'itemIds': order},
+        idempotencyKey: 'reorderItems:$listId:${_uuid.v4()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1239,12 +1410,12 @@ class ListRepository {
   /// whose create went out unanswered may be on the server: the create
   /// stays and the delete follows it.
   Future<void> deleteItemOfflineFirst(String listId, String itemId) async {
-    listId = resolveListId(listId);
-    itemId = resolveItemId(itemId);
     var queued = false;
     await _holdDrains(() async {
       final canWithdraw = !_isDraining;
       await _db.transaction(() async {
+        listId = resolveListId(listId);
+        itemId = resolveItemId(itemId);
         await (_db.delete(_db.listItemsTable)
               ..where((t) => t.id.equals(itemId)))
             .go();
@@ -1331,47 +1502,19 @@ class ListRepository {
     Iterable<String>? itemIds, {
     required bool checked,
   }) async {
-    listId = resolveListId(listId);
-    final only = itemIds?.toSet();
-    final rows = await _db.getItemsByListOnce(listId);
-    final targets = rows
-        .where((r) => r.checked != checked)
-        .where((r) => only == null || only.contains(r.id))
-        .toList();
-    if (targets.isEmpty) return const [];
+    bool isTarget(ListItemsTableData row, Set<String>? only) =>
+        row.checked != checked && (only == null || only.contains(row.id));
     // As in [updateItemOfflineFirst]: a widget's tick still queued would
     // replay after this change and undo it.
-    for (final r in targets) {
-      await withdrawWidgetCheck?.call(r.id);
+    if (withdrawWidgetCheck case final withdraw?) {
+      final only = itemIds?.map(resolveItemId).toSet();
+      for (final r in await _db.getItemsByListOnce(resolveListId(listId))) {
+        if (isTarget(r, only)) await withdraw(r.id);
+      }
     }
 
     final now = DateTime.now();
-    final patched = <ListItemsTableCompanion>[];
-    for (final r in targets) {
-      final existing = _toListItem(r);
-      patched.add(_toListItemsRow(ListItem(
-        id: existing.id,
-        listId: existing.listId,
-        name: existing.name,
-        quantity: existing.quantity,
-        unit: existing.unit,
-        note: existing.note,
-        checked: checked,
-        position: existing.position,
-        priceCents: existing.priceCents,
-        canonicalItemId: existing.canonicalItemId,
-        claimedBy: existing.claimedBy,
-        addedBy: existing.addedBy,
-        forMealPlanId: existing.forMealPlanId,
-        forChoreId: existing.forChoreId,
-        // A tick or untick by hand is no receipt's.
-        tickedByExpenseId:
-            checked == existing.checked ? existing.tickedByExpenseId : null,
-        generatedExpenseId: existing.generatedExpenseId,
-        createdAt: existing.createdAt,
-        updatedAt: now,
-      )));
-    }
+    var targets = const <ListItemsTableData>[];
     // The rows and their sync intents are one atomic change, as for a single
     // edit: a process death between them must not leave checks the server
     // never hears about. A tick (or untick) still queued and unsent that this
@@ -1379,7 +1522,21 @@ class ListRepository {
     // of either (the undo arrow on a tick, while the list holds the outbox).
     await _holdDrains(() => _db.transaction(() async {
           final canWithdraw = !_isDraining;
-          await _db.upsertListItemsRows(patched);
+          listId = resolveListId(listId);
+          final only = itemIds?.map(resolveItemId).toSet();
+          targets = [
+            for (final r in await _db.getItemsByListOnce(listId))
+              if (isTarget(r, only)) r,
+          ];
+          if (targets.isEmpty) return;
+          await (_db.update(_db.listItemsTable)
+                ..where((t) => t.id.isIn([for (final r in targets) r.id])))
+              .write(ListItemsTableCompanion(
+            checked: Value(checked),
+            // A tick or untick by hand is no receipt's.
+            tickedByExpenseId: const Value(null),
+            updatedAt: Value(now),
+          ));
           await _patchListPreviewFromLocalItems(listId);
           for (final r in targets) {
             if (canWithdraw && await _withdrawQueuedCheck(r.id, !checked)) {
@@ -1393,12 +1550,13 @@ class ListRepository {
                 'itemId': r.id,
                 'patch': UpdateListItemRequest(checked: checked).toJson(),
               },
-              idempotencyKey: 'updateItem:${r.id}:${now.toIso8601String()}',
+              idempotencyKey: 'updateItem:${r.id}:${_uuid.v4()}',
               entityType: 'listItem',
               entityId: r.id,
             );
           }
         }));
+    if (targets.isEmpty) return const [];
 
     // Purchase telemetry runs after the commit, for the reason given in
     // [updateItemOfflineFirst].
@@ -1443,40 +1601,41 @@ class ListRepository {
   }
 
   /// Offline-first clear. Deletes the matching rows locally in one write (one
-  /// stream emit, so the list empties instantly) and queues a single
-  /// `clearItems` op for the server, so it works offline and syncs when online.
-  /// Returns the rows it removed and that op's id.
+  /// stream emit, so the list empties instantly) and queues a delete for each,
+  /// by its id. The server's own clear takes what the list holds when it
+  /// arrives: lines ticked or added since would go with it, and a line whose
+  /// tick is still on its way would stay. Returns the rows it removed.
   Future<ClearedListItems> clearItemsOfflineFirst(
     String listId, {
     required bool onlyChecked,
   }) async {
-    listId = resolveListId(listId);
-    final rows = await _db.getItemsByListOnce(listId);
-    final targets =
-        (onlyChecked ? rows.where((r) => r.checked) : rows).toList();
+    var targets = const <ListItemsTableData>[];
+    await _holdDrains(() => _db.transaction(() async {
+          final canWithdraw = !_isDraining;
+          listId = resolveListId(listId);
+          targets = [
+            for (final row in await _db.getItemsByListOnce(listId))
+              if (row.checked || !onlyChecked) row,
+          ];
+          if (targets.isEmpty) return;
+          await _db.deleteListItemsByIds([for (final row in targets) row.id]);
+          await _patchListPreviewFromLocalItems(listId);
+          for (final row in targets) {
+            // One bought and cleared before it ever went out still goes: the
+            // household hears it was added and ticked.
+            if (canWithdraw &&
+                !row.checked &&
+                await _withdrawNeverSentItem(row.id)) {
+              continue;
+            }
+            if (canWithdraw && await _withdrawUnsentRestore(row.id)) continue;
+            await _queueDeleteItem(listId, row.id);
+          }
+        }));
     if (targets.isEmpty) return const ClearedListItems.none();
-    final ids = targets.map((r) => r.id).toList();
-    final opId = _uuid.v4();
-
-    await _db.transaction(() async {
-      await (_db.delete(_db.listItemsTable)..where((t) => t.id.isIn(ids))).go();
-      await _patchListPreviewFromLocalItems(listId);
-      await _db.enqueueOutbox(
-        id: opId,
-        type: 'clearItems',
-        payload: {'listId': listId, 'onlyChecked': onlyChecked},
-        idempotencyKey:
-            'clearItems:$listId:${DateTime.now().toIso8601String()}',
-        entityType: 'list',
-        entityId: listId,
-      );
-    });
 
     _afterLocalWrite();
-    return ClearedListItems(
-      [for (final row in targets) _toListItem(row)],
-      opId,
-    );
+    return ClearedListItems([for (final row in targets) _toListItem(row)]);
   }
 
   // ---------------------------------------------------------------------------
@@ -1505,9 +1664,9 @@ class ListRepository {
   Future<void> restoreItemOfflineFirst(ListItem item) =>
       restoreItemsOfflineFirst(item.listId, [item]);
 
-  /// Puts deleted or cleared rows back exactly as they were. A delete (or
-  /// the clear [clearOpId]) never sent, with no drain running, is simply
-  /// withdrawn: the server never hears of it. Otherwise the server already
+  /// Puts deleted or cleared rows back exactly as they were. A delete never
+  /// sent, with no drain running, is simply withdrawn: the server never hears
+  /// of it. Otherwise the server already
   /// removed the row (or is about to), and a `restoreItem` op asks it to put
   /// the same row back; an older server without that route gets the row
   /// re-created instead, and the new id is announced on [itemIdChanges].
@@ -1515,26 +1674,16 @@ class ListRepository {
   /// Nothing here records a purchase, even for a checked row.
   Future<void> restoreItemsOfflineFirst(
     String listId,
-    List<ListItem> items, {
-    String? clearOpId,
-  }) async {
-    listId = resolveListId(listId);
+    List<ListItem> items,
+  ) async {
     if (items.isEmpty) return;
     await _holdDrains(() async {
       final canWithdraw = !_isDraining;
       await _db.transaction(() async {
-        var clearWithdrawn = false;
-        if (canWithdraw && clearOpId != null) {
-          clearWithdrawn = await (_db.delete(_db.outboxOps)
-                    ..where(
-                        (t) => t.id.equals(clearOpId) & t.sent.equals(false)))
-                  .go() >
-              0;
-        }
+        listId = resolveListId(listId);
         for (final snapshot in items) {
-          final item = snapshot.listId == listId
-              ? snapshot
-              : _withListId(snapshot, listId);
+          // It may have reached the server, and so changed ids, since.
+          final item = _withIds(snapshot, resolveItemId(snapshot.id), listId);
           await _db.upsertListItemsRows([_toListItemsRow(item)]);
           // Never reached the server: queue its own create (and edits) again,
           // exactly as they were, instead of asking the server to restore it.
@@ -1556,7 +1705,6 @@ class ListRepository {
                 .go();
             if (withdrawn > 0) continue;
           }
-          if (clearWithdrawn) continue;
           await _db.enqueueOutbox(
             id: _uuid.v4(),
             type: 'restoreItem',
@@ -1576,8 +1724,7 @@ class ListRepository {
                   'canonicalItemId': item.canonicalItemId,
               },
             },
-            idempotencyKey:
-                'restoreItem:${item.id}:${DateTime.now().toIso8601String()}',
+            idempotencyKey: 'restoreItem:${item.id}:${_uuid.v4()}',
             entityType: 'listItem',
             entityId: item.id,
           );
@@ -1586,6 +1733,7 @@ class ListRepository {
       });
     });
     _afterLocalWrite();
+    await _refreshIfOwed(listId);
   }
 
   /// Removes [itemIds] in one local write, queueing a `deleteItem` for each
@@ -1594,13 +1742,13 @@ class ListRepository {
     String listId,
     Iterable<String> itemIds,
   ) async {
-    listId = resolveListId(listId);
-    final ids = itemIds.toSet().toList();
-    if (ids.isEmpty) return;
+    if (itemIds.isEmpty) return;
     var queued = false;
     await _holdDrains(() async {
       final canWithdraw = !_isDraining;
       await _db.transaction(() async {
+        listId = resolveListId(listId);
+        final ids = itemIds.map(resolveItemId).toSet().toList();
         await (_db.delete(_db.listItemsTable)..where((t) => t.id.isIn(ids)))
             .go();
         await _patchListPreviewFromLocalItems(listId);
@@ -1693,8 +1841,8 @@ class ListRepository {
     });
   }
 
-  ListItem _withListId(ListItem item, String listId) => ListItem(
-        id: item.id,
+  static ListItem _withIds(ListItem item, String id, String listId) => ListItem(
+        id: id,
         listId: listId,
         name: item.name,
         quantity: item.quantity,
@@ -1728,11 +1876,11 @@ class ListRepository {
     String listId,
     UpdateListRequest req,
   ) async {
-    listId = resolveListId(listId);
     final patch = req.toJson();
     if (patch.isEmpty) return;
     var queued = false;
     await _db.transaction(() async {
+      listId = resolveListId(listId);
       await (_db.update(_db.listsTable)..where((t) => t.id.equals(listId)))
           .write(ListsTableCompanion(
         name: req.name == null ? const Value.absent() : Value(req.name!),
@@ -1764,8 +1912,7 @@ class ListRepository {
         id: _uuid.v4(),
         type: 'updateList',
         payload: {'listId': listId, 'name': req.name, 'patch': merged},
-        idempotencyKey:
-            'updateList:$listId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'updateList:$listId:${_uuid.v4()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1779,16 +1926,15 @@ class ListRepository {
   /// so their own queued ops still sync. Archiving a list that has not reached
   /// the server yet queues behind its create.
   Future<void> archiveListOfflineFirst(String listId) async {
-    listId = resolveListId(listId);
     await _db.transaction(() async {
+      listId = resolveListId(listId);
       await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
           .go();
       await _db.enqueueOutbox(
         id: _uuid.v4(),
         type: 'archiveList',
         payload: {'listId': listId},
-        idempotencyKey:
-            'archiveList:$listId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'archiveList:$listId:${_uuid.v4()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1803,9 +1949,10 @@ class ListRepository {
   /// went out unanswered may have made the list: it stays, and the delete
   /// follows it under the temporary id.
   Future<void> deleteListOfflineFirst(String listId) async {
-    listId = resolveListId(listId);
-    var queue = !isLocalListId(listId);
+    var queue = false;
     await _db.transaction(() async {
+      listId = resolveListId(listId);
+      queue = !isLocalListId(listId);
       await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
           .go();
       await _db.deleteItemsForList(listId);
@@ -1838,8 +1985,8 @@ class ListRepository {
     String listId,
     DateTime? remindAt,
   ) async {
-    listId = resolveListId(listId);
     await _db.transaction(() async {
+      listId = resolveListId(listId);
       for (final op in await _db.getOutboxOpsByType('setListReminder')) {
         if (_decodePayload(op.payloadJson)?['listId'] == listId) {
           await _db.deleteOutboxOp(op.id);
@@ -1852,8 +1999,7 @@ class ListRepository {
           'listId': listId,
           'remindAt': remindAt?.toUtc().toIso8601String(),
         },
-        idempotencyKey:
-            'setListReminder:$listId:${DateTime.now().toIso8601String()}',
+        idempotencyKey: 'setListReminder:$listId:${_uuid.v4()}',
         entityType: 'list',
         entityId: listId,
       );
@@ -1914,9 +2060,8 @@ class ListRepository {
         .where((id) => !isLocalListId(id))
         .toList(growable: false);
     if (serverIds.isEmpty) return;
-    final before = {
-      for (final listId in serverIds) listId: await _pendingListWrites(listId),
-    };
+    final since = _db.moment;
+    final asked = ++_asked;
     final result = await ResponseCacheInterceptor.liveOnly(
         () => _remote.getShoppingTrip(serverIds, groupId: groupId));
     final rawLists = result['lists'];
@@ -1931,9 +2076,8 @@ class ListRepository {
               .map((e) => ListItem.fromJson(e.cast<String, dynamic>()))
               .toList()
           : <ListItem>[];
-      await _reconcileListItems(listId, items, before: before[listId]!);
+      await _reconcileListItems(listId, items, since: since, asked: asked);
       _itemsFetched.add(listId);
-      await _patchListPreviewFromLocalItems(listId);
     }
   }
 
@@ -2101,6 +2245,13 @@ class ListRepository {
     _widgetAddsQueued = {
       for (final op in await _db.getOutboxOpsByType(_widgetRequestOp)) op.id,
     };
+    _addsQueued = {
+      for (final op in await _db
+          .getOutboxOpsByTypes(const ['createItem', 'addItemAmount']))
+        if (_itemAddedBy(op.type, _decodePayload(op.payloadJson))
+            case final id?)
+          id,
+    };
     _addsNotOnServer = {
       ..._widgetAddsQueued,
       for (final op in await _db.getFailedOutboxOps())
@@ -2180,6 +2331,10 @@ class ListRepository {
   /// id) and an add that failed, before or during this pass.
   Set<String> _addsNotOnServer = {};
 
+  /// Temporary ids of the items whose add was queued when the pass began. One
+  /// that has landed since is in no payload any more.
+  Set<String> _addsQueued = const {};
+
   /// Ids of the home screen widget requests queued when the pass began.
   Set<String> _widgetAddsQueued = const {};
 
@@ -2191,10 +2346,19 @@ class ListRepository {
   }
 
   /// Whether [op] changes an item the server does not have yet; sent now it
-  /// would meet a 404 and take the item off the list. A reorder never
-  /// waits: the server skips ids it does not know.
+  /// would meet a 404 and take the item off the list. A reorder waits for the
+  /// adds of all it names: the server skips ids it does not know, and the
+  /// place a new line was dragged to would be lost.
   bool _waitsForItemAdd(OutboxOp op, Map<String, dynamic> payload) =>
-      _addsNotOnServer.contains(payload['itemId']);
+      _addsNotOnServer.contains(payload['itemId']) ||
+      op.type == 'reorderItems' &&
+          _reordered(payload).any((id) =>
+              _addsQueued.contains(id) || _widgetAddsQueued.contains(id));
+
+  static Iterable<String> _reordered(Map<String, dynamic> payload) =>
+      payload['itemIds'] is List
+          ? (payload['itemIds'] as List).whereType<String>()
+          : const [];
 
   /// Handles an op [_waitsForItemAdd] held back. Behind a widget's add it
   /// stays queued, costing no attempt, until the add lands and
@@ -2206,6 +2370,7 @@ class ListRepository {
   Future<bool> _heldForItemAdd(
       OutboxOp op, Map<String, dynamic> payload) async {
     if (!_waitsForItemAdd(op, payload)) return false;
+    if (op.type == 'reorderItems') return _reorderHeld(op, payload);
     await holdOutboxOp(_db, op);
     final itemId = payload['itemId'];
     for (final add in await _db.getFailedOutboxOps()) {
@@ -2221,6 +2386,22 @@ class ListRepository {
     return _widgetAddsQueued.contains(itemId);
   }
 
+  /// Holds a reorder while an add it names is still to be sent. One that
+  /// failed for good holds nothing up: the other lines move without it.
+  Future<bool> _reorderHeld(OutboxOp op, Map<String, dynamic> payload) async {
+    final ids = _reordered(payload).toSet();
+    for (final add in await _db.getOutboxOpsByTypes(
+        const ['createItem', 'addItemAmount', _widgetRequestOp])) {
+      final added = add.type == _widgetRequestOp
+          ? add.id
+          : _itemAddedBy(add.type, _decodePayload(add.payloadJson));
+      if (!ids.contains(added) || outboxOpFailedForGood(add)) continue;
+      await holdOutboxOp(_db, op);
+      return true;
+    }
+    return false;
+  }
+
   /// Wraps the handler of an op for one list so a 404 for a list a housemate
   /// deleted ends it (with the list and every op queued for it) instead of
   /// failing it for good.
@@ -2232,7 +2413,7 @@ class ListRepository {
         final listId = payload['listId'];
         if (!_isNotFound(e) ||
             listId is! String ||
-            await _listIsGone(listId) != true) {
+            !await _listIsGone(listId)) {
           rethrow;
         }
         await _db.transaction(() async {
@@ -2270,7 +2451,7 @@ class ListRepository {
       if (listId is! String || !isLocalListId(listId)) {
         return handler(op, payload);
       }
-      final serverId = _syncedListIds[listId];
+      final serverId = _syncedListIds[listId] ?? _db.syncedIds[listId];
       if (serverId != null) {
         await _db.rewriteOutboxPayloadIds(oldId: listId, newId: serverId);
         await _db.rewriteOutboxEntityIds(oldId: listId, newId: serverId);
@@ -2308,12 +2489,12 @@ class ListRepository {
     );
 
     await _db.transaction(() async {
-      // Gone means the user deleted the list while this request was in
-      // flight; deleting it took the op and every op behind it along.
-      final stillQueued = await _db.getOutboxOpById(opId) != null;
-      final local = await (_db.select(_db.listsTable)
-            ..where((t) => t.id.equals(tempId)))
-          .getSingleOrNull();
+      // Gone without an answer: the change was discarded, the person signed
+      // out, or another tab of the app sent it too and has already done all
+      // of this. Nothing here is this answer's to change, and nothing says
+      // the list should go from the server.
+      if (await _db.getOutboxOpById(opId) == null) return;
+      final local = await _listRow(tempId);
       await (_db.delete(_db.listsTable)..where((t) => t.id.equals(tempId)))
           .go();
       // No local row (but the op still queued) means the list was archived
@@ -2339,16 +2520,7 @@ class ListRepository {
       await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
       await _db.deleteOutboxOp(opId);
 
-      if (!stillQueued) {
-        await _db.enqueueOutbox(
-          id: _uuid.v4(),
-          type: 'deleteList',
-          payload: {'listId': created.id},
-          idempotencyKey: 'deleteList:${created.id}',
-          entityType: 'list',
-          entityId: created.id,
-        );
-      } else if (local != null &&
+      if (local != null &&
           (local.name != created.name || local.type != created.type) &&
           !await _renameQueued(created, local)) {
         // Renamed while the create was in flight, too late to rewrite it.
@@ -2360,23 +2532,27 @@ class ListRepository {
             'name': local.name,
             'patch': {'name': local.name, 'type': local.type},
           },
-          idempotencyKey:
-              'updateList:${created.id}:${DateTime.now().toIso8601String()}',
+          idempotencyKey: 'updateList:${created.id}:${_uuid.v4()}',
           entityType: 'list',
           entityId: created.id,
         );
       }
+      await _patchListPreviewFromLocalItems(created.id);
+      // Known from the moment this is written: whoever writes next, in the
+      // transaction after this one, resolves to the new id.
+      _syncedListIds[tempId] = created.id;
+      _db.noteSyncedId(tempId, created.id);
     });
 
     _syncedListIds[tempId] = created.id;
     SyncedListIds.remember(tempId, created.id);
+    if (_owedListsRefresh.remove(groupId)) _sseListRefreshes.schedule(groupId);
     if (_itemsFetched.remove(tempId)) _itemsFetched.add(created.id);
     if (!_listIdChanges.isClosed) {
       _listIdChanges.add((from: tempId, to: created.id));
     }
     // The pass that ran this fetched its batch before any op enqueued above.
     _drainRequested = true;
-    await _patchListPreviewFromLocalItems(created.id);
   }
 
   /// Whether a queued `updateList` already brings [created] to [local]'s
@@ -2408,12 +2584,14 @@ class ListRepository {
     // erased it: every edit carries the type the list has, when it has one.
     // The cache holds only a type the server gave or a person picked: one
     // the app guessed would be stored for everyone (D-51).
-    var type = patch['type'] as String?;
+    // Kept with the op, so a retry sends the same body under its key.
+    var type = patch['type'] as String? ?? payload['keepType'] as String?;
     if (type == null) {
-      final row = await (_db.select(_db.listsTable)
-            ..where((t) => t.id.equals(listId)))
-          .getSingleOrNull();
-      if (row != null && row.type.isNotEmpty) type = row.type;
+      final row = await _listRow(listId);
+      if (row != null && row.type.isNotEmpty) {
+        type = row.type;
+        await _db.setOutboxPayload(opId, {...payload, 'keepType': type});
+      }
     }
     // The cache already shows the edit; the response only confirms it.
     await _remote.updateList(
@@ -2432,9 +2610,12 @@ class ListRepository {
       return;
     }
     await _remote.archiveList(listId, idempotencyKey: idempotencyKey);
-    // Back on screen if a refusal had put it there before a Retry.
-    await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId))).go();
-    await _db.deleteOutboxOp(opId);
+    await _db.transaction(() async {
+      // Back on screen if a refusal had put it there before a Retry.
+      await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
+          .go();
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   Future<void> _syncDeleteList(
@@ -2450,9 +2631,11 @@ class ListRepository {
       // Already gone (deleted on another device): that is what we wanted.
       if (!_isNotFound(e)) rethrow;
     }
-    // Back on screen if a refusal had put it there before a Retry.
-    await deleteListLocal(listId);
-    await _db.deleteOutboxOp(opId);
+    await _db.transaction(() async {
+      // Back on screen if a refusal had put it there before a Retry.
+      await deleteListLocal(listId);
+      await _db.deleteOutboxOp(opId);
+    });
   }
 
   Future<void> _syncSetListReminder(
@@ -2592,44 +2775,65 @@ class ListRepository {
         );
       }
       final adopted = _withCanonicalItemId(server, canonicalId);
-      await _db.transaction(() => _adoptServerItemId(itemId, adopted));
+      await _db.transaction(() async {
+        if (await _db.getOutboxOpById(opId) == null) return;
+        await _db.deleteOutboxOp(opId);
+        await _adoptServerItemId(itemId, adopted);
+        await _patchListPreviewFromLocalItems(listId);
+      });
       _announceItemId(itemId, server.id);
-      await _db.deleteOutboxOp(opId);
-      await _patchListPreviewFromLocalItems(listId);
       return;
     }
 
     // Same id. Take the server's row (its updated_at is the base the next
     // edit is checked against) unless the row is gone again locally or has
     // its own edit queued behind this op.
-    final hasPendingEdit =
-        await _db.pendingOpCountForEntity('updateItem', itemId) > 0;
-    final stillShown = await (_db.select(_db.listItemsTable)
-              ..where((t) => t.id.equals(itemId)))
-            .getSingleOrNull() !=
-        null;
-    if (stillShown && !hasPendingEdit) {
-      await _db.upsertListItemsRows(
-          [_toListItemsRow(_withCanonicalItemId(server, canonicalId))]);
-    }
-    await _db.deleteOutboxOp(opId);
-    await _patchListPreviewFromLocalItems(listId);
+    await _db.transaction(() async {
+      if (await _db.getOutboxOpById(opId) == null) return;
+      await _db.deleteOutboxOp(opId);
+      if (await _itemRow(itemId) != null) {
+        if (!await _hasQueuedOpFor(itemId)) {
+          await _db.upsertListItemsRows(
+              [_toListItemsRow(_withCanonicalItemId(server, canonicalId))]);
+        } else if ((await _db.getOutboxOpsByType('reorderItems'))
+            .every((op) => op.entityId != listId)) {
+          await _setPosition(itemId, server.position);
+        }
+      }
+      await _patchListPreviewFromLocalItems(listId);
+    });
   }
 
   /// Swaps the optimistic row [tempId] for [server] and points queued ops at
   /// the server id. A row the user removed while its create was queued (a
   /// delete, a clear) is not brought back: the op that removed it is queued
-  /// too, now aimed at the server id, and the server copy goes with it.
-  Future<void> _adoptServerItemId(String tempId, ListItem server) async {
-    final stillShown = await (_db.select(_db.listItemsTable)
-              ..where((t) => t.id.equals(tempId)))
-            .getSingleOrNull() !=
-        null;
-    if (stillShown) {
-      await _db.replaceTempItemId(tempId: tempId, server: server);
+  /// too, now aimed at the server id, and the server copy goes with it. One
+  /// changed again since keeps those changes: they are still queued, and the
+  /// server's copy is from before them. Runs inside the caller's transaction,
+  /// once the ops the server answered have left the outbox.
+  Future<void> _adoptServerItemId(String tempId, ListItem server,
+      {bool keepPosition = false}) async {
+    if (await _itemRow(tempId) != null) {
+      await _db.replaceTempItemId(
+        tempId: tempId,
+        server: server,
+        keepLocal: await _hasQueuedOpFor(tempId),
+        keepPosition: keepPosition,
+      );
     }
     await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: server.id);
     await _db.rewriteOutboxEntityIds(oldId: tempId, newId: server.id);
+    // A tick already counted as a purchase is still this line's, so unticking
+    // and ticking it again counts once.
+    await (_db.update(_db.purchaseHistoryTable)
+          ..where((t) => t.listItemId.equals(tempId)))
+        .write(PurchaseHistoryTableCompanion(listItemId: Value(server.id)));
+    // Known from the moment this is written: whoever writes next, in the
+    // transaction after this one, resolves to the new id.
+    if (tempId != server.id) {
+      _adoptedItemIds[tempId] = server.id;
+      _db.noteSyncedId(tempId, server.id);
+    }
   }
 
   /// Op types that travel together in one [ListService.sendListOps] request.
@@ -2982,10 +3186,11 @@ class ListRepository {
   /// [OutboxBatch.send]).
   Future<List<Object?>> _sendListOps(List<_QueuedListOp> ops) async {
     ops = List.of(ops);
+    final asked = _asked;
     final outcomes =
         List.of(await _sendListOpRequests([for (final op in ops) op.request]));
     await _settleAddLinks(ops, outcomes);
-    await _storeListOpOutcomes(ops, outcomes);
+    await _storeListOpOutcomes(ops, outcomes, asked: asked);
     // The server stops at an op to retry later: the ops after it have no
     // answer and stay queued as they are.
     final errors = [for (final outcome in outcomes) outcome.error];
@@ -3116,7 +3321,8 @@ class ListRepository {
           final theirs = ListItem.fromJson(current);
           await _db.upsertListItemsRows([
             _toListItemsRow(_withLocalFields(theirs, _toListItem(row),
-                {...patch.keys.cast<String>(), ...later}))
+                {...patch.keys.cast<String>(), ...later},
+                keepVersion: remaining.isNotEmpty || later.isNotEmpty))
           ]);
           await _patchListPreviewFromLocalItems(row.listId);
         }
@@ -3140,33 +3346,6 @@ class ListRepository {
       errors[i] = null;
       _drainRequested = true;
     }
-  }
-
-  /// The fields each of [itemIds] has queued edits of, for the items whose
-  /// queued ops are all edits (a queued create, delete or restore keeps the
-  /// row as this device has it).
-  Future<Map<String, Set<String>>> _queuedEditFields(
-      Set<String> itemIds) async {
-    if (itemIds.isEmpty) return const {};
-    final ops = await (_db.select(_db.outboxOps)
-          ..where((t) => t.entityId.isIn(itemIds)))
-        .get();
-    final fields = <String, Set<String>>{};
-    final other = <String>{};
-    for (final op in _shownItemOps(ops)) {
-      final id = op.entityId!;
-      if (op.type != 'updateItem') {
-        other.add(id);
-        continue;
-      }
-      final patch = _decodePayload(op.payloadJson)?['patch'];
-      (fields[id] ??= {})
-          .addAll(patch is Map ? patch.keys.cast<String>() : const []);
-    }
-    return {
-      for (final e in fields.entries)
-        if (!other.contains(e.key)) e.key: e.value
-    };
   }
 
   /// The item changes among [ops] that lay over the server's copy of their
@@ -3220,10 +3399,12 @@ class ListRepository {
   }
 
   /// [theirs] with [fields] taken from [mine]: a housemate's row with the
-  /// fields this device has edited and not yet synced. Keeps [mine]'s
-  /// version, so the next edit still chains onto the queued ones.
+  /// fields this device has edited and not yet synced. With [keepVersion] it
+  /// keeps [mine]'s version, so the next edit still chains onto the queued
+  /// ones; else it carries the newer of the two.
   static ListItem _withLocalFields(
-      ListItem theirs, ListItem mine, Set<String> fields) {
+      ListItem theirs, ListItem mine, Set<String> fields,
+      {bool keepVersion = true}) {
     final ownName = fields.contains('name');
     return ListItem(
       id: mine.id,
@@ -3256,7 +3437,9 @@ class ListRepository {
               (theirs.checked && mine.checked ? mine.tickedByExpenseId : null),
       generatedExpenseId: theirs.generatedExpenseId,
       createdAt: mine.createdAt,
-      updatedAt: mine.updatedAt,
+      updatedAt: keepVersion || theirs.updatedAt.isBefore(mine.updatedAt)
+          ? mine.updatedAt
+          : theirs.updatedAt,
     );
   }
 
@@ -3277,12 +3460,20 @@ class ListRepository {
   /// [errors] so the pass goes on.
   Future<void> _dropOpsOfDeletedLists(
       List<_QueuedListOp> ops, List<Object?> errors) async {
-    final asked = <String, bool?>{};
+    final asked = <String, bool>{};
+    final unsaid = <String, Object>{};
     for (var i = 0; i < errors.length; i++) {
       final error = errors[i];
       if (error == null || !_isNotFound(error)) continue;
       final listId = ops[i].payload['listId'] as String;
-      if (!asked.containsKey(listId)) asked[listId] = await _listIsGone(listId);
+      if (!asked.containsKey(listId) && !unsaid.containsKey(listId)) {
+        try {
+          asked[listId] = await _listIsGone(listId);
+        } catch (e) {
+          unsaid[listId] = e;
+        }
+      }
+      if (unsaid[listId] case final e?) errors[i] = e;
     }
     final gone = {
       for (final e in asked.entries)
@@ -3320,14 +3511,16 @@ class ListRepository {
   /// The ops that change one existing item, named by `itemId`.
   static const Set<String> _itemOpTypes = {'updateItem', 'deleteItem'};
 
-  /// True when the server answers [listId] with a 404, false when it has it,
-  /// null when it could not say.
-  Future<bool?> _listIsGone(String listId) async {
+  /// True when the server answers [listId] with a 404, false when it has it.
+  /// Throws when it could not say: the op that asks is then tried again later,
+  /// instead of failing for good on a 404 nobody could explain.
+  Future<bool> _listIsGone(String listId) async {
     try {
       await _remote.getList(listId);
       return false;
     } catch (e) {
-      return _isNotFound(e) ? true : null;
+      if (_isNotFound(e)) return true;
+      rethrow;
     }
   }
 
@@ -3337,92 +3530,126 @@ class ListRepository {
   /// leave the outbox, and each list's card preview is patched once. Then
   /// announces the new item ids.
   Future<void> _storeListOpOutcomes(
-      List<_QueuedListOp> ops, List<ListOpOutcome> outcomes) async {
+      List<_QueuedListOp> ops, List<ListOpOutcome> outcomes,
+      {required int asked}) async {
     final done = [
       for (var i = 0; i < outcomes.length; i++)
         if (outcomes[i].error == null) (op: ops[i], value: outcomes[i].value),
     ];
     if (done.isEmpty) return;
-    final doneIds = [for (final d in done) d.op.op.id];
-    final adopted = <ListItemIdChange>[];
+    final adopted = <ListItemIdChange>[
+      for (final d in done)
+        if ((d.op.payload['tempId'], d.value)
+            case (final String from, final ListItem created))
+          (from: from, to: created.id),
+    ];
+    final listIds = {
+      for (final d in done) d.op.payload['listId'] as String,
+    };
     await _db.transaction(() async {
+      // An op no longer queued was dropped while its request was on the way:
+      // its list was deleted here, the person signed out, or another tab of
+      // the app sent it too and has stored the answer. What is on the device
+      // now is newer than this answer.
+      final queued = {
+        for (final op in await (_db.select(_db.outboxOps)
+              ..where((t) => t.id.isIn([for (final d in done) d.op.op.id])))
+            .get())
+          op.id,
+      };
+      done.removeWhere((d) => !queued.contains(d.op.op.id));
+      if (done.isEmpty) return;
+      // First, so what is left queued for an item is newer than its answer.
+      await _db.deleteOutboxOps([for (final d in done) d.op.op.id]);
+
+      final reordered = {
+        for (final d in done)
+          if (d.op.op.type == 'reorderItems') d.op.payload['listId'],
+        for (final op in await _db.getOutboxOpsByType('reorderItems'))
+          op.entityId,
+      };
+      // The last answer about each item, to store.
+      final answers = <String, ListItem>{};
       for (final d in done) {
+        final value = d.value;
+        if (value is! ListItem) continue;
         final tempId = d.op.payload['tempId'];
-        final created = d.value;
-        if (tempId is String && created is ListItem) {
-          await _adoptServerItemId(tempId, created);
-          adopted.add((from: tempId, to: created.id));
+        if (tempId is String) {
+          await _adoptServerItemId(tempId, value,
+              keepPosition: reordered.contains(value.listId));
+        }
+        // (An item just made here is stored by that already.)
+        if (tempId is! String || answers.containsKey(value.id)) {
+          answers[value.id] = value;
+        }
+        final itemId = d.op.op.entityId;
+        if (d.op.op.type == 'addItemAmount' &&
+            tempId is! String &&
+            itemId != null &&
+            itemId != value.id) {
+          // The line it was added to was ticked or deleted by a housemate
+          // meanwhile, so the server made a new one: read them both.
+          _owedRefresh.add(value.listId);
+          await _db.upsertListItemsRows([_toListItemsRow(value)]);
         }
       }
-      await (_db.delete(_db.outboxOps)..where((t) => t.id.isIn(doneIds))).go();
-
-      final edited = <String, ListItem>{
-        for (final d in done)
-          if (d.op.op.type == 'updateItem' && d.value is ListItem)
-            (d.value as ListItem).id: d.value as ListItem,
-      };
-      if (edited.isNotEmpty) {
-        // The server's copy of an edit must not paint over a row deleted, or
-        // edited again, while it was on the way.
-        final rows = await (_db.select(_db.listItemsTable)
-              ..where((t) => t.id.isIn(edited.keys)))
-            .get();
-        final shown = rows.map((row) => row.id).toSet();
-        // A link the phone found itself (after a rename the server drops
-        // the old one and sends none) stays while the words are the same;
-        // an answer carrying a housemate's rename takes it away.
-        final localCanonical = {
-          for (final row in rows)
-            if (row.canonicalItemId != null &&
-                _sameItemWords(row.name, edited[row.id]!.name))
-              row.id: row.canonicalItemId!,
-        };
-        final editedAgain = (await (_db.select(_db.outboxOps)
-                  ..where((t) =>
-                      t.type.equals('updateItem') &
-                      t.entityId.isIn(edited.keys)))
-                .get())
-            .map((op) => op.entityId)
-            .toSet();
+      for (final item in answers.values) {
+        // The server's answer must not paint over a row deleted, or changed
+        // again, while it was on the way.
+        final row = await _itemRow(item.id);
+        if (row == null || await _hasQueuedOpFor(item.id)) continue;
+        if ((_itemsLanded[item.listId] ?? 0) > asked) {
+          // A refresh asked for since has come in, and may hold a newer
+          // copy: that one stands until the next.
+          _owedRefresh.add(item.listId);
+          await (_db.update(_db.listItemsTable)
+                ..where((t) => t.id.equals(item.id)))
+              .write(ListItemsTableCompanion(updatedAt: Value(item.updatedAt)));
+          continue;
+        }
+        // Its place is the server's as of the last refresh, or the one a
+        // drag gave it: an answer to another change says nothing new of it.
+        final stored = _withPosition(item, row.position);
         await _db.upsertListItemsRows([
-          for (final item in edited.values)
-            if (shown.contains(item.id) && !editedAgain.contains(item.id))
-              _toListItemsRow(item.canonicalItemId != null
-                  ? item
-                  : _withCanonicalItemId(item, localCanonical[item.id])),
+          // A link the phone found itself (after a rename the server drops
+          // the old one and sends none) stays while the words are the same;
+          // an answer carrying a housemate's rename takes it away.
+          _toListItemsRow(item.canonicalItemId == null &&
+                  _sameItemWords(row.name, item.name)
+              ? _withCanonicalItemId(stored, row.canonicalItemId)
+              : stored),
         ]);
       }
       // A clear is not echoed back to this device (it skips its own
       // events), and the server may have removed items a housemate checked
       // that this device never saw checked: drop what it says it removed.
-      final cleared = <String>[
+      // A refused delete shows the item again (see [_shownItemOps]); a Retry
+      // that lands it takes the item away. Not an item an undo has put back
+      // since (its restore is queued).
+      final removed = <String>{
         for (final d in done)
-          if (d.op.op.type == 'clearItems' && d.value is Map)
+          if (d.op.op.type == 'deleteItem')
+            d.op.payload['itemId'] as String
+          else if (d.op.op.type == 'clearItems' && d.value is Map)
             ...(((d.value as Map)['deleted_ids'] as List?) ?? const [])
                 .whereType<String>(),
-      ];
-      if (cleared.isNotEmpty) await _db.deleteListItemsByIds(cleared);
-      // A refused delete shows the item again (see [_shownItemOps]); a Retry
-      // that lands it takes the item away, unless an undo has put it back
-      // since (its restore is queued).
-      final deleted = {
-        for (final d in done)
-          if (d.op.op.type == 'deleteItem') d.op.payload['itemId'] as String,
       };
-      if (deleted.isNotEmpty) {
-        final restored = await (_db.select(_db.outboxOps)
-              ..where((t) =>
-                  t.type.equals('restoreItem') & t.entityId.isIn(deleted)))
-            .get();
-        await _db.deleteListItemsByIds(deleted
-            .difference({for (final op in restored) op.entityId}).toList());
+      if (removed.isNotEmpty) {
+        final restored = {
+          for (final op in await _db.getOutboxOpsByType('restoreItem'))
+            op.entityId,
+        };
+        await _db.deleteListItemsByIds(removed.difference(restored).toList());
       }
-      for (final listId in {for (final d in done) d.op.payload['listId']}) {
-        await _patchListPreviewFromLocalItems(listId as String);
+      for (final listId in listIds) {
+        await _patchListPreviewFromLocalItems(listId);
       }
     });
     for (final change in adopted) {
       _announceItemId(change.from, change.to);
+    }
+    for (final listId in listIds) {
+      await _refreshIfOwed(listId);
     }
   }
 
@@ -3551,8 +3778,15 @@ class ListRepository {
       final server = (jsonDecode(conflict.serverPayloadJson) as Map)
           .cast<String, dynamic>();
       final item = ListItem.fromJson(server);
-      await _db.upsertListItemsRows([_toListItemsRow(item)]);
-      await _patchListPreviewFromLocalItems(item.listId);
+      await _db.transaction(() async {
+        // Deleted here since, or changed again: that is the person's last
+        // word on it.
+        if (await _itemRow(item.id) == null || await _hasQueuedOpFor(item.id)) {
+          return;
+        }
+        await _db.upsertListItemsRows([_toListItemsRow(item)]);
+        await _patchListPreviewFromLocalItems(item.listId);
+      });
     } catch (_) {
       // If the server payload can't be parsed, still clear the conflict.
     }
@@ -3627,6 +3861,8 @@ class ListRepository {
   void dispose() {
     unawaited(_listIdChanges.close());
     unawaited(_itemIdChanges.close());
+    _sseRefreshes.cancel();
+    _sseListRefreshes.cancel();
   }
 
   /// Stop the active SSE subscription without closing the service itself.
@@ -3668,6 +3904,7 @@ class ListRepository {
         _sseListRefreshes.schedule(event.groupId);
       case 'list:deleted':
         // Unambiguous, so it goes at once, even when the refetch fails.
+        _deletedElsewhere[listId] = _asked;
         await (_db.delete(_db.listsTable)..where((t) => t.id.equals(listId)))
             .go();
         _sseListRefreshes.schedule(event.groupId);
@@ -3683,12 +3920,15 @@ class ListRepository {
         // refresh reconciles positions and anything else that moved. Unless
         // this device has since put the row back (an undo whose restore is
         // still queued): the event is the late echo of the delete it undid.
-        if (itemId != null &&
-            await _db.pendingOpCountForEntity('restoreItem', itemId) == 0) {
-          await (_db.delete(_db.listItemsTable)
-                ..where((t) => t.id.equals(itemId)))
-              .go();
-          await _patchListPreviewFromLocalItems(listId);
+        if (itemId != null) {
+          await _db.transaction(() async {
+            if (await _db.pendingOpCountForEntity('restoreItem', itemId) > 0) {
+              return;
+            }
+            _deletedElsewhere[itemId] = _asked;
+            await _db.deleteListItemsByIds([itemId]);
+            await _patchListPreviewFromLocalItems(listId);
+          });
         }
         _sseRefreshes.schedule(listId);
     }
@@ -4309,18 +4549,21 @@ class ListRepository {
 
   static const int _listCardPreviewLines = 4;
 
-  Future<void> _hydrateMissingListPreviews(List<ItemList> lists) async {
+  /// Fills the card preview of the [lists] that came without one, asked for at
+  /// [since]: from the rows on the device, else from the first items of each.
+  Future<void> _hydrateMissingListPreviews(
+      List<ItemList> lists, DatabaseMoment since) async {
     for (final list in lists) {
       if (list.itemPreview.isNotEmpty) continue;
       if (list.itemCount == 0) continue;
 
       try {
-        final localRows = await _db.getItemsByListOnce(list.id);
-        if (localRows.isNotEmpty) {
-          await _patchListPreviewFromRows(list.id, localRows);
+        if ((await _db.getItemsByListOnce(list.id)).isNotEmpty) {
+          await _patchListPreviewFromLocalItems(list.id);
           continue;
         }
 
+        final asked = ++_asked;
         final remoteItems = await ResponseCacheInterceptor.liveOnly(
           () => _remote.listItems(
             list.id,
@@ -4329,74 +4572,53 @@ class ListRepository {
           ),
         );
         if (remoteItems.isEmpty) continue;
-
-        await _db.upsertListItemsRows(remoteItems.map(_toListItemsRow));
-        await _patchListPreviewFromItems(
-          list.id,
-          remoteItems,
-          itemCount: list.itemCount,
-        );
+        await _db.transaction(() async {
+          // Rows that came in meanwhile (a refresh, a line added here) say
+          // more than these few; and none of these may be one deleted here.
+          if (!_db.isCurrent(since) ||
+              (_itemsLanded[list.id] ?? 0) > 0 ||
+              (await _db.getItemsByListOnce(list.id)).isNotEmpty) {
+            return;
+          }
+          final pending = await _pendingListWrites(list.id, since);
+          if (pending.clearsAll || pending.clearsChecked) return;
+          await _db.upsertListItemsRows([
+            for (final item in remoteItems)
+              if (!pending.itemIds.contains(item.id) &&
+                  (_deletedElsewhere[item.id] ?? 0) < asked)
+                _toListItemsRow(item),
+          ]);
+          await _patchListPreviewFromLocalItems(list.id,
+              itemCount: list.itemCount);
+        });
       } catch (_) {
         // Preview hydration is best-effort. The list itself has already loaded.
       }
     }
   }
 
-  Future<void> _patchListPreviewFromLocalItems(String listId) async {
-    final rows = await _db.getItemsByListOnce(listId);
-    await _patchListPreviewFromRows(listId, rows);
-  }
-
-  Future<void> _patchListPreviewFromRows(
-    String listId,
-    List<ListItemsTableData> rows,
-  ) async {
-    final items = rows.map(_toListItem).toList();
-    await _patchListPreviewFromItems(listId, items, itemCount: rows.length);
-  }
-
-  Future<void> _patchListPreviewFromItems(
-    String listId,
-    List<ListItem> items, {
-    int? itemCount,
-  }) async {
-    final groupId = await _db.getListGroupId(listId);
-    if (groupId == null) return;
-
-    final lists = await _db.getListsByGroupOnce(groupId);
-    ListsTableData? existing;
-    for (final row in lists) {
-      if (row.id == listId) {
-        existing = row;
-        break;
-      }
-    }
-    if (existing == null) return;
-
-    items.sort((a, b) {
-      final byPos = a.position.compareTo(b.position);
-      return byPos != 0 ? byPos : a.id.compareTo(b.id);
-    });
-
-    final preview = items
-        .map((item) => item.name.trim())
-        .where((name) => name.isNotEmpty)
-        .take(_listCardPreviewLines)
-        .toList();
-
-    await _db.upsertListsRows([
-      ListsTableCompanion(
-        id: Value(existing.id),
-        groupId: Value(existing.groupId),
-        name: Value(existing.name),
-        type: Value(existing.type),
-        itemCount: Value(itemCount ?? existing.itemCount),
-        itemPreviewJson: Value(jsonEncode(preview)),
-        createdAt: Value(existing.createdAt),
-        updatedAt: Value(existing.updatedAt),
-      ),
-    ]);
-  }
+  /// Writes the card preview and count of [listId] from its rows, and nothing
+  /// else of the list: written back whole, a list renamed or deleted between
+  /// the read and the write came back as it was.
+  Future<void> _patchListPreviewFromLocalItems(String listId,
+          {int? itemCount}) =>
+      _db.transaction(() async {
+        final rows = await _db.getItemsByListOnce(listId);
+        rows.sort((a, b) {
+          final byPos = a.position.compareTo(b.position);
+          return byPos != 0 ? byPos : a.id.compareTo(b.id);
+        });
+        final preview = rows
+            .map((row) => row.name.trim())
+            .where((name) => name.isNotEmpty)
+            .take(_listCardPreviewLines)
+            .toList();
+        await (_db.update(_db.listsTable)..where((t) => t.id.equals(listId)))
+            .write(ListsTableCompanion(
+          itemCount: Value(itemCount ?? rows.length),
+          itemPreviewJson: Value(jsonEncode(preview)),
+        ));
+      });
 
   Future<String?> _listIdForItem(String itemId) async {
     final row = await (_db.select(_db.listItemsTable)
@@ -4454,9 +4676,34 @@ class _PurchaseSignalRecord {
       mintedCanonicalId != null;
 }
 
+/// See [ListRepository._pendingListChanges].
+typedef _PendingListChanges = ({
+  Set<String> removed,
+  Set<String> edited,
+  Set<String> created,
+  List<({String name, String type})> unanswered,
+});
+
 /// See [ListRepository._pendingListWrites].
 typedef _PendingListWrites = ({
+  /// Some of them were answered while the refresh was on its way.
+  bool answered,
+
+  /// Items with a change of this device.
   Set<String> itemIds,
+
+  /// Those of them whose change is still queued.
+  Set<String> waiting,
+
+  /// The fields edited, for the items changed only by edits.
+  Map<String, Set<String>> editedFields,
+
+  /// Items made here whose create went out and was not answered, as it was
+  /// sent.
+  List<({String id, String name, String unit})> unanswered,
+
+  /// Items an undo puts back.
+  Set<String> restored,
   bool clearsAll,
   bool clearsChecked,
   bool reorders,
