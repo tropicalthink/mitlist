@@ -152,6 +152,10 @@ class ListDetailController extends ChangeNotifier {
   /// create synced, e.g. in the flush when the app is paused), synchronously
   /// and before the items stream shows the row under the new id.
   void Function(String from, String to)? onItemIdAdopted;
+
+  /// Told the list's server id once it has one in place of the id this
+  /// device made it under.
+  void Function(String listId)? onListIdAdopted;
   final Map<String, String> _adoptedItemIds = {};
 
   /// When this visit ticked each item it still shows ticked, so taking the
@@ -647,10 +651,15 @@ class ListDetailController extends ChangeNotifier {
   void _followListId(ListRepository repo) {
     if (_listIdSub != null) return;
     try {
-      _listId = repo.resolveListId(_listId);
+      final now = repo.resolveListId(_listId);
+      if (now != _listId) {
+        _listId = now;
+        onListIdAdopted?.call(now);
+      }
       _listIdSub = repo.listIdChanges.listen((change) {
         if (_disposed || change.from != _listId) return;
         _listId = change.to;
+        onListIdAdopted?.call(change.to);
         unawaited(_watchItems(repo));
         _notify();
       });
@@ -1371,7 +1380,7 @@ class ListDetailController extends ChangeNotifier {
           if (resolvedId != null) {
             created = await repo.setCanonicalItemIdLocal(
               listId,
-              created.id,
+              currentItemId(created.id),
               resolvedId,
             );
           }
@@ -1379,6 +1388,16 @@ class ListDetailController extends ChangeNotifier {
           // Enrichment is fail-soft; the durable list write still succeeds.
         } finally {
           repo.triggerAutoSync();
+        }
+      }
+      // Recognising it can outlast its sync (a browser still unpacking the
+      // catalog while the list is shared): the line has the server's id by
+      // then, and under the old one it would be on screen twice.
+      final madeAs = created.id;
+      final idNow = currentItemId(madeAs);
+      if (idNow != madeAs) {
+        for (final item in _items) {
+          if (item.id == idNow) created = item;
         }
       }
       // What the repository did: topped up the matched line, or made one.
@@ -1390,6 +1409,7 @@ class ListDetailController extends ChangeNotifier {
               after: ListItemFields.of(created),
             )
           : ItemAddedStep(item: created));
+      if (created.id != idNow) undoStack.remapItemId(created.id, idNow);
       final outcome = merged == null
           ? AddItemOutcome.created
           : (merged.checked
@@ -1407,7 +1427,7 @@ class ListDetailController extends ChangeNotifier {
       final idx = _items.indexWhere((item) => item.id == created.id);
       if (idx >= 0) {
         _items[idx] = created;
-      } else {
+      } else if (created.id == idNow) {
         _items.add(created);
       }
       _sectionsDirty = true;

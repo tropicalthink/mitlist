@@ -9,6 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/storage/app_database.dart';
+import 'package:mitlist/utils/loaded_prefs.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fakes.dart';
 
@@ -265,6 +267,24 @@ void main() {
     expect(changes.single, (from: local.id, to: 'server-list-1'));
     expect(repo.resolveListId(local.id), 'server-list-1');
     expect((await repo.getItemsByListOnce(local.id)).length, 2);
+  });
+
+  test('after a restart an address with the temporary id still finds the list',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    loadedPrefs = await SharedPreferences.getInstance();
+    addTearDown(() => loadedPrefs = null);
+    final local = await repo.createListOfflineFirst(
+      const CreateListRequest(groupId: _groupId, name: 'Groceries'),
+    );
+    await repo.drainOutboxOnce();
+
+    // The page is loaded again: a new repository over the same database.
+    final again = ListRepository(db: db, remote: remote, autoSync: false);
+    addTearDown(again.dispose);
+    expect(again.resolveListId(local.id), 'server-list-1');
+    expect((await again.getListOnce(local.id))?.name, 'Groceries');
+    expect(again.resolveListId('local-unknown'), 'local-unknown');
   });
 
   test('an item added under the temporary id after the switch is retargeted',

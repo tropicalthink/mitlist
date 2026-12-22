@@ -449,7 +449,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       initialSuggestions: _fromColdStart ? handoff!.suggestions : null,
     )
       ..addListener(_onControllerChanged)
-      ..onItemIdAdopted = _onItemIdAdopted;
+      ..onItemIdAdopted = _onItemIdAdopted
+      ..onListIdAdopted = _onListIdAdopted;
     // The add line as the cold start left it, from the first frame: the very
     // field, so letters typed during the swap arrive.
     final handed = _fromColdStart ? handoff!.addLine : null;
@@ -571,6 +572,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The line being edited was created on this device and its create has
   /// just synced: follow it to the server id, keeping what was typed.
+  /// The page's address names the list by the id it opened with. Once the
+  /// server has given it one the address does too, so a reload finds it and
+  /// a copied link means something to someone else. Only the browser's own
+  /// address: the router stays where it is.
+  void _onListIdAdopted(String listId) {
+    if (!kIsWeb || _currentRouterPath() != _ownPath) return;
+    unawaited(SystemNavigator.routeInformationUpdated(
+      uri: Uri(path: '/lists/$listId'),
+      replace: true,
+    ));
+  }
+
   void _onItemIdAdopted(String from, String to) {
     if (!mounted || _editingItemId != from) return;
     final original = _editOriginal;
@@ -966,6 +979,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _controller
         ..removeListener(_onControllerChanged)
         ..onItemIdAdopted = null
+        ..onListIdAdopted = null
         ..dispose();
       // A new list is a new visit: the old one's writes go out now.
       _releaseOutboxHold();
@@ -977,7 +991,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         initialListName: widget.initialListName,
       )
         ..addListener(_onControllerChanged)
-        ..onItemIdAdopted = _onItemIdAdopted;
+        ..onItemIdAdopted = _onItemIdAdopted
+        ..onListIdAdopted = _onListIdAdopted;
       if (widget.autoFocusTitle) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _startEditingTitle();
@@ -1007,6 +1022,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     _controller
       ..removeListener(_onControllerChanged)
       ..onItemIdAdopted = null
+      ..onListIdAdopted = null
       ..dispose();
     _flashTimer?.cancel();
     _flash.dispose();

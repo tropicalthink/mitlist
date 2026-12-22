@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../models/list_models.dart';
 import '../utils/coalesced_refresh.dart';
 import '../utils/list_line_match.dart';
+import '../utils/synced_list_ids.dart';
 import '../utils/uuid_validation.dart';
 import '../services/api_error_mapper.dart';
 import '../services/auth_service.dart' show refusedUnknownField;
@@ -168,8 +169,8 @@ class ListRepository {
       listId.startsWith(localListIdPrefix);
 
   /// Server id of every list this repository saw sync, keyed by the temporary
-  /// id it was created under. In memory on purpose: only live screens and
-  /// in-flight calls can still hold a temp id, and none survive a restart.
+  /// id it was created under. Live screens and in-flight calls can still hold
+  /// a temp id; after a restart only an address can ([SyncedListIds]).
   final Map<String, String> _syncedListIds = {};
   final StreamController<ListIdChange> _listIdChanges =
       StreamController<ListIdChange>.broadcast();
@@ -189,7 +190,7 @@ class ListRepository {
   Stream<ListItemIdChange> get itemIdChanges => _itemIdChanges.stream;
 
   /// Server id of every item this repository saw adopted, keyed by the id it
-  /// carried before. In memory, like [_syncedListIds].
+  /// carried before. In memory.
   final Map<String, String> _adoptedItemIds = {};
 
   /// Items created in this run whose create has not reached the server yet.
@@ -237,7 +238,11 @@ class ListRepository {
 
   /// The id [listId] is stored under now: the server id when it was a
   /// temporary id that has since synced, otherwise [listId] itself.
-  String resolveListId(String listId) => _syncedListIds[listId] ?? listId;
+  /// Also after a restart, for an address that still names the old id.
+  String resolveListId(String listId) =>
+      _syncedListIds[listId] ??
+      (isLocalListId(listId) ? SyncedListIds.find(listId) : null) ??
+      listId;
 
   /// Op types whose payload targets one list through its `listId`. A list's
   /// own create orders ahead of all of them, and deleting the list drops them.
@@ -2341,6 +2346,7 @@ class ListRepository {
     });
 
     _syncedListIds[tempId] = created.id;
+    SyncedListIds.remember(tempId, created.id);
     if (_itemsFetched.remove(tempId)) _itemsFetched.add(created.id);
     if (!_listIdChanges.isClosed) {
       _listIdChanges.add((from: tempId, to: created.id));

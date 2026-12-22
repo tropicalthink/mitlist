@@ -332,6 +332,23 @@ Future<ListDetailController> _loadedController(
   return controller!;
 }
 
+/// Recognising waits, as it does in a browser still unpacking the catalog.
+class _SlowLinks extends _NoLinks {
+  final asked = Completer<void>();
+  final answer = Completer<String?>();
+
+  @override
+  Future<String?> resolveHighConfidence(
+    String itemName,
+    String groupId, {
+    List<String> listContext = const [],
+    Object? context,
+  }) {
+    if (!asked.isCompleted) asked.complete();
+    return answer.future;
+  }
+}
+
 class _NoLinks implements CanonicalLinkService {
   @override
   Future<String?> resolveHighConfidence(
@@ -1246,8 +1263,9 @@ void main() {
 
     Future<ListDetailController> open(
       WidgetTester tester,
-      List<ListItemsTableCompanion> rows,
-    ) async {
+      List<ListItemsTableCompanion> rows, {
+      CanonicalLinkService? links,
+    }) async {
       db = AppDatabase(drift.DatabaseConnection(
         NativeDatabase.memory(),
         closeStreamsSynchronously: true,
@@ -1278,7 +1296,7 @@ void main() {
           authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
           bundledGrocerySuggestionServiceProvider
               .overrideWithValue(_NoBundledSuggestions()),
-          canonicalLinkServiceProvider.overrideWithValue(_NoLinks()),
+          canonicalLinkServiceProvider.overrideWithValue(links ?? _NoLinks()),
         ],
         child: MaterialApp(
           home: Consumer(builder: (context, ref, _) {
@@ -1359,6 +1377,28 @@ void main() {
 
       await c.redo();
       expect((await rows()).values.every((i) => i.checked), isTrue);
+    });
+
+    testWidgets(
+        'an item that syncs while it is still being recognised is on the '
+        'list once', (tester) async {
+      final links = _SlowLinks();
+      final c = await open(tester, [row('a')], links: links);
+      final add = c.addItem('Bread');
+      await tester.pump();
+      await links.asked.future;
+      // Sharing the list sends what is queued, whatever still waits.
+      await repo.drainOutboxOnce();
+      await tester.pump();
+      links.answer.complete('bread');
+      await add;
+
+      final bread = c.items.where((i) => i.name == 'Bread').toList();
+      expect(bread, hasLength(1));
+      expect((await rows()).keys, contains(bread.single.id));
+      expect((await rows())[bread.single.id]!.canonicalItemId, 'bread');
+      await c.undo();
+      expect((await rows()).values.map((i) => i.name), ['Item a']);
     });
 
     testWidgets('an add undoes and redoes under the same id', (tester) async {
