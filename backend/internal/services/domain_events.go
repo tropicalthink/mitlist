@@ -15,6 +15,15 @@ import (
 // intentionally carry identifiers only: consumers can fetch the current
 // representation using their existing authorization, and private fields are
 // never copied into a long-lived event stream.
+// publishListItemsCharged tells the household that an expense now covers items
+// of lists, or no longer does: one item change per list, naming no item, on
+// which an open app reads the list's items again.
+func publishListItemsCharged(ctx context.Context, hub *sse.Hub, groupID uuid.UUID, lists ...uuid.UUID) {
+	for _, id := range lists {
+		publishDomainEventFrom(ctx, hub, "list:item_updated", groupID, map[string]string{"list_id": id.String()})
+	}
+}
+
 // publishListItemEvent is the "list:item_*" event every list item write
 // publishes, for the services that write list items without ListService.
 func publishListItemEvent(hub *sse.Hub, eventType string, groupID, listID, itemID uuid.UUID) {

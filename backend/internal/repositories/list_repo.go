@@ -437,11 +437,11 @@ func (r *ListRepository) BulkMarkItemsChecked(ctx context.Context, userID uuid.U
 }
 
 // listItemColumns are the list_items columns listItemFields scans, in order.
-const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, checked_by, ticked_by_expense_id`
+const listItemColumns = `id, list_id, name, quantity, unit, COALESCE(note,''), price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id, checked_by, ticked_by_expense_id, generated_expense_id`
 
 // listItemFields are the scan destinations of listItemColumns in i.
 func listItemFields(i *models.ListItem) []any {
-	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.ForMealPlanID, &i.ForChoreID, &i.CheckedBy, &i.TickedByExpenseID}
+	return []any{&i.ID, &i.ListID, &i.Name, &i.Quantity, &i.Unit, &i.Note, &i.PriceCents, &i.ProductID, &i.StoreID, &i.AddedBy, &i.ClaimedBy, &i.Checked, &i.Position, &i.CreatedAt, &i.UpdatedAt, &i.CanonicalItemID, &i.ForMealPlanID, &i.ForChoreID, &i.CheckedBy, &i.TickedByExpenseID, &i.GeneratedExpenseID}
 }
 
 // GetItemByID retrieves a list item by its ID.
@@ -516,7 +516,7 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 	}
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, list_id, name, quantity, unit, note, price_cents, product_id, store_id, added_by, claimed_by, checked, position, created_at, updated_at, canonical_item_id, for_meal_plan_id, for_chore_id,
-			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, open_count
+			NULL::uuid AS checked_by, NULL::uuid AS ticked_by_expense_id, generated_expense_id, open_count
 		FROM (
 			SELECT live.*,
 			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY rn) AS open_rn,
@@ -524,7 +524,7 @@ func (r *ListRepository) OpenItemsOfGroupLists(ctx context.Context, groupID uuid
 			FROM (
 				SELECT li.id, li.list_id, li.name, li.quantity, li.unit, COALESCE(li.note, '') AS note, li.price_cents, li.product_id, li.store_id,
 				       li.added_by, li.claimed_by, li.checked, li.position, li.created_at, li.updated_at, li.canonical_item_id,
-				       li.for_meal_plan_id, li.for_chore_id,
+				       li.for_meal_plan_id, li.for_chore_id, li.generated_expense_id,
 				       ROW_NUMBER() OVER (PARTITION BY li.list_id ORDER BY li.position ASC, li.id ASC) AS rn
 				FROM list_items li
 				JOIN lists l ON l.id = li.list_id

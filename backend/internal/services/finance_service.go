@@ -170,7 +170,8 @@ func (s *FinanceService) CreateExpense(ctx context.Context, userID uuid.UUID, ex
 // listItemCharger is the finance repository's part that marks list items
 // as charged in an expense (FinanceRepo has it; test fakes need not).
 type listItemCharger interface {
-	MarkListItemsCharged(ctx context.Context, groupID, expenseID uuid.UUID, itemIDs []uuid.UUID) (int, error)
+	MarkListItemsCharged(ctx context.Context, groupID, expenseID uuid.UUID, itemIDs []uuid.UUID) ([]uuid.UUID, error)
+	ListsChargedIn(ctx context.Context, expenseID uuid.UUID) ([]uuid.UUID, error)
 }
 
 // maxChargedListItems bounds one expense's list items (a trip's ticks).
@@ -190,7 +191,8 @@ func (s *FinanceService) ChargeListItems(ctx context.Context, expense *models.Ex
 	if len(itemIDs) > maxChargedListItems {
 		itemIDs = itemIDs[:maxChargedListItems]
 	}
-	_, err := charger.MarkListItemsCharged(context.WithoutCancel(ctx), expense.GroupID, expense.ID, itemIDs)
+	lists, err := charger.MarkListItemsCharged(context.WithoutCancel(ctx), expense.GroupID, expense.ID, itemIDs)
+	publishListItemsCharged(ctx, s.hub, expense.GroupID, lists...)
 	return err
 }
 
@@ -783,11 +785,19 @@ func (s *FinanceService) DeleteExpense(ctx context.Context, userID, expenseID uu
 			return err
 		}
 	}
+	// The list lines it covered are free again once it is gone.
+	var freed []uuid.UUID
+	if charger, ok := s.financeRepo.(listItemCharger); ok {
+		if freed, err = charger.ListsChargedIn(ctx, expenseID); err != nil {
+			log.Warn().Err(err).Str("expense_id", expenseID.String()).Msg("lists of a deleted expense")
+		}
+	}
 	receipts, err := s.financeRepo.DeleteExpense(ctx, expenseID, userID)
 	if err != nil {
 		return err
 	}
 	s.publishFinanceEvent("expense:deleted", existing.GroupID, expenseID, "expense_id")
+	publishListItemsCharged(ctx, s.hub, existing.GroupID, freed...)
 	if s.attachments != nil && len(receipts) > 0 {
 		if err := s.attachments.DeleteOrphaned(ctx, existing.GroupID, receipts); err != nil {
 			// The expense is gone; failing the request now would only make the

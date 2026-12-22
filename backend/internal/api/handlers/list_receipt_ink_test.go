@@ -3,13 +3,17 @@ package handlers
 import (
 	"context"
 	"net/http"
+	"strings"
 	"testing"
+	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/services"
+	"github.com/mitlist-app/mitlist/internal/sse"
 )
 
 // receiptWorld is a household with a list (listOpsFixture) and an expense
@@ -228,4 +232,92 @@ func TestOpenItemsOfGroupLists_ReadsTheItemColumns(t *testing.T) {
 	open, err := newTestListRepo().OpenItemsOfGroupLists(context.Background(), w.group.ID, []uuid.UUID{w.listID}, 50, 5)
 	require.NoError(t, err)
 	require.Len(t, open[w.listID].Items, 1)
+}
+
+// chargedRouters are the list and finance routes of one server: both publish
+// to hub.
+func chargedRouters(hub *sse.Hub) (lists, finance chi.Router) {
+	financeService := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
+	financeService.SetHub(hub)
+	listService := services.NewListService(newTestListRepo(), newTestGroupRepo())
+	listService.SetHub(hub)
+	listService.SetExpenses(financeService)
+	router := func(routes func(chi.Router)) chi.Router {
+		r := chi.NewRouter()
+		r.Use(testAuthMiddleware)
+		r.Route("/api/v1", routes)
+		return r
+	}
+	return router(NewListHandler(listService, nil).RegisterRoutes),
+		router(NewFinanceHandler(financeService).RegisterRoutes)
+}
+
+// A line says which expense covers it, so a shopping trip does not count it
+// again; it says nothing once that expense is deleted. Each change reaches
+// the other phones as an item change of its list, which they refetch on.
+func TestChargedLines_AreSentAndAnnounced(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 250
+	milk := w.addItem(t, "Milk", &price)
+	salt := w.addItem(t, "Salt", nil)
+	hub := sse.New()
+	lists, finance := chargedRouters(hub)
+	events := hub.Subscribe(w.group.ID.String(), "")
+	defer hub.Unsubscribe(w.group.ID.String(), events)
+	list := "/api/v1/lists/" + w.listID.String()
+
+	covered := func() map[uuid.UUID]any {
+		t.Helper()
+		rec := execRequest(t, lists, http.MethodGet, list+"/items", nil, w.token)
+		requireStatus(t, rec, http.StatusOK)
+		var rows []map[string]any
+		parseJSONResponse(t, rec, &rows)
+		by := map[uuid.UUID]any{}
+		for _, row := range rows {
+			if e, ok := row["generated_expense_id"]; ok {
+				by[uuid.MustParse(row["id"].(string))] = e
+			}
+		}
+		return by
+	}
+	announced := func(why string) {
+		t.Helper()
+		for {
+			select {
+			case raw := <-events:
+				if strings.Contains(string(raw), "list:item_updated") {
+					require.Contains(t, string(raw), w.listID.String())
+					return
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatalf("%s: the other phones hear nothing", why)
+			}
+		}
+	}
+
+	rec := execRequest(t, lists, http.MethodPost, list+"/generate-expense", map[string]any{}, w.token)
+	requireStatus(t, rec, http.StatusCreated)
+	var generated models.Expense
+	parseJSONResponse(t, rec, &generated)
+	require.Equal(t, map[uuid.UUID]any{milk: generated.ID.String()}, covered())
+	announced("generate expense")
+
+	ticked := w.patchItem(t, milk, map[string]any{"checked": true})
+	require.Equal(t, &generated.ID, ticked.GeneratedExpenseID, "an edit's answer keeps it")
+
+	rec = execRequest(t, finance, http.MethodDelete, "/api/v1/expenses/"+generated.ID.String(), nil, w.token)
+	require.Less(t, rec.Code, 300, rec.Body.String())
+	require.Empty(t, covered(), "a deleted expense covers nothing")
+	announced("deleted expense")
+
+	rec = execRequest(t, finance, http.MethodPost, "/api/v1/expenses", map[string]any{
+		"group_id": w.group.ID, "payer_id": w.user.ID, "amount": 250, "currency": "EUR",
+		"description": "Market", "category": "groceries", "split_user_ids": []uuid.UUID{w.user.ID},
+		"list_item_ids": []uuid.UUID{milk, salt},
+	}, w.token)
+	requireStatus(t, rec, http.StatusCreated)
+	var trip models.Expense
+	parseJSONResponse(t, rec, &trip)
+	require.Equal(t, map[uuid.UUID]any{milk: trip.ID.String()}, covered())
+	announced("a trip's expense")
 }
