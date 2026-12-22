@@ -47,7 +47,10 @@ void main() {
 
     final named = [
       for (final node in find.semantics.byPredicate((_) => true).evaluate())
-        if (!node.isMergedIntoParent && node.label.contains('bins')) node.label,
+        if (!node.isMergedIntoParent)
+          if (node.getSemanticsData().label case final label
+              when label.contains('bins'))
+            label,
     ];
     // The tick box, then the row, each named once.
     expect(named, hasLength(2));

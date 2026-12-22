@@ -206,6 +206,7 @@ class AppTapAround extends StatefulWidget {
     this.onTapUp,
     this.onTapCancel,
     this.onHover,
+    this.focusNode,
   });
 
   /// Null: not pressable now (a line being edited); its words are only words.
@@ -225,6 +226,7 @@ class AppTapAround extends StatefulWidget {
   final GestureTapUpCallback? onTapUp;
   final GestureTapCancelCallback? onTapCancel;
   final ValueChanged<bool>? onHover;
+  final FocusNode? focusNode;
   final Widget child;
 
   @override
@@ -232,29 +234,13 @@ class AppTapAround extends StatefulWidget {
 }
 
 class _AppTapAroundState extends State<AppTapAround> {
-  final _focus = FocusNode(debugLabel: 'AppTapAround');
+  final _own = FocusNode(debugLabel: 'AppTapAround');
+  FocusNode get _focus => widget.focusNode ?? _own;
   bool _focused = false;
-
-  /// Pressed with a key: when the press turned the row into something to
-  /// type in and that is done, the focus comes back here, not to the top.
-  bool _comesBack = false;
-
-  @override
-  void didUpdateWidget(AppTapAround old) {
-    super.didUpdateWidget(old);
-    if (!_comesBack || old.onTap != null || widget.onTap == null) return;
-    _comesBack = false;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final focus = FocusManager.instance.primaryFocus;
-      if (mounted && (focus == null || focus is FocusScopeNode)) {
-        _focus.requestFocus();
-      }
-    });
-  }
 
   @override
   void dispose() {
-    _focus.dispose();
+    _own.dispose();
     super.dispose();
   }
 
@@ -264,10 +250,7 @@ class _AppTapAroundState extends State<AppTapAround> {
 
   // Only for the row itself: a key pressed on a control inside is its own.
   Object? _press(Intent _) {
-    if (_focus.hasPrimaryFocus) {
-      _comesBack = true;
-      _tap();
-    }
+    if (_focus.hasPrimaryFocus) _tap();
     return null;
   }
 

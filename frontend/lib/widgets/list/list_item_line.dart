@@ -62,6 +62,7 @@ class ListItemLine extends ConsumerWidget {
     this.claimed = false,
     this.onMove,
     this.onDelete,
+    this.focusNode,
     this.checked,
     this.showPicture = false,
     this.category = '',
@@ -135,6 +136,9 @@ class ListItemLine extends ConsumerWidget {
   /// [LinePlace] above it, and a screen reader moves it a place up (-1) or
   /// down (1) through this. Null where lines don't move.
   final ValueChanged<int>? onMove;
+
+  /// The keyboard's focus on the line, for the list to put it back there.
+  final FocusNode? focusNode;
 
   /// Deletes the line, for whoever cannot swipe it away: a screen reader's
   /// action and the Delete key.
@@ -533,6 +537,7 @@ class ListItemLine extends ConsumerWidget {
           ink: true,
           onTap: editing ? null : onEdit,
           onRemove: editing ? null : onDelete,
+          focusNode: focusNode,
           child: line,
         ),
       ),

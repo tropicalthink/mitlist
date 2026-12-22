@@ -164,6 +164,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         ({
           ListItem item,
           bool reorderable,
+          bool left,
           bool collapsing,
           bool enters,
           LineInk ink,
@@ -368,6 +369,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   // a field of its own, all read once when the edit is committed.
   final TextEditingController _editController = TextEditingController();
   final FocusNode _editFocusNode = FocusNode();
+
+  /// The line whose edit Escape ended: the keyboard goes back to it.
+  final FocusNode _leftLineFocusNode = FocusNode();
+  String? _leftLineId;
   final TextEditingController _editNoteController = TextEditingController();
   final FocusNode _editNoteFocusNode = FocusNode();
   final TextEditingController _editQuantityController = TextEditingController();
@@ -1046,6 +1051,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     for (final node in _editFocusNodes) {
       node.dispose();
     }
+    _leftLineFocusNode.dispose();
     for (final c in [
       _editController,
       _editNoteController,
@@ -1988,8 +1994,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   /// Back and Escape while a line (saved) or the title (dropped) is edited.
   void _closeEditing() {
     if (_editingItemId != null) {
+      _leftLineId = _editingItemId;
       _editFocusNode.unfocus();
       unawaited(_commitEdit());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _editingItemId == null) {
+          _leftLineFocusNode.requestFocus();
+        }
+      });
     } else if (_editingTitle) {
       // Drop editing state before unfocusing so the blur listener doesn't
       // treat this cancel as a submit.
@@ -2483,6 +2495,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final inputs = (
       item: item,
       reorderable: reorderable,
+      left: _leftLineId == item.id,
       collapsing: _controller.isCollapsing(item.id),
       enters: _entering.contains(_controller.rowKeyFor(item.id)),
       ink: _lineInkFor(item),
@@ -2613,16 +2626,15 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       // Up or down a place, for a screen reader: by the line's id, so the
       // line need not be built again when its place changes.
       onMove: reorderable ? (by) => unawaited(_moveLine(item.id, by)) : null,
+      focusNode: _leftLineId == item.id ? _leftLineFocusNode : null,
       onDelete: () {
         if (!_isOperationActive(_operationKey('item:${item.id}'))) {
           unawaited(_deleteItem(item));
         }
       },
     );
-    // There also while it is not edited, so the line keeps its state (and
-    // the keyboard's focus comes back to it).
+    if (!editing) return line;
     return TapRegion(
-      enabled: editing,
       groupId: _editTapGroup,
       onTapOutside: _onTapOutsideEdit,
       onTapUpOutside: _onTapUpOutsideEdit,
