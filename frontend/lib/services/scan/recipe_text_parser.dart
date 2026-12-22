@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'scan_models.dart';
+import 'ocr_line.dart';
 
 /// A recipe as read from a photo: a draft for the person to check.
 class RecipeDraft {

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'scan_models.dart';
+import 'ocr_line.dart';
 
 /// One priced line of a receipt.
 class ReceiptItem {
