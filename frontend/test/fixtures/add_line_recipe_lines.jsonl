@@ -1,0 +1,700 @@
+{"lang": "de", "split": "holdout", "text": "2 Stk Eidotter (M)", "q": 2, "unit": true, "name": "Eidotter", "note": "M"}
+{"lang": "de", "split": "holdout", "text": "2 Stk Sternanis (für die Deko)", "q": 2, "unit": true, "name": "Sternanis", "note": "für die Deko"}
+{"lang": "de", "split": "holdout", "text": "3 El Pflanzenöl - z.B. Olivenöl, Rapsöl", "q": 3, "unit": true, "name": "Pflanzenöl", "note": "z.B. Olivenöl, Rapsöl"}
+{"lang": "de", "split": "holdout", "text": "1 Prise Salz", "q": 1, "unit": true, "name": "Salz", "note": ""}
+{"lang": "de", "split": "holdout", "text": "n. B. Zwiebelpulver", "q": null, "unit": false, "name": "Zwiebelpulver", "note": "n. B."}
+{"lang": "de", "split": "holdout", "text": "1 Lorbeerblatt - nach Belieben", "q": 1, "unit": false, "name": "Lorbeerblatt", "note": "nach Belieben"}
+{"lang": "de", "split": "holdout", "text": "1 Msp Muskatnuss (fein gerieben)", "q": 1, "unit": true, "name": "Muskatnuss", "note": "fein gerieben"}
+{"lang": "de", "split": "holdout", "text": "150 g Crème fraîche", "q": 150, "unit": true, "name": "Crème fraîche", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 Ente(n) ca. 3 kg, frisch oder TK, küchenfertig", "q": 1, "unit": false, "name": "Ente", "note": "ca. 3 kg, frisch oder TK, küchenfertig"}
+{"lang": "de", "split": "holdout", "text": "1½ TL Backpulver", "q": 1.5, "unit": true, "name": "Backpulver", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 Ei(er), Größe M", "q": 1, "unit": false, "name": "Ei", "note": "Größe M"}
+{"lang": "de", "split": "holdout", "text": "1 Prise Zimt", "q": 1, "unit": true, "name": "Zimt", "note": ""}
+{"lang": "de", "split": "holdout", "text": "80g Puderzucker zum Wälzen", "q": 80, "unit": true, "name": "Puderzucker", "note": "zum Wälzen"}
+{"lang": "de", "split": "holdout", "text": "Dr. Oetker Dekor-Konfetti", "q": null, "unit": false, "name": "Dr. Oetker Dekor-Konfetti", "note": ""}
+{"lang": "de", "split": "holdout", "text": "2 gestr. TL Dr. Oetker Original Backin", "q": 2, "unit": true, "name": "Dr. Oetker Original Backin", "note": "gestr."}
+{"lang": "de", "split": "holdout", "text": "50 g Zucker", "q": 50, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 kg Kartoffeln, vorwiegend festkochend oder festkochend - z. B. Laura, Annabelle, Linda, Sieglinde", "q": 1, "unit": true, "name": "Kartoffeln", "note": "vorwiegend festkochend oder festkochend, z. B. Laura, Annabelle, Linda, Sieglinde"}
+{"lang": "de", "split": "holdout", "text": "1 Stk Sternanis", "q": 1, "unit": true, "name": "Sternanis", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 Stk Zimtstange", "q": 1, "unit": true, "name": "Zimtstange", "note": ""}
+{"lang": "de", "split": "holdout", "text": "2,5 EL Öl oder flüssige vegane Butter oder Kokosöl", "q": 2.5, "unit": true, "name": "Öl", "note": "oder flüssige vegane Butter oder Kokosöl"}
+{"lang": "de", "split": "holdout", "text": "2 TL Milch", "q": 2, "unit": true, "name": "Milch", "note": ""}
+{"lang": "de", "split": "holdout", "text": "4 Bl. Dr. Oetker Gelatine weiß", "q": 4, "unit": true, "name": "Dr. Oetker Gelatine weiß", "note": ""}
+{"lang": "de", "split": "holdout", "text": "200 g gekochter Schinken - in breite Streifen geschnitten", "q": 200, "unit": true, "name": "gekochter Schinken", "note": "in breite Streifen geschnitten"}
+{"lang": "de", "split": "holdout", "text": "240 ml Sojamilch oder andere pflanzliche Milch", "q": 240, "unit": true, "name": "Sojamilch", "note": "oder andere pflanzliche Milch"}
+{"lang": "de", "split": "holdout", "text": "1TL Zucker", "q": 1, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "holdout", "text": "10 TL Creme Fraiche", "q": 10, "unit": true, "name": "Creme Fraiche", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 TL Vanillezucker ca. 5 g", "q": 1, "unit": true, "name": "Vanillezucker", "note": "ca. 5 g"}
+{"lang": "de", "split": "holdout", "text": "2 Schb Orangen", "q": 2, "unit": true, "name": "Orangen", "note": ""}
+{"lang": "de", "split": "holdout", "text": "60 ml Mineralwasser oder etwas mehr Milch + 2 TL Zitronensaft oder Essig", "q": 60, "unit": true, "name": "Mineralwasser", "note": "oder etwas mehr Milch + 2 TL Zitronensaft oder Essig"}
+{"lang": "de", "split": "holdout", "text": "5 Schb Apfel", "q": 5, "unit": true, "name": "Apfel", "note": ""}
+{"lang": "de", "split": "holdout", "text": "Mehl für die Arbeitsfläche", "q": null, "unit": false, "name": "Mehl", "note": "für die Arbeitsfläche"}
+{"lang": "de", "split": "holdout", "text": "250 g Erdbeeren", "q": 250, "unit": true, "name": "Erdbeeren", "note": ""}
+{"lang": "de", "split": "holdout", "text": "500g Mehl", "q": 500, "unit": true, "name": "Mehl", "note": ""}
+{"lang": "de", "split": "holdout", "text": "85 g Magerquark", "q": 85, "unit": true, "name": "Magerquark", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 Pck. Dr. Oetker Paradiescreme Weiße Schokolade", "q": 1, "unit": true, "name": "Dr. Oetker Paradiescreme Weiße Schokolade", "note": ""}
+{"lang": "de", "split": "holdout", "text": "300 g Mehl - Type 405 oder Type 550", "q": 300, "unit": true, "name": "Mehl", "note": "Type 405 oder Type 550"}
+{"lang": "de", "split": "holdout", "text": "1.5 TL Trockenhefe ca. 4,5 g", "q": 1.5, "unit": true, "name": "Trockenhefe", "note": "ca. 4,5 g"}
+{"lang": "de", "split": "holdout", "text": "300 ml kalte Milch", "q": 300, "unit": true, "name": "Milch", "note": "kalte"}
+{"lang": "de", "split": "holdout", "text": "1 Pr. Salz", "q": 1, "unit": true, "name": "Salz", "note": ""}
+{"lang": "de", "split": "holdout", "text": "40 ml Milch", "q": 40, "unit": true, "name": "Milch", "note": ""}
+{"lang": "de", "split": "holdout", "text": "125 g Speisequark (Magerstufe)", "q": 125, "unit": true, "name": "Speisequark", "note": "Magerstufe"}
+{"lang": "de", "split": "holdout", "text": "5 Stk Orangenscheiben", "q": 5, "unit": true, "name": "Orangenscheiben", "note": ""}
+{"lang": "de", "split": "holdout", "text": "200 ml Vollmilch, lauwarm - nicht wärmer als 40 Grad sonst geht die Hefe nicht!", "q": 200, "unit": true, "name": "Vollmilch", "note": "lauwarm, nicht wärmer als 40 Grad sonst geht die Hefe nicht!"}
+{"lang": "de", "split": "holdout", "text": "3 EL Öl", "q": 3, "unit": true, "name": "Öl", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 Bund Beifuß", "q": 1, "unit": true, "name": "Beifuß", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 Prise Zucker", "q": 1, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "holdout", "text": "100 g Dr. Oetker gemahlene Mandeln", "q": 100, "unit": true, "name": "Dr. Oetker gemahlene Mandeln", "note": ""}
+{"lang": "de", "split": "holdout", "text": "220g Weizenmehl (Type 405)", "q": 220, "unit": true, "name": "Weizenmehl (Type 405)", "note": ""}
+{"lang": "de", "split": "holdout", "text": "etwa 200 g frisches Obst z. B. Erdbeeren, Kiwi, Weintrauben, Mango", "q": 200, "unit": true, "name": "frisches Obst", "note": "etwa, z. B. Erdbeeren, Kiwi, Weintrauben, Mango"}
+{"lang": "de", "split": "holdout", "text": "½Würfel Hefe", "q": 0.5, "unit": true, "name": "Hefe", "note": ""}
+{"lang": "de", "split": "holdout", "text": "0.5 Becher Schlagobers", "q": 0.5, "unit": true, "name": "Schlagobers", "note": ""}
+{"lang": "de", "split": "holdout", "text": "100 g Zucker", "q": 100, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 Liter Wasser kochendes", "q": 1, "unit": true, "name": "Wasser", "note": "kochendes"}
+{"lang": "de", "split": "holdout", "text": "125 ml Milch", "q": 125, "unit": true, "name": "Milch", "note": ""}
+{"lang": "de", "split": "holdout", "text": "200 g kalte Schlagsahne", "q": 200, "unit": true, "name": "Schlagsahne", "note": "kalte"}
+{"lang": "de", "split": "holdout", "text": "6 Stk Gewürznelken", "q": 6, "unit": true, "name": "Gewürznelken", "note": ""}
+{"lang": "de", "split": "holdout", "text": "n. B. Muskat", "q": null, "unit": false, "name": "Muskat", "note": "n. B."}
+{"lang": "de", "split": "holdout", "text": "300 ml Orangensaft", "q": 300, "unit": true, "name": "Orangensaft", "note": ""}
+{"lang": "de", "split": "holdout", "text": "1 l Apfelsaft", "q": 1, "unit": true, "name": "Apfelsaft", "note": ""}
+{"lang": "de", "split": "holdout", "text": "33 g Zucker", "q": 33, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "holdout", "text": "200g gekochte Rote Bete (aus dem Supermarkt)", "q": 200, "unit": true, "name": "gekochte Rote Bete", "note": "aus dem Supermarkt"}
+{"lang": "de", "split": "holdout", "text": "4 Eier (Größe M)", "q": 4, "unit": false, "name": "Eier", "note": "Größe M"}
+{"lang": "de", "split": "holdout", "text": "700 ml Wasser", "q": 700, "unit": true, "name": "Wasser", "note": ""}
+{"lang": "de", "split": "holdout", "text": "2 evtl. Äpfel optional", "q": 2, "unit": false, "name": "Äpfel", "note": "evtl., optional"}
+{"lang": "de", "split": "holdout", "text": "200 g Gouda - in breite Streifen geschnitten", "q": 200, "unit": true, "name": "Gouda", "note": "in breite Streifen geschnitten"}
+{"lang": "de", "split": "holdout", "text": "3 Eier (Gr. M)", "q": 3, "unit": false, "name": "Eier", "note": "Gr. M"}
+{"lang": "de", "split": "holdout", "text": "1 Prise Pfeffer", "q": 1, "unit": true, "name": "Pfeffer", "note": ""}
+{"lang": "de", "split": "holdout", "text": "3 Gemüsebrühwürfel", "q": 3, "unit": false, "name": "Gemüsebrühwürfel", "note": ""}
+{"lang": "de", "split": "holdout", "text": "250 g Schmelzkäse", "q": 250, "unit": true, "name": "Schmelzkäse", "note": ""}
+{"lang": "de", "split": "holdout", "text": "40 g Butter", "q": 40, "unit": true, "name": "Butter", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Pck. Dr. Oetker Original Puddingpulver Vanille-Geschmack", "q": 1, "unit": true, "name": "Dr. Oetker Original Puddingpulver Vanille-Geschmack", "note": ""}
+{"lang": "de", "split": "tune", "text": "3 EL Weißwein", "q": 3, "unit": true, "name": "Weißwein", "note": ""}
+{"lang": "de", "split": "tune", "text": "175 g Philadelphia®", "q": 175, "unit": true, "name": "Philadelphia®", "note": ""}
+{"lang": "de", "split": "tune", "text": "220 g Weizenmehl (glatt, Typ 480)", "q": 220, "unit": true, "name": "Weizenmehl (glatt, Typ 480)", "note": ""}
+{"lang": "de", "split": "tune", "text": "300g Weizenmehl (Type 405)", "q": 300, "unit": true, "name": "Weizenmehl Type 405", "note": ""}
+{"lang": "de", "split": "tune", "text": "50 g Pinienkerne - geröstet", "q": 50, "unit": true, "name": "Pinienkerne", "note": "geröstet"}
+{"lang": "de", "split": "tune", "text": "50 g vegane Butter", "q": 50, "unit": true, "name": "vegane Butter", "note": ""}
+{"lang": "de", "split": "tune", "text": "200 g saure Sahne", "q": 200, "unit": true, "name": "saure Sahne", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Stk Eidotter (M)", "q": 1, "unit": true, "name": "Eidotter", "note": "M"}
+{"lang": "de", "split": "tune", "text": "1 Prise Salz", "q": 1, "unit": true, "name": "Salz", "note": ""}
+{"lang": "de", "split": "tune", "text": "2 Pck. Vanillezucker", "q": 2, "unit": true, "name": "Vanillezucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "Salz und Pfeffer", "q": null, "unit": false, "name": "Salz und Pfeffer", "note": ""}
+{"lang": "de", "split": "tune", "text": "4 g Trockenhefe", "q": 4, "unit": true, "name": "Trockenhefe", "note": ""}
+{"lang": "de", "split": "tune", "text": "40 g Zartbitterschokolade (dunkel, 50-60% Kakaoanteil)", "q": 40, "unit": true, "name": "Zartbitterschokolade", "note": "dunkel, 50-60% Kakaoanteil"}
+{"lang": "de", "split": "tune", "text": "200 g Mehl", "q": 200, "unit": true, "name": "Mehl", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Zitrone", "q": 1, "unit": false, "name": "Zitrone", "note": ""}
+{"lang": "de", "split": "tune", "text": "40 g Zucker", "q": 40, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Würfel Hefe", "q": 1, "unit": true, "name": "Hefe", "note": ""}
+{"lang": "de", "split": "tune", "text": "Nach Belieben fertige, vegane Vanillesauce", "q": null, "unit": false, "name": "vegane Vanillesauce", "note": "Nach Belieben, fertige"}
+{"lang": "de", "split": "tune", "text": "2 EL Zitronensaft", "q": 2, "unit": true, "name": "Zitronensaft", "note": ""}
+{"lang": "de", "split": "tune", "text": "20 g Butter (oder Kokosfett)", "q": 20, "unit": true, "name": "Butter", "note": "oder Kokosfett"}
+{"lang": "de", "split": "tune", "text": "3 Knoblauchzehe(n)", "q": 3, "unit": true, "name": "Knoblauch", "note": ""}
+{"lang": "de", "split": "tune", "text": "170 g Mehl", "q": 170, "unit": true, "name": "Mehl", "note": ""}
+{"lang": "de", "split": "tune", "text": "1.5 TL Currypulver mildes", "q": 1.5, "unit": true, "name": "Currypulver", "note": "mildes"}
+{"lang": "de", "split": "tune", "text": "3 EL Orangensaft frischer", "q": 3, "unit": true, "name": "Orangensaft", "note": "frischer"}
+{"lang": "de", "split": "tune", "text": "1 TL Zucker", "q": 1, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 TL Speisestärke Maizena", "q": 1, "unit": true, "name": "Speisestärke", "note": "Maizena"}
+{"lang": "de", "split": "tune", "text": "10 Gewürzspekulatius", "q": 10, "unit": false, "name": "Gewürzspekulatius", "note": ""}
+{"lang": "de", "split": "tune", "text": "15 g Petersilie", "q": 15, "unit": true, "name": "Petersilie", "note": ""}
+{"lang": "de", "split": "tune", "text": "50 g Zucker", "q": 50, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "500 ml Gemüsebrühe - Selbstgemacht oder Brühwürfel", "q": 500, "unit": true, "name": "Gemüsebrühe", "note": "Selbstgemacht oder Brühwürfel"}
+{"lang": "de", "split": "tune", "text": "160 g Ribiselmarmelade", "q": 160, "unit": true, "name": "Ribiselmarmelade", "note": ""}
+{"lang": "de", "split": "tune", "text": "50 g Staubzucker", "q": 50, "unit": true, "name": "Staubzucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "200 g Hühnerfleisch", "q": 200, "unit": true, "name": "Hühnerfleisch", "note": ""}
+{"lang": "de", "split": "tune", "text": "200 g Löffelbiskuits", "q": 200, "unit": true, "name": "Löffelbiskuits", "note": ""}
+{"lang": "de", "split": "tune", "text": "3EL Backkakao (ca. 20 g)", "q": 3, "unit": true, "name": "Backkakao", "note": "ca. 20 g"}
+{"lang": "de", "split": "tune", "text": "1 EL Weizenmehl (glatt, Typ 480)", "q": 1, "unit": true, "name": "Weizenmehl (glatt, Typ 480)", "note": ""}
+{"lang": "de", "split": "tune", "text": "100 g Butter", "q": 100, "unit": true, "name": "Butter", "note": ""}
+{"lang": "de", "split": "tune", "text": "150 g Butter zimmerwarm", "q": 150, "unit": true, "name": "Butter", "note": "zimmerwarm"}
+{"lang": "de", "split": "tune", "text": "200 g Schmand", "q": 200, "unit": true, "name": "Schmand", "note": ""}
+{"lang": "de", "split": "tune", "text": "2EL Kirschwasser", "q": 2, "unit": true, "name": "Kirschwasser", "note": ""}
+{"lang": "de", "split": "tune", "text": "125 g Zucker", "q": 125, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "150g Sauerkirsch- Konfitüre", "q": 150, "unit": true, "name": "Sauerkirsch-Konfitüre", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Btl. Dr. Oetker Götterspeise Zitronen-Geschmack", "q": 1, "unit": true, "name": "Dr. Oetker Götterspeise Zitronen-Geschmack", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Pck. Laugenstange(n) TK", "q": 1, "unit": true, "name": "Laugenstange(n)", "note": "TK"}
+{"lang": "de", "split": "tune", "text": "Fett für die Form", "q": null, "unit": false, "name": "Fett", "note": "für die Form"}
+{"lang": "de", "split": "tune", "text": "2 EL Dampf - Mohn", "q": 2, "unit": true, "name": "Dampfmohn", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Ei (Gr. M)", "q": 1, "unit": false, "name": "Ei", "note": "Gr. M"}
+{"lang": "de", "split": "tune", "text": "1Prise Salz", "q": 1, "unit": true, "name": "Salz", "note": ""}
+{"lang": "de", "split": "tune", "text": "100g Puderzucker", "q": 100, "unit": true, "name": "Puderzucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "Salz", "q": null, "unit": false, "name": "Salz", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Pk Vanillezucker", "q": 1, "unit": true, "name": "Vanillezucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "480 g Aprikosenhälften (Abtropfgew.)", "q": 480, "unit": true, "name": "Aprikosenhälften", "note": "Abtropfgew."}
+{"lang": "de", "split": "tune", "text": "½ TL Zitronenabrieb", "q": 0.5, "unit": true, "name": "Zitronenabrieb", "note": ""}
+{"lang": "de", "split": "tune", "text": "200 g Schlagsahne", "q": 200, "unit": true, "name": "Schlagsahne", "note": ""}
+{"lang": "de", "split": "tune", "text": "1 Apfel", "q": 1, "unit": false, "name": "Apfel", "note": ""}
+{"lang": "de", "split": "tune", "text": "16 Eiswaffeln", "q": 16, "unit": false, "name": "Eiswaffeln", "note": ""}
+{"lang": "de", "split": "tune", "text": "n. B. Puderzucker", "q": null, "unit": false, "name": "Puderzucker", "note": "n. B."}
+{"lang": "de", "split": "tune", "text": "n. B. Vanilleeis am besten selbst gemacht", "q": null, "unit": false, "name": "Vanilleeis", "note": "n. B., am besten selbst gemacht"}
+{"lang": "de", "split": "tune", "text": "170 g Weizenmehl (glatt, W480)", "q": 170, "unit": true, "name": "Weizenmehl", "note": "glatt, W480"}
+{"lang": "de", "split": "tune", "text": "500 g kalte Schlagsahne", "q": 500, "unit": true, "name": "Schlagsahne", "note": "kalte"}
+{"lang": "de", "split": "tune", "text": "180g kalte Butter", "q": 180, "unit": true, "name": "Butter", "note": "kalte"}
+{"lang": "de", "split": "tune", "text": "1 Pck. Dr. Oetker Vanillin-Zucker", "q": 1, "unit": true, "name": "Dr. Oetker Vanillin-Zucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "30 g Zucker", "q": 30, "unit": true, "name": "Zucker", "note": ""}
+{"lang": "de", "split": "tune", "text": "3 Ei(er)", "q": 3, "unit": false, "name": "Eier", "note": ""}
+{"lang": "de", "split": "tune", "text": "80 g Haselnüsse (fein gemahlen oder Mandeln)", "q": 80, "unit": true, "name": "Haselnüsse", "note": "fein gemahlen oder Mandeln"}
+{"lang": "de", "split": "tune", "text": "125 g Butter", "q": 125, "unit": true, "name": "Butter", "note": ""}
+{"lang": "de", "split": "tune", "text": "Etwas Mehl zum Arbeiten", "q": null, "unit": false, "name": "Mehl", "note": "Etwas, zum Arbeiten"}
+{"lang": "de", "split": "tune", "text": "Öl oder Fett zum Frittieren", "q": null, "unit": false, "name": "Öl", "note": "oder Fett zum Frittieren"}
+{"lang": "de", "split": "tune", "text": "1 Knoblauchzehe", "q": 1, "unit": true, "name": "Knoblauch", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1 tsp. kosher salt", "q": 1, "unit": true, "name": "kosher salt", "note": ""}
+{"lang": "en", "split": "holdout", "text": "6 chicken thighs boneless and skinless", "q": 6, "unit": false, "name": "chicken thighs", "note": "boneless and skinless"}
+{"lang": "en", "split": "holdout", "text": "2 tablespoons lemon juice", "q": 2, "unit": true, "name": "lemon juice", "note": ""}
+{"lang": "en", "split": "holdout", "text": "4 ounces (114g) mozzarella cheese, fresh; cubed into 1/4\" pieces (about 1 cup)", "q": 4, "unit": true, "name": "fresh mozzarella cheese", "note": "114g, cubed into 1/4\" pieces, about 1 cup"}
+{"lang": "en", "split": "holdout", "text": "1 (8-oz.) bottle clam juice", "q": 1, "unit": true, "name": "clam juice", "note": "8-oz."}
+{"lang": "en", "split": "holdout", "text": "2 tsp maple syrup", "q": 2, "unit": true, "name": "maple syrup", "note": ""}
+{"lang": "en", "split": "holdout", "text": "cayenne pepper, chili powder and salt", "q": null, "unit": false, "name": "cayenne pepper, chili powder and salt", "note": ""}
+{"lang": "en", "split": "holdout", "text": "Lime wedges", "q": null, "unit": false, "name": "Lime wedges", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1/2 head green cabbage, shredded", "q": 0.5, "unit": true, "name": "green cabbage", "note": "shredded"}
+{"lang": "en", "split": "holdout", "text": "1 red pepper sliced", "q": 1, "unit": false, "name": "red pepper", "note": "sliced"}
+{"lang": "en", "split": "holdout", "text": "1 shallot, chopped", "q": 1, "unit": false, "name": "shallot", "note": "chopped"}
+{"lang": "en", "split": "holdout", "text": "1 tbsp tomato paste", "q": 1, "unit": true, "name": "tomato paste", "note": ""}
+{"lang": "en", "split": "holdout", "text": "3.5 oz / 100g can Chipotle in Adobo Sauce , chipotle and sauce (1/2 a standard can) (Note 1)", "q": 3.5, "unit": true, "name": "Chipotle in Adobo Sauce", "note": "100g, can, chipotle and sauce, 1/2 a standard can, Note 1"}
+{"lang": "en", "split": "holdout", "text": "1 large egg yolk", "q": 1, "unit": false, "name": "egg yolk", "note": "large"}
+{"lang": "en", "split": "holdout", "text": "2 cups chopped kale", "q": 2, "unit": true, "name": "kale", "note": "chopped"}
+{"lang": "en", "split": "holdout", "text": "80g butter, chopped", "q": 80, "unit": true, "name": "butter", "note": "chopped"}
+{"lang": "en", "split": "holdout", "text": "8 ounces short curly pasta", "q": 8, "unit": true, "name": "short curly pasta", "note": ""}
+{"lang": "en", "split": "holdout", "text": "24 black olives, halved", "q": 24, "unit": false, "name": "black olives", "note": "halved"}
+{"lang": "en", "split": "holdout", "text": "1 large egg", "q": 1, "unit": false, "name": "egg", "note": "large"}
+{"lang": "en", "split": "holdout", "text": "1 tsp. baking powder", "q": 1, "unit": true, "name": "baking powder", "note": ""}
+{"lang": "en", "split": "holdout", "text": "3 large leeks, white and light green parts only, or 2 large onions, thinly sliced", "q": 3, "unit": false, "name": "leeks", "note": "large, white and light green parts only, or 2 large onions, thinly sliced"}
+{"lang": "en", "split": "holdout", "text": "Fresno Hot Sauce or your favorite hot sauce", "q": null, "unit": false, "name": "Fresno Hot Sauce or your favorite hot sauce", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1/2 cup (99g) granulated sugar", "q": 0.5, "unit": true, "name": "granulated sugar", "note": "99g"}
+{"lang": "en", "split": "holdout", "text": "1 cup (packed; 200 g) dark brown sugar", "q": 1, "unit": true, "name": "dark brown sugar", "note": "packed, 200 g"}
+{"lang": "en", "split": "holdout", "text": "230g fresh salsa", "q": 230, "unit": true, "name": "fresh salsa", "note": ""}
+{"lang": "en", "split": "holdout", "text": "2 garlic cloves , minced", "q": 2, "unit": true, "name": "garlic", "note": "minced"}
+{"lang": "en", "split": "holdout", "text": "2 cloves garlic, minced", "q": 2, "unit": true, "name": "garlic", "note": "minced"}
+{"lang": "en", "split": "holdout", "text": "naan breads or cooked basmati rice, to serve", "q": null, "unit": false, "name": "naan breads", "note": "or cooked basmati rice, to serve"}
+{"lang": "en", "split": "holdout", "text": "¾ cup cooked navy beans, drained and rinsed", "q": 0.75, "unit": true, "name": "cooked navy beans", "note": "drained and rinsed"}
+{"lang": "en", "split": "holdout", "text": "1/2 teaspoon granulated sugar", "q": 0.5, "unit": true, "name": "granulated sugar", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1 small fennel bulb, thinly sliced", "q": 1, "unit": true, "name": "fennel", "note": "small, thinly sliced"}
+{"lang": "en", "split": "holdout", "text": "1 tsp. dried oregano", "q": 1, "unit": true, "name": "dried oregano", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1/2 teaspoon Blueberry Powder, or freeze-dried blackberry powder, optional", "q": 0.5, "unit": true, "name": "Blueberry Powder", "note": "or freeze-dried blackberry powder, optional"}
+{"lang": "en", "split": "holdout", "text": "Fresh dill fronds", "q": null, "unit": false, "name": "Fresh dill fronds", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1/2 cup sweet chili sauce", "q": 0.5, "unit": true, "name": "sweet chili sauce", "note": ""}
+{"lang": "en", "split": "holdout", "text": "Food coloring and sprinkles, as you wish", "q": null, "unit": false, "name": "Food coloring and sprinkles", "note": "as you wish"}
+{"lang": "en", "split": "holdout", "text": "a few sprigs of fresh thyme", "q": null, "unit": true, "name": "fresh thyme", "note": "a few"}
+{"lang": "en", "split": "holdout", "text": "1 bottle dark beer (About 12 oz / 375 ml. Stout, porter or a dark ale)", "q": 1, "unit": true, "name": "dark beer", "note": "About 12 oz / 375 ml. Stout, porter or a dark ale"}
+{"lang": "en", "split": "holdout", "text": "Tabasco", "q": null, "unit": false, "name": "Tabasco", "note": ""}
+{"lang": "en", "split": "holdout", "text": "3 garlic cloves", "q": 3, "unit": true, "name": "garlic", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1/2 cup (57g) confectioners' sugar", "q": 0.5, "unit": true, "name": "confectioners' sugar", "note": "57g"}
+{"lang": "en", "split": "holdout", "text": "1 lb. small clams (such as littleneck), scrubbed", "q": 1, "unit": true, "name": "clams", "note": "small, such as littleneck, scrubbed"}
+{"lang": "en", "split": "holdout", "text": "1 cup BBQ sauce", "q": 1, "unit": true, "name": "BBQ sauce", "note": ""}
+{"lang": "en", "split": "holdout", "text": "Freshly ground black pepper, to taste", "q": null, "unit": false, "name": "black pepper", "note": "Freshly ground, to taste"}
+{"lang": "en", "split": "holdout", "text": "1 tablespoon (12g) extra-virgin olive oil", "q": 1, "unit": true, "name": "extra-virgin olive oil", "note": "12g"}
+{"lang": "en", "split": "holdout", "text": "Flaky sea salt (optional)", "q": null, "unit": false, "name": "flaky sea salt", "note": "optional"}
+{"lang": "en", "split": "holdout", "text": "1 lemon or lime, halved", "q": 1, "unit": false, "name": "lemon or lime", "note": "halved"}
+{"lang": "en", "split": "holdout", "text": "14 small mint leaves or 2 to 3 sprigs of rosemary", "q": 14, "unit": true, "name": "mint", "note": "small, or 2 to 3 sprigs of rosemary"}
+{"lang": "en", "split": "holdout", "text": "1/4 cup (57g) coarse sparkling sugar", "q": 0.25, "unit": true, "name": "coarse sparkling sugar", "note": "57g"}
+{"lang": "en", "split": "holdout", "text": "2 cans reduced-fat coconut milk", "q": 2, "unit": true, "name": "reduced-fat coconut milk", "note": ""}
+{"lang": "en", "split": "holdout", "text": "2 tablespoons sunflower seeds", "q": 2, "unit": true, "name": "sunflower seeds", "note": ""}
+{"lang": "en", "split": "holdout", "text": "500g/1lb 2oz ricotta", "q": 500, "unit": true, "name": "ricotta", "note": "1lb 2oz"}
+{"lang": "en", "split": "holdout", "text": "2 cups canned whole berry cranberry sauce", "q": 2, "unit": true, "name": "canned whole berry cranberry sauce", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1 small shallot, roughly chopped", "q": 1, "unit": false, "name": "shallot", "note": "small, roughly chopped"}
+{"lang": "en", "split": "holdout", "text": "1 cup (8 ounces or 225 grams) salted or unsalted butter", "q": 1, "unit": true, "name": "salted or unsalted butter", "note": "8 ounces or 225 grams"}
+{"lang": "en", "split": "holdout", "text": "1 courgette (160g)", "q": 1, "unit": false, "name": "courgette", "note": "160g"}
+{"lang": "en", "split": "holdout", "text": "1 tsp. ground cinnamon", "q": 1, "unit": true, "name": "ground cinnamon", "note": ""}
+{"lang": "en", "split": "holdout", "text": "5-6 Tbsp cornstarch", "q": 6, "unit": true, "name": "cornstarch", "note": ""}
+{"lang": "en", "split": "holdout", "text": "½ cup raw walnuts", "q": 0.5, "unit": true, "name": "raw walnuts", "note": ""}
+{"lang": "en", "split": "holdout", "text": "1 tablespoon (14g) simple syrup (from above)", "q": 1, "unit": true, "name": "simple syrup", "note": "14g, from above"}
+{"lang": "en", "split": "holdout", "text": "1/2 tbsp black pepper", "q": 0.5, "unit": true, "name": "black pepper", "note": ""}
+{"lang": "en", "split": "holdout", "text": "4 ounces packages cream cheese, softened", "q": 4, "unit": true, "name": "cream cheese", "note": "packages, softened"}
+{"lang": "en", "split": "holdout", "text": "green onion", "q": null, "unit": false, "name": "green onion", "note": ""}
+{"lang": "en", "split": "holdout", "text": "3 Tbsp. red wine vinegar", "q": 3, "unit": true, "name": "red wine vinegar", "note": ""}
+{"lang": "en", "split": "holdout", "text": "3 Tbsp. chopped parsley", "q": 3, "unit": true, "name": "parsley", "note": "chopped"}
+{"lang": "en", "split": "holdout", "text": "6 ripe tomatoes", "q": 6, "unit": false, "name": "tomatoes", "note": "ripe"}
+{"lang": "en", "split": "holdout", "text": "1-2 tsp chili garlic sauce (or 1 red Thai chili, minced // or 1/4 tsp red pepper flake // adjust to preferred spice level)", "q": 2, "unit": true, "name": "chili garlic sauce", "note": "or 1 red Thai chili, minced // or 1/4 tsp red pepper flake // adjust to preferred spice level"}
+{"lang": "en", "split": "holdout", "text": "2 large eggs, room temperature", "q": 2, "unit": false, "name": "eggs", "note": "large, room temperature"}
+{"lang": "en", "split": "holdout", "text": "a few tablespoons warm water", "q": null, "unit": true, "name": "water", "note": "a few, warm"}
+{"lang": "en", "split": "holdout", "text": "1 sheet ready-rolled puff pastry", "q": 1, "unit": true, "name": "ready-rolled puff pastry", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 tsp. kosher salt", "q": 1, "unit": true, "name": "kosher salt", "note": ""}
+{"lang": "en", "split": "tune", "text": "a 2-inch knob of fresh ginger (peeled)", "q": 1, "unit": true, "name": "fresh ginger", "note": "2-inch, peeled"}
+{"lang": "en", "split": "tune", "text": "2½ tsp ground ginger", "q": 2.5, "unit": true, "name": "ground ginger", "note": ""}
+{"lang": "en", "split": "tune", "text": "12 oz. spaghetti", "q": 12, "unit": true, "name": "spaghetti", "note": ""}
+{"lang": "en", "split": "tune", "text": "1/4 cup white vinegar", "q": 0.25, "unit": true, "name": "white vinegar", "note": ""}
+{"lang": "en", "split": "tune", "text": "4 Tbsp. reduced-sodium soy sauce, divided", "q": 4, "unit": true, "name": "reduced-sodium soy sauce", "note": "divided"}
+{"lang": "en", "split": "tune", "text": "1/4 cup maple syrup", "q": 0.25, "unit": true, "name": "maple syrup", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 cup Grand Marnier", "q": 1, "unit": true, "name": "Grand Marnier", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 large egg", "q": 1, "unit": false, "name": "egg", "note": "large"}
+{"lang": "en", "split": "tune", "text": "pepper, to taste", "q": null, "unit": false, "name": "pepper", "note": "to taste"}
+{"lang": "en", "split": "tune", "text": "1 tsp. baking powder", "q": 1, "unit": true, "name": "baking powder", "note": ""}
+{"lang": "en", "split": "tune", "text": "1⁄2 cup butter", "q": 0.5, "unit": true, "name": "butter", "note": ""}
+{"lang": "en", "split": "tune", "text": "2 teaspoons loose-leaf oolong, black or green tea leaves", "q": 2, "unit": true, "name": "loose-leaf oolong, black or green tea leaves", "note": ""}
+{"lang": "en", "split": "tune", "text": "1/4 cup coriander / cilantro leaves", "q": 0.25, "unit": true, "name": "coriander / cilantro leaves", "note": ""}
+{"lang": "en", "split": "tune", "text": "3/4 cup (160g) light brown sugar or dark brown sugar, packed", "q": 0.75, "unit": true, "name": "light brown sugar or dark brown sugar", "note": "160g, packed"}
+{"lang": "en", "split": "tune", "text": "¾ cup (1½ sticks) unsalted butter, cut into pieces", "q": 0.75, "unit": true, "name": "unsalted butter", "note": "1½ sticks, cut into pieces"}
+{"lang": "en", "split": "tune", "text": "fresh parsley, for garnish", "q": null, "unit": false, "name": "fresh parsley", "note": "for garnish"}
+{"lang": "en", "split": "tune", "text": "1/2 teaspoon (3 grams) fine sea or table salt", "q": 0.5, "unit": true, "name": "fine sea or table salt", "note": "3 grams"}
+{"lang": "en", "split": "tune", "text": "½ teaspoon vanilla", "q": 0.5, "unit": true, "name": "vanilla", "note": ""}
+{"lang": "en", "split": "tune", "text": "1/4 cup sultanas or currents", "q": 0.25, "unit": true, "name": "sultanas or currents", "note": ""}
+{"lang": "en", "split": "tune", "text": "3 lb / 1.5kg beef chuck or brisket (or gravy or any other slow cooking beef) cut into 4 pieces", "q": 3, "unit": true, "name": "beef chuck or brisket", "note": "1.5kg, or gravy or any other slow cooking beef, cut into 4 pieces"}
+{"lang": "en", "split": "tune", "text": "4 whole turkey legs (thigh and drumstick; about 6½ lb. total), patted dry", "q": 4, "unit": false, "name": "whole turkey legs", "note": "thigh and drumstick; about 6½ lb. total, patted dry"}
+{"lang": "en", "split": "tune", "text": "1 tsp ground cumin", "q": 1, "unit": true, "name": "ground cumin", "note": ""}
+{"lang": "en", "split": "tune", "text": "¼ cup (21 g) Dutch-process cocoa powder", "q": 0.25, "unit": true, "name": "Dutch-process cocoa powder", "note": "21 g"}
+{"lang": "en", "split": "tune", "text": "1 egg", "q": 1, "unit": false, "name": "egg", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 tbsp dried oregano", "q": 1, "unit": true, "name": "dried oregano", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 – 2 tbsp olive oil", "q": 2, "unit": true, "name": "olive oil", "note": ""}
+{"lang": "en", "split": "tune", "text": "3 large eggs", "q": 3, "unit": false, "name": "eggs", "note": "large"}
+{"lang": "en", "split": "tune", "text": "½ cup raw walnut halves and pieces (optional)", "q": 0.5, "unit": true, "name": "raw walnut halves and pieces", "note": "optional"}
+{"lang": "en", "split": "tune", "text": "2 spring onions trimmed and finely sliced", "q": 2, "unit": false, "name": "spring onions", "note": "trimmed and finely sliced"}
+{"lang": "en", "split": "tune", "text": "3 ounces (85g) cream cheese, at room temperature", "q": 3, "unit": true, "name": "cream cheese", "note": "85g, at room temperature"}
+{"lang": "en", "split": "tune", "text": "2 cups water", "q": 2, "unit": true, "name": "water", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 loaf Italian bread, baguette or sourdough loaf", "q": 1, "unit": true, "name": "Italian bread", "note": "baguette or sourdough loaf"}
+{"lang": "en", "split": "tune", "text": "2 cups green beans, chopped into 1-inch pieces", "q": 2, "unit": true, "name": "green beans", "note": "chopped into 1-inch pieces"}
+{"lang": "en", "split": "tune", "text": "1/4 cup blueberry syrup (plus more to taste)", "q": 0.25, "unit": true, "name": "blueberry syrup", "note": "plus more to taste"}
+{"lang": "en", "split": "tune", "text": "1½ cups heavy cream", "q": 1.5, "unit": true, "name": "heavy cream", "note": ""}
+{"lang": "en", "split": "tune", "text": "45g (1/4 cup) pomegranate arils", "q": 45, "unit": true, "name": "pomegranate arils", "note": "1/4 cup"}
+{"lang": "en", "split": "tune", "text": "3 tbsp instant espresso powder", "q": 3, "unit": true, "name": "instant espresso powder", "note": ""}
+{"lang": "en", "split": "tune", "text": "3 to 4 dashes Angostura bitters", "q": 4, "unit": true, "name": "Angostura bitters", "note": ""}
+{"lang": "en", "split": "tune", "text": "4 whole cloves", "q": 4, "unit": false, "name": "whole cloves", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 ounce club soda, chilled", "q": 1, "unit": true, "name": "club soda", "note": "chilled"}
+{"lang": "en", "split": "tune", "text": "55g (1/3 cup) pistachios, toasted, chopped", "q": 55, "unit": true, "name": "pistachios", "note": "1/3 cup, toasted, chopped"}
+{"lang": "en", "split": "tune", "text": "1/4 cup lemon juice", "q": 0.25, "unit": true, "name": "lemon juice", "note": ""}
+{"lang": "en", "split": "tune", "text": "4 green shallots, thinly sliced", "q": 4, "unit": false, "name": "green shallots", "note": "thinly sliced"}
+{"lang": "en", "split": "tune", "text": "4 radishes, halved or quartered", "q": 4, "unit": false, "name": "radishes", "note": "halved or quartered"}
+{"lang": "en", "split": "tune", "text": "1/2 tsp. MSG (optional)", "q": 0.5, "unit": true, "name": "MSG", "note": "optional"}
+{"lang": "en", "split": "tune", "text": "3 cups good plain tequila", "q": 3, "unit": true, "name": "plain tequila", "note": "good"}
+{"lang": "en", "split": "tune", "text": "salt, to taste", "q": null, "unit": false, "name": "salt", "note": "to taste"}
+{"lang": "en", "split": "tune", "text": "1 pinch of dried red chilli flakes", "q": 1, "unit": true, "name": "dried red chilli flakes", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 tbsp vanilla extract", "q": 1, "unit": true, "name": "vanilla extract", "note": ""}
+{"lang": "en", "split": "tune", "text": "2 scallions, chopped into 1-inch pieces", "q": 2, "unit": false, "name": "scallions", "note": "chopped into 1-inch pieces"}
+{"lang": "en", "split": "tune", "text": "25g milk chocolate", "q": 25, "unit": true, "name": "milk chocolate", "note": ""}
+{"lang": "en", "split": "tune", "text": "¾ cup (76 g) old-fashioned rolled oats", "q": 0.75, "unit": true, "name": "old-fashioned rolled oats", "note": "76 g"}
+{"lang": "en", "split": "tune", "text": "100g milk chocolate chopped", "q": 100, "unit": true, "name": "milk chocolate", "note": "chopped"}
+{"lang": "en", "split": "tune", "text": "¾ teaspoon kosher salt (such as Diamond Crystal)", "q": 0.75, "unit": true, "name": "kosher salt", "note": "such as Diamond Crystal"}
+{"lang": "en", "split": "tune", "text": "100ml extra virgin olive oil", "q": 100, "unit": true, "name": "extra virgin olive oil", "note": ""}
+{"lang": "en", "split": "tune", "text": "3 to 4 cups unsweetened cranberry juice", "q": 4, "unit": true, "name": "unsweetened cranberry juice", "note": ""}
+{"lang": "en", "split": "tune", "text": "flaky salt, for sprinkling", "q": null, "unit": false, "name": "flaky salt", "note": "for sprinkling"}
+{"lang": "en", "split": "tune", "text": "2 tbsp wholegrain mustard", "q": 2, "unit": true, "name": "wholegrain mustard", "note": ""}
+{"lang": "en", "split": "tune", "text": "7g dried yeast (one sachet)", "q": 7, "unit": true, "name": "dried yeast", "note": "one sachet"}
+{"lang": "en", "split": "tune", "text": "Few dashes of orange bitters (optional // elevates and rounds the flavors!)", "q": null, "unit": true, "name": "orange bitters", "note": "Few, optional // elevates and rounds the flavors!"}
+{"lang": "en", "split": "tune", "text": "⅔ cup sugar (135 g)", "q": 0.667, "unit": true, "name": "sugar", "note": "135 g"}
+{"lang": "en", "split": "tune", "text": "8 -10 large fresh strawberries", "q": 10, "unit": false, "name": "fresh strawberries", "note": "large"}
+{"lang": "en", "split": "tune", "text": "2 tbsp milk", "q": 2, "unit": true, "name": "milk", "note": ""}
+{"lang": "en", "split": "tune", "text": "1 lemon juiced", "q": 1, "unit": false, "name": "lemon", "note": "juiced"}
+{"lang": "en", "split": "tune", "text": "2 tbsp mayonnaise", "q": 2, "unit": true, "name": "mayonnaise", "note": ""}
+{"lang": "en", "split": "tune", "text": "1/2 cup sparkling water*", "q": 0.5, "unit": true, "name": "sparkling water", "note": ""}
+{"lang": "en", "split": "tune", "text": "4 roasted garlic cloves, smashed into a paste (about 1 tablespoon)", "q": 4, "unit": true, "name": "garlic", "note": "roasted, smashed into a paste, about 1 tablespoon"}
+{"lang": "en", "split": "tune", "text": "1 tsp baking powder", "q": 1, "unit": true, "name": "baking powder", "note": ""}
+{"lang": "en", "split": "tune", "text": "1/2 cup water", "q": 0.5, "unit": true, "name": "water", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Opcional: 1 trozo de jamón curado (unos 75-100 gramos)", "q": 1, "unit": true, "name": "jamón curado", "note": "Opcional, unos 75-100 gramos"}
+{"lang": "es", "split": "holdout", "text": "200 g de nata o crema de leche", "q": 200, "unit": true, "name": "nata o crema de leche", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 trozo de calabaza (unos 100 gramos) (ver nota)", "q": 1, "unit": true, "name": "calabaza", "note": "unos 100 gramos, ver nota"}
+{"lang": "es", "split": "holdout", "text": "400 g de naranjas", "q": 400, "unit": true, "name": "naranjas", "note": ""}
+{"lang": "es", "split": "holdout", "text": "4 kilogramos de cochino", "q": 4, "unit": true, "name": "cochino", "note": ""}
+{"lang": "es", "split": "holdout", "text": "aceite de oliva", "q": null, "unit": false, "name": "aceite de oliva", "note": ""}
+{"lang": "es", "split": "holdout", "text": "400 gramos de garbanzos secos", "q": 400, "unit": true, "name": "garbanzos secos", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 cucharada de orégano seco", "q": 1, "unit": true, "name": "orégano seco", "note": ""}
+{"lang": "es", "split": "holdout", "text": "condimentos al gusto (sal, pimienta, cilantro, perejil, entre otros)", "q": null, "unit": false, "name": "condimentos", "note": "al gusto, sal, pimienta, cilantro, perejil, entre otros"}
+{"lang": "es", "split": "holdout", "text": "1 hoja de laurel", "q": 1, "unit": true, "name": "laurel", "note": ""}
+{"lang": "es", "split": "holdout", "text": "55 g de mantequilla", "q": 55, "unit": true, "name": "mantequilla", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 cucharada pequeña de pimentón dulce", "q": 1, "unit": true, "name": "pimentón dulce", "note": ""}
+{"lang": "es", "split": "holdout", "text": "100 gramos de manteca de cerdo", "q": 100, "unit": true, "name": "manteca de cerdo", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Aceite de oliva virgen extra", "q": null, "unit": false, "name": "Aceite de oliva virgen extra", "note": ""}
+{"lang": "es", "split": "holdout", "text": "60 ml de vino blanco o jerez", "q": 60, "unit": true, "name": "vino blanco", "note": "o jerez"}
+{"lang": "es", "split": "holdout", "text": "9 kilogramos de hojas de plátano asadas y limpias", "q": 9, "unit": true, "name": "hojas de plátano", "note": "asadas y limpias"}
+{"lang": "es", "split": "holdout", "text": "4½ kilogramos de pollo hervido y desmechado", "q": 4.5, "unit": true, "name": "pollo", "note": "hervido y desmechado"}
+{"lang": "es", "split": "holdout", "text": "2 litros de agua", "q": 2, "unit": true, "name": "agua", "note": ""}
+{"lang": "es", "split": "holdout", "text": "3 patatas", "q": 3, "unit": false, "name": "patatas", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1½ kilogramos de papelón", "q": 1.5, "unit": true, "name": "papelón", "note": ""}
+{"lang": "es", "split": "holdout", "text": "300 g de leche", "q": 300, "unit": true, "name": "leche", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Nuez moscada", "q": null, "unit": false, "name": "Nuez moscada", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Sal", "q": null, "unit": false, "name": "Sal", "note": ""}
+{"lang": "es", "split": "holdout", "text": "3 tazas de aceite", "q": 3, "unit": true, "name": "aceite", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Pimienta", "q": null, "unit": false, "name": "Pimienta", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 cucharada de mantequilla", "q": 1, "unit": true, "name": "mantequilla", "note": ""}
+{"lang": "es", "split": "holdout", "text": "9 kilogramos de harina de maíz precocida", "q": 9, "unit": true, "name": "harina de maíz precocida", "note": ""}
+{"lang": "es", "split": "holdout", "text": "2 litros de caldo de pollo (ver nota)", "q": 2, "unit": true, "name": "caldo de pollo", "note": "ver nota"}
+{"lang": "es", "split": "holdout", "text": "100 gramos de azúcar glas", "q": 100, "unit": true, "name": "azúcar glas", "note": ""}
+{"lang": "es", "split": "holdout", "text": "200 mililitros de vino blanco", "q": 200, "unit": true, "name": "vino blanco", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 cebolla", "q": 1, "unit": false, "name": "cebolla", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 pizca de sal", "q": 1, "unit": true, "name": "sal", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Pimienta negra molida", "q": null, "unit": false, "name": "Pimienta negra molida", "note": ""}
+{"lang": "es", "split": "holdout", "text": "100 g de cebolla", "q": 100, "unit": true, "name": "cebolla", "note": ""}
+{"lang": "es", "split": "holdout", "text": "2 pencas de apio (unos 125 gramos)", "q": 2, "unit": true, "name": "apio", "note": "unos 125 gramos"}
+{"lang": "es", "split": "holdout", "text": "2 zanahorias", "q": 2, "unit": false, "name": "zanahorias", "note": ""}
+{"lang": "es", "split": "holdout", "text": "12 ajíes dulces", "q": 12, "unit": false, "name": "ajíes dulces", "note": ""}
+{"lang": "es", "split": "holdout", "text": "12 cebollas en ruedas (opcional)", "q": 12, "unit": false, "name": "cebollas", "note": "en ruedas, opcional"}
+{"lang": "es", "split": "holdout", "text": "1 kilogramo de cordero en trozos", "q": 1, "unit": true, "name": "cordero", "note": "en trozos"}
+{"lang": "es", "split": "holdout", "text": "1 cucharada postre de ñora o pimiento chorizero", "q": 1, "unit": true, "name": "ñora o pimiento chorizero", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 cucharadita de pimentón dulce", "q": 1, "unit": true, "name": "pimentón dulce", "note": ""}
+{"lang": "es", "split": "holdout", "text": "4 cucharadas de tomate triturado (unos 125 gramos)", "q": 4, "unit": true, "name": "tomate triturado", "note": "unos 125 gramos"}
+{"lang": "es", "split": "holdout", "text": "Aceite para freír", "q": null, "unit": false, "name": "Aceite", "note": "para freír"}
+{"lang": "es", "split": "holdout", "text": "1 trozo de pimiento verde", "q": 1, "unit": true, "name": "pimiento verde", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Harina", "q": null, "unit": false, "name": "Harina", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Pan rallado", "q": null, "unit": false, "name": "Pan rallado", "note": ""}
+{"lang": "es", "split": "holdout", "text": "Vinagre al gusto", "q": null, "unit": false, "name": "Vinagre", "note": "al gusto"}
+{"lang": "es", "split": "holdout", "text": "4 uds. Nueces", "q": 4, "unit": true, "name": "Nueces", "note": ""}
+{"lang": "es", "split": "holdout", "text": "pimienta negra molida", "q": null, "unit": false, "name": "pimienta negra molida", "note": ""}
+{"lang": "es", "split": "holdout", "text": "55 g de harina de trigo", "q": 55, "unit": true, "name": "harina de trigo", "note": ""}
+{"lang": "es", "split": "holdout", "text": "6 tazas de aceite", "q": 6, "unit": true, "name": "aceite", "note": ""}
+{"lang": "es", "split": "holdout", "text": "150 gramos de tomate triturado", "q": 150, "unit": true, "name": "tomate triturado", "note": ""}
+{"lang": "es", "split": "holdout", "text": "½ cebolla", "q": 0.5, "unit": false, "name": "cebolla", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 chorro de aceite de oliva", "q": 1, "unit": true, "name": "aceite de oliva", "note": ""}
+{"lang": "es", "split": "holdout", "text": "4 patatas", "q": 4, "unit": false, "name": "patatas", "note": ""}
+{"lang": "es", "split": "holdout", "text": "300 gramos de pimentón rojo", "q": 300, "unit": true, "name": "pimentón rojo", "note": ""}
+{"lang": "es", "split": "holdout", "text": "sal", "q": null, "unit": false, "name": "sal", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 pimiento verde", "q": 1, "unit": false, "name": "pimiento verde", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 ud. Hojaldre rectangular", "q": 1, "unit": true, "name": "Hojaldre rectangular", "note": ""}
+{"lang": "es", "split": "holdout", "text": "20 g Queso Brie", "q": 20, "unit": true, "name": "Queso Brie", "note": ""}
+{"lang": "es", "split": "holdout", "text": "400 g de lentejas pardinas", "q": 400, "unit": true, "name": "lentejas pardinas", "note": ""}
+{"lang": "es", "split": "holdout", "text": "24 pimentones cortados en tiritas", "q": 24, "unit": false, "name": "pimentones", "note": "cortados en tiritas"}
+{"lang": "es", "split": "holdout", "text": "3 tazas de aceite de onoto", "q": 3, "unit": true, "name": "aceite de onoto", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 cebolla (unos 250 gramos)", "q": 1, "unit": false, "name": "cebolla", "note": "unos 250 gramos"}
+{"lang": "es", "split": "holdout", "text": "2 cucharadas de aceite de oliva", "q": 2, "unit": true, "name": "aceite de oliva", "note": ""}
+{"lang": "es", "split": "holdout", "text": "1 berenjena grande", "q": 1, "unit": false, "name": "berenjena", "note": "grande"}
+{"lang": "es", "split": "holdout", "text": "4 contramuslos de pollo (700 g)", "q": 4, "unit": false, "name": "contramuslos de pollo", "note": "700 g"}
+{"lang": "es", "split": "holdout", "text": "1 taza de harina de maíz (120 gramos)", "q": 1, "unit": true, "name": "harina de maíz", "note": "120 gramos"}
+{"lang": "es", "split": "holdout", "text": "1 calabacín pequeño (unos 150 gramos)", "q": 1, "unit": false, "name": "calabacín", "note": "pequeño, unos 150 gramos"}
+{"lang": "es", "split": "holdout", "text": "150 gramos de alcaparras", "q": 150, "unit": true, "name": "alcaparras", "note": ""}
+{"lang": "es", "split": "tune", "text": "Mantequilla 40 g", "q": 40, "unit": true, "name": "Mantequilla", "note": ""}
+{"lang": "es", "split": "tune", "text": "4 huevos", "q": 4, "unit": false, "name": "huevos", "note": ""}
+{"lang": "es", "split": "tune", "text": "150 ml de nata líquida para montar (35% de materia grasa o GM)", "q": 150, "unit": true, "name": "nata líquida para montar", "note": "35% de materia grasa o GM"}
+{"lang": "es", "split": "tune", "text": "100 gramos de mantequilla", "q": 100, "unit": true, "name": "mantequilla", "note": ""}
+{"lang": "es", "split": "tune", "text": "Queso fresco", "q": null, "unit": false, "name": "Queso fresco", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 pimiento verde (de los largos o italianos – unos 100 gramos)", "q": 1, "unit": false, "name": "pimiento verde", "note": "de los largos o italianos – unos 100 gramos"}
+{"lang": "es", "split": "tune", "text": "Gamba 200 g", "q": 200, "unit": true, "name": "Gamba", "note": ""}
+{"lang": "es", "split": "tune", "text": "150 gramos de pistachos pelados y sin tostar y unos 20 gramos más para picar por encima", "q": 150, "unit": true, "name": "pistachos", "note": "pelados y sin tostar y unos 20 gramos más para picar por encima"}
+{"lang": "es", "split": "tune", "text": "aceite de oliva", "q": null, "unit": false, "name": "aceite de oliva", "note": ""}
+{"lang": "es", "split": "tune", "text": "2 cucharaditas de canela molida (puedes comprar aquí)", "q": 2, "unit": true, "name": "canela molida", "note": "puedes comprar aquí"}
+{"lang": "es", "split": "tune", "text": "130 ml de agua", "q": 130, "unit": true, "name": "agua", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 cebolla grande (aproximadamente 150 g)", "q": 1, "unit": false, "name": "cebolla", "note": "grande, aproximadamente 150 g"}
+{"lang": "es", "split": "tune", "text": "Tomate concentrado 25 g", "q": 25, "unit": true, "name": "Tomate concentrado", "note": ""}
+{"lang": "es", "split": "tune", "text": "500 mililitros de leche", "q": 500, "unit": true, "name": "leche", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 cucharada de levadura en polvo", "q": 1, "unit": true, "name": "levadura en polvo", "note": ""}
+{"lang": "es", "split": "tune", "text": "2 cucharadas de aceite de oliva virgen extra", "q": 2, "unit": true, "name": "aceite de oliva virgen extra", "note": ""}
+{"lang": "es", "split": "tune", "text": "Lechuga para decorar", "q": null, "unit": false, "name": "Lechuga", "note": "para decorar"}
+{"lang": "es", "split": "tune", "text": "40 g Pepinillos", "q": 40, "unit": true, "name": "Pepinillos", "note": ""}
+{"lang": "es", "split": "tune", "text": "2 huevos", "q": 2, "unit": false, "name": "huevos", "note": ""}
+{"lang": "es", "split": "tune", "text": "Gambones 200 g", "q": 200, "unit": true, "name": "Gambones", "note": ""}
+{"lang": "es", "split": "tune", "text": "400 gramos de leche condensada sin azúcar", "q": 400, "unit": true, "name": "leche condensada sin azúcar", "note": ""}
+{"lang": "es", "split": "tune", "text": "2 chiles guajillo", "q": 2, "unit": false, "name": "chiles guajillo", "note": ""}
+{"lang": "es", "split": "tune", "text": "2 cucharadas de Agua de Azahar o una cucharada pequeña de aroma de agua de azahar (ver nota)", "q": 2, "unit": true, "name": "Agua de Azahar", "note": "o una cucharada pequeña de aroma de agua de azahar, ver nota"}
+{"lang": "es", "split": "tune", "text": "60 g de polvo de merengue o Meringue Powder (puedes comprar aquí)", "q": 60, "unit": true, "name": "polvo de merengue", "note": "o Meringue Powder, puedes comprar aquí"}
+{"lang": "es", "split": "tune", "text": "14 uds. Tomates cherry", "q": 14, "unit": true, "name": "Tomates cherry", "note": ""}
+{"lang": "es", "split": "tune", "text": "18 hojas de masa filo (ver nota)", "q": 18, "unit": true, "name": "masa filo", "note": "ver nota"}
+{"lang": "es", "split": "tune", "text": "Sal", "q": null, "unit": false, "name": "Sal", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 taza de azúcar moreno", "q": 1, "unit": true, "name": "azúcar moreno", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 cucharadita de jengibre molido (puedes comprar aquí)", "q": 1, "unit": true, "name": "jengibre molido", "note": "puedes comprar aquí"}
+{"lang": "es", "split": "tune", "text": "1 cucharadita de orégano", "q": 1, "unit": true, "name": "orégano", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 palito de canela en rama", "q": 1, "unit": true, "name": "canela en rama", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 cucharadita de esencia de vainilla", "q": 1, "unit": true, "name": "esencia de vainilla", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 cucharadita Alcaparras", "q": 1, "unit": true, "name": "Alcaparras", "note": ""}
+{"lang": "es", "split": "tune", "text": "100 ml de nata para cocinar", "q": 100, "unit": true, "name": "nata para cocinar", "note": ""}
+{"lang": "es", "split": "tune", "text": "Lechuga", "q": null, "unit": false, "name": "Lechuga", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 cucharadita de bicarbonato sódico (opcional)", "q": 1, "unit": true, "name": "bicarbonato sódico", "note": "opcional"}
+{"lang": "es", "split": "tune", "text": "Aceite de oliva c/n", "q": null, "unit": false, "name": "Aceite de oliva", "note": "c/n"}
+{"lang": "es", "split": "tune", "text": "2 zanahorias medianas", "q": 2, "unit": false, "name": "zanahorias", "note": "medianas"}
+{"lang": "es", "split": "tune", "text": "Sal y pimienta al gusto", "q": null, "unit": false, "name": "Sal y pimienta", "note": "al gusto"}
+{"lang": "es", "split": "tune", "text": "150 ml de leche", "q": 150, "unit": true, "name": "leche", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 huevo grande", "q": 1, "unit": false, "name": "huevo", "note": "grande"}
+{"lang": "es", "split": "tune", "text": "½–1 cucharadita de jengibre fresco rallado", "q": 1, "unit": true, "name": "jengibre fresco", "note": "rallado"}
+{"lang": "es", "split": "tune", "text": "Caramelo elaborado con alulosa para cubrir el molde", "q": null, "unit": false, "name": "Caramelo elaborado con alulosa", "note": "para cubrir el molde"}
+{"lang": "es", "split": "tune", "text": "Media cucharadita de vainilla (en pasta o extracto)", "q": 0.5, "unit": true, "name": "vainilla", "note": "en pasta o extracto"}
+{"lang": "es", "split": "tune", "text": "8 pimientos del piquillo para rellenar y otros 6 para hacer la salsa", "q": 8, "unit": false, "name": "pimientos del piquillo", "note": "para rellenar y otros 6 para hacer la salsa"}
+{"lang": "es", "split": "tune", "text": "250 mililitros de vino tinto", "q": 250, "unit": true, "name": "vino tinto", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 taza de mantequilla a temperatura ambiente", "q": 1, "unit": true, "name": "mantequilla", "note": "a temperatura ambiente"}
+{"lang": "es", "split": "tune", "text": "1 cucharadita de polvo de hornear (levadura química tipo Royal)", "q": 1, "unit": true, "name": "polvo de hornear", "note": "levadura química tipo Royal"}
+{"lang": "es", "split": "tune", "text": "1 kilogramo de ternera para guisar (aguja, aguja de paleta, morcillo o falda)", "q": 1, "unit": true, "name": "ternera para guisar", "note": "aguja, aguja de paleta, morcillo o falda"}
+{"lang": "es", "split": "tune", "text": "Cebolleta 2", "q": 2, "unit": false, "name": "Cebolleta", "note": ""}
+{"lang": "es", "split": "tune", "text": "9 uds. Pan de molde rebanadas sin corteza", "q": 9, "unit": true, "name": "Pan de molde sin corteza", "note": "rebanadas"}
+{"lang": "es", "split": "tune", "text": "180 g Atún en aceite o bonito", "q": 180, "unit": true, "name": "Atún en aceite o bonito", "note": ""}
+{"lang": "es", "split": "tune", "text": "4 tazas de harina", "q": 4, "unit": true, "name": "harina", "note": ""}
+{"lang": "es", "split": "tune", "text": "2 uds. Huevos", "q": 2, "unit": true, "name": "Huevos", "note": ""}
+{"lang": "es", "split": "tune", "text": "nuez moscada recién molida", "q": null, "unit": false, "name": "nuez moscada", "note": "recién molida"}
+{"lang": "es", "split": "tune", "text": "2 naranjas ecológicas grandes (unos 200 ml de zumo y 1 cucharadita de ralladura)", "q": 2, "unit": false, "name": "naranjas ecológicas", "note": "grandes, unos 200 ml de zumo y 1 cucharadita de ralladura"}
+{"lang": "es", "split": "tune", "text": "sal", "q": null, "unit": false, "name": "sal", "note": ""}
+{"lang": "es", "split": "tune", "text": "Langostinos 200 g", "q": 200, "unit": true, "name": "Langostinos", "note": ""}
+{"lang": "es", "split": "tune", "text": "20 g de mantequilla", "q": 20, "unit": true, "name": "mantequilla", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 chile ancho", "q": 1, "unit": false, "name": "chile ancho", "note": ""}
+{"lang": "es", "split": "tune", "text": "Caldo de pescado o fumet 1 l", "q": 1, "unit": true, "name": "Caldo de pescado o fumet", "note": ""}
+{"lang": "es", "split": "tune", "text": "1 diente de ajo", "q": 1, "unit": true, "name": "ajo", "note": ""}
+{"lang": "es", "split": "tune", "text": "Pimienta negra molida c/n", "q": null, "unit": false, "name": "Pimienta negra molida", "note": "c/n"}
+{"lang": "es", "split": "tune", "text": "250 ml de leche", "q": 250, "unit": true, "name": "leche", "note": ""}
+{"lang": "es", "split": "tune", "text": "Pimienta negra molida al gusto", "q": null, "unit": false, "name": "Pimienta negra molida", "note": "al gusto"}
+{"lang": "es", "split": "tune", "text": "Media pechuga de pollo (unos 300 g)", "q": 0.5, "unit": false, "name": "pechuga de pollo", "note": "unos 300 g"}
+{"lang": "es", "split": "tune", "text": "1 cebolla grande", "q": 1, "unit": false, "name": "cebolla", "note": "grande"}
+{"lang": "es", "split": "tune", "text": "1 cebolla grande (unos 300 gramos)", "q": 1, "unit": false, "name": "cebolla", "note": "grande, unos 300 gramos"}
+{"lang": "es", "split": "tune", "text": "200 gramos de queso crema a temperatura ambiente", "q": 200, "unit": true, "name": "queso crema", "note": "a temperatura ambiente"}
+{"lang": "es", "split": "tune", "text": "Perejil fresco picado", "q": null, "unit": false, "name": "perejil fresco", "note": "picado"}
+{"lang": "fr", "split": "holdout", "text": "1 pincée de sel", "q": 1, "unit": true, "name": "sel", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "poivre", "q": null, "unit": false, "name": "poivre", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "250 g de mascarpone", "q": 250, "unit": true, "name": "mascarpone", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "1 c. à c. de vinaigre blanc ou vinaigre d'alcool", "q": 1, "unit": true, "name": "vinaigre blanc", "note": "ou vinaigre d'alcool"}
+{"lang": "fr", "split": "holdout", "text": "200 g de lardons", "q": 200, "unit": true, "name": "lardons", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "3 tranches de kakis persimon (coupée dans la largeur du fruit)", "q": 3, "unit": true, "name": "kakis persimon", "note": "coupée dans la largeur du fruit"}
+{"lang": "fr", "split": "holdout", "text": "200 g de sucre en poudre ou sucre semoule à la vanille", "q": 200, "unit": true, "name": "sucre en poudre", "note": "ou sucre semoule à la vanille"}
+{"lang": "fr", "split": "holdout", "text": "1 c. à s. de pistaches grillées non salées", "q": 1, "unit": true, "name": "pistaches grillées non salées", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Farine 2 c. à soupe", "q": 2, "unit": true, "name": "Farine", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "2 meringues petites", "q": 2, "unit": false, "name": "meringues", "note": "petites"}
+{"lang": "fr", "split": "holdout", "text": "16 carrés de chocolat noir dessert", "q": 16, "unit": true, "name": "chocolat noir dessert", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "200 g de lardons fumés", "q": 200, "unit": true, "name": "lardons fumés", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Pavés de saumon U Saveurs 4", "q": 4, "unit": false, "name": "Pavés de saumon U Saveurs", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Myrtille(s) 125 g", "q": 125, "unit": true, "name": "Myrtilles", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Poudre d'amande 100 g", "q": 100, "unit": true, "name": "Poudre d'amande", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Pineau (facultatif)", "q": null, "unit": false, "name": "Pineau", "note": "facultatif"}
+{"lang": "fr", "split": "holdout", "text": "Carotte(s) Filière U 2", "q": 2, "unit": false, "name": "Carotte(s) Filière U", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Huile d'olive", "q": null, "unit": false, "name": "Huile d'olive", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "20 gr d’huile neutre", "q": 20, "unit": true, "name": "huile neutre", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Poire(s) 3", "q": 3, "unit": false, "name": "Poire(s)", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Pintade découpée 1", "q": 1, "unit": false, "name": "Pintade", "note": "découpée"}
+{"lang": "fr", "split": "holdout", "text": "45 g de sucre glace", "q": 45, "unit": true, "name": "sucre glace", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Sucre glace 180 g", "q": 180, "unit": true, "name": "Sucre glace", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "poivre du moulin", "q": null, "unit": false, "name": "poivre", "note": "du moulin"}
+{"lang": "fr", "split": "holdout", "text": "2 dl de crème liquide entière (facultatif)", "q": 2, "unit": true, "name": "crème liquide entière", "note": "facultatif"}
+{"lang": "fr", "split": "holdout", "text": "200 g de chocolat pâtissier", "q": 200, "unit": true, "name": "chocolat pâtissier", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "4 oeufs", "q": 4, "unit": false, "name": "oeufs", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "300 g de crème liquide entière ( 30% de MG )", "q": 300, "unit": true, "name": "crème liquide entière", "note": "30% de MG"}
+{"lang": "fr", "split": "holdout", "text": "Framboise(s) 250 g", "q": 250, "unit": true, "name": "Framboises", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "100 g de beurre doux", "q": 100, "unit": true, "name": "beurre doux", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Persil", "q": null, "unit": false, "name": "Persil", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Lait concentré sucré 40 cl", "q": 40, "unit": true, "name": "Lait concentré sucré", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Poêlée paysanne surgelée U 600 g", "q": 600, "unit": true, "name": "Poêlée paysanne surgelée U", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Poivre noir", "q": null, "unit": false, "name": "Poivre noir", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "200 g de pâtes brisées", "q": 200, "unit": true, "name": "pâtes brisées", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Echalote 4", "q": 4, "unit": false, "name": "Echalote", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "1 Reblochon", "q": 1, "unit": false, "name": "Reblochon", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Lardon fumé 200 g", "q": 200, "unit": true, "name": "Lardon fumé", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Persil 1 c à s", "q": 1, "unit": true, "name": "Persil", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Œuf(s) 2", "q": 2, "unit": false, "name": "Œufs", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Blanc d’oeuf 1", "q": 1, "unit": false, "name": "Blanc d’oeuf", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Sucre en poudre 100 g", "q": 100, "unit": true, "name": "Sucre en poudre", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "25 spéculoos", "q": 25, "unit": false, "name": "spéculoos", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Chocolat dessert 1 tablette(s)", "q": 1, "unit": true, "name": "Chocolat dessert", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Bouillon 30 cl", "q": 30, "unit": true, "name": "Bouillon", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "5 oeufs", "q": 5, "unit": false, "name": "oeufs", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Champignon 300 g", "q": 300, "unit": true, "name": "Champignon", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "30 g de beurre", "q": 30, "unit": true, "name": "beurre", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Œuf(s) 4", "q": 4, "unit": false, "name": "Œuf(s)", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "80 g de beurre", "q": 80, "unit": true, "name": "beurre", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "20 cl de crème fraîche", "q": 20, "unit": true, "name": "crème fraîche", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "1 poignée de graine de grenade", "q": 1, "unit": true, "name": "graine de grenade", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Fleur comestible 10", "q": 10, "unit": false, "name": "Fleur comestible", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Café très fort ou Extrait de vanille liquide", "q": null, "unit": false, "name": "Café très fort ou Extrait de vanille liquide", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "100 g de sucre semoule", "q": 100, "unit": true, "name": "sucre semoule", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "sel", "q": null, "unit": false, "name": "sel", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "2 c. à s. de graine de grenade", "q": 2, "unit": true, "name": "graine de grenade", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "1 kaki persimon petit", "q": 1, "unit": false, "name": "kaki persimon", "note": "petit"}
+{"lang": "fr", "split": "holdout", "text": "100 g de sucre", "q": 100, "unit": true, "name": "sucre", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "1 c. à c. d'extrait de vanille ou vanille liquide", "q": 1, "unit": true, "name": "extrait de vanille", "note": "ou vanille liquide"}
+{"lang": "fr", "split": "holdout", "text": "½ sachet de levure chimique", "q": 0.5, "unit": true, "name": "levure chimique", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Pectine NH 8 g", "q": 8, "unit": true, "name": "Pectine NH", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Beurre doux 250 g", "q": 250, "unit": true, "name": "Beurre doux", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Crème liquide entière 60 cl", "q": 60, "unit": true, "name": "Crème liquide entière", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Cognac 10 cl", "q": 10, "unit": true, "name": "Cognac", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "3 oeufs", "q": 3, "unit": false, "name": "oeufs", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "60 g de sucre", "q": 60, "unit": true, "name": "sucre", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Huile d'olive 1 cuil. à soupe", "q": 1, "unit": true, "name": "Huile d'olive", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Sucre glace 200 g", "q": 200, "unit": true, "name": "Sucre glace", "note": ""}
+{"lang": "fr", "split": "holdout", "text": "Jaune(s) 6", "q": 6, "unit": false, "name": "Jaunes", "note": ""}
+{"lang": "fr", "split": "tune", "text": "une petite pincée de sel", "q": 1, "unit": true, "name": "sel", "note": "petite"}
+{"lang": "fr", "split": "tune", "text": "Feuille de laurier 1", "q": 1, "unit": true, "name": "laurier", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Sel 1 pincée", "q": 1, "unit": true, "name": "Sel", "note": ""}
+{"lang": "fr", "split": "tune", "text": "2 cuillères à soupe d'huile d'olive", "q": 2, "unit": true, "name": "huile d'olive", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Romarin branche(s)", "q": null, "unit": true, "name": "Romarin", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 grosse poignée de raisin sec", "q": 1, "unit": true, "name": "raisin sec", "note": "grosse"}
+{"lang": "fr", "split": "tune", "text": "Ail 1 gousse", "q": 1, "unit": true, "name": "Ail", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Sauce soja 65 ml", "q": 65, "unit": true, "name": "Sauce soja", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Poivre du moulin", "q": null, "unit": false, "name": "Poivre", "note": "du moulin"}
+{"lang": "fr", "split": "tune", "text": "100 g de dés de jambon", "q": 100, "unit": true, "name": "dés de jambon", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 oeuf", "q": 1, "unit": false, "name": "oeuf", "note": ""}
+{"lang": "fr", "split": "tune", "text": "100 g de lardons en lamelles", "q": 100, "unit": true, "name": "lardons", "note": "en lamelles"}
+{"lang": "fr", "split": "tune", "text": "Clou de girofle 2", "q": 2, "unit": false, "name": "Clou de girofle", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Aneth", "q": null, "unit": false, "name": "Aneth", "note": ""}
+{"lang": "fr", "split": "tune", "text": "160 g de beurre mou", "q": 160, "unit": true, "name": "beurre", "note": "mou"}
+{"lang": "fr", "split": "tune", "text": "Crème fleurette 5 cl", "q": 5, "unit": true, "name": "Crème fleurette", "note": ""}
+{"lang": "fr", "split": "tune", "text": "30 g d’écorces d’oranges confites taillées en petits dès", "q": 30, "unit": true, "name": "écorces d’oranges confites", "note": "taillées en petits dès"}
+{"lang": "fr", "split": "tune", "text": "100 g de sucre de canne blond", "q": 100, "unit": true, "name": "sucre de canne blond", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Carotte(s) Filière U 2", "q": 2, "unit": false, "name": "Carotte(s) Filière U", "note": ""}
+{"lang": "fr", "split": "tune", "text": "10 g de vergeoise brune", "q": 10, "unit": true, "name": "vergeoise brune", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Chapon de 3 kg environ 1", "q": 1, "unit": false, "name": "Chapon", "note": "de 3 kg environ"}
+{"lang": "fr", "split": "tune", "text": "4 cuillères à soupe bombées de tahini", "q": 4, "unit": true, "name": "tahini", "note": "bombées"}
+{"lang": "fr", "split": "tune", "text": "Marron au naturel (simplement pelé) 200 g", "q": 200, "unit": true, "name": "Marron au naturel", "note": "simplement pelé"}
+{"lang": "fr", "split": "tune", "text": "1 bouquet garni", "q": 1, "unit": false, "name": "bouquet garni", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Eau 1/2 tasse", "q": 0.5, "unit": true, "name": "Eau", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 kg d'oignon", "q": 1, "unit": true, "name": "oignon", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Moutarde de Dijon 2 ml", "q": 2, "unit": true, "name": "Moutarde de Dijon", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Beurre 20 g", "q": 20, "unit": true, "name": "Beurre", "note": ""}
+{"lang": "fr", "split": "tune", "text": "8 tranches de pains de campagne un peu épaisses", "q": 8, "unit": true, "name": "pains de campagne", "note": "un peu épaisses"}
+{"lang": "fr", "split": "tune", "text": "Billes argentées", "q": null, "unit": false, "name": "Billes argentées", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 litre de cidre brut", "q": 1, "unit": true, "name": "cidre brut", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 gousse d'ail", "q": 1, "unit": true, "name": "ail", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Lentilles 500 g", "q": 500, "unit": true, "name": "Lentilles", "note": ""}
+{"lang": "fr", "split": "tune", "text": "olives vertes dénoyautées", "q": null, "unit": false, "name": "olives vertes dénoyautées", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Beurre 30 g", "q": 30, "unit": true, "name": "Beurre", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Persil haché 2 c à s", "q": 2, "unit": true, "name": "Persil", "note": "haché"}
+{"lang": "fr", "split": "tune", "text": "Vermicelles de couleur", "q": null, "unit": false, "name": "Vermicelles de couleur", "note": ""}
+{"lang": "fr", "split": "tune", "text": "12 cl de lait tiède", "q": 12, "unit": true, "name": "lait", "note": "tiède"}
+{"lang": "fr", "split": "tune", "text": "Farine 100 g", "q": 100, "unit": true, "name": "Farine", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Jaune d'œuf 1 unité", "q": 1, "unit": true, "name": "Jaune d'œuf", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Oignon 1", "q": 1, "unit": false, "name": "Oignon", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Beurre mou 250 g", "q": 250, "unit": true, "name": "Beurre", "note": "mou"}
+{"lang": "fr", "split": "tune", "text": "60 g de farine de blé", "q": 60, "unit": true, "name": "farine de blé", "note": ""}
+{"lang": "fr", "split": "tune", "text": "2 cuillères à soupe de jus de citron vert", "q": 2, "unit": true, "name": "jus de citron vert", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Jus d'orange 85 ml", "q": 85, "unit": true, "name": "Jus d'orange", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Sucre 100 g", "q": 100, "unit": true, "name": "Sucre", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 ½ kg de blanquette de veau", "q": 1.5, "unit": true, "name": "blanquette de veau", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Cuisses de lapin 4", "q": 4, "unit": false, "name": "Cuisses de lapin", "note": ""}
+{"lang": "fr", "split": "tune", "text": "120 g de fruit confit", "q": 120, "unit": true, "name": "fruit confit", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Eau", "q": null, "unit": false, "name": "Eau", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Brins de persil", "q": null, "unit": true, "name": "persil", "note": ""}
+{"lang": "fr", "split": "tune", "text": "75 g de sucre de canne roux ou cassonade", "q": 75, "unit": true, "name": "sucre de canne roux ou cassonade", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Lait 10 cl", "q": 10, "unit": true, "name": "Lait", "note": ""}
+{"lang": "fr", "split": "tune", "text": "10 g d’épices spéciales pain d’épices", "q": 10, "unit": true, "name": "épices spéciales pain d’épices", "note": ""}
+{"lang": "fr", "split": "tune", "text": "10 cl de vin blanc sec", "q": 10, "unit": true, "name": "vin blanc sec", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 filet de jus de citron", "q": 1, "unit": true, "name": "jus de citron", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 cuillère à café rase de paprika fumé", "q": 1, "unit": true, "name": "paprika fumé", "note": "rase"}
+{"lang": "fr", "split": "tune", "text": "½ cuillère à café de cumin en poudre", "q": 0.5, "unit": true, "name": "cumin en poudre", "note": ""}
+{"lang": "fr", "split": "tune", "text": "1 noisette de beurre pour le moule", "q": 1, "unit": true, "name": "beurre", "note": "pour le moule"}
+{"lang": "fr", "split": "tune", "text": "Pomme(s) 4", "q": 4, "unit": false, "name": "Pomme(s)", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Oignon rouge 1", "q": 1, "unit": false, "name": "Oignon rouge", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Échalote(s) 1", "q": 1, "unit": false, "name": "Échalote", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Marron au naturel 300 g", "q": 300, "unit": true, "name": "Marron au naturel", "note": ""}
+{"lang": "fr", "split": "tune", "text": "125 g de beurre", "q": 125, "unit": true, "name": "beurre", "note": ""}
+{"lang": "fr", "split": "tune", "text": "sel", "q": null, "unit": false, "name": "sel", "note": ""}
+{"lang": "fr", "split": "tune", "text": "3 cuillères à soupe d'eau tiède", "q": 3, "unit": true, "name": "eau", "note": "tiède"}
+{"lang": "fr", "split": "tune", "text": "Saucisses 4", "q": 4, "unit": false, "name": "Saucisses", "note": ""}
+{"lang": "fr", "split": "tune", "text": "20 g de beurre fondu", "q": 20, "unit": true, "name": "beurre", "note": "fondu"}
+{"lang": "fr", "split": "tune", "text": "Sucre 50 g", "q": 50, "unit": true, "name": "Sucre", "note": ""}
+{"lang": "fr", "split": "tune", "text": "Huile d'olive 1 c. à soupe", "q": 1, "unit": true, "name": "Huile d'olive", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 klein potje pesto (90 gr)", "q": 1, "unit": true, "name": "pesto", "note": "klein, 90 gr"}
+{"lang": "nl", "split": "holdout", "text": "15 g koriander", "q": 15, "unit": true, "name": "koriander", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "olijfolie", "q": null, "unit": false, "name": "olijfolie", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "600 ml groentebouillon", "q": 600, "unit": true, "name": "groentebouillon", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "snufje zout/peper", "q": null, "unit": true, "name": "zout/peper", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "400 ml bouillon", "q": 400, "unit": true, "name": "bouillon", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 scheutje Olijfolie", "q": 1, "unit": true, "name": "Olijfolie", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "8 blaadjes basilicum", "q": 8, "unit": true, "name": "basilicum", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 tomaat, in plakjes", "q": 1, "unit": false, "name": "tomaat", "note": "in plakjes"}
+{"lang": "nl", "split": "holdout", "text": "Eventueel nog wat balsamico", "q": null, "unit": false, "name": "balsamico", "note": "Eventueel nog wat"}
+{"lang": "nl", "split": "holdout", "text": "1 blokje runderbouillon", "q": 1, "unit": true, "name": "runderbouillon", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 stuk rode ui", "q": 1, "unit": true, "name": "rode ui", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 kg aardappelen", "q": 1, "unit": true, "name": "aardappelen", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "2 ciabattas (of ander een broodje)", "q": 2, "unit": false, "name": "ciabattas", "note": "of ander een broodje"}
+{"lang": "nl", "split": "holdout", "text": "400 g Beyond Hack Original Plantaardig Gehakt", "q": 400, "unit": true, "name": "Beyond Hack Original Plantaardig Gehakt", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "nootmuskaat", "q": null, "unit": false, "name": "nootmuskaat", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "2 eetlepels creamy pindakaas", "q": 2, "unit": true, "name": "creamy pindakaas", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "versgemalen peper", "q": null, "unit": false, "name": "peper", "note": "versgemalen"}
+{"lang": "nl", "split": "holdout", "text": "100 gram kipfilet", "q": 100, "unit": true, "name": "kipfilet", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 teen knoflook", "q": 1, "unit": true, "name": "knoflook", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "150 g babyspinazie", "q": 150, "unit": true, "name": "babyspinazie", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "2 takjes tijm", "q": 2, "unit": true, "name": "tijm", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "mozzarella of geraspte kaas", "q": null, "unit": false, "name": "mozzarella of geraspte kaas", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "2 bollen mozzarella", "q": 2, "unit": true, "name": "mozzarella", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "handje geraspte kaas", "q": null, "unit": true, "name": "geraspte kaas", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "Snufje tijm (gedroogd)", "q": null, "unit": true, "name": "gedroogde tijm", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 theelepel gerookt paprikapoeder", "q": 1, "unit": true, "name": "gerookt paprikapoeder", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "2 sjalotten", "q": 2, "unit": false, "name": "sjalotten", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "olie om in te frituren", "q": null, "unit": false, "name": "olie", "note": "om in te frituren"}
+{"lang": "nl", "split": "holdout", "text": "50 gr boter of margarine", "q": 50, "unit": true, "name": "boter", "note": "of margarine"}
+{"lang": "nl", "split": "holdout", "text": "60 gr bloem", "q": 60, "unit": true, "name": "bloem", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 laurierblaadje", "q": 1, "unit": false, "name": "laurierblaadje", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "30 g pompoenpitten (zakje à 125 g)", "q": 30, "unit": true, "name": "pompoenpitten", "note": "zakje à 125 g"}
+{"lang": "nl", "split": "holdout", "text": "2 kipfilets", "q": 2, "unit": false, "name": "kipfilets", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 flesje trappisten dubbel bier", "q": 1, "unit": true, "name": "trappisten dubbel bier", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "500 g verse tagliatelle", "q": 500, "unit": true, "name": "verse tagliatelle", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "100 ml kokosmelk", "q": 100, "unit": true, "name": "kokosmelk", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "125 gr bleekselderij", "q": 125, "unit": true, "name": "bleekselderij", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "150 g Jumbo Biologische Kikkererwten", "q": 150, "unit": true, "name": "Jumbo Biologische Kikkererwten", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "400 gr tomatenblokjes ( blik )", "q": 400, "unit": true, "name": "tomatenblokjes", "note": "blik"}
+{"lang": "nl", "split": "holdout", "text": "400 gr paddenstoelen (maak een lekkere mix)", "q": 400, "unit": true, "name": "paddenstoelen", "note": "maak een lekkere mix"}
+{"lang": "nl", "split": "holdout", "text": "zout", "q": null, "unit": false, "name": "zout", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "30 g boter", "q": 30, "unit": true, "name": "boter", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "600 ml melk", "q": 600, "unit": true, "name": "melk", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "3 stuks limoen", "q": 3, "unit": true, "name": "limoen", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "2 eetlepels frambozenjam (of een andere jam die je lekker vindt)", "q": 2, "unit": true, "name": "frambozenjam", "note": "of een andere jam die je lekker vindt"}
+{"lang": "nl", "split": "holdout", "text": "2 tenen knoflook", "q": 2, "unit": true, "name": "knoflook", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "200 gr wortel", "q": 200, "unit": true, "name": "wortel", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "Verse peper", "q": null, "unit": false, "name": "Verse peper", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "frituurpan", "q": null, "unit": false, "name": "frituurpan", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 bouillonblokje", "q": 1, "unit": false, "name": "bouillonblokje", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "200 g Bulgur", "q": 200, "unit": true, "name": "Bulgur", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 perzik", "q": 1, "unit": false, "name": "perzik", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "4 el Ras el Hanout", "q": 4, "unit": true, "name": "Ras el Hanout", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 theelepel oregano", "q": 1, "unit": true, "name": "oregano", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "bloem", "q": null, "unit": false, "name": "bloem", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "300 ml kookroom", "q": 300, "unit": true, "name": "kookroom", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "200 g rucola (zak)", "q": 200, "unit": true, "name": "rucola", "note": "zak"}
+{"lang": "nl", "split": "holdout", "text": "500 gr rundergehakt", "q": 500, "unit": true, "name": "rundergehakt", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 tl gedroogde chilivlokken", "q": 1, "unit": true, "name": "gedroogde chilivlokken", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 snufje peper en zout", "q": 1, "unit": true, "name": "peper en zout", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "Snuf peper en zout", "q": null, "unit": true, "name": "peper en zout", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 tl sumak (specerijen)", "q": 1, "unit": true, "name": "sumak", "note": "specerijen"}
+{"lang": "nl", "split": "holdout", "text": "4 stuks passievrucht", "q": 4, "unit": true, "name": "passievrucht", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 stuk granny smith appel", "q": 1, "unit": true, "name": "granny smith appel", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "3 el alpro plantaardige yoghurt", "q": 3, "unit": true, "name": "alpro plantaardige yoghurt", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "8 plakjes ontbijtspek", "q": 8, "unit": true, "name": "ontbijtspek", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "1 klein blikje tomatenpuree ( à 70 gr )", "q": 1, "unit": true, "name": "tomatenpuree", "note": "klein, à 70 gr"}
+{"lang": "nl", "split": "holdout", "text": "1/4 bos verse oregano", "q": 0.25, "unit": true, "name": "verse oregano", "note": ""}
+{"lang": "nl", "split": "holdout", "text": "400 g pompoen Blokjes", "q": 400, "unit": true, "name": "pompoen Blokjes", "note": ""}
+{"lang": "nl", "split": "tune", "text": "olijfolie", "q": null, "unit": false, "name": "olijfolie", "note": ""}
+{"lang": "nl", "split": "tune", "text": "4 eieren", "q": 4, "unit": false, "name": "eieren", "note": ""}
+{"lang": "nl", "split": "tune", "text": "600 gr ossenhaas (op kamertemperatuur)", "q": 600, "unit": true, "name": "ossenhaas", "note": "op kamertemperatuur"}
+{"lang": "nl", "split": "tune", "text": "25 gr boter", "q": 25, "unit": true, "name": "boter", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 el mosterdzaad", "q": 1, "unit": true, "name": "mosterdzaad", "note": ""}
+{"lang": "nl", "split": "tune", "text": "100 g verse kersen", "q": 100, "unit": true, "name": "verse kersen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 liter groentebouillon", "q": 1, "unit": true, "name": "groentebouillon", "note": ""}
+{"lang": "nl", "split": "tune", "text": "20 gram comtékaas, in krullen", "q": 20, "unit": true, "name": "comtékaas", "note": "in krullen"}
+{"lang": "nl", "split": "tune", "text": "1 wortel", "q": 1, "unit": false, "name": "wortel", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 el wittewijnazijn", "q": 2, "unit": true, "name": "wittewijnazijn", "note": ""}
+{"lang": "nl", "split": "tune", "text": "Scheutje olie (om te bakken)", "q": null, "unit": true, "name": "olie", "note": "om te bakken"}
+{"lang": "nl", "split": "tune", "text": "1 bosbessen", "q": 1, "unit": false, "name": "bosbessen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "50 gram (gerookte) kip", "q": 50, "unit": true, "name": "gerookte kip", "note": ""}
+{"lang": "nl", "split": "tune", "text": "150 g geschaafde amandelen", "q": 150, "unit": true, "name": "geschaafde amandelen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 kaneelstokje", "q": 1, "unit": false, "name": "kaneelstokje", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 el boter", "q": 1, "unit": true, "name": "boter", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 pitabroodjes", "q": 2, "unit": false, "name": "pitabroodjes", "note": ""}
+{"lang": "nl", "split": "tune", "text": "600 gr spinazie", "q": 600, "unit": true, "name": "spinazie", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 teen knoflook", "q": 1, "unit": true, "name": "knoflook", "note": ""}
+{"lang": "nl", "split": "tune", "text": "6 gedroogde pruimen", "q": 6, "unit": false, "name": "gedroogde pruimen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "Takje tuinkers of peterselie, voor de garnering", "q": null, "unit": true, "name": "tuinkers of peterselie", "note": "voor de garnering"}
+{"lang": "nl", "split": "tune", "text": "150 g paneermeel", "q": 150, "unit": true, "name": "paneermeel", "note": ""}
+{"lang": "nl", "split": "tune", "text": "100 ml Jumbo's BBQ sauce korean style", "q": 100, "unit": true, "name": "Jumbo's BBQ sauce korean style", "note": ""}
+{"lang": "nl", "split": "tune", "text": "3 el bloem", "q": 3, "unit": true, "name": "bloem", "note": ""}
+{"lang": "nl", "split": "tune", "text": "800 gr kruimige aardappelen", "q": 800, "unit": true, "name": "kruimige aardappelen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "350 gr verse zalm", "q": 350, "unit": true, "name": "verse zalm", "note": ""}
+{"lang": "nl", "split": "tune", "text": "150 gram kruimige aardappels (2 grote stuks)", "q": 150, "unit": true, "name": "kruimige aardappels", "note": "2 grote stuks"}
+{"lang": "nl", "split": "tune", "text": "1 Bramen", "q": 1, "unit": false, "name": "Bramen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "50 ml karnemelk", "q": 50, "unit": true, "name": "karnemelk", "note": ""}
+{"lang": "nl", "split": "tune", "text": "100 g bloem", "q": 100, "unit": true, "name": "bloem", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 venkel", "q": 1, "unit": false, "name": "venkel", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1/2 tl knoflookpoeder", "q": 0.5, "unit": true, "name": "knoflookpoeder", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 el roomboter", "q": 2, "unit": true, "name": "roomboter", "note": ""}
+{"lang": "nl", "split": "tune", "text": "25 g roomboter", "q": 25, "unit": true, "name": "roomboter", "note": ""}
+{"lang": "nl", "split": "tune", "text": "halve avocado", "q": 0.5, "unit": false, "name": "avocado", "note": ""}
+{"lang": "nl", "split": "tune", "text": "80 gr prosciutto", "q": 80, "unit": true, "name": "prosciutto", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 pastinaak", "q": 1, "unit": false, "name": "pastinaak", "note": ""}
+{"lang": "nl", "split": "tune", "text": "3 laurierblaadjes", "q": 3, "unit": false, "name": "laurierblaadjes", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 ei", "q": 1, "unit": false, "name": "ei", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 tl mosterd", "q": 1, "unit": true, "name": "mosterd", "note": ""}
+{"lang": "nl", "split": "tune", "text": "peper en zout", "q": null, "unit": false, "name": "peper en zout", "note": ""}
+{"lang": "nl", "split": "tune", "text": "100 g panko", "q": 100, "unit": true, "name": "panko", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 rol bladerdeeg (vers)", "q": 1, "unit": true, "name": "bladerdeeg", "note": "vers"}
+{"lang": "nl", "split": "tune", "text": "1 komkommer", "q": 1, "unit": false, "name": "komkommer", "note": ""}
+{"lang": "nl", "split": "tune", "text": "200 ml rode port", "q": 200, "unit": true, "name": "rode port", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 el olijfolie", "q": 2, "unit": true, "name": "olijfolie", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 el bloem", "q": 2, "unit": true, "name": "bloem", "note": ""}
+{"lang": "nl", "split": "tune", "text": "4 gram tijm", "q": 4, "unit": true, "name": "tijm", "note": ""}
+{"lang": "nl", "split": "tune", "text": "zout", "q": null, "unit": false, "name": "zout", "note": ""}
+{"lang": "nl", "split": "tune", "text": "40 g roomboter", "q": 40, "unit": true, "name": "roomboter", "note": ""}
+{"lang": "nl", "split": "tune", "text": "Snufje zout", "q": null, "unit": true, "name": "zout", "note": ""}
+{"lang": "nl", "split": "tune", "text": "260 gram kruimige aardappels", "q": 260, "unit": true, "name": "kruimige aardappels", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1/2 bosje koriander", "q": 0.5, "unit": true, "name": "koriander", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 appels", "q": 2, "unit": false, "name": "appels", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 verse blaadjes laurier", "q": 2, "unit": true, "name": "laurier", "note": "verse"}
+{"lang": "nl", "split": "tune", "text": "4 jeneverbessen", "q": 4, "unit": false, "name": "jeneverbessen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "500 gr rode kool ( vers, uit pot of zakje )", "q": 500, "unit": true, "name": "rode kool", "note": "vers, uit pot of zakje"}
+{"lang": "nl", "split": "tune", "text": "400 gr champignons", "q": 400, "unit": true, "name": "champignons", "note": ""}
+{"lang": "nl", "split": "tune", "text": "25 gr bloem", "q": 25, "unit": true, "name": "bloem", "note": ""}
+{"lang": "nl", "split": "tune", "text": "2 kruidnagels", "q": 2, "unit": false, "name": "kruidnagels", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 kippenbouillonblokje", "q": 1, "unit": false, "name": "kippenbouillonblokje", "note": ""}
+{"lang": "nl", "split": "tune", "text": "3 eetlepels pijnboompitten", "q": 3, "unit": true, "name": "pijnboompitten", "note": ""}
+{"lang": "nl", "split": "tune", "text": "140 gram diepvries doperwten", "q": 140, "unit": true, "name": "diepvries doperwten", "note": ""}
+{"lang": "nl", "split": "tune", "text": "12 verse lasagnevellen", "q": 12, "unit": false, "name": "verse lasagnevellen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "50 g gebrande amandelen", "q": 50, "unit": true, "name": "gebrande amandelen", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 tl paprikapoeder", "q": 1, "unit": true, "name": "paprikapoeder", "note": ""}
+{"lang": "nl", "split": "tune", "text": "600 g aardappel sterretjes 450 g", "q": 600, "unit": true, "name": "aardappel sterretjes", "note": "450 g"}
+{"lang": "nl", "split": "tune", "text": "1/2 bosje munt", "q": 0.5, "unit": true, "name": "munt", "note": ""}
+{"lang": "nl", "split": "tune", "text": "1 flesje trappistenbier", "q": 1, "unit": true, "name": "trappistenbier", "note": ""}
+{"lang": "nl", "split": "tune", "text": "4 el mosterd", "q": 4, "unit": true, "name": "mosterd", "note": ""}
