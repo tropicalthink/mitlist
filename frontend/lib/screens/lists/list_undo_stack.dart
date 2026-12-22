@@ -292,6 +292,7 @@ ListItem listItemWithId(ListItem item, String id) => ListItem(
       forMealPlanId: item.forMealPlanId,
       forChoreId: item.forChoreId,
       tickedByExpenseId: item.tickedByExpenseId,
+      generatedExpenseId: item.generatedExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );

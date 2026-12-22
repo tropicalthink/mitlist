@@ -137,6 +137,11 @@ class ListItem {
   /// here until its create syncs.
   final String? tickedByExpenseId;
 
+  /// The expense that already covers this line's price ("Generate expense",
+  /// or a shopping trip's own), as the server last said. Null while none
+  /// does, and always on a server that does not say.
+  final String? generatedExpenseId;
+
   const ListItem({
     required this.id,
     required this.listId,
@@ -156,7 +161,12 @@ class ListItem {
     this.forMealPlanId,
     this.forChoreId,
     this.tickedByExpenseId,
+    this.generatedExpenseId,
   });
+
+  /// What a shopping trip still has to pay for this line: nothing when an
+  /// expense already covers it.
+  int get unpaidCents => generatedExpenseId == null ? priceCents ?? 0 : 0;
 
   factory ListItem.fromJson(Map<String, dynamic> json) {
     return ListItem(
@@ -178,6 +188,7 @@ class ListItem {
       forMealPlanId: json['for_meal_plan_id'] as String?,
       forChoreId: json['for_chore_id'] as String?,
       tickedByExpenseId: json['ticked_by_expense_id'] as String?,
+      generatedExpenseId: json['generated_expense_id'] as String?,
     );
   }
 
@@ -199,6 +210,8 @@ class ListItem {
         if (forChoreId != null) 'for_chore_id': forChoreId,
         if (tickedByExpenseId != null)
           'ticked_by_expense_id': tickedByExpenseId,
+        if (generatedExpenseId != null)
+          'generated_expense_id': generatedExpenseId,
       };
 
   /// This item with its links set to [forMealPlanId] and [forChoreId]; null
@@ -221,7 +234,32 @@ class ListItem {
         forMealPlanId: forMealPlanId ?? this.forMealPlanId,
         forChoreId: forChoreId ?? this.forChoreId,
         tickedByExpenseId: tickedByExpenseId,
+        generatedExpenseId: generatedExpenseId,
       );
+
+  /// This item as the expense [expenseId] covers it; null when none does.
+  ListItem coveredBy(String? expenseId) => expenseId == generatedExpenseId
+      ? this
+      : ListItem(
+          id: id,
+          listId: listId,
+          name: name,
+          quantity: quantity,
+          unit: unit,
+          note: note,
+          priceCents: priceCents,
+          canonicalItemId: canonicalItemId,
+          checked: checked,
+          position: position,
+          claimedBy: claimedBy,
+          addedBy: addedBy,
+          createdAt: createdAt,
+          updatedAt: updatedAt,
+          forMealPlanId: forMealPlanId,
+          forChoreId: forChoreId,
+          tickedByExpenseId: tickedByExpenseId,
+          generatedExpenseId: expenseId,
+        );
 
   /// Equal when every field is: the list screen reuses a line whose item
   /// came back unchanged from the database instead of building it again.
@@ -244,7 +282,8 @@ class ListItem {
       other.updatedAt == updatedAt &&
       other.forMealPlanId == forMealPlanId &&
       other.forChoreId == forChoreId &&
-      other.tickedByExpenseId == tickedByExpenseId;
+      other.tickedByExpenseId == tickedByExpenseId &&
+      other.generatedExpenseId == generatedExpenseId;
 
   @override
   int get hashCode => Object.hash(
@@ -264,7 +303,8 @@ class ListItem {
       updatedAt,
       forMealPlanId,
       forChoreId,
-      tickedByExpenseId);
+      tickedByExpenseId,
+      generatedExpenseId);
 }
 
 class CreateListRequest {
@@ -403,6 +443,7 @@ class UpdateListItemRequest {
         tickedByExpenseId: checked != null && checked != item.checked
             ? (checked! ? tickedByExpenseId : null)
             : tickedByExpenseId ?? item.tickedByExpenseId,
+        generatedExpenseId: item.generatedExpenseId,
       );
 }
 

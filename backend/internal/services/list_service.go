@@ -1082,6 +1082,7 @@ func (s *ListService) GenerateExpenseFromList(ctx context.Context, user *models.
 		return nil, false, err
 	}
 	if created {
+		publishListItemsCharged(ctx, s.hub, list.GroupID, listID)
 		return expense, true, nil
 	}
 	expense, err = s.expenses.GetExpense(ctx, user.ID, id)

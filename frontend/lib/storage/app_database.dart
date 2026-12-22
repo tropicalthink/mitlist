@@ -62,6 +62,11 @@ class ListItemsTable extends Table {
   TextColumn get tickedByExpenseId =>
       text().named('ticked_by_expense_id').nullable()();
 
+  /// The expense that already covers the line's price, as the server last
+  /// said (schema v26): a shopping trip leaves such a line out of its total.
+  TextColumn get generatedExpenseId =>
+      text().named('generated_expense_id').nullable()();
+
   @override
   Set<Column<Object>>? get primaryKey => {id};
 }
@@ -495,7 +500,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   /// The prebuilt read-only global grocery brain (canonical items, seed/OFF
   /// aliases + FTS, store aisles). Attached by [GroceryReferenceInstaller] once
@@ -1006,6 +1011,19 @@ FROM recipes_table;
                   listItemsTable, listItemsTable.tickedByExpenseId);
             }
           }
+          if (from < 26) {
+            // Which expense covers a list line. Guarded like v19: migration
+            // tests build partial databases.
+            final hasItems = await customSelect(
+              'SELECT 1 FROM sqlite_master '
+              "WHERE type = 'table' AND name = 'list_items_table';",
+            ).get();
+            if (hasItems.isNotEmpty &&
+                !await hasColumn('list_items_table', 'generated_expense_id')) {
+              await m.addColumn(
+                  listItemsTable, listItemsTable.generatedExpenseId);
+            }
+          }
         },
         beforeOpen: (details) async {
           await customStatement('pragma foreign_keys = ON;');
@@ -1049,6 +1067,25 @@ FROM recipes_table;
     return (select(listItemsTable)..where((t) => t.listId.equals(listId)))
         .watch();
   }
+
+  /// Marks the priced lines of [listId], or those among [itemIds], that no
+  /// expense covers yet as covered by [expenseId]: what the server has just
+  /// done with them, until its own copy is read again.
+  Future<void> markListItemsCharged(String expenseId,
+          {String? listId, Iterable<String> itemIds = const []}) =>
+      (update(listItemsTable)
+            ..where((t) =>
+                (listId != null
+                    ? t.listId.equals(listId)
+                    : t.id.isIn(itemIds)) &
+                t.priceCents.isNotNull() &
+                t.generatedExpenseId.isNull()))
+          .write(ListItemsTableCompanion(generatedExpenseId: Value(expenseId)));
+
+  /// Frees the lines [expenseId] covered: it is deleted.
+  Future<void> freeListItemsCharged(String expenseId) => (update(listItemsTable)
+        ..where((t) => t.generatedExpenseId.equals(expenseId)))
+      .write(const ListItemsTableCompanion(generatedExpenseId: Value(null)));
 
   Future<List<ListItemsTableData>> getItemsByListOnce(String listId) {
     return (select(listItemsTable)..where((t) => t.listId.equals(listId)))
@@ -1738,6 +1775,7 @@ FROM recipes_table;
         tickedByExpenseId: Value(server.checked
             ? server.tickedByExpenseId ?? local?.tickedByExpenseId
             : null),
+        generatedExpenseId: Value(server.generatedExpenseId),
       )
     ]);
   }

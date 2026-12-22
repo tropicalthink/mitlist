@@ -71,6 +71,11 @@ type ListItem struct {
 	// (plans/072 thread 3, receipt ink): set by the receipt's tick, cleared by
 	// an untick or a tick by hand, dropped when the expense is deleted.
 	TickedByExpenseID *uuid.UUID `json:"ticked_by_expense_id,omitempty"`
+
+	// GeneratedExpenseID is the expense that already covers the item's price:
+	// "Generate expense" or a shopping trip's own. Absent while none does, or
+	// once that expense was deleted.
+	GeneratedExpenseID *uuid.UUID `json:"generated_expense_id,omitempty"`
 }
 
 // ListItemLinks are what a line is for, in another feature (plans/072

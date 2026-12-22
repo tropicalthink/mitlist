@@ -855,6 +855,7 @@ class ListRepository {
           // server keeps it.
           forMealPlanId: existing.forMealPlanId ?? forMealPlanId,
           forChoreId: existing.forChoreId ?? forChoreId,
+          generatedExpenseId: existing.generatedExpenseId,
           createdAt: existing.createdAt,
           updatedAt: now,
         );
@@ -1061,6 +1062,7 @@ class ListRepository {
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
         tickedByExpenseId: item.tickedByExpenseId,
+        generatedExpenseId: item.generatedExpenseId,
         createdAt: item.createdAt,
         updatedAt: DateTime.now(),
       )),
@@ -1112,6 +1114,11 @@ class ListRepository {
     ]);
     await _patchListPreviewFromLocalItems(listId);
   }
+
+  /// The server answered "Generate expense" on [listId] with [expenseId]: its
+  /// priced lines are covered now, which a shopping trip leaves out.
+  Future<void> markListCharged(String listId, String expenseId) =>
+      _db.markListItemsCharged(expenseId, listId: resolveListId(listId));
 
   /// Stores an item as the server returned it. With [tempId], replaces that
   /// optimistic row and points queued ops at the server id.
@@ -1172,6 +1179,7 @@ class ListRepository {
             forMealPlanId: existing.forMealPlanId,
             forChoreId: existing.forChoreId,
             tickedByExpenseId: existing.tickedByExpenseId,
+            generatedExpenseId: existing.generatedExpenseId,
             createdAt: existing.createdAt,
             updatedAt: DateTime.now(),
           ),
@@ -1331,6 +1339,7 @@ class ListRepository {
         // A tick or untick by hand is no receipt's.
         tickedByExpenseId:
             checked == existing.checked ? existing.tickedByExpenseId : null,
+        generatedExpenseId: existing.generatedExpenseId,
         createdAt: existing.createdAt,
         updatedAt: now,
       )));
@@ -1672,6 +1681,7 @@ class ListRepository {
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
         tickedByExpenseId: item.tickedByExpenseId,
+        generatedExpenseId: item.generatedExpenseId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -3268,6 +3278,7 @@ class ListRepository {
           ? mine.tickedByExpenseId
           : theirs.tickedByExpenseId ??
               (theirs.checked && mine.checked ? mine.tickedByExpenseId : null),
+      generatedExpenseId: theirs.generatedExpenseId,
       createdAt: mine.createdAt,
       updatedAt: mine.updatedAt,
     );
@@ -3790,6 +3801,9 @@ class ListRepository {
           : item.tickedByExpenseId == null
               ? const Value.absent()
               : Value(item.tickedByExpenseId),
+      // The server alone says which expense covers a line: a copy without one
+      // is a line no expense covers (it was deleted, or the server is older).
+      generatedExpenseId: Value(item.generatedExpenseId),
     );
   }
 
@@ -3811,6 +3825,7 @@ class ListRepository {
       forMealPlanId: row.forMealPlanId,
       forChoreId: row.forChoreId,
       tickedByExpenseId: row.tickedByExpenseId,
+      generatedExpenseId: row.generatedExpenseId,
     );
   }
 
@@ -3831,6 +3846,7 @@ class ListRepository {
       forMealPlanId: item.forMealPlanId,
       forChoreId: item.forChoreId,
       tickedByExpenseId: item.tickedByExpenseId,
+      generatedExpenseId: item.generatedExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );
@@ -3863,6 +3879,7 @@ class ListRepository {
       forMealPlanId: item.forMealPlanId,
       forChoreId: item.forChoreId,
       tickedByExpenseId: item.tickedByExpenseId,
+      generatedExpenseId: item.generatedExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );
