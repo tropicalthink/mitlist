@@ -737,7 +737,7 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
     final note = id != PinwallBoardController.statsId &&
         id != PinwallBoardController.tonightId;
     final item = BoardDraggableItem(
-      key: ValueKey(id),
+      key: ValueKey(_board.keyOf(id)),
       position: position,
       isActive: active,
       entrance: entrance,

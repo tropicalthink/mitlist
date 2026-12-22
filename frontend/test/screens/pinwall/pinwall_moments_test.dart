@@ -405,6 +405,44 @@ void main() {
         expect(b.repo.saved, hasLength(1));
       });
 
+      testWidgets('a note held while its create syncs stays in the hand',
+          (tester) async {
+        final b = await board(tester);
+        final temp = note('local-3', meId, 'Spare key is at Mo’s');
+        final server = note('88888888-8888-8888-8888-888888888888', meId,
+            'Spare key is at Mo’s');
+        await b.open(tester,
+            first: [fridge],
+            all: [fridge, temp, server],
+            mode: mode,
+            size: const Size(1200, 900));
+        await b.live(tester, [temp, fridge]);
+        await rest(tester);
+        final text = find.text('Spare key is at Mo’s');
+        final start = tester.getTopLeft(text);
+        final finger = await tester.startGesture(tester.getCenter(text));
+        for (var i = 0; i < 6; i++) {
+          await finger.moveBy(const Offset(10, 5));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        final held = tester.getTopLeft(text);
+        expect(held.dx, greaterThan(start.dx));
+
+        b.repo.synced['local-3'] = server.id;
+        await b.live(tester, [server, fridge]);
+        for (var i = 0; i < 6; i++) {
+          await finger.moveBy(const Offset(10, 5));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(tester.getTopLeft(text).dx, greaterThan(held.dx + 30));
+        expect(b.repo.saved, isEmpty, reason: 'still held');
+        await finger.up();
+        await tester.pump();
+        expect(b.repo.saved, hasLength(1));
+        await rest(tester);
+        expect(tester.takeException(), isNull);
+      });
+
       testWidgets('a note pinned here keeps its place when its create syncs',
           (tester) async {
         final b = await board(tester);
