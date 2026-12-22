@@ -526,19 +526,38 @@ func (r *FinanceRepo) ListSettlementsInvolving(ctx context.Context, groupID, use
 	return pgx.CollectRows(rows, pgx.RowToStructByName[models.Settlement])
 }
 
+// settlementRequestRead marks "confirm this payment" read for whoever it
+// asked once the payment in the statement's answered rows is answered or gone:
+// the inbox kept it under "Needs you" with nothing left to do.
+const settlementRequestRead = `request_read AS (
+			UPDATE notifications n
+			SET is_read = true, read_at = now()
+			FROM answered a, group_memberships m
+			WHERE m.group_id = a.group_id
+			  AND n.user_id = m.user_id
+			  AND n.is_read = false
+			  AND n.type = 'settlement_requested'
+			  AND n.data->>'id' = a.id::text
+		)`
+
 // UpdateSettlementStatus transitions a pending settlement to confirmed or
 // declined. Returns pgx.ErrNoRows (wrapped) if the settlement does not exist
 // or is no longer pending, making concurrent responses idempotent-safe.
 func (r *FinanceRepo) UpdateSettlementStatus(ctx context.Context, id uuid.UUID, status models.SettlementStatus, respondedAt time.Time) error {
-	cmd, err := r.pool.Exec(ctx, `
-		UPDATE settlements
-		SET status = $2, responded_at = $3
-		WHERE id = $1 AND status = 'pending'
-	`, id, status, respondedAt)
+	var answered int
+	err := r.pool.QueryRow(ctx, `
+		WITH answered AS (
+			UPDATE settlements
+			SET status = $2, responded_at = $3
+			WHERE id = $1 AND status = 'pending'
+			RETURNING id, group_id
+		), `+settlementRequestRead+`
+		SELECT count(*) FROM answered
+	`, id, status, respondedAt).Scan(&answered)
 	if err != nil {
 		return err
 	}
-	if cmd.RowsAffected() == 0 {
+	if answered == 0 {
 		return fmt.Errorf("pending settlement not found: %w", pgx.ErrNoRows)
 	}
 	return nil
@@ -549,11 +568,17 @@ func (r *FinanceRepo) UpdateSettlementStatus(ctx context.Context, id uuid.UUID, 
 // is gone or its status has moved on, so a cancel never removes a settlement
 // confirmed after the canceller read it.
 func (r *FinanceRepo) DeleteSettlement(ctx context.Context, id uuid.UUID, status models.SettlementStatus) error {
-	cmd, err := r.pool.Exec(ctx, `DELETE FROM settlements WHERE id = $1 AND status = $2`, id, status)
+	var gone int
+	err := r.pool.QueryRow(ctx, `
+		WITH answered AS (
+			DELETE FROM settlements WHERE id = $1 AND status = $2 RETURNING id, group_id
+		), `+settlementRequestRead+`
+		SELECT count(*) FROM answered
+	`, id, status).Scan(&gone)
 	if err != nil {
 		return err
 	}
-	if cmd.RowsAffected() == 0 {
+	if gone == 0 {
 		return fmt.Errorf("settlement not found in status %s: %w", status, pgx.ErrNoRows)
 	}
 	return nil

@@ -9,6 +9,7 @@ import '../utils/live_events.dart';
 import 'chore_provider.dart';
 import 'external_calendar_provider.dart' show currentUserIdProvider;
 import 'finance_provider.dart';
+import 'notification_provider.dart' show unreadNotificationCountProvider;
 import 'list_provider.dart' show sseServiceProvider, syncSchedulerProvider;
 import 'presence_provider.dart' show onlineMemberIdsProvider;
 
@@ -47,8 +48,19 @@ final householdLiveProvider =
     await repo.refreshGroup(id);
     await repo.loadSettlements(id);
   });
+  final inbox = CoalescedRefresh<String>((_) async {
+    if (!gone) ref.invalidate(unreadNotificationCountProvider);
+  });
   final sub = sse.events.listen((event) {
-    if (event.groupId == groupId && event.changesMoney) money.schedule(groupId);
+    if (event.groupId != groupId) return;
+    if (event.changesMoney) money.schedule(groupId);
+    // A browser has no push to say that news came; answering a payment
+    // elsewhere takes its request off the inbox.
+    if (event.type == 'notification:created' ||
+        event.type.startsWith('settlement:') ||
+        event.changesMembers) {
+      inbox.schedule(groupId);
+    }
   });
 
   final scheduler = ref.watch(syncSchedulerProvider);
@@ -73,5 +85,6 @@ final householdLiveProvider =
     together?.release();
     sub.cancel();
     money.cancel();
+    inbox.cancel();
   });
 });

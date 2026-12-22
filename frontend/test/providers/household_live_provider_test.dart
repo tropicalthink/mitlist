@@ -9,9 +9,13 @@ import 'package:mitlist/providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
+import 'package:mitlist/providers/home_day_provider.dart'
+    show homeRecurringExpensesProvider;
 import 'package:mitlist/providers/household_live_provider.dart';
 import 'package:mitlist/providers/list_provider.dart'
     show sseServiceProvider, syncSchedulerProvider;
+import 'package:mitlist/providers/notification_provider.dart'
+    show unreadNotificationCountProvider;
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
 import 'package:mitlist/repositories/finance_repository.dart';
@@ -43,6 +47,15 @@ class _Money implements FinanceRepository {
     calls.add('balances');
     return 0;
   }
+
+  List<RecurringExpense> bills = const [];
+  @override
+  Future<List<RecurringExpense>> loadRecurringExpenses(String groupId) async =>
+      bills;
+  @override
+  Future<List<RecurringExpense>?> getRecurringExpensesOnce(
+          String groupId) async =>
+      const [];
 
   @override
   Future<List<Settlement>> loadSettlements(String groupId) async {
@@ -77,6 +90,7 @@ void main() {
   late _Chores chores;
   late _Groups groups;
   late ProviderContainer container;
+  var inboxReads = 0;
 
   setUp(() {
     sse = _Sse();
@@ -89,6 +103,7 @@ void main() {
       choreRepositoryProvider.overrideWith((ref) async => chores),
       groupServiceProviderAsync.overrideWith((ref) async => groups),
       currentUserIdProvider.overrideWith((ref) async => 'me'),
+      unreadNotificationCountProvider.overrideWith((ref) async => ++inboxReads),
     ]);
   });
   tearDown(() => container.dispose());
@@ -108,11 +123,61 @@ void main() {
     // way round, a debt just paid would be suggested again.
     expect(money.calls, ['balances', 'payments']);
 
+    // The balances carry names: Home kept asking to pay "Clever Fox" after
+    // they had said they were Mara.
+    sse.say('member:updated');
+    await settle();
+    expect(money.calls, hasLength(4));
+
     // An open Money screen reads its own changes.
     container.read(liveMoneyScreensProvider).add(_group);
     sse.say('expense:created');
     await settle();
-    expect(money.calls, hasLength(2));
+    expect(money.calls, hasLength(4));
+  });
+
+  test("Home's bill follows whoever adds or pauses one", () async {
+    container.listen(homeRecurringExpensesProvider(_group), (_, __) {});
+    await settle();
+    int? shown() => container
+        .read(homeRecurringExpensesProvider(_group))
+        .valueOrNull
+        ?.length;
+    expect(shown(), 0);
+    money.bills = [
+      RecurringExpense(
+          id: 'internet',
+          groupId: _group,
+          payerId: 'jonas',
+          amount: 6000,
+          description: 'Internet',
+          category: 'utilities',
+          currency: 'USD',
+          frequency: 'monthly',
+          nextDue: DateTime.utc(2026, 12, 23),
+          isActive: true,
+          createdAt: DateTime.utc(2026, 12, 22)),
+    ];
+    sse.say('recurring_expense:created');
+    await settle();
+    expect(shown(), 1);
+  });
+
+  test('a payment to confirm shows on the bell without a push', () async {
+    container.listen(unreadNotificationCountProvider, (_, __) {});
+    container.listen(householdLiveProvider(_group), (_, __) {});
+    await settle();
+    final before = inboxReads;
+    sse.say('settlement:created');
+    sse.say('settlement:updated');
+    await settle();
+    expect(inboxReads, before + 1);
+    sse.say('expense:created');
+    await settle();
+    expect(inboxReads, before + 1);
+    sse.say('notification:created');
+    await settle();
+    expect(inboxReads, before + 2);
   });
 
   test('changes go out at once only while a housemate is there', () async {

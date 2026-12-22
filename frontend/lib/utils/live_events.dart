@@ -14,9 +14,12 @@ extension LiveEventReach on SseEvent {
       _feedPrefixes.any(type.startsWith) ||
       _feedEvents.contains(type);
 
-  /// The household's money: expenses, balances or payments.
+  /// The household's money: expenses, balances or payments. The balances
+  /// name the people in them, so a new name or a departure changes them too.
   bool get changesMoney =>
-      isResync || type.startsWith('expense:') || type.startsWith('settlement:');
+      changesMembers ||
+      type.startsWith('expense:') ||
+      type.startsWith('settlement:');
 }
 
 const _memberEvents = {
