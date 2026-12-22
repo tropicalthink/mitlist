@@ -248,8 +248,6 @@ void main() {
     final app = _App(server);
     await app.pump(tester);
     await app.openEdit(tester);
-    await tester.tap(find.text(app.l10n.recipeCreationMoreDetails));
-    await tester.pumpAndSettle();
 
     final field = find.widgetWithText(TextField, '417\u{a0}kcal');
     expect(field, findsOneWidget);

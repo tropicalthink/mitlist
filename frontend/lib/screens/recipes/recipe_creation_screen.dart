@@ -312,6 +312,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         recipe.prepTime > 0 ||
         recipe.cookTime > 0 ||
         recipe.servings > 1 ||
+        !RecipeNutrition.parse(recipe.nutritionJson).isEmpty ||
         recipe.tags.isNotEmpty;
   }
 
