@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -63,6 +64,9 @@ class _Server implements HttpClientAdapter {
   /// The body of every request, by path.
   static final Map<String, Object?> sent = {};
 
+  /// The answer to making a guest comes once the test says so.
+  static Completer<void> guestAnswer = Completer();
+
   /// Every password reset confirmation's body, in order.
   static final List<Map<dynamic, dynamic>> resets = [];
 
@@ -111,6 +115,10 @@ class _Server implements HttpClientAdapter {
         );
       }
       return _session('alice');
+    }
+    if (options.path.endsWith('/auth/guest')) {
+      await guestAnswer.future;
+      return _session('guest');
     }
     if (options.path.endsWith('/auth/guest/convert')) {
       return _session('guest', claim: 'claim-1');
@@ -261,6 +269,26 @@ void main() {
         reason: "A's queued write must not drain under B's token");
     expect(await _offlineGroupsAnswer(db), DioExceptionType.connectionError,
         reason: "B offline must not be served A's cached answer");
+  });
+
+  test(
+      'a guest answered after someone signed in to their own account does not '
+      'take over: their session and queued writes stay', () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final auth = await _launch(db);
+    _Server.guestAnswer = Completer();
+    // The cold start asks for a guest; meanwhile Sign in goes through.
+    final guest = auth.createGuest();
+    final refused = expectLater(guest, throwsA(isA<SessionSuperseded>()));
+    await _signIn(auth, 'alice');
+    await _useAppAsA(db);
+    _Server.guestAnswer.complete();
+    await refused;
+
+    expect(await auth.getAccessToken(), _jwt('alice'));
+    expect(auth.localDataOwner, endsWith(' alice'));
+    expect(await db.outboxCount(), 1);
   });
 
   test(
