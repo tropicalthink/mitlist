@@ -341,7 +341,9 @@ class _PinwallPostsListState extends ConsumerState<_PinwallPostsList> {
         child: landing,
       );
     }
-    return landing;
+    // Kept with its note when a newer one takes its place on Home, or it
+    // would drop and say its words again.
+    return KeyedSubtree(key: ValueKey('landing-${post.id}'), child: landing);
   }
 
   @override

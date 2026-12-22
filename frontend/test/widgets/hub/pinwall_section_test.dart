@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -11,6 +12,7 @@ import 'package:mitlist/providers/onboarding_provider.dart';
 import 'package:mitlist/providers/pinwall_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/pinwall_repository.dart';
+import 'package:mitlist/moments/pieces/ink_arrival.dart';
 import 'package:mitlist/moments/pieces/settle_move.dart';
 import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/hub/pinwall_section.dart';
@@ -215,6 +217,47 @@ void main() {
         findsOneWidget);
     expect(find.text('Pinned.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('a newer note does not pin the one before it again',
+      (tester) async {
+    final buzzes = <Object?>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') buzzes.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    final add = await pumpLive(tester);
+    final mine = note('local-1', miraId, 'Bins out on Thursday', 1);
+    add([mine]);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    // The words fade out where they were.
+    bool saysPinned(String content) => tester
+        .widgetList<FadeTransition>(find.descendant(
+            of: find.ancestor(
+                of: find.text(content), matching: find.byType(InkArrival)),
+            matching: find.ancestor(
+                of: find.text('Pinned.'),
+                matching: find.byType(FadeTransition))))
+        .any((f) => f.opacity.value > 0);
+    expect(saysPinned('Bins out on Thursday'), isFalse,
+        reason: 'said and gone');
+    expect(buzzes, hasLength(1));
+
+    add([note('local-2', miraId, 'Oat milk is for the cake', 0), mine]);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(saysPinned('Bins out on Thursday'), isFalse);
+    }
+    expect(saysPinned('Oat milk is for the cake'), isTrue);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(buzzes, hasLength(2), reason: 'one for each note');
   });
 
   testWidgets("a housemate's note on Home just shows", (tester) async {
