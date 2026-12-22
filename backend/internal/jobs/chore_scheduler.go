@@ -208,6 +208,10 @@ func (r *choreSchedulerRepoImpl) ScheduleChore(ctx context.Context, assignment *
 	}
 	defer tx.Rollback(ctx)
 
+	groupID, err := repositories.LockTurnsOf(ctx, tx, assignment.ChoreID)
+	if err != nil {
+		return err
+	}
 	// One pending turn per chore (a unique index): when the other server
 	// made it first, the rotation is not moved on twice.
 	res, err := tx.Exec(ctx, `
@@ -229,6 +233,9 @@ func (r *choreSchedulerRepoImpl) ScheduleChore(ctx context.Context, assignment *
 	`, nextIndex, stateID)
 	if err != nil {
 		return fmt.Errorf("update rotation state: %w", err)
+	}
+	if err := repositories.PassOnNewTurn(ctx, tx, groupID, assignment.UserID); err != nil {
+		return err
 	}
 
 	if err := tx.Commit(ctx); err != nil {
