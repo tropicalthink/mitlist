@@ -232,6 +232,21 @@ bool sameEverydayThing(String a, String b) {
   return true;
 }
 
+/// Whether [name] is an everyday thing the catalog has no item for ("Rosinen"):
+/// whatever it is closest to there (raisin bread) is something else.
+bool isOutsideCatalog(String name) {
+  final row = _index.rowOf(foldItemWords(name));
+  // (A brand says no more than that its row was not looked up.)
+  return row != null &&
+      row < kEverydayGroceries.length &&
+      kEverydayGroceries[row].$1.isEmpty &&
+      !_kindOfCatalog.contains(kEverydayGroceries[row].$2);
+}
+
+/// Rows without an id of their own that the catalog still has: as mineral
+/// water, as Mexican chorizo.
+const _kindOfCatalog = {'Sparkling water', 'Chorizo'};
+
 String _figures(String name) => name.replaceAll(_notDigits, '');
 final _notDigits = RegExp(r'\D+');
 
@@ -445,8 +460,8 @@ const kEverydayBrands = <(String, String, String)>[
   ('mineral_water', 'Perrier', ''),
   ('beer', 'Heineken', ''),
   ('beer', 'Corona', ''),
-  ('', 'Aperol', ''),
-  ('', 'Baileys', ''),
+  ('aperol', 'Aperol', ''),
+  ('baileys', 'Baileys', ''),
   ('', 'Babybel', ''),
   ('diapers', 'Pampers', ''),
   ('facial_tissue', 'Kleenex', ''),
@@ -493,15 +508,15 @@ const kEverydayBrands = <(String, String, String)>[
   ('coffee', 'Douwe Egberts', 'nl'),
   ('mineral_water', 'Spa blauw', 'nl'),
   ('beer', 'Hertog Jan', 'nl'),
-  ('', 'Marmite', 'en'),
+  ('marmite', 'Marmite', 'en'),
   ('tea', 'Yorkshire Tea', 'en'),
   ('tea', 'PG Tips', 'en'),
   ('chocolate', 'Cadbury', 'en'),
   ('potato_chips', 'Walkers', 'en'),
-  ('', 'Weetabix', 'en'),
-  ('', 'Cheerios', 'en'),
+  ('breakfast_cereal', 'Weetabix', 'en'),
+  ('breakfast_cereal', 'Cheerios', 'en'),
   ('', 'Ribena', 'en'),
-  ('', 'Dr Pepper', 'en'),
+  ('cola', 'Dr Pepper', 'en'),
   ('', 'Gatorade', 'en'),
 ];
 
@@ -1589,7 +1604,14 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
     'Mandarinas',
     'Mandarijnen'
   ),
-  ('', 'Grapefruit', 'Grapefruit', 'Pamplemousse', 'Pomelo', 'Grapefruit'),
+  (
+    'pomelo',
+    'Grapefruit',
+    'Grapefruit',
+    'Pamplemousse',
+    'Pomelo',
+    'Grapefruit'
+  ),
   ('honeydew_melon', 'Melon', 'Melone', 'Melon', 'Melón', 'Meloen'),
   (
     'pomegranate',
@@ -2339,15 +2361,15 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
   ('', '', '', '', '', 'Ontbijtkoek'),
   ('', '', '', '', '', 'Filet americain'),
   ('', 'Smoked sausage', 'Räucherwurst', 'Saucisse fumée', '', 'Rookworst'),
-  ('', 'Liquorice', 'Lakritz', 'Réglisse', 'Regaliz', 'Drop'),
+  ('liquorice', 'Liquorice', 'Lakritz', 'Réglisse', 'Regaliz', 'Drop'),
   ('', '', '', '', '', 'Kroketten/Bitterballen'),
   ('', '', 'Maultaschen', '', '', ''),
-  ('', '', 'Spätzle', '', '', ''),
-  ('', '', 'Leberkäse', '', '', ''),
-  ('', 'Apple spritzer', 'Apfelschorle/Schorle', '', '', ''),
-  ('', '', 'Radler', '', '', ''),
+  ('spatzle', '', 'Spätzle', '', '', ''),
+  ('meatloaf', '', 'Leberkäse', '', '', ''),
+  ('apple_spritzer', 'Apple spritzer', 'Apfelschorle/Schorle', '', '', ''),
+  ('radler', '', 'Radler', '', '', ''),
   (
-    '',
+    'rice_pudding',
     'Rice pudding',
     'Milchreis',
     'Riz au lait',
@@ -2357,7 +2379,7 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
   ('', '', '', 'Comté', '', ''),
   ('', '', '', 'Reblochon', '', ''),
   (
-    '',
+    'apple_sauce',
     'Apple sauce',
     'Apfelmus',
     'Compote/Compote de pommes',
@@ -2368,21 +2390,21 @@ const kEverydayGroceries = <(String, String, String, String, String, String)>[
   ('', '', '', '', 'Tomate frito', ''),
   ('', 'Manchego', 'Manchego', 'Manchego', 'Queso manchego', 'Manchego'),
   (
-    '',
+    'cooked_ham',
     'Cooked ham',
     'Kochschinken',
     'Jambon blanc',
     'Jamón york/Jamón cocido',
     ''
   ),
-  ('', 'Hake', 'Seehecht', 'Colin/Merlu', 'Merluza', 'Heek'),
+  ('hake', 'Hake', 'Seehecht', 'Colin/Merlu', 'Merluza', 'Heek'),
   ('', '', '', '', 'Tortilla de patatas', ''),
   ('', '', '', '', 'Croquetas', ''),
   ('', '', '', '', 'Gazpacho', ''),
   ('', '', '', '', 'Morcilla', ''),
   ('', 'Crumpets', '', '', '', ''),
-  ('', 'Gravy', 'Bratensoße', '', '', 'Jus'),
-  ('', 'Cider', 'Cider', 'Cidre', 'Sidra', 'Cider'),
+  ('gravy', 'Gravy', 'Bratensoße', '', '', 'Jus'),
+  ('cider', 'Cider', 'Cider', 'Cidre', 'Sidra', 'Cider'),
   ('', 'Coleslaw', 'Krautsalat', 'Coleslaw', 'Ensalada de col', 'Koolsalade'),
   (
     '',

@@ -79,10 +79,12 @@ void main() {
     expect(_names('nut', 'en'), contains('Nutella'));
     expect(_names('nutella', 'de').first, 'Nutella');
     expect(_names('co', 'en').first, isNot('Coca-Cola'));
+    final items =
+        (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
+            as Map)['items'];
+    final ids = {'', for (final item in items as List) (item as Map)['id']};
     for (final (id, name, _) in kEverydayBrands) {
-      expect(
-          id.isEmpty || kEverydayGroceries.any((row) => row.$1 == id), isTrue,
-          reason: '$name: $id');
+      expect(ids, contains(id), reason: name);
     }
   });
 

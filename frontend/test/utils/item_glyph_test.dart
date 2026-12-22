@@ -33,6 +33,13 @@ void main() {
       expect(_emoji(name: 'organic peanut butter'), '🥜');
     });
 
+    test('from its name before the catalog item it was taken for', () {
+      expect(_emoji(id: 'raisin_braid', name: 'Rosinen', category: 'bakery'),
+          '🍇');
+      expect(_emoji(id: 'raisin_braid', name: 'Zopf', category: 'bakery'),
+          _emoji(id: 'raisin_braid', category: 'bakery'));
+    });
+
     test('a household id is not read as words', () {
       expect(
         _emoji(id: '6f1c2b0e-9a3d-4c55-8e21-0d7b6a1f2c3e', name: 'Fassi'),
