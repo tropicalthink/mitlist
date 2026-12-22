@@ -210,6 +210,8 @@ The calendar aggregates these event types:
 ### Frontend Tests
 - Integration tests: `frontend/test/frontend_flows_test.dart` (mocked services via Riverpod)
 - 15 of 15 tests pass ✅
+- App updates: `test/storage/shipped_schema_upgrade_test.dart` (every shipped schema) and `store_version_upgrade_test.dart` (a database the store version itself wrote: rows kept, its queued changes sent once). At each store release, dump that commit's fixture with `tool/dump_upgrade_fixture.dart` and add it.
+- By hand, before a store release: `docs/two-phone-check.md`.
 
 **Riverpod override pattern** (for mocking services):
 ```dart
