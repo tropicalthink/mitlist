@@ -60,6 +60,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   String? _addedBy;
   Future<void> _writes = Future<void>.value();
 
+  /// The lines not on the list yet are also kept on the device, until the
+  /// hand-over is done.
+  bool _kept = true;
+
   /// Lines on the list by their place here, and the tick each was saved with.
   final Map<int, String> _written = {};
   final Map<int, bool> _writtenTicked = {};
@@ -159,6 +163,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       try {
         final done = await _attempt();
         if (done) return;
+        // Set aside for an invite or a sign-in, not offline: goes on from
+        // where it got to if they come back.
+        if (_paused) continue;
       } catch (_) {
         // Below: offline, or a step failed. Try again in a while.
       }
@@ -199,13 +206,19 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
     // Headed for an invite or a sign-in meanwhile: theirs to finish.
     if (_paused) return false;
+    // From here a launch after a kill finds them signed in, and finishes
+    // writing what was typed ([placeKeptFirstLines]).
+    final owner = guestId ?? auth.cachedMe?.id;
+    if (owner != null) await ColdStartLines.own(owner);
     // From here on it finishes even when this screen was left meanwhile (the
     // browser's back, an installed web app's back gesture): the guest
     // exists, so the app must know it is signed in, or Home and Lists stay
     // empty until the page is reloaded.
     _app.read(promptBudgetProvider).markFirstRun();
     final list = await makeFirstHome(_app.read, l10n, locale: locale);
-    if (_paused) return true;
+    // Not over: closing the invite sheet again takes this list after all (the
+    // next go finds the household and list just made).
+    if (_paused) return false;
     await _handOff(list, addedBy: guestId ?? auth.cachedMe?.id);
     return true;
   }
@@ -248,7 +261,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       for (final (i, line) in _lines.indexed)
         if (!_written.containsKey(i) && !_ticked.contains(i)) line,
     ];
-    unawaited(ColdStartLines.write(const []));
+    _kept = false;
+    unawaited(ColdStartLines.done());
     ProductEvents.instance.track(
       ProductEventName.signupCompleted,
       props: {'method': 'guest', 'path': 'cold_start'},
@@ -281,6 +295,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     final repo = _repo, listId = _listId;
     if (repo == null || listId == null) return;
     _writes = _writes.then((_) async {
+      await _keepUnwritten();
       for (var i = 0; i < _lines.length; i++) {
         final ticked = _ticked.contains(i);
         try {
@@ -291,6 +306,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
             if (id == null) continue;
             _written[i] = id;
             _writtenTicked[i] = false;
+            await _keepUnwritten();
           }
           if (_writtenTicked[i] != ticked) {
             await repo.updateItemOfflineFirst(
@@ -302,6 +318,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         }
       }
     });
+  }
+
+  /// Keeps only what is not on the list yet, so a launch after a kill writes
+  /// each line once.
+  Future<void> _keepUnwritten() async {
+    if (!_kept) return;
+    await ColdStartLines.write([
+      for (final (i, line) in _lines.indexed)
+        if (!_written.containsKey(i) && !_ticked.contains(i)) line,
+    ]);
   }
 
   /// Saves the lines for a later launch until the list exists; after that
@@ -375,14 +401,21 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   Future<void> _haveInvite() async {
     setState(() => _paused = true);
     await JoinHouseholdSheet.show(context, signedIn: false);
-    // Back without a code: the list goes on making itself.
-    if (mounted && GoRouterState.of(context).uri.path == '/welcome') {
+    if (!mounted) return;
+    // Back without a code: the list goes on making itself. With one, the app
+    // is already on its way to the invite (this screen is only not gone yet).
+    final headed = GoRouter.of(context).routeInformationProvider.value.uri;
+    if (headed.path == '/welcome' &&
+        !headed.queryParameters.containsKey('invite')) {
       setState(() => _paused = false);
+    } else {
+      unawaited(ColdStartLines.disown());
     }
   }
 
   void _signIn() {
     setState(() => _paused = true);
+    unawaited(ColdStartLines.disown());
     context.goNamed('login');
   }
 

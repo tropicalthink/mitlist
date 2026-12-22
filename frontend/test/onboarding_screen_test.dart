@@ -30,6 +30,10 @@ class _FakeGroupService implements GroupService {
   String? joinedWith;
 
   @override
+  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async =>
+      const [];
+
+  @override
   Future<Group> createGroup(CreateGroupRequest request) async {
     created = Group(
       id: _newGroupId,
@@ -72,6 +76,23 @@ class _FakeGroupService implements GroupService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// The household is made, but its answer to the first go is lost.
+class _LostAnswer extends _FakeGroupService {
+  final made = <Group>[];
+
+  @override
+  Future<List<Group>> listGroups({int limit = 50, int offset = 0}) async =>
+      List.of(made);
+
+  @override
+  Future<Group> createGroup(CreateGroupRequest request) async {
+    final group = await super.createGroup(request);
+    made.add(group);
+    if (made.length == 1) throw Exception('connection closed');
+    return group;
+  }
 }
 
 /// A household with no lists yet: a joiner goes Home.
@@ -196,56 +217,60 @@ void main() {
   }
 
   group('OnboardingScreen', () {
-    testWidgets(
-        'on a guest_start server nothing is asked: Home and Groceries are '
-        'made and the list opens', (tester) async {
-      await tester.binding.setSurfaceSize(const Size(360, 780));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      final service = _FakeGroupService();
-      final lists = _FirstList();
-      final db = AppDatabase(drift.DatabaseConnection(
-        NativeDatabase.memory(),
-        closeStreamsSynchronously: true,
-      ));
-      addTearDown(db.close);
-      final router = GoRouter(
-        initialLocation: '/onboarding',
-        routes: [
-          GoRoute(
-            path: '/onboarding',
-            builder: (context, state) => const OnboardingScreen(),
+    for (final lost in [false, true]) {
+      testWidgets(
+          'on a guest_start server nothing is asked: Home and Groceries are '
+          'made and the list opens${lost ? ', one household when its answer '
+              'is lost' : ''}', (tester) async {
+        await tester.binding.setSurfaceSize(const Size(360, 780));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final service = lost ? _LostAnswer() : _FakeGroupService();
+        final lists = _FirstList();
+        final db = AppDatabase(drift.DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ));
+        addTearDown(db.close);
+        final router = GoRouter(
+          initialLocation: '/onboarding',
+          routes: [
+            GoRoute(
+              path: '/onboarding',
+              builder: (context, state) => const OnboardingScreen(),
+            ),
+            GoRoute(
+              path: '/lists/:listId',
+              builder: (context, state) => Scaffold(
+                  body: Text('LIST ${state.pathParameters['listId']} '
+                      '${state.uri.query}')),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(ProviderScope(
+          overrides: [
+            cachedGroupsProvider.overrideWith((ref) async => const []),
+            groupServiceProviderAsync.overrideWith((ref) async => service),
+            appDatabaseProvider.overrideWithValue(db),
+            listRepositoryProvider.overrideWith((ref) async => lists),
+            serverProvidersAnswerProvider
+                .overrideWith((ref) async => {'guest_start': true}),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
           ),
-          GoRoute(
-            path: '/lists/:listId',
-            builder: (context, state) => Scaffold(
-                body: Text('LIST ${state.pathParameters['listId']} '
-                    '${state.uri.query}')),
-          ),
-        ],
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(ProviderScope(
-        overrides: [
-          cachedGroupsProvider.overrideWith((ref) async => const []),
-          groupServiceProviderAsync.overrideWith((ref) async => service),
-          appDatabaseProvider.overrideWithValue(db),
-          listRepositoryProvider.overrideWith((ref) async => lists),
-          serverProvidersAnswerProvider
-              .overrideWith((ref) async => {'guest_start': true}),
-        ],
-        child: MaterialApp.router(
-          routerConfig: router,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-        ),
-      ));
-      await tester.pumpAndSettle();
+        ));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Name your household'), findsNothing);
-      expect(service.created?.name, 'Home');
-      expect(lists.created?.name, 'Groceries');
-      expect(find.text('LIST local-groceries add=1&start=1'), findsOneWidget);
-    });
+        expect(find.text('Name your household'), findsNothing);
+        expect(service.created?.name, 'Home');
+        expect(lists.created?.name, 'Groceries');
+        expect(find.text('LIST local-groceries add=1&start=1'), findsOneWidget);
+        if (service is _LostAnswer) expect(service.made, hasLength(1));
+      });
+    }
 
     testWidgets('360 dp, 200 % text, German: fits, targets 44 dp, labelled',
         (tester) async {

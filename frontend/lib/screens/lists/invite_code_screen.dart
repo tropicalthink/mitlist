@@ -32,12 +32,16 @@ class InviteCodeScreen extends ConsumerWidget {
     BuildContext context, {
     required String groupId,
     required String householdName,
-  }) =>
-      Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (_) =>
-            InviteCodeScreen(groupId: groupId, householdName: householdName),
-      ));
+  }) {
+    // Never a code from days ago that stopped working.
+    dropStaleHouseholdInvite(ProviderScope.containerOf(context), groupId);
+    return Navigator.of(context, rootNavigator: true)
+        .push(MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) =>
+          InviteCodeScreen(groupId: groupId, householdName: householdName),
+    ));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

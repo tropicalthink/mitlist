@@ -130,7 +130,7 @@ func (s *MemberClaimService) ListClaims(ctx context.Context, reader, groupID uui
 	for _, c := range claims {
 		// The guest has used the app since: it was not them. The job ends
 		// it; until then nobody is asked about it.
-		if g, ok := st.member(c.GuestID); ok && g.LastSeenAt != nil && g.LastSeenAt.After(c.CreatedAt) {
+		if g, ok := st.member(c.GuestID); ok && guestReturned(g.LastSeenAt, c) {
 			continue
 		}
 		v := models.MemberClaimView{
@@ -391,13 +391,20 @@ func (s *MemberClaimService) Refuse(ctx context.Context, reader, groupID, guestI
 	return nil
 }
 
+// guestReturned reports whether a guest last seen at seen has used the app
+// since c was made. Nil is an account that is no longer a guest: only guests
+// are claimed, so its person saved it since.
+func guestReturned(seen *time.Time, c models.MemberClaim) bool {
+	return seen == nil || seen.After(c.CreatedAt)
+}
+
 // endIfReturned ends c when its guest has used the app since it was made.
 func (s *MemberClaimService) endIfReturned(ctx context.Context, repo *repositories.MemberClaimRepository, c models.MemberClaim) (bool, error) {
 	seen, err := repo.GuestLastSeenAt(ctx, c.GuestID)
 	if err != nil {
 		return false, err
 	}
-	if seen == nil || !seen.After(c.CreatedAt) {
+	if !guestReturned(seen, c) {
 		return false, nil
 	}
 	_, err = repo.EndClaim(ctx, c.ID, models.ClaimReturned, nil)

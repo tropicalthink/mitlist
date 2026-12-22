@@ -59,17 +59,31 @@ final householdInviteProvider =
   return svc.inviteMember(groupId, const InviteMemberRequest(role: 'member'));
 });
 
-Future<GroupInvite> freshHouseholdInvite(WidgetRef ref, String groupId) async {
-  var invite = await ref.read(householdInviteProvider(groupId).future);
-  final soon = DateTime.now().add(const Duration(hours: 1));
-  // The spoken code lapses after 48 h, before the code itself does.
-  final spokenEnds = invite.spokenCode == null ? null : invite.spokenExpiresAt;
-  if (invite.expiresAt.isBefore(soon) ||
-      (spokenEnds != null && spokenEnds.isBefore(soon))) {
-    ref.invalidate(householdInviteProvider(groupId));
-    invite = await ref.read(householdInviteProvider(groupId).future);
+Future<GroupInvite> freshHouseholdInvite(WidgetRef ref, String groupId) {
+  dropStaleHouseholdInvite(ProviderScope.containerOf(ref.context), groupId);
+  return ref.read(householdInviteProvider(groupId).future);
+}
+
+/// Forgets the kept invite when it is no use any more, so the next read makes
+/// a new one: it could not be made (offline, a full household since paid
+/// for), or it lapses within the hour.
+void dropStaleHouseholdInvite(ProviderContainer container, String groupId) {
+  final provider = householdInviteProvider(groupId);
+  if (!container.exists(provider)) return;
+  final kept = container.read(provider);
+  if (kept.isLoading) return;
+  final invite = kept.valueOrNull;
+  if (!kept.hasError && invite != null) {
+    final soon = DateTime.now().add(const Duration(hours: 1));
+    // The spoken code lapses after 48 h, before the code itself does.
+    final spokenEnds =
+        invite.spokenCode == null ? null : invite.spokenExpiresAt;
+    if (!invite.expiresAt.isBefore(soon) &&
+        (spokenEnds == null || !spokenEnds.isBefore(soon))) {
+      return;
+    }
   }
-  return invite;
+  container.invalidate(provider);
 }
 
 /// Whether the person has shared [groupId]'s list from the line under it;

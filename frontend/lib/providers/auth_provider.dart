@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../repositories/account_repository.dart';
 import '../services/auth_service.dart';
+import '../services/first_home.dart' show placeKeptFirstLines;
 import '../exceptions.dart';
 import 'list_provider.dart' show appDatabaseProvider;
 import '../services/widgets/widget_bridge.dart';
@@ -85,6 +86,9 @@ final authBootstrapListenerProvider = Provider<void>((ref) {
           final cached = authService.cachedMe;
           if (cached != null) {
             ref.read(isGuestProvider.notifier).state = cached.isGuest;
+            // A first launch the app was killed in: the rest of its lines.
+            unawaited(placeKeptFirstLines(ref.read, cached.id)
+                .catchError(reportSilentFailure));
           }
           final user = await authService.getMe();
           ref.read(isGuestProvider.notifier).state = user.isGuest;

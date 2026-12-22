@@ -455,6 +455,10 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
   /// dialog first. Their money stays theirs to see and settle.
   Future<void> _removeWithUndo(GroupMemberProfile member) async {
     final l10n = AppLocalizations.of(context)!;
+    // The toast outlives this screen, so its Undo must too.
+    final container = ProviderScope.containerOf(context);
+    final app = Navigator.of(context, rootNavigator: true).context;
+    final groupId = widget.groupId;
     try {
       final svc = await ref.read(groupServiceProviderAsync.future);
       await svc.removeMember(widget.groupId, member.userId);
@@ -471,11 +475,27 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       AppToast.undo(
         context,
         message: l10n.sheetGroupSettingsMemberRemoved(member.displayName),
-        onUndo: () => _restore(member, toast: false),
+        onUndo: () => mounted
+            ? _restore(member, toast: false)
+            : _restoreFromElsewhere(container, app, groupId, member.userId),
       );
     } catch (e) {
       if (!mounted) return;
       AppToast.error(context, friendlyErrorMessage(e, l10n));
+    }
+  }
+
+  /// [_restore] for an Undo tapped after these settings were left.
+  static Future<void> _restoreFromElsewhere(ProviderContainer container,
+      BuildContext app, String groupId, String userId) async {
+    try {
+      final svc = await container.read(groupServiceProviderAsync.future);
+      await svc.restoreMember(groupId, userId);
+      container.invalidate(boardMembersProvider(groupId));
+      await container.read(refreshCachedGroupsProvider)();
+    } catch (e) {
+      if (!app.mounted) return;
+      AppToast.error(app, friendlyErrorMessage(e, AppLocalizations.of(app)!));
     }
   }
 
