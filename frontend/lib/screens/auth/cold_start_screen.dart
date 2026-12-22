@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -39,12 +40,21 @@ import '../../utils/silent_failure.dart';
 /// the moment it exists ([ColdStartHandoff]); offline it keeps trying, and
 /// what was typed waits. "Invite code" and "Sign in" sit in the corner, never
 /// in the way.
+///
+/// In a browser nothing is made for a visit alone ([coldStartWaitsProvider]):
+/// the account, household and list come with the first line added.
 class ColdStartScreen extends ConsumerStatefulWidget {
   const ColdStartScreen({super.key});
 
   @override
   ConsumerState<ColdStartScreen> createState() => _ColdStartScreenState();
 }
+
+/// Whether the cold start makes nothing until the person does something. An
+/// installed app's first launch is someone's; a page load is anyone's (a
+/// crawler, a link preview, a private window, a second look), and each would
+/// leave an account and a household behind.
+final coldStartWaitsProvider = Provider<bool>((ref) => kIsWeb);
 
 class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   final _composer = TextEditingController();
@@ -92,8 +102,17 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _composerFocus.requestFocus();
-      unawaited(_run());
+      if (!ref.read(coldStartWaitsProvider)) _begin();
     });
+  }
+
+  bool _begun = false;
+
+  /// Starts making the account, household and list behind the screen, once.
+  void _begin() {
+    if (_begun) return;
+    _begun = true;
+    unawaited(_run());
   }
 
   bool get _typingAWord {
@@ -122,6 +141,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     // Once the list exists its lines are on it, by their places here.
     if (!mounted || saved.isEmpty || _listId != null) return;
     setState(() => _lines.insertAll(0, saved));
+    // Typed on an earlier visit: they still need their list.
+    _begin();
   }
 
   List<String> get _openLines => [
@@ -147,6 +168,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     director.contact();
     setState(() => _lines.addAll(lines));
     _keepLines();
+    _begin();
   }
 
   /// Makes the guest, the household and the list, retrying with backoff
@@ -361,6 +383,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   void _back() {
     MomentDirector.of(context).touch();
     setState(() => _backWanted = !_backWanted);
+    // Lists, where back goes, needs the household.
+    if (_backWanted) _begin();
   }
 
   void _checkAll() {
