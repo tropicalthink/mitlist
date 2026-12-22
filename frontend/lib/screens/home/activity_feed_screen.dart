@@ -40,6 +40,10 @@ class ActivityFeedScreen extends ConsumerStatefulWidget {
 class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
   final _events = <ActivityLogModel>[];
   String? _next;
+
+  /// Goes up with every refresh: a page asked for before one is not added
+  /// after it, or the lines between them would be missing.
+  int _generation = 0;
   bool _loading = true;
   bool _failed = false;
   bool _loadingMore = false;
@@ -80,7 +84,9 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
       final page =
           await service.listActivityPage(groupId, limit: activityFeedPageSize);
       if (!mounted) return;
+      _generation++;
       setState(() {
+        _loadingMore = false;
         _events
           ..clear()
           ..addAll(page.events);
@@ -102,6 +108,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
     final groupId = _groupId;
     final before = _next;
     if (_loadingMore || before == null || groupId == null) return;
+    final generation = _generation;
     setState(() {
       _loadingMore = true;
       _moreFailed = false;
@@ -110,7 +117,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
       final service = await ref.read(activityServiceProviderAsync.future);
       final page = await service.listActivityPage(groupId,
           limit: activityFeedPageSize, before: before);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       final seen = {for (final e in _events) '${e.action}/${e.id}'};
       setState(() {
         _events.addAll(
@@ -119,7 +126,7 @@ class _ActivityFeedScreenState extends ConsumerState<ActivityFeedScreen> {
         _loadingMore = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _loadingMore = false;
         _moreFailed = true;

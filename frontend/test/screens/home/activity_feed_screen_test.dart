@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +31,9 @@ class _PagedActivity implements ActivityService {
   _PagedActivity({this.failOnce = false});
 
   bool failOnce;
+
+  /// While set, an older page waits for it.
+  Completer<void>? holdOlder;
   final asked = <String?>[];
   final all = [for (var i = 0; i < 45; i++) _event(i)];
 
@@ -36,6 +41,18 @@ class _PagedActivity implements ActivityService {
   Future<ActivityPage> listActivityPage(String groupId,
       {int limit = 30, String? before}) async {
     asked.add(before);
+    // The answer is as of now, however late it lands.
+    final hold = before == null ? null : holdOlder;
+    if (hold != null) {
+      final start = int.parse(before!);
+      final end = (start + limit).clamp(0, all.length);
+      final page = ActivityPage(
+        events: all.sublist(start, end),
+        nextBefore: end < all.length ? '$end' : null,
+      );
+      await hold.future;
+      return page;
+    }
     if (before != null && failOnce) {
       failOnce = false;
       throw Exception('offline');
@@ -95,6 +112,42 @@ void main() {
     expect(find.textContaining('Chore 44'), findsOneWidget);
     expect(find.textContaining('Chore 0 '), findsNothing,
         reason: 'scrolled past the top');
+  });
+
+  testWidgets('a page asked for before a refresh leaves no gap after it',
+      (tester) async {
+    final service = _PagedActivity();
+    await _pump(tester, service);
+    final older = Completer<void>();
+    service.holdOlder = older;
+    // The end is reached: the next page is on its way, slowly.
+    await _scrollToEnd(tester);
+    expect(service.asked, [null, '30']);
+
+    // Meanwhile five things happened, and the person pulls to refresh.
+    service.all.insertAll(0, [for (var i = 100; i < 105; i++) _event(i)]);
+    final refresh = tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pump();
+    await refresh;
+    service.holdOlder = null;
+    older.complete();
+    await tester.pump();
+    await _scrollToEnd(tester);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 100000));
+    await tester.pump(const Duration(milliseconds: 300));
+    final shown = <String>{};
+    for (var i = 0; i < 80; i++) {
+      for (final row in tester.widgetList<ActivityRow>(
+          find.byType(ActivityRow, skipOffstage: false))) {
+        shown.add(row.item.id);
+      }
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect({for (final e in service.all) e.id}.difference(shown), isEmpty);
   });
 
   testWidgets('a page that fails offers a retry', (tester) async {
