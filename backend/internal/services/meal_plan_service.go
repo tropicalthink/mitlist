@@ -141,6 +141,7 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 	if err := s.validatePlan(ctx, mp); err != nil {
 		return err
 	}
+	mp.CreatedBy = &user.ID
 	if err := s.mealPlanRepo.CreateMealPlan(ctx, mp); err != nil {
 		return err
 	}

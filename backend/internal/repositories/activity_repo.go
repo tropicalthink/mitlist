@@ -122,9 +122,9 @@ func (r *ActivityRepository) ListActivity(ctx context.Context, groupID uuid.UUID
 		) c
 		JOIN chore_assignments a ON a.id = c.assignment_id
 		JOIN chores ch ON ch.id = a.chore_id)`,
-		`(SELECT mp.id::text, 'meal_plan_created', CASE WHEN mp.kind = 'recipe' AND ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, mp.cook_user_id, mp.group_id, 'meal_plan', mp.id::text, mp.slot, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
+		`(SELECT mp.id::text, 'meal_plan_created', CASE WHEN mp.kind = 'recipe' AND ` + recipeSharedWithGroup("r", "mp.group_id") + ` THEN r.title ELSE '' END, mp.created_at, COALESCE(mp.created_by, mp.cook_user_id), mp.group_id, 'meal_plan', mp.id::text, mp.slot, NULL::text, NULL::bigint, NULL::text, NULL::uuid, NULL::timestamptz
 		FROM (
-			SELECT id, group_id, recipe_id, kind, created_at, cook_user_id, slot
+			SELECT id, group_id, recipe_id, kind, created_at, created_by, cook_user_id, slot
 			FROM meal_plans
 			WHERE group_id = $1` + upTo("created_at") + `
 			ORDER BY created_at DESC, id
