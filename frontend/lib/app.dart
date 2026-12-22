@@ -30,6 +30,7 @@ import 'providers/home_widgets_provider.dart';
 import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/invite_door.dart';
 import 'services/product_events.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
@@ -65,6 +66,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         ref.read(connectivityServiceProvider).onStatusChange.listen((online) {
       if (online) ref.read(sseServiceProvider).wake();
     });
+    unawaited(InviteDoor(ref).open());
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
       // finishes. Subscribe immediately; failed delivery is retained and

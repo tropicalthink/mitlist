@@ -35,40 +35,51 @@
 
   <title>mitlist</title>
 
+  <!-- The API the build calls (API_BASE_URL); empty is this page's own
+       origin. Filled in by tool/finish_web_build.dart. -->
+  <meta name="mitlist-api" content="">
+
   <!-- The app's surface colours (lib/theme/theme.dart) from the first paint,
        so loading is not a white page that turns dark. The name fades in only
        when the app takes a while. -->
   <meta name="color-scheme" content="light dark">
   <style>
-    html, body { background: #FFFCF7; }
+    :root {
+      --surface: #FFFCF7; --raised: #FFFFFF; --ink: #1A1714; --muted: #5A5147;
+      --control: #766C60; --off: #EDEAE5; --accent: #F97316;
+      --accentText: #C2410C; --error: #B91C1C;
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --surface: #1A1714; --raised: #26211D; --ink: #FFFCF7; --muted: #DCD6C7;
+      --control: #988F80; --off: #2C2926; --accent: #FB923C;
+      --accentText: #FB923C; --error: #F87171;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme]) {
+        --surface: #1A1714; --raised: #26211D; --ink: #FFFCF7; --muted: #DCD6C7;
+        --control: #988F80; --off: #2C2926; --accent: #FB923C;
+        --accentText: #FB923C; --error: #F87171;
+      }
+    }
+    html, body { background: var(--surface); }
     #loading {
       position: fixed; inset: 0; display: flex; align-items: center;
       justify-content: center; font: 600 28px system-ui, sans-serif;
-      color: #1A1714; opacity: 0; animation: late 300ms ease-out 700ms forwards;
+      color: var(--ink); opacity: 0; animation: late 300ms ease-out 700ms forwards;
     }
     @keyframes late { to { opacity: 1; } }
-    @media (prefers-color-scheme: dark) {
-      html, body { background: #1A1714; }
-      #loading { color: #FFFCF7; }
-    }
   </style>
 
-  <!-- Fetched beside the loader instead of after it. -->
-  <link rel="preload" href="main.dart.js" as="script">
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
   <div id="loading" aria-hidden="true">mitlist</div>
-  <script>
-    addEventListener('flutter-first-frame', function () {
-      document.getElementById('loading').remove();
-    });
-  </script>
-  <!-- Cloudflare Turnstile guards guest sign-up. render=explicit keeps the
-       script from scanning the DOM for widgets: Flutter owns the DOM, and the
-       widget is created on demand by lib/services/turnstile_service_web.dart. -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <!-- tool/finish_web_build.dart puts both scripts into this file, with the
+       names of the build's files, so a visit starts without a second round
+       trip. As they stand they work too (flutter run). -->
+  <script src="invite_page.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
