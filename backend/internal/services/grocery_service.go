@@ -80,6 +80,22 @@ type RecordCorrectionRequest struct {
 	ResolvedCanonicalID *uuid.UUID         `json:"canonical_item_id,omitempty"`
 	CanonicalItem       *CanonicalItemStub `json:"canonical_item,omitempty"`
 	Lang                string             `json:"lang"`
+	// ID is the app's own, so it can take the correction back; a repeated one
+	// is recorded once.
+	ID *uuid.UUID `json:"id,omitempty"`
+	// From is the item the word meant until now.
+	From *uuid.UUID `json:"from,omitempty"`
+	// Purchases were of the word all along, and follow it.
+	Purchases []uuid.UUID `json:"purchases,omitempty"`
+}
+
+// correctionValue is what a correction keeps to be taken back: what it
+// changed, and whether it no longer holds.
+type correctionValue struct {
+	AliasText string      `json:"alias_text"`
+	From      *uuid.UUID  `json:"from,omitempty"`
+	Purchases []uuid.UUID `json:"purchases,omitempty"`
+	Withdrawn bool        `json:"withdrawn,omitempty"`
 }
 
 type CanonicalItemStub struct {
@@ -220,6 +236,11 @@ func (s *GroceryService) RecordCorrection(ctx context.Context, userID, groupID u
 		return 0, err
 	}
 
+	word := correctionWord(req.RawText)
+	item := req.ResolvedCanonicalID
+	if req.CanonicalItem != nil {
+		item = &req.CanonicalItem.ID
+	}
 	var version int64
 	err := s.repo.WithTx(ctx, func(txRepo *repositories.GroceryRepository) error {
 		var err error
@@ -227,8 +248,14 @@ func (s *GroceryService) RecordCorrection(ctx context.Context, userID, groupID u
 		if err != nil {
 			return err
 		}
+		if req.ID != nil {
+			known, err := txRepo.GetCorrection(ctx, groupID, *req.ID)
+			if err != nil || known != nil {
+				return err
+			}
+		}
 
-		if req.Kind == "alias" && req.ResolvedCanonicalID != nil && req.CanonicalItem != nil {
+		if req.CanonicalItem != nil {
 			if err := txRepo.UpsertCanonicalItem(
 				ctx,
 				req.CanonicalItem.ID,
@@ -243,32 +270,58 @@ func (s *GroceryService) RecordCorrection(ctx context.Context, userID, groupID u
 			}
 		}
 
-		correctedValueJSON, _ := json.Marshal(map[string]string{"alias_text": strings.ToLower(strings.TrimSpace(req.RawText))})
-
+		value, err := json.Marshal(correctionValue{
+			AliasText: word, From: req.From, Purchases: req.Purchases,
+		})
+		if err != nil {
+			return err
+		}
 		c := &models.Correction{
 			GroupID:                 groupID,
 			UserID:                  &userID,
 			Scope:                   req.Scope,
 			Kind:                    req.Kind,
 			RawText:                 req.RawText,
-			ResolvedCanonicalItemID: req.ResolvedCanonicalID,
-			CorrectedValue:          json.RawMessage(correctedValueJSON),
+			ResolvedCanonicalItemID: item,
+			CorrectedValue:          value,
 			Source:                  "client",
+		}
+		if req.ID != nil {
+			c.ID = *req.ID
 		}
 		if err := txRepo.InsertCorrection(ctx, c, version); err != nil {
 			return err
 		}
 
-		// Materialise: write the alias row so lookup is instant on next scan.
-		if req.Kind == "alias" && req.ResolvedCanonicalID != nil {
+		// Materialise: the alias row, and the lines and purchases of the word,
+		// say what it means now.
+		switch {
+		case req.Kind == "alias" && item != nil:
 			lang := req.Lang
 			if lang == "" {
 				lang = "de"
 			}
-			aliasText := strings.ToLower(strings.TrimSpace(req.RawText))
-			if err := txRepo.UpsertAlias(ctx, groupID, *req.ResolvedCanonicalID, aliasText, lang, "correction", version); err != nil {
+			if err := txRepo.UpsertAlias(ctx, groupID, *item, word, lang, "correction", version); err != nil {
 				return err
 			}
+			if req.ID == nil {
+				return nil
+			}
+			if err := txRepo.RelinkListItems(ctx, groupID, word, nil, item); err != nil {
+				return err
+			}
+			return txRepo.RelinkPurchases(ctx, groupID, req.Purchases, item, version)
+		case req.Kind == "reject" && req.ID != nil:
+			if err := txRepo.RetireAlias(ctx, groupID, word, item, version); err != nil {
+				return err
+			}
+			if item == nil {
+				return nil
+			}
+			if err := txRepo.RelinkListItems(ctx, groupID, word, item, nil); err != nil {
+				return err
+			}
+			return txRepo.RelinkPurchases(ctx, groupID, req.Purchases, nil, version)
 		}
 		return nil
 	})
@@ -279,6 +332,77 @@ func (s *GroceryService) RecordCorrection(ctx context.Context, userID, groupID u
 	// Notify other devices immediately.
 	s.publishGraphUpdated(groupID, version)
 
+	return version, nil
+}
+
+// correctionWord is a correction's text as aliases are kept and looked up.
+func correctionWord(raw string) string {
+	return strings.Join(strings.Fields(strings.ToLower(raw)), " ")
+}
+
+// WithdrawCorrection takes back a correction whose change was undone: the
+// word means again what the newest correction still standing says, else what
+// it meant before. One already taken back, or never recorded, is no error.
+func (s *GroceryService) WithdrawCorrection(ctx context.Context, userID, groupID, correctionID uuid.UUID) (int64, error) {
+	if err := s.requireMembership(ctx, userID, groupID); err != nil {
+		return 0, err
+	}
+	var version int64
+	err := s.repo.WithTx(ctx, func(txRepo *repositories.GroceryRepository) error {
+		var err error
+		version, err = txRepo.NextVersion(ctx, groupID)
+		if err != nil {
+			return err
+		}
+		c, err := txRepo.GetCorrection(ctx, groupID, correctionID)
+		if err != nil || c == nil {
+			return err
+		}
+		var value correctionValue
+		if len(c.CorrectedValue) > 0 {
+			if err := json.Unmarshal(c.CorrectedValue, &value); err != nil {
+				return fmt.Errorf("correction %s: %w", c.ID, err)
+			}
+		}
+		if value.Withdrawn {
+			return nil
+		}
+		value.Withdrawn = true
+		marked, err := json.Marshal(value)
+		if err != nil {
+			return err
+		}
+		if err := txRepo.SetCorrectionValue(ctx, groupID, c.ID, marked, version); err != nil {
+			return err
+		}
+		if c.Kind != "alias" && c.Kind != "reject" {
+			return nil
+		}
+		word := correctionWord(c.RawText)
+		standing, err := txRepo.NewestWordCorrection(ctx, groupID, word)
+		if err != nil {
+			return err
+		}
+		if standing != nil && standing.Kind == "alias" && standing.ResolvedCanonicalItemID != nil {
+			err = txRepo.UpsertAlias(ctx, groupID, *standing.ResolvedCanonicalItemID, word, "und", "correction", version)
+		} else if c.Kind == "alias" {
+			err = txRepo.RetireAlias(ctx, groupID, word, c.ResolvedCanonicalItemID, version)
+		}
+		if err != nil {
+			return err
+		}
+		if c.Kind == "reject" {
+			return txRepo.RelinkPurchases(ctx, groupID, value.Purchases, c.ResolvedCanonicalItemID, version)
+		}
+		if err := txRepo.RelinkListItems(ctx, groupID, word, c.ResolvedCanonicalItemID, value.From); err != nil {
+			return err
+		}
+		return txRepo.RelinkPurchases(ctx, groupID, value.Purchases, value.From, version)
+	})
+	if err != nil {
+		return 0, err
+	}
+	s.publishGraphUpdated(groupID, version)
 	return version, nil
 }
 
