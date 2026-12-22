@@ -338,7 +338,6 @@
   "recipeCreationCouldNotCreate": "Rezept konnte nicht erstellt werden.",
   "recipeCreationImportedTitle": "Importiertes Rezept",
   "recipeCreationFromHost": "Rezept von {host}",
-  "recipeCreationNutrition": "Nährwerte: {info}",
   "recipeCreationNotesInput": "Notizen",
   "recipeCreationNotesHint": "Was macht dieses Rezept besonders?",
   "recipeCreationPrepLabel": "Vorbereitung (Min.)",
@@ -382,6 +381,100 @@
   "recipeDetailServings": "Portionen",
   "recipeDetailUpdated": "Aktualisiert",
   "recipeDetailNutrition": "Nährwerte",
+  "recipeNutritionPerServing": "Nährwerte pro Portion",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Nährwerte pro Portion ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Nährwerte pro {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} Eiweiß",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} Kohlenhydrate",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} Fett",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} gesättigte Fettsäuren",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} Zucker",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} Ballaststoffe",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} Natrium",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} Cholesterin",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "recipeDetailEquipment": "Utensilien",
   "recipeDetailIngredients": "Zutaten",
   "recipeDetailSteps": "Schritte",

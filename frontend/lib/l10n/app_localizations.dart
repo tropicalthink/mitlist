@@ -2210,12 +2210,6 @@ abstract class AppLocalizations {
   /// **'Recipe from {host}'**
   String recipeCreationFromHost(String host);
 
-  /// Nutrition info displayed as description
-  ///
-  /// In en, this message translates to:
-  /// **'Nutrition: {info}'**
-  String recipeCreationNutrition(String info);
-
   /// Input label for recipe notes
   ///
   /// In en, this message translates to:
@@ -2473,6 +2467,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nutrition'**
   String get recipeDetailNutrition;
+
+  /// Section header over a recipe’s nutrition
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per serving'**
+  String get recipeNutritionPerServing;
+
+  /// Same, with what the page calls a serving: “2 pancakes”
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per serving ({size})'**
+  String recipeNutritionPerServingSize(String size);
+
+  /// Same, for a page that gives values per “100 g”
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per {size}'**
+  String recipeNutritionPer(String size);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} protein'**
+  String recipeNutritionProtein(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} carbs'**
+  String recipeNutritionCarbs(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} fat'**
+  String recipeNutritionFat(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} saturated fat'**
+  String recipeNutritionSaturated(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} sugar'**
+  String recipeNutritionSugar(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} fiber'**
+  String recipeNutritionFiber(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} sodium'**
+  String recipeNutritionSodium(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} cholesterol'**
+  String recipeNutritionCholesterol(String amount);
 
   /// Section header: equipment
   ///

@@ -1187,15 +1187,6 @@
       }
     }
   },
-  "recipeCreationNutrition": "Información nutricional: {info}",
-  "@recipeCreationNutrition": {
-    "description": "Nutrition info displayed as description",
-    "placeholders": {
-      "info": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationNotesInput": "Notas",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1379,6 +1370,100 @@
   "recipeDetailNutrition": "Información nutricional",
   "@recipeDetailNutrition": {
     "description": "Section header: nutrition"
+  },
+  "recipeNutritionPerServing": "Información nutricional por ración",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Información nutricional por ración ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Información nutricional por {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} de proteínas",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} de carbohidratos",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} de grasas",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} de grasas saturadas",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} de azúcares",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} de fibra",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} de sodio",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} de colesterol",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "recipeDetailEquipment": "Equipamiento",
   "@recipeDetailEquipment": {

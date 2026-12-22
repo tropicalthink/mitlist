@@ -1438,11 +1438,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String recipeCreationNutrition(String info) {
-    return 'Nutrition: $info';
-  }
-
-  @override
   String get recipeCreationNotesInput => 'Notes';
 
   @override
@@ -1580,6 +1575,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeDetailNutrition => 'Nutrition';
+
+  @override
+  String get recipeNutritionPerServing => 'Nutrition per serving';
+
+  @override
+  String recipeNutritionPerServingSize(String size) {
+    return 'Nutrition per serving ($size)';
+  }
+
+  @override
+  String recipeNutritionPer(String size) {
+    return 'Nutrition per $size';
+  }
+
+  @override
+  String recipeNutritionProtein(String amount) {
+    return '$amount protein';
+  }
+
+  @override
+  String recipeNutritionCarbs(String amount) {
+    return '$amount carbs';
+  }
+
+  @override
+  String recipeNutritionFat(String amount) {
+    return '$amount fat';
+  }
+
+  @override
+  String recipeNutritionSaturated(String amount) {
+    return '$amount saturated fat';
+  }
+
+  @override
+  String recipeNutritionSugar(String amount) {
+    return '$amount sugar';
+  }
+
+  @override
+  String recipeNutritionFiber(String amount) {
+    return '$amount fiber';
+  }
+
+  @override
+  String recipeNutritionSodium(String amount) {
+    return '$amount sodium';
+  }
+
+  @override
+  String recipeNutritionCholesterol(String amount) {
+    return '$amount cholesterol';
+  }
 
   @override
   String get recipeDetailEquipment => 'Equipment';

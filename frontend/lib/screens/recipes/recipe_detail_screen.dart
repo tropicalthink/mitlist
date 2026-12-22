@@ -28,6 +28,7 @@ import '../../utils/friendly_error.dart';
 import '../../utils/format_number.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/recipe_ingredient_sections.dart';
+import '../../utils/recipe_nutrition.dart';
 import '../../utils/recipe_quantity.dart';
 import '../../utils/safe_launch.dart';
 import '../../widgets/app_button.dart';
@@ -529,7 +530,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final nutritionMap = _parseNutrition(recipe.nutritionJson);
+    final nutrition = RecipeNutrition.parse(recipe.nutritionJson);
+    final moreNutrition = nutrition.moreLine(l10n);
     final equipmentList = _parseEquipment(recipe.equipmentJson);
     final cooks = ref.watch(activeHouseholdCooksProvider).valueOrNull ??
         HouseholdCooks.empty;
@@ -648,14 +650,18 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ],
           ),
         ],
-        if (nutritionMap.isNotEmpty) ...[
+        if (!nutrition.isEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
-          _SectionHeader(title: l10n.recipeDetailNutrition),
+          _SectionHeader(title: nutrition.heading(l10n)),
           const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            nutritionMap.entries.map((e) => '${e.key}: ${e.value}').join(' · '),
-            style: theme.textTheme.bodyMedium,
-          ),
+          if (nutrition.mainLine(l10n) case final main when main.isNotEmpty)
+            Text(main, style: theme.textTheme.bodyMedium),
+          if (moreNutrition.isNotEmpty)
+            Text(
+              moreNutrition,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
         ],
         if (equipmentList.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
@@ -832,19 +838,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         ],
       ),
     );
-  }
-
-  static Map<String, String> _parseNutrition(String jsonStr) {
-    if (jsonStr.trim().isEmpty) return {};
-    try {
-      final decoded = jsonDecode(jsonStr);
-      if (decoded is Map) {
-        return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
-      }
-    } catch (_) {
-      // Failed to parse nutrition JSON; return empty map.
-    }
-    return {};
   }
 
   static List<String> _parseEquipment(String jsonStr) {

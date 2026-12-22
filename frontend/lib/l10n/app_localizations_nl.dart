@@ -1464,11 +1464,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String recipeCreationNutrition(String info) {
-    return 'Voedingswaarde: $info';
-  }
-
-  @override
   String get recipeCreationNotesInput => 'Notities';
 
   @override
@@ -1608,6 +1603,59 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeDetailNutrition => 'Voedingswaarde';
+
+  @override
+  String get recipeNutritionPerServing => 'Voedingswaarde per portie';
+
+  @override
+  String recipeNutritionPerServingSize(String size) {
+    return 'Voedingswaarde per portie ($size)';
+  }
+
+  @override
+  String recipeNutritionPer(String size) {
+    return 'Voedingswaarde per $size';
+  }
+
+  @override
+  String recipeNutritionProtein(String amount) {
+    return '$amount eiwit';
+  }
+
+  @override
+  String recipeNutritionCarbs(String amount) {
+    return '$amount koolhydraten';
+  }
+
+  @override
+  String recipeNutritionFat(String amount) {
+    return '$amount vet';
+  }
+
+  @override
+  String recipeNutritionSaturated(String amount) {
+    return '$amount verzadigd vet';
+  }
+
+  @override
+  String recipeNutritionSugar(String amount) {
+    return '$amount suikers';
+  }
+
+  @override
+  String recipeNutritionFiber(String amount) {
+    return '$amount vezels';
+  }
+
+  @override
+  String recipeNutritionSodium(String amount) {
+    return '$amount natrium';
+  }
+
+  @override
+  String recipeNutritionCholesterol(String amount) {
+    return '$amount cholesterol';
+  }
 
   @override
   String get recipeDetailEquipment => 'Keukengerei';
