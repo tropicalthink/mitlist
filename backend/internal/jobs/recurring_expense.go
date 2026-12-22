@@ -79,7 +79,8 @@ func (j *RecurringExpenseJob) Run() { j.RunAt(time.Now()) }
 
 // RunAt runs the job as if the time were now.
 func (j *RecurringExpenseJob) RunAt(now time.Time) {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	now = now.UTC()
 	j.log.Info().Msg("recurring expense job started")
 

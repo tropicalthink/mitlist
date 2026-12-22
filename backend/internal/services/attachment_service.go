@@ -399,6 +399,14 @@ func (s *AttachmentService) CleanupExpiredUploads(ctx context.Context) (int, err
 				return cleaned, err
 			}
 		}
+		if a.Status == models.AttachmentStatusReady {
+			// Attached since it was listed: its file is in use.
+			if gone, err := s.repo.RetireUnattached(ctx, a.ID); err != nil {
+				return cleaned, err
+			} else if !gone {
+				continue
+			}
+		}
 		if a.ObjectKey != "" && a.ObjectKey != "pending" {
 			if err := s.storage.Delete(a.ObjectKey); err != nil {
 				continue

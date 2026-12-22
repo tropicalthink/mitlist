@@ -184,7 +184,8 @@ func (j *ListNotificationDigest) Run() { j.RunAt(time.Now()) }
 
 // RunAt runs the job as if the time were now.
 func (j *ListNotificationDigest) RunAt(now time.Time) {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	batches, err := j.repo.ClaimDueListNotificationBatches(ctx, now.UTC(), 200)
 	if err != nil {
 		j.log.Error().Err(err).Msg("failed to claim list notification batches")

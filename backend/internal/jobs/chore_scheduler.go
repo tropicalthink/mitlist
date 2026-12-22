@@ -35,7 +35,8 @@ func newChoreScheduler(repo choreSchedulerRepo, log *logger.Logger) *ChoreSchedu
 
 // Run executes the chore scheduling job.
 func (s *ChoreScheduler) Run() {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	s.log.Info().Msg("chore scheduler started")
 
 	chores, err := s.repo.ListActiveScheduledChores(ctx)

@@ -142,7 +142,8 @@ func (j *ActivityNotificationDigest) Run() { j.RunAt(time.Now()) }
 
 // RunAt runs the job as if the time were now.
 func (j *ActivityNotificationDigest) RunAt(now time.Time) {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	batches, err := j.repo.ClaimDueActivityNotificationBatches(ctx, now.UTC(), 200)
 	if err != nil {
 		j.log.Error().Err(err).Msg("failed to claim activity notification batches")
