@@ -1725,6 +1725,11 @@ class FinanceRepository {
       // Follow-up ops queued against the temp id now target the real one.
       await _db.rewriteOutboxPayloadIds(oldId: tempId, newId: created.id);
       await _db.rewriteOutboxEntityIds(oldId: tempId, newId: created.id);
+      // The list lines its receipt ticked now name the expense the server
+      // knows (plans/072 thread 3), in one step with the create leaving the
+      // outbox: nothing would point them at it later.
+      await ListRepository.adoptLinkTarget(_db,
+          oldId: tempId, newId: created.id);
       await _db.deleteOutboxOp(opId);
       // Deleted since its create went out unanswered: the queued delete
       // follows, so the row stays gone.
@@ -1735,9 +1740,6 @@ class FinanceRepository {
       await _db.upsertExpensesRows(
           [_toExpensesRow(await _withQueuedEdits(created))]);
     });
-    // The list lines its receipt ticked now name the expense the server
-    // knows (plans/072 thread 3).
-    await ListRepository.adoptLinkTarget(_db, oldId: tempId, newId: created.id);
   }
 
   Future<void> _syncUpdateExpense(

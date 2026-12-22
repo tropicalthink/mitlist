@@ -1850,7 +1850,8 @@ class ListRepository {
       final cached = {
         for (final row in await _db.getItemsByListOnce(listId)) row.id: row,
       };
-      for (final itemId in entry.value) {
+      // A line made here may have synced since the caller read it.
+      for (final itemId in entry.value.map(resolveItemId)) {
         final row = cached[itemId];
         if (row == null || row.checked) continue;
         // The receipt that ticked it (plans/072 thread 3): its expense's

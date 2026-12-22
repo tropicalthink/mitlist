@@ -16,6 +16,24 @@ import '../support/fakes.dart';
 const _expense = '33333333-3333-4333-8333-333333333333';
 const _listId = 'list-1';
 
+/// Stops once as a synced id is about to reach the list lines.
+class _DiesOnce extends AppDatabase {
+  _DiesOnce()
+      : super(drift.DatabaseConnection(NativeDatabase.memory(),
+            closeStreamsSynchronously: true));
+  bool dies = false;
+
+  @override
+  Future<List<({String listId, String itemId, String field})>>
+      adoptListItemLinkTarget({required String oldId, required String newId}) {
+    if (dies) {
+      dies = false;
+      throw StateError('killed');
+    }
+    return super.adoptListItemLinkTarget(oldId: oldId, newId: newId);
+  }
+}
+
 void main() {
   late AppDatabase db;
   late FakeListService remote;
@@ -120,6 +138,40 @@ void main() {
           {'ticked_by_expense_id': _expense});
     });
 
+    test('an app killed as the expense syncs still links the line later',
+        () async {
+      await db.close();
+      final dying = _DiesOnce();
+      db = dying;
+      repo = ListRepository(db: db, remote: remote, autoSync: false)
+        ..receiptInkLookup = () async => receiptInk;
+      await repo.createItemOfflineFirst(
+          _listId, const CreateListItemRequest(name: 'Oil'));
+      await repo.drainOutboxOnce();
+      final id = (await row('Oil')).id;
+      final finance = FakeFinanceService()..serverExpenseId = _expense;
+      final money = FinanceRepository(db: db, remote: finance, autoSync: false);
+      final local = await money.createExpenseOfflineFirst(CreateExpenseRequest(
+        groupId: 'g1',
+        payerId: 'me',
+        amount: 300,
+        baseAmount: 300,
+        description: 'Corner shop',
+        date: DateTime.utc(2026, 12, 20),
+      ));
+      await repo.completeItemsOfflineFirst({
+        _listId: [id]
+      }, tickedByExpenseId: local.id);
+
+      dying.dies = true;
+      await money.drainOutboxOnce().catchError((Object _) {});
+      // Opened again.
+      await db.customUpdate(
+          'UPDATE outbox_ops SET attempt_count = 0, last_attempt_at = NULL');
+      await money.drainOutboxOnce();
+      expect((await byId(id)).tickedByExpenseId, _expense);
+    });
+
     test('an expense that syncs before the tick goes: the tick carries it',
         () async {
       final id = await onServer('Bread');
@@ -141,6 +193,22 @@ void main() {
       final sent = remote.updateItemCalls.single.req.toJson();
       expect(sent['checked'], isTrue);
       expect(sent['ticked_by_expense_id'], _expense);
+    });
+
+    // Scanned while the lines were still on their way: the sheet holds the
+    // ids they had on the device.
+    test('ticks a line that synced since the receipt was read', () async {
+      await repo.createItemOfflineFirst(
+          _listId, const CreateListItemRequest(name: 'Rice'));
+      final read = (await row('Rice')).id;
+      await repo.drainOutboxOnce();
+      final now = (await row('Rice')).id;
+      expect(now, isNot(read));
+
+      await repo.completeItemsOfflineFirst({
+        _listId: [read]
+      }, tickedByExpenseId: _expense);
+      expect((await byId(now)).checked, isTrue);
     });
 
     test('unticking takes the receipt off', () async {
