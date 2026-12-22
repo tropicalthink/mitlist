@@ -297,10 +297,13 @@ class ListDetailController extends ChangeNotifier {
   /// Who ticked [itemId]: this person for their own ticks this visit, else
   /// what the server said; null when not known.
   String? makerOf(String itemId) =>
-      _ownMarks.contains(itemId) ? _userId : InkMakers.instance.of(itemId);
+      tickedHere(itemId) ? _userId : InkMakers.instance.of(itemId);
 
-  /// Whether [itemId] was ticked on this screen this visit.
-  bool tickedHere(String itemId) => _ownMarks.contains(itemId);
+  /// Whether [itemId]'s tick was made on this screen this visit. One since
+  /// unticked and ticked again by a housemate is theirs.
+  bool tickedHere(String itemId) =>
+      _ownMarks.contains(itemId) &&
+      (InkMakers.instance.of(itemId) ?? _userId) == _userId;
 
   /// The tempo [itemId]'s fresh mark plays at.
   double markSpeed(String itemId) => _markSpeed[itemId] ?? 1;
@@ -332,7 +335,7 @@ class ListDetailController extends ChangeNotifier {
       for (final item in after)
         if (item.checked &&
             wasOpen.contains(item.id) &&
-            !_ownMarks.contains(item.id) &&
+            !tickedHere(item.id) &&
             !_settling.contains(item.id))
           item.id,
     ];
