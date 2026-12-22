@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/services/restock_service.dart';
+import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/household_suggestion_engine.dart';
 
@@ -99,5 +100,56 @@ void main() {
       engine.suggestions.map((suggestion) => suggestion.canonicalItemId),
       ['familiar', 'prefix'],
     );
+  });
+
+  GrocerySuggestion thing(String name, {bool household = false}) =>
+      GrocerySuggestion(
+        canonicalItemId: name.toLowerCase(),
+        name: name,
+        category: '',
+        unit: '',
+        household: household,
+      );
+  List<String> names(HouseholdSuggestionEngine engine) =>
+      [for (final s in engine.suggestions) s.name];
+
+  test('the word in full, then what the household buys, then everyday words',
+      () {
+    final engine = HouseholdSuggestionEngine()
+      ..beginQuery('che')
+      ..setEveryday(const [
+        EverydayGrocery(canonicalItemId: 'cheese', name: 'Cheese'),
+        EverydayGrocery(canonicalItemId: null, name: 'Cherries'),
+      ])
+      ..setGrocerySuggestions(HouseholdSuggestionSource.catalog, [
+        thing('Cheddar Sticks'),
+        thing('Chestnuts', household: true),
+        thing('Cheese'),
+      ]);
+    expect(
+        names(engine), ['Chestnuts', 'Cheese', 'Cherries', 'Cheddar Sticks']);
+    expect(engine.suggestions[2].canonicalItemId, isNull);
+
+    engine
+      ..beginQuery('cheese')
+      ..setEveryday(const [
+        EverydayGrocery(canonicalItemId: 'cheese', name: 'Cheese'),
+      ])
+      ..setGrocerySuggestions(HouseholdSuggestionSource.catalog, [
+        thing('Cheese Crackers', household: true),
+        thing('Cheese'),
+      ]);
+    expect(names(engine).first, 'Cheese');
+  });
+
+  test('the next letter narrows what is shown, it does not empty it', () {
+    final engine = HouseholdSuggestionEngine()
+      ..beginQuery('sa')
+      ..setGrocerySuggestions(HouseholdSuggestionSource.catalog,
+          [thing('Saffron'), thing('Sage'), thing('Wild Sage')]);
+    engine.beginQuery('sag');
+    expect(names(engine), ['Sage', 'Wild Sage']);
+    engine.beginQuery('');
+    expect(names(engine), isEmpty);
   });
 }

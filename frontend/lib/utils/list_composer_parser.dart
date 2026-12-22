@@ -79,6 +79,18 @@ ParsedComposerItem parseComposerItem(String text) {
   return ParsedComposerItem(name: name, quantity: quantity, unit: unit);
 }
 
+/// The words in what is being typed that name the thing, without its amount:
+/// "mil" in "2 mil". What the add line suggests for.
+String composerQuery(String text) => parseComposerItem(text).name.trim();
+
+/// What was typed with [name] in place of the words naming the thing, so a
+/// picked suggestion keeps the amount: "2 mil" and Milk is "2 Milk".
+String composerWithName(String typed, String name) {
+  final words = composerQuery(typed);
+  final at = words.isEmpty ? -1 : typed.lastIndexOf(words);
+  return at < 0 ? name : typed.replaceRange(at, at + words.length, name).trim();
+}
+
 /// The items in what was pasted or dictated into the add line: one per line
 /// (bullets, numbers and checkboxes dropped), and a written list split at
 /// its commas ("milk, eggs and bread", as dictation writes it). A single

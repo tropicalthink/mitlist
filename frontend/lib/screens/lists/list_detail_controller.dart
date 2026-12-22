@@ -25,7 +25,9 @@ import '../../services/group_service.dart';
 import '../../services/list_service.dart';
 import '../../services/response_cache_interceptor.dart';
 import '../../services/restock_service.dart';
+import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/scan/correction_memory_service.dart';
+import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../theme/animations.dart';
@@ -114,7 +116,9 @@ class ListDetailController extends ChangeNotifier {
     String? initialListName,
     ItemList? initialList,
     List<ListItem> initialItems = const [],
+    HouseholdSuggestionEngine? initialSuggestions,
   })  : _listId = listId,
+        _suggestionEngine = initialSuggestions ?? HouseholdSuggestionEngine(),
         _listName = (initialListName != null && initialListName.isNotEmpty)
             ? initialListName
             : '' {
@@ -202,8 +206,7 @@ class ListDetailController extends ChangeNotifier {
   String? _listType;
   DateTime? _remindAt;
   DateTime? _reminderSentAt;
-  final HouseholdSuggestionEngine _suggestionEngine =
-      HouseholdSuggestionEngine();
+  final HouseholdSuggestionEngine _suggestionEngine;
   Future<List<Product>>? _productCatalogFuture;
   Timer? _suggestDebounce;
   final Map<String, List<ListItemPhoto>> _photosByItemId = {};
@@ -2549,8 +2552,10 @@ class ListDetailController extends ChangeNotifier {
     // Invalidate already-running work immediately. Waiting until the debounce
     // fires leaves a window where results for the previous text can repaint.
     final generation = ++_suggestGeneration;
-    // Suggestions query the database; wait out a quick burst of keys, no
-    // longer than a person notices.
+    // The everyday words and the list's own lines answer with the keystroke.
+    _answerAtOnce(composerQuery(query));
+    // The rest query the database; wait out a quick burst of keys, no longer
+    // than a person notices.
     _suggestDebounce = Timer(const Duration(milliseconds: 100),
         () => _refreshSuggestions(query, generation));
   }
@@ -2564,14 +2569,26 @@ class ListDetailController extends ChangeNotifier {
     return _refreshSuggestions(query, ++_suggestGeneration);
   }
 
-  Future<void> _refreshSuggestions(String? query, int generation) async {
-    if (_disposed || _suggestGeneration != generation) return;
-    final q = (query ?? '').trim();
-    final gen = generation;
-
+  /// What is known without asking anything: nothing to wait for, so the lines
+  /// under the add line change in the frame of the keystroke.
+  void _answerAtOnce(String q) {
+    if (_disposed) return;
     _suggestionEngine.beginQuery(q);
     _setListItemSuggestions(q);
+    if (_isShoppingList) {
+      _suggestionEngine
+          .setEveryday(everydayGroceries(q, lang: groceryDisplayLang));
+    }
     _bumpSuggestions();
+  }
+
+  Future<void> _refreshSuggestions(String? query, int generation) async {
+    if (_disposed || _suggestGeneration != generation) return;
+    // "2 mil" asks for "mil".
+    final q = composerQuery(query ?? '');
+    final gen = generation;
+
+    _answerAtOnce(q);
 
     // These sources are independent. In particular, product history and
     // restock predictions must not wait for the large one-time grocery seed to

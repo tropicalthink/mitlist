@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../storage/app_database.dart';
+import '../../utils/item_glyph.dart' show foldItemWords;
 import '../canonical_display.dart';
 import '../household_prior_service.dart';
 import 'resolution/string_sim.dart';
@@ -32,7 +33,11 @@ class GrocerySuggestion {
     required this.name,
     required this.category,
     required this.unit,
+    this.household = false,
   });
+
+  /// The household has bought it.
+  final bool household;
 }
 
 /// Local, offline autocomplete over the canonical grocery graph.
@@ -250,6 +255,7 @@ class GrocerySuggestionService {
     required List<String> listContextIds,
     required int limit,
   }) {
+    final foldedQuery = foldItemWords(query);
     final exact = <_ScoredSuggestion>[];
     final blended = <_ScoredSuggestion>[];
     // When the words name an item outright, the lines under it are its
@@ -316,8 +322,20 @@ class GrocerySuggestionService {
       final scoreOrder = b.score.compareTo(a.score);
       return scoreOrder != 0 ? scoreOrder : stableTie(a, b);
     });
-    final ordered = [...exact, ...blended];
-    if (ordered.isEmpty) return const [];
+    if (exact.isEmpty && blended.isEmpty) return const [];
+    // A word begun ("bro") is read in the reader's language first: things
+    // whose own name goes on that way lead, the ones another language's word
+    // or a loose alias brought in ("Brocha de maquillaje") follow. Bought
+    // things keep their place.
+    bool readsOn(_ScoredSuggestion s) =>
+        s.priorScore > unknownToHousehold ||
+        _namesIn(groceryDisplayLang, s.item, s.evidence.dutchNames)
+            .any((name) => ' ${foldItemWords(name)}'.contains(' $foldedQuery'));
+    final ordered = [
+      ...exact,
+      ...blended.where(readsOn),
+      ...blended.where((s) => !readsOn(s)),
+    ];
     // Every line is named in the language of the words typed, read off the
     // first line ("havermelk" is Dutch, "milch" German on an English phone),
     // else the reader's. Under the first, an item with no name in either
@@ -345,6 +363,7 @@ class GrocerySuggestionService {
             entry.item.id),
         category: entry.item.category,
         unit: entry.item.defaultUnit,
+        household: entry.priorScore > unknownToHousehold,
       ));
     }
     return List.unmodifiable(shown);

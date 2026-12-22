@@ -1,5 +1,7 @@
 import '../../models/list_models.dart';
+import '../../utils/item_glyph.dart' show foldItemWords;
 import '../restock_service.dart';
+import 'everyday_groceries.dart';
 import 'grocery_suggestion_service.dart';
 import 'resolution/string_sim.dart';
 
@@ -9,6 +11,10 @@ enum HouseholdSuggestionSource {
   /// it is offered first.
   listItem,
   restock,
+
+  /// The words people write most ([everydayGroceries]): there in the frame of
+  /// the keystroke, above the catalog's thousands of rarer things.
+  everyday,
   catalog,
   bundled,
   product,
@@ -46,16 +52,40 @@ class HouseholdSuggestionEngine {
   bool _emptyQuery = true;
   String? _query;
 
-  /// Starts answering [query]. New words start over; the same words asked
-  /// again (the list finished loading, the catalog finished installing) keep
-  /// what is shown until each source answers anew, so no line blinks out
-  /// from under a finger.
+  /// Starts answering [query]. The same words asked again (the list finished
+  /// loading, the catalog finished installing) keep what is shown until each
+  /// source answers anew, so no line blinks out from under a finger. New
+  /// words keep the catalog's lines that still fit them, for the same reason:
+  /// the next letter narrows what is there instead of emptying it.
   void beginQuery(String query) {
     final normalized = normaliseText(query);
     if (normalized == _query) return;
     _query = normalized;
-    _sources.clear();
     _emptyQuery = normalized.isEmpty;
+    final words = foldItemWords(normalized);
+    _sources.removeWhere((source, _) =>
+        words.isEmpty ||
+        (source != HouseholdSuggestionSource.catalog &&
+            source != HouseholdSuggestionSource.bundled));
+    for (final source in _sources.keys.toList()) {
+      _sources[source] = [
+        for (final s in _sources[source]!)
+          if (' ${foldItemWords(s.name)}'.contains(' $words')) s,
+      ];
+    }
+  }
+
+  /// The everyday words for the query, commonest first.
+  void setEveryday(List<EverydayGrocery> words) {
+    _sources[HouseholdSuggestionSource.everyday] = [
+      for (final (i, word) in words.indexed)
+        _SourceSuggestion(
+          source: HouseholdSuggestionSource.everyday,
+          sourceIndex: i,
+          canonicalItemId: word.canonicalItemId,
+          name: word.name,
+        ),
+    ];
   }
 
   void setGrocerySuggestions(
@@ -72,6 +102,7 @@ class HouseholdSuggestionEngine {
           name: suggestions[i].name,
           category: suggestions[i].category,
           unit: suggestions[i].unit,
+          household: suggestions[i].household,
         ),
     ];
   }
@@ -125,6 +156,7 @@ class HouseholdSuggestionEngine {
     for (final source in const [
       HouseholdSuggestionSource.listItem,
       HouseholdSuggestionSource.restock,
+      HouseholdSuggestionSource.everyday,
       HouseholdSuggestionSource.catalog,
       HouseholdSuggestionSource.bundled,
       HouseholdSuggestionSource.product,
@@ -148,13 +180,13 @@ class HouseholdSuggestionEngine {
       }
     }
 
+    final typed = foldItemWords(_query ?? '');
+    final ranks = {for (final m in merged) m: _rank(m, typed)};
     merged.sort((a, b) {
-      final sourceRankA = _sourceRank(a);
-      final sourceRankB = _sourceRank(b);
-      if (sourceRankA != sourceRankB) return sourceRankA.compareTo(sourceRankB);
-      if (a.bestSourceIndex != b.bestSourceIndex) {
-        return a.bestSourceIndex.compareTo(b.bestSourceIndex);
-      }
+      final (rankA, indexA) = ranks[a]!;
+      final (rankB, indexB) = ranks[b]!;
+      if (rankA != rankB) return rankA.compareTo(rankB);
+      if (indexA != indexB) return indexA.compareTo(indexB);
       return a.name.compareTo(b.name);
     });
 
@@ -171,20 +203,29 @@ class HouseholdSuggestionEngine {
         .toList(growable: false);
   }
 
-  int _sourceRank(_MergedSuggestion candidate) {
+  /// Where [candidate] goes, and its place among those of the same rank (the
+  /// order of the source that put it there).
+  (int, int) _rank(_MergedSuggestion candidate, String typed) {
+    final at = candidate.indexes;
     // A row already on the list outranks everything: it is the one candidate
     // whose add is guaranteed not to duplicate what the user is looking at.
-    if (candidate.sources.contains(HouseholdSuggestionSource.listItem)) {
-      return 0;
+    if (at[HouseholdSuggestionSource.listItem] case final i?) return (0, i);
+    if (at[HouseholdSuggestionSource.restock] case final i? when _emptyQuery) {
+      return (1, i);
     }
-    if (_emptyQuery &&
-        candidate.sources.contains(HouseholdSuggestionSource.restock)) {
-      return 1;
-    }
-    if (candidate.sources.contains(HouseholdSuggestionSource.catalog)) return 2;
-    if (candidate.sources.contains(HouseholdSuggestionSource.bundled)) return 3;
-    if (candidate.sources.contains(HouseholdSuggestionSource.product)) return 4;
-    return 5;
+    final everyday = at[HouseholdSuggestionSource.everyday];
+    final catalog = at[HouseholdSuggestionSource.catalog];
+    final named = typed.isNotEmpty && foldItemWords(candidate.name) == typed;
+    // The word typed in full, then what this household buys, then what
+    // everyone buys, then the rest of the catalog.
+    if (named && everyday != null) return (2, everyday);
+    if (named && catalog != null) return (3, catalog);
+    if (candidate.household && catalog != null) return (4, catalog);
+    if (everyday != null) return (5, everyday);
+    if (catalog != null) return (6, catalog);
+    if (at[HouseholdSuggestionSource.bundled] case final i?) return (7, i);
+    if (at[HouseholdSuggestionSource.product] case final i?) return (8, i);
+    return (9, 0);
   }
 }
 
@@ -197,6 +238,7 @@ class _SourceSuggestion {
     this.category = '',
     this.unit = '',
     this.checked = false,
+    this.household = false,
   });
 
   final HouseholdSuggestionSource source;
@@ -206,6 +248,7 @@ class _SourceSuggestion {
   final String category;
   final String unit;
   final bool checked;
+  final bool household;
 }
 
 class _MergedSuggestion {
@@ -216,15 +259,21 @@ class _MergedSuggestion {
         unit = source.unit,
         sources = {source.source},
         onListChecked = source.checked,
-        bestSourceIndex = source.sourceIndex;
+        household = source.household,
+        indexes = {source.source: source.sourceIndex};
 
   String? canonicalItemId;
   String name;
   String category;
   String unit;
   bool onListChecked;
+
+  /// The household has bought it.
+  bool household;
   final Set<HouseholdSuggestionSource> sources;
-  int bestSourceIndex;
+
+  /// Its best place in each source that has it.
+  final Map<HouseholdSuggestionSource, int> indexes;
 
   void merge(_SourceSuggestion source) {
     canonicalItemId ??= source.canonicalItemId;
@@ -233,9 +282,12 @@ class _MergedSuggestion {
     }
     if (unit.isEmpty && source.unit.isNotEmpty) unit = source.unit;
     onListChecked = onListChecked || source.checked;
+    household = household || source.household;
     sources.add(source.source);
-    if (source.sourceIndex < bestSourceIndex) {
-      bestSourceIndex = source.sourceIndex;
-    }
+    indexes.update(
+      source.source,
+      (i) => source.sourceIndex < i ? source.sourceIndex : i,
+      ifAbsent: () => source.sourceIndex,
+    );
   }
 }

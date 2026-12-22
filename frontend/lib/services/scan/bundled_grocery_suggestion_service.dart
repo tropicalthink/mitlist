@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import '../canonical_display.dart';
 import 'grocery_suggestion_service.dart';
 import 'resolution/string_sim.dart';
 
@@ -23,21 +24,35 @@ class BundledGrocerySuggestionService {
     if (q.length < 2) return const [];
 
     final names = await (_namesFuture ??= _loadNames());
-    final results = <GrocerySuggestion>[];
-    final seen = <String>{};
+    final matches = <_BundledGroceryName>[];
     for (var index = _lowerBound(names, q); index < names.length; index++) {
       final entry = names[index];
       if (!entry.normalizedName.startsWith(q)) break;
-      if (!seen.add(entry.id)) continue;
-      results.add(GrocerySuggestion(
-        canonicalItemId: entry.id,
-        name: entry.name,
-        category: entry.category,
-        unit: entry.unit,
-      ));
-      if (results.length == limit) break;
+      matches.add(entry);
     }
-    return results;
+    // In the reader's language when it has such a word; another language's
+    // only when it does not. The plain thing before its variants: "Milk"
+    // before "Milk (lactose-free)".
+    final own = [
+      for (final m in matches)
+        if (m.langs.contains(groceryDisplayLang)) m,
+    ];
+    final shown = own.isNotEmpty ? own : matches;
+    shown.sort((a, b) {
+      final length = a.name.length.compareTo(b.name.length);
+      return length != 0 ? length : a.name.compareTo(b.name);
+    });
+    final seen = <String>{};
+    return [
+      for (final entry in shown)
+        if (seen.add(entry.id))
+          GrocerySuggestion(
+            canonicalItemId: entry.id,
+            name: entry.name,
+            category: entry.category,
+            unit: entry.unit,
+          ),
+    ].take(limit).toList();
   }
 
   /// Finds OCR-tolerant canonical names without assuming the first character
@@ -119,6 +134,7 @@ class _BundledGroceryName {
     required this.normalizedName,
     required this.category,
     required this.unit,
+    required this.langs,
   });
 
   final String id;
@@ -126,6 +142,9 @@ class _BundledGroceryName {
   final String normalizedName;
   final String category;
   final String unit;
+
+  /// The languages this is the item's name in ("de,en").
+  final String langs;
 }
 
 List<_BundledGroceryName> _decodeNames(String raw) {
@@ -138,6 +157,7 @@ List<_BundledGroceryName> _decodeNames(String raw) {
       name: entry[2] as String,
       category: entry[3] as String,
       unit: entry[4] as String,
+      langs: entry[5] as String,
     );
   }).toList(growable: false);
 }

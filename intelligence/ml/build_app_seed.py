@@ -322,20 +322,26 @@ def main():
     # full alias/FTS catalog has been installed into Drift.
     autocomplete = []
     for item in out:
-        seen_names = set()
-        for key in ("name_de", "name_en", "name_fr", "name_es"):
-            name = item[key]
+        by_name = {}
+        for lang in ("de", "en", "fr", "es"):
+            name = item[f"name_{lang}"]
             normalized = normalise_text(name)
-            if not normalized or normalized in seen_names:
+            if not normalized:
                 continue
-            seen_names.add(normalized)
-            autocomplete.append([
+            # A name two languages share is one entry that says both: the app
+            # offers the reader's language first.
+            if normalized in by_name:
+                by_name[normalized][5] += f",{lang}"
+                continue
+            by_name[normalized] = [
                 normalized,
                 item["id"],
                 name,
                 item["category"],
                 item["default_unit"],
-            ])
+                lang,
+            ]
+        autocomplete.extend(by_name.values())
     autocomplete.sort(key=lambda entry: entry[0])
     AUTOCOMPLETE_DST.write_text(json.dumps(
         {"version": ASSET_VERSION, "entries": autocomplete},

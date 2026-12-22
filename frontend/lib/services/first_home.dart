@@ -13,6 +13,7 @@ import '../router.dart' show currentGroupIdProvider;
 import '../utils/list_composer_parser.dart' show parseComposerItem;
 import '../widgets/app_currency_dropdown.dart' show deviceCurrency;
 import 'response_cache_interceptor.dart';
+import 'scan/household_suggestion_engine.dart';
 import 'server_language_sync.dart' show effectiveLanguageCode;
 
 /// The lines typed into the first list before it exists on the server
@@ -79,9 +80,14 @@ class ColdStartHandoff {
     this.composerText = '',
     this.list,
     this.items = const [],
+    this.suggestions,
   });
 
   final String listId;
+
+  /// What was being suggested for [composerText]: the list goes on from it,
+  /// so the lines under the add line do not blink at the hand-over.
+  final HouseholdSuggestionEngine? suggestions;
 
   /// The list and its rows as written, read right before the hand-over: the
   /// list screen shows them on its first frame (title, lines, the shopping

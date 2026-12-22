@@ -443,6 +443,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       initialListName: widget.initialListName,
       initialList: _fromColdStart ? handoff?.list : null,
       initialItems: _fromColdStart ? handoff!.items : const [],
+      initialSuggestions: _fromColdStart ? handoff!.suggestions : null,
     )
       ..addListener(_onControllerChanged)
       ..onItemIdAdopted = _onItemIdAdopted;
@@ -453,6 +454,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         text: carried,
         selection: TextSelection.collapsed(offset: carried.length),
       );
+      // Its suggestions too, not only once the line has its focus back.
+      _showProductSuggestions = true;
+      _typing.value = _typingAnItem;
     }
     _scheduler = ref.read(syncSchedulerProvider);
     _composerFocusNode.addListener(_onComposerFocusChanged);
@@ -2328,13 +2332,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildAddLine(),
-                  if (_offerStaples)
-                    StapleChips(
-                      onList: {
-                        for (final i in _controller.items) i.name.toLowerCase(),
-                      },
-                      onAdd: (word) => unawaited(_addStaple(word)),
-                    ),
+                  // Out of the way of the suggestions with the first letter.
+                  ValueListenableBuilder(
+                    valueListenable: _typing,
+                    builder: (context, _, __) => _offerStaples
+                        ? StapleChips(
+                            onList: {
+                              for (final i in _controller.items)
+                                i.name.toLowerCase(),
+                            },
+                            onAdd: (word) => unawaited(_addStaple(word)),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                   ListenableBuilder(
                     listenable: Listenable.merge(
                         [_controller.suggestionsRevision, _typing]),

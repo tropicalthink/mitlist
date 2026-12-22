@@ -361,10 +361,12 @@ class _ListComposerSuggestionsState extends State<ListComposerSuggestions> {
                       : groceryCategoryLabel(l10n, suggestion.category),
               onTap: () {
                 // What was typed ("nutella") is gone once the field takes the
-                // suggestion's name, so it travels with the pick.
+                // suggestion's name, so it travels with the pick. Its amount
+                // stays: "2 mil" and Milk is two of it.
                 final typed = controller.text;
-                controller.text = suggestion.name;
-                widget.onSuggestionSelected?.call(suggestion, typed);
+                controller.text = composerWithName(typed, suggestion.name);
+                widget.onSuggestionSelected
+                    ?.call(suggestion, composerQuery(typed));
                 widget.onAdd();
               },
             ),
