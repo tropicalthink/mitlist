@@ -10,6 +10,7 @@ import 'providers/home_widgets_provider.dart' show widgetBridgeProvider;
 import 'providers/auth_provider.dart';
 import 'providers/group_provider.dart' show cachedGroupsProvider;
 import 'widgets/mitlist_bottom_nav.dart';
+import 'widgets/reading_width.dart';
 import 'widgets/shell_branch_switcher.dart';
 import 'providers/nav_badge_provider.dart';
 import 'providers/app_areas_provider.dart';
@@ -243,7 +244,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'welcome',
         pageBuilder: (context, state) => const NoTransitionPage<void>(
           key: _firstListPageKey,
-          child: WelcomeScreen(),
+          child: ReadingWidth(child: WelcomeScreen()),
         ),
       ),
       GoRoute(
@@ -323,8 +324,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => _FocusOnceShown(
-          child: BottomNavScaffold(navigationShell: navigationShell),
+        // The bar and the pinwall board use the whole window; each tab's page
+        // keeps to a width that reads well.
+        pageBuilder: (context, state, navigationShell) => MaterialPage<void>(
+          key: state.pageKey,
+          arguments: fullWidthPage,
+          child: _FocusOnceShown(
+            child: BottomNavScaffold(navigationShell: navigationShell),
+          ),
         ),
         branches: [
           StatefulShellBranch(
@@ -552,7 +559,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                       // nothing slides in.
                       if (state.uri.queryParameters['start'] == '1') {
                         return NoTransitionPage<void>(
-                            key: _firstListPageKey, child: screen);
+                            key: _firstListPageKey,
+                            child: ReadingWidth(child: screen));
                       }
                       return MaterialPage<void>(
                           key: state.pageKey, child: screen);

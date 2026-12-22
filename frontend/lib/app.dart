@@ -30,7 +30,9 @@ import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
 import 'services/product_events.dart';
+import 'widgets/focus_ring.dart';
 import 'widgets/intl_locale_scope.dart';
+import 'widgets/menu_arrow_keys.dart';
 import 'widgets/offline_banner.dart';
 import 'widgets/recipe_import_queue_listener.dart';
 
@@ -396,6 +398,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     final themeMode = ref.watch(themeModeProvider);
     final accent = ref.watch(effectiveAccentProvider);
     final boldText = ref.watch(boldTextProvider);
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final locale = ref.watch(localeProvider);
     // Keep the grocery label language in sync with the app locale so canonical
     // items render in the user's language (de/en/fr/es shipped in the seed).
@@ -405,8 +408,10 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       title: 'mitlist',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _scaffoldMessengerKey,
-      theme: MitlistTheme.lightWith(accent, boldText: boldText),
-      darkTheme: MitlistTheme.darkWith(accent, boldText: boldText),
+      theme: MitlistTheme.lightWith(accent,
+          boldText: boldText, highContrast: highContrast),
+      darkTheme: MitlistTheme.darkWith(accent,
+          boldText: boldText, highContrast: highContrast),
       themeMode: themeMode,
       routerConfig: router,
       locale: locale,
@@ -436,6 +441,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         if (data != mediaQuery) {
           content = MediaQuery(data: data, child: content);
         }
+        content = MenuArrowKeys(child: FocusRing(child: content));
 
         return IntlLocaleScope(child: content);
       },
