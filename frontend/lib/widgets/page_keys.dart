@@ -70,5 +70,15 @@ class _PageKeysState extends State<PageKeys> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => Actions(
+        // A text field takes Escape itself and only passes on what it means.
+        actions: {
+          if (widget.onEscape case final escape?)
+            DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) {
+              escape();
+              return null;
+            }),
+        },
+        child: widget.child,
+      );
 }

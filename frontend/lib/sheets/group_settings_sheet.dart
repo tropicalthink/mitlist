@@ -1039,33 +1039,40 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Semantics(
-                header: true,
-                child: Text(l10n.sheetGroupSettingsMembersLabel,
-                    style: textTheme.titleSmall),
-              ),
-              const Spacer(),
-              Text(
-                '${_members.where((m) => m.isActive).length}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodySmall
-                    ?.copyWith(color: textTheme.titleSmall?.color),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              AppButton(
-                size: AppButtonSize.sm,
-                variant: AppButtonVariant.ghost,
-                text: l10n.sheetGroupSettingsInvite,
-                icon: const AppIcon(name: 'userPlus'),
-                onPressed: () => InviteHouseholdSheet.show(
-                  context,
-                  groupId: widget.groupId,
+          // One line where it fits; with large text the button goes under.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(l10n.sheetGroupSettingsMembersLabel,
+                      style: textTheme.titleSmall),
                 ),
-              ),
-            ],
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text(
+                    '${_members.where((m) => m.isActive).length}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall
+                        ?.copyWith(color: textTheme.titleSmall?.color),
+                  ),
+                  const SizedBox(width: MitlistSpacing.sm),
+                  AppButton(
+                    size: AppButtonSize.sm,
+                    variant: AppButtonVariant.ghost,
+                    text: l10n.sheetGroupSettingsInvite,
+                    icon: const AppIcon(name: 'userPlus'),
+                    onPressed: () => InviteHouseholdSheet.show(
+                      context,
+                      groupId: widget.groupId,
+                    ),
+                  ),
+                ]),
+              ],
+            ),
           ),
           if (active.length > kHouseholdSizeNote) ...[
             const SizedBox(height: MitlistSpacing.xs),

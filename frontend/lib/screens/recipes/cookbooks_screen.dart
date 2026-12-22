@@ -142,7 +142,8 @@ class _CookbooksScreenState extends ConsumerState<CookbooksScreen> {
         showStandardActions: false,
       ),
       body: _buildBody(),
-      floatingActionButton: _isLoading
+      // Empty, the page's own button says the same.
+      floatingActionButton: _isLoading || (_error == null && _items.isEmpty)
           ? null
           : AppButton(
               size: AppButtonSize.lg,

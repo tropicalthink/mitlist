@@ -3132,27 +3132,30 @@ class _CompactCurrencyButton extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final items = currencyDropdownItems(l10n);
     return DropdownButtonHideUnderline(
-      child: DropdownButton<String>(
-        value: value,
-        style: textTheme.bodySmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: MitlistSpacing.space11),
+        child: DropdownButton<String>(
+          value: value,
+          style: textTheme.bodySmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
+          icon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 16,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          items: items,
+          // Closed, it shows only the code ("EUR"), so the amount keeps the
+          // row's width; the open menu still names each currency.
+          selectedItemBuilder: (context) => [
+            for (final item in items)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(item.value ?? '', maxLines: 1),
+              ),
+          ],
+          onChanged: onChanged,
         ),
-        icon: Icon(
-          Icons.keyboard_arrow_down_rounded,
-          size: 16,
-          color: colorScheme.onSurfaceVariant,
-        ),
-        items: items,
-        // Closed, it shows only the code ("EUR"), so the amount keeps the
-        // row's width; the open menu still names each currency.
-        selectedItemBuilder: (context) => [
-          for (final item in items)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(item.value ?? '', maxLines: 1),
-            ),
-        ],
-        onChanged: onChanged,
       ),
     );
   }
