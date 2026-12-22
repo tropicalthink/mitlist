@@ -556,6 +556,8 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
       _sharing = false;
       if (shared) _shared = true;
     });
+    // Sharing asks a guest their name first.
+    unawaited(_checkName());
   }
 
   Future<void> _showCode() async {
@@ -573,7 +575,8 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final roster = ref.watch(boardMembersProvider(widget.groupId)).valueOrNull;
+    final members = ref.watch(boardMembersProvider(widget.groupId));
+    final roster = members.valueOrNull;
     final memberCount = ref.watch(householdMemberCountProvider(widget.groupId));
     final isGuest = ref.watch(isGuestProvider);
     final pictures = widget.pictures;
@@ -583,6 +586,9 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
       if (_quietArrivals.contains(userId)) continue;
       final member = roster?.where((m) => m.userId == userId).firstOrNull;
       final name = firstNameOf(member);
+      // Their name is on its way with the new roster: the line waits for it
+      // rather than say "Someone joined" and change its mind.
+      if (name.isEmpty && members.isLoading) continue;
       final since = _arrivedAt[userId]!;
       final added = widget.items
           .where((i) => i.addedBy == userId && !i.createdAt.isBefore(since))

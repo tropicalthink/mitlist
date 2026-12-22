@@ -19,7 +19,8 @@ import '../../support/fakes.dart';
 /// The join page as the app's router builds it: the path's code, and the
 /// query's accept flag.
 Future<void> _open(WidgetTester tester, String location, FakeGroupService fake,
-    {InviteStatus status = InviteStatus.valid}) async {
+    {InviteStatus status = InviteStatus.valid,
+    void Function()? eachFrame}) async {
   fake.previewResult = InvitePreview(
     code: 'SUNNY-TACO',
     groupId: 'g1',
@@ -62,6 +63,10 @@ Future<void> _open(WidgetTester tester, String location, FakeGroupService fake,
       supportedLocales: AppLocalizations.supportedLocales,
     ),
   ));
+  for (var i = 0; i < 12; i++) {
+    eachFrame?.call();
+    await tester.pump(const Duration(milliseconds: 16));
+  }
   await tester.pumpAndSettle();
 }
 
@@ -83,7 +88,11 @@ void main() {
       'someone who said yes on the way in lands in the household without '
       'a second yes', (tester) async {
     final fake = FakeGroupService();
-    await _open(tester, '/join/sunny-taco?accept=1', fake);
+    await _open(tester, '/join/sunny-taco?accept=1', fake, eachFrame: () {
+      // Nothing to read or press flashes by on the way in.
+      expect(find.text('Decline'), findsNothing);
+      expect(find.text('Flat 3B'), findsNothing);
+    });
 
     expect(fake.joinCalls.single.code, 'SUNNY-TACO');
     expect(find.text('Accept invite'), findsNothing);

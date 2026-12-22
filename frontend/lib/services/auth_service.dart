@@ -615,10 +615,16 @@ class AuthService {
   ({User user, DateTime at})? _fetchedMe;
   Future<User>? _meInFlight;
 
+  /// How many edits of the profile have answered.
+  int _meEdits = 0;
+
   Future<User> _fetchMe() async {
+    final edits = _meEdits;
     try {
       final response = await _dio.get('/auth/me');
       final user = User.fromJson(response.data);
+      // Asked before an edit that has answered since: the edit's is newer.
+      if (edits != _meEdits) return user;
       // Keep the offline copy current so [cachedMe] never lags a rename or
       // verification the server already knows about.
       await _prefs.setString(ApiConfig.userDataKey, jsonEncode(user.toJson()));
@@ -668,7 +674,12 @@ class AuthService {
         }
       }
       _fetchedMe = null;
-      return User.fromJson(response.data);
+      _meEdits++;
+      final user = User.fromJson(response.data);
+      // The saved copy too: a guest who gave their name was still told their
+      // housemates saw the placeholder.
+      await _prefs.setString(ApiConfig.userDataKey, jsonEncode(user.toJson()));
+      return user;
     } on DioException catch (e) {
       _logFailure('Update user', e);
       throw apiException(e);
