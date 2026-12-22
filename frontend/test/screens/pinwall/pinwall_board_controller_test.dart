@@ -3,12 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/screens/pinwall/pinwall_board_controller.dart';
 
-PinwallPost _post(String id, {double? x, double? y}) => PinwallPost.fromJson({
+PinwallPost _post(String id, {double? x, double? y, int day = 1}) =>
+    PinwallPost.fromJson({
       'id': id,
       'group_id': 'g1',
       'user_id': 'u1',
       'content': 'note $id',
-      'created_at': '2026-12-01T10:00:00Z',
+      'created_at': '2026-12-${day.toString().padLeft(2, '0')}T10:00:00Z',
       'updated_at': '2026-12-01T10:00:00Z',
       if (x != null) 'pos_x': x,
       if (y != null) 'pos_y': y,
@@ -77,6 +78,33 @@ void main() {
     expect(c.positions.containsKey('c'), isTrue);
     expect(c.enteringIds, {'c'});
     expect(bPlace, isNotNull);
+  });
+
+  test('a new note takes a free place and leaves the others where they are',
+      () {
+    PinwallBoardController board(List<PinwallPost> posts) =>
+        PinwallBoardController(
+          posts: posts,
+          persistPosition: (id, x, y) async {},
+        )..applyTextScale(1.0);
+    final a = _post('a', day: 1);
+    final b = _post('b', day: 2);
+    final first = board([b, a]);
+    // Someone dragged "a" to where the third note would go.
+    final third = board([_post('c', day: 3), b, a]).positions['c']!;
+    final moved = _post('a', x: third.dx, y: third.dy, day: 1);
+
+    // Live, and the next time the board opens: newest first in the list.
+    final c = _post('c', day: 3);
+    first.syncPosts([c, b, moved]);
+    final reopened = board([c, b, moved]);
+    for (final shown in [first, reopened]) {
+      final gap = shown.positions['c']! - third;
+      expect(gap.dx.abs() > 130 || gap.dy.abs() > 190, isTrue,
+          reason: 'not on top of "a"');
+    }
+    expect(board([b, a]).positions, board([c, b, a]).positions..remove('c'),
+        reason: 'a new note moves nobody');
   });
 
   test('a note is never left off the cork', () {

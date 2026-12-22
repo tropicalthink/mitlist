@@ -13,6 +13,7 @@ import '../../providers/attachment_provider.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../repositories/outbox_error_classifier.dart';
 import '../../services/background_uploads.dart';
+import '../../utils/note_seed.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
@@ -24,8 +25,8 @@ import '../pinwall_link_chip.dart';
 import '../hub/pinned_memo_card.dart';
 
 import '../app_toast.dart';
+import '../pending_photo_tile.dart';
 import '../attachment_image.dart';
-import '../spinner.dart';
 
 const _kNotePalette = MitlistColors.notePalette;
 const _kNotePaletteDark = MitlistColors.notePaletteDark;
@@ -234,13 +235,13 @@ class PinwallNoteCard extends ConsumerWidget {
         name: ref.watch(pinwallAuthorNamesProvider(groupId))[post.userId]);
     final when = relativeDay(post.createdAt, l10n);
 
-    final idHash = post.id.hashCode;
+    final idHash = noteSeed(post.id);
     // Home shows notes flat and square: the tilt and the pins belong to the
     // board (D-20).
     final rot = _isHub ? 0.0 : ((idHash % 13) - 6) * 0.012;
 
-    // An explicitly chosen color wins; otherwise fall back to the stable
-    // id-hash palette pick so legacy notes keep the color they always had.
+    // The note's own colour (chosen, or picked as it was pinned) wins; an
+    // older note keeps the one its id always gave it.
     final palette = dark ? _kNotePaletteDark : _kNotePalette;
     final paletteByName = dark
         ? MitlistColors.notePaletteByNameDark
@@ -357,7 +358,7 @@ class PinwallNoteCard extends ConsumerWidget {
                 ),
                 child: AspectRatio(
                   aspectRatio: 1,
-                  child: _PendingPhotoTile(
+                  child: PendingPhotoTile(
                     photo: p,
                     onRetry: () => uploads.retry(p),
                     cacheWidth: (mediaThumbSize *
@@ -402,7 +403,7 @@ class PinwallNoteCard extends ConsumerWidget {
                           BorderRadius.circular(MitlistTheme.radiusSm),
                       child: SizedBox(
                         height: mediaHeroHeight,
-                        child: _PendingPhotoTile(
+                        child: PendingPhotoTile(
                           photo: pending.first,
                           onRetry: () => uploads.retry(pending.first),
                           cacheWidth: (cardWidth *
@@ -579,7 +580,8 @@ class PinwallNoteCard extends ConsumerWidget {
                     ? l10n.pinwallRemindedLabel(reminderText)
                     : l10n.pinwallReminderLabel(reminderText),
                 style: textTheme.labelSmall?.copyWith(color: mutedColor),
-                maxLines: 1,
+                // A note on the board is narrow, and the time comes last.
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -694,57 +696,6 @@ class PinwallNoteCard extends ConsumerWidget {
       button: onEdit != null,
       hint: onEdit != null ? l10n.pinwallEditNote : null,
       child: tappable,
-    );
-  }
-}
-
-/// A photo on its way to the server, painted from this device: a spinner
-/// while it uploads; when it failed, a retry the whole tile answers.
-class _PendingPhotoTile extends StatelessWidget {
-  const _PendingPhotoTile({
-    required this.photo,
-    required this.onRetry,
-    required this.cacheWidth,
-  });
-
-  final PendingPhoto photo;
-  final VoidCallback onRetry;
-  final int cacheWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final scheme = Theme.of(context).colorScheme;
-    final failed = photo.failed;
-    return Semantics(
-      label:
-          failed ? l10n.pinwallPhotoUploadFailed : l10n.pinwallPhotoUploading,
-      button: failed,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: failed ? onRetry : null,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Image.memory(
-              photo.bytes,
-              fit: BoxFit.cover,
-              cacheWidth: cacheWidth,
-              gaplessPlayback: true,
-              errorBuilder: (_, __, ___) =>
-                  ColoredBox(color: scheme.surfaceContainerLow),
-            ),
-            ColoredBox(
-              color: scheme.surface.withValues(alpha: failed ? 0.6 : 0.3),
-            ),
-            Center(
-              child: failed
-                  ? Icon(Icons.refresh, size: 18, color: scheme.error)
-                  : AppSpinner(size: AppSpinnerSize.sm, color: scheme.primary),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

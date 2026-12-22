@@ -289,7 +289,9 @@ class RecipeRepository {
         if (local != null) return _withLocalFields(remote, local);
       }
       return remote;
-    } catch (_) {
+    } catch (e) {
+      // Deleted by a housemate: the copy kept here is not the recipe.
+      if (isNotFoundError(e)) rethrow;
       final local = await getRecipeOnce(recipeId);
       if (local != null) return local;
       rethrow;
@@ -1648,7 +1650,7 @@ class RecipeRepository {
       cookTime: row.cookTime,
       totalTime: row.totalTime,
       servings: row.servings,
-      imageUrl: row.imageUrl,
+      imageUrl: row.imageUrl?.isEmpty ?? true ? null : row.imageUrl,
       visibility: row.visibility,
       groupId: row.groupId,
       tags: _decodeTags(row.tagsJson),

@@ -279,11 +279,7 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 	if req.ExpectedUpdatedAt != nil &&
 		existing.UpdatedAt.Truncate(time.Second).
 			After(req.ExpectedUpdatedAt.Truncate(time.Second)) {
-		api.RespondJSON(w, http.StatusConflict, map[string]any{
-			"error":   "conflict",
-			"message": "This expense was changed by someone else.",
-			"current": existing,
-		})
+		h.respondExpenseConflict(w, r, userID, existing)
 		return
 	}
 
@@ -334,14 +330,28 @@ func (h *FinanceHandler) UpdateExpense(w http.ResponseWriter, r *http.Request) {
 			api.RespondError(w, err)
 			return
 		}
-		api.RespondJSON(w, http.StatusConflict, map[string]any{
-			"error":   "conflict",
-			"message": "This expense was changed by someone else.",
-			"current": current,
-		})
+		h.respondExpenseConflict(w, r, userID, current)
 		return
 	}
 	api.RespondJSON(w, http.StatusOK, existing)
+}
+
+// respondExpenseConflict answers an edit made on an older version with the
+// expense as it is now, its splits included: "use theirs" stores this answer,
+// and a row without splits cannot say what the reader owes.
+func (h *FinanceHandler) respondExpenseConflict(w http.ResponseWriter, r *http.Request, userID uuid.UUID, current *models.Expense) {
+	splits, err := h.service.ListExpenseSplits(r.Context(), userID, current.ID)
+	if err != nil {
+		api.RespondError(w, err)
+		return
+	}
+	withSplits := *current
+	withSplits.Splits = splits
+	api.RespondJSON(w, http.StatusConflict, map[string]any{
+		"error":   "conflict",
+		"message": "This expense was changed by someone else.",
+		"current": withSplits,
+	})
 }
 
 // ExportExpensesJSON GET /api/v1/finance/export/json

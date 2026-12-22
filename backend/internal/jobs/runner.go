@@ -48,10 +48,21 @@ type jobMeta struct {
 	NextRun  time.Time `json:"next_run,omitempty"`
 }
 
+// skipLogger says that a job was skipped because its last run still goes.
+type skipLogger struct{ log *logger.Logger }
+
+func (l skipLogger) Info(string, ...interface{}) {
+	l.log.Warn().Msg("job skipped: its last run is still going")
+}
+
+func (l skipLogger) Error(err error, msg string, _ ...interface{}) {
+	l.log.Error().Err(err).Msg(msg)
+}
+
 // NewRunner creates a new job runner.
 func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       newCron(),
+		cron:       newCron(log),
 		db:         db,
 		push:       pushSvc,
 		log:        log,
@@ -62,7 +73,7 @@ func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner
 // NewRunnerWithDispatcher creates a Runner that routes notifications through the dispatcher.
 func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       newCron(),
+		cron:       newCron(log),
 		db:         db,
 		dispatcher: dispatcher,
 		log:        log,
@@ -84,10 +95,10 @@ func jobContext() (context.Context, context.CancelFunc) {
 // logger, so it has to have one: with nil it took the whole server down the
 // first time a slow database made a job outlast its interval. Recover is
 // outermost, so nothing around a job can do that either.
-func newCron() *cron.Cron {
+func newCron(log *logger.Logger) *cron.Cron {
 	return cron.New(cron.WithChain(
 		cron.Recover(cron.DefaultLogger),
-		cron.SkipIfStillRunning(cron.DiscardLogger),
+		cron.SkipIfStillRunning(skipLogger{log}),
 	))
 }
 

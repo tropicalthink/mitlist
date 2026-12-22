@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mitlist-app/mitlist/pkg/logger"
 	"github.com/robfig/cron/v3"
 	"github.com/stretchr/testify/require"
 )
@@ -12,7 +13,7 @@ import (
 // A slow database makes a job outlast its interval. The next tick passes;
 // it used to crash the server.
 func TestSlowJobSkipsTheNextTick(t *testing.T) {
-	c := newCron()
+	c := newCron(logger.New("test"))
 	var runs atomic.Int32
 	release := make(chan struct{})
 	id := c.Schedule(cron.Every(time.Hour), cron.FuncJob(func() {
@@ -35,7 +36,7 @@ func TestSlowJobSkipsTheNextTick(t *testing.T) {
 }
 
 func TestPanickingJobDoesNotEscape(t *testing.T) {
-	c := newCron()
+	c := newCron(logger.New("test"))
 	id := c.Schedule(cron.Every(time.Hour), cron.FuncJob(func() { panic("boom") }))
 	require.NotPanics(t, c.Entry(id).WrappedJob.Run)
 }

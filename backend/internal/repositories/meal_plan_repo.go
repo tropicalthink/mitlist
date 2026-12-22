@@ -33,9 +33,9 @@ func (r *MealPlanRepo) CreateMealPlan(ctx context.Context, mp *models.MealPlan) 
 	mp.UpdatedAt = now
 
 	_, err := r.pool.Exec(ctx, `
-		INSERT INTO meal_plans (id, group_id, date, slot, kind, recipe_id, note, servings, cook_user_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-	`, mp.ID, mp.GroupID, mp.Date, mp.Slot, mp.Kind, mp.RecipeID, mp.Note, mp.Servings, mp.CookUserID, mp.CreatedAt, mp.UpdatedAt)
+		INSERT INTO meal_plans (id, group_id, date, slot, kind, recipe_id, note, servings, cook_user_id, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+	`, mp.ID, mp.GroupID, mp.Date, mp.Slot, mp.Kind, mp.RecipeID, mp.Note, mp.Servings, mp.CookUserID, mp.CreatedBy, mp.CreatedAt, mp.UpdatedAt)
 	return err
 }
 

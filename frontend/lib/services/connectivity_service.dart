@@ -60,10 +60,8 @@ class ConnectivityService {
   int _consecutiveFailures = 0;
   bool _reported = true;
 
-  /// Whether any probe has produced a verdict yet in this process. Used only to
-  /// suppress a spurious "changed" event for the very first verdict, which has
-  /// no prior value to differ from.
-  bool _hasVerdict = false;
+  /// What listeners were last told; an untested network counts as online.
+  bool _announced = true;
 
   ConnectivityService({
     Connectivity? connectivity,
@@ -139,13 +137,14 @@ class ConnectivityService {
       // Losing the interface is unambiguous — report offline immediately.
       _consecutiveFailures = 0;
       _reported = false;
-      _controller.add(false);
+      _announce(false);
       return;
     }
     // Gaining an interface is not the same as having internet. Debounce (links
     // flap) then probe before announcing we're back online.
     _debounceTimer = Timer(_debounce, () async {
       final online = await isOnline();
+      _announced = online;
       if (!_controller.isClosed) _controller.add(online);
     });
   }
@@ -179,6 +178,7 @@ class ConnectivityService {
       _invalidateCache();
       _consecutiveFailures = 0;
       _reported = false;
+      _announce(false);
       return false;
     }
 
@@ -228,18 +228,17 @@ class ConnectivityService {
   /// stares at a banner contradicted by a working network) while a wrong
   /// "online" is cheap (one outbox drain attempt fails and is retried). So we
   /// clear the streak on the first success but need [_failureThreshold]
-  /// failures in a row to flip the other way.
+  /// failures in a row to flip the other way. A failure never ends an offline
+  /// verdict: without an interface the streak is empty, and one request tried
+  /// anyway used to read as "back online" and take the offline bar away.
   bool _record(bool reachable) {
-    final previous = _reported;
     if (reachable) {
       _consecutiveFailures = 0;
       _reported = true;
     } else {
       _consecutiveFailures++;
-      _reported = _consecutiveFailures < _failureThreshold;
+      _reported = _reported && _consecutiveFailures < _failureThreshold;
     }
-    final settled = _hasVerdict;
-    _hasVerdict = true;
     if (_reported) {
       _stopRecovery();
     } else {
@@ -254,10 +253,15 @@ class ConnectivityService {
     // outbox sat unsynced until the app was resumed or the user happened to
     // make another write. A flip seen by a probe or by a real request (and
     // the offline recovery probe) is now the recovery signal.
-    if (settled && _reported != previous && !_controller.isClosed) {
-      _controller.add(_reported);
-    }
+    // One failure below the threshold says nothing either way.
+    if (reachable || !_reported) _announce(_reported);
     return _reported;
+  }
+
+  void _announce(bool online) {
+    if (online == _announced || _controller.isClosed) return;
+    _announced = online;
+    _controller.add(online);
   }
 
   /// Drops the cached probe result and the failure streak, so the next

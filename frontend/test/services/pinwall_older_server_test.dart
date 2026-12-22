@@ -20,6 +20,7 @@ class _V105Pinwall implements HttpClientAdapter {
   static const _fields = {'group_id', 'content', 'remind_at'};
 
   final accepted = <Map<String, dynamic>>[];
+  int refused = 0;
   final _keys = <String, String>{};
 
   static ResponseBody _json(Object body, int status) => ResponseBody.fromString(
@@ -43,6 +44,7 @@ class _V105Pinwall implements HttpClientAdapter {
       }
     }
     if (!_fields.containsAll(body.keys)) {
+      refused++;
       return _json(
           {'error': 'validation_error', 'message': 'invalid JSON body'}, 400);
     }
@@ -86,5 +88,33 @@ void main() {
     expect(server.accepted, [
       {'group_id': _groupId, 'content': 'Take the bins out'},
     ]);
+  });
+
+  test('a coloured note is posted without its colour, which is then not sent',
+      () async {
+    final server = _V105Pinwall();
+    final container = ProviderContainer(overrides: [
+      dioProvider.overrideWithValue(Dio(
+          BaseOptions(baseUrl: '${ApiConfig.baseUrl}${ApiConfig.apiPrefix}'))
+        ..httpClientAdapter = server),
+    ]);
+    addTearDown(container.dispose);
+    final pinwall = await container.read(pinwallServiceProviderAsync.future);
+
+    for (final op in ['op-1', 'op-1', 'op-2']) {
+      await pinwall.createPost(_groupId,
+          content: op, color: 'mint', idempotencyKey: op);
+    }
+    await pinwall.createPost(_groupId,
+        content: 'With a chore',
+        color: 'mint',
+        linkedEntityType: 'chore',
+        linkedEntityId: _choreId,
+        idempotencyKey: 'op-3');
+
+    expect([for (final note in server.accepted) note['content']],
+        ['op-1', 'op-1', 'op-2', 'With a chore']);
+    expect(server.accepted.any((n) => n.containsKey('color')), isFalse);
+    expect(server.refused, 2, reason: 'the colour once, the link once');
   });
 }

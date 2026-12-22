@@ -68,6 +68,12 @@ func (m *MockUserRepo) TouchGuestActivity(ctx context.Context, id uuid.UUID) err
 	return args.Error(0)
 }
 
+func (m *MockUserRepo) HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+	args := m.Called(ctx, id)
+	ids, _ := args.Get(0).([]uuid.UUID)
+	return ids, args.Error(1)
+}
+
 func (m *MockUserRepo) SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error {
 	args := m.Called(ctx, id, zone)
 	return args.Error(0)

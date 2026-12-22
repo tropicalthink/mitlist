@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +11,7 @@ import 'providers/auth_provider.dart';
 import 'providers/group_provider.dart' show cachedGroupsProvider;
 import 'widgets/mitlist_bottom_nav.dart';
 import 'widgets/shell_branch_switcher.dart';
+import 'providers/household_live_provider.dart';
 import 'providers/nav_badge_provider.dart';
 import 'providers/app_areas_provider.dart';
 import 'providers/outbox_provider.dart' show outboxCoordinatorProvider;
@@ -18,6 +19,7 @@ import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
 import 'services/error_reporter.dart';
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
+import 'utils/browser_back.dart';
 import 'utils/route_history.dart';
 import 'utils/shell_tab_load.dart';
 
@@ -67,6 +69,7 @@ import 'screens/recipes/cookbook_add_recipes_screen.dart';
 import 'models/feature_board_models.dart';
 import 'models/recipe_models.dart';
 import 'screens/meal_plans/meal_plan_screen.dart';
+import 'screens/page_not_found_screen.dart';
 import 'screens/shopping/shopping_trip_screen.dart';
 import 'screens/scanner/scanner_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -188,10 +191,14 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   final refreshListenable = _RouterRefreshListenable(ref);
 
+  // In a browser the address names the page on screen, also one opened from
+  // inside the app, so a reload stays on it and its link can be sent.
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: _sessionBootstrapPath,
     refreshListenable: refreshListenable,
+    errorBuilder: (context, state) => const PageNotFoundScreen(),
     redirect: (context, state) {
       final authState = ref.read(authStateProvider);
       final authBootstrap = ref.read(authBootstrapProvider);
@@ -388,15 +395,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                     name: 'recipeCreate',
                     parentNavigatorKey: _rootNavigatorKey,
                     builder: (context, state) {
-                      final extra = state.extra as Map<String, String?>?;
+                      final extra = extraAs<Map<Object?, Object?>>(state.extra);
                       return RecipeCreationScreen(
                         startManual: extra?['entryMode'] == 'manual',
                         startWithLink: extra?['entryMode'] == 'url',
-                        initialTitle: extra?['initialTitle'],
-                        initialIngredients: extra?['initialIngredients'],
-                        initialSteps: extra?['initialSteps'],
+                        initialTitle: extraAs(extra?['initialTitle']),
+                        initialIngredients:
+                            extraAs(extra?['initialIngredients']),
+                        initialSteps: extraAs(extra?['initialSteps']),
                         initialUrl: state.uri.queryParameters['url'],
-                        initialText: extra?['importText'],
+                        initialText: extraAs(extra?['importText']),
                       );
                     },
                   ),
@@ -424,7 +432,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         parentNavigatorKey: _rootNavigatorKey,
                         builder: (context, state) => CookbookDetailScreen(
                           collectionId: state.pathParameters['collectionId']!,
-                          initial: state.extra as RecipeCollection?,
+                          initial: extraAs(state.extra),
                         ),
                         routes: [
                           GoRoute(
@@ -436,7 +444,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                               collectionId:
                                   state.pathParameters['collectionId']!,
                               excludedRecipeIds:
-                                  state.extra as Set<String>? ?? const {},
+                                  extraAs<Set<String>>(state.extra) ?? const {},
                             ),
                           ),
                         ],
@@ -476,15 +484,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                         name: 'recipeCook',
                         parentNavigatorKey: _rootNavigatorKey,
                         builder: (context, state) {
-                          final extra = state.extra as Map<String, Object?>?;
+                          final extra =
+                              extraAs<Map<Object?, Object?>>(state.extra);
                           return CookModeScreen(
                             recipeId: state.pathParameters['recipeId']!,
-                            recipe: extra?['recipe'] as Recipe?,
-                            ingredients: extra?['ingredients']
-                                as List<RecipeIngredient>?,
-                            steps: extra?['steps'] as List<RecipeStep>?,
-                            servings: extra?['servings'] as int?,
-                            mealPlanId: extra?['mealPlanId'] as String?,
+                            recipe: extraAs(extra?['recipe']),
+                            ingredients: extraAs(extra?['ingredients']),
+                            steps: extraAs(extra?['steps']),
+                            servings: extraAs(extra?['servings']),
+                            mealPlanId: extraAs(extra?['mealPlanId']),
                           );
                         },
                       ),
@@ -698,6 +706,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 
+  if (kIsWeb) {
+    final back =
+        BrowserBack(router: router, rootNavigatorKey: _rootNavigatorKey);
+    WidgetsBinding.instance.addObserver(back);
+    ref.onDispose(() => WidgetsBinding.instance.removeObserver(back));
+  }
+
   // Feed the feedback sheet's page attribution: record every location change
   // so submissions can report the screen the user was on (and came from).
   router.routerDelegate.addListener(() {
@@ -716,6 +731,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
+
+/// What a page was opened with, when it is still that. In a browser it is not
+/// after Back and Forward: the history keeps text only, so a page gets its
+/// `extra` back as plain JSON or not at all, and loads its own data.
+T? extraAs<T extends Object>(Object? extra) => extra is T ? extra : null;
 
 const _lastShellTabKey = 'nav_last_tab_index';
 
@@ -775,6 +795,14 @@ class _FocusOnceShownState extends State<_FocusOnceShown> {
   }
 }
 
+/// Whether the shell may open the tab the last session ended on. Only when the
+/// app was opened as such: an address in the browser ([openedAt], the
+/// platform's first route: a reload, a bookmark, another tab) names its own
+/// page, also when that page is Home.
+bool restoresLastTab({required String openedAt, required int openedBranch}) =>
+    openedBranch == 0 &&
+    (openedAt.isEmpty || openedAt == Navigator.defaultRouteName);
+
 class BottomNavScaffold extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
   const BottomNavScaffold({super.key, required this.navigationShell});
@@ -796,6 +824,11 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
   /// restore below must not drag the user somewhere else.
   late final int _initialIndex = widget.navigationShell.currentIndex;
 
+  late final bool _restores = restoresLastTab(
+    openedAt: WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+    openedBranch: _initialIndex,
+  );
+
   /// The tab [_restoreLastTab] is about to open: until it has, the bar marks
   /// that tab and Home stays unpainted, so a start does not flash Home.
   int? _restoring;
@@ -804,7 +837,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
   void initState() {
     super.initState();
     final saved = loadedPrefs?.getInt(_lastShellTabKey) ?? 0;
-    if (_initialIndex == 0 && saved > 0 && saved < 5) _restoring = saved;
+    if (_restores && saved > 0 && saved < 5) _restoring = saved;
     _markCurrentTabVisited();
     _restoreLastTab();
   }
@@ -836,8 +869,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
     final saved = prefs.getInt(_lastShellTabKey) ?? 0;
     if (!mounted || _restored) return;
     _restored = true;
-    final onHome =
-        _initialIndex == 0 && widget.navigationShell.currentIndex == 0;
+    final onHome = _restores && widget.navigationShell.currentIndex == 0;
     if (onHome && saved != 0 && saved < 5) {
       widget.navigationShell.goBranch(saved);
       markShellTabVisited(ref, saved);
@@ -875,6 +907,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
     final groupId = ref.watch(currentGroupIdProvider);
     if (groupId != null && groupId.isNotEmpty) {
       ref.watch(groceryGraphSyncProvider(groupId));
+      ref.watch(householdLiveProvider(groupId));
     }
     final badgeData = ref.watch(navBadgeCountsProvider);
     final visibleAreas = ref.watch(visibleAreasProvider);

@@ -111,7 +111,8 @@ void main() {
               description: 'Groceries',
               amountLabel: '25.00',
               payer: 'Ana',
-              createdAt: DateTime.utc(2026, 1, 1),
+              date: DateTime.utc(2026, 1, 1, 12),
+              notes: 'Milk 2.50\nWine 9.00',
               currency: 'EUR',
               userLabels: const {'ana': 'Ana Lima', 'ben': 'Ben Ode'},
             ),
@@ -126,6 +127,10 @@ void main() {
     // ignore: avoid_print
     print('B6 expense detail: splits $savedMs ms, fresh $freshMs ms, '
         '${server.requests} requests');
+
+    // Who paid, when, and what was written with it.
+    expect(shows('Paid by Ana · Thu, Jan 1'), isTrue);
+    expect(shows('Milk 2.50\nWine 9.00'), isTrue);
 
     expect(savedMs, lessThanOrEqualTo(16));
     expect(freshMs, lessThanOrEqualTo(_latency.inMilliseconds + 16));

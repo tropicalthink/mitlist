@@ -25,7 +25,10 @@ import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../../utils/app_link_intent.dart';
 import '../../providers/finance_provider.dart'
     show financeRepositoryProvider, financeServiceProviderAsync;
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../services/finance_service.dart';
+import '../../services/sse_service.dart' show SseEvent;
+import '../../utils/coalesced_refresh.dart';
 import '../../sheets/expense_creation_sheet.dart';
 import '../../sheets/balance_explainer_sheet.dart';
 import '../../sheets/expense_detail_sheet.dart';
@@ -197,8 +200,20 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (groupId != null && groupId != _recurringCountGroup) {
       _recurringCountGroup = groupId;
       unawaited(_loadRecurringCount());
+      // A housemate's new repeating bill, or one that ended, shows here too.
+      unawaited(_recurringLive?.cancel());
+      _recurringLive = ref.read(sseServiceProvider).events.listen((event) {
+        if (event.groupId == groupId &&
+            (event.isResync || event.type.startsWith('recurring_expense:'))) {
+          _recurringRefresh.schedule(groupId);
+        }
+      });
     }
   }
+
+  StreamSubscription<SseEvent>? _recurringLive;
+  late final _recurringRefresh =
+      CoalescedRefresh<String>((_) => _loadRecurringCount());
 
   /// Notices the person's balance reaching zero during this visit (plan 072,
   /// Closed): never on the first read, only a change seen here.
@@ -589,6 +604,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     }
     _ownSaveHaptic?.cancel();
     _arrivalsClear?.cancel();
+    unawaited(_recurringLive?.cancel());
+    _recurringRefresh.cancel();
     _timelineScrollController.removeListener(_onTimelineScroll);
     _timelineScrollController.dispose();
     _controller
@@ -626,7 +643,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
               currency: expense.baseCurrency)
           : null,
       payer: expense.payer,
-      createdAt: expense.createdAt,
+      payerIsMe: expense.payerIsMe,
+      date: expense.date,
+      notes: expense.notes,
       // Without an admin (D-82) someone whose money is in it, or whoever
       // added it, deletes it; when that is not known the server decides.
       onDelete:
@@ -747,6 +766,9 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
 
   Future<void> _afterExpenseSheet(bool? created) async {
     if (created == true && mounted) {
+      // What was added may be a repeating bill, whose row is not among the
+      // timeline's own.
+      unawaited(_loadRecurringCount());
       // Saved (plan 072, Done): the row lands in the timeline and the
       // amount rolls into the balance. The roll's lock is the haptic; while
       // the server has not counted it yet, the landing is.
@@ -884,8 +906,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final canSettle = _controller.hasHousehold &&
         !_controller.isLoading &&
         _controller.errorMessage == null;
-    final showSettlementsNudge =
-        canSettle && (_controller.suggestions.isNotEmpty);
+    final needsMyAnswer = _controller.settlementsNeedingMyResponse.isNotEmpty;
+    final awaitingAnswer = _controller.settlementsAwaitingOthers.isNotEmpty;
+    final showSettlementsNudge = canSettle &&
+        (_controller.suggestions.isNotEmpty || needsMyAnswer || awaitingAnswer);
     // Before the first expense, a $0.00 balance and a Settlements tab only
     // add things to read around the one thing to do: add an expense. A
     // failed load has no balance to show: the error and Retry are the
@@ -964,6 +988,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
                       _controller.isLoading || _controller.balancePending,
                   openBalanceCount: _controller.openBalanceCount,
                   suggestionCount: _controller.suggestions.length,
+                  needsMyAnswer: needsMyAnswer,
+                  awaitingAnswer: awaitingAnswer,
                   onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
                   onSettleUp: mySuggestion == null
                       ? null

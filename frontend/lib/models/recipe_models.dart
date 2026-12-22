@@ -19,6 +19,10 @@ String _normalizeJsonForApi(String value, {String emptyFallback = '{}'}) {
   return jsonEncode({'text': trimmed});
 }
 
+/// A picture's address, or null for none: the server says `""` for that.
+String? _link(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value : null;
+
 /// Recipe visibility values, mirroring the backend's models.Recipe constants.
 class RecipeVisibility {
   const RecipeVisibility._();
@@ -146,7 +150,7 @@ class Recipe {
         cookTime: json['cook_time'] as int? ?? 0,
         totalTime: json['total_time'] as int? ?? 0,
         servings: json['servings'] as int? ?? 1,
-        imageUrl: json['image_url'] as String?,
+        imageUrl: _link(json['image_url']),
         imageOptions: (json['image_options'] is List)
             ? (json['image_options'] as List).whereType<String>().toList()
             : const [],
@@ -679,7 +683,7 @@ class RecipeClipResponse {
                   RecipeClipIngredient.fromJson(e.cast<String, dynamic>()))
               .toList()
           : const [],
-      imageUrl: json['image_url'] as String?,
+      imageUrl: _link(json['image_url']),
       imageOptions: (json['image_options'] is List)
           ? (json['image_options'] as List).whereType<String>().toList()
           : const [],

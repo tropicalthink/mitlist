@@ -320,4 +320,24 @@ void main() {
     expect(ids, hasLength(2 * 20 * 3));
     expect(ids.every((id) => id >= 0 && id <= 0x7fffffff), isTrue);
   });
+
+  testWidgets('finishing the dish ends its timers, so leaving asks nothing',
+      (tester) async {
+    final alarms = _FakeAlarms(allowed: true);
+    final l10n =
+        await _startCooking(tester, alarms, PromptBudget(), pushed: true);
+    await _startTimer(tester, '2 min');
+    await tester
+        .tap(find.bySemanticsLabel(RegExp('^${l10n.cookModeAdvanceStep}')));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
+    await tester
+        .tap(find.bySemanticsLabel(RegExp('^${l10n.cookModeFinishCooking}')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(alarms.pending, isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.cookModeLeaveTitle), findsNothing);
+    expect(find.text('recipe page'), findsOneWidget);
+  });
 }

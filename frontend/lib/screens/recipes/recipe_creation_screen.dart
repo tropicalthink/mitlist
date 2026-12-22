@@ -410,7 +410,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       });
 
       final stepCount = clip.instructionsMd
-          .split('\n\n')
+          .split('\n')
           .where((s) => s.trim().isNotEmpty)
           .length;
       final l10n = AppLocalizations.of(context)!;
@@ -1091,9 +1091,17 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                 ),
               ),
             ),
-            if (mode != null) _buildBottomBar(colorScheme),
           ],
         ),
+        // The page's own bar, so a toast floats above the button and not on
+        // it; it still rides on the keyboard.
+        bottomNavigationBar: mode == null
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom),
+                child: _buildBottomBar(colorScheme),
+              ),
       ),
     );
   }

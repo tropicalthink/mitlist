@@ -1541,6 +1541,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeDetailCook => 'Cook';
 
   @override
+  String get recipeDetailGone => 'This recipe is gone';
+
+  @override
+  String get recipeDetailGoneDesc =>
+      'It was deleted, or it isn’t shared with you.';
+
+  @override
+  String get pageNotFoundTitle => 'This page doesn’t exist';
+
+  @override
+  String get pageNotFoundDesc => 'The link may be old or mistyped.';
+
+  @override
   String get recipeDetailCouldNotLoad => 'This recipe didn\'t load';
 
   @override
@@ -5048,8 +5061,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseDetailNotSplitYet => 'This expense isn\'t split yet.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'No receipts attached. Add one when editing the expense.';
+  String get expenseDetailAddReceipt => 'Add a receipt photo';
 
   @override
   String pinwallLinkedTo(String entity) {
@@ -6347,6 +6359,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get openInAppButton => 'Open in mitlist';
+
+  @override
+  String get recipeShareCopied => 'Link copied';
 
   @override
   String recipeShareSubject(String title) {
@@ -9766,6 +9781,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String momentRippleTurnsPassed(String name) {
     return '$name’s turns go to the rest of you now.';
+  }
+
+  @override
+  String momentRippleAwayLater(String name, String start, String end) {
+    return '$name’s away $start – $end. Their turns go to the rest of you.';
   }
 
   @override

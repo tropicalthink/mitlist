@@ -2475,6 +2475,8 @@ void main() {
     ));
     await tester.pump();
     expect(find.byType(HubSkeleton), findsNothing);
+    // The feed reads once a burst of news has settled for a second.
+    await tester.pump(const Duration(seconds: 1));
     await _pumpAfter(tester);
 
     expect(home.calls, greaterThan(snapshotsBefore));
@@ -3741,6 +3743,7 @@ class FakePinwallService implements PinwallService {
       DateTime? remindAt,
       String? linkedEntityType,
       String? linkedEntityId,
+      String? color,
       String? idempotencyKey}) async {
     throw UnimplementedError();
   }

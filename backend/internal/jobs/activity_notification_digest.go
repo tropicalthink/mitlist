@@ -42,6 +42,8 @@ type activityNotificationBatchRepo interface {
 	// SettlementStatus reads a payment's state now; found is false once it
 	// is deleted.
 	SettlementStatus(ctx context.Context, id uuid.UUID) (status models.SettlementStatus, found bool, err error)
+	// ExpenseExists reports whether an expense was not deleted meanwhile.
+	ExpenseExists(ctx context.Context, id uuid.UUID) (bool, error)
 }
 
 type postgresActivityNotificationBatchRepo struct{ db repositories.DBTX }
@@ -109,6 +111,12 @@ func (r *postgresActivityNotificationBatchRepo) SettlementStatus(ctx context.Con
 		return "", false, err
 	}
 	return status, true, nil
+}
+
+func (r *postgresActivityNotificationBatchRepo) ExpenseExists(ctx context.Context, id uuid.UUID) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM expenses WHERE id = $1)`, id).Scan(&exists)
+	return exists, err
 }
 
 func (r *postgresActivityNotificationBatchRepo) DeferActivityNotificationBatch(ctx context.Context, id uuid.UUID, updatedAt, until time.Time) error {
@@ -194,8 +202,11 @@ var heldSettlementStatus = map[string]models.SettlementStatus{
 
 // stillTrue reports whether a batch's news still holds as it goes out.
 func (j *ActivityNotificationDigest) stillTrue(ctx context.Context, batch activityNotificationBatch) (bool, error) {
-	want, ok := heldSettlementStatus[batch.Type]
-	if !ok {
+	want, isSettlement := heldSettlementStatus[batch.Type]
+	// One expense added and deleted again before its digest went out: there
+	// is nothing to tell, and the notification would open nothing.
+	isExpense := batch.Type == models.NotificationTypeExpenseCreated && batch.ItemCount <= 1
+	if !isSettlement && !isExpense {
 		return true, nil
 	}
 	var payload models.NotificationPayload
@@ -205,6 +216,9 @@ func (j *ActivityNotificationDigest) stillTrue(ctx context.Context, batch activi
 	id, err := uuid.Parse(payload.ID)
 	if err != nil {
 		return true, nil
+	}
+	if isExpense {
+		return j.repo.ExpenseExists(ctx, id)
 	}
 	status, found, err := j.repo.SettlementStatus(ctx, id)
 	if err != nil {

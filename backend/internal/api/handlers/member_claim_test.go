@@ -351,6 +351,14 @@ func TestThatWasMe_HouseholdOfTwoCompletesAfterADay(t *testing.T) {
 	execSQL(t, `UPDATE group_memberships SET left_at = now() WHERE group_id = $1 AND user_id = $2`, w.group.ID, w.bob.ID)
 	w.setGuest(t, w.alice, 3*time.Hour)
 
+	// The review before it says so too: no housemate is there to confirm.
+	rec := execRequest(t, w.claims, http.MethodGet, w.member(w.alice.ID.String()+"/claim"), nil, w.carolTok)
+	requireStatus(t, rec, http.StatusOK)
+	var before models.MemberClaimPreview
+	parseJSONResponse(t, rec, &before)
+	require.NotNil(t, before.CompletesAt)
+	assert.WithinDuration(t, time.Now().Add(24*time.Hour), *before.CompletesAt, time.Minute)
+
 	res := w.claim(t, w.carolTok, w.alice)
 	require.Equal(t, http.StatusCreated, res.code)
 	var view models.MemberClaimView

@@ -77,6 +77,39 @@ void main() {
     });
   });
 
+  group('without a network interface', () {
+    test('a request that fails does not read as back online', () async {
+      final os = _FakeConnectivity([ConnectivityResult.none]);
+      final svc = ConnectivityService(
+          connectivity: os, reachabilityProbe: () async => false);
+      addTearDown(svc.dispose);
+      final events = <bool>[];
+      svc.onStatusChange.listen(events.add);
+
+      expect(await svc.isOnline(), isFalse);
+      svc.reportRequestOutcome(reachable: false);
+      expect(svc.isKnownOffline, isTrue);
+      await pumpEventQueue();
+      expect(events, [false], reason: 'the offline bar must stay');
+    });
+
+    test('coming back after a resume is announced', () async {
+      final os = _FakeConnectivity([ConnectivityResult.none]);
+      final svc = ConnectivityService(
+          connectivity: os, reachabilityProbe: () async => true);
+      addTearDown(svc.dispose);
+      final events = <bool>[];
+      svc.onStatusChange.listen(events.add);
+
+      await svc.isOnline();
+      svc.reset();
+      os.result = [ConnectivityResult.wifi];
+      await svc.isOnline();
+      await pumpEventQueue();
+      expect(events, [false, true]);
+    });
+  });
+
   group('ConnectivityService.isOnline', () {
     test('offline when no interface, without probing', () async {
       var probed = false;

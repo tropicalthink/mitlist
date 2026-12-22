@@ -1885,6 +1885,14 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "This recipe is gone",
+  "@recipeDetailGone": {"description": "Recipe page: the recipe was deleted"},
+  "recipeDetailGoneDesc": "It was deleted, or it isn’t shared with you.",
+  "@recipeDetailGoneDesc": {"description": "Recipe page: under 'This recipe is gone'"},
+  "pageNotFoundTitle": "This page doesn’t exist",
+  "@pageNotFoundTitle": {"description": "An address the app has no page for"},
+  "pageNotFoundDesc": "The link may be old or mistyped.",
+  "@pageNotFoundDesc": {"description": "Under 'This page doesn’t exist'"},
   "recipeDetailCouldNotLoad": "This recipe didn't load",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -6491,9 +6499,9 @@
   "@expenseDetailNotSplitYet": {
     "description": "Empty state when expense has no splits"
   },
-  "expenseDetailNoReceipts": "No receipts attached. Add one when editing the expense.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Add a receipt photo",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "pinwallLinkedTo": "Linked to {entity}",
   "@pinwallLinkedTo": {
@@ -8250,6 +8258,10 @@
   "openInAppButton": "Open in mitlist",
   "@openInAppButton": {
     "description": "Button shown in a phone browser that hands the current invite or share link to the installed app"
+  },
+  "recipeShareCopied": "Link copied",
+  "@recipeShareCopied": {
+    "description": "Toast after sharing a recipe in a browser that has no share sheet: the link is on the clipboard"
   },
   "recipeShareSubject": "{title} on mitlist",
   "@recipeShareSubject": {
@@ -12398,6 +12410,11 @@
         "type": "String"
       }
     }
+  },
+  "momentRippleAwayLater": "{name}’s away {start} – {end}. Their turns go to the rest of you.",
+  "@momentRippleAwayLater": {
+    "description": "Like momentRippleAway, for time away that has not started: first and last day (short dates)",
+    "placeholders": {"name": {"type": "String"}, "start": {"type": "String"}, "end": {"type": "String"}}
   },
   "momentRippleAway": "{name}’s away till {date}. Their turns go to the rest of you.",
   "@momentRippleAway": {

@@ -1322,6 +1322,10 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "Dit recept is er niet meer",
+  "recipeDetailGoneDesc": "Het is verwijderd of niet met je gedeeld.",
+  "pageNotFoundTitle": "Deze pagina bestaat niet",
+  "pageNotFoundDesc": "De link is misschien oud of verkeerd getypt.",
   "recipeDetailCouldNotLoad": "Dit recept kon niet worden geladen",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -4373,9 +4377,9 @@
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "Geen bonnen bijgevoegd. Voeg er een toe bij het bewerken van de uitgave.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Foto van de bon toevoegen",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "expenseDetailNotSplitYet": "Deze uitgave is nog niet verdeeld.",
   "@expenseDetailNotSplitYet": {
@@ -5204,6 +5208,7 @@
   "recipeAddToCookbookFailed": "Kon niet aan kookboek toevoegen",
   "sharedRecipeOpenInApp": "Openen in mitlist",
   "openInAppButton": "Openen in mitlist",
+  "recipeShareCopied": "Link gekopieerd",
   "recipeShareSubject": "{title} op mitlist",
   "accountExportCalendar": "Agenda exporteren (.ics)",
   "billingAutoRenewDisclosure": "De betaling wordt via je store-account afgerekend. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de lopende periode opzegt. Beheer of annuleer het in je App Store- of Google Play-account.",
@@ -6204,6 +6209,7 @@
   "momentRippleRotaFrom": "{name} staat vanaf {day} op het rooster.",
   "momentRippleRotaNow": "{name} staat nu ook op het rooster.",
   "momentRippleTurnsPassed": "De beurten van {name} gaan nu naar de rest.",
+  "momentRippleAwayLater": "{name} is weg van {start} tot {end}; de anderen nemen de beurten over.",
   "momentRippleAway": "{name} is weg tot {date}; de anderen nemen de beurten over.",
   "momentRippleBillsJoin": "Terugkerende rekeningen zijn vanaf de volgende ook voor {name}.",
   "momentRippleBillsLeave": "Terugkerende rekeningen gaan vanaf de volgende zonder {name} verder.",

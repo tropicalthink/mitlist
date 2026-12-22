@@ -57,8 +57,8 @@ void main() {
 
   const notes = 'Milk 2.00\nOat milk 3.00\nBeer 5.00';
 
-  Future<(_FakeFinance, _FakeLines)> pump(
-      WidgetTester tester, _FakeLines lines) async {
+  Future<(_FakeFinance, _FakeLines)> pump(WidgetTester tester, _FakeLines lines,
+      {String? amount = '10.00'}) async {
     final finance = _FakeFinance();
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -72,14 +72,14 @@ void main() {
         financeRepositoryProvider.overrideWith((ref) async => finance),
         lineSplitSourceProvider.overrideWithValue(lines),
       ],
-      child: const MaterialApp(
+      child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SingleChildScrollView(
             child: ExpenseCreationSheet(
               initialDescription: 'Lidl',
-              initialAmount: '10.00',
+              initialAmount: amount,
               initialNotes: notes,
             ),
           ),
@@ -122,6 +122,16 @@ void main() {
       {_sam},
       {_me},
     ]);
+  });
+
+  testWidgets('with no amount typed, the lines give it', (tester) async {
+    await pump(tester, _FakeLines(), amount: null);
+    await tester.tap(find.text('Split by item · 3 items'));
+    await settle(tester);
+    expect(find.text('Oat milk'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await settle(tester);
+    expect(find.text('10.00'), findsOneWidget);
   });
 
   testWidgets('new lines start shared; a tap gives the beer to me',

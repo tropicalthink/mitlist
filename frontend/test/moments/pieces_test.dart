@@ -130,6 +130,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(locked, 1);
         expect(find.text('€19.85'), findsOneWidget);
+        expect(find.bySemanticsLabel('€19.85'), findsOneWidget,
+            reason: 'still read out once it has rolled');
         expect(tester.binding.hasScheduledFrame, isFalse);
       });
 
