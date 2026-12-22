@@ -171,6 +171,20 @@ void main() {
       await _elapse(tester, const Duration(seconds: 1));
       expect(server.requests, hasLength(1));
       expect(server.liveStreams, 1);
+
+      // Offline, nobody is shown as here.
+      server.publishTransient('presence:state', 'g1', {
+        'user_ids': ['me', 'jonas']
+      });
+      await _elapse(tester, const Duration(seconds: 1));
+      List<Object?> here() =>
+          sse.lastEvent('presence:state', 'g1')!.payload['user_ids'] as List;
+      expect(here(), ['me', 'jonas']);
+      offline = true;
+      server.link = SseLink.down;
+      server.endOpenStreams();
+      await _elapse(tester, const Duration(minutes: 1));
+      expect(here(), isEmpty);
       return sse;
     });
   });

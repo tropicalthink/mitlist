@@ -217,6 +217,15 @@ class SseService {
         if (_isKnownOffline()) {
           // Nothing to try until the network is back: the app wakes this on
           // the connectivity flip, on resume and when a screen connects.
+          // Nobody can be said to be here meanwhile; the server names them
+          // all again on connect.
+          final here = lastEvent('presence:state', groupId)?.payload;
+          if ((here?['user_ids'] as List?)?.isNotEmpty ?? false) {
+            _emit(SseEvent(
+                type: 'presence:state',
+                groupId: groupId,
+                payload: const {'user_ids': <String>[]}));
+          }
           if (await _wait(null, gen)) failures = 0;
           continue;
         }
