@@ -20,6 +20,8 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_divider.dart';
 import '../../widgets/app_toast.dart';
+import '../../widgets/former_households_card.dart'
+    show formerHouseholdsProvider;
 import '../../widgets/mitlist_app_bar.dart';
 
 /// What a former member still has of a household (D-82): their money. The
@@ -55,6 +57,25 @@ class _FormerMoney {
   final FinanceSummary summary;
   final List<Expense> expenses;
   final List<Settlement> settlements;
+
+  /// The payments suggested to or from the reader.
+  List<ReimbursementSuggestion> get suggested => [
+        for (final r in summary.reimbursements)
+          if (r.fromUserId == me || r.toUserId == me) r,
+      ];
+
+  /// [suggested] without those already recorded and waiting for an answer:
+  /// the balance counts a payment only once it is confirmed, so the server
+  /// goes on suggesting it (as the Money tab does, `suggestions` in
+  /// expenses_controller.dart).
+  List<ReimbursementSuggestion> get toSettle => [
+        for (final r in suggested)
+          if (!settlements.any((s) =>
+              s.status == SettlementStatus.pending &&
+              s.fromUserId == r.fromUserId &&
+              s.toUserId == r.toUserId))
+            r,
+      ];
 
   Map<String, String> get names => {
         for (final b in summary.balances) b.userId: b.displayName,
@@ -143,6 +164,9 @@ class _FormerHouseholdMoneyScreenState
       await _load();
     } catch (e) {
       if (mounted) AppToast.error(context, l10n.expenseSettlementFailed);
+      // It may have been recorded with only the answer lost: then it shows as
+      // waiting and is not offered a second time.
+      if (mounted) await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -218,12 +242,16 @@ class _FormerHouseholdMoneyScreenState
 
   List<Widget> _body(_FormerMoney money, AppLocalizations l10n) {
     final theme = Theme.of(context);
-    final names = money.names;
+    // The summary names only the people it pairs the reader with; the list
+    // of households they left names everyone they have money with there.
+    final household = ref
+        .watch(formerHouseholdsProvider)
+        .valueOrNull
+        ?.where((h) => h.id == widget.groupId)
+        .firstOrNull;
+    final names = {...?household?.people, ...money.names};
     String name(String id) => names[id] ?? '';
-    final mine = [
-      for (final r in money.summary.reimbursements)
-        if (r.fromUserId == money.me || r.toUserId == money.me) r,
-    ];
+    final mine = money.toSettle;
     final toAnswer = [
       for (final s in money.settlements)
         if (s.status == SettlementStatus.pending &&
@@ -312,39 +340,42 @@ class _FormerHouseholdMoneyScreenState
         ];
 
     return [
-      AppCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: mine.isEmpty
-              ? [
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-                    child: Text(l10n.expenseAllSettled,
-                        style: theme.textTheme.bodyLarge),
-                  ),
-                ]
-              : rows([
-                  for (final r in mine)
-                    row(
-                      title: r.fromUserId == money.me
-                          ? l10n.expenseSuggestYouPay(r.toDisplayName)
-                          : l10n.expenseSuggestPaysYou(r.fromDisplayName),
-                      amount: _amount(r.amount),
-                      actions: [
-                        AppButton(
-                          key: ValueKey(
-                              'former-settle-${r.fromUserId}-${r.toUserId}'),
-                          text: l10n.expenseSettleUp,
-                          size: AppButtonSize.sm,
-                          variant: AppButtonVariant.outline,
-                          onPressed: _busy ? null : () => _settle(r, money),
-                        ),
-                      ],
+      // Nothing to settle but a payment waiting: not settled yet, and the
+      // payments below say so.
+      if (mine.isNotEmpty || money.suggested.isEmpty)
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: mine.isEmpty
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: MitlistSpacing.sm),
+                      child: Text(l10n.expenseAllSettled,
+                          style: theme.textTheme.bodyLarge),
                     ),
-                ]),
+                  ]
+                : rows([
+                    for (final r in mine)
+                      row(
+                        title: r.fromUserId == money.me
+                            ? l10n.expenseSuggestYouPay(r.toDisplayName)
+                            : l10n.expenseSuggestPaysYou(r.fromDisplayName),
+                        amount: _amount(r.amount),
+                        actions: [
+                          AppButton(
+                            key: ValueKey(
+                                'former-settle-${r.fromUserId}-${r.toUserId}'),
+                            text: l10n.expenseSettleUp,
+                            size: AppButtonSize.sm,
+                            variant: AppButtonVariant.outline,
+                            onPressed: _busy ? null : () => _settle(r, money),
+                          ),
+                        ],
+                      ),
+                  ]),
+          ),
         ),
-      ),
       if (toAnswer.isNotEmpty || waiting.isNotEmpty) ...[
         label(l10n.formerMoneyPayments),
         AppCard(
