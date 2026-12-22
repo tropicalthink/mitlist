@@ -333,13 +333,19 @@ class _NoBundled extends BundledGrocerySuggestionService {
 /// all), on a database that outlives a single pump, so a test can use the
 /// app once on a good network and then open it again on a bad one.
 class OfflineApp {
-  OfflineApp({HouseholdServer? server, QueryInterceptor? queries})
+  /// [database]: one that already exists (an older version's file), instead
+  /// of a new one in memory.
+  OfflineApp(
+      {HouseholdServer? server,
+      QueryInterceptor? queries,
+      AppDatabase? database})
       : server = server ?? HouseholdServer(),
-        db = AppDatabase(DatabaseConnection(
-            queries == null
-                ? NativeDatabase.memory()
-                : NativeDatabase.memory().interceptWith(queries),
-            closeStreamsSynchronously: true)) {
+        db = database ??
+            AppDatabase(DatabaseConnection(
+                queries == null
+                    ? NativeDatabase.memory()
+                    : NativeDatabase.memory().interceptWith(queries),
+                closeStreamsSynchronously: true)) {
     net = FakeNetwork(routes: this.server.routes());
   }
 
