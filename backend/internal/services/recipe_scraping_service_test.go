@@ -293,7 +293,7 @@ func TestRecipeScraping_JSONLD_PartialExtraction(t *testing.T) {
   "image": "https://example.com/img.jpg"
 }
 </script>
-<ul><li>1 onion</li></ul>
+<ul><li>1 onion</li><li>200 ml stock</li><li>1 tbsp butter</li></ul>
 </body>
 </html>`
 

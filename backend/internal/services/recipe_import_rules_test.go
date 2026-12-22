@@ -239,6 +239,9 @@ func TestScrapeHTMLCountsServingsTheWayAPersonReadsTheYield(t *testing.T) {
 		"12 Stück":                             12,
 		"6 to 8 servings":                      6,
 		"3 à 4 personen":                       3,
+		"about 2 dozen medium pancakes":        24,
+		"1 Dutzend":                            12,
+		"2 dozen, 8 servings":                  8,
 	} {
 		y, _ := json.Marshal(yield)
 		page := `<html><head><script type="application/ld+json">{"@type": "Recipe", "name": "R",

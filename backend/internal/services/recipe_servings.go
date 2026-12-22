@@ -14,7 +14,9 @@ var (
 	// "Serves 4", "Für 4", "Pour 6", "Para 4", "Voor 4".
 	servingsAfterWordRe = regexp.MustCompile(`(?i)\b(?:serves|feeds|für|pour|para|voor)\s+(\d+)`)
 	// A size, not a count: 9x5", 13" x 18", 20 cm.
-	servingsSizeRe  = regexp.MustCompile(`\d+\s*(?:x|×|"|″|”|''|-inch|inch|in\b|cm\b)`)
+	servingsSizeRe = regexp.MustCompile(`\d+\s*(?:x|×|"|″|”|''|-inch|inch|in\b|cm\b)`)
+	// "about 2 dozen pancakes", "1 Dutzend".
+	servingsDozenRe = regexp.MustCompile(`(?i)(?:(\d+)|\b(?:a|one|ein|une|una|een))\s*(?:dozen|dutzend|douzaines?|docenas?|dozijn)\b`)
 	servingsDigitRe = regexp.MustCompile(`\d+`)
 	servingsWordRe  = regexp.MustCompile(`(?i)^\s*(?:makes\s+)?([\p{L}]+)\b`)
 )
@@ -49,6 +51,13 @@ func servingsCount(yield string) *int {
 	}
 	if m := servingsAfterWordRe.FindStringSubmatch(y); m != nil {
 		return pick(m[1])
+	}
+	if m := servingsDozenRe.FindStringSubmatch(y); m != nil {
+		dozens := 1
+		if m[1] != "" {
+			dozens, _ = strconv.Atoi(m[1])
+		}
+		return pick(strconv.Itoa(dozens * 12))
 	}
 	sizes := servingsSizeRe.FindAllStringIndex(y, -1)
 	for _, loc := range servingsDigitRe.FindAllStringIndex(y, -1) {
