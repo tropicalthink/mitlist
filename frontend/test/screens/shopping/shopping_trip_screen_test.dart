@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
@@ -47,6 +48,23 @@ class _Repo implements ListRepository {
   final Map<String, List<ListItem>> items;
   final List<(String, bool)> writes = [];
   Error? failWith;
+
+  /// Lines made here that have synced: their id then, their id now.
+  final Map<String, String> synced = {};
+
+  @override
+  String resolveItemId(String itemId) => synced[itemId] ?? itemId;
+
+  /// The create of [from] lands: its row is now [to].
+  void sync(String from, String to) {
+    synced[from] = to;
+    for (final list in items.values) {
+      final i = list.indexWhere((e) => e.id == from);
+      if (i < 0) continue;
+      list[i] = _item(to, list[i].name,
+          checked: list[i].checked, priceCents: list[i].priceCents);
+    }
+  }
 
   @override
   Future<List<ItemList>> getListsByGroupOnce(String groupId) async => [
@@ -110,8 +128,25 @@ ListItem _item(String id, String name,
       updatedAt: DateTime.utc(2026, 1, 1),
     );
 
+Expense _tripExpense() => Expense(
+      id: 'e-trip',
+      groupId: _gid,
+      payerId: 'me',
+      amount: 249,
+      baseAmount: 249,
+      fxRate: 1,
+      description: 'Groceries',
+      category: 'groceries',
+      currency: 'EUR',
+      notes: '',
+      date: DateTime.utc(2026, 12, 20),
+      createdAt: DateTime.utc(2026, 12, 20),
+    );
+
+/// With [navigator], the trip is opened over another screen.
 Future<_Repo> _open(WidgetTester tester,
-    {SyncScheduler? scheduler,
+    {GlobalKey<NavigatorState>? navigator,
+    SyncScheduler? scheduler,
     int? milkPriceCents,
     List<ListItem>? items,
     _Presence? presence,
@@ -167,9 +202,16 @@ Future<_Repo> _open(WidgetTester tester,
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const ShoppingTripScreen(),
+      navigatorKey: navigator,
+      home: navigator == null
+          ? const ShoppingTripScreen()
+          : const Scaffold(body: Text('Home')),
     ),
   ));
+  if (navigator != null) {
+    unawaited(navigator.currentState!.push<void>(
+        MaterialPageRoute(builder: (_) => const ShoppingTripScreen())));
+  }
   await _settle(tester);
   return repo;
 }
@@ -286,20 +328,7 @@ void main() {
     final sheet =
         tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
     expect(sheet.listItemIds, ['a']);
-    sheet.onCreated!(Expense(
-      id: 'e-trip',
-      groupId: _gid,
-      payerId: 'me',
-      amount: 249,
-      baseAmount: 249,
-      fxRate: 1,
-      description: 'Groceries',
-      category: 'groceries',
-      currency: 'EUR',
-      notes: '',
-      date: DateTime.utc(2026, 12, 20),
-      createdAt: DateTime.utc(2026, 12, 20),
-    ));
+    sheet.onCreated!(_tripExpense());
     await _settle(tester);
     final note = ShopThreadNote.read(await SharedPreferences.getInstance(),
         userId: 'me', groupId: _gid, now: DateTime.now());
@@ -307,8 +336,31 @@ void main() {
     expect(note?.listName, 'Groceries');
   });
 
-  // The sheet reads the amount as the device's keyboard types it: "2.49"
-  // was read as 249 on a German phone.
+  // Lines typed on the list a moment ago reach the server while the trip is
+  // open, and with it get another id.
+  testWidgets('a ticked line that syncs stays in the basket', (tester) async {
+    final repo = await _open(tester, items: [
+      _item('local-1', 'Milk', priceCents: 249),
+      _item('b', 'Eggs', position: 1),
+    ]);
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+
+    repo.sync('local-1', 's-1');
+    await tester.fling(find.text('Eggs'), const Offset(0, 400), 1000);
+    await _settle(tester);
+
+    expect(find.text('Milk'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await _settle(tester);
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+    final sheet =
+        tester.widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    expect(sheet.initialAmount, '2.49');
+    expect(sheet.listItemIds, ['s-1']);
+  });
+
   testWidgets('on a German device the trip total takes a comma',
       (tester) async {
     tester.platformDispatcher.localeTestValue = const Locale('de', 'DE');
