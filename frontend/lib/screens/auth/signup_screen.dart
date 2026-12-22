@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'auth_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +17,7 @@ import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/google_logo.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/guest_continue_button.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/app_input.dart';
@@ -601,27 +601,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
 /// "By creating an account, you agree to our Terms of Service and Privacy
 /// Policy." as one sentence that wraps like prose, with the two names as
 /// links.
-class _TermsLine extends StatefulWidget {
+class _TermsLine extends StatelessWidget {
   const _TermsLine({required this.onTerms, required this.onPrivacy});
 
   final VoidCallback onTerms;
   final VoidCallback onPrivacy;
-
-  @override
-  State<_TermsLine> createState() => _TermsLineState();
-}
-
-class _TermsLineState extends State<_TermsLine> {
-  late final _terms = TapGestureRecognizer()..onTap = () => widget.onTerms();
-  late final _privacy = TapGestureRecognizer()
-    ..onTap = () => widget.onPrivacy();
-
-  @override
-  void dispose() {
-    _terms.dispose();
-    _privacy.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -637,22 +621,23 @@ class _TermsLineState extends State<_TermsLine> {
       decoration: TextDecoration.underline,
       decorationColor: scheme.onSurfaceVariant,
     );
+    // A widget, not a tappable stretch of text, which Tab passes by.
+    WidgetSpan opens(String name, VoidCallback onTap) => WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          child: AppTap(
+            onTap: onTap,
+            child: Text(name, style: link, textScaler: TextScaler.noScaling),
+          ),
+        );
     return Text.rich(
       TextSpan(
         style: base,
         children: [
           TextSpan(text: l10n.authSignupTermsPrefix),
-          TextSpan(
-            text: l10n.accountTermsTitle,
-            style: link,
-            recognizer: _terms,
-          ),
+          opens(l10n.accountTermsTitle, onTerms),
           TextSpan(text: l10n.authSignupAnd),
-          TextSpan(
-            text: l10n.authSignupPrivacyPolicy,
-            style: link,
-            recognizer: _privacy,
-          ),
+          opens(l10n.authSignupPrivacyPolicy, onPrivacy),
           TextSpan(text: l10n.authSignupPeriod),
         ],
       ),

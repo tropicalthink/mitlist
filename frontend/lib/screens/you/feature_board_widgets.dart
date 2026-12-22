@@ -6,6 +6,7 @@ import '../../models/feature_board_models.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/chip.dart';
 
 /// Pieces shared by the board list and the request detail screen.
@@ -174,59 +175,57 @@ class FeatureBoardVoteButton extends StatelessWidget {
     final background = hasVoted ? colorScheme.primary : colorScheme.surface;
     final foreground = hasVoted ? colorScheme.onPrimary : colorScheme.onSurface;
 
-    return Semantics(
-      button: enabled,
-      label: hasVoted ? l10n.featureBoardRemoveUpvote : l10n.featureBoardUpvote,
-      value: l10n.featureBoardVotes(voteCount),
-      child: Material(
-        color: background,
-        borderRadius:
+    return Material(
+      color: background,
+      borderRadius:
+          const BorderRadius.all(Radius.circular(MitlistTheme.radiusMd)),
+      child: AppTap(
+        ink: true,
+        label:
+            '${hasVoted ? l10n.featureBoardRemoveUpvote : l10n.featureBoardUpvote}, ${l10n.featureBoardVotes(voteCount)}',
+        onTap: enabled ? onPressed : null,
+        inkRadius:
             const BorderRadius.all(Radius.circular(MitlistTheme.radiusMd)),
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          borderRadius:
-              const BorderRadius.all(Radius.circular(MitlistTheme.radiusMd)),
-          child: Container(
-            width: MitlistSpacing.space12,
-            padding: const EdgeInsets.symmetric(
-              vertical: MitlistSpacing.space2,
+        child: Container(
+          width: MitlistSpacing.space12,
+          padding: const EdgeInsets.symmetric(
+            vertical: MitlistSpacing.space2,
+          ),
+          decoration: BoxDecoration(
+            borderRadius:
+                const BorderRadius.all(Radius.circular(MitlistTheme.radiusMd)),
+            border: Border.all(
+              color: hasVoted ? colorScheme.primary : colorScheme.outline,
+              width: 2,
             ),
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.all(
-                  Radius.circular(MitlistTheme.radiusMd)),
-              border: Border.all(
-                color: hasVoted ? colorScheme.primary : colorScheme.outline,
-                width: 2,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (isVoting)
-                  SizedBox(
-                    width: MitlistSpacing.space4,
-                    height: MitlistSpacing.space4,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: foreground,
-                    ),
-                  )
-                else
-                  AppIcon(
-                    name: hasVoted ? 'check' : 'chevronUp',
-                    size: MitlistSpacing.space4,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isVoting)
+                SizedBox(
+                  width: MitlistSpacing.space4,
+                  height: MitlistSpacing.space4,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
                     color: foreground,
                   ),
-                const SizedBox(height: MitlistSpacing.space0_5),
-                Text(
-                  '$voteCount',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: foreground,
-                        fontWeight: FontWeight.w700,
-                      ),
+                )
+              else
+                AppIcon(
+                  name: hasVoted ? 'check' : 'chevronUp',
+                  size: MitlistSpacing.space4,
+                  color: foreground,
                 ),
-              ],
-            ),
+              const SizedBox(height: MitlistSpacing.space0_5),
+              Text(
+                '$voteCount',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: foreground,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
           ),
         ),
       ),

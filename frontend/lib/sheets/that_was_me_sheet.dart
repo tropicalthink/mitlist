@@ -183,7 +183,11 @@ class _ThatWasMeSheetState extends ConsumerState<ThatWasMeSheet> {
               : l10n.thatWasMeBalanceOwes(guest, amount);
       final completes = p.completesAt;
       children.addAll([
-        Text(l10n.thatWasMeMovesLabel, style: theme.textTheme.titleSmall),
+        Semantics(
+          header: true,
+          child:
+              Text(l10n.thatWasMeMovesLabel, style: theme.textTheme.titleSmall),
+        ),
         const SizedBox(height: MitlistSpacing.xs),
         Text(
           counts.isEmpty ? l10n.thatWasMeNothing : counts.join(' · '),

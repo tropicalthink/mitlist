@@ -1015,8 +1015,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
         children: [
           Row(
             children: [
-              Text(l10n.sheetGroupSettingsMembersLabel,
-                  style: textTheme.titleSmall),
+              Semantics(
+                header: true,
+                child: Text(l10n.sheetGroupSettingsMembersLabel,
+                    style: textTheme.titleSmall),
+              ),
               const Spacer(),
               Text(
                 '${_members.where((m) => m.isActive).length}',
@@ -1067,8 +1070,11 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
           ],
           if (former.isNotEmpty && !foldFormer) ...[
             const SizedBox(height: MitlistSpacing.md),
-            Text(l10n.sheetGroupSettingsFormerMembersLabel,
-                style: textTheme.titleSmall),
+            Semantics(
+              header: true,
+              child: Text(l10n.sheetGroupSettingsFormerMembersLabel,
+                  style: textTheme.titleSmall),
+            ),
             const SizedBox(height: MitlistSpacing.sm),
             const AppDivider(),
             ...former.map(_buildMemberTile),
@@ -1253,11 +1259,19 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
       final child = AppButton(
         key: ValueKey('$key-${member.userId}'),
         text: text,
+        // Every row has one: say whose.
+        semanticLabel: tooltip ?? '$text, ${member.displayName}',
         size: AppButtonSize.sm,
         variant: AppButtonVariant.ghost,
         onPressed: onPressed,
       );
-      return tooltip == null ? child : Tooltip(message: tooltip, child: child);
+      return tooltip == null
+          ? child
+          : Tooltip(
+              message: tooltip,
+              excludeFromSemantics: true,
+              child: child,
+            );
     }
 
     // "That was me" (D-83): an open claim on this guest decides the row;

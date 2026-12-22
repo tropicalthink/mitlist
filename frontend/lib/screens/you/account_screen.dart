@@ -41,6 +41,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/mitlist_app_bar.dart';
 import '../../widgets/settings_list.dart';
@@ -519,24 +520,28 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_isEditingName)
-                  TextField(
-                    controller: _nameController,
-                    focusNode: _nameFocusNode,
-                    style: textTheme.headlineSmall,
-                    decoration: const InputDecoration(
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                      border: InputBorder.none,
-                    ),
-                    onSubmitted: (_) => _saveName(),
-                    textInputAction: TextInputAction.done,
-                  )
+                  FieldName(
+                      name: l10n.accountYourName,
+                      controller: _nameController,
+                      child: TextField(
+                        controller: _nameController,
+                        focusNode: _nameFocusNode,
+                        style: textTheme.headlineSmall,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          border: InputBorder.none,
+                        ),
+                        onSubmitted: (_) => _saveName(),
+                        textInputAction: TextInputAction.done,
+                      ))
                 else
-                  Semantics(
-                    button: true,
-                    label: l10n.accountEditYourName,
-                    child: GestureDetector(
-                      onTap: _startEditingName,
+                  AppTap(
+                    label: '$_name. ${l10n.accountEditYourName}',
+                    onTap: _startEditingName,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: MitlistSpacing.space11),
                       child: Row(
                         children: [
                           Flexible(
@@ -559,7 +564,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: MitlistSpacing.sm),
+                // The name's own height already leaves the gap.
+                if (_isEditingName) const SizedBox(height: MitlistSpacing.sm),
                 Text(
                   _email,
                   style: textTheme.bodySmall,
@@ -1248,53 +1254,48 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: onTap != null,
-      enabled: onTap != null,
+    return AppTap(
+      ink: true,
       label: value == null ? label : '$label, $value',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.zero,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          child: Row(
-            children: [
-              icon,
-              const SizedBox(width: MitlistSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        child: Row(
+          children: [
+            icon,
+            const SizedBox(width: MitlistSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (value != null)
                     Text(
-                      label,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      maxLines: 2,
+                      value!,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
                     ),
-                    if (value != null)
-                      Text(
-                        value!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                      ),
-                  ],
-                ),
+                ],
               ),
-              // Flexible so a long value (a language, large text) shares
-              // the row instead of pushing past its edge.
-              if (trailing != null)
-                Flexible(child: trailing!)
-              else if (onTap != null)
-                AppIcon(
-                    name: 'chevronRight',
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ],
-          ),
+            ),
+            // Flexible so a long value (a language, large text) shares
+            // the row instead of pushing past its edge.
+            if (trailing != null)
+              Flexible(child: trailing!)
+            else if (onTap != null)
+              AppIcon(
+                  name: 'chevronRight',
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ],
         ),
       ),
     );
