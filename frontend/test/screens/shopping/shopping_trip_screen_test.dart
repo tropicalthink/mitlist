@@ -146,6 +146,7 @@ Expense _tripExpense() => Expense(
 /// With [navigator], the trip is opened over another screen.
 Future<_Repo> _open(WidgetTester tester,
     {GlobalKey<NavigatorState>? navigator,
+    bool ownNavigator = false,
     SyncScheduler? scheduler,
     int? milkPriceCents,
     List<ListItem>? items,
@@ -209,8 +210,12 @@ Future<_Repo> _open(WidgetTester tester,
     ),
   ));
   if (navigator != null) {
-    unawaited(navigator.currentState!.push<void>(
-        MaterialPageRoute(builder: (_) => const ShoppingTripScreen())));
+    unawaited(navigator.currentState!.push<void>(MaterialPageRoute(
+        builder: (_) => ownNavigator
+            ? Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute(
+                    builder: (_) => const ShoppingTripScreen()))
+            : const ShoppingTripScreen())));
   }
   await _settle(tester);
   return repo;
@@ -389,6 +394,27 @@ void main() {
     final note = ShopThreadNote.read(await SharedPreferences.getInstance(),
         userId: 'me', groupId: _gid, now: DateTime.now());
     expect(note?.expenseId, 'e-trip');
+  });
+
+  // Signed out right after the trip: the screens it opened over are gone.
+  testWidgets('"Add expense" does nothing once the app around it is gone',
+      (tester) async {
+    final navigator = GlobalKey<NavigatorState>();
+    await _open(tester,
+        milkPriceCents: 249, navigator: navigator, ownNavigator: true);
+    await tester.tap(find.text('Milk'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('trip-finish')));
+    await tester.pump(const Duration(milliseconds: 600));
+    navigator.currentState!.pop();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await tester.tap(find.text('Add expense'));
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ExpenseCreationSheet), findsNothing);
   });
 
   // The sheet reads the amount as the device's keyboard types it: "2.49"

@@ -689,17 +689,21 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
               : l10n.shoppingTripItemsDone(count),
       haptic: false,
       actionLabel: l10n.shoppingTripAddExpense,
-      onAction: () => ExpenseCreationSheet.show(
-        navigator.context,
-        initialDescription: description,
-        initialAmount: totalCents > 0
-            ? deviceDecimalText(
-                totalCents / 100, currencyDecimalDigits(_currency))
-            : null,
-        listItemIds: pricedIds,
-        onCreated: (expense) =>
-            unawaited(_noteTripShop(container, groupId, expense, description)),
-      ),
+      onAction: () {
+        // Signed out meanwhile: there is no screen left to open it over.
+        if (!navigator.mounted) return;
+        ExpenseCreationSheet.show(
+          navigator.context,
+          initialDescription: description,
+          initialAmount: totalCents > 0
+              ? deviceDecimalText(
+                  totalCents / 100, currencyDecimalDigits(_currency))
+              : null,
+          listItemIds: pricedIds,
+          onCreated: (expense) => unawaited(
+              _noteTripShop(container, groupId, expense, description)),
+        );
+      },
     );
   }
 
