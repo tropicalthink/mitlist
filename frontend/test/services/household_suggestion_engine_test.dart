@@ -152,4 +152,66 @@ void main() {
     engine.beginQuery('');
     expect(names(engine), isEmpty);
   });
+
+  ListItem row(String name, {bool checked = false}) => ListItem(
+        id: name,
+        listId: 'l',
+        name: name,
+        quantity: 1,
+        unit: '',
+        checked: checked,
+        position: 0,
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+
+  test('the catalog adds lines under the household\'s and moves none', () {
+    final engine = HouseholdSuggestionEngine()
+      ..beginQuery('m')
+      ..setEveryday(everydayGroceries('m', lang: 'en', limit: 2))
+      ..setHousehold([thing('Miso', household: true)]);
+    final atOnce = [for (final s in engine.suggestions) s.name];
+    expect(atOnce.first, 'Miso');
+
+    engine.setGrocerySuggestions(HouseholdSuggestionSource.catalog, [
+      thing('Mango', household: true),
+      thing('Miso', household: true),
+      thing('Mackerel'),
+    ]);
+    final after = [for (final s in engine.suggestions) s.name];
+    expect(after.take(atOnce.length), atOnce);
+    expect(after, containsAll(['Mango', 'Mackerel']));
+  });
+
+  test('an open line is offered once the words say which it is', () {
+    List<String> shown(String typed, ListItem on) => [
+          for (final s in (HouseholdSuggestionEngine()
+                ..beginQuery(typed)
+                ..setListItemSuggestions([on])
+                ..setEveryday(everydayGroceries(typed, lang: 'en')))
+              .suggestions
+              .take(4))
+            s.name,
+        ];
+    expect(shown('m', row('Mustard greens')).first, 'Milk');
+    expect(shown('mus', row('Mustard greens')).first, 'Mustard greens');
+    // Ticked, it comes back with a tap: first from the first letter.
+    expect(shown('m', row('Mustard greens', checked: true)).first,
+        'Mustard greens');
+  });
+
+  test('two brands of one thing are two lines, and neither is the thing', () {
+    final engine = HouseholdSuggestionEngine()
+      ..beginQuery('l')
+      ..setEveryday(const [
+        EverydayGrocery(
+            canonicalItemId: 'chocolate', name: 'Lindt', brand: true),
+        EverydayGrocery(
+            canonicalItemId: 'chocolate', name: 'Lila', brand: true),
+      ])
+      ..setGrocerySuggestions(
+          HouseholdSuggestionSource.catalog, [thing('Chocolate')]);
+    expect([for (final s in engine.suggestions) (s.name, s.brand)],
+        [('Lindt', true), ('Lila', true), ('Chocolate', false)]);
+  });
 }

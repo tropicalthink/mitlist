@@ -6,6 +6,7 @@ import '../../storage/app_database.dart';
 import '../../utils/item_glyph.dart' show foldItemWords;
 import '../canonical_display.dart';
 import '../household_prior_service.dart';
+import 'everyday_groceries.dart' show everydayName;
 import 'resolution/string_sim.dart';
 import 'static_embedding_service.dart';
 
@@ -38,6 +39,31 @@ class GrocerySuggestion {
 
   /// The household has bought it.
   final bool household;
+}
+
+/// What a household buys, the likeliest for the list now first: read once,
+/// then matched without the database, so it answers in the frame of a
+/// keystroke.
+class HouseholdRepertoire {
+  HouseholdRepertoire(this._items);
+
+  final List<(GrocerySuggestion, List<String>)> _items;
+
+  /// The bought things a word of whose name [query] begins, those that start
+  /// with it before those that go on with it.
+  List<GrocerySuggestion> matching(String query, {int limit = 4}) {
+    final q = foldItemWords(query);
+    if (q.isEmpty) return const [];
+    final starts = <GrocerySuggestion>[], within = <GrocerySuggestion>[];
+    for (final (item, names) in _items) {
+      if (names.any((name) => name.startsWith(q))) {
+        starts.add(item);
+      } else if (q.length > 1 && names.any((name) => name.contains(' $q'))) {
+        within.add(item);
+      }
+    }
+    return [...starts, ...within].take(limit).toList(growable: false);
+  }
 }
 
 /// Local, offline autocomplete over the canonical grocery graph.
@@ -207,6 +233,51 @@ class GrocerySuggestionService {
       limit: limit,
     );
   }
+
+  /// Everything [groupId] still buys, for [HouseholdRepertoire.matching].
+  /// Something bought once, months ago, is left to the catalog.
+  Future<HouseholdRepertoire> repertoire(
+    String groupId, {
+    List<String> listContextIds = const [],
+  }) async {
+    final context = await _prior.baseContext(groupId);
+    if (context.repertoireIds.isEmpty) return HouseholdRepertoire(const []);
+    final items = await _db.getCanonicalItemsByIds(context.repertoireIds);
+    final scored = <(double, GrocerySuggestion, List<String>)>[];
+    for (final item in items) {
+      final prior =
+          _prior.featuresFor(item.id, context, listContextIds: listContextIds);
+      if (prior.familiarity < _stillBought) continue;
+      final own = everydayName(item.id, groceryDisplayLang) ??
+          _namesIn(groceryDisplayLang, item, const []).firstOrNull;
+      final names = [..._canonicalNames(item)];
+      final name = own ?? names.firstOrNull;
+      if (name == null) continue;
+      scored.add((
+        _prior.priorOnlyScore(prior),
+        GrocerySuggestion(
+          canonicalItemId: item.id,
+          name: _cap(name),
+          category: item.category,
+          unit: item.defaultUnit,
+          household: true,
+        ),
+        // In the reader's words; in any language for a thing with none.
+        [
+          for (final n in own == null ? names : [own]) foldItemWords(n)
+        ],
+      ));
+    }
+    scored.sort((a, b) {
+      final order = b.$1.compareTo(a.$1);
+      return order != 0 ? order : a.$2.name.compareTo(b.$2.name);
+    });
+    return HouseholdRepertoire(
+        [for (final (_, s, names) in scored) (s, names)]);
+  }
+
+  /// Bought in the last three months or so, or often before that.
+  static const double _stillBought = 0.18;
 
   Future<List<GrocerySuggestion>> _suggestFromRepertoire(
     String query,
