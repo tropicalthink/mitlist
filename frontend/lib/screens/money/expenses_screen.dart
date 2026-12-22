@@ -190,6 +190,8 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     final c = _controller;
     final gid = c.groupId;
     if (c.isLoading || gid == null || c.errorMessage != null) return;
+    // Not read yet is not zero: nothing to compare, nothing to remember.
+    if (!c.balanceKnown) return;
     final cents = (c.balance * 100).round();
     if (gid != _balanceGroup) {
       _balanceGroup = gid;
@@ -828,6 +830,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     } else if (visible &&
         !_shopLooked &&
         !_controller.isLoading &&
+        _controller.balanceKnown &&
         _controller.errorMessage == null &&
         _controller.groupId != null) {
       _shopLooked = true;
@@ -907,24 +910,30 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
           children: [
             // Sticky top section
             if (showBalance) ...[
-              ExpenseBalanceCard(
-                balance: _controller.balance,
-                currency: _controller.groupCurrency,
-                balanceColor: _balanceColor,
-                isLoading: _controller.isLoading,
-                openBalanceCount: _controller.openBalanceCount,
-                suggestionCount: _controller.suggestions.length,
-                onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
-                onSettleUp: mySuggestion == null
-                    ? null
-                    : () => _recordSettlement(mySuggestion),
-                onExplain:
-                    _controller.hasMoneyActivity ? _explainBalance : null,
-                onRolled: _onBalanceRolled,
-                even: _evenLine(),
-                rollFrom: _rollFrom,
-                note: _threadNote,
-              ),
+              // A balance that could not be read shows none, never a made-up
+              // "All square".
+              if (!canSettle ||
+                  _controller.balanceKnown ||
+                  _controller.balancePending)
+                ExpenseBalanceCard(
+                  balance: _controller.balance,
+                  currency: _controller.groupCurrency,
+                  balanceColor: _balanceColor,
+                  isLoading:
+                      _controller.isLoading || _controller.balancePending,
+                  openBalanceCount: _controller.openBalanceCount,
+                  suggestionCount: _controller.suggestions.length,
+                  onTap: showSettlementsNudge ? () => _onTabChanged(1) : null,
+                  onSettleUp: mySuggestion == null
+                      ? null
+                      : () => _recordSettlement(mySuggestion),
+                  onExplain:
+                      _controller.hasMoneyActivity ? _explainBalance : null,
+                  onRolled: _onBalanceRolled,
+                  even: _evenLine(),
+                  rollFrom: _rollFrom,
+                  note: _threadNote,
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   MitlistSpacing.md,

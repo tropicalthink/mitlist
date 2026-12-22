@@ -23,6 +23,7 @@ import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart'
     show appDatabaseProvider, sseServiceProvider;
+import 'package:mitlist/router.dart' show currentGroupIdProvider;
 import 'package:mitlist/screens/money/expenses_screen.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart' hide FinanceSummary;
@@ -43,6 +44,7 @@ import 'expenses_screen_test.dart'
 /// reduced motion.
 
 const groupId = '11111111-1111-1111-1111-111111111111';
+const otherGroupId = '55555555-5555-5555-5555-555555555555';
 const me = '22222222-2222-2222-2222-222222222222';
 const jonas = '44444444-4444-4444-4444-444444444444';
 
@@ -73,11 +75,45 @@ FinanceSummary owing(int cents) => FinanceSummary(
       ],
     );
 
+/// A shop Jonas paid, half of it the reader's.
+Expense shop() => Expense(
+      id: 'e-shop',
+      groupId: groupId,
+      payerId: jonas,
+      amount: 2000,
+      baseAmount: 2000,
+      description: 'Groceries',
+      category: 'groceries',
+      currency: 'EUR',
+      date: DateTime.now(),
+      createdAt: DateTime.now(),
+      splits: [
+        Split(
+            id: 's1',
+            expenseId: 'e-shop',
+            userId: me,
+            amount: 1000,
+            isSettled: false,
+            createdAt: DateTime.now()),
+        Split(
+            id: 's2',
+            expenseId: 'e-shop',
+            userId: jonas,
+            amount: 1000,
+            isSettled: false,
+            createdAt: DateTime.now()),
+      ],
+    );
+
 /// The cache as the screen hears it: summaries and payments arrive later.
 class LiveFinanceRepo extends FakeFinanceRepository {
   LiveFinanceRepo(super.service, this.current) : super(summary: current);
 
-  FinanceSummary current;
+  /// Null while the balance has not been read yet.
+  FinanceSummary? current;
+
+  /// Expenses still queued on the device.
+  final pending = <String>{};
   final _summaries = StreamController<FinanceSummary?>.broadcast();
   final _payments = StreamController<List<Settlement>>.broadcast();
 
@@ -113,6 +149,13 @@ class LiveFinanceRepo extends FakeFinanceRepository {
 
   @override
   Future<int> serverExpenseCount(String groupId) async => 0;
+
+  @override
+  String resolveId(String id) => id;
+
+  @override
+  Future<bool> isPendingExpense(String expenseId) async =>
+      pending.contains(expenseId);
 }
 
 class _Sse extends SseService {
@@ -133,7 +176,8 @@ class Money {
 
   Future<void> pump(
     WidgetTester tester, {
-    required FinanceSummary summary,
+    required FinanceSummary? summary,
+    Set<String> pending = const {},
     ThemeMode mode = ThemeMode.light,
     bool reduceMotion = false,
     Locale? locale,
@@ -179,6 +223,14 @@ class Money {
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
     );
+    final other = Group(
+      id: otherGroupId,
+      name: 'Other Household',
+      currency: 'EUR',
+      memberCount: 2,
+      createdAt: DateTime.utc(2026, 1, 1),
+      updatedAt: DateTime.utc(2026, 1, 1),
+    );
     final user = User(
       id: me,
       email: 'user@example.com',
@@ -191,12 +243,12 @@ class Money {
       updatedAt: DateTime.utc(2026, 1, 1),
     );
     final service = FakeFinanceService(expenses: List.of(expenses));
-    repo = LiveFinanceRepo(service, summary);
+    repo = LiveFinanceRepo(service, summary)..pending.addAll(pending);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         authStateProvider.overrideWith((ref) => true),
         groupServiceProviderAsync.overrideWith((ref) async => FakeGroupService(
-              groups: [group],
+              groups: [group, other],
               groupDetail: group,
               members: const [
                 GroupMemberProfile(
@@ -311,6 +363,27 @@ void main() {
       expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
     });
 
+    testWidgets('a balance not read yet is not an even one', (tester) async {
+      final money = Money();
+      await money.pump(tester,
+          summary: null,
+          expenses: [shop()],
+          prefs: {BalanceSeen.prefKey(me, groupId): '-2000|$jonas'});
+      await money.frames(tester, 10);
+      expect(find.text('You and Jonas are even.'), findsNothing);
+      expect(find.text(money.l10n.expenseAllSquare), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(BalanceSeen.read(prefs, me, groupId)?.cents, -2000,
+          reason: 'what was seen is still what was seen');
+
+      // Read at last, still owed: nothing closed.
+      money.repo.setSummary(owing(2000));
+      await money.frames(tester, 20);
+      expect(find.text('€20.00'), findsWidgets);
+      expect(find.byType(InkFlow), findsNothing);
+      expect(find.text('You and Jonas are even.'), findsNothing);
+    });
+
     testWidgets('even when it was last seen: nothing', (tester) async {
       final money = Money();
       await money.pump(tester,
@@ -331,34 +404,6 @@ void main() {
   });
 
   group('threads (plan 072)', () {
-    Expense shop() => Expense(
-          id: 'e-shop',
-          groupId: groupId,
-          payerId: jonas,
-          amount: 2000,
-          baseAmount: 2000,
-          description: 'Groceries',
-          category: 'groceries',
-          currency: 'EUR',
-          date: DateTime.now(),
-          createdAt: DateTime.now(),
-          splits: [
-            Split(
-                id: 's1',
-                expenseId: 'e-shop',
-                userId: me,
-                amount: 1000,
-                isSettled: false,
-                createdAt: DateTime.now()),
-            Split(
-                id: 's2',
-                expenseId: 'e-shop',
-                userId: jonas,
-                amount: 1000,
-                isSettled: false,
-                createdAt: DateTime.now()),
-          ],
-        );
     Map<String, Object> note(DateTime at) => {
           ShopThreadNote.prefKey(me, groupId): jsonEncode({
             'expense_id': 'e-shop',
