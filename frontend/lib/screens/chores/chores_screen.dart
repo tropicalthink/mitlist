@@ -283,8 +283,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         // be handed a turn, say so.
         if (event.changesMembers) _membersLive.schedule(gid);
         // A turn done or taken back, here or by a housemate, counts at once.
-        if (event.type.startsWith('chore:') &&
-            !event.type.startsWith('chore:subtask')) {
+        if (event.isResync ||
+            event.type.startsWith('chore:') &&
+                !event.type.startsWith('chore:subtask')) {
           _splitLive.schedule(gid);
         }
       });
@@ -1050,8 +1051,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
             (from == null || DateUtils.isSameDay(a.startsOn, from)))) {
           return RippleWords.drop;
         }
-        return RippleWords(
-            l10n.momentRippleAway(name, DateFormat.MMMd(locale).format(until)));
+        final day = DateFormat.MMMd(locale).format;
+        return RippleWords(from != null && from.isAfter(today)
+            ? l10n.momentRippleAwayLater(name, day(from), day(until))
+            : l10n.momentRippleAway(name, day(until)));
       case RippleKind.merge ||
             RippleKind.rename ||
             RippleKind.currency ||

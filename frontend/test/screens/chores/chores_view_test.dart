@@ -36,7 +36,8 @@ CurrentChore _chore(String id, String name,
     {bool mine = false,
     int periodInterval = 1,
     List<String> weekdays = const [],
-    String status = 'pending'}) {
+    String status = 'pending',
+    bool doneBefore = false}) {
   final now = DateTime.now();
   return CurrentChore(
     chore: Chore(
@@ -62,6 +63,17 @@ CurrentChore _chore(String id, String name,
       // Done on this device and not sent yet: the cache marks the turn.
       completedAt: status == 'completed' ? now : null,
     ),
+    lastAssignment: doneBefore
+        ? ChoreAssignment(
+            id: 'last-$id',
+            choreId: id,
+            userId: _theo,
+            status: 'completed',
+            dueDate: now.subtract(const Duration(days: 5)),
+            assignedAt: now.subtract(const Duration(days: 9)),
+            completedAt: now.subtract(const Duration(days: 5)),
+          )
+        : null,
     dueStatus: 'due_soon',
     assignedToMe: mine,
     nextAssigneeUserId: _theo,
@@ -558,7 +570,17 @@ void main() {
   testWidgets('undoing the last turn from the sheet confirms it', (
     tester,
   ) async {
-    await pump(tester, chores: [_chore('c1', 'Clean the bathroom')]);
+    await pump(tester, chores: [
+      _chore('c1', 'Clean the bathroom', doneBefore: true),
+      _chore('c2', 'Take out the bins'),
+    ]);
+
+    // Nothing to take back on a chore never done.
+    await tester.tap(find.text('Take out the bins'));
+    await settle(tester);
+    expect(find.text(l10n.choreDetailUndoLast), findsNothing);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
 
     await tester.tap(find.text('Clean the bathroom'));
     await settle(tester);

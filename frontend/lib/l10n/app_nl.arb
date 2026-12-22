@@ -1331,6 +1331,10 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "Dit recept is er niet meer",
+  "recipeDetailGoneDesc": "Het is verwijderd of niet met je gedeeld.",
+  "pageNotFoundTitle": "Deze pagina bestaat niet",
+  "pageNotFoundDesc": "De link is misschien oud of verkeerd getypt.",
   "recipeDetailCouldNotLoad": "Dit recept kon niet worden geladen",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -6120,6 +6124,7 @@
   "momentRippleRotaFrom": "{name} staat vanaf {day} op het rooster.",
   "momentRippleRotaNow": "{name} staat nu ook op het rooster.",
   "momentRippleTurnsPassed": "De beurten van {name} gaan nu naar de rest.",
+  "momentRippleAwayLater": "{name} is weg van {start} tot {end}; de anderen nemen de beurten over.",
   "momentRippleAway": "{name} is weg tot {date}; de anderen nemen de beurten over.",
   "momentRippleBillsJoin": "Terugkerende rekeningen zijn vanaf de volgende ook voor {name}.",
   "momentRippleBillsLeave": "Terugkerende rekeningen gaan vanaf de volgende zonder {name} verder.",

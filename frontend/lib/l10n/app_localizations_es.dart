@@ -1558,6 +1558,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recipeDetailCook => 'Cocinar';
 
   @override
+  String get recipeDetailGone => 'Esta receta ya no existe';
+
+  @override
+  String get recipeDetailGoneDesc => 'Se eliminó o no está compartida contigo.';
+
+  @override
+  String get pageNotFoundTitle => 'Esta página no existe';
+
+  @override
+  String get pageNotFoundDesc =>
+      'Puede que el enlace sea antiguo o esté mal escrito.';
+
+  @override
   String get recipeDetailCouldNotLoad => 'Esta receta no se ha cargado';
 
   @override
@@ -9813,6 +9826,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String momentRippleTurnsPassed(String name) {
     return 'Los turnos de $name pasan ahora al resto.';
+  }
+
+  @override
+  String momentRippleAwayLater(String name, String start, String end) {
+    return '$name está fuera del $start al $end; sus turnos pasan al resto.';
   }
 
   @override

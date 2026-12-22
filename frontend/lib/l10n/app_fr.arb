@@ -1331,6 +1331,10 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "Cette recette n’existe plus",
+  "recipeDetailGoneDesc": "Elle a été supprimée ou n’est pas partagée avec toi.",
+  "pageNotFoundTitle": "Cette page n’existe pas",
+  "pageNotFoundDesc": "Le lien est peut-être ancien ou mal écrit.",
   "recipeDetailCouldNotLoad": "Cette recette n'a pas pu être chargée",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -6120,6 +6124,7 @@
   "momentRippleRotaFrom": "{name} rejoint le roulement dès {day}.",
   "momentRippleRotaNow": "{name} rejoint le roulement.",
   "momentRippleTurnsPassed": "Les tours de {name} passent maintenant aux autres.",
+  "momentRippleAwayLater": "{name} s’absente du {start} au {end} ; ses tours passent aux autres.",
   "momentRippleAway": "{name} s’absente jusqu’au {date} ; ses tours passent aux autres.",
   "momentRippleBillsJoin": "Les factures récurrentes incluent {name} dès la prochaine.",
   "momentRippleBillsLeave": "Les factures récurrentes continuent sans {name} dès la prochaine.",

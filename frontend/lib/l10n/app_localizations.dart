@@ -2408,6 +2408,30 @@ abstract class AppLocalizations {
   /// **'Cook'**
   String get recipeDetailCook;
 
+  /// Recipe page: the recipe was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This recipe is gone'**
+  String get recipeDetailGone;
+
+  /// Recipe page: under 'This recipe is gone'
+  ///
+  /// In en, this message translates to:
+  /// **'It was deleted, or it isn’t shared with you.'**
+  String get recipeDetailGoneDesc;
+
+  /// An address the app has no page for
+  ///
+  /// In en, this message translates to:
+  /// **'This page doesn’t exist'**
+  String get pageNotFoundTitle;
+
+  /// Under 'This page doesn’t exist'
+  ///
+  /// In en, this message translates to:
+  /// **'The link may be old or mistyped.'**
+  String get pageNotFoundDesc;
+
   /// Empty state when recipe fails to load
   ///
   /// In en, this message translates to:
@@ -15044,6 +15068,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}’s turns go to the rest of you now.'**
   String momentRippleTurnsPassed(String name);
+
+  /// Like momentRippleAway, for time away that has not started: first and last day (short dates)
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away {start} – {end}. Their turns go to the rest of you.'**
+  String momentRippleAwayLater(String name, String start, String end);
 
   /// Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).
   ///
