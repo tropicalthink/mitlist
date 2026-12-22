@@ -22,6 +22,7 @@ import 'package:mitlist/providers/outbox_provider.dart'
     show connectivityServiceProvider;
 import 'package:mitlist/router.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
+import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/widgets/list/list_detail_skeleton.dart';
 import 'package:mitlist/widgets/list/staple_chips.dart';
@@ -29,6 +30,7 @@ import 'package:mitlist/screens/lists/lists_screen.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/sse_service.dart';
+import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
@@ -144,6 +146,12 @@ class _Server {
           'today_meals': [],
         }),
     'GET /billing/status': (_) => const FakeReply(404),
+    'GET /invites/MOLE/preview': (_) => const FakeReply.ok({
+          'household_name': 'Beach house',
+          'inviter_name': 'Sam',
+          'member_count': 3,
+          'status': 'valid',
+        }),
   };
 
   FakeReply _ops(RequestOptions request) {
@@ -184,6 +192,13 @@ class _Auth implements AuthService {
   _Auth(this.tokens);
   final FakeTokenStore tokens;
   bool signedIn = false;
+  int guestsMade = 0;
+
+  /// Whose data this phone holds: whoever was signed in here last.
+  String? owner;
+
+  @override
+  String? get localDataOwner => owner;
 
   /// The server answers the new guest once the test says so.
   final guestMade = Completer<void>();
@@ -208,8 +223,10 @@ class _Auth implements AuthService {
     String? language,
     String? timeZone,
   }) async {
+    guestsMade++;
     await guestMade.future;
     signedIn = true;
+    owner = _me;
     await tokens.save(accessToken: 'access', refreshToken: 'refresh');
     return TokenPair(
         accessToken: 'access', refreshToken: 'refresh', user: _guest);
@@ -678,6 +695,55 @@ void main() {
     await phone.settle(tester, 8);
     expect(find.descendant(of: list, matching: find.byType(StapleChips)),
         findsOneWidget);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'Invite code opened while the household is being made, then closed '
+      'again: the list still takes over', (tester) async {
+    final phone = _Phone(latency: const Duration(milliseconds: 800));
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    // The guest exists; the household is still on its way.
+    for (var i = 0; i < 60 && !phone.auth.signedIn; i++) {
+      await phone.settle(tester, 1);
+    }
+    expect(phone.server.lists, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await phone.settle(tester, 40);
+    expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(JoinHouseholdSheet)),
+            rootNavigator: true)
+        .pop();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(phone.server.groups, hasLength(1));
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'a code typed on the first screen opens the invite, with no sheet left '
+      'over it', (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await phone.settle(tester, 4);
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(JoinHouseholdSheet),
+            matching: find.byType(EditableText)),
+        'mole');
+    await phone.settle(tester, 4);
+    await tester.tap(find.text('Continue'));
+    await phone.settle(tester, 12);
+    expect(find.byType(JoinHouseholdSheet), findsNothing);
+    expect(find.byType(ColdStartScreen), findsNothing);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
     await phone.close(tester);
   });
 }

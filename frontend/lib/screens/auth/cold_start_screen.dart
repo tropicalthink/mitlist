@@ -159,6 +159,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       try {
         final done = await _attempt();
         if (done) return;
+        // Set aside for an invite or a sign-in, not offline: goes on from
+        // where it got to if they come back.
+        if (_paused) continue;
       } catch (_) {
         // Below: offline, or a step failed. Try again in a while.
       }
@@ -205,7 +208,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     // empty until the page is reloaded.
     _app.read(promptBudgetProvider).markFirstRun();
     final list = await makeFirstHome(_app.read, l10n, locale: locale);
-    if (_paused) return true;
+    // Not over: closing the invite sheet again takes this list after all (the
+    // next go finds the household and list just made).
+    if (_paused) return false;
     await _handOff(list, addedBy: guestId ?? auth.cachedMe?.id);
     return true;
   }
@@ -375,8 +380,12 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   Future<void> _haveInvite() async {
     setState(() => _paused = true);
     await JoinHouseholdSheet.show(context, signedIn: false);
-    // Back without a code: the list goes on making itself.
-    if (mounted && GoRouterState.of(context).uri.path == '/welcome') {
+    if (!mounted) return;
+    // Back without a code: the list goes on making itself. With one, the app
+    // is already on its way to the invite (this screen is only not gone yet).
+    final headed = GoRouter.of(context).routeInformationProvider.value.uri;
+    if (headed.path == '/welcome' &&
+        !headed.queryParameters.containsKey('invite')) {
       setState(() => _paused = false);
     }
   }
