@@ -45,14 +45,13 @@ void main() {
     final handle = tester.ensureSemantics();
     await h.pump(tester, chores: [houseChore('c1', 'Take out the bins')]);
 
-    final label = tester
-        .getSemantics(find
-            .ancestor(
-                of: find.text('Take out the bins'),
-                matching: find.byType(Semantics))
-            .first)
-        .label;
-    expect(label, startsWith('Take out the bins'));
+    final named = [
+      for (final node in find.semantics.byPredicate((_) => true).evaluate())
+        if (!node.isMergedIntoParent && node.label.contains('bins')) node.label,
+    ];
+    // The tick box, then the row, each named once.
+    expect(named, hasLength(2));
+    expect(named.last, startsWith('Take out the bins'));
     handle.dispose();
   });
 }
