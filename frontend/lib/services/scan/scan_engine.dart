@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 
 import 'ocr_lexicon.dart';
+import 'page_layout.dart';
+import 'page_photo.dart';
 import 'ppocr_processor.dart';
 import 'ocr_line.dart';
 
@@ -67,6 +69,176 @@ class ScanEngine {
       _characters,
       allowedClasses: _allowedClasses,
     );
+  }
+
+  /// Reads [photo] with each line cut out along its own slant. This is the
+  /// reading the one small scanner uses on every platform; [recognise] stays
+  /// for the phones' larger models until those go.
+  Future<List<OcrLine>> read(
+    PagePhoto photo,
+    List<OcrLexiconEntry> lexicon,
+    OcrPageKind kind,
+  ) async {
+    var page = photo;
+    var turns = 0;
+    var layout = await _layoutOf(page);
+    if (layout.sideways) {
+      page = photo.turned(turns = 1);
+      layout = await _layoutOf(page);
+    }
+    // Upside down reads as nonsense, so a photo that reads badly is tried the
+    // other way up. After a quarter turn either way is as likely.
+    final upright = await _legibility(page, layout);
+    if (upright < (turns == 1 ? 0.97 : 0.7)) {
+      final flipped = page.turned(2);
+      final other = await _layoutOf(flipped);
+      if (await _legibility(flipped, other) > upright + 0.05) {
+        page = flipped;
+        layout = other;
+        turns += 2;
+      }
+    }
+
+    final list = kind == OcrPageKind.list;
+    final strips = layout.strips.toList()..sort((a, b) => a.cy.compareTo(b.cy));
+    final recognized = <PpOcrRecognizedRegion>[];
+    final evidence = Map<PpOcrRecognizedRegion, PpOcrLineEvidence>.identity();
+    for (final strip
+        in strips.take(list ? kMaxListRegions : kMaxDocumentRegions)) {
+      final logits = await _readStrip(page, strip);
+      final candidates = list
+          ? _processor.decodeCtcCandidates(logits, _characters,
+              allowedClasses: _allowedClasses)
+          : [
+              _processor.decodeCtc(logits, _characters,
+                  allowedClasses: _allowedClasses),
+            ];
+      final decoded = candidates.first;
+      if (decoded.text.isEmpty) continue;
+      final fragment = PpOcrRecognizedRegion(
+        region: layout.onPage(strip, page.width, page.height),
+        text: decoded.text,
+        confidence: decoded.confidence,
+        crossedOut:
+            list && _processor.hasStrikethrough(_stripImage(page, strip)),
+        alternatives: candidates.skip(1).toList(growable: false),
+      );
+      recognized.add(fragment);
+      if (list) {
+        evidence[fragment] = _processor.lineEvidence(logits, _allowedClasses);
+      }
+    }
+    // A list's boxes are marked on the photo; a document's say which price
+    // stands on which row, so they stay on the straightened page.
+    return _lines(
+      recognized,
+      evidence,
+      lexicon,
+      kind,
+      (region) => list && turns == 0
+          ? layout.onPhoto(region, page.width, page.height)
+          : region,
+      print: !list,
+    );
+  }
+
+  Future<PageLayout> _layoutOf(PagePhoto photo) async {
+    // About two million pixels however the page is shaped: a long receipt
+    // gets more of them along its length than a square one.
+    final scale = [
+      1600 / math.max(photo.width, photo.height),
+      math.min(math.sqrt(1.9e6 / (photo.width * photo.height)),
+          2400 / math.max(photo.width, photo.height)),
+    ].reduce(math.max);
+    int side(int length) => math.max(32, (length * scale / 32).round() * 32);
+    final width = side(photo.width), height = side(photo.height);
+    final plane = width * height;
+    final data = Float32List(plane * 3);
+    photo.sample(
+      cx: photo.width / 2,
+      cy: photo.height / 2,
+      boxWidth: photo.width.toDouble(),
+      boxHeight: photo.height.toDouble(),
+      radians: 0,
+      outWidth: width,
+      outHeight: height,
+      write: (x, y, r, g, b) {
+        final i = y * width + x;
+        data[i] = (b / 255 - 0.485) / 0.229;
+        data[plane + i] = (g / 255 - 0.456) / 0.224;
+        data[2 * plane + i] = (r / 255 - 0.406) / 0.225;
+      },
+    );
+    return PageLayout.fromDetector(
+      await _detector(data, [1, 3, height, width]),
+      photoWidth: photo.width,
+      photoHeight: photo.height,
+    );
+  }
+
+  /// The strip with the little air around it the recogniser expects.
+  static (double, double) _padded(TextStrip strip) =>
+      (strip.width + strip.height * 0.08, strip.height * 1.16);
+
+  Future<List<List<double>>> _readStrip(PagePhoto photo, TextStrip strip) {
+    const height = 48;
+    final (boxWidth, boxHeight) = _padded(strip);
+    final content = (height * boxWidth / boxHeight).ceil().clamp(1, 3200);
+    final width = math.max(320, content);
+    final plane = width * height;
+    final data = Float32List(plane * 3);
+    photo.sample(
+      cx: strip.cx,
+      cy: strip.cy,
+      boxWidth: boxWidth,
+      boxHeight: boxHeight,
+      radians: strip.radians,
+      outWidth: content,
+      outHeight: height,
+      write: (x, y, r, g, b) {
+        final i = y * width + x;
+        data[i] = b / 127.5 - 1;
+        data[plane + i] = g / 127.5 - 1;
+        data[2 * plane + i] = r / 127.5 - 1;
+      },
+    );
+    return Future.value(_recognizer(data, [1, 3, height, width]));
+  }
+
+  img.Image _stripImage(PagePhoto photo, TextStrip strip) {
+    final (boxWidth, boxHeight) = _padded(strip);
+    final scale = math.min(1.0, 96 / boxHeight);
+    final image = img.Image(
+      width: math.max(1, (boxWidth * scale).round()),
+      height: math.max(1, (boxHeight * scale).round()),
+    );
+    photo.sample(
+      cx: strip.cx,
+      cy: strip.cy,
+      boxWidth: boxWidth,
+      boxHeight: boxHeight,
+      radians: strip.radians,
+      outWidth: image.width,
+      outHeight: image.height,
+      write: (x, y, r, g, b) =>
+          image.setPixelRgb(x, y, r.round(), g.round(), b.round()),
+    );
+    return image;
+  }
+
+  /// How sure the recogniser is of the page's longest lines, 0 to 1.
+  Future<double> _legibility(PagePhoto photo, PageLayout layout) async {
+    final longest = layout.strips.toList()
+      ..sort((a, b) => (b.width / b.height).compareTo(a.width / a.height));
+    var sum = 0.0, count = 0;
+    for (final strip in longest.take(5)) {
+      sum += _processor
+          .decodeCtc(await _readStrip(photo, strip), _characters,
+              allowedClasses: _allowedClasses)
+          .confidence;
+      count++;
+    }
+    return count == 0 ? 1 : sum / count;
   }
 
   /// Reads the photo in [imageBytes]. [lexicon] is the household's own
@@ -138,6 +310,17 @@ class ScanEngine {
       evidence[fragment] = _processor.lineEvidence(logits, _allowedClasses);
     }
 
+    return _lines(recognized, evidence, lexicon, kind, geometry.mapBack);
+  }
+
+  List<OcrLine> _lines(
+    List<PpOcrRecognizedRegion> recognized,
+    Map<PpOcrRecognizedRegion, PpOcrLineEvidence> evidence,
+    List<OcrLexiconEntry> lexicon,
+    OcrPageKind kind,
+    PpOcrRegion Function(PpOcrRegion region) place, {
+    bool print = false,
+  }) {
     final decided = <PpOcrRecognizedRegion>[];
     if (kind == OcrPageKind.document) {
       // A receipt or a recipe says what it says: an item called
@@ -149,9 +332,8 @@ class ScanEngine {
       }
     }
 
-    return _processor.mergeLineFragments(decided).map((line) {
-      // Boxes are reported on the photo the caller sent.
-      final region = geometry.mapBack(line.region);
+    return _processor.mergeLineFragments(decided, print: print).map((line) {
+      final region = place(line.region);
       return OcrLine(
         text: line.text,
         confidence: line.confidence,
