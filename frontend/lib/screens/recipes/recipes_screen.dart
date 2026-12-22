@@ -28,6 +28,7 @@ import '../../widgets/app_input.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/attachment_image.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
@@ -1146,7 +1147,7 @@ class _SortPicker extends StatelessWidget {
               padding: AppCardPadding.md,
               interactive: true,
               onTap: () => Navigator.of(context).pop(option),
-              semanticLabel: label,
+              selected: option == current,
               child: Row(
                 children: [
                   Expanded(
@@ -1256,7 +1257,6 @@ class _QuickActionTile extends StatelessWidget {
       interactive: onTap != null,
       animated: true,
       onTap: onTap,
-      semanticLabel: title,
       child: Row(
         children: [
           AppIcon(
@@ -1416,37 +1416,40 @@ class _RecipeCard extends StatelessWidget {
       child: Row(
         children: <Widget>[
           if (thumbnail != null) ...[
-            thumbnail,
+            // The title beside it says whose picture it is.
+            ExcludeSemantics(child: thumbnail),
             const SizedBox(width: MitlistSpacing.md),
           ],
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                PatinaTitle(
-                  recipe.title,
-                  // The house favourite is marked like the most cooked.
-                  level: houseFavourite ? 2 : wear,
-                  seed: patinaSeed(recipe.id),
-                  style: theme.textTheme.bodyLarge
-                      ?.copyWith(fontWeight: FontWeight.w500),
-                ),
-                if (meta.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(meta,
-                      style: muted,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis),
-                ],
-                if (recipe.tags.isNotEmpty)
-                  Text(
-                    recipe.tags.join(', '),
-                    style: muted,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            child: TapWords(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  PatinaTitle(
+                    recipe.title,
+                    // The house favourite is marked like the most cooked.
+                    level: houseFavourite ? 2 : wear,
+                    seed: patinaSeed(recipe.id),
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w500),
                   ),
-              ],
+                  if (meta.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(meta,
+                        style: muted,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                  ],
+                  if (recipe.tags.isNotEmpty)
+                    Text(
+                      recipe.tags.join(', '),
+                      style: muted,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
             ),
           ),
           IconButton(
@@ -1461,11 +1464,7 @@ class _RecipeCard extends StatelessWidget {
         ],
       ),
     );
-    return Semantics(
-      button: true,
-      label: l10n.recipeOpenRecipe(recipe.title),
-      child: InkWell(onTap: onTap, child: row),
-    );
+    return AppTapAround(ink: true, onTap: onTap, child: row);
   }
 }
 

@@ -249,7 +249,6 @@ class _CookbookRow extends StatelessWidget {
       padding: AppCardPadding.md,
       interactive: onTap != null,
       onTap: onTap,
-      semanticLabel: collection.name,
       child: Row(
         children: [
           AppIcon(

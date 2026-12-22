@@ -21,6 +21,7 @@ import '../../utils/latest_request_guard.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/plain_row.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/empty_state.dart';
@@ -381,7 +382,6 @@ class _CookbookCard extends StatelessWidget {
 
     return PlainRow(
       onTap: isSubmitting ? null : onOpen,
-      semanticLabel: l10n.cookbooksOpen(collection.name),
       child: Row(
         children: [
           AppIcon(
@@ -391,28 +391,30 @@ class _CookbookCard extends StatelessWidget {
           ),
           const SizedBox(width: MitlistSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  collection.name,
-                  style: theme.textTheme.bodyLarge
-                      ?.copyWith(fontWeight: FontWeight.w500),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: MitlistSpacing.space1),
-                Text(
-                  '${l10n.cookbooksRecipeCount(collection.recipeCount ?? 0)}'
-                  ' · $scopeLabel',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+            child: TapWords(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    collection.name,
+                    style: theme.textTheme.bodyLarge
+                        ?.copyWith(fontWeight: FontWeight.w500),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
+                  const SizedBox(height: MitlistSpacing.space1),
+                  Text(
+                    '${l10n.cookbooksRecipeCount(collection.recipeCount ?? 0)}'
+                    ' · $scopeLabel',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           if (isSubmitting)

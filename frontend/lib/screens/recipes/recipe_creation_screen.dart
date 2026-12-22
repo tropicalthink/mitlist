@@ -35,6 +35,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_input.dart';
 import '../../widgets/app_switch.dart';
 import '../../widgets/chip.dart';
@@ -1077,9 +1078,12 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       key: const ValueKey('chooser'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.recipeCreationStartHeadline,
-          style: Theme.of(context).textTheme.headlineSmall,
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.recipeCreationStartHeadline,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
         ),
         const SizedBox(height: MitlistSpacing.lg),
         _buildEntryOption(
@@ -1185,36 +1189,36 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           _buildSuggestedTags(),
         ],
         const SizedBox(height: MitlistSpacing.lg),
-        Semantics(
-          button: true,
+        AppTap(
+          ink: true,
           expanded: _showMoreDetails,
-          child: InkWell(
-            onTap: () => setState(() => _showMoreDetails = !_showMoreDetails),
-            child: ConstrainedBox(
-              constraints:
-                  const BoxConstraints(minHeight: MitlistSpacing.space11),
-              child: Row(
-                children: [
-                  Text(
+          onTap: () => setState(() => _showMoreDetails = !_showMoreDetails),
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(minHeight: MitlistSpacing.space11),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
                     l10n.recipeCreationMoreDetails,
                     style: textTheme.labelMedium?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(width: MitlistSpacing.xs),
-                  AnimatedRotation(
-                    turns: _showMoreDetails ? 0.5 : 0,
-                    duration: MitlistAnimations.resolve(
-                        context, SpringCurve.settleTime(MitlistSprings.snap)),
-                    curve: const SpringCurve(MitlistSprings.snap),
-                    child: Icon(
-                      Icons.expand_more,
-                      size: 18,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                ),
+                const SizedBox(width: MitlistSpacing.xs),
+                AnimatedRotation(
+                  turns: _showMoreDetails ? 0.5 : 0,
+                  duration: MitlistAnimations.resolve(
+                      context, SpringCurve.settleTime(MitlistSprings.snap)),
+                  curve: const SpringCurve(MitlistSprings.snap),
+                  child: Icon(
+                    Icons.expand_more,
+                    size: 18,
+                    color: colorScheme.onSurfaceVariant,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1306,20 +1310,15 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
           runSpacing: MitlistSpacing.sm,
           children: [
             for (final suggestion in _suggestedTags)
-              Semantics(
-                label: l10n.recipeSuggestedTagSemantics(
+              AppChip(
+                semanticLabel: l10n.recipeSuggestedTagSemantics(
                   suggestion.text,
                   suggestion.evidence.join(', '),
                 ),
-                hint: l10n.recipeSuggestedTagRemove,
-                button: true,
-                excludeSemantics: true,
-                onTap: () => _removeSuggestion(suggestion.concept),
-                child: AppChip(
-                  label: suggestion.text,
-                  leading: const AppIcon(name: 'xMark'),
-                  onSelected: (_) => _removeSuggestion(suggestion.concept),
-                ),
+                semanticHint: l10n.recipeSuggestedTagRemove,
+                label: suggestion.text,
+                leading: const AppIcon(name: 'xMark'),
+                onSelected: (_) => _removeSuggestion(suggestion.concept),
               ),
           ],
         ),
@@ -1390,33 +1389,31 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             itemBuilder: (context, index) {
               final imgUrl = _scrapedImageOptions[index];
               final isSelected = imgUrl == _selectedImageUrl;
-              return Semantics(
+              return AppTap(
                 label: l10n.recipeCreationSelectImage(index + 1),
-                button: true,
-                child: GestureDetector(
-                  onTap: () => setState(() => _selectedImageUrl = imgUrl),
-                  child: Container(
-                    width: 80,
-                    height: 80,
-                    decoration: BoxDecoration(
-                      border: Border.all(
-                        color: isSelected
-                            ? colorScheme.primary
-                            : colorScheme.surface,
-                        width: 3,
+                onTap: () => setState(() => _selectedImageUrl = imgUrl),
+                selected: isSelected,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: isSelected
+                          ? colorScheme.primary
+                          : colorScheme.surface,
+                      width: 3,
+                    ),
+                    borderRadius: BorderRadius.zero,
+                    image: DecorationImage(
+                      // Decoded at the thumbnail's size, not the
+                      // page's full photo.
+                      image: ResizeImage.resizeIfNeeded(
+                        (80 * MediaQuery.devicePixelRatioOf(context) * 1.5)
+                            .round(),
+                        null,
+                        NetworkImage(imgUrl),
                       ),
-                      borderRadius: BorderRadius.zero,
-                      image: DecorationImage(
-                        // Decoded at the thumbnail's size, not the
-                        // page's full photo.
-                        image: ResizeImage.resizeIfNeeded(
-                          (80 * MediaQuery.devicePixelRatioOf(context) * 1.5)
-                              .round(),
-                          null,
-                          NetworkImage(imgUrl),
-                        ),
-                        fit: BoxFit.cover,
-                      ),
+                      fit: BoxFit.cover,
                     ),
                   ),
                 ),
@@ -1533,7 +1530,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       padding: AppCardPadding.md,
       interactive: onTap != null,
       onTap: onTap,
-      semanticLabel: title,
+      selected: selected,
       child: Row(
         children: [
           Container(
@@ -1877,6 +1874,7 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
                 Expanded(
                   child: AppInput(
                     hint: widget.emptyHint,
+                    semanticLabel: '${widget.title} ${i + 1}',
                     controller: _controllers[i],
                     minLines: 1,
                     maxLines: 3,
@@ -1902,9 +1900,10 @@ class _RecipeLineEditorState extends ConsumerState<_RecipeLineEditor> {
               Expanded(
                 child: AppInput(
                   hint: widget.emptyHint,
+                  semanticLabel: widget.title,
                   controller: _draftController,
                   focusNode: _draftFocusNode,
-                  textInputAction: TextInputAction.done,
+                  keepsFocus: true,
                   onSubmitted: (_) => _addDraft(),
                 ),
               ),
