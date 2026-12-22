@@ -3748,14 +3748,15 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count wijzigingen vragen je aandacht',
-      one: '$count wijziging vraagt je aandacht',
+      other: '$count dingen zijn twee keer gewijzigd. Kies wat blijft.',
+      one: '$count ding is twee keer gewijzigd. Kies wat blijft.',
     );
     return '$_temp0';
   }
 
   @override
-  String get offlineBannerConflictOne => 'Een wijziging vraagt je aandacht';
+  String get offlineBannerConflictOne =>
+      'Op twee plekken gewijzigd. Kies wat blijft.';
 
   @override
   String get offlineBannerRetry => 'Opnieuw';
@@ -4614,23 +4615,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetCostSummaryTotal => 'Totaal';
 
   @override
-  String get sheetConflictTitle => 'Synchronisatieconflict';
+  String get sheetConflictTitle => 'Welke blijft?';
+
+  @override
+  String get sheetConflictKeep => 'Houden';
 
   @override
   String get sheetConflictNone => 'Niets om uit te zoeken.';
 
   @override
-  String sheetConflictItemTitle(String name) {
-    return 'Item: $name';
-  }
-
-  @override
   String get sheetConflictItemChanged => 'Een item is gewijzigd';
-
-  @override
-  String sheetConflictExpenseTitle(String name) {
-    return 'Uitgave: $name';
-  }
 
   @override
   String get sheetConflictExpenseChanged => 'Een uitgave is gewijzigd';
@@ -4651,19 +4645,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sheetConflictDescription =>
-      'Dit item is op een ander apparaat gewijzigd terwijl je het bewerkte. Kies welke versie je wilt behouden.';
+      'Dit is ergens anders gewijzigd terwijl je het bewerkte.';
 
   @override
-  String get sheetConflictLocal => 'Jouw versie';
+  String get sheetConflictLocal => 'Die van jou';
 
   @override
-  String get sheetConflictServer => 'Serverversie';
+  String get sheetConflictServer => 'De andere';
 
   @override
-  String get sheetConflictKeepLocal => 'Jouwe behouden';
+  String get sheetConflictKeepLocal => 'Die van jou houden';
 
   @override
-  String get sheetConflictKeepServer => 'Server behouden';
+  String get sheetConflictKeepServer => 'De andere houden';
 
   @override
   String get sheetFailedChangesTitle => 'Mislukte wijzigingen';
@@ -4994,7 +4988,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get joinCodeFormatHintSpoken =>
-      'Vier letters, of een code zoals WOORD-WOORD-X7WM2K9PQ6R8S. Vraag het aan degene die je heeft uitgenodigd.';
+      'De vier letters of de code uit de uitnodiging.';
 
   @override
   String inviteCodeLabel(String code) {
@@ -8938,9 +8932,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get haveInviteTitle => 'Ik heb een uitnodiging';
-
-  @override
-  String get haveInviteBody => 'Typ de code die je kreeg of scan de QR-code.';
 
   @override
   String get haveInviteContinue => 'Doorgaan';

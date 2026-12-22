@@ -3420,8 +3420,8 @@
   "initialSyncSavedCopy": "Opgeslagen kopie · laatst bijgewerkt: {when}",
   "offlineBannerFailedCount": "{count, plural, =1{Kon {count} wijziging niet synchroniseren} other{Kon {count} wijzigingen niet synchroniseren}}",
   "offlineBannerFailedOne": "Kon een wijziging niet synchroniseren",
-  "offlineBannerConflictCount": "{count, plural, =1{{count} wijziging vraagt je aandacht} other{{count} wijzigingen vragen je aandacht}}",
-  "offlineBannerConflictOne": "Een wijziging vraagt je aandacht",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} ding is twee keer gewijzigd. Kies wat blijft.} other{{count} dingen zijn twee keer gewijzigd. Kies wat blijft.}}",
+  "offlineBannerConflictOne": "Op twee plekken gewijzigd. Kies wat blijft.",
   "offlineBannerRetry": "Opnieuw",
   "composerScanList": "Lijst scannen",
   "composerAddItem": "Item toevoegen",
@@ -4434,7 +4434,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinCodeFormatHintSpoken": "Vier letters, of een code zoals WOORD-WOORD-X7WM2K9PQ6R8S. Vraag het aan degene die je heeft uitgenodigd.",
+  "joinCodeFormatHintSpoken": "De vier letters of de code uit de uitnodiging.",
   "oauthMissingParams": "Ontbrekende OAuth-callbackparameters.",
   "@oauthMissingParams": {
     "description": "Error when OAuth callback has missing params"
@@ -4516,34 +4516,33 @@
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
   },
-  "sheetConflictDescription": "Dit item is op een ander apparaat gewijzigd terwijl je het bewerkte. Kies welke versie je wilt behouden.",
+  "sheetConflictDescription": "Dit is ergens anders gewijzigd terwijl je het bewerkte.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
-  "sheetConflictKeepLocal": "Jouwe behouden",
+  "sheetConflictKeepLocal": "Die van jou houden",
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Server behouden",
+  "sheetConflictKeepServer": "De andere houden",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
-  "sheetConflictLocal": "Jouw versie",
+  "sheetConflictLocal": "Die van jou",
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Serverversie",
+  "sheetConflictServer": "De andere",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
-  "sheetConflictTitle": "Synchronisatieconflict",
+  "sheetConflictTitle": "Welke blijft?",
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
+  "sheetConflictKeep": "Houden",
   "sheetConflictNone": "Niets om uit te zoeken.",
-  "sheetConflictItemTitle": "Item: {name}",
   "sheetConflictItemChanged": "Een item is gewijzigd",
-  "sheetConflictExpenseTitle": "Uitgave: {name}",
   "sheetConflictExpenseChanged": "Een uitgave is gewijzigd",
   "sheetConflictField": "{label}: {value}",
   "sheetConflictNothingShown": "Geen zichtbare wijzigingen",
@@ -5950,7 +5949,6 @@
   "stapleCoffee": "Koffie",
   "listStapleAdd": "{item} toevoegen",
   "haveInviteTitle": "Ik heb een uitnodiging",
-  "haveInviteBody": "Typ de code die je kreeg of scan de QR-code.",
   "haveInviteContinue": "Doorgaan",
   "joinPreviewHousehold": "Je gaat lid worden van {household} · {count, plural, =1{1 persoon} other{{count} mensen}}",
   "joinPreviewInviter": "Je gaat lid worden van het huishouden van {inviter} · {count, plural, =1{1 persoon} other{{count} mensen}}",

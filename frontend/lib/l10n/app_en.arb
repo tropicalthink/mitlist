@@ -4718,7 +4718,7 @@
   "@offlineBannerFailedOne": {
     "description": "Banner text when sync failed (single)"
   },
-  "offlineBannerConflictCount": "{count, plural, =1{{count} change needs your review} other{{count} changes need your review}}",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} thing was changed twice. Choose what stays.} other{{count} things were changed twice. Choose what stays.}}",
   "@offlineBannerConflictCount": {
     "description": "Sync banner: multiple conflicts to resolve",
     "placeholders": {
@@ -4727,7 +4727,7 @@
       }
     }
   },
-  "offlineBannerConflictOne": "A change needs your review",
+  "offlineBannerConflictOne": "Changed in two places. Choose what stays.",
   "@offlineBannerConflictOne": {
     "description": "Sync banner: one conflict to resolve"
   },
@@ -5773,35 +5773,21 @@
   "@sheetCostSummaryTotal": {
     "description": "Total cost label"
   },
-  "sheetConflictTitle": "Sync conflict",
+  "sheetConflictTitle": "Which one stays?",
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
+  },
+  "sheetConflictKeep": "Keep",
+  "@sheetConflictKeep": {
+    "description": "Button beside each of two versions of the same thing: keep this one. Its spoken label names the version (sheetConflictKeepLocal, sheetConflictKeepServer)"
   },
   "sheetConflictNone": "Nothing to sort out.",
   "@sheetConflictNone": {
     "description": "Conflict sheet when there are no conflicts left"
   },
-  "sheetConflictItemTitle": "Item: {name}",
-  "@sheetConflictItemTitle": {
-    "description": "Conflict sheet: title of a list item conflict",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "sheetConflictItemChanged": "An item changed",
   "@sheetConflictItemChanged": {
     "description": "Conflict card title when the item has no name"
-  },
-  "sheetConflictExpenseTitle": "Expense: {name}",
-  "@sheetConflictExpenseTitle": {
-    "description": "Conflict sheet: title of an expense conflict",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "sheetConflictExpenseChanged": "An expense changed",
   "@sheetConflictExpenseChanged": {
@@ -5831,15 +5817,15 @@
   "@sheetConflictNotBought": {
     "description": "Conflict sheet: the item is not ticked off"
   },
-  "sheetConflictDescription": "This item was changed on another device while you were editing. Choose which version to keep.",
+  "sheetConflictDescription": "This was changed somewhere else while you were editing it.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
-  "sheetConflictLocal": "Your version",
+  "sheetConflictLocal": "Yours",
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Server version",
+  "sheetConflictServer": "The other",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
@@ -5847,7 +5833,7 @@
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Keep server",
+  "sheetConflictKeepServer": "Keep the other",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
@@ -6335,7 +6321,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinCodeFormatHintSpoken": "Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.",
+  "joinCodeFormatHintSpoken": "The four letters, or the code from the invite message.",
   "@joinCodeFormatHintSpoken": {
     "description": "Under the invite code field on a server with spoken (four-letter) codes."
   },
@@ -11021,10 +11007,6 @@
   "haveInviteTitle": "I have an invite",
   "@haveInviteTitle": {
     "description": "Title of the code sheet opened from the first screen."
-  },
-  "haveInviteBody": "Type the code you were sent, or scan its QR code.",
-  "@haveInviteBody": {
-    "description": "Under the title of the code sheet on the first screen."
   },
   "haveInviteContinue": "Continue",
   "@haveInviteContinue": {

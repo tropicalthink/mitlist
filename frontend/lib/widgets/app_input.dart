@@ -21,6 +21,9 @@ class AppInput extends StatefulWidget {
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final bool obscureText;
+
+  /// False for a code or an address, which a keyboard must not "correct".
+  final bool autocorrect;
   final bool clearable;
   final bool enabled;
   final int? maxLength;
@@ -49,6 +52,7 @@ class AppInput extends StatefulWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.obscureText = false,
+    this.autocorrect = true,
     this.clearable = false,
     this.enabled = true,
     this.maxLength,
@@ -405,6 +409,8 @@ class _AppInputState extends State<AppInput>
                 controller: _controller,
                 focusNode: _focusNode,
                 obscureText: _obscure,
+                autocorrect: widget.autocorrect,
+                enableSuggestions: widget.autocorrect,
                 enabled: widget.enabled,
                 keyboardType: widget.keyboardType,
                 textInputAction: widget.textInputAction,

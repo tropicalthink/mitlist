@@ -197,6 +197,9 @@ void main() {
   testWidgets('signed out, a code goes to the invite page', (tester) async {
     final (_, groups) = await _pump(tester, signedIn: false);
     expect(find.text('I have an invite'), findsOneWidget);
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.focusNode.hasFocus, isTrue, reason: 'ready to type in');
+    expect(field.autocorrect, isFalse);
     await tester.enterText(find.byType(TextField), 'mole');
     await tester.pump();
     await tester.tap(find.text('Continue'));

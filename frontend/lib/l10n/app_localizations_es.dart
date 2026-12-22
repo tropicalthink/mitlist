@@ -3730,14 +3730,15 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Tienes $count cambios por revisar',
-      one: 'Tienes $count cambio por revisar',
+      other: '$count cosas cambiaron dos veces. Elige cuáles se quedan.',
+      one: '$count cosa cambió dos veces. Elige cuál se queda.',
     );
     return '$_temp0';
   }
 
   @override
-  String get offlineBannerConflictOne => 'Tienes un cambio por revisar';
+  String get offlineBannerConflictOne =>
+      'Cambió en dos sitios. Elige cuál se queda.';
 
   @override
   String get offlineBannerRetry => 'Reintentar';
@@ -4593,23 +4594,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetCostSummaryTotal => 'Total';
 
   @override
-  String get sheetConflictTitle => 'Conflicto de sincronización';
+  String get sheetConflictTitle => '¿Cuál se queda?';
+
+  @override
+  String get sheetConflictKeep => 'Conservar';
 
   @override
   String get sheetConflictNone => 'No hay nada que resolver.';
 
   @override
-  String sheetConflictItemTitle(String name) {
-    return 'Artículo: $name';
-  }
-
-  @override
   String get sheetConflictItemChanged => 'Un artículo ha cambiado';
-
-  @override
-  String sheetConflictExpenseTitle(String name) {
-    return 'Gasto: $name';
-  }
 
   @override
   String get sheetConflictExpenseChanged => 'Un gasto ha cambiado';
@@ -4630,19 +4624,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sheetConflictDescription =>
-      'Este artículo se modificó en otro dispositivo mientras lo editabas. Elige qué versión conservar.';
+      'Se cambió en otro sitio mientras lo editabas.';
 
   @override
-  String get sheetConflictLocal => 'Tu versión';
+  String get sheetConflictLocal => 'Lo tuyo';
 
   @override
-  String get sheetConflictServer => 'Versión del servidor';
+  String get sheetConflictServer => 'Lo otro';
 
   @override
-  String get sheetConflictKeepLocal => 'Usar la tuya';
+  String get sheetConflictKeepLocal => 'Conservar lo tuyo';
 
   @override
-  String get sheetConflictKeepServer => 'Usar la del servidor';
+  String get sheetConflictKeepServer => 'Conservar lo otro';
 
   @override
   String get sheetFailedChangesTitle => 'Cambios no guardados';
@@ -4974,7 +4968,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get joinCodeFormatHintSpoken =>
-      'Cuatro letras o un código como PALABRA-PALABRA-X7WM2K9PQ6R8S. Pregunta a quien te invitó.';
+      'Las cuatro letras o el código de la invitación.';
 
   @override
   String inviteCodeLabel(String code) {
@@ -8937,10 +8931,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get haveInviteTitle => 'Tengo una invitación';
-
-  @override
-  String get haveInviteBody =>
-      'Escribe el código que te enviaron o escanea su código QR.';
 
   @override
   String get haveInviteContinue => 'Continuar';
