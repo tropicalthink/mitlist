@@ -11,6 +11,7 @@ import '../repositories/list_repository.dart' show ListRepository;
 import '../router.dart' show currentGroupIdProvider;
 import '../utils/list_composer_parser.dart' show parseComposerItem;
 import '../widgets/app_currency_dropdown.dart' show deviceCurrency;
+import 'response_cache_interceptor.dart';
 
 /// The lines typed into the first list before it exists on the server
 /// (D-79): a first launch opens the list at once and makes the guest account
@@ -89,13 +90,13 @@ typedef ProviderReader = T Function<T>(ProviderListenable<T> provider);
 Future<ItemList> makeFirstHome(ProviderReader read, AppLocalizations l10n,
     {required Locale locale}) async {
   final groups = await read(groupServiceProviderAsync.future);
-  Group? group;
-  try {
-    final existing = await groups.listGroups();
-    group = existing.where((g) => g.isPersonal != true).firstOrNull;
-  } catch (_) {
-    // Asked only to avoid a second household; creating one decides.
-  }
+  // Only the server's own answer says there is none yet: a read that fails,
+  // or a copy saved before the household was made, would make a second one
+  // after the answer to making the first was lost. A failure is the caller's
+  // to try again.
+  final existing =
+      await ResponseCacheInterceptor.liveOnly(() => groups.listGroups());
+  var group = existing.where((g) => g.isPersonal != true).firstOrNull;
   final made = group == null;
   group ??= await groups.createGroup(CreateGroupRequest(
     name: l10n.coldStartHouseholdName,

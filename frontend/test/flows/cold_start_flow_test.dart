@@ -762,4 +762,32 @@ void main() {
     expect(find.text('I have an account'), findsOneWidget);
     await phone.close(tester);
   });
+
+  testWidgets(
+      'the answer to making the household is lost, and the next read fails '
+      'too: still one household', (tester) async {
+    final phone = _Phone();
+    final routes = phone.server.routes;
+    final read = routes['GET /groups']!, make = routes['POST /groups']!;
+    var reads = 0, makes = 0;
+    Never lost(RequestOptions o) => throw DioException.connectionError(
+        requestOptions: o,
+        reason: 'gone',
+        error: const SocketException('Connection closed'));
+    routes['GET /groups'] = (o) => ++reads == 2 ? lost(o) : read(o);
+    routes['POST /groups'] = (o) async {
+      final answer = await make(o);
+      return ++makes == 1 ? lost(o) : answer;
+    };
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(phone.server.groups, hasLength(1));
+    await phone.close(tester);
+  });
 }

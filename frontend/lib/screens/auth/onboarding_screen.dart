@@ -227,12 +227,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       _revealChoose();
       return;
     }
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context);
     try {
-      final list = await makeFirstHome(
-        ref.read,
-        AppLocalizations.of(context)!,
-        locale: Localizations.localeOf(context),
-      );
+      ItemList list;
+      try {
+        list = await makeFirstHome(ref.read, l10n, locale: locale);
+      } catch (_) {
+        // The household may be made with only the answer lost: a second go
+        // finds it, where the setup beat would make another.
+        if (!mounted) return;
+        list = await makeFirstHome(ref.read, l10n, locale: locale);
+      }
       final lines = await ColdStartLines.read();
       await ColdStartLines.write(const []);
       if (!mounted) return;
