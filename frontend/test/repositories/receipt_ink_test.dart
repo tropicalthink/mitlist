@@ -34,6 +34,18 @@ class _DiesOnce extends AppDatabase {
   }
 }
 
+class _ListService extends FakeListService {
+  @override
+  Future<ItemList> getList(String id) async => ItemList(
+        id: id,
+        groupId: 'g1',
+        name: 'Groceries',
+        type: 'shopping',
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      );
+}
+
 void main() {
   late AppDatabase db;
   late FakeListService remote;
@@ -43,7 +55,7 @@ void main() {
   setUp(() async {
     db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
         closeStreamsSynchronously: true));
-    remote = FakeListService();
+    remote = _ListService();
     receiptInk = true;
     repo = ListRepository(db: db, remote: remote, autoSync: false)
       ..receiptInkLookup = () async => receiptInk;
@@ -266,6 +278,74 @@ void main() {
       final sent = finance.createCalls.single;
       expect(sent.listItemIds, [known]);
       expect(sent.toJson()['list_item_ids'], [known]);
+    });
+
+    // The lines on both sides, as the server sends them: milk has a price.
+    const milk = '44444444-4444-4444-8444-444444444444';
+    const salt = '55555555-5555-4555-8555-555555555555';
+    ListItem line(String id, {int? priceCents, String? coveredBy}) =>
+        ListItem.fromJson({
+          'id': id,
+          'list_id': _listId,
+          'name': id == milk ? 'Milk' : 'Salt',
+          'price_cents': priceCents,
+          'created_at': '2026-12-20T10:00:00Z',
+          'updated_at': '2026-12-20T10:00:00Z',
+          if (coveredBy != null) 'generated_expense_id': coveredBy,
+        });
+
+    test('the lines it paid for know at once, and are free once it is deleted',
+        () async {
+      await repo.applyServerItem(line(milk, priceCents: 250));
+      await repo.applyServerItem(line(salt));
+      final finance = FakeFinanceService()..serverExpenseId = _expense;
+      final money = FinanceRepository(db: db, remote: finance, autoSync: false);
+      await money.createExpenseOfflineFirst(CreateExpenseRequest(
+        groupId: 'g1',
+        payerId: 'me',
+        amount: 250,
+        baseAmount: 250,
+        description: 'Groceries',
+        date: DateTime.utc(2026, 12, 20),
+        listItemIds: const [milk, salt],
+      ));
+      await money.drainOutboxOnce();
+      expect((await byId(milk)).generatedExpenseId, _expense);
+      expect((await byId(salt)).generatedExpenseId, isNull,
+          reason: 'the server marks priced lines only');
+
+      await money.deleteExpenseOfflineFirst(_expense);
+      await money.drainOutboxOnce();
+      expect((await byId(milk)).generatedExpenseId, isNull);
+    });
+
+    test('a refetch says which expense covers a line, and that none does',
+        () async {
+      remote.itemsToReturn = [line(milk, priceCents: 250, coveredBy: _expense)];
+      await repo.refreshListDetail(_listId);
+      expect((await byId(milk)).generatedExpenseId, _expense);
+
+      // An edit on this phone leaves it.
+      await repo.updateItemOfflineFirst(
+          _listId, milk, const UpdateListItemRequest(checked: true));
+      expect((await byId(milk)).generatedExpenseId, _expense);
+
+      // Deleted on another phone: the server names none any more, also
+      // while the tick is still on its way.
+      remote.itemsToReturn = [line(milk, priceCents: 250)];
+      await repo.refreshListDetail(_listId);
+      expect((await byId(milk)).checked, isTrue);
+      expect((await byId(milk)).generatedExpenseId, isNull);
+    });
+
+    test('a server copy carries the expense that covers the line', () {
+      final item = line(milk, priceCents: 250, coveredBy: _expense);
+      expect(item.toJson()['generated_expense_id'], _expense);
+      expect(item.unpaidCents, 0);
+      final free = line(milk, priceCents: 250);
+      expect(free.toJson(), isNot(contains('generated_expense_id')));
+      expect(free.unpaidCents, 250);
+      expect(item, isNot(free));
     });
 
     test('an expense without trip lines sends no field', () {

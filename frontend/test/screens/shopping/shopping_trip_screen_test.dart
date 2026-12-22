@@ -62,7 +62,9 @@ class _Repo implements ListRepository {
       final i = list.indexWhere((e) => e.id == from);
       if (i < 0) continue;
       list[i] = _item(to, list[i].name,
-          checked: list[i].checked, priceCents: list[i].priceCents);
+          checked: list[i].checked,
+          priceCents: list[i].priceCents,
+          coveredBy: list[i].generatedExpenseId);
     }
   }
 
@@ -96,7 +98,9 @@ class _Repo implements ListRepository {
     final list = items[listId]!;
     final i = list.indexWhere((e) => e.id == itemId);
     list[i] = _item(itemId, list[i].name,
-        checked: req.checked!, priceCents: list[i].priceCents);
+        checked: req.checked!,
+        priceCents: list[i].priceCents,
+        coveredBy: list[i].generatedExpenseId);
     return list[i];
   }
 
@@ -113,6 +117,7 @@ ListItem _item(String id, String name,
         {bool checked = false,
         int? priceCents,
         int position = 0,
+        String? coveredBy,
         String? canonicalItemId}) =>
     ListItem(
       id: id,
@@ -123,6 +128,7 @@ ListItem _item(String id, String name,
       unit: '',
       checked: checked,
       priceCents: priceCents,
+      generatedExpenseId: coveredBy,
       position: position,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
@@ -339,6 +345,86 @@ void main() {
         userId: 'me', groupId: _gid, now: DateTime.now());
     expect(note?.expenseId, 'e-trip');
     expect(note?.listName, 'Groceries');
+  });
+
+  // "Generate expense" charges every priced line, ticked or not: ticked on a
+  // trip later, those are bought but already paid for.
+  group('lines an expense already covers', () {
+    Future<ExpenseCreationSheet> finish(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('trip-finish')));
+      await _settle(tester);
+      await tester.tap(find.text('Add expense'));
+      await _settle(tester);
+      return tester
+          .widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+    }
+
+    testWidgets('are left out of the total and the expense', (tester) async {
+      await _open(tester, items: [
+        _item('a', 'Milk', priceCents: 249, coveredBy: 'e1'),
+        _item('b', 'Bread', priceCents: 320),
+      ]);
+      await tester.tap(find.text('Milk'));
+      await tester.tap(find.text('Bread'));
+      await _settle(tester);
+      expect(find.textContaining('5.69'), findsNothing);
+      expect(find.textContaining('3.20'), findsWidgets);
+
+      await tester.tap(find.byKey(const ValueKey('trip-finish')));
+      await _settle(tester);
+      expect(find.textContaining('5.69'), findsNothing);
+      await tester.tap(find.text('Add expense'));
+      await _settle(tester);
+      final sheet = tester
+          .widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+      expect(sheet.initialAmount, '3.20');
+      expect(sheet.listItemIds, ['b']);
+    });
+
+    testWidgets('all covered: only what was bought, and no amount',
+        (tester) async {
+      await _open(tester, items: [
+        _item('a', 'Milk', priceCents: 249, coveredBy: 'e1'),
+        _item('b', 'Eggs'),
+      ]);
+      await tester.tap(find.text('Milk'));
+      await tester.tap(find.text('Eggs'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('trip-finish')));
+      await _settle(tester);
+      final l10n =
+          AppLocalizations.of(tester.element(find.byType(ShoppingTripScreen)))!;
+      expect(
+          find.text(l10n.momentTripFinishedNoTotal(2)).evaluate().length +
+              find.text(l10n.shoppingTripItemsDone(2)).evaluate().length,
+          1,
+          reason: 'both lines were bought');
+      await tester.tap(find.text('Add expense'));
+      await _settle(tester);
+      final sheet = tester
+          .widget<ExpenseCreationSheet>(find.byType(ExpenseCreationSheet));
+      expect(sheet.initialAmount, isNull);
+      expect(sheet.listItemIds, isEmpty);
+    });
+
+    testWidgets('one a housemate charged during the trip counts as covered',
+        (tester) async {
+      final repo = await _open(tester, items: [
+        _item('a', 'Milk', priceCents: 249),
+        _item('b', 'Bread', priceCents: 320),
+      ]);
+      await tester.tap(find.text('Milk'));
+      await tester.tap(find.text('Bread'));
+      await _settle(tester);
+      // Their "Generate expense" reaches this phone's copy of the list.
+      final rows = repo.items[_l1]!;
+      rows[0] =
+          _item('a', 'Milk', checked: true, priceCents: 249, coveredBy: 'e1');
+
+      final sheet = await finish(tester);
+      expect(sheet.initialAmount, '3.20');
+      expect(sheet.listItemIds, ['b']);
+    });
   });
 
   // Lines typed on the list a moment ago reach the server while the trip is

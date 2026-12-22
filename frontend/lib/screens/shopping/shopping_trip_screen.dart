@@ -154,6 +154,9 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   ListService? _presenceApi;
   String? _presenceGroup;
 
+  /// "Finish trip" was tapped and is reading what is still to pay.
+  bool _finishing = false;
+
   /// "Finish trip" ended it; a new tick starts it again.
   bool _tripFinished = false;
   late final AppLifecycleListener _lifecycle =
@@ -634,23 +637,55 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     }
   }
 
+  /// Takes over from the device's copy of the lists which lines an expense has
+  /// come to cover since the trip was read (a housemate's "Generate expense"
+  /// meanwhile), or no longer does.
+  Future<void> _readCovered() async {
+    try {
+      final repo = await ref.read(listRepositoryProvider.future);
+      for (final MapEntry(key: listId, value: items)
+          in _itemsByList.entries.toList()) {
+        final coveredBy = {
+          for (final row in await repo.getItemsByListOnce(listId))
+            repo.resolveItemId(row.id): row.generatedExpenseId,
+        };
+        for (var i = 0; i < items.length; i++) {
+          final id = repo.resolveItemId(items[i].id);
+          if (!coveredBy.containsKey(id)) continue;
+          items[i] = items[i].coveredBy(coveredBy[id]);
+        }
+      }
+    } catch (e, st) {
+      // The trip ends on what it knew.
+      reportSilentFailure(e, st);
+    }
+  }
+
   /// Wraps the trip up. Every tick is already saved, so this only closes it:
   /// the ticked lines fold away where they are, the Live Activity ends, and
   /// one toast says what was bought and offers to log what it cost.
   Future<void> _finishTrip() async {
-    if (_checkedItemIds.isEmpty || _leaving.isNotEmpty) return;
+    if (_checkedItemIds.isEmpty || _leaving.isNotEmpty || _finishing) return;
+    _finishing = true;
+    try {
+      await _readCovered();
+    } finally {
+      _finishing = false;
+    }
+    if (!mounted || _checkedItemIds.isEmpty || _leaving.isNotEmpty) return;
     var count = 0;
     var totalCents = 0;
     final listIds = <String>{};
-    // The priced lines the expense pays for (plans/072).
+    // The priced lines the expense pays for (plans/072): not those an
+    // expense already covers.
     final pricedIds = <String>[];
     for (final entry in _itemsByList.entries) {
       for (final item in entry.value) {
         if (_checkedItemIds.contains(item.id)) {
           count++;
-          totalCents += item.priceCents ?? 0;
+          totalCents += item.unpaidCents;
           listIds.add(entry.key);
-          if ((item.priceCents ?? 0) > 0) pricedIds.add(item.id);
+          if (item.unpaidCents > 0) pricedIds.add(item.id);
         }
       }
     }
@@ -828,7 +863,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     for (final items in _itemsByList.values) {
       for (final item in items) {
         if (_checkedItemIds.contains(item.id)) {
-          cents += item.priceCents ?? 0;
+          cents += item.unpaidCents;
         }
       }
     }

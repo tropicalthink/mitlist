@@ -67,6 +67,9 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
   int _remoteOffset = 0;
   bool _remoteDone = false;
   bool _loading = true;
+
+  /// Older expenses are on their way: "nothing spent" is not known yet.
+  bool _filling = false;
   String? _open;
 
   @override
@@ -101,6 +104,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
 
   /// Reads older pages until the month before the one shown is covered.
   Future<void> _fillFromServer() async {
+    _filling = !_remoteDone;
     final needFrom = DateTime(_month.year, _month.month - 1);
     try {
       final service = await ref.read(financeServiceProviderAsync.future);
@@ -126,6 +130,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
     } catch (_) {
       // Offline: what the phone has saved is what shows.
     }
+    if (mounted) setState(() => _filling = false);
   }
 
   @override
@@ -211,15 +216,20 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Until the saved expenses are read there is no amount to
+                // say: the lines keep their room, never a made-up zero.
                 Text(
-                  money(spending.total),
+                  _loading ? '' : money(spending.total),
                   key: const ValueKey('month-spending-total'),
                   style: MitlistTypography.money(color: scheme.onSurface)
                       .copyWith(fontSize: textTheme.headlineMedium?.fontSize),
                 ),
                 const SizedBox(height: MitlistSpacing.xs),
                 Text(
-                  l10n.monthSpendingLastMonth(money(spending.previousTotal)),
+                  _loading
+                      ? ''
+                      : l10n.monthSpendingLastMonth(
+                          money(spending.previousTotal)),
                   style: textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
@@ -227,7 +237,7 @@ class _MonthSpendingScreenState extends ConsumerState<MonthSpendingScreen> {
             ),
           ),
           const AppDivider(),
-          if (!_loading && spending.total == 0)
+          if (!_loading && !_filling && spending.total == 0)
             Padding(
               padding: const EdgeInsets.all(MitlistSpacing.md),
               child: Text(

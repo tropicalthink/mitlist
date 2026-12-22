@@ -17,8 +17,6 @@ import '../providers/household_departure_provider.dart';
 import '../providers/member_claims_provider.dart';
 import '../providers/presence_provider.dart';
 import '../providers/section_provider.dart';
-import '../router.dart' show currentGroupIdProvider;
-import '../utils/active_group_context.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/settings_list.dart';
 import '../theme/spacing.dart';
@@ -844,11 +842,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     final sections = _showsSections
         ? ref.watch(householdSectionsProvider(widget.groupId)).valueOrNull
         : null;
-    final inUse = resolveActiveGroupId(
-          ref.watch(cachedGroupsProvider).valueOrNull ?? const [],
-          ref.watch(currentGroupIdProvider),
-        ) ==
-        widget.groupId;
     final storage = _storageUsage;
 
     return SettingsSection(
@@ -889,18 +882,6 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
             value: l10n.householdSectionsCount(sections.length),
             onTap: _showSections,
           ),
-        if (inUse) ...[
-          SettingsRow(
-            icon: const AppIcon(name: 'tagOutline'),
-            label: l10n.productsTitle,
-            onTap: () => context.pushNamed('products'),
-          ),
-          SettingsRow(
-            icon: const AppIcon(name: 'storeOutline'),
-            label: l10n.shoppingLocationsTitle,
-            onTap: () => context.pushNamed('shoppingLocations'),
-          ),
-        ],
         if (storage != null)
           SettingsRow(
             icon: const AppIcon(name: 'paperclip'),
@@ -1361,6 +1342,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     final action = _seniorityAction(member, l10n);
     final tile = ListTile(
       contentPadding: EdgeInsets.zero,
+      // Beside the name, not beside the middle of the row's button.
+      titleAlignment: ListTileTitleAlignment.top,
       onTap: stayByTap ? () => _editStay(member) : null,
       // Each person in their own colour and ink (plan 072); whoever no
       // longer lives there keeps theirs, faded.

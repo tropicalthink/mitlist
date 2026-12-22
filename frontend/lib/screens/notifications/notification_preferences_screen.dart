@@ -133,7 +133,7 @@ class _NotificationPreferencesScreenState
   Future<void> _load() async {
     final l10n = AppLocalizations.of(context)!;
     setState(() {
-      _isLoading = true;
+      _isLoading = _preferences.isEmpty;
       _error = null;
     });
 

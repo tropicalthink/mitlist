@@ -60,10 +60,6 @@
   "@commonClear": {
     "description": "Generic clear/reset button"
   },
-  "commonNext": "Next",
-  "@commonNext": {
-    "description": "Generic next/forward button"
-  },
   "commonSkip": "Skip",
   "@commonSkip": {
     "description": "Generic skip button"
@@ -1380,86 +1376,6 @@
       }
     }
   },
-  "productsTitle": "Products",
-  "@productsTitle": {
-    "description": "Products catalog screen title"
-  },
-  "productsSearchHint": "Search products",
-  "@productsSearchHint": {
-    "description": "Products search field hint"
-  },
-  "productsNoResults": "No products match your search",
-  "@productsNoResults": {
-    "description": "Products search no-results title"
-  },
-  "productsAdd": "Add product",
-  "@productsAdd": {
-    "description": "Add product button"
-  },
-  "productsSheetTitle": "New product",
-  "@productsSheetTitle": {
-    "description": "New product sheet title"
-  },
-  "productsFieldName": "Name",
-  "@productsFieldName": {
-    "description": "Product name field label"
-  },
-  "productsFieldUnit": "Unit (optional)",
-  "@productsFieldUnit": {
-    "description": "Product unit field label"
-  },
-  "productsFieldBarcode": "Barcode (optional)",
-  "@productsFieldBarcode": {
-    "description": "Product barcode field label"
-  },
-  "productsValidationName": "Enter a product name",
-  "@productsValidationName": {
-    "description": "Product name validation message"
-  },
-  "productsCouldNotCreate": "Couldn't create product",
-  "@productsCouldNotCreate": {
-    "description": "Product create error snackbar"
-  },
-  "productsNoHouseholdDesc": "Join or create a household to keep a product catalog.",
-  "@productsNoHouseholdDesc": {
-    "description": "Products no-household description"
-  },
-  "shoppingLocationsTitle": "Shopping locations",
-  "@shoppingLocationsTitle": {
-    "description": "Shopping locations screen title"
-  },
-  "shoppingLocationsEmptyTitle": "No locations yet",
-  "@shoppingLocationsEmptyTitle": {
-    "description": "Shopping locations empty state title"
-  },
-  "shoppingLocationsEmptyDesc": "Name the stores you shop at to organize your trips.",
-  "@shoppingLocationsEmptyDesc": {
-    "description": "Shopping locations empty state description"
-  },
-  "shoppingLocationsAdd": "Add location",
-  "@shoppingLocationsAdd": {
-    "description": "Add shopping location button"
-  },
-  "shoppingLocationsSheetTitle": "New location",
-  "@shoppingLocationsSheetTitle": {
-    "description": "New shopping location sheet title"
-  },
-  "shoppingLocationsFieldName": "Name",
-  "@shoppingLocationsFieldName": {
-    "description": "Location name field label"
-  },
-  "shoppingLocationsValidationName": "Enter a location name",
-  "@shoppingLocationsValidationName": {
-    "description": "Location name validation message"
-  },
-  "shoppingLocationsCouldNotCreate": "Couldn't create location",
-  "@shoppingLocationsCouldNotCreate": {
-    "description": "Location create error snackbar"
-  },
-  "shoppingLocationsNoHouseholdDesc": "Join or create a household to save shopping locations.",
-  "@shoppingLocationsNoHouseholdDesc": {
-    "description": "Shopping locations no-household description"
-  },
   "cookbooksTitle": "Cookbooks",
   "@cookbooksTitle": {
     "description": "Cookbooks screen title"
@@ -1726,15 +1642,6 @@
       }
     }
   },
-  "cookModeUnscaled": "{ingredient} (unscaled)",
-  "@cookModeUnscaled": {
-    "description": "Cook mode: an ingredient whose amount cannot be scaled to the servings chosen, shown as written",
-    "placeholders": {
-      "ingredient": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationImportedCounts": "Imported {ingredients, plural, =0{no ingredients} =1{{ingredients} ingredient} other{{ingredients} ingredients}} and {steps, plural, =0{no steps} =1{{steps} step} other{{steps} steps}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
@@ -1933,24 +1840,6 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationIngredientCount": "{count, plural, one{{count} ingredient} other{{count} ingredients}}",
-  "@recipeCreationIngredientCount": {
-    "description": "Count of ingredient lines beside the Ingredients heading of the recipe form",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "recipeCreationStepCount": "{count, plural, one{{count} step} other{{count} steps}}",
-  "@recipeCreationStepCount": {
-    "description": "Count of step lines beside the Steps heading of the recipe form",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "recipeDetailEdit": "Edit",
   "@recipeDetailEdit": {
     "description": "Recipe detail menu item that opens the recipe in the form for editing"
@@ -1988,26 +1877,6 @@
         "type": "int"
       }
     }
-  },
-  "recipeCreationNoIngredientsYet": "No ingredients yet.",
-  "@recipeCreationNoIngredientsYet": {
-    "description": "Recipe form, Ingredients section with no lines yet"
-  },
-  "recipeCreationNoStepsYet": "No steps yet.",
-  "@recipeCreationNoStepsYet": {
-    "description": "Recipe form, Steps section with no lines yet"
-  },
-  "recipeCreationStepStatusCurrent": "current",
-  "@recipeCreationStepStatusCurrent": {
-    "description": "Screen reader state of the step dot of the recipe form step being filled in"
-  },
-  "recipeCreationStepStatusComplete": "complete",
-  "@recipeCreationStepStatusComplete": {
-    "description": "Screen reader state of a recipe form step already passed"
-  },
-  "recipeCreationStepStatusUpcoming": "upcoming",
-  "@recipeCreationStepStatusUpcoming": {
-    "description": "Screen reader state of a recipe form step still ahead"
   },
   "recipeDetailTitle": "Recipe",
   "@recipeDetailTitle": {
@@ -3368,15 +3237,6 @@
       }
     }
   },
-  "mealPlanShoppingListName": "Shopping from {date}",
-  "@mealPlanShoppingListName": {
-    "description": "Name of the shopping list made from a week of meal plans; date is the week's first day, like \"Dec 8\"",
-    "placeholders": {
-      "date": {
-        "type": "String"
-      }
-    }
-  },
   "mealPlanCouldNotAdd": "Couldn't add meal.",
   "@mealPlanCouldNotAdd": {
     "description": "Snackbar when adding meal fails"
@@ -3533,7 +3393,6 @@
     "description": "Button to delete your account"
   },
   "accountPreferencesSection": "Preferences",
-  "accountDataSection": "Data",
   "accountProductEventsTitle": "Share how you use mitlist",
   "@accountProductEventsTitle": {
     "description": "You > Data: the switch that turns first-party product events on (off by default)"
@@ -3544,9 +3403,7 @@
   },
   "accountAboutSection": "About",
   "accountExportRow": "Export",
-  "accountExportRowValue": "Your data, expenses or calendar",
   "accountAdvancedRow": "Advanced",
-  "accountAdvancedRowValue": "Handwriting OCR training",
   "accountHouseholdSection": "Household",
   "@accountHouseholdSection": {
     "description": "Section title for household info"
@@ -3559,10 +3416,6 @@
         "type": "String"
       }
     }
-  },
-  "accountNotificationInbox": "Notification inbox",
-  "@accountNotificationInbox": {
-    "description": "Menu row: notification inbox"
   },
   "accountAppearance": "Appearance",
   "@accountAppearance": {
@@ -3620,10 +3473,6 @@
   "@accountDisplayRow": {
     "description": "You row (and sheet title) holding appearance, text size, bold text, accent colour and language"
   },
-  "accountAboutRow": "About mitlist",
-  "@accountAboutRow": {
-    "description": "You row (and sheet title) holding version, server, terms and open data"
-  },
   "accountTermsRow": "Terms of Service",
   "@accountTermsRow": {
     "description": "Menu row: terms of service"
@@ -3651,10 +3500,6 @@
   "accountGuestTitle": "You're on a guest account",
   "@accountGuestTitle": {
     "description": "Card title for guest account status"
-  },
-  "accountGuestDesc": "Create a full account to keep your data permanently and access all features.",
-  "@accountGuestDesc": {
-    "description": "Description for guest account upgrade"
   },
   "accountCreateFullAccount": "Create full account",
   "@accountCreateFullAccount": {
@@ -4036,10 +3881,6 @@
   "@captureHintMoveCloser": {
     "description": "Camera hint: the list is too small in the picture"
   },
-  "captureHintReady": "Ready to scan",
-  "@captureHintReady": {"description": "Camera advice while photographing a list or document"},
-  "captureHintUsable": "Looks usable",
-  "@captureHintUsable": {"description": "Camera advice while photographing a list or document"},
   "captureHintEdgesFound": "Edges found",
   "@captureHintEdgesFound": {
     "description": "Camera hint: the list's edges are found"
@@ -4048,28 +3889,12 @@
   "@captureHintLeaveRoom": {
     "description": "Camera hint: the list touches the edge of the picture"
   },
-  "choreEveryHour": "{count, plural, =1{Every hour} other{Every {count} hours}}",
-  "@choreEveryHour": {"description": "How often a chore repeats, counted in hours", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryDay": "{count, plural, =1{Every day} other{Every {count} days}}",
-  "@choreEveryDay": {"description": "How often a chore repeats, counted in days", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryWeek": "{count, plural, =1{Every week} other{Every {count} weeks}}",
-  "@choreEveryWeek": {"description": "How often a chore repeats, counted in weeks", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryMonth": "{count, plural, =1{Every month} other{Every {count} months}}",
-  "@choreEveryMonth": {"description": "How often a chore repeats, counted in months", "placeholders": {"count": {"type": "int"}}},
-  "choreEveryYear": "{count, plural, =1{Every year} other{Every {count} years}}",
-  "@choreEveryYear": {"description": "How often a chore repeats, counted in years", "placeholders": {"count": {"type": "int"}}},
   "guestCheckNotConfigured": "Guest sign-up isn't available in this version of the app. Create an account instead.",
   "@guestCheckNotConfigured": {"description": "Continue as guest: this build has no device or browser check set up"},
   "guestCheckBlocked": "The sign-up check couldn't load. Check for a blocker and try again.",
   "@guestCheckBlocked": {"description": "Continue as guest on the web: the browser check script was blocked"},
   "guestCheckFailed": "Guest sign-up couldn't be verified. Try again.",
   "@guestCheckFailed": {"description": "Continue as guest: the device or browser check did not pass"},
-  "tourSampleItemBinBags": "Bin bags",
-  "@tourSampleItemBinBags": {"description": "Sample list item in the premium preview"},
-  "tourSampleItemWashingPowder": "Washing powder",
-  "@tourSampleItemWashingPowder": {"description": "Sample list item in the premium preview"},
-  "tourSampleChoreBigShop": "Do the big shop",
-  "@tourSampleChoreBigShop": {"description": "Sample chore in the premium preview"},
   "inviteScanTorchTooltip": "Turn the light on or off",
   "@inviteScanTorchTooltip": {"description": "Invite QR scanner: the button that toggles the phone light"},
   "captureHintHoldSteady": "Hold steady",
@@ -4223,15 +4048,6 @@
   "shareTargetSharedItemsTitle": "Shared items",
   "@shareTargetSharedItemsTitle": {
     "description": "Name of a list made from shared text that has no title line"
-  },
-  "shareTargetRecipeSource": "Source: {url}",
-  "@shareTargetRecipeSource": {
-    "description": "Line under a recipe saved from shared text, naming the link it came from",
-    "placeholders": {
-      "url": {
-        "type": "String"
-      }
-    }
   },
   "shareTargetPasteHint": "Paste or type the shared text here…",
   "@shareTargetPasteHint": {
@@ -4867,10 +4683,6 @@
       }
     }
   },
-  "initialSyncRefreshing": "Refreshing…",
-  "@initialSyncRefreshing": {
-    "description": "Banner text while the cold-start refresh pulls fresh data"
-  },
   "initialSyncFailed": "Couldn't refresh — tap to retry",
   "@initialSyncFailed": {
     "description": "Banner text when the cold-start refresh failed; tapping retries"
@@ -4892,10 +4704,6 @@
         "type": "String"
       }
     }
-  },
-  "offlineBannerSyncing": "Syncing changes…",
-  "@offlineBannerSyncing": {
-    "description": "Banner text when syncing (no count)"
   },
   "offlineBannerFailedCount": "{count, plural, =1{Couldn't sync {count} change} other{Couldn't sync {count} changes}}",
   "@offlineBannerFailedCount": {
@@ -5620,25 +5428,9 @@
       }
     }
   },
-  "authOnboardingSetupHome": "Set up your home",
-  "@authOnboardingSetupHome": {
-    "description": "Onboarding headline for new users"
-  },
-  "authOnboardingCreateOrJoin": "Create or join a household to start sharing with flatmates.",
-  "@authOnboardingCreateOrJoin": {
-    "description": "Onboarding description"
-  },
-  "authOnboardingCreateHousehold": "Create a household",
-  "@authOnboardingCreateHousehold": {
-    "description": "Primary CTA on onboarding"
-  },
   "authOnboardingHaveCode": "Have an invite code?",
   "@authOnboardingHaveCode": {
     "description": "Invite code prompt"
-  },
-  "authOnboardingCreateDesc": "Start fresh: name it, invite flatmates, share everything in one place.",
-  "@authOnboardingCreateDesc": {
-    "description": "Description for create household card"
   },
   "authOnboardingNameTitle": "Name your household",
   "@authOnboardingNameTitle": {
@@ -5755,10 +5547,6 @@
   "hubQuickAddShoppingTrip": "Start shopping trip",
   "@hubQuickAddShoppingTrip": {
     "description": "Quick add: shopping trip option"
-  },
-  "hubOnboardingCreateList": "Create a list",
-  "@hubOnboardingCreateList": {
-    "description": "Create a list action"
   },
   "appBottomSheetDiscardTitle": "Discard changes?",
   "@appBottomSheetDiscardTitle": {
@@ -9194,10 +8982,6 @@
   "@needsYouLoadError": {
     "description": "Needs you card: the household data could not be read"
   },
-  "hubChecklistListSub": "Groceries, to-dos, anything to tick off",
-  "@hubChecklistListSub": {
-    "description": "Quick-start checklist: line under 'Create a list'"
-  },
   "authOnboardingCurrency": "Currency: {code}",
   "@authOnboardingCurrency": {
     "description": "First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'",
@@ -9223,18 +9007,6 @@
   "authOnboardingInviteLater": "Later",
   "@authOnboardingInviteLater": {
     "description": "First run, invite step: skip inviting for now (Home's checklist asks again)"
-  },
-  "authOnboardingIntentLists": "Shopping lists",
-  "@authOnboardingIntentLists": {
-    "description": "First run, last step: answer"
-  },
-  "authOnboardingIntentMoney": "Splitting costs",
-  "@authOnboardingIntentMoney": {
-    "description": "First run, last step: answer"
-  },
-  "authOnboardingIntentChores": "Chores",
-  "@authOnboardingIntentChores": {
-    "description": "First run, last step: answer"
   },
   "authShowPassword": "Show password",
   "@authShowPassword": {
@@ -9354,22 +9126,6 @@
         "type": "String"
       }
     }
-  },
-  "authOnboardingAreasTitle": "What will you use mitlist for?",
-  "@authOnboardingAreasTitle": {
-    "description": "First run, last step: question; the answers decide which tabs this person sees"
-  },
-  "authOnboardingAreasBody": "Pick as many as you like. You'll only see those; turn the rest on any time under You.",
-  "@authOnboardingAreasBody": {
-    "description": "First run, last step: line under the question"
-  },
-  "authOnboardingAreasKitchen": "Recipes and meals",
-  "@authOnboardingAreasKitchen": {
-    "description": "First run, last step: answer for the Kitchen tab"
-  },
-  "authOnboardingAreasAll": "Show me everything",
-  "@authOnboardingAreasAll": {
-    "description": "First run, last step: keeps every tab"
   },
   "appAreasTitle": "What you use",
   "@appAreasTitle": {
@@ -9566,10 +9322,6 @@
   "@listUndoUndoTooltip": {
     "description": "List screen app bar: undo the last change of this visit"
   },
-  "listUndoRedoTooltip": "Redo",
-  "@listUndoRedoTooltip": {
-    "description": "List screen app bar: redo the last undone change"
-  },
   "listUndoChangedElsewhere": "Someone else changed this, so it wasn't undone",
   "@listUndoChangedElsewhere": {
     "description": "Toast when an undo was skipped because a household member changed or removed the item meanwhile"
@@ -9627,10 +9379,6 @@
   "@calendarWhosAroundBusy": {"description":"Member is busy at these times","placeholders":{"times":{"type":"String"}}},
   "calendarWhosAroundSelectDay": "Show who's around this day",
   "@calendarWhosAroundSelectDay": {"description":"Screen reader hint on a day header"},
-  "calendarShareHintTitle": "See when everyone's around",
-  "@calendarShareHintTitle": {"description":"First-run hint on the calendar"},
-  "calendarShareHintBody": "Share your Google, Apple or Outlook calendar with the household, as busy times only or with titles. You choose what they see.",
-  "@calendarShareHintBody": {"description":"First-run hint body"},
   "calendarShareHintAction": "Share my calendar",
   "@calendarShareHintAction": {"description":"Button to the shared calendars page"},
   "sharedCalendarsTitle": "Shared calendars",
@@ -10556,15 +10304,6 @@
     "description": "Screen reader label of a Probably have toggle that is on",
     "placeholders": {
       "item": {
-        "type": "String"
-      }
-    }
-  },
-  "recipeAddToListFromRecipe": "From recipe: {title}",
-  "@recipeAddToListFromRecipe": {
-    "description": "Note on a list item added from a recipe",
-    "placeholders": {
-      "title": {
         "type": "String"
       }
     }

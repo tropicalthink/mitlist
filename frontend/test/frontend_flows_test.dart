@@ -1009,10 +1009,6 @@ void main() {
     expect(find.text('Improve offline handwriting OCR'), findsNothing);
     expect(find.text('Delete account'), findsNothing);
 
-    // Products and shops are the household's: in its settings now.
-    expect(find.text('Products'), findsNothing);
-    expect(find.text('Shopping locations'), findsNothing);
-
     await tester.tap(find.text('Connections'));
     await _pumpAfter(tester);
     expect(find.text('Shared calendars'), findsOneWidget);

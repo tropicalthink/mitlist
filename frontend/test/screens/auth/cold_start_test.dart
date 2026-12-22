@@ -18,6 +18,7 @@ import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/utils/loaded_prefs.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A device with no account yet: [createGuest] waits for the test.
@@ -25,6 +26,7 @@ class _Auth implements AuthService {
   final guestMade = Completer<void>();
   String? guestLanguage;
   bool signedIn = false;
+  int guestsAsked = 0;
 
   @override
   Future<bool> isAuthenticated() async => signedIn;
@@ -37,6 +39,7 @@ class _Auth implements AuthService {
     String? language,
     String? timeZone,
   }) async {
+    guestsAsked++;
     guestLanguage = language;
     await guestMade.future;
     signedIn = true;
@@ -141,6 +144,7 @@ Future<_Setup> _pump(
   WidgetTester tester, {
   required Map<String, dynamic>? server,
   Locale locale = const Locale('en'),
+  bool inBrowser = false,
 }) async {
   await tester.binding.setSurfaceSize(const Size(360, 780));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -148,6 +152,7 @@ Future<_Setup> _pump(
   final groups = _Groups();
   final lists = _Lists();
   final container = ProviderContainer(overrides: [
+    coldStartWaitsProvider.overrideWithValue(inBrowser),
     serverProvidersAnswerProvider.overrideWith((ref) async => server),
     authServiceProviderAsync.overrideWith((ref) async => auth),
     groupServiceProviderAsync.overrideWith((ref) async => groups),
@@ -264,6 +269,63 @@ void main() {
     expect(s.container.read(authStateProvider), isTrue);
     expect(await ColdStartLines.read(), isEmpty);
     await _end(tester);
+  });
+
+  group('in a browser', () {
+    const server = {'guest_start': true, 'guest': true};
+
+    testWidgets('a visit makes no account, household or list', (tester) async {
+      final s = await _pump(tester, server: server, inBrowser: true);
+      expect(find.byType(ColdStartScreen), findsOneWidget);
+      expect(_composer(tester).focusNode.hasFocus, isTrue);
+      await tester.enterText(find.byType(EditableText).first, 'oat');
+      await tester.pump(const Duration(minutes: 5));
+      expect(s.auth.guestsAsked, 0);
+      expect(s.groups.created, isNull);
+      expect(s.lists.created, isNull);
+      await _end(tester);
+      expect(s.auth.guestsAsked, 0);
+    });
+
+    testWidgets('the first line added makes them, once', (tester) async {
+      final s = await _pump(tester, server: server, inBrowser: true);
+      await tester.tap(find.byKey(const ValueKey('staple-Bread')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('staple-Milk')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(s.auth.guestsAsked, 1);
+      s.auth.guestMade.complete();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(s.groups.created?.name, 'Home');
+      expect(s.lists.items.map((i) => i.name), ['Bread', 'Milk']);
+      expect(s.auth.guestsAsked, 1);
+      await _end(tester);
+    });
+
+    testWidgets('lines kept from an earlier visit get their list',
+        (tester) async {
+      await ColdStartLines.write(['Eggs']);
+      final s = await _pump(tester, server: server, inBrowser: true);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Eggs'), findsWidgets);
+      expect(s.auth.guestsAsked, 1);
+      await _end(tester);
+    });
+
+    testWidgets('with the settings read at launch, they are there at once',
+        (tester) async {
+      await ColdStartLines.write(['Eggs']);
+      loadedPrefs = await SharedPreferences.getInstance();
+      addTearDown(() => loadedPrefs = null);
+      final s = await _pump(tester, server: server, inBrowser: true);
+      expect(find.byKey(const ValueKey('staple-Eggs')), findsNothing);
+      expect(find.text('Eggs'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Eggs'), findsOneWidget);
+      expect(s.auth.guestsAsked, 1);
+      await _end(tester);
+    });
   });
 
   testWidgets('the household and list are named in the device language',

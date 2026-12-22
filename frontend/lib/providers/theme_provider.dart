@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/accent.dart';
 import 'billing_provider.dart' show supporterPerksProvider;
+import '../utils/loaded_prefs.dart';
 import '../utils/silent_failure.dart';
 
 /// The accent the person picked. Persisted; may name an accent they are not
@@ -26,7 +27,8 @@ final effectiveAccentProvider = Provider<MitlistAccent>((ref) {
 });
 
 class AccentNotifier extends StateNotifier<MitlistAccent> {
-  AccentNotifier() : super(MitlistAccent.defaultAccent) {
+  AccentNotifier()
+      : super(MitlistAccent.fromName(loadedPrefs?.getString(_key))) {
     _load();
   }
 
@@ -58,7 +60,7 @@ final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
 );
 
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
-  ThemeModeNotifier() : super(ThemeMode.system) {
+  ThemeModeNotifier() : super(_read(loadedPrefs)) {
     _load();
   }
 
@@ -66,13 +68,15 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_key);
-    state = switch (raw) {
-      'light' => ThemeMode.light,
-      'dark' => ThemeMode.dark,
-      _ => ThemeMode.system,
-    };
+    if (mounted) state = _read(prefs);
   }
+
+  static ThemeMode _read(SharedPreferences? prefs) =>
+      switch (prefs?.getString(_key)) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
 
   Future<void> set(ThemeMode mode) async {
     final prefs = await SharedPreferences.getInstance();

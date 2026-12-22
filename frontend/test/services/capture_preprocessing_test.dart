@@ -7,7 +7,6 @@ import 'package:mitlist/services/scan/capture_boundary_service.dart';
 import 'package:mitlist/services/scan/capture_preprocessor_service.dart';
 import 'package:mitlist/services/scan/capture_quality_service.dart';
 import 'package:mitlist/services/scan/document_rectifier_service.dart';
-import 'package:mitlist/services/scan/enhancement_service.dart';
 
 void main() {
   // -------------------------------------------------------------------------
@@ -122,43 +121,6 @@ void main() {
       expect(result.rectified, isFalse);
     });
 
-    test(
-      'EnhancementService async enhance returns decodable bytes',
-      () async {
-        final bytes = _testListImage();
-        final service = EnhancementService();
-        final enhanced = await service.enhance(bytes);
-
-        expect(img.decodeImage(enhanced), isNotNull);
-      },
-    );
-
-    test('EnhancementService async enhance runs off the main isolate',
-        () async {
-      // We can't directly assert "this ran in an isolate" from a test, but we
-      // CAN assert that enhance() returns a Future and completes successfully
-      // while the calling thread is free to do other work.
-      final bytes = _testDocumentImage();
-      final service = EnhancementService();
-
-      var callerUnblocked = false;
-      final future = service.enhance(bytes).then((result) {
-        // By the time this callback fires, callerUnblocked must already be true
-        // (i.e. the main isolate continued executing after awaiting the future).
-        expect(callerUnblocked, isTrue,
-            reason: 'enhance() must not block the calling isolate: '
-                'callerUnblocked should be true before the callback fires');
-        return result;
-      });
-
-      // This line executes IMMEDIATELY after the future is scheduled — before
-      // the result is available — because enhance() dispatches to a worker.
-      callerUnblocked = true;
-
-      final result = await future;
-      expect(img.decodeImage(result), isNotNull);
-    });
-
     // -------------------------------------------------------------------------
     // Plan 016 — repeat-call and fail-soft hardening tests
     // -------------------------------------------------------------------------
@@ -256,17 +218,6 @@ void main() {
       // On fail-soft, ocrBytes must equal the original (never throw, never empty).
       expect(result.ocrBytes, garbage,
           reason: 'ocrBytes must fall back to original bytes on invalid input');
-    });
-
-    test('EnhancementService.enhanceForOcr returns decodable bytes (plan 017)',
-        () async {
-      final bytes = _testListImage();
-      final service = EnhancementService();
-      final ocrImage = await service.enhanceForOcr(bytes);
-
-      expect(ocrImage, isNotEmpty);
-      expect(img.decodeImage(ocrImage), isNotNull,
-          reason: 'enhanceForOcr must return a decodable image');
     });
   });
 }

@@ -34,10 +34,21 @@ List<String> staplesToOffer(AppLocalizations l10n, Set<String> onList) => [
 /// takes its place, so the row keeps its shape while the list starts.
 /// Nothing when every staple is on the list.
 class StapleChips extends StatefulWidget {
-  const StapleChips({super.key, required this.onAdd, this.onList = const {}});
+  const StapleChips({
+    super.key,
+    required this.onAdd,
+    this.onList = const {},
+    this.padding = const EdgeInsets.fromLTRB(
+      MitlistSpacing.md,
+      MitlistSpacing.xs,
+      MitlistSpacing.md,
+      MitlistSpacing.sm,
+    ),
+  });
 
   final ValueChanged<String> onAdd;
   final Set<String> onList;
+  final EdgeInsetsGeometry padding;
 
   @override
   State<StapleChips> createState() => _StapleChipsState();
@@ -55,12 +66,7 @@ class _StapleChipsState extends State<StapleChips> {
     _first ??= words.toSet();
     if (words.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        MitlistSpacing.md,
-        MitlistSpacing.xs,
-        MitlistSpacing.md,
-        MitlistSpacing.sm,
-      ),
+      padding: widget.padding,
       child: Wrap(
         spacing: MitlistSpacing.sm,
         runSpacing: MitlistSpacing.sm,

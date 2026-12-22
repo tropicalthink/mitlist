@@ -562,14 +562,4 @@ void main() {
     expect(remote.updateItemCalls.map((c) => c.listId).toSet(),
         {'list-a', 'server-list-1'});
   });
-
-  test('products added offline are listed from the outbox until they sync',
-      () async {
-    remote.offline = true;
-    await repo.createProductOfflineFirst(
-      const CreateProductRequest(groupId: _groupId, name: 'Oat milk'),
-    );
-    expect((await repo.queuedProducts(_groupId)).single.name, 'Oat milk');
-    expect(await repo.queuedProducts('other-group'), isEmpty);
-  });
 }

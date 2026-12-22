@@ -9,6 +9,7 @@ import '../router.dart' show currentGroupIdProvider;
 import '../services/group_id_validator.dart';
 import '../utils/active_group_context.dart';
 import '../utils/home_summary.dart';
+import '../utils/loaded_prefs.dart';
 import 'auth_provider.dart';
 import 'chore_provider.dart';
 import 'finance_provider.dart';
@@ -47,7 +48,7 @@ final appAreasProvider =
 });
 
 class AppAreasNotifier extends StateNotifier<AppAreasState> {
-  AppAreasNotifier() : super(const AppAreasState()) {
+  AppAreasNotifier() : super(_read(loadedPrefs)) {
     _load();
   }
 
@@ -73,13 +74,19 @@ class AppAreasNotifier extends StateNotifier<AppAreasState> {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final userId = _userIdFrom(prefs);
-      final chosen =
-          userId == null ? null : _decode(prefs.getStringList(_key(userId)));
-      if (mounted) state = AppAreasState(userId: userId, chosen: chosen);
+      if (mounted) state = _read(prefs);
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
+  }
+
+  static AppAreasState _read(SharedPreferences? prefs) {
+    final userId = prefs == null ? null : _userIdFrom(prefs);
+    if (userId == null) return const AppAreasState();
+    return AppAreasState(
+      userId: userId,
+      chosen: _decode(prefs!.getStringList(_key(userId))),
+    );
   }
 
   /// Re-reads the signed-in user and their choice; for flows that save the

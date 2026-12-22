@@ -855,6 +855,7 @@ class ListRepository {
           // server keeps it.
           forMealPlanId: existing.forMealPlanId ?? forMealPlanId,
           forChoreId: existing.forChoreId ?? forChoreId,
+          generatedExpenseId: existing.generatedExpenseId,
           createdAt: existing.createdAt,
           updatedAt: now,
         );
@@ -1061,6 +1062,7 @@ class ListRepository {
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
         tickedByExpenseId: item.tickedByExpenseId,
+        generatedExpenseId: item.generatedExpenseId,
         createdAt: item.createdAt,
         updatedAt: DateTime.now(),
       )),
@@ -1112,6 +1114,11 @@ class ListRepository {
     ]);
     await _patchListPreviewFromLocalItems(listId);
   }
+
+  /// The server answered "Generate expense" on [listId] with [expenseId]: its
+  /// priced lines are covered now, which a shopping trip leaves out.
+  Future<void> markListCharged(String listId, String expenseId) =>
+      _db.markListItemsCharged(expenseId, listId: resolveListId(listId));
 
   /// Stores an item as the server returned it. With [tempId], replaces that
   /// optimistic row and points queued ops at the server id.
@@ -1172,6 +1179,7 @@ class ListRepository {
             forMealPlanId: existing.forMealPlanId,
             forChoreId: existing.forChoreId,
             tickedByExpenseId: existing.tickedByExpenseId,
+            generatedExpenseId: existing.generatedExpenseId,
             createdAt: existing.createdAt,
             updatedAt: DateTime.now(),
           ),
@@ -1331,6 +1339,7 @@ class ListRepository {
         // A tick or untick by hand is no receipt's.
         tickedByExpenseId:
             checked == existing.checked ? existing.tickedByExpenseId : null,
+        generatedExpenseId: existing.generatedExpenseId,
         createdAt: existing.createdAt,
         updatedAt: now,
       )));
@@ -1672,6 +1681,7 @@ class ListRepository {
         forMealPlanId: item.forMealPlanId,
         forChoreId: item.forChoreId,
         tickedByExpenseId: item.tickedByExpenseId,
+        generatedExpenseId: item.generatedExpenseId,
         createdAt: item.createdAt,
         updatedAt: item.updatedAt,
       );
@@ -1897,105 +1907,6 @@ class ListRepository {
       _itemsFetched.add(listId);
       await _patchListPreviewFromLocalItems(listId);
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Products and shopping locations (household catalog)
-  // ---------------------------------------------------------------------------
-
-  /// Queues a product for the household catalog and returns it under a
-  /// temporary id. The catalog is not a cached table; screens merge
-  /// [queuedProducts] into what the server (or its cached response) lists.
-  Future<Product> createProductOfflineFirst(CreateProductRequest req) async {
-    final tempId = '$localListIdPrefix${_uuid.v4()}';
-    final now = DateTime.now();
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: 'createProduct',
-      payload: {'tempId': tempId, 'name': req.name, 'request': req.toJson()},
-      idempotencyKey: 'createProduct:$tempId',
-      entityType: 'product',
-      entityId: tempId,
-    );
-    _afterLocalWrite();
-    return Product(
-      id: tempId,
-      groupId: req.groupId,
-      name: req.name,
-      barcode: req.barcode,
-      unit: req.unit,
-      storeId: req.storeId,
-      minStock: req.minStock,
-      inStock: req.inStock,
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
-
-  /// Products of [groupId] still waiting in the outbox, oldest first.
-  Future<List<Product>> queuedProducts(String groupId) async {
-    final products = <Product>[];
-    for (final op in await _db.getOutboxOpsByType('createProduct')) {
-      final payload = _decodePayload(op.payloadJson);
-      final request = payload?['request'];
-      if (request is! Map || request['group_id'] != groupId) continue;
-      products.add(Product(
-        id: payload?['tempId'] as String? ?? op.id,
-        groupId: groupId,
-        name: request['name'] as String? ?? '',
-        barcode: request['barcode'] as String? ?? '',
-        unit: request['unit'] as String? ?? '',
-        createdAt: op.createdAt,
-        updatedAt: op.createdAt,
-      ));
-    }
-    return products;
-  }
-
-  /// Queues a shopping location; see [createProductOfflineFirst].
-  Future<ShoppingLocation> createShoppingLocationOfflineFirst(
-    CreateShoppingLocationRequest req,
-  ) async {
-    final tempId = '$localListIdPrefix${_uuid.v4()}';
-    final now = DateTime.now();
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: 'createShoppingLocation',
-      payload: {'tempId': tempId, 'name': req.name, 'request': req.toJson()},
-      idempotencyKey: 'createShoppingLocation:$tempId',
-      entityType: 'shoppingLocation',
-      entityId: tempId,
-    );
-    _afterLocalWrite();
-    return ShoppingLocation(
-      id: tempId,
-      groupId: req.groupId,
-      name: req.name,
-      sortOrder: req.sortOrder,
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
-
-  /// Shopping locations of [groupId] still waiting in the outbox.
-  Future<List<ShoppingLocation>> queuedShoppingLocations(
-    String groupId,
-  ) async {
-    final locations = <ShoppingLocation>[];
-    for (final op in await _db.getOutboxOpsByType('createShoppingLocation')) {
-      final payload = _decodePayload(op.payloadJson);
-      final request = payload?['request'];
-      if (request is! Map || request['group_id'] != groupId) continue;
-      locations.add(ShoppingLocation(
-        id: payload?['tempId'] as String? ?? op.id,
-        groupId: groupId,
-        name: request['name'] as String? ?? '',
-        sortOrder: (request['sort_order'] as num?)?.toInt() ?? 0,
-        createdAt: op.createdAt,
-        updatedAt: op.createdAt,
-      ));
-    }
-    return locations;
   }
 
   // ---------------------------------------------------------------------------
@@ -3314,6 +3225,7 @@ class ListRepository {
           ? mine.tickedByExpenseId
           : theirs.tickedByExpenseId ??
               (theirs.checked && mine.checked ? mine.tickedByExpenseId : null),
+      generatedExpenseId: theirs.generatedExpenseId,
       createdAt: mine.createdAt,
       updatedAt: mine.updatedAt,
     );
@@ -3836,6 +3748,9 @@ class ListRepository {
           : item.tickedByExpenseId == null
               ? const Value.absent()
               : Value(item.tickedByExpenseId),
+      // The server alone says which expense covers a line: a copy without one
+      // is a line no expense covers (it was deleted, or the server is older).
+      generatedExpenseId: Value(item.generatedExpenseId),
     );
   }
 
@@ -3857,6 +3772,7 @@ class ListRepository {
       forMealPlanId: row.forMealPlanId,
       forChoreId: row.forChoreId,
       tickedByExpenseId: row.tickedByExpenseId,
+      generatedExpenseId: row.generatedExpenseId,
     );
   }
 
@@ -3877,6 +3793,7 @@ class ListRepository {
       forMealPlanId: item.forMealPlanId,
       forChoreId: item.forChoreId,
       tickedByExpenseId: item.tickedByExpenseId,
+      generatedExpenseId: item.generatedExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );
@@ -3909,6 +3826,7 @@ class ListRepository {
       forMealPlanId: item.forMealPlanId,
       forChoreId: item.forChoreId,
       tickedByExpenseId: item.tickedByExpenseId,
+      generatedExpenseId: item.generatedExpenseId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     );

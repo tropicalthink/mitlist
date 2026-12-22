@@ -42,13 +42,12 @@ var ErrExpenseChanged = errors.New("expense changed since it was read")
 // that no expense covers yet as charged in expenseID, and their lists as
 // last charged by it, as "Generate expense" does (plans/072 thread 2: the
 // shopping trip's "Add expense"). A later generate then charges only what
-// was added since. Answers how many items it marked.
-func (r *FinanceRepo) MarkListItemsCharged(ctx context.Context, groupID, expenseID uuid.UUID, itemIDs []uuid.UUID) (int, error) {
+// was added since. Answers the lists whose items it marked.
+func (r *FinanceRepo) MarkListItemsCharged(ctx context.Context, groupID, expenseID uuid.UUID, itemIDs []uuid.UUID) ([]uuid.UUID, error) {
 	if len(itemIDs) == 0 {
-		return 0, nil
+		return nil, nil
 	}
-	var marked int
-	err := r.pool.QueryRow(ctx, `
+	rows, err := r.pool.Query(ctx, `
 		WITH charged AS (
 			UPDATE list_items li SET generated_expense_id = $2
 			FROM lists l
@@ -60,12 +59,27 @@ func (r *FinanceRepo) MarkListItemsCharged(ctx context.Context, groupID, expense
 			UPDATE lists SET generated_expense_id = $2
 			WHERE id IN (SELECT DISTINCT list_id FROM charged)
 		)
-		SELECT count(*)::int FROM charged
-	`, groupID, expenseID, itemIDs).Scan(&marked)
+		SELECT DISTINCT list_id FROM charged
+	`, groupID, expenseID, itemIDs)
 	if err != nil {
-		return 0, fmt.Errorf("mark list items charged: %w", err)
+		return nil, fmt.Errorf("mark list items charged: %w", err)
 	}
-	return marked, nil
+	lists, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("mark list items charged: %w", err)
+	}
+	return lists, nil
+}
+
+// ListsChargedIn answers the lists with an item that expenseID covers.
+func (r *FinanceRepo) ListsChargedIn(ctx context.Context, expenseID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT list_id FROM list_items WHERE generated_expense_id = $1 AND deleted_at IS NULL
+	`, expenseID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
 func (r *FinanceRepo) CreateExpense(ctx context.Context, e *models.Expense) error {

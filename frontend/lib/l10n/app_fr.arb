@@ -69,10 +69,6 @@
   "@commonClear": {
     "description": "Generic clear/reset button"
   },
-  "commonNext": "Suivant",
-  "@commonNext": {
-    "description": "Generic next/forward button"
-  },
   "commonSkip": "Passer",
   "@commonSkip": {
     "description": "Generic skip button"
@@ -984,26 +980,6 @@
   "recipeAddToList": "Ajouter à la liste",
   "recipeAddOnlyMissing": "Ajouter seulement ce qui manque",
   "recipeAddMissingAdded": "{count, plural, =0{Rien ne manque, tout est là} =1{{count} article manquant ajouté} other{{count} articles manquants ajoutés}}",
-  "productsTitle": "Produits",
-  "productsSearchHint": "Rechercher des produits",
-  "productsNoResults": "Aucun produit ne correspond à ta recherche",
-  "productsAdd": "Ajouter un produit",
-  "productsSheetTitle": "Nouveau produit",
-  "productsFieldName": "Nom",
-  "productsFieldUnit": "Unité (facultatif)",
-  "productsFieldBarcode": "Code-barres (facultatif)",
-  "productsValidationName": "Saisis un nom de produit",
-  "productsCouldNotCreate": "Impossible de créer le produit",
-  "productsNoHouseholdDesc": "Rejoins ou crée un foyer pour tenir un catalogue de produits.",
-  "shoppingLocationsTitle": "Lieux d'achat",
-  "shoppingLocationsEmptyTitle": "Aucun lieu pour l'instant",
-  "shoppingLocationsEmptyDesc": "Nomme les magasins où tu fais tes courses pour mieux les organiser.",
-  "shoppingLocationsAdd": "Ajouter un lieu",
-  "shoppingLocationsSheetTitle": "Nouveau lieu",
-  "shoppingLocationsFieldName": "Nom",
-  "shoppingLocationsValidationName": "Saisis un nom de lieu",
-  "shoppingLocationsCouldNotCreate": "Impossible de créer le lieu",
-  "shoppingLocationsNoHouseholdDesc": "Rejoins ou crée un foyer pour enregistrer des lieux d'achat.",
   "cookbooksTitle": "Livres de recettes",
   "cookbooksEmptyTitle": "Pas encore de livre de recettes",
   "cookbooksEmptyDesc": "Regroupe tes recettes dans des livres de recettes pour les retrouver plus vite.",
@@ -1135,7 +1111,6 @@
     "description": "Button to discard recipe"
   },
   "recipeListItemNote": "De la recette : {title}",
-  "cookModeUnscaled": "{ingredient} (non ajusté)",
   "recipeCreationImportedCounts": "Importé : {ingredients, plural, =0{aucun ingrédient} =1{{ingredients} ingrédient} other{{ingredients} ingrédients}} et {steps, plural, =0{aucune étape} =1{{steps} étape} other{{steps} étapes}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
@@ -1305,8 +1280,6 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrédient} other{{count} ingrédients}}",
-  "recipeCreationStepCount": "{count, plural, one{{count} étape} other{{count} étapes}}",
   "recipeDetailEdit": "Modifier",
   "@recipeDetailEdit": {
     "description": "Recipe detail menu item that opens the recipe in the form for editing"
@@ -1334,11 +1307,6 @@
     }
   },
   "recipeCreationRemoveStep": "Retirer l'étape {index}",
-  "recipeCreationNoIngredientsYet": "Pas encore d'ingrédients.",
-  "recipeCreationNoStepsYet": "Pas encore d'étapes.",
-  "recipeCreationStepStatusCurrent": "en cours",
-  "recipeCreationStepStatusComplete": "terminée",
-  "recipeCreationStepStatusUpcoming": "à venir",
   "@recipeCreationRemoveStep": {
     "description": "Tooltip of the button that removes a step line",
     "placeholders": {
@@ -2450,7 +2418,6 @@
       }
     }
   },
-  "mealPlanShoppingListName": "Courses à partir du {date}",
   "mealPlanCouldNotAdd": "Impossible d'ajouter le repas.",
   "@mealPlanCouldNotAdd": {
     "description": "Snackbar when adding meal fails"
@@ -2593,14 +2560,11 @@
     "description": "Button to delete your account"
   },
   "accountPreferencesSection": "Préférences",
-  "accountDataSection": "Données",
   "accountProductEventsTitle": "Partager ton utilisation de mitlist",
   "accountProductEventsBody": "Envoie au serveur de mitlist, avec ton compte, les étapes de configuration et les actions de l’accueil que tu utilises. Jamais de noms, de listes ni rien de ce que tu écris.",
   "accountAboutSection": "À propos",
   "accountExportRow": "Exporter",
-  "accountExportRowValue": "Tes données, dépenses ou calendrier",
   "accountAdvancedRow": "Avancé",
-  "accountAdvancedRowValue": "Entraînement de l'OCR manuscrit",
   "accountHouseholdSection": "Foyer",
   "@accountHouseholdSection": {
     "description": "Section title for household info"
@@ -2613,10 +2577,6 @@
         "type": "String"
       }
     }
-  },
-  "accountNotificationInbox": "Boîte de notifications",
-  "@accountNotificationInbox": {
-    "description": "Menu row: notification inbox"
   },
   "accountAppearance": "Apparence",
   "@accountAppearance": {
@@ -2668,7 +2628,6 @@
   },
   "accountVersion": "Version",
   "accountDisplayRow": "Affichage et langue",
-  "accountAboutRow": "À propos de mitlist",
   "@accountVersion": {
     "description": "Menu row: app version"
   },
@@ -2682,10 +2641,6 @@
   "accountGuestTitle": "Tu utilises un compte invité",
   "@accountGuestTitle": {
     "description": "Card title for guest account status"
-  },
-  "accountGuestDesc": "Crée un compte complet pour garder tes données définitivement et accéder à toutes les fonctionnalités.",
-  "@accountGuestDesc": {
-    "description": "Description for guest account upgrade"
   },
   "accountCreateFullAccount": "Créer un compte complet",
   "@accountCreateFullAccount": {
@@ -3005,21 +2960,11 @@
   },
   "captureHintFindEdges": "Montre les bords de la liste",
   "captureHintMoveCloser": "Rapproche-toi",
-  "captureHintReady": "Prêt à scanner",
-  "captureHintUsable": "Ça semble lisible",
   "captureHintEdgesFound": "Bords repérés",
   "captureHintLeaveRoom": "Laisse un peu de marge autour",
-  "choreEveryHour": "{count, plural, =1{Toutes les heures} other{Toutes les {count} heures}}",
-  "choreEveryDay": "{count, plural, =1{Tous les jours} other{Tous les {count} jours}}",
-  "choreEveryWeek": "{count, plural, =1{Toutes les semaines} other{Toutes les {count} semaines}}",
-  "choreEveryMonth": "{count, plural, =1{Tous les mois} other{Tous les {count} mois}}",
-  "choreEveryYear": "{count, plural, =1{Tous les ans} other{Tous les {count} ans}}",
   "guestCheckNotConfigured": "L'accès invité n'est pas disponible dans cette version de l'app. Crée plutôt un compte.",
   "guestCheckBlocked": "La vérification d'inscription n'a pas pu se charger. Vérifie qu'aucun bloqueur n'est actif et réessaie.",
   "guestCheckFailed": "L'accès invité n'a pas pu être vérifié. Réessaie.",
-  "tourSampleItemBinBags": "Sacs poubelle",
-  "tourSampleItemWashingPowder": "Lessive en poudre",
-  "tourSampleChoreBigShop": "Faire les grosses courses",
   "inviteScanTorchTooltip": "Allumer ou éteindre la lampe",
   "captureHintHoldSteady": "Ne bouge plus",
   "captureHintClearerPhoto": "Essaie une photo plus nette",
@@ -3149,7 +3094,6 @@
   },
   "shareTargetSharedLinkTitle": "Lien partagé",
   "shareTargetSharedItemsTitle": "Articles partagés",
-  "shareTargetRecipeSource": "Source : {url}",
   "shareTargetPasteHint": "Colle ou saisis le texte partagé ici…",
   "@shareTargetPasteHint": {
     "description": "TextField hint for shared content"
@@ -3468,17 +3412,12 @@
   "offlineBannerOfflineHint": "Tu peux continuer à modifier hors ligne. Tout se synchronisera à ta reconnexion.",
   "offlineBannerBarOffline": "Hors ligne, tes modifications se synchroniseront à la reconnexion",
   "offlineBannerSyncingCount": "{count, plural, =1{Synchronisation de {count} modification…} other{Synchronisation de {count} modifications…}}",
-  "initialSyncRefreshing": "Actualisation…",
-  "@initialSyncRefreshing": {
-    "description": "Banner text while the cold-start refresh pulls fresh data"
-  },
   "initialSyncFailed": "Actualisation impossible. Appuie pour réessayer",
   "@initialSyncFailed": {
     "description": "Banner text when the cold-start refresh failed; tapping retries"
   },
   "syncLastUpdated": "Dernière mise à jour : {when}",
   "initialSyncSavedCopy": "Copie enregistrée · dernière mise à jour : {when}",
-  "offlineBannerSyncing": "Synchronisation des modifications…",
   "offlineBannerFailedCount": "{count, plural, =1{Impossible de synchroniser {count} modification} other{Impossible de synchroniser {count} modifications}}",
   "offlineBannerFailedOne": "Impossible de synchroniser une modification",
   "offlineBannerConflictCount": "{count, plural, =1{{count} modification à vérifier} other{{count} modifications à vérifier}}",
@@ -3857,18 +3796,6 @@
   "@authLoginYouExample": {
     "description": "Email placeholder"
   },
-  "authOnboardingCreateDesc": "Pars de zéro : donne-lui un nom, invite tes colocs, partagez tout au même endroit.",
-  "@authOnboardingCreateDesc": {
-    "description": "Description for create household card"
-  },
-  "authOnboardingCreateHousehold": "Créer un foyer",
-  "@authOnboardingCreateHousehold": {
-    "description": "Primary CTA on onboarding"
-  },
-  "authOnboardingCreateOrJoin": "Crée ou rejoins un foyer pour commencer à partager avec tes colocs.",
-  "@authOnboardingCreateOrJoin": {
-    "description": "Onboarding description"
-  },
   "authOnboardingHaveCode": "Tu as un code d'invitation ?",
   "@authOnboardingHaveCode": {
     "description": "Invite code prompt"
@@ -3880,10 +3807,6 @@
   "authOnboardingInviteBody": "Partage ce code. Qui le saisit rejoint ton foyer.",
   "authOnboardingGoToBoard": "Continuer",
   "authOnboardingResolving": "Ouverture de ton foyer…",
-  "authOnboardingSetupHome": "Configure ton foyer",
-  "@authOnboardingSetupHome": {
-    "description": "Onboarding headline for new users"
-  },
   "authSignupAnd": " et ",
   "@authSignupAnd": {
     "description": "Conjunction between legal links"
@@ -4405,10 +4328,6 @@
         "type": "String"
       }
     }
-  },
-  "hubOnboardingCreateList": "Créer une liste",
-  "@hubOnboardingCreateList": {
-    "description": "Create a list action"
   },
   "hubQuickAddChore": "Ajouter une tâche",
   "@hubQuickAddChore": {
@@ -5429,14 +5348,10 @@
   "needsYouAllCaughtUp": "Tout est à jour",
   "needsYouAllCaughtUpDesc": "Rien ne t'attend pour l'instant.",
   "needsYouLoadError": "Impossible de charger ce qui t'attend.",
-  "hubChecklistListSub": "Courses, choses à faire, tout ce qui se coche",
   "authOnboardingCurrency": "Devise : {code}",
   "authOnboardingNameSuggestion": "Chez {name}",
   "authOnboardingCurrencyChange": "Modifier",
   "authOnboardingInviteLater": "Plus tard",
-  "authOnboardingIntentLists": "Listes de courses",
-  "authOnboardingIntentMoney": "Partager les dépenses",
-  "authOnboardingIntentChores": "Tâches ménagères",
   "authShowPassword": "Afficher le mot de passe",
   "authHidePassword": "Masquer le mot de passe",
   "needsYouNothingYet": "Rien pour toi pour l'instant",
@@ -5456,10 +5371,6 @@
   "activityYouRejoined": "Tu es de retour · {when}",
   "activityMemberLeft": "{name} a quitté le foyer · {when}",
   "activityYouJoined": "Tu as rejoint le foyer · {when}",
-  "authOnboardingAreasTitle": "Pour quoi vas-tu utiliser mitlist ?",
-  "authOnboardingAreasBody": "Choisis-en autant que tu veux. Tu ne verras que celles-là ; active le reste quand tu veux depuis l'onglet Moi.",
-  "authOnboardingAreasKitchen": "Recettes et repas",
-  "authOnboardingAreasAll": "Montre-moi tout",
   "appAreasTitle": "Ce que tu utilises",
   "appAreasBody": "Masquer une partie ne supprime rien. Si quelqu'un ajoute une dépense avec toi ou si c'est ton tour pour une tâche, elle s'affiche quand même.",
   "appAreasAll": "Tout",
@@ -5643,7 +5554,6 @@
     "description": "Home promo sheet: dismiss button"
   },
   "listUndoUndoTooltip": "Annuler",
-  "listUndoRedoTooltip": "Rétablir",
   "listUndoChangedElsewhere": "Quelqu'un d'autre a modifié cet élément, il n'a donc pas été annulé",
   "listUndoRedoChangedElsewhere": "Quelqu'un d'autre a modifié cet élément, il n'a donc pas été rétabli",
   "listUndoRestoredItems": "{count, plural, =1{{count} élément restauré} other{{count} éléments restaurés}}",
@@ -5664,8 +5574,6 @@
   "calendarWhosAroundAway": "Pas là de la journée",
   "calendarWhosAroundBusy": "Occupé {times}",
   "calendarWhosAroundSelectDay": "Voir qui est là ce jour-là",
-  "calendarShareHintTitle": "Vois quand tout le monde est là",
-  "calendarShareHintBody": "Partage ton agenda Google, Apple ou Outlook avec le foyer, en créneaux occupés seulement ou avec les titres. Tu choisis ce que le foyer voit.",
   "calendarShareHintAction": "Partager mon agenda",
   "sharedCalendarsTitle": "Agendas partagés",
   "sharedCalendarsAccountRowValue": "Montre au foyer tes créneaux occupés",
@@ -5923,7 +5831,6 @@
   "commonOpen": "Ouvrir",
   "listPlanAddAnyway": "Ajouter {item} quand même",
   "listPlanLeaveOff": "Laisser {item} de côté",
-  "recipeAddToListFromRecipe": "De la recette : {title}",
   "recipePlanForDinner": "Prévoir pour le dîner",
   "recipePlanOn": "Prévoir pour {day}",
   "recipePlanDinnerPlanned": "Dîner prévu",

@@ -1,4 +1,4 @@
-import 'package:collection/collection.dart';
+import 'package:collection/collection.dart' hide mergeSort;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +10,6 @@ import 'dart:async';
 import 'package:intl/intl.dart';
 import '../../models/chore_models.dart';
 import '../../models/group_models.dart' show GroupMemberProfile;
-import '../../providers/auth_provider.dart';
 import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
 import '../../providers/chore_provider.dart';
@@ -32,6 +31,7 @@ import '../../sheets/chore_zones_sheet.dart';
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../utils/loaded_prefs.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/chore_catalog.dart';
 import '../../utils/chore_next_due.dart';
@@ -185,7 +185,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   static const double _labelMediumLineHeight = 16.0;
 
   bool _tabLoadStarted = false;
-  bool _insideShell = true;
 
   /// The first-visit line's chore is being written.
   bool _introSaving = false;
@@ -193,7 +192,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((prefs) {
+    withPrefs((prefs) {
       final saved = prefs.getBool('chores_filter_me');
       if (!mounted) return;
       if (saved != null) setState(() => _filterMe = saved);
@@ -205,7 +204,6 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     if (_tabLoadStarted || !mounted) return;
     final insideShell =
         context.findAncestorWidgetOfExactType<BottomNavScaffold>() != null;
-    _insideShell = insideShell;
     if (insideShell && !shouldActivateShellTab(ref, choresShellTabIndex)) {
       return;
     }
@@ -308,7 +306,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // Best-effort context for the fairness strip: who I am (to highlight my
       // share) and how the load has been split over the last 30 days. The UI
       // is already rendered from cache, so these only enrich it.
-      unawaited(_loadFairnessContext(gid, whoAmI: _insideShell));
+      unawaited(_loadFairnessContext(gid));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -348,15 +346,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
-  Future<void> _loadFairnessContext(String gid, {required bool whoAmI}) async {
-    if (whoAmI) {
-      try {
-        final authService = await ref.read(authServiceProviderAsync.future);
-        final me = authService.cachedMe ?? await authService.getMe();
-        if (mounted) setState(() => _myUserId = me.id);
-      } catch (e, st) {
-        reportSilentFailure(e, st);
-      }
+  Future<void> _loadFairnessContext(String gid) async {
+    try {
+      final me = await ref.read(currentUserIdProvider.future);
+      if (mounted && me != null) setState(() => _myUserId = me);
+    } catch (e, st) {
+      reportSilentFailure(e, st);
     }
     try {
       final choreService = await ref.read(choreServiceProviderAsync.future);
@@ -751,7 +746,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final gid = _groupId;
     if (gid == null || _hasError || !_hasHousehold) return _loadChores();
     unawaited(_loadMemberNames(gid));
-    unawaited(_loadFairnessContext(gid, whoAmI: _insideShell));
+    unawaited(_loadFairnessContext(gid));
     await _refreshQuietly();
   }
 
@@ -1165,15 +1160,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       final ended = _myAway;
       await service.clearAway(gid);
       if (!mounted) return;
-      // The away line itself says it (plan 072, thread 6), once: the next
-      // visit does not say it again.
+      // Back early (or not going after all): what was passed on stays with
+      // whoever has it, so "Your turns are yours again." is not said now or
+      // on a later visit. The line going and "I'm away" returning say it.
       final me = _myUserId ?? ended?.userId;
       if (ended != null && me != null) {
         unawaited(SharedPreferences.getInstance().then((prefs) =>
             ThreadLedger.markTold(prefs, me, [_awayBackKey(gid, ended)])));
       }
       setState(() {
-        _awayBackLine = l10n.momentAwayBack;
         _away = [
           for (final a in _away ?? const <MemberAway>[])
             if (a.userId != me) a,
@@ -1194,7 +1189,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
   Future<void> _afterAwayChange(String gid) async {
     await Future.wait([
       _refreshQuietly(),
-      _loadFairnessContext(gid, whoAmI: false),
+      _loadFairnessContext(gid),
     ]);
   }
 
@@ -1882,6 +1877,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       } else {
         result['Later']!.add(chore);
       }
+    }
+    // Soonest first; the same day keeps the household's order.
+    for (final section in result.values) {
+      mergeSort(section,
+          compare: (a, b) => DateUtils.dateOnly(a.dueDate)
+              .compareTo(DateUtils.dateOnly(b.dueDate)));
     }
 
     return result;
@@ -3468,7 +3469,7 @@ class _ChoreItem extends StatelessWidget {
       choreRhythmLabel(l10n, chore.frequency, chore.periodInterval),
       if (zone != null) zone,
       if (suppliesLabel != null) suppliesLabel,
-      _formatDate(chore.dueDate),
+      _dueWords(l10n, chore.dueDate),
       if (handedLine != null) handedLine,
     ].join(', ');
 
@@ -3486,7 +3487,7 @@ class _ChoreItem extends StatelessWidget {
             : _firstName(chore.assigneeName) ?? l10n.choreLedgerSomeone;
     final rowLine = [
       if (!isComplete) who,
-      _formatDate(chore.dueDate),
+      _dueWords(l10n, chore.dueDate),
       if (suppliesLabel != null) suppliesLabel,
     ].join(' · ');
 
@@ -3726,6 +3727,12 @@ String _dayWords(AppLocalizations l10n, DateTime date) {
   if (ahead < 7) return DateFormat.EEEE(l10n.localeName).format(date);
   return DateFormat.MMMd(l10n.localeName).format(date);
 }
+
+/// When a row's turn is due: the day in words, a past one by its date.
+String _dueWords(AppLocalizations l10n, DateTime due) =>
+    DateUtils.dateOnly(due).isBefore(DateUtils.dateOnly(DateTime.now()))
+        ? _formatDate(due)
+        : _dayWords(l10n, due);
 
 String _initialsFor(String? userId, Map<String, String> names) {
   if (userId == null || userId.isEmpty) return '?';

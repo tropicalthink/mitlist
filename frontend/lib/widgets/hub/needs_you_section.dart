@@ -12,6 +12,7 @@ import '../../models/auth_models.dart';
 import '../../models/chore_models.dart';
 import '../../models/finance_models.dart';
 import '../../models/group_models.dart';
+import '../../models/list_models.dart';
 import '../../models/pinwall_models.dart';
 import '../../providers/app_areas_provider.dart';
 import '../../providers/calendar_provider.dart';
@@ -30,10 +31,10 @@ import '../../screens/money/settlement_response.dart';
 import '../../screens/pinwall/pinwall_board_screen.dart';
 import '../../sheets/settlement_confirmation_dialog.dart';
 import '../../theme/spacing.dart';
-import '../../theme/theme.dart';
 import '../../utils/calendar_days.dart';
 import '../../moments/moment_director.dart';
 import '../../utils/meal_entry_label.dart';
+import '../../services/first_home.dart';
 import '../../services/product_events.dart';
 import '../../utils/home_day.dart';
 import '../../utils/home_summary.dart';
@@ -43,9 +44,11 @@ import '../../utils/meal_servings.dart';
 import '../app_button.dart';
 import '../app_card.dart';
 import '../app_toast.dart';
+import '../list/staple_chips.dart';
 import '../pinwall/pinwall_stat_rows.dart';
 import '../motion_size.dart';
 import '../skeleton.dart';
+import 'hub_create_actions.dart';
 import '../../utils/silent_failure.dart';
 
 /// At most this many rows; everything else lives on its tab.
@@ -138,8 +141,8 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     );
   }
 
-  /// Null while the household has nothing in it yet: a card of zeros and
-  /// "not set up" told a new household nothing the quick start below doesn't.
+  /// A household with nothing in it yet gets [_StartCard]; null only while
+  /// that is not known.
   Widget? _buildCard(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final areas = ref.watch(visibleAreasProvider);
@@ -260,7 +263,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'reminder:${reminder.id}',
         kind: l10n.needsYouKindReminder,
-        accent: MitlistTones.of(context).primaryText,
+        accent: scheme.secondary,
         // A note can be just a photo.
         title: reminder.content.trim().isEmpty
             ? l10n.pinwallPhotoNote
@@ -329,7 +332,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'list:${busiest.id}',
         kind: l10n.needsYouKindList,
-        accent: MitlistTones.of(context).primaryText,
+        accent: scheme.secondary,
         title: busiest.name,
         detail: l10n.hubStatsItemsLeft(items.busiestOpen),
         action: l10n.needsYouOpen,
@@ -356,7 +359,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'bill:${bill.bill.id}',
         kind: l10n.needsYouKindBill,
-        accent: MitlistTones.of(context).primaryText,
+        accent: scheme.secondary,
         title: bill.bill.description,
         detail: switch (bill.inDays) {
           0 => l10n.needsYouBillDueToday(amount),
@@ -393,7 +396,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       rows.add(_RowData(
         id: 'meal:${tonight.plan.id}',
         kind: l10n.navKitchen,
-        accent: scheme.tertiary,
+        accent: scheme.secondary,
         title: mealTitle(tonight.plan.entry, tonight.recipe?.title, l10n) ??
             l10n.tonightRecipe,
         detail: [
@@ -407,7 +410,33 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       ));
     }
 
-    if (rows.isEmpty && !hasData) return null;
+    if (rows.isEmpty && !hasData) {
+      // Nothing in the household yet: Home would be a blank page (a first
+      // visit that left the list without adding anything), so it asks what
+      // the list asks. Only once the counts have answered, and never over a
+      // list whose items this device has not fetched.
+      final counted = ref.watch(listItemCountsProvider(_groupId)).hasValue;
+      final open = lists.value!.where((l) => !l.isArchived);
+      if (!counted || open.any((l) => (l.itemCount ?? 0) > 0)) return null;
+      // Someone who does not use lists starts in the first tab they do use.
+      if (!areas.contains(AppArea.lists)) {
+        final (title, route) = areas.contains(AppArea.chores)
+            ? (l10n.choreNoChoresTitle, 'chores')
+            : areas.contains(AppArea.money)
+                ? (l10n.expenseNoExpensesTitle, 'money')
+                : (l10n.recipeBuildKitchen, 'recipes');
+        return _StartFrame(
+          title: title,
+          button: l10n.needsYouOpen,
+          onPressed: () => context.goNamed(route),
+        );
+      }
+      return _StartCard(
+        groupId: _groupId,
+        list:
+            maxBy(open.where((l) => l.type == 'shopping'), (l) => l.createdAt),
+      );
+    }
 
     final tiles = [
       if (areas.contains(AppArea.chores))
@@ -677,6 +706,87 @@ class _NeedsYouCard extends StatelessWidget {
           // A row that is done (here, on its tab or by a housemate) leaves
           // and the card folds shut over it rather than jumping.
           MotionSize(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Home while the household has nothing in it: the list's own question and
+/// its staples, one tap from a list with something on it. A staple goes in
+/// through the list's add path (the cold start's hand-over), so it is
+/// recognised like a typed one.
+class _StartCard extends ConsumerWidget {
+  const _StartCard({required this.groupId, required this.list});
+
+  final String groupId;
+
+  /// The household's newest open shopping list; null when it has none.
+  final ItemList? list;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final list = this.list;
+
+    void open([List<String> lines = const []]) {
+      ref.read(coldStartHandoffProvider.notifier).state =
+          ColdStartHandoff(listId: list!.id, list: list, lines: lines);
+      unawaited(openListComposer(context, list));
+    }
+
+    return _StartFrame(
+      title: l10n.coldStartComposerHint,
+      button: l10n.hubQuickAddToList,
+      onPressed: () {
+        if (list != null) return open();
+        unawaited(addToAList(context, ref, groupId: groupId));
+      },
+      child: list == null
+          ? null
+          : StapleChips(
+              padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+              onAdd: (word) => open([word]),
+            ),
+    );
+  }
+}
+
+/// Home's one highlight card with one question and one button.
+class _StartFrame extends StatelessWidget {
+  const _StartFrame({
+    required this.title,
+    required this.button,
+    required this.onPressed,
+    this.child,
+  });
+
+  final String title;
+  final String button;
+  final VoidCallback onPressed;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      key: const ValueKey('home-start'),
+      variant: AppCardVariant.outlined,
+      highlight: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: MitlistSpacing.sm),
+          if (child case final child?) child,
+          AppButton(
+            text: button,
+            size: AppButtonSize.sm,
+            variant: AppButtonVariant.outline,
+            onPressed: () {
+              MomentDirector.of(context).touch();
+              onPressed();
+            },
+          ),
         ],
       ),
     );

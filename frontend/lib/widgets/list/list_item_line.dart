@@ -350,7 +350,10 @@ class ListItemLine extends ConsumerWidget {
     }
 
     final line = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
+      // The check brings its own room on the left; amounts end on the page
+      // margin.
+      padding: const EdgeInsets.only(
+          left: MitlistSpacing.sm, right: MitlistSpacing.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

@@ -69,10 +69,6 @@
   "@commonClear": {
     "description": "Generic clear/reset button"
   },
-  "commonNext": "Volgende",
-  "@commonNext": {
-    "description": "Generic next/forward button"
-  },
   "commonSkip": "Overslaan",
   "@commonSkip": {
     "description": "Generic skip button"
@@ -984,26 +980,6 @@
   "recipeAddToList": "Aan lijst toevoegen",
   "recipeAddOnlyMissing": "Alleen wat ontbreekt toevoegen",
   "recipeAddMissingAdded": "{count, plural, =0{Er ontbreekt niets, je hebt alles al} =1{{count} ontbrekend item toegevoegd} other{{count} ontbrekende items toegevoegd}}",
-  "productsTitle": "Producten",
-  "productsSearchHint": "Producten zoeken",
-  "productsNoResults": "Geen producten gevonden",
-  "productsAdd": "Product toevoegen",
-  "productsSheetTitle": "Nieuw product",
-  "productsFieldName": "Naam",
-  "productsFieldUnit": "Eenheid (optioneel)",
-  "productsFieldBarcode": "Barcode (optioneel)",
-  "productsValidationName": "Voer een productnaam in",
-  "productsCouldNotCreate": "Kon product niet aanmaken",
-  "productsNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om een productcatalogus bij te houden.",
-  "shoppingLocationsTitle": "Winkellocaties",
-  "shoppingLocationsEmptyTitle": "Nog geen locaties",
-  "shoppingLocationsEmptyDesc": "Voeg de winkels toe waar je boodschappen doet, dan kun je je boodschappen per winkel ordenen.",
-  "shoppingLocationsAdd": "Locatie toevoegen",
-  "shoppingLocationsSheetTitle": "Nieuwe locatie",
-  "shoppingLocationsFieldName": "Naam",
-  "shoppingLocationsValidationName": "Voer een locatienaam in",
-  "shoppingLocationsCouldNotCreate": "Kon locatie niet aanmaken",
-  "shoppingLocationsNoHouseholdDesc": "Sluit je aan bij een huishouden of maak er een aan om winkellocaties op te slaan.",
   "cookbooksTitle": "Kookboeken",
   "cookbooksEmptyTitle": "Nog geen kookboeken",
   "cookbooksEmptyDesc": "Groepeer je recepten in kookboeken om ze sneller terug te vinden.",
@@ -1135,7 +1111,6 @@
     "description": "Button to discard recipe"
   },
   "recipeListItemNote": "Uit het recept: {title}",
-  "cookModeUnscaled": "{ingredient} (niet omgerekend)",
   "recipeCreationImportedCounts": "Geïmporteerd: {ingredients, plural, =0{geen ingrediënten} =1{{ingredients} ingrediënt} other{{ingredients} ingrediënten}} en {steps, plural, =0{geen stappen} =1{{steps} stap} other{{steps} stappen}}",
   "@recipeCreationImportedCounts": {
     "description": "Toast after a recipe link filled the form: how many ingredients and steps it brought",
@@ -1305,8 +1280,6 @@
   "@recipeCreationCreateRecipe": {
     "description": "Submit button for recipe creation"
   },
-  "recipeCreationIngredientCount": "{count, plural, one{{count} ingrediënt} other{{count} ingrediënten}}",
-  "recipeCreationStepCount": "{count, plural, one{{count} stap} other{{count} stappen}}",
   "recipeDetailEdit": "Bewerken",
   "@recipeDetailEdit": {
     "description": "Recipe detail menu item that opens the recipe in the form for editing"
@@ -1334,11 +1307,6 @@
     }
   },
   "recipeCreationRemoveStep": "Stap {index} verwijderen",
-  "recipeCreationNoIngredientsYet": "Nog geen ingrediënten.",
-  "recipeCreationNoStepsYet": "Nog geen stappen.",
-  "recipeCreationStepStatusCurrent": "huidige",
-  "recipeCreationStepStatusComplete": "voltooid",
-  "recipeCreationStepStatusUpcoming": "nog te doen",
   "@recipeCreationRemoveStep": {
     "description": "Tooltip of the button that removes a step line",
     "placeholders": {
@@ -2450,7 +2418,6 @@
       }
     }
   },
-  "mealPlanShoppingListName": "Boodschappen vanaf {date}",
   "mealPlanCouldNotAdd": "Kon maaltijd niet toevoegen.",
   "@mealPlanCouldNotAdd": {
     "description": "Snackbar when adding meal fails"
@@ -2593,14 +2560,11 @@
     "description": "Button to delete your account"
   },
   "accountPreferencesSection": "Voorkeuren",
-  "accountDataSection": "Gegevens",
   "accountProductEventsTitle": "Delen hoe je mitlist gebruikt",
   "accountProductEventsBody": "Stuurt met je account naar de eigen server van mitlist welke instelstappen en acties op het startscherm je gebruikt. Nooit namen, lijsten of iets wat je schrijft.",
   "accountAboutSection": "Over",
   "accountExportRow": "Exporteren",
-  "accountExportRowValue": "Je gegevens, uitgaven of agenda",
   "accountAdvancedRow": "Geavanceerd",
-  "accountAdvancedRowValue": "Training van handschriftherkenning",
   "accountHouseholdSection": "Huishouden",
   "@accountHouseholdSection": {
     "description": "Section title for household info"
@@ -2613,10 +2577,6 @@
         "type": "String"
       }
     }
-  },
-  "accountNotificationInbox": "Meldingen",
-  "@accountNotificationInbox": {
-    "description": "Menu row: notification inbox"
   },
   "accountAppearance": "Weergave",
   "@accountAppearance": {
@@ -2668,7 +2628,6 @@
   },
   "accountVersion": "Versie",
   "accountDisplayRow": "Weergave en taal",
-  "accountAboutRow": "Over mitlist",
   "@accountVersion": {
     "description": "Menu row: app version"
   },
@@ -2682,10 +2641,6 @@
   "accountGuestTitle": "Je gebruikt een gastaccount",
   "@accountGuestTitle": {
     "description": "Card title for guest account status"
-  },
-  "accountGuestDesc": "Maak een volledig account aan om je gegevens te bewaren en alles te kunnen gebruiken.",
-  "@accountGuestDesc": {
-    "description": "Description for guest account upgrade"
   },
   "accountCreateFullAccount": "Volledig account aanmaken",
   "@accountCreateFullAccount": {
@@ -3005,21 +2960,11 @@
   },
   "captureHintFindEdges": "Zorg dat de randen van de lijst te zien zijn",
   "captureHintMoveCloser": "Ga dichterbij",
-  "captureHintReady": "Klaar om te scannen",
-  "captureHintUsable": "Lijkt bruikbaar",
   "captureHintEdgesFound": "Randen gevonden",
   "captureHintLeaveRoom": "Laat wat ruimte rond de randen",
-  "choreEveryHour": "{count, plural, =1{Elk uur} other{Elke {count} uur}}",
-  "choreEveryDay": "{count, plural, =1{Elke dag} other{Elke {count} dagen}}",
-  "choreEveryWeek": "{count, plural, =1{Elke week} other{Elke {count} weken}}",
-  "choreEveryMonth": "{count, plural, =1{Elke maand} other{Elke {count} maanden}}",
-  "choreEveryYear": "{count, plural, =1{Elk jaar} other{Elke {count} jaar}}",
   "guestCheckNotConfigured": "Gasttoegang is niet beschikbaar in deze versie van de app. Maak in plaats daarvan een account aan.",
   "guestCheckBlocked": "De aanmeldcontrole kon niet laden. Controleer of er een blocker actief is en probeer het opnieuw.",
   "guestCheckFailed": "Gasttoegang kon niet worden gecontroleerd. Probeer het opnieuw.",
-  "tourSampleItemBinBags": "Vuilniszakken",
-  "tourSampleItemWashingPowder": "Waspoeder",
-  "tourSampleChoreBigShop": "De grote boodschappen doen",
   "inviteScanTorchTooltip": "Lamp aan- of uitzetten",
   "captureHintHoldSteady": "Houd stil",
   "captureHintClearerPhoto": "Probeer een scherpere foto",
@@ -3149,7 +3094,6 @@
   },
   "shareTargetSharedLinkTitle": "Gedeelde link",
   "shareTargetSharedItemsTitle": "Gedeelde items",
-  "shareTargetRecipeSource": "Bron: {url}",
   "shareTargetPasteHint": "Plak of typ de gedeelde tekst hier…",
   "@shareTargetPasteHint": {
     "description": "TextField hint for shared content"
@@ -3468,17 +3412,12 @@
   "offlineBannerOfflineHint": "Je kunt offline gewoon wijzigingen blijven maken. Alles wordt gesynchroniseerd zodra je weer verbinding hebt.",
   "offlineBannerBarOffline": "Offline, wijzigingen worden gesynchroniseerd zodra je weer online bent",
   "offlineBannerSyncingCount": "{count, plural, =1{{count} wijziging synchroniseren…} other{{count} wijzigingen synchroniseren…}}",
-  "initialSyncRefreshing": "Vernieuwen…",
-  "@initialSyncRefreshing": {
-    "description": "Banner text while the cold-start refresh pulls fresh data"
-  },
   "initialSyncFailed": "Vernieuwen mislukt — tik om opnieuw te proberen",
   "@initialSyncFailed": {
     "description": "Banner text when the cold-start refresh failed; tapping retries"
   },
   "syncLastUpdated": "Laatst bijgewerkt: {when}",
   "initialSyncSavedCopy": "Opgeslagen kopie · laatst bijgewerkt: {when}",
-  "offlineBannerSyncing": "Wijzigingen synchroniseren…",
   "offlineBannerFailedCount": "{count, plural, =1{Kon {count} wijziging niet synchroniseren} other{Kon {count} wijzigingen niet synchroniseren}}",
   "offlineBannerFailedOne": "Kon een wijziging niet synchroniseren",
   "offlineBannerConflictCount": "{count, plural, =1{{count} wijziging vraagt je aandacht} other{{count} wijzigingen vragen je aandacht}}",
@@ -3857,18 +3796,6 @@
   "@authLoginYouExample": {
     "description": "Email placeholder"
   },
-  "authOnboardingCreateDesc": "Begin met een nieuw huishouden: geef het een naam, nodig je huisgenoten uit en deel alles op één plek.",
-  "@authOnboardingCreateDesc": {
-    "description": "Description for create household card"
-  },
-  "authOnboardingCreateHousehold": "Huishouden aanmaken",
-  "@authOnboardingCreateHousehold": {
-    "description": "Primary CTA on onboarding"
-  },
-  "authOnboardingCreateOrJoin": "Maak een huishouden aan of sluit je aan bij een bestaand huishouden om met je huisgenoten te delen.",
-  "@authOnboardingCreateOrJoin": {
-    "description": "Onboarding description"
-  },
   "authOnboardingHaveCode": "Heb je een uitnodigingscode?",
   "@authOnboardingHaveCode": {
     "description": "Invite code prompt"
@@ -3880,10 +3807,6 @@
   "authOnboardingInviteBody": "Deel deze code. Wie hem invoert, wordt lid van je huishouden.",
   "authOnboardingGoToBoard": "Verder",
   "authOnboardingResolving": "Je huishouden wordt geopend…",
-  "authOnboardingSetupHome": "Richt je huishouden in",
-  "@authOnboardingSetupHome": {
-    "description": "Onboarding headline for new users"
-  },
   "authSignupAnd": " en ",
   "@authSignupAnd": {
     "description": "Conjunction between legal links"
@@ -4405,10 +4328,6 @@
         "type": "String"
       }
     }
-  },
-  "hubOnboardingCreateList": "Lijst aanmaken",
-  "@hubOnboardingCreateList": {
-    "description": "Create a list action"
   },
   "hubQuickAddChore": "Klusje toevoegen",
   "@hubQuickAddChore": {
@@ -5429,14 +5348,10 @@
   "needsYouAllCaughtUp": "Alles gedaan",
   "needsYouAllCaughtUpDesc": "Er ligt nu niets bij jou.",
   "needsYouLoadError": "Kon niet laden wat bij jou ligt.",
-  "hubChecklistListSub": "Boodschappen, to-do's, alles om af te vinken",
   "authOnboardingCurrency": "Valuta: {code}",
   "authOnboardingNameSuggestion": "Huis van {name}",
   "authOnboardingCurrencyChange": "Wijzigen",
   "authOnboardingInviteLater": "Later",
-  "authOnboardingIntentLists": "Boodschappenlijsten",
-  "authOnboardingIntentMoney": "Kosten verdelen",
-  "authOnboardingIntentChores": "Klusjes",
   "authShowPassword": "Wachtwoord tonen",
   "authHidePassword": "Wachtwoord verbergen",
   "needsYouNothingYet": "Nog niets voor jou",
@@ -5456,10 +5371,6 @@
   "activityYouRejoined": "Je bent terug · {when}",
   "activityMemberLeft": "{name} is vertrokken · {when}",
   "activityYouJoined": "Je bent lid geworden · {when}",
-  "authOnboardingAreasTitle": "Waarvoor ga je mitlist gebruiken?",
-  "authOnboardingAreasBody": "Kies er zoveel als je wilt. Je ziet dan alleen die. De rest zet je altijd aan onder Profiel.",
-  "authOnboardingAreasKitchen": "Recepten en maaltijden",
-  "authOnboardingAreasAll": "Laat alles zien",
   "appAreasTitle": "Wat je gebruikt",
   "appAreasBody": "Verbergen wist niets. Voegt iemand een uitgave met jou toe of ben jij aan de beurt voor een klusje, dan verschijnt dat deel toch.",
   "appAreasAll": "Alles",
@@ -5643,7 +5554,6 @@
     "description": "Home promo sheet: dismiss button"
   },
   "listUndoUndoTooltip": "Ongedaan maken",
-  "listUndoRedoTooltip": "Opnieuw uitvoeren",
   "listUndoChangedElsewhere": "Iemand anders heeft dit gewijzigd, dus het is niet ongedaan gemaakt",
   "listUndoRedoChangedElsewhere": "Iemand anders heeft dit gewijzigd, dus het is niet opnieuw uitgevoerd",
   "listUndoRestoredItems": "{count, plural, =1{{count} item hersteld} other{{count} items hersteld}}",
@@ -5664,8 +5574,6 @@
   "calendarWhosAroundAway": "Hele dag weg",
   "calendarWhosAroundBusy": "Bezet {times}",
   "calendarWhosAroundSelectDay": "Laat zien wie er deze dag is",
-  "calendarShareHintTitle": "Zie wanneer iedereen er is",
-  "calendarShareHintBody": "Deel je Google-, Apple- of Outlook-agenda met het huishouden, alleen als bezette tijden of met titels. Jij kiest wat ze zien.",
   "calendarShareHintAction": "Mijn agenda delen",
   "sharedCalendarsTitle": "Gedeelde agenda's",
   "sharedCalendarsAccountRowValue": "Laat het huishouden zien wanneer je bezet bent",
@@ -5923,7 +5831,6 @@
   "commonOpen": "Openen",
   "listPlanAddAnyway": "{item} toch toevoegen",
   "listPlanLeaveOff": "{item} weglaten",
-  "recipeAddToListFromRecipe": "Uit recept: {title}",
   "recipePlanForDinner": "Inplannen als avondeten",
   "recipePlanOn": "Inplannen voor {day}",
   "recipePlanDinnerPlanned": "Avondeten gepland",

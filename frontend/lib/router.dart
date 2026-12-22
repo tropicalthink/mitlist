@@ -64,8 +64,6 @@ import 'screens/recipes/cook_mode_screen.dart';
 import 'screens/recipes/cookbooks_screen.dart';
 import 'screens/recipes/cookbook_detail_screen.dart';
 import 'screens/recipes/cookbook_add_recipes_screen.dart';
-import 'screens/lists/products_screen.dart';
-import 'screens/lists/shopping_locations_screen.dart';
 import 'models/feature_board_models.dart';
 import 'models/recipe_models.dart';
 import 'screens/meal_plans/meal_plan_screen.dart';
@@ -73,6 +71,7 @@ import 'screens/shopping/shopping_trip_screen.dart';
 import 'screens/scanner/scanner_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'router_redirect.dart';
+import 'utils/loaded_prefs.dart';
 import 'utils/silent_failure.dart';
 
 final currentGroupIdProvider =
@@ -81,7 +80,7 @@ final currentGroupIdProvider =
 );
 
 class CurrentGroupIdNotifier extends StateNotifier<String?> {
-  CurrentGroupIdNotifier() : super(null) {
+  CurrentGroupIdNotifier() : super(loadedPrefs?.getString(_key)) {
     _loadFuture = _load();
   }
 
@@ -666,16 +665,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: 'products',
-            name: 'products',
-            builder: (context, state) => const ProductsScreen(),
-          ),
-          GoRoute(
-            path: 'shopping-locations',
-            name: 'shoppingLocations',
-            builder: (context, state) => const ShoppingLocationsScreen(),
-          ),
-          GoRoute(
             path: 'integrations/home-assistant',
             name: 'homeAssistantConnections',
             builder: (context, state) => const HomeAssistantConnectionsScreen(),
@@ -779,9 +768,15 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
   /// restore below must not drag the user somewhere else.
   late final int _initialIndex = widget.navigationShell.currentIndex;
 
+  /// The tab [_restoreLastTab] is about to open: until it has, the bar marks
+  /// that tab and Home stays unpainted, so a start does not flash Home.
+  int? _restoring;
+
   @override
   void initState() {
     super.initState();
+    final saved = loadedPrefs?.getInt(_lastShellTabKey) ?? 0;
+    if (_initialIndex == 0 && saved > 0 && saved < 5) _restoring = saved;
     _markCurrentTabVisited();
     _restoreLastTab();
   }
@@ -819,6 +814,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
       widget.navigationShell.goBranch(saved);
       markShellTabVisited(ref, saved);
     }
+    if (_restoring != null) setState(() => _restoring = null);
     _armNavMotion();
   }
 
@@ -854,7 +850,7 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
     }
     final badgeData = ref.watch(navBadgeCountsProvider);
     final visibleAreas = ref.watch(visibleAreasProvider);
-    final current = widget.navigationShell.currentIndex;
+    final current = _restoring ?? widget.navigationShell.currentIndex;
 
     final l10n = AppLocalizations.of(context)!;
 
@@ -897,10 +893,13 @@ class _BottomNavScaffoldState extends ConsumerState<BottomNavScaffold> {
         _onTap(0);
       },
       child: Scaffold(
-        body: ShellBranchSwitcher(
-          index: widget.navigationShell.currentIndex,
-          animate: _navMotionArmed,
-          child: widget.navigationShell,
+        body: Visibility.maintain(
+          visible: _restoring == null,
+          child: ShellBranchSwitcher(
+            index: widget.navigationShell.currentIndex,
+            animate: _navMotionArmed,
+            child: widget.navigationShell,
+          ),
         ),
         bottomNavigationBar: MitlistBottomNav(
           currentIndex: branches.indexOf(current),

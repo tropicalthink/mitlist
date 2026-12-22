@@ -20,6 +20,7 @@ import '../../services/group_id_validator.dart';
 import '../../sheets/create_list_sheet.dart';
 import '../../theme/list_tile_accent.dart';
 import '../../theme/spacing.dart';
+import '../../utils/loaded_prefs.dart';
 import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
@@ -104,7 +105,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    SharedPreferences.getInstance().then((prefs) {
+    withPrefs((prefs) {
       final savedGrid = prefs.getBool('lists_is_grid');
       final savedFilter = prefs.getInt('lists_filter');
       final savedSort = prefs.getInt('lists_sort');
@@ -728,7 +729,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   }
 
   String _chipLabel(_FilterOption option, String base) {
-    if (_isLoading) return base;
+    if (_isLoading && _lists.isEmpty) return base;
     final active = _lists.where((l) => !l.isArchived);
     final count = switch (option) {
       _FilterOption.all => active.length,
@@ -757,7 +758,9 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
     // could only ever show nothing. When every list is one kind the bar has
     // nothing to choose between and goes. A filter already chosen stays, so
     // the person can always get back to All.
-    if (!_isLoading) {
+    // A refresh keeps the bar as it is.
+    final known = !_isLoading || _lists.isNotEmpty;
+    if (known) {
       final active = _lists.where((l) => !l.isArchived);
       final kinds = active.map((l) => l.type.toLowerCase()).toSet();
       bool offered(_FilterOption option) =>
@@ -771,7 +774,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
       labelMap.removeWhere((option, _) => !offered(option));
     }
     final sections = _mySections();
-    if (!_isLoading &&
+    if (known &&
         sections.isEmpty &&
         labelMap.length <= 2 &&
         _filter == _FilterOption.all) {

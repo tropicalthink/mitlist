@@ -11,6 +11,7 @@ import '../../moments/ink.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
 import '../../moments/ripple_line.dart';
+import '../../utils/loaded_prefs.dart';
 import '../../utils/ripples.dart';
 import '../../utils/thread_ledger.dart';
 import '../../theme/animations.dart';
@@ -150,7 +151,7 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
     if (requested != null) {
       _selectedTab = requested;
     } else {
-      SharedPreferences.getInstance().then((prefs) {
+      withPrefs((prefs) {
         final saved = prefs.getInt('expenses_selected_tab');
         if (mounted && (saved == 0 || saved == 1)) {
           setState(() => _selectedTab = saved!);

@@ -1750,6 +1750,8 @@ class FinanceRepository {
       // outbox: nothing would point them at it later.
       await ListRepository.adoptLinkTarget(_db,
           oldId: tempId, newId: created.id);
+      // The lines it paid for are not charged on another trip.
+      await _db.markListItemsCharged(created.id, itemIds: req.listItemIds);
       await _db.deleteOutboxOp(opId);
       // Deleted since its create went out unanswered: the queued delete
       // follows, so the row stays gone.
@@ -2043,6 +2045,7 @@ class FinanceRepository {
     // Back on screen if a refusal had put it there before a Retry.
     await (_db.delete(_db.expensesTable)..where((t) => t.id.equals(expenseId)))
         .go();
+    await _db.freeListItemsCharged(expenseId);
     final groupId = payload['groupId'];
     if (groupId is String) _summaryDirty.add(groupId);
     await _db.deleteOutboxOp(opId);
