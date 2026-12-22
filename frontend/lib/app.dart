@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'l10n/app_language.dart';
 import 'l10n/app_localizations.dart';
 import 'theme/theme.dart';
 import 'router.dart';
@@ -29,6 +30,7 @@ import 'providers/home_widgets_provider.dart';
 import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/invite_door.dart';
 import 'services/product_events.dart';
 import 'widgets/intl_locale_scope.dart';
 import 'widgets/offline_banner.dart';
@@ -72,6 +74,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       _wasOffline ? sse.backOnline() : sse.renew();
       _wasOffline = false;
     });
+    unawaited(InviteDoor(ref).open());
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
       // finishes. Subscribe immediately; failed delivery is retained and
@@ -417,7 +420,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       themeMode: themeMode,
       routerConfig: router,
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {

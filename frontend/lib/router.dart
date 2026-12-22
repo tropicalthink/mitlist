@@ -23,57 +23,17 @@ import 'utils/browser_back.dart';
 import 'utils/route_history.dart';
 import 'utils/shell_tab_load.dart';
 
-import 'screens/home/groups_list_screen.dart';
-import 'screens/lists/lists_screen.dart';
-import 'screens/chores/chores_screen.dart';
-import 'screens/money/expenses_screen.dart';
-import 'screens/money/former_household_money_screen.dart';
-import 'screens/money/recurring_expenses_screen.dart';
-import 'screens/calendar/calendar_screen.dart';
-import 'screens/you/about_screen.dart';
-import 'screens/you/account_screen.dart';
-import 'screens/you/household_settings_screen.dart';
-import 'screens/you/feature_board_detail_screen.dart';
-import 'screens/you/feature_board_screen.dart';
-import 'screens/you/weekly_summary_screen.dart';
-import 'screens/you/home_assistant_connections_screen.dart';
-import 'screens/you/shared_calendars_screen.dart';
-import 'screens/you/widgets_screen.dart';
-import 'screens/you/your_data_screen.dart';
 import 'moments/moments_page.dart';
-import 'screens/auth/welcome_screen.dart';
-import 'screens/premium/premium_screen.dart';
-import 'screens/auth/login_screen.dart';
-import 'screens/auth/reset_password_screen.dart';
-import 'screens/auth/signup_screen.dart';
-import 'screens/auth/verify_email_screen.dart';
-import 'screens/auth/onboarding_screen.dart';
-import 'screens/auth/oauth_callback_screen.dart';
-import 'screens/auth/session_bootstrap_screen.dart';
-import 'screens/auth/join_landing_screen.dart';
-import 'screens/home/household_hub_screen.dart';
-import 'screens/pinwall/pinwall_board_screen.dart';
-import 'screens/home/activity_feed_screen.dart';
-import 'screens/lists/list_detail_screen.dart';
-import 'screens/share_target_screen.dart';
-import 'screens/notifications/notifications_screen.dart';
-import 'screens/notifications/notification_preferences_screen.dart';
-import 'screens/recipes/recipes_screen.dart';
-import 'screens/recipes/recipe_creation_screen.dart';
-import 'screens/recipes/recipe_detail_screen.dart';
-import 'screens/recipes/shared_recipe_screen.dart';
-import 'screens/recipes/cook_mode_screen.dart';
-import 'screens/recipes/cookbooks_screen.dart';
-import 'screens/recipes/cookbook_detail_screen.dart';
-import 'screens/recipes/cookbook_add_recipes_screen.dart';
-import 'models/feature_board_models.dart';
-import 'models/recipe_models.dart';
-import 'screens/meal_plans/meal_plan_screen.dart';
-import 'screens/page_not_found_screen.dart';
-import 'screens/shopping/shopping_trip_screen.dart';
-import 'screens/scanner/scanner_screen.dart';
 import 'l10n/app_localizations.dart';
+import 'models/recipe_edit_start.dart';
+import 'pages/app_pages.dart';
 import 'router_redirect.dart';
+import 'screens/auth/join_landing_screen.dart';
+import 'screens/auth/session_bootstrap_screen.dart';
+import 'pages/welcome_page.dart';
+import 'screens/lists/list_detail_screen.dart';
+import 'screens/page_not_found_screen.dart';
+import 'screens/pinwall/pinwall_board_page.dart';
 import 'utils/loaded_prefs.dart';
 import 'utils/silent_failure.dart';
 
@@ -180,6 +140,10 @@ Future<void> _reconcileActiveGroupAfterAuth(Ref ref) async {
 /// focus on its first frame, so a keystroke there would be lost.
 const _firstListPageKey = ValueKey<String>('first-list-page');
 
+/// A page outside the first screen, by its route name (pages/app_pages.dart).
+GoRouterWidgetBuilder _page(PageArea area, String name) =>
+    (context, state) => areaPage(area, name, state);
+
 final routerProvider = Provider<GoRouter>((ref) {
   ref.watch(authBootstrapListenerProvider);
   ref.listen<bool>(authStateProvider, (previous, next) {
@@ -250,18 +214,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'welcome',
         pageBuilder: (context, state) => const NoTransitionPage<void>(
           key: _firstListPageKey,
-          child: WelcomeScreen(),
+          child: WelcomePage(),
         ),
       ),
       GoRoute(
         path: '/login',
         name: 'login',
-        builder: (context, state) => const LoginScreen(),
+        builder: _page(PageArea.account, 'login'),
       ),
       GoRoute(
         path: '/signup',
         name: 'signup',
-        builder: (context, state) => const SignupScreen(),
+        builder: _page(PageArea.account, 'signup'),
       ),
       GoRoute(
         // Landing for the link in the sign-up email. Reachable signed out
@@ -269,35 +233,29 @@ final routerProvider = Provider<GoRouter>((ref) {
         // router_redirect lists it as an auth route and never bounces it.
         path: '/verify',
         name: 'verifyEmail',
-        builder: (context, state) =>
-            VerifyEmailScreen(token: state.uri.queryParameters['token']),
+        builder: _page(PageArea.account, 'verifyEmail'),
       ),
       GoRoute(
         // Landing for the link in the password reset email. Saving the new
         // password signs the person in.
         path: '/reset-password',
         name: 'resetPassword',
-        builder: (context, state) =>
-            ResetPasswordScreen(token: state.uri.queryParameters['token']),
+        builder: _page(PageArea.account, 'resetPassword'),
       ),
       GoRoute(
         path: '/onboarding',
         name: 'onboarding',
-        builder: (context, state) => const OnboardingScreen(),
+        builder: _page(PageArea.account, 'onboarding'),
       ),
       GoRoute(
         path: '/auth/callback',
         name: 'oauthCallback',
-        builder: (context, state) => OAuthCallbackScreen(
-          uri: state.uri,
-        ),
+        builder: _page(PageArea.account, 'oauthCallback'),
       ),
       GoRoute(
         path: '/share-target',
         name: 'shareTarget',
-        builder: (context, state) => ShareTargetScreen(
-          initialText: state.uri.queryParameters['text'],
-        ),
+        builder: _page(PageArea.lists, 'shareTarget'),
       ),
       GoRoute(
         // Public: a shared recipe renders for signed-out visitors too, so
@@ -305,9 +263,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/r/:token',
         name: 'sharedRecipe',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => SharedRecipeScreen(
-          token: state.pathParameters['token']!,
-        ),
+        builder: _page(PageArea.kitchen, 'sharedRecipe'),
       ),
       GoRoute(
         // The paywall, one household at a time. Above the shell rather than
@@ -316,9 +272,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/premium/:groupId',
         name: 'premium',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => PremiumScreen(
-          groupId: state.pathParameters['groupId']!,
-        ),
+        builder: _page(PageArea.you, 'premium'),
       ),
       GoRoute(
         path: '/join/:code',
@@ -340,32 +294,28 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 name: 'home',
-                builder: (context, state) => const HouseholdHubScreen(),
+                builder: _page(PageArea.home, 'home'),
                 routes: [
                   GoRoute(
                     path: 'groups',
                     name: 'groupsList',
-                    builder: (context, state) => const GroupsListScreen(),
+                    builder: _page(PageArea.home, 'groupsList'),
                   ),
-                  // The whole pinwall; a note's reminder opens it on that
-                  // note (?note=<id>).
                   // The whole household feed (Home's "See all"); ?group=
                   // picks the household, default the active one.
                   GoRoute(
                     path: 'activity',
                     name: 'activityFeed',
-                    builder: (context, state) => ActivityFeedScreen(
-                      groupId: state.uri.queryParameters['group'],
-                      currentUserId:
-                          state.extra is String ? state.extra as String : null,
-                    ),
+                    builder: _page(PageArea.home, 'activityFeed'),
                   ),
+                  // The whole pinwall; a note's reminder opens it on that
+                  // note (?note=<id>).
                   GoRoute(
                     path: 'pinwall',
                     name: 'pinwallBoard',
-                    pageBuilder: (context, state) => PinwallBoardScreen.page(
+                    pageBuilder: (context, state) => pinwallBoardPage(
                       key: state.pageKey,
-                      focusPostId: state.uri.queryParameters['note'],
+                      child: areaPage(PageArea.home, 'pinwallBoard', state),
                     ),
                   ),
                 ],
@@ -378,7 +328,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/chores',
                 name: 'chores',
-                builder: (context, state) => const ChoresScreen(),
+                builder: _page(PageArea.chores, 'chores'),
               ),
             ],
           ),
@@ -388,64 +338,38 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/recipes',
                 name: 'recipes',
-                builder: (context, state) => const RecipesScreen(),
+                builder: _page(PageArea.kitchen, 'recipes'),
                 routes: [
                   GoRoute(
                     path: 'create',
                     name: 'recipeCreate',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) {
-                      final extra = extraAs<Map<Object?, Object?>>(state.extra);
-                      return RecipeCreationScreen(
-                        startManual: extra?['entryMode'] == 'manual',
-                        startWithLink: extra?['entryMode'] == 'url',
-                        initialTitle: extraAs(extra?['initialTitle']),
-                        initialIngredients:
-                            extraAs(extra?['initialIngredients']),
-                        initialSteps: extraAs(extra?['initialSteps']),
-                        initialUrl: state.uri.queryParameters['url'],
-                        initialText: extraAs(extra?['importText']),
-                      );
-                    },
+                    builder: _page(PageArea.kitchen, 'recipeCreate'),
                   ),
                   GoRoute(
                     path: 'meal-plan',
                     name: 'mealPlan',
                     parentNavigatorKey: _rootNavigatorKey,
-                    // ?date=yyyy-MM-dd opens that day's week; &add=1 opens
-                    // its recipes to plan a meal (the calendar's links).
-                    builder: (context, state) => MealPlanScreen(
-                      initialDate: DateTime.tryParse(
-                          state.uri.queryParameters['date'] ?? ''),
-                      addOnOpen: state.uri.queryParameters['add'] == '1',
-                    ),
+                    builder: _page(PageArea.kitchen, 'mealPlan'),
                   ),
                   GoRoute(
                     path: 'cookbooks',
                     name: 'cookbooks',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const CookbooksScreen(),
+                    builder: _page(PageArea.kitchen, 'cookbooks'),
                     routes: [
                       GoRoute(
                         path: ':collectionId',
                         name: 'cookbookDetail',
                         parentNavigatorKey: _rootNavigatorKey,
-                        builder: (context, state) => CookbookDetailScreen(
-                          collectionId: state.pathParameters['collectionId']!,
-                          initial: extraAs(state.extra),
-                        ),
+                        builder: _page(PageArea.kitchen, 'cookbookDetail'),
                         routes: [
                           GoRoute(
                             path: 'add',
                             name: 'cookbookAddRecipes',
                             parentNavigatorKey: _rootNavigatorKey,
-                            builder: (context, state) =>
-                                CookbookAddRecipesScreen(
-                              collectionId:
-                                  state.pathParameters['collectionId']!,
-                              excludedRecipeIds:
-                                  extraAs<Set<String>>(state.extra) ?? const {},
-                            ),
+                            builder:
+                                _page(PageArea.kitchen, 'cookbookAddRecipes'),
                           ),
                         ],
                       ),
@@ -455,15 +379,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':recipeId',
                     name: 'recipeDetail',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => RecipeDetailScreen(
-                      recipeId: state.pathParameters['recipeId']!,
-                      initial:
-                          state.extra is Recipe ? state.extra as Recipe : null,
-                      plannedServings: int.tryParse(
-                        state.uri.queryParameters['servings'] ?? '',
-                      ),
-                      plannedMealId: state.uri.queryParameters['meal'],
-                    ),
+                    builder: _page(PageArea.kitchen, 'recipeDetail'),
                     routes: [
                       GoRoute(
                         path: 'edit',
@@ -475,26 +391,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                                 is RecipeEditStart
                             ? null
                             : '/recipes/${state.pathParameters['recipeId']}',
-                        builder: (context, state) => RecipeCreationScreen(
-                          editing: state.extra as RecipeEditStart,
-                        ),
+                        builder: _page(PageArea.kitchen, 'recipeEdit'),
                       ),
                       GoRoute(
                         path: 'cook',
                         name: 'recipeCook',
                         parentNavigatorKey: _rootNavigatorKey,
-                        builder: (context, state) {
-                          final extra =
-                              extraAs<Map<Object?, Object?>>(state.extra);
-                          return CookModeScreen(
-                            recipeId: state.pathParameters['recipeId']!,
-                            recipe: extraAs(extra?['recipe']),
-                            ingredients: extraAs(extra?['ingredients']),
-                            steps: extraAs(extra?['steps']),
-                            servings: extraAs(extra?['servings']),
-                            mealPlanId: extraAs(extra?['mealPlanId']),
-                          );
-                        },
+                        builder: _page(PageArea.kitchen, 'recipeCook'),
                       ),
                     ],
                   ),
@@ -508,17 +411,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/money',
                 name: 'money',
-                builder: (context, state) => ExpensesScreen(
-                  tab: state.uri.queryParameters['tab'],
-                  tabItem: state.uri.queryParameters['item'],
-                ),
+                builder: _page(PageArea.money, 'money'),
                 routes: [
                   GoRoute(
                     path: 'recurring',
                     name: 'recurringExpenses',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) =>
-                        const RecurringExpensesScreen(),
+                    builder: _page(PageArea.money, 'recurringExpenses'),
                   ),
                 ],
               ),
@@ -530,13 +429,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/lists',
                 name: 'lists',
-                builder: (context, state) => const ListsScreen(),
+                builder: _page(PageArea.lists, 'lists'),
                 routes: [
                   GoRoute(
                     path: 'shopping-trip',
                     name: 'shoppingTrip',
                     parentNavigatorKey: _rootNavigatorKey,
-                    builder: (context, state) => const ShoppingTripScreen(),
+                    builder: _page(PageArea.lists, 'shoppingTrip'),
                   ),
                   GoRoute(
                     path: ':listId',
@@ -575,7 +474,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/calendar',
         name: 'calendar',
-        builder: (context, state) => const CalendarScreen(),
+        builder: _page(PageArea.calendar, 'calendar'),
       ),
       // Root-level on purpose. The weekly digest notification opens this from
       // the inbox, which also lives outside the stateful shell; a shell-branch
@@ -583,60 +482,51 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/weekly-summary/:groupId',
         name: 'weeklySummary',
-        builder: (context, state) => WeeklySummaryScreen(
-          groupId: state.pathParameters['groupId']!,
-        ),
+        builder: _page(PageArea.you, 'weeklySummary'),
       ),
       GoRoute(
         path: '/you',
         name: 'you',
-        builder: (context, state) => const AccountScreen(),
+        builder: _page(PageArea.you, 'you'),
         routes: [
           // Household settings: a page, reachable from You, Home's household
           // menu and anything that says "settings", "members" or "invite".
           GoRoute(
             path: 'household',
             name: 'householdSettings',
-            builder: (context, state) => HouseholdSettingsScreen(
-              groupId: state.uri.queryParameters['id'],
-            ),
+            builder: _page(PageArea.you, 'householdSettings'),
           ),
           // Your data: exports, product events, OCR training, deleting the
           // account. About and support: premium, feedback, terms, version.
           GoRoute(
             path: 'data',
             name: 'yourData',
-            builder: (context, state) => const YourDataScreen(),
+            builder: _page(PageArea.you, 'yourData'),
           ),
           GoRoute(
             path: 'about',
             name: 'about',
-            builder: (context, state) => const AboutScreen(),
+            builder: _page(PageArea.you, 'about'),
           ),
           GoRoute(
             path: 'notifications',
             name: 'notifications',
-            builder: (context, state) => const NotificationsScreen(),
+            builder: _page(PageArea.you, 'notifications'),
           ),
           GoRoute(
             path: 'notification-preferences',
             name: 'notificationPreferences',
-            builder: (context, state) => const NotificationPreferencesScreen(),
+            builder: _page(PageArea.you, 'notificationPreferences'),
           ),
           GoRoute(
             path: 'feature-board',
             name: 'featureBoard',
-            builder: (context, state) => const FeatureBoardScreen(),
+            builder: _page(PageArea.you, 'featureBoard'),
             routes: [
               GoRoute(
                 path: ':id',
                 name: 'featureBoardItem',
-                builder: (context, state) => FeatureBoardDetailScreen(
-                  requestId: state.pathParameters['id']!,
-                  initialItem: state.extra is FeatureBoardItem
-                      ? state.extra as FeatureBoardItem
-                      : null,
-                ),
+                builder: _page(PageArea.you, 'featureBoardItem'),
               ),
             ],
           ),
@@ -647,7 +537,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             name: 'widgets',
             redirect: (context, state) =>
                 ref.read(widgetBridgeProvider).isSupported ? null : '/you',
-            builder: (context, state) => const WidgetsScreen(),
+            builder: _page(PageArea.you, 'widgets'),
           ),
           // Plan 072's moments, played at every tempo: debug builds only.
           if (kDebugMode)
@@ -661,28 +551,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'calendars',
             name: 'sharedCalendars',
-            builder: (context, state) => const SharedCalendarsScreen(),
+            builder: _page(PageArea.you, 'sharedCalendars'),
           ),
           // A former member's money with a household they left (D-82).
           GoRoute(
             path: 'former-money',
             name: 'formerHouseholdMoney',
-            builder: (context, state) => FormerHouseholdMoneyScreen(
-              groupId: state.uri.queryParameters['id'] ?? '',
-              householdName: state.uri.queryParameters['name'] ?? '',
-              currency: state.uri.queryParameters['currency'] ?? 'USD',
-            ),
+            builder: _page(PageArea.money, 'formerHouseholdMoney'),
           ),
           GoRoute(
             path: 'integrations/home-assistant',
             name: 'homeAssistantConnections',
-            builder: (context, state) => const HomeAssistantConnectionsScreen(),
+            builder: _page(PageArea.you, 'homeAssistantConnections'),
             routes: [
               GoRoute(
                 path: 'new',
                 name: 'homeAssistantConnectionNew',
-                builder: (context, state) =>
-                    const HomeAssistantConnectionCreateScreen(),
+                builder: _page(PageArea.you, 'homeAssistantConnectionNew'),
               ),
             ],
           ),
@@ -691,17 +576,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/scanner',
         name: 'scanner',
-        builder: (context, state) => Consumer(
-          builder: (context, routeRef, _) {
-            final preferred = routeRef.watch(currentGroupIdProvider);
-            final groups = routeRef.watch(cachedGroupsProvider).asData?.value;
-            return ScannerScreen(
-              groupId: groups == null
-                  ? preferred
-                  : resolveActiveGroupId(groups, preferred),
-            );
-          },
-        ),
+        builder: _page(PageArea.scanner, 'scanner'),
       ),
     ],
   );
@@ -731,11 +606,6 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
-
-/// What a page was opened with, when it is still that. In a browser it is not
-/// after Back and Forward: the history keeps text only, so a page gets its
-/// `extra` back as plain JSON or not at all, and loads its own data.
-T? extraAs<T extends Object>(Object? extra) => extra is T ? extra : null;
 
 const _lastShellTabKey = 'nav_last_tab_index';
 

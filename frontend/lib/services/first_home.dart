@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/app_language.dart';
 import '../l10n/app_localizations.dart';
 import '../models/group_models.dart';
 import '../models/list_models.dart';
@@ -214,7 +215,7 @@ Future<void> placeKeptFirstLines(ProviderReader read, String userId) async {
   ]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   if (homes.isEmpty) return;
   await read(localeProvider.notifier).ready;
-  final l10n = lookupAppLocalizations(Locale(effectiveLanguageCode(
+  final l10n = appLocalizationsFor(Locale(effectiveLanguageCode(
     read(localeProvider),
     WidgetsBinding.instance.platformDispatcher.locales,
   )));

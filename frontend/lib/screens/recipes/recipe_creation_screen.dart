@@ -43,6 +43,7 @@ import '../../widgets/mitlist_app_bar.dart';
 
 import '../../widgets/app_toast.dart';
 import '../../widgets/recipe_import_queue_listener.dart';
+import '../../models/recipe_edit_start.dart';
 import '../scanner/document_photo_reader.dart';
 import '../../utils/silent_failure.dart';
 
@@ -50,20 +51,6 @@ import '../../utils/silent_failure.dart';
 /// Recipe" from v1.0.5). Read as no title, in any case, so the recipe is
 /// named after the site in the reader's language.
 const _olderServerUntitled = 'untitled recipe';
-
-/// A saved recipe opened in the form to be edited, with the ingredients and
-/// steps it starts from (what its detail page shows).
-class RecipeEditStart {
-  const RecipeEditStart({
-    required this.recipe,
-    this.ingredients = const [],
-    this.steps = const [],
-  });
-
-  final Recipe recipe;
-  final List<RecipeIngredient> ingredients;
-  final List<RecipeStep> steps;
-}
 
 class RecipeCreationScreen extends ConsumerStatefulWidget {
   final String? initialTitle;

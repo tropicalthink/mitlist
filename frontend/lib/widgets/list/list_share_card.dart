@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_language.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/list_models.dart';
 import '../../theme/spacing.dart';
@@ -146,7 +147,7 @@ Future<Uint8List?> renderListShareCard(
         container: container,
         child: Localizations(
           locale: locale,
-          delegates: AppLocalizations.localizationsDelegates,
+          delegates: appLocalizationsDelegates,
           child: card,
         ),
       ),

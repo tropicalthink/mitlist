@@ -23,6 +23,7 @@ import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
+import '../../utils/format_number.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/aisle_label.dart';
 import '../../utils/format_currency.dart';
