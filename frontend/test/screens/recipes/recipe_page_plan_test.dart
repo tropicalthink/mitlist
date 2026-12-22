@@ -235,9 +235,15 @@ void main() {
       'shown, not offered', (tester) async {
     final page = await _open(tester);
     await tester.tap(find.text(page.l10n.recipePlanForDinner));
-    await _settle(tester);
+    await tester.pump();
 
     final sheet = find.byType(PlanRecipeSheet);
+    // The week is there from the first frame, at its final height.
+    final height = tester.getSize(sheet).height;
+    expect(find.descendant(of: sheet, matching: find.text('Today')),
+        findsOneWidget);
+    await _settle(tester);
+    expect(tester.getSize(sheet).height, height);
     expect(sheet, findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text('Today')),
         findsOneWidget);
