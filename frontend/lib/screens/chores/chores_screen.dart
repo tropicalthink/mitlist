@@ -46,6 +46,7 @@ import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/chore_icon.dart';
 import '../../widgets/empty_state.dart';
@@ -2745,92 +2746,84 @@ class _TurnHero extends StatelessWidget {
         ? l10n.choreHouseOverdue(houseOverdueCount)
         : null;
 
-    return Semantics(
-      label: [
-        caughtUp
-            ? l10n.choreAllCaughtUp
-            : '${dueNowCount == 1 ? l10n.choreHeroDescSingular(dueNowCount) : l10n.choreHeroDescPlural(dueNowCount)} $shareLabel',
-        if (houseVerdict != null) houseVerdict,
-      ].join(', '),
-      child: AppCard(
-        variant: caughtUp ? AppCardVariant.outlined : AppCardVariant.filled,
-        tint: caughtUp ? AppCardTint.neutral : AppCardTint.primary,
-        padding: AppCardPadding.md,
-        interactive: true,
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
-                  child: AppIcon(
-                    name: caughtUp ? 'checkCircle' : 'cleaningServices',
-                    size: 24,
-                    color: caughtUp
-                        ? colorScheme.tertiary
-                        : MitlistTones.of(context).primaryText,
-                  ),
+    return AppCard(
+      variant: caughtUp ? AppCardVariant.outlined : AppCardVariant.filled,
+      tint: caughtUp ? AppCardTint.neutral : AppCardTint.primary,
+      padding: AppCardPadding.md,
+      interactive: true,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
+                child: AppIcon(
+                  name: caughtUp ? 'checkCircle' : 'cleaningServices',
+                  size: 24,
+                  color: caughtUp
+                      ? colorScheme.tertiary
+                      : MitlistTones.of(context).primaryText,
                 ),
-                const SizedBox(width: MitlistSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        caughtUp ? l10n.choreYoureClear : l10n.choreYourTurn,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(width: MitlistSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      caughtUp ? l10n.choreYoureClear : l10n.choreYourTurn,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: MitlistSpacing.xs),
+                    Text(
+                      caughtUp
+                          ? shareLabel
+                          : '${dueNowCount == 1 ? l10n.choreHeroDescSingular(dueNowCount) : l10n.choreHeroDescPlural(dueNowCount)} $shareLabel.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    // The house verdict, only when the flat is behind:
+                    // distinct from *my* verdict above.
+                    if (houseVerdict != null) ...[
                       const SizedBox(height: MitlistSpacing.xs),
-                      Text(
-                        caughtUp
-                            ? shareLabel
-                            : '${dueNowCount == 1 ? l10n.choreHeroDescSingular(dueNowCount) : l10n.choreHeroDescPlural(dueNowCount)} $shareLabel.',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      // The house verdict, only when the flat is behind:
-                      // distinct from *my* verdict above.
-                      if (houseVerdict != null) ...[
-                        const SizedBox(height: MitlistSpacing.xs),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              color: colorScheme.error,
-                            ),
-                            const SizedBox(width: MitlistSpacing.space1),
-                            Flexible(
-                              child: Text(
-                                houseVerdict,
-                                style: MitlistTypography.labelXSmall(
-                                  color: colorScheme.error,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            color: colorScheme.error,
+                          ),
+                          const SizedBox(width: MitlistSpacing.space1),
+                          Flexible(
+                            child: Text(
+                              houseVerdict,
+                              style: MitlistTypography.labelXSmall(
+                                color: colorScheme.error,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -2957,43 +2950,41 @@ class _SplitLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                AppIcon(
-                  name: 'chartBar',
-                  size: 18,
-                  color: colorScheme.onSurfaceVariant,
+    return AppTap(
+      ink: true,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: MitlistSpacing.md,
+            vertical: MitlistSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              AppIcon(
+                name: 'chartBar',
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: MitlistSpacing.sm),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
                 ),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    text,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: colorScheme.onSurfaceVariant),
-                  ),
-                ),
-                AppIcon(
-                  name: 'chevronRight',
-                  size: 16,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ),
+              ),
+              AppIcon(
+                name: 'chevronRight',
+                size: 16,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ],
           ),
         ),
       ),
@@ -3077,8 +3068,10 @@ class _DoneRecentlyHeader extends StatelessWidget {
         const TextStyle(fontWeight: FontWeight.w700);
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
-      child: InkWell(
+      child: AppTap(
+        ink: true,
         onTap: onToggle,
+        expanded: expanded,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: MitlistSpacing.md,
@@ -3086,7 +3079,14 @@ class _DoneRecentlyHeader extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Text(l10n.choreDoneRecently, style: headerStyle),
+              Flexible(
+                child: Text(
+                  l10n.choreDoneRecently,
+                  style: headerStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               const SizedBox(width: MitlistSpacing.sm),
               MitlistOdometer(value: count, textStyle: headerStyle),
               const Spacer(),
@@ -3136,8 +3136,7 @@ class _DoneEntryRow extends StatelessWidget {
       nextTurn = null;
     }
 
-    return Semantics(
-      button: true,
+    return AppTap(
       label: [
         entry.title,
         doneBy,
@@ -3145,74 +3144,73 @@ class _DoneEntryRow extends StatelessWidget {
           l10n.choreBackOnDate(_formatDate(entry.nextDueDate!)),
         if (nextTurn != null) nextTurn,
       ].join(', '),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          child: Row(
-            children: [
-              AppIcon(
-                name: 'checkCircle',
-                size: 18,
-                color: colorScheme.tertiary,
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium,
+      onTap: onTap,
+      ink: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        child: Row(
+          children: [
+            AppIcon(
+              name: 'checkCircle',
+              size: 18,
+              color: colorScheme.tertiary,
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: MitlistSpacing.space0_5),
+                  Text(
+                    doneBy,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: MitlistTypography.labelXSmall(
+                      color: colorScheme.onSurfaceVariant,
+                    ).copyWith(
+                      fontWeight:
+                          entry.byIsMe ? FontWeight.w700 : FontWeight.w500,
                     ),
+                  ),
+                ],
+              ),
+            ),
+            if (entry.nextDueDate != null) ...[
+              const SizedBox(width: MitlistSpacing.sm),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    l10n.choreBackOnDate(_formatDate(entry.nextDueDate!)),
+                    style: MitlistTypography.labelXSmall(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  if (nextTurn != null) ...[
                     const SizedBox(height: MitlistSpacing.space0_5),
                     Text(
-                      doneBy,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      nextTurn,
                       style: MitlistTypography.labelXSmall(
-                        color: colorScheme.onSurfaceVariant,
+                        color: entry.nextTurnIsMine
+                            ? MitlistTones.of(context).primaryText
+                            : colorScheme.onSurfaceVariant,
                       ).copyWith(
-                        fontWeight:
-                            entry.byIsMe ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: entry.nextTurnIsMine
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     ),
                   ],
-                ),
+                ],
               ),
-              if (entry.nextDueDate != null) ...[
-                const SizedBox(width: MitlistSpacing.sm),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      l10n.choreBackOnDate(_formatDate(entry.nextDueDate!)),
-                      style: MitlistTypography.labelXSmall(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (nextTurn != null) ...[
-                      const SizedBox(height: MitlistSpacing.space0_5),
-                      Text(
-                        nextTurn,
-                        style: MitlistTypography.labelXSmall(
-                          color: entry.nextTurnIsMine
-                              ? MitlistTones.of(context).primaryText
-                              : colorScheme.onSurfaceVariant,
-                        ).copyWith(
-                          fontWeight: entry.nextTurnIsMine
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -3495,27 +3493,27 @@ class _ChoreItem extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: colorScheme.outlineVariant)),
       ),
-      child: InkWell(
+      child: AppTapAround(
+        ink: true,
         onTap: onTap,
         onLongPress: onLongPress,
-        child: Semantics(
-          button: true,
-          label: semanticLabel,
-          onLongPressHint: onLongPress != null ? l10n.choreEditTitle : null,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              InkCheck(
-                value: isComplete,
-                onChanged: (_) => onToggle(),
-                hand: ink.hand,
-                ink: ink.ink,
-                own: ink.own,
-                onLifted: onLifted,
-                semanticLabelOn: l10n.choreMarkNotDone(chore.title),
-                semanticLabelOff: l10n.choreMarkDone(chore.title),
-              ),
-              Expanded(
+        longPressHint: l10n.choreEditTitle,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            InkCheck(
+              value: isComplete,
+              onChanged: (_) => onToggle(),
+              hand: ink.hand,
+              ink: ink.ink,
+              own: ink.own,
+              onLifted: onLifted,
+              semanticLabelOn: l10n.choreMarkNotDone(chore.title),
+              semanticLabelOff: l10n.choreMarkDone(chore.title),
+            ),
+            Expanded(
+              child: TapWords(
+                label: semanticLabel,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     vertical: MitlistSpacing.sm,
@@ -3577,15 +3575,15 @@ class _ChoreItem extends StatelessWidget {
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(
-                  left: MitlistSpacing.sm,
-                  right: MitlistSpacing.xs,
-                ),
-                child: ChoreIcon(name: chore.title, zone: chore.category),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(
+                left: MitlistSpacing.sm,
+                right: MitlistSpacing.xs,
               ),
-            ],
-          ),
+              child: ChoreIcon(name: chore.title, zone: chore.category),
+            ),
+          ],
         ),
       ),
     );

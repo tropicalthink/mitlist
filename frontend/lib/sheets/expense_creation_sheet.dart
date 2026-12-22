@@ -47,6 +47,7 @@ import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_button.dart';
 import '../widgets/animated_check_toggle.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 import '../widgets/app_currency_dropdown.dart';
 import '../widgets/app_input.dart';
 import '../utils/friendly_error.dart';
@@ -1319,7 +1320,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       unawaited(
         Scrollable.ensureVisible(
           summaryContext,
-          duration: MitlistAnimations.medium,
+          duration:
+              MitlistAnimations.resolve(context, MitlistAnimations.medium),
           curve: MitlistAnimations.easeMove,
           alignment: 0.5,
         ),
@@ -1945,11 +1947,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               child: AppInput(
                 size: AppInputSize.lg,
                 hint: l10n.expenseCreationAmountHint,
+                semanticLabel: l10n.expenseCreationSplitValuesAmount,
                 controller: _amountController,
                 textInputAction: TextInputAction.next,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                prefixIcon: _CurrencyPrefix(currency: _currency),
+                // The button beside the field says the currency.
+                prefixIcon: ExcludeSemantics(
+                  child: _CurrencyPrefix(currency: _currency),
+                ),
                 errorText: _amountError,
                 onChanged: (_) {
                   _markDirty();
@@ -2071,14 +2077,13 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         _SummaryLine(
           text: '${l10n.expenseCreationCategoryLabel} · '
               '${expenseCategoryLabel(l10n, _category)}',
-          semanticLabel: l10n.expenseCreationCategoryLabel,
           icon: expenseCategoryIcon(_category),
           expanded: _showCategoryEditor,
           onTap: () =>
               setState(() => _showCategoryEditor = !_showCategoryEditor),
         ),
         AnimatedSize(
-          duration: MitlistAnimations.fast,
+          duration: MitlistAnimations.resolve(context, MitlistAnimations.fast),
           curve: MitlistAnimations.easeMove,
           alignment: Alignment.topCenter,
           child: _showCategoryEditor
@@ -2146,7 +2151,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               _payerLabel(l10n),
               _splitHowLabel(l10n),
             ),
-            semanticLabel: l10n.expenseCreationEditSplitSemantic,
+            hint: l10n.expenseCreationEditSplitSemantic,
             expanded: splitEditorOpen,
             onTap: () => setState(() => _showSplitEditor = !_showSplitEditor),
           ),
@@ -2169,7 +2174,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
               text: _itemPeople == null
                   ? l10n.splitByItemLine(lines.length)
                   : l10n.splitByItemLineParts(_itemPartsLabel()),
-              semanticLabel: l10n.splitByItemTitle,
+              hint: l10n.splitByItemTitle,
               icon: AppIcons.receiptPercent,
               expanded: false,
               expandable: false,
@@ -2177,7 +2182,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
             ),
           ],
           AnimatedSize(
-            duration: MitlistAnimations.fast,
+            duration:
+                MitlistAnimations.resolve(context, MitlistAnimations.fast),
             curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: splitEditorOpen
@@ -2248,9 +2254,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
                 )
               : '${l10n.expenseCreationDatePrefix} · '
                   '${MaterialLocalizations.of(context).formatMediumDate(_date)}',
-          semanticLabel: _isRecurring
-              ? l10n.expenseCreationNextDueLabel
-              : l10n.expenseCreationDateLabel,
           expanded: false,
           expandable: false,
           onTap: _isRecurring ? _pickNextDue : _pickDate,
@@ -2294,12 +2297,12 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           const SizedBox(height: MitlistSpacing.sm),
           _SummaryLine(
             text: _repeatSummaryLabel(l10n),
-            semanticLabel: l10n.expenseCreationEditRepeatSemantic,
             expanded: _showRepeatEditor,
             onTap: () => setState(() => _showRepeatEditor = !_showRepeatEditor),
           ),
           AnimatedSize(
-            duration: MitlistAnimations.fast,
+            duration:
+                MitlistAnimations.resolve(context, MitlistAnimations.fast),
             curve: MitlistAnimations.easeMove,
             alignment: Alignment.topCenter,
             child: _showRepeatEditor
@@ -2993,7 +2996,10 @@ class _SplitOptions extends StatelessWidget {
 /// box so it reads as an editable control, not static text.
 class _SummaryLine extends StatelessWidget {
   final String text;
-  final String semanticLabel;
+
+  /// What a screen reader adds after [text], where that does not say what a
+  /// press is for.
+  final String? hint;
   final bool expanded;
   final VoidCallback onTap;
 
@@ -3009,7 +3015,7 @@ class _SummaryLine extends StatelessWidget {
   const _SummaryLine({
     super.key,
     required this.text,
-    required this.semanticLabel,
+    this.hint,
     required this.expanded,
     required this.onTap,
     this.expandable = true,
@@ -3020,68 +3026,67 @@ class _SummaryLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      label: semanticLabel,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
-          ),
-          decoration: BoxDecoration(
-            border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
-          ),
-          child: Row(
-            children: [
-              AnimatedSwitcher(
+    return AppTap(
+      label: text,
+      hint: hint,
+      onTap: onTap,
+      expanded: expandable ? expanded : null,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+        padding: const EdgeInsets.symmetric(
+          horizontal: MitlistSpacing.md,
+          vertical: MitlistSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            AnimatedSwitcher(
+              duration:
+                  MitlistAnimations.resolve(context, MitlistAnimations.fast),
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              child: icon == null
+                  ? const SizedBox.shrink(key: ValueKey('no-icon'))
+                  : Padding(
+                      key: ValueKey(icon),
+                      padding: const EdgeInsets.only(right: MitlistSpacing.sm),
+                      child: Icon(
+                        icon,
+                        size: 18,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+            ),
+            Expanded(
+              child: Text(
+                text,
+                style: textTheme.bodyMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            if (expandable)
+              AnimatedRotation(
+                turns: expanded ? 0.5 : 0,
                 duration:
                     MitlistAnimations.resolve(context, MitlistAnimations.fast),
-                transitionBuilder: (child, animation) =>
-                    FadeTransition(opacity: animation, child: child),
-                child: icon == null
-                    ? const SizedBox.shrink(key: ValueKey('no-icon'))
-                    : Padding(
-                        key: ValueKey(icon),
-                        padding:
-                            const EdgeInsets.only(right: MitlistSpacing.sm),
-                        child: Icon(
-                          icon,
-                          size: 18,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-              ),
-              Expanded(
-                child: Text(
-                  text,
-                  style: textTheme.bodyMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: MitlistSpacing.sm),
-              if (expandable)
-                AnimatedRotation(
-                  turns: expanded ? 0.5 : 0,
-                  duration: MitlistAnimations.fast,
-                  curve: MitlistAnimations.easeMove,
-                  child: Icon(
-                    Icons.expand_more,
-                    size: 18,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                Icon(
-                  Icons.chevron_right,
+                curve: MitlistAnimations.easeMove,
+                child: Icon(
+                  Icons.expand_more,
                   size: 18,
                   color: colorScheme.onSurfaceVariant,
                 ),
-            ],
-          ),
+              )
+            else
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
+              ),
+          ],
         ),
       ),
     );
@@ -3167,7 +3172,6 @@ class _CompactCurrencyButton extends StatelessWidget {
     return DropdownButtonHideUnderline(
       child: DropdownButton<String>(
         value: value,
-        isDense: true,
         style: textTheme.bodySmall?.copyWith(
           color: colorScheme.onSurfaceVariant,
         ),

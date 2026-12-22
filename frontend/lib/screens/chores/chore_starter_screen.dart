@@ -13,6 +13,7 @@ import '../../utils/friendly_error.dart';
 import '../../widgets/animated_check_toggle.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/chore_icon.dart';
 import '../../widgets/mitlist_app_bar.dart';
@@ -214,15 +215,21 @@ class _StarterRow extends StatelessWidget {
           bottom: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
       ),
-      child: InkWell(
+      child: AppTap(
+        button: false,
+        ink: true,
+        checked: chosen,
+        label: '$name, $rhythm',
         onTap: onChanged == null ? null : () => onChanged!(!chosen),
         child: Row(
           children: [
-            AnimatedCheckToggle(
-              value: chosen,
-              onChanged: onChanged == null ? null : (v) => onChanged!(v),
-              semanticLabelOn: '$name, $rhythm',
-              semanticLabelOff: '$name, $rhythm',
+            ExcludeFocus(
+              child: ExcludeSemantics(
+                child: AnimatedCheckToggle(
+                  value: chosen,
+                  onChanged: onChanged == null ? null : (v) => onChanged!(v),
+                ),
+              ),
             ),
             Expanded(
               child: Padding(

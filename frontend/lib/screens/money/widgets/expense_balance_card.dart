@@ -7,6 +7,7 @@ import '../../../theme/animations.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/theme.dart';
 import '../../../widgets/app_icon.dart';
+import '../../../widgets/app_tap.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_button_pair.dart';
 import '../../../widgets/skeleton.dart';
@@ -110,65 +111,74 @@ class ExpenseBalanceCard extends StatelessWidget {
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          _headline(l10n),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: textTheme.titleSmall,
-        ),
-        const SizedBox(height: MitlistSpacing.xs),
-        // A new balance (a payment confirmed, an expense added) rolls to its
-        // value instead of jumping, so the change is seen; reduced motion
-        // shows it at once.
-        RollingFigure(
-          key: const ValueKey('expense-balance-amount'),
-          text: formatExpenseCurrency(balance.abs(), currency: currency),
-          from: rollFrom == null
-              ? null
-              : formatExpenseCurrency(rollFrom!.abs(), currency: currency),
-          onLocked: onRolled,
-          style: textTheme.headlineMedium?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: balanceColor,
-          ),
-        ),
-        if (even case final even?) ...[
-          const SizedBox(height: MitlistSpacing.xs),
-          _EvenBar(key: const ValueKey('balance-even-bar'), even: even),
-        ],
-        if (note case final note?) ...[
-          const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            note,
-            key: const ValueKey('balance-thread-note'),
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-        // With a Settle up button the button says it; the line would only
-        // repeat it.
-        if (onSettleUp == null) ...[
-          const SizedBox(height: MitlistSpacing.xs),
-          AnimatedSwitcher(
-            duration:
-                MitlistAnimations.resolve(context, MitlistAnimations.medium),
-            child: Text(
-              _description(l10n),
-              key: ValueKey(even?.words != null),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+        TapWords(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _headline(l10n),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleSmall,
               ),
-            ),
+              const SizedBox(height: MitlistSpacing.xs),
+              // A new balance (a payment confirmed, an expense added) rolls to its
+              // value instead of jumping, so the change is seen; reduced motion
+              // shows it at once.
+              RollingFigure(
+                key: const ValueKey('expense-balance-amount'),
+                text: formatExpenseCurrency(balance.abs(), currency: currency),
+                from: rollFrom == null
+                    ? null
+                    : formatExpenseCurrency(rollFrom!.abs(),
+                        currency: currency),
+                onLocked: onRolled,
+                style: textTheme.headlineMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: balanceColor,
+                ),
+              ),
+              if (even case final even?) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                _EvenBar(key: const ValueKey('balance-even-bar'), even: even),
+              ],
+              if (note case final note?) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                Text(
+                  note,
+                  key: const ValueKey('balance-thread-note'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              // With a Settle up button the button says it; the line would only
+              // repeat it.
+              if (onSettleUp == null) ...[
+                const SizedBox(height: MitlistSpacing.xs),
+                AnimatedSwitcher(
+                  duration: MitlistAnimations.resolve(
+                      context, MitlistAnimations.medium),
+                  child: Text(
+                    _description(l10n),
+                    key: ValueKey(even?.words != null),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
         if (onExplain != null)
           // A labelled way in to "why this number", where the number is.
-          InkWell(
+          AppTap(
+            ink: true,
             onTap: onExplain,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
@@ -208,7 +218,8 @@ class ExpenseBalanceCard extends StatelessWidget {
     // Large text needs the whole width for the amount; the button goes under.
     final stacked = MediaQuery.textScalerOf(context).scale(1) >
         AppButtonPair.stackAboveTextScale;
-    return InkWell(
+    return AppTapAround(
+      ink: true,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(MitlistSpacing.md),

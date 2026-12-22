@@ -18,6 +18,7 @@ import '../widgets/app_card.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/app_divider.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/alert.dart';
 
@@ -423,43 +424,40 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
               scrollDirection: Axis.horizontal,
               itemBuilder: (context, i) {
                 final r = _receipts[i];
-                return GestureDetector(
+                return AppTap(
                   onTap: () => _openReceiptViewer(r),
                   onLongPress: () => _showReceiptActions(r),
-                  child: Semantics(
-                    button: true,
-                    label: l10n.expenseDetailView,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.zero,
-                      child: AspectRatio(
-                        aspectRatio: 1,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            AttachmentImage(
-                              cacheKey: r.attachmentId,
-                              url: r.url,
-                              fit: BoxFit.cover,
-                              cacheWidth: (84 *
-                                      MediaQuery.devicePixelRatioOf(context) *
-                                      1.5)
-                                  .round(),
-                              errorBuilder: (_, __, ___) => Container(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerLow,
-                                alignment: Alignment.center,
-                                child:
-                                    const AppIcon(name: 'receiptLongOutline'),
-                              ),
+                  label: l10n.expenseDetailView,
+                  longPressHint: l10n.commonOptions,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.zero,
+                    child: AspectRatio(
+                      aspectRatio: 1,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          AttachmentImage(
+                            cacheKey: r.attachmentId,
+                            url: r.url,
+                            fit: BoxFit.cover,
+                            cacheWidth: (84 *
+                                    MediaQuery.devicePixelRatioOf(context) *
+                                    1.5)
+                                .round(),
+                            errorBuilder: (_, __, ___) => Container(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLow,
+                              alignment: Alignment.center,
+                              child: const AppIcon(name: 'receiptLongOutline'),
                             ),
-                            if (_removing)
-                              const Align(
-                                alignment: Alignment.bottomCenter,
-                                child: LinearProgressIndicator(minHeight: 2),
-                              ),
-                          ],
-                        ),
+                          ),
+                          if (_removing)
+                            const Align(
+                              alignment: Alignment.bottomCenter,
+                              child: LinearProgressIndicator(minHeight: 2),
+                            ),
+                        ],
                       ),
                     ),
                   ),
