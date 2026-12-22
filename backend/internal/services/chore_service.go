@@ -113,6 +113,7 @@ func (s *ChoreService) CreateChore(ctx context.Context, user *models.User, chore
 		made, err := s.choreRepo.GetChoreByID(ctx, id)
 		if err == nil {
 			*chore = *made
+			s.publishChore("chore:created", chore.GroupID, chore.ID)
 		}
 		return err
 	}); done || err != nil {

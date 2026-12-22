@@ -201,6 +201,7 @@ func (s *ListService) CreateList(ctx context.Context, user *models.User, list *m
 		made, err := s.listRepo.GetListByID(ctx, id)
 		if err == nil {
 			*list = *made
+			s.publishListEvent(ctx, "list:created", list.GroupID, list.ID)
 		}
 		return err
 	}); done || err != nil {
@@ -405,6 +406,7 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 		made, err := s.listRepo.GetItemByID(ctx, id)
 		if err == nil {
 			*item = *made
+			s.publishItem(ctx, "list:item_created", list.GroupID, item)
 		}
 		return err
 	}); done || err != nil {
@@ -649,6 +651,9 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 	)
 	if done, err := createOnce(ctx, "list item", &newID, func(id uuid.UUID) (err error) {
 		made, err = s.listRepo.GetItemByID(ctx, id)
+		if err == nil {
+			s.publishItem(ctx, "list:item_created", list.GroupID, made)
+		}
 		return err
 	}); done || err != nil {
 		return made, err

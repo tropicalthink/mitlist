@@ -142,6 +142,7 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 		made, err := s.mealPlanRepo.GetMealPlanByID(ctx, id)
 		if err == nil {
 			*mp = *made
+			publishDomainEvent(s.hub, "meal_plan:created", mp.GroupID, map[string]string{"meal_plan_id": mp.ID.String()})
 		}
 		return err
 	}); done || err != nil {

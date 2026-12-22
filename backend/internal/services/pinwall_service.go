@@ -125,6 +125,7 @@ func (s *PinwallService) CreatePost(
 		made, err := s.repo.GetPostByID(ctx, id)
 		if err == nil {
 			p = made
+			s.publishPost("pinwall:post_created", groupID, p.ID, user.ID)
 		}
 		return err
 	}); done || err != nil {

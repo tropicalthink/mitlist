@@ -233,6 +233,7 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 			return err
 		}
 		*expense = *made
+		s.publishFinanceEvent("expense:created", expense.GroupID, expense.ID, "expense_id")
 		return nil
 	}); done || err != nil {
 		return err
@@ -1019,6 +1020,7 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 		made, err := s.financeRepo.GetSettlementByID(ctx, id)
 		if err == nil {
 			*settlement = *made
+			s.publishSettlement("settlement:created", settlement.GroupID, settlement.ID)
 		}
 		return err
 	}); done || err != nil {
@@ -1405,6 +1407,7 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 		made, err := s.financeRepo.GetRecurringExpenseByID(ctx, id)
 		if err == nil {
 			*re = *made
+			s.publishFinanceEvent("recurring_expense:created", re.GroupID, re.ID, "recurring_expense_id")
 		}
 		return err
 	}); done || err != nil {

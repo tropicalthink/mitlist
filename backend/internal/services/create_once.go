@@ -12,8 +12,9 @@ import (
 
 // createOnce settles the id of the thing a request is about to make. When an
 // earlier try of the request already made it, load reads it back and done is
-// true: the request is answered with it and nothing is made or announced
-// again.
+// true: the request is answered with it and nothing is made again. load also
+// publishes its live event: that try may have ended between the two, and
+// hearing it twice only makes an app look again.
 func createOnce(ctx context.Context, kind string, id *uuid.UUID, load func(uuid.UUID) error) (done bool, err error) {
 	if *id != uuid.Nil {
 		return false, nil
