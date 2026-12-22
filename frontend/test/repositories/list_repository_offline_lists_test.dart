@@ -344,6 +344,26 @@ void main() {
     expect((await repo.getItemsByListOnce(local.id)).single.name, 'Apples');
   });
 
+  test('a line or a list added while a refresh is landing stays', () async {
+    await _insertServerList(db, remote, 'list-a', 'Server list');
+    for (var round = 0; round < 10; round++) {
+      final refreshed = [
+        repo.refreshItems('list-a'),
+        repo.refreshListDetail('list-a'),
+        repo.refreshLists(_groupId),
+      ];
+      for (var i = 0; i < 6; i++) {
+        await repo.createItemOfflineFirst(
+            'list-a', CreateListItemRequest(name: 'Line $round.$i'));
+        await repo.createListOfflineFirst(
+            CreateListRequest(groupId: _groupId, name: 'List $round.$i'));
+      }
+      await Future.wait(refreshed);
+    }
+    expect(await repo.getItemsByListOnce('list-a'), hasLength(60));
+    expect(await listIds(), hasLength(61));
+  });
+
   test('a refresh while offline fails and leaves the cache alone', () async {
     final local = await repo.createListOfflineFirst(
       const CreateListRequest(groupId: _groupId, name: 'Offline'),

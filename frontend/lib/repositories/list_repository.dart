@@ -394,19 +394,29 @@ class ListRepository {
     // predate them: rows still carrying one are merged rather than
     // overwritten. A list deleted or archived here must not come back, and a
     // rename must not flip back to the server's old name.
-    await _db.upsertListsRows(await _mergePendingListChanges(remote));
-    if (offset == 0 && remote.length < limit) {
-      // Lists created here and not yet on the server (or only just) are no
-      // stale rows.
-      await _db.deleteListsForGroupExcluding(
-        groupId,
-        {
-          ...remote.map((l) => l.id),
+    //
+    // One transaction, so a list made here cannot land between reading what is
+    // queued and dropping what is not.
+    await _db.transaction(() async {
+      await _db.upsertListsRows(await _mergePendingListChanges(remote));
+      if (offset == 0 && remote.length < limit) {
+        // Lists created here and not yet on the server (or only just) are no
+        // stale rows.
+        final creates = {
           ...pendingCreates,
-          ...pendingCreates.map(resolveListId),
-        },
-      );
-    }
+          for (final op in await _db.getOutboxOpsByType('createList'))
+            if (op.entityId case final id?) id,
+        };
+        await _db.deleteListsForGroupExcluding(
+          groupId,
+          {
+            ...remote.map((l) => l.id),
+            ...creates,
+            ...creates.map(resolveListId),
+          },
+        );
+      }
+    });
     unawaited(_hydrateMissingListPreviews(remote));
     return remote.length;
   }
@@ -605,7 +615,20 @@ class ListRepository {
   /// meanwhile under its server id), or the refresh would drop the new item,
   /// bring back a deleted or cleared one, or put back the old value of an
   /// edit, with nothing left to correct it (the app skips its own echoes).
+  ///
+  /// One transaction: a line added between reading what is queued and reading
+  /// the rows would look like one the server no longer has. Its row went, its
+  /// queued create did not, and it was missing here until the next refresh
+  /// after it synced.
   Future<void> _reconcileListItems(
+    String listId,
+    List<ListItem> serverItems, {
+    required _PendingListWrites before,
+  }) =>
+      _db.transaction(
+          () => _reconcileListItemsNow(listId, serverItems, before: before));
+
+  Future<void> _reconcileListItemsNow(
     String listId,
     List<ListItem> serverItems, {
     required _PendingListWrites before,
