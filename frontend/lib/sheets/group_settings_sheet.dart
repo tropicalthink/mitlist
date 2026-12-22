@@ -1361,6 +1361,8 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     final action = _seniorityAction(member, l10n);
     final tile = ListTile(
       contentPadding: EdgeInsets.zero,
+      // Beside the name, not beside the middle of the row's button.
+      titleAlignment: ListTileTitleAlignment.top,
       onTap: stayByTap ? () => _editStay(member) : null,
       // Each person in their own colour and ink (plan 072); whoever no
       // longer lives there keeps theirs, faded.

@@ -334,7 +334,10 @@ class _ProductCard extends StatelessWidget {
                             secondary,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: MitlistTypography.labelXSmall(),
+                            style: MitlistTypography.labelXSmall(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant),
                           ),
                         ),
                       ],

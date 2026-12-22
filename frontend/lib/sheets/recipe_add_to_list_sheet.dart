@@ -670,7 +670,10 @@ class _RecipeAddToListSheetState extends ConsumerState<RecipeAddToListSheet> {
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         Text(
                           qtyText,
-                          style: MitlistTypography.labelXSmall(),
+                          style: MitlistTypography.labelXSmall(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant),
                         ),
                         if (_probablyHave[ing.id] case final reason?)
                           Text(

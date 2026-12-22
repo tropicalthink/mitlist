@@ -16,6 +16,7 @@ import '../../providers/external_calendar_provider.dart';
 import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/presence_provider.dart' show boardMembersProvider;
 import '../../services/sse_service.dart';
+import '../../utils/loaded_prefs.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/household_availability.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
@@ -287,7 +288,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     _monthStart = DateTime(now.year, now.month, 1);
     _agendaAnchor = today;
     _selectedDay = today;
-    SharedPreferences.getInstance().then((prefs) {
+    withPrefs((prefs) {
       final saved = prefs.getString('calendar_view_mode');
       if (!mounted) return;
       final dismissed = prefs.getBool(_shareHintPref) ?? false;
@@ -1481,6 +1482,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
+                if (e.chore case final chore?)
+                  _EventWho(_personName(chore.userId, l10n)),
                 if (e.type == CalendarEventType.recurringExpense &&
                     e.recurringExpense != null)
                   MoneyText(
@@ -1740,7 +1743,8 @@ class _DayCard extends StatelessWidget {
                   ),
                   Text(
                     DateFormat.MMMd(localeName).format(day),
-                    style: MitlistTypography.labelXSmall(),
+                    style: MitlistTypography.labelXSmall(
+                        color: cs.onSurfaceVariant),
                   ),
                   if (isToday) ...[
                     Container(
@@ -1792,7 +1796,11 @@ class _DayCard extends StatelessWidget {
                     ),
                   );
                 }
-                return _EventRow(event: e, onTap: tap);
+                return _EventRow(
+                  event: e,
+                  who: e.chore == null ? null : personName(e.chore!.userId),
+                  onTap: tap,
+                );
               }),
             if (onPlanMeal != null) _PlanMealRow(onTap: onPlanMeal!),
           ],
@@ -2375,11 +2383,34 @@ class _PlanMealRow extends StatelessWidget {
   }
 }
 
+/// Whose turn a chore is, at the end of its line.
+class _EventWho extends StatelessWidget {
+  const _EventWho(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 120),
+        child: Text(
+          name.trim().split(RegExp(r'\s+')).first,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: MitlistTypography.labelXSmall(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+}
+
 class _EventRow extends StatelessWidget {
   final CalendarEvent event;
+
+  /// Whose turn a chore is; null for everything else.
+  final String? who;
   final VoidCallback? onTap;
 
-  const _EventRow({required this.event, this.onTap});
+  const _EventRow({required this.event, this.who, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -2420,8 +2451,11 @@ class _EventRow extends StatelessWidget {
                   event.mealPlan?.entry is RecipeMeal)
                 Text(
                   l10n.calendarServingsPpl(event.mealPlan!.servings),
-                  style: MitlistTypography.labelXSmall(),
+                  style: MitlistTypography.labelXSmall(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
+              if (who case final who?) _EventWho(who),
               if (event.type == CalendarEventType.recurringExpense &&
                   event.recurringExpense != null)
                 MoneyText(

@@ -344,6 +344,42 @@ void main() {
     expect(find.textContaining('742798b9'), findsNothing);
   });
 
+  testWidgets('a section reads soonest first, with its days in words', (
+    tester,
+  ) async {
+    CurrentChore due(String id, String name, int days) {
+      final base = _chore(id, name);
+      final turn = base.pendingAssignment!;
+      final now = DateTime.now();
+      return CurrentChore(
+        chore: base.chore,
+        pendingAssignment: ChoreAssignment(
+          id: turn.id,
+          choreId: turn.choreId,
+          userId: turn.userId,
+          status: turn.status,
+          dueDate: DateTime(now.year, now.month, now.day + days, 9),
+          assignedAt: turn.assignedAt,
+          completedAt: null,
+        ),
+        dueStatus: base.dueStatus,
+        assignedToMe: false,
+      );
+    }
+
+    await pump(tester, chores: [
+      due('c1', 'Bathroom', 3),
+      due('c2', 'Vacuum', 1),
+      due('c3', 'Plants', 2),
+    ]);
+    final ys = [
+      for (final name in ['Vacuum', 'Plants', 'Bathroom'])
+        tester.getTopLeft(find.text(name)).dy,
+    ];
+    expect(ys, [...ys]..sort());
+    expect(find.textContaining(l10n.momentDayTomorrow), findsOneWidget);
+  });
+
   // Journey 3: the turn passing on is confirmed where the person looks.
   testWidgets("marking someone else's turn done says who is next", (
     tester,

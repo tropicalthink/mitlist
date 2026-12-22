@@ -122,12 +122,13 @@ class MitlistTypography {
     );
   }
 
-  static TextStyle labelXSmall({Color? color}) => _style(
+  /// The caller names the colour: a fixed one cannot be read in both themes.
+  static TextStyle labelXSmall({required Color color}) => _style(
         bodyFamily,
         size: 10,
         weight: FontWeight.w500,
         height: 1.2,
-        color: color ?? MitlistColors.textTertiary,
+        color: color,
       );
 
   /// A money amount: monospace with tabular figures, so amounts line up in a

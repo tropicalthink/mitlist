@@ -53,6 +53,20 @@ class _OneHousehold extends OfflineChoreService {
       groupId == choresGroupId ? away : throw StateError('offline');
 }
 
+/// Away until the reader says they are back.
+class _BackEarly extends OfflineChoreService {
+  _BackEarly(MemberAway mine) : super(load: const [], away: [mine]);
+
+  bool _back = false;
+
+  @override
+  Future<List<MemberAway>?> listAway(String groupId) async =>
+      _back ? const [] : away;
+
+  @override
+  Future<void> clearAway(String groupId) async => _back = true;
+}
+
 void main() {
   final h = ChoresHarness();
   final today = DateUtils.dateOnly(DateTime.now());
@@ -149,6 +163,29 @@ void main() {
         away: [ended],
         userId: 'me',
         prefs: kept);
+    expect(find.text(h.l10n.momentAwayBack), findsNothing);
+  });
+
+  testWidgets('back early: the turns passed on are not said to be back',
+      (tester) async {
+    final until = today.add(const Duration(days: 3));
+    await h.pump(tester,
+        chores: [houseChore('c1', 'Bins', mine: true)],
+        load: const [],
+        userId: 'me',
+        overrides: [
+          choreServiceProviderAsync.overrideWith((ref) async => _BackEarly(
+              MemberAway(
+                  userId: 'me',
+                  startsOn: today.subtract(const Duration(days: 2)),
+                  endsOn: until,
+                  handed: 2))),
+        ]);
+    expect(find.text(h.l10n.choreAwayBack), findsOneWidget);
+    await tester.tap(find.text(h.l10n.choreAwayBack));
+    await tester.pump();
+    await h.settle(tester);
+    expect(find.text(h.l10n.choreAwayBack), findsNothing);
     expect(find.text(h.l10n.momentAwayBack), findsNothing);
   });
 
