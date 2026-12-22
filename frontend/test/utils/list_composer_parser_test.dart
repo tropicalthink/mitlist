@@ -327,5 +327,11 @@ void main() {
     expect(composerWithName('eg x6', 'Eggs'), 'Eggs x6');
     expect(composerWithName('oat mil', 'Oat milk'), 'Oat milk');
     expect(composerWithName('', 'Milk'), 'Milk');
+    // Of several, the one being typed.
+    expect(composerQuery('milk, eggs, 2 bre'), 'bre');
+    expect(composerQuery('milk, '), '');
+    expect(composerQuery('1,5 kg flo'), 'flo');
+    expect(
+        composerWithName('milk, eggs, 2 bre', 'Bread'), 'milk, eggs, 2 Bread');
   });
 }

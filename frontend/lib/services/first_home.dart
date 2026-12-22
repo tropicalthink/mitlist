@@ -68,6 +68,34 @@ abstract final class ColdStartLines {
   }
 }
 
+/// The cold start's add line itself, which the list goes on with: the same
+/// field (by its key), words and focus. A field of the list's own would open
+/// a new connection to the keyboard, and letters typed while that happens
+/// are lost, in a browser for good.
+class HandedAddLine {
+  final key = GlobalKey(debugLabel: 'first list add line');
+  final text = TextEditingController();
+  final focus = FocusNode();
+  final tapGroup = Object();
+  bool _taken = false;
+  bool _disposed = false;
+
+  /// The list's from here on, to dispose too; false when it is gone already.
+  bool take() => !_disposed && (_taken = true);
+
+  /// The cold start is done with it.
+  void leave() {
+    if (!_taken) dispose();
+  }
+
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    text.dispose();
+    focus.dispose();
+  }
+}
+
 /// What the first list screen picks up when the cold start hands over: the
 /// lines typed before the list existed (already written to it by
 /// [writeFirstLines], so the list opens with them; it recognises and
@@ -81,7 +109,11 @@ class ColdStartHandoff {
     this.list,
     this.items = const [],
     this.suggestions,
+    this.addLine,
   });
+
+  /// The add line, moved over as it is; the list makes its own without one.
+  final HandedAddLine? addLine;
 
   final String listId;
 

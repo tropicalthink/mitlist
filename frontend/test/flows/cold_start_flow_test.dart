@@ -408,10 +408,15 @@ void main() {
     }
     await phone.shoot(tester, 'cold-start');
     final line = tester.getRect(find.text('Oat milk'));
+    // The very field goes on into the list: a new one would open its own
+    // connection to the keyboard, and what is typed meanwhile would be lost.
+    final field = tester.state(find.byType(EditableText).first);
     phone.auth.guestMade.complete();
     await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(tester.state(find.byType(EditableText).first), same(field));
     await phone.settle(tester, 8);
     expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(tester.state(find.byType(EditableText).first), same(field));
     await phone.shoot(tester, 'list-after-swap');
     return line;
   }

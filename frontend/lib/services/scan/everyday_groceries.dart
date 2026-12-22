@@ -26,7 +26,8 @@ class EverydayGrocery {
 
 /// The everyday words [query] begins, in the reader's language: a word typed
 /// in full first, then by how common they are; from three letters also words
-/// inside a name ("juice" is orange juice). One line per item.
+/// inside a name ("juice" is orange juice). When nothing starts that way, the
+/// words one slip away ("tomatos", "yoghu", "brocoli"). One line per item.
 List<EverydayGrocery> everydayGroceries(
   String query, {
   required String lang,
@@ -45,12 +46,47 @@ List<EverydayGrocery> everydayGroceries(
       inside.add(word);
     }
   }
+  final nearly = <_Word>[];
+  if (exact.isEmpty && starts.isEmpty && inside.isEmpty && q.length >= 4) {
+    for (final word in words) {
+      if (_oneSlipAway(q, word.folded)) nearly.add(word);
+    }
+  }
   final seen = <int>{};
   return [
-    for (final word in [...exact, ...starts, ...inside])
+    for (final word in [...exact, ...starts, ...inside, ...nearly])
       if (seen.add(word.row))
         EverydayGrocery(canonicalItemId: word.id, name: word.name),
   ].take(limit).toList(growable: false);
+}
+
+/// Whether [typed] begins [word] but for one letter missing, extra, wrong or
+/// swapped with its neighbour. The first letter has to be right: people know
+/// how a word starts, and short words are all one letter from another.
+bool _oneSlipAway(String typed, String word) {
+  if (word.length < 4 || typed.codeUnitAt(0) != word.codeUnitAt(0)) {
+    return false;
+  }
+  var i = 0;
+  while (i < typed.length && i < word.length && typed[i] == word[i]) {
+    i++;
+  }
+  // The word in full with letters after it ("milky") is another word, but
+  // for a doubled or plural ending ("tomatos" stops inside "tomatoes").
+  if (i == word.length) return false;
+  final rest = typed.substring(i);
+  bool goesOn(int typedFrom, int wordFrom) =>
+      wordFrom <= word.length &&
+      typedFrom <= rest.length &&
+      word.substring(wordFrom).startsWith(rest.substring(typedFrom));
+  return goesOn(0, i + 1) || // one missing
+      goesOn(1, i) || // one extra
+      goesOn(1, i + 1) || // one wrong
+      (rest.length >= 2 &&
+          i + 1 < word.length &&
+          rest[0] == word[i + 1] &&
+          rest[1] == word[i] &&
+          goesOn(2, i + 2)); // two swapped
 }
 
 class _Word {

@@ -62,6 +62,16 @@ void main() {
     expect(_names('zzz', 'en'), isEmpty);
   });
 
+  test('one slip still finds it, a different word does not', () {
+    expect(_names('tomatos', 'en').first, 'Tomatoes');
+    expect(_names('yoghu', 'en').first, 'Yogurt');
+    expect(_names('bannana', 'en').first, 'Bananas');
+    expect(_names('chesee', 'en').first, 'Cheese');
+    expect(_names('brocoli', 'en').first, 'Broccoli');
+    expect(_names('qqqq', 'en'), isEmpty);
+    expect(_names('lamp', 'en'), isEmpty);
+  });
+
   test('held-out everyday words show within a few letters', () async {
     final db = memoryDb();
     addTearDown(db.close);

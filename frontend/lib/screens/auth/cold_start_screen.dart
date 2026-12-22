@@ -70,8 +70,10 @@ class ColdStartScreen extends ConsumerStatefulWidget {
 final coldStartWaitsProvider = Provider<bool>((ref) => kIsWeb);
 
 class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
-  final _composer = TextEditingController();
-  final _composerFocus = FocusNode();
+  /// The add line, which the list takes over as it is.
+  final _addLine = HandedAddLine();
+  TextEditingController get _composer => _addLine.text;
+  FocusNode get _composerFocus => _addLine.focus;
   final List<String> _lines = [];
   final Set<int> _ticked = {};
   bool _offline = false;
@@ -163,10 +165,6 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   String _suggestedFor = '';
   Timer? _suggestWait;
 
-  /// The add line and the suggestions under it are one tap region: a tap on
-  /// a suggestion is not a tap outside the field.
-  final _composerTapGroup = Object();
-
   /// The rarer things: the names shipped with the app, and the catalog where
   /// it is already installed (never fetched for someone only looking).
   Future<void> _suggestRest(String words) async {
@@ -212,7 +210,11 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// A suggestion already here: a ticked one comes back, an open one stays.
   void _picked(HouseholdSuggestion picked) {
     if (!picked.isOnList) return;
-    if (parseComposerItem(_composer.text).quantity != 1) return;
+    // With an amount, or among others, it goes in as typed.
+    if (splitComposerItems(_composer.text).length > 1 ||
+        parseComposerItem(_composer.text).quantity != 1) {
+      return;
+    }
     _addLines([picked.name]);
     _composer.clear();
     _composerFocus.requestFocus();
@@ -236,8 +238,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   void dispose() {
     _suggestWait?.cancel();
     _composer.removeListener(_onComposerText);
-    _composer.dispose();
-    _composerFocus.dispose();
+    _addLine.leave();
     super.dispose();
   }
 
@@ -423,6 +424,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         itemIds: _written.values.toList(),
         composerText: _composer.text,
         suggestions: _suggestions,
+        // Without the list to draw it opens with a blank body: no line to
+        // carry over on its first frame.
+        addLine: shown == null ? null : _addLine,
         list: shown,
         items: shownItems,
       );
@@ -668,10 +672,11 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           ListAddLine(
+                            key: _addLine.key,
                             pictures: true,
                             controller: _composer,
                             focusNode: _composerFocus,
-                            tapRegionGroupId: _composerTapGroup,
+                            tapRegionGroupId: _addLine.tapGroup,
                             onAdd: _add,
                             hint: l10n.coldStartComposerHint,
                           ),
@@ -684,7 +689,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                             ),
                           if (_typingAWord)
                             TapRegion(
-                              groupId: _composerTapGroup,
+                              groupId: _addLine.tapGroup,
                               child: ListComposerSuggestions(
                                 controller: _composer,
                                 onAdd: _add,

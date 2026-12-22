@@ -80,8 +80,12 @@ ParsedComposerItem parseComposerItem(String text) {
 }
 
 /// The words in what is being typed that name the thing, without its amount:
-/// "mil" in "2 mil". What the add line suggests for.
-String composerQuery(String text) => parseComposerItem(text).name.trim();
+/// "mil" in "2 mil". What the add line suggests for. Of several things typed
+/// in one go ("milk, eggs, bre") it is the last, the one being typed.
+String composerQuery(String text) {
+  final last = text.split(_betweenItems).last;
+  return last.trim().isEmpty ? '' : parseComposerItem(last).name.trim();
+}
 
 /// What was typed with [name] in place of the words naming the thing, so a
 /// picked suggestion keeps the amount: "2 mil" and Milk is "2 Milk".
@@ -102,7 +106,7 @@ List<String> splitComposerItems(String text) {
     final line = raw.replaceFirst(_bullet, '').trim();
     if (line.isEmpty) continue;
     final parts = line
-        .split(RegExp(r'(?<!\d),|,(?!\d)|;'))
+        .split(_betweenItems)
         .map((p) => p.trim())
         .where((p) => p.isNotEmpty)
         .toList();
@@ -119,6 +123,8 @@ List<String> splitComposerItems(String text) {
   return items;
 }
 
+/// A comma or semicolon between things, not the comma of "1,5 kg".
+final _betweenItems = RegExp(r'(?<!\d),|,(?!\d)|;');
 final _bullet = RegExp(r'^\s*(?:[-*•·▪◦–—]|\d+[.)]|\[[ xX]?\]|[☐☑✓✔])\s*');
 final _and = RegExp(r'\s+(?:and|und|en|et|y|e|&)\s+', caseSensitive: false);
 int _words(String s) => s.split(RegExp(r'\s+')).length;

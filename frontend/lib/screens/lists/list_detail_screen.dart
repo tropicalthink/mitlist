@@ -145,7 +145,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// The add line and the suggestions under it are one tap region: a tap on
   /// a suggestion is not a tap outside the field.
-  final Object _composerTapGroup = Object();
+  Object get _composerTapGroup => _handedLine.tapGroup;
   bool _pointerOnSuggestions = false;
   bool _hideSuggestionsAfterPointer = false;
 
@@ -202,7 +202,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   final Map<String, Offset> _enterFrom = {};
 
   /// The add line, whose place a new line flies from.
-  final GlobalKey _addLineKey = GlobalKey();
+  /// The cold start's add line when it handed one over, else one of ours.
+  HandedAddLine _handedLine = HandedAddLine();
+  GlobalKey get _addLineKey => _handedLine.key;
 
   /// The tempo an entering line settles at.
   final Map<String, double> _enterSpeed = {};
@@ -402,10 +404,10 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         _editUnitFocusNode,
         _editPriceFocusNode,
       ];
-  final TextEditingController _newItemController = TextEditingController();
+  TextEditingController get _newItemController => _handedLine.text;
   final TextEditingController _titleController = TextEditingController();
   final FocusNode _titleFocusNode = FocusNode();
-  final FocusNode _composerFocusNode = FocusNode();
+  FocusNode get _composerFocusNode => _handedLine.focus;
   bool _editingTitle = false;
   bool _showProductSuggestions = false;
   String? _pendingCanonicalId;
@@ -447,9 +449,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     )
       ..addListener(_onControllerChanged)
       ..onItemIdAdopted = _onItemIdAdopted;
-    // The add line as the cold start left it, from the first frame.
+    // The add line as the cold start left it, from the first frame: the very
+    // field, so letters typed during the swap arrive.
+    final handed = _fromColdStart ? handoff!.addLine : null;
+    if (handed != null && handed.take()) {
+      _handedLine.dispose();
+      _handedLine = handed;
+      _showProductSuggestions = handed.focus.hasFocus;
+      _typing.value = _typingAnItem;
+    }
     final carried = _fromColdStart ? handoff!.composerText : '';
-    if (carried.isNotEmpty) {
+    if (carried.isNotEmpty && _newItemController.text.isEmpty) {
       _newItemController.value = TextEditingValue(
         text: carried,
         selection: TextSelection.collapsed(offset: carried.length),
@@ -985,13 +995,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       ..removeListener(_onControllerChanged)
       ..onItemIdAdopted = null
       ..dispose();
-    _newItemController.dispose();
     _flashTimer?.cancel();
     _flash.dispose();
     _itemsScroll.dispose();
     _typing.dispose();
     _titleController.dispose();
-    _composerFocusNode.dispose();
+    _handedLine.dispose();
     _titleFocusNode.dispose();
     for (final node in _editFocusNodes) {
       node.dispose();
