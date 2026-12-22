@@ -1734,15 +1734,6 @@
       }
     }
   },
-  "recipeCreationNutrition": "Nutrition: {info}",
-  "@recipeCreationNutrition": {
-    "description": "Nutrition info displayed as description",
-    "placeholders": {
-      "info": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationNotesInput": "Notes",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1881,6 +1872,14 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "This recipe is gone",
+  "@recipeDetailGone": {"description": "Recipe page: the recipe was deleted"},
+  "recipeDetailGoneDesc": "It was deleted, or it isn’t shared with you.",
+  "@recipeDetailGoneDesc": {"description": "Recipe page: under 'This recipe is gone'"},
+  "pageNotFoundTitle": "This page doesn’t exist",
+  "@pageNotFoundTitle": {"description": "An address the app has no page for"},
+  "pageNotFoundDesc": "The link may be old or mistyped.",
+  "@pageNotFoundDesc": {"description": "Under 'This page doesn’t exist'"},
   "recipeDetailCouldNotLoad": "This recipe didn't load",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -1929,6 +1928,100 @@
   "recipeDetailNutrition": "Nutrition",
   "@recipeDetailNutrition": {
     "description": "Section header: nutrition"
+  },
+  "recipeNutritionPerServing": "Nutrition per serving",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Nutrition per serving ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Nutrition per {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} protein",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} carbs",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} fat",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} saturated fat",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} sugar",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} fiber",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} sodium",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} cholesterol",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "recipeDetailEquipment": "Equipment",
   "@recipeDetailEquipment": {
@@ -4676,7 +4769,7 @@
   "@offlineBannerFailedOne": {
     "description": "Banner text when sync failed (single)"
   },
-  "offlineBannerConflictCount": "{count, plural, =1{{count} change needs your review} other{{count} changes need your review}}",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} thing was changed twice. Choose what stays.} other{{count} things were changed twice. Choose what stays.}}",
   "@offlineBannerConflictCount": {
     "description": "Sync banner: multiple conflicts to resolve",
     "placeholders": {
@@ -4685,7 +4778,7 @@
       }
     }
   },
-  "offlineBannerConflictOne": "A change needs your review",
+  "offlineBannerConflictOne": "Changed in two places. Choose what stays.",
   "@offlineBannerConflictOne": {
     "description": "Sync banner: one conflict to resolve"
   },
@@ -5731,35 +5824,21 @@
   "@sheetCostSummaryTotal": {
     "description": "Total cost label"
   },
-  "sheetConflictTitle": "Sync conflict",
+  "sheetConflictTitle": "Which one stays?",
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
+  },
+  "sheetConflictKeep": "Keep",
+  "@sheetConflictKeep": {
+    "description": "Button beside each of two versions of the same thing: keep this one. Its spoken label names the version (sheetConflictKeepLocal, sheetConflictKeepServer)"
   },
   "sheetConflictNone": "Nothing to sort out.",
   "@sheetConflictNone": {
     "description": "Conflict sheet when there are no conflicts left"
   },
-  "sheetConflictItemTitle": "Item: {name}",
-  "@sheetConflictItemTitle": {
-    "description": "Conflict sheet: title of a list item conflict",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "sheetConflictItemChanged": "An item changed",
   "@sheetConflictItemChanged": {
     "description": "Conflict card title when the item has no name"
-  },
-  "sheetConflictExpenseTitle": "Expense: {name}",
-  "@sheetConflictExpenseTitle": {
-    "description": "Conflict sheet: title of an expense conflict",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "sheetConflictExpenseChanged": "An expense changed",
   "@sheetConflictExpenseChanged": {
@@ -5789,15 +5868,15 @@
   "@sheetConflictNotBought": {
     "description": "Conflict sheet: the item is not ticked off"
   },
-  "sheetConflictDescription": "This item was changed on another device while you were editing. Choose which version to keep.",
+  "sheetConflictDescription": "This was changed somewhere else while you were editing it.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
-  "sheetConflictLocal": "Your version",
+  "sheetConflictLocal": "Yours",
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Server version",
+  "sheetConflictServer": "The other",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
@@ -5805,7 +5884,7 @@
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Keep server",
+  "sheetConflictKeepServer": "Keep the other",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
@@ -6293,7 +6372,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinCodeFormatHintSpoken": "Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.",
+  "joinCodeFormatHintSpoken": "The four letters, or the code from the invite message.",
   "@joinCodeFormatHintSpoken": {
     "description": "Under the invite code field on a server with spoken (four-letter) codes."
   },
@@ -6378,9 +6457,9 @@
   "@expenseDetailNotSplitYet": {
     "description": "Empty state when expense has no splits"
   },
-  "expenseDetailNoReceipts": "No receipts attached. Add one when editing the expense.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Add a receipt photo",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "pinwallLinkedTo": "Linked to {entity}",
   "@pinwallLinkedTo": {
@@ -8128,6 +8207,10 @@
   "openInAppButton": "Open in mitlist",
   "@openInAppButton": {
     "description": "Button shown in a phone browser that hands the current invite or share link to the installed app"
+  },
+  "recipeShareCopied": "Link copied",
+  "@recipeShareCopied": {
+    "description": "Toast after sharing a recipe in a browser that has no share sheet: the link is on the clipboard"
   },
   "recipeShareSubject": "{title} on mitlist",
   "@recipeShareSubject": {
@@ -10953,10 +11036,6 @@
   "@haveInviteTitle": {
     "description": "Title of the code sheet opened from the first screen."
   },
-  "haveInviteBody": "Type the code you were sent, or scan its QR code.",
-  "@haveInviteBody": {
-    "description": "Under the title of the code sheet on the first screen."
-  },
   "haveInviteContinue": "Continue",
   "@haveInviteContinue": {
     "description": "Button of the code sheet on the first screen: on to the invite page."
@@ -12262,6 +12341,11 @@
         "type": "String"
       }
     }
+  },
+  "momentRippleAwayLater": "{name}’s away {start} – {end}. Their turns go to the rest of you.",
+  "@momentRippleAwayLater": {
+    "description": "Like momentRippleAway, for time away that has not started: first and last day (short dates)",
+    "placeholders": {"name": {"type": "String"}, "start": {"type": "String"}, "end": {"type": "String"}}
   },
   "momentRippleAway": "{name}’s away till {date}. Their turns go to the rest of you.",
   "@momentRippleAway": {

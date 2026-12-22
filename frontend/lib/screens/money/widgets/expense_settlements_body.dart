@@ -100,6 +100,7 @@ class ExpenseSettlementsBody extends StatelessWidget {
         onAddExpense: onAddExpense,
       );
     }
+    final settled = balances.every((b) => b.amount == 0);
     return RefreshIndicator(
       color: Theme.of(context).colorScheme.primary,
       onRefresh: onRefresh,
@@ -133,12 +134,15 @@ class ExpenseSettlementsBody extends StatelessWidget {
               const SizedBox(height: MitlistSpacing.md),
             ],
             if (stayLine case final line?) _StayLine(text: line),
-            _SectionTitle(
-              l10n.expenseSuggestedPaymentsTitle,
-              detail: suggestions.isEmpty
-                  ? null
-                  : l10n.expenseSuggestedPaymentsDesc,
-            ),
+            // With nothing to suggest while a balance is open, a payment is
+            // on its way: neither a heading over nothing nor "All settled".
+            if (suggestions.isNotEmpty || settled)
+              _SectionTitle(
+                l10n.expenseSuggestedPaymentsTitle,
+                detail: suggestions.isEmpty
+                    ? null
+                    : l10n.expenseSuggestedPaymentsDesc,
+              ),
             if (suggestions.isNotEmpty)
               _Rows(
                 children: [
@@ -154,13 +158,14 @@ class ExpenseSettlementsBody extends StatelessWidget {
                     ),
                 ],
               )
-            else
+            else if (settled)
               AppEmptyState(
                 title: l10n.expenseAllSettled,
                 description: l10n.expenseNoOneOwesRight,
               ),
             if (awaitingOthers.isNotEmpty) ...[
-              const SizedBox(height: MitlistSpacing.lg),
+              if (suggestions.isNotEmpty || settled)
+                const SizedBox(height: MitlistSpacing.lg),
               _SectionTitle(l10n.expenseSettlementWaiting),
               _Rows(
                 children: [

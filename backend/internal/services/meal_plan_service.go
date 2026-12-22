@@ -138,9 +138,20 @@ func (s *MealPlanService) CreateMealPlan(ctx context.Context, user *models.User,
 	if mp.Servings == 0 {
 		mp.Servings = 1
 	}
+	if done, err := createOnce(ctx, "meal plan", &mp.ID, func(id uuid.UUID) error {
+		made, err := s.mealPlanRepo.GetMealPlanByID(ctx, id)
+		if err == nil {
+			*mp = *made
+			publishDomainEvent(s.hub, "meal_plan:created", mp.GroupID, map[string]string{"meal_plan_id": mp.ID.String()})
+		}
+		return err
+	}); done || err != nil {
+		return err
+	}
 	if err := s.validatePlan(ctx, mp); err != nil {
 		return err
 	}
+	mp.CreatedBy = &user.ID
 	if err := s.mealPlanRepo.CreateMealPlan(ctx, mp); err != nil {
 		return err
 	}

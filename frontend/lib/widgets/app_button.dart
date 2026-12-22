@@ -408,7 +408,11 @@ class _AppButtonState extends State<AppButton> {
           child: GestureDetector(
             onTap: _isInteractive ? widget.onPressed : null,
             behavior: HitTestBehavior.translucent,
-            child: button,
+            // A label of its own says more than the words shown ("Keep").
+            child: ExcludeSemantics(
+              excluding: !isIconOnly && widget.semanticLabel != null,
+              child: button,
+            ),
           ),
         ),
       ),

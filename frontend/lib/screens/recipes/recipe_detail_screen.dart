@@ -11,15 +11,19 @@ import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
+import '../../services/api_error_mapper.dart' show isNotFoundError;
+import '../../services/sse_service.dart' show SseEvent;
 import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/plan_recipe_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
+import '../../utils/coalesced_refresh.dart';
 import '../../utils/cook_mode.dart' show cookScale;
 import '../../utils/cooked_summary.dart';
 import '../../utils/share_text.dart';
@@ -28,6 +32,7 @@ import '../../utils/friendly_error.dart';
 import '../../utils/format_number.dart';
 import '../../utils/latest_request_guard.dart';
 import '../../utils/recipe_ingredient_sections.dart';
+import '../../utils/recipe_nutrition.dart';
 import '../../utils/recipe_quantity.dart';
 import '../../utils/safe_launch.dart';
 import '../../widgets/app_button.dart';
@@ -79,6 +84,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   List<RecipeStep> _steps = const [];
   bool _isLoading = true;
   bool _hasError = false;
+
+  /// The server has no such recipe (any more).
+  bool _gone = false;
   bool _isDeleting = false;
   bool _isSharing = false;
 
@@ -96,7 +104,20 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final initial = widget.initial;
     if (initial != null && initial.id == widget.recipeId) _recipe = initial;
     _load();
+    // A housemate changed the recipe being read.
+    _liveSub = ref.read(sseServiceProvider).events.listen((event) {
+      if (event.isResync ||
+          event.type.startsWith('recipe:') &&
+              event.payload['recipe_id'] == widget.recipeId) {
+        _live.schedule(widget.recipeId);
+      }
+    });
   }
+
+  StreamSubscription<SseEvent>? _liveSub;
+  late final CoalescedRefresh<String> _live = CoalescedRefresh((id) async {
+    if (mounted && id == widget.recipeId && !_isDeleting) await _load();
+  });
 
   @override
   void didUpdateWidget(covariant RecipeDetailScreen oldWidget) {
@@ -107,6 +128,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     _ingredients = const [];
     _steps = const [];
     _hasError = false;
+    _gone = false;
     _isDeleting = false;
     _isLoading = true;
     _load();
@@ -114,6 +136,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   @override
   void dispose() {
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
     _loadGuard.dispose();
     super.dispose();
   }
@@ -148,8 +172,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         _steps = steps;
         _isLoading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted || !_loadGuard.isCurrent(request)) return;
+      if (isNotFoundError(e)) {
+        _liveRequest = request;
+        setState(() {
+          _recipe = null;
+          _isLoading = false;
+          _gone = true;
+        });
+        return;
+      }
       if (_recipe != null) {
         setState(() => _isLoading = false);
         AppToast.error(
@@ -289,10 +322,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   double get _scale =>
       _scalable ? cookScale(_recipe!.servings, _servings) : 1.0;
 
-  void _startCook() {
+  Future<void> _startCook() async {
     final recipe = _recipe;
     if (recipe == null) return;
-    context.pushNamed(
+    await context.pushNamed(
       'recipeCook',
       pathParameters: {'recipeId': widget.recipeId},
       extra: <String, Object?>{
@@ -303,6 +336,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         'mealPlanId': widget.plannedMealId,
       },
     );
+    // It may have been cooked: the page says how often.
+    _live.schedule(widget.recipeId);
   }
 
   Future<void> _addToList() async {
@@ -486,6 +521,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     if (_isLoading) {
       return _buildLoading();
     }
+    if (_gone) {
+      return Center(
+        child: AppEmptyState(
+          title: l10n.recipeDetailGone,
+          description: l10n.recipeDetailGoneDesc,
+          action: AppButton(
+            text: l10n.navKitchen,
+            variant: AppButtonVariant.outline,
+            onPressed: () => context.go('/recipes'),
+          ),
+        ),
+      );
+    }
     if (_hasError || _recipe == null) {
       return Center(
         child: AppEmptyState(
@@ -530,7 +578,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final nutritionMap = _parseNutrition(recipe.nutritionJson);
+    final nutrition = RecipeNutrition.parse(recipe.nutritionJson);
+    final moreNutrition = nutrition.moreLine(l10n);
     final equipmentList = _parseEquipment(recipe.equipmentJson);
     final cooks = ref.watch(activeHouseholdCooksProvider).valueOrNull ??
         HouseholdCooks.empty;
@@ -652,14 +701,18 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ],
           ),
         ],
-        if (nutritionMap.isNotEmpty) ...[
+        if (!nutrition.isEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
-          _SectionHeader(title: l10n.recipeDetailNutrition),
+          _SectionHeader(title: nutrition.heading(l10n)),
           const SizedBox(height: MitlistSpacing.xs),
-          Text(
-            nutritionMap.entries.map((e) => '${e.key}: ${e.value}').join(' · '),
-            style: theme.textTheme.bodyMedium,
-          ),
+          if (nutrition.mainLine(l10n) case final main when main.isNotEmpty)
+            Text(main, style: theme.textTheme.bodyMedium),
+          if (moreNutrition.isNotEmpty)
+            Text(
+              moreNutrition,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: colorScheme.onSurfaceVariant),
+            ),
         ],
         if (equipmentList.isNotEmpty) ...[
           const SizedBox(height: MitlistSpacing.md),
@@ -834,19 +887,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         ],
       ),
     ));
-  }
-
-  static Map<String, String> _parseNutrition(String jsonStr) {
-    if (jsonStr.trim().isEmpty) return {};
-    try {
-      final decoded = jsonDecode(jsonStr);
-      if (decoded is Map) {
-        return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
-      }
-    } catch (_) {
-      // Failed to parse nutrition JSON; return empty map.
-    }
-    return {};
   }
 
   static List<String> _parseEquipment(String jsonStr) {

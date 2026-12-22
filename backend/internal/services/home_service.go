@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 type homeGroupReader interface {
@@ -80,27 +81,32 @@ func (s *HomeService) GetSnapshot(
 	}
 
 	var wg sync.WaitGroup
-	wg.Add(3)
-	go func() {
-		defer wg.Done()
+	// Each section fails alone, a panic included: outside the request's own
+	// goroutine one would take the server down.
+	section := func(name string, failed *bool, read func()) {
+		wg.Go(func() {
+			if err := safego.Run(name, read); err != nil {
+				*failed = true
+			}
+		})
+	}
+	section("home activity", &snapshot.ActivityError, func() {
 		page, sectionErr := s.activity.readActivityForMember(ctx, groupID, ActivityRead{Limit: 10, Include: activity})
 		if sectionErr != nil {
 			snapshot.ActivityError = true
 			return
 		}
 		snapshot.Activities = page.Events
-	}()
-	go func() {
-		defer wg.Done()
+	})
+	section("home pinwall", &snapshot.PinwallError, func() {
 		posts, sectionErr := s.pinwall.listPostsForMember(ctx, user, groupID, 50, 0)
 		if sectionErr != nil {
 			snapshot.PinwallError = true
 			return
 		}
 		snapshot.PinwallPosts = posts
-	}()
-	go func() {
-		defer wg.Done()
+	})
+	section("home meals", &snapshot.TodayMealError, func() {
 		plans, sectionErr := s.mealPlans.listMealPlansForMember(ctx, groupID, date, date)
 		if sectionErr != nil {
 			snapshot.TodayMealError = true
@@ -131,7 +137,7 @@ func (s *HomeService) GetSnapshot(
 			}
 		}
 		snapshot.TodayMeals = meals
-	}()
+	})
 	wg.Wait()
 
 	return snapshot, nil

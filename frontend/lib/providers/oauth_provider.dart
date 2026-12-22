@@ -88,6 +88,13 @@ final oauthProvidersProvider = FutureProvider<OAuthProviderAvailability>((
   );
 });
 
+/// Whether the server offers any way to save a guest's account. Without one
+/// nothing asks a guest to. Assumed until it answers.
+final canSaveAccountProvider = Provider<bool>((ref) {
+  final offered = ref.watch(oauthProvidersProvider).valueOrNull;
+  return offered == null || offered.google || offered.apple || offered.password;
+});
+
 /// What this server can do beyond sign-in. [email]: it can send email (an
 /// email provider is set up); a self-host without one hides email
 /// notifications. [pinwallReminderEdit]: a note's edit may set, move or

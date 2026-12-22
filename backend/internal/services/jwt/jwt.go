@@ -25,12 +25,15 @@ const (
 	sessionTimeout       = 5 * time.Second
 
 	// refreshRetryGrace is how long the token a rotation just consumed still
-	// refreshes. A refresh can commit while its response is lost, and the app
-	// retries with the token it still holds once its 30 s receive timeout
-	// fires; two browser tabs sharing one cookie can refresh at the same
-	// moment. Later reuse, or reuse once the successor has itself rotated or
-	// been revoked, is a replay and revokes the family.
+	// counts as racing its successor: two browser tabs sharing one cookie, or
+	// the app's own retry once its 30 s receive timeout fires. See
+	// rotationUnanswered for reuse after it.
 	refreshRetryGrace = 60 * time.Second
+
+	// clockLeeway is how far the nodes' clocks may differ: without any, a
+	// token one node has just issued is "not valid yet" on another whose
+	// clock is a moment behind, and its phone is told to sign in again.
+	clockLeeway = time.Minute
 )
 
 var (
@@ -93,8 +96,6 @@ func (s *postgresSessionStore) Store(ctx context.Context, session RefreshSession
 	if err != nil {
 		return time.Time{}, fmt.Errorf("marshal refresh session roles: %w", err)
 	}
-	// Opportunistic cleanup keeps the table bounded without another service.
-	_, _ = s.db.Exec(ctx, `DELETE FROM auth_sessions WHERE expires_at <= NOW()`)
 	var recordedAt time.Time
 	err = s.db.QueryRow(ctx, `
 		INSERT INTO auth_sessions (jti, family_id, user_id, roles, expires_at)
@@ -150,9 +151,9 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 	if err != nil {
 		return time.Time{}, fmt.Errorf("lock refresh session: %w", err)
 	}
-	retry := false
+	retry, late := false, false
 	if !active {
-		if retry, err = rotatedMomentsAgo(ctx, tx, successor); err != nil {
+		if retry, late, err = rotationUnanswered(ctx, tx, successor); err != nil {
 			return time.Time{}, err
 		}
 	}
@@ -174,9 +175,17 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 	// A retry leaves the consumed session pointing at its first successor and
 	// gets a sibling: the server keeps no token strings to hand the successor
 	// out again, and a sibling leaves each racer holding a token of its own.
-	if active {
+	if active || late {
 		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW(), replaced_by = $2 WHERE jti = $1`, oldJTI, replacement.JTI); err != nil {
 			return time.Time{}, fmt.Errorf("consume refresh session: %w", err)
+		}
+	}
+	// Late, the successor nobody has used is dropped with it. If someone does
+	// hold it after all, two people had this token: presenting it then ends
+	// the family, as any other replay does.
+	if late {
+		if _, err = tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at = NOW() WHERE jti = $1`, *successor); err != nil {
+			return time.Time{}, fmt.Errorf("drop unused refresh session: %w", err)
 		}
 	}
 	var recordedAt time.Time
@@ -193,27 +202,33 @@ func (s *postgresSessionStore) Rotate(ctx context.Context, oldJTI string, replac
 	return recordedAt, nil
 }
 
-// rotatedMomentsAgo reports whether a consumed session's successor is still
-// live and was created within refreshRetryGrace, which makes presenting the
-// consumed token a retry rather than a replay. It runs as its own statement
-// after the row lock: a concurrent rotation the lock waited on committed the
-// successor after the locking statement took its snapshot.
-func rotatedMomentsAgo(ctx context.Context, tx pgx.Tx, successor *string) (bool, error) {
+// rotationUnanswered reports whether presenting a consumed token is a retry
+// rather than a replay: its successor is live and was never used, so the
+// answer that carried it was most likely lost (a tunnel, the app killed, a
+// node restarted) and the phone holds only the old token. Signing it out
+// would cost a guest the household for good. Within refreshRetryGrace two of
+// the person's own tabs may be racing, so both keep what they get; past it
+// the retry is late and takes the successor's place.
+//
+// It runs as its own statement after the row lock: a concurrent rotation the
+// lock waited on committed the successor after the locking statement took its
+// snapshot.
+func rotationUnanswered(ctx context.Context, tx pgx.Tx, successor *string) (retry, late bool, err error) {
 	if successor == nil {
-		return false, nil
+		return false, false, nil
 	}
 	var fresh bool
-	err := tx.QueryRow(ctx, `
-		SELECT revoked_at IS NULL AND expires_at > NOW() AND created_at > NOW() - make_interval(secs => $2)
-		FROM auth_sessions WHERE jti = $1
-	`, *successor, refreshRetryGrace.Seconds()).Scan(&fresh)
+	err = tx.QueryRow(ctx, `
+		SELECT revoked_at IS NULL AND expires_at > NOW(), created_at > NOW() - make_interval(secs => $2)
+		FROM auth_sessions WHERE jti = $1 FOR UPDATE
+	`, *successor, refreshRetryGrace.Seconds()).Scan(&retry, &fresh)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return false, false, nil
 	}
 	if err != nil {
-		return false, fmt.Errorf("check refresh successor: %w", err)
+		return false, false, fmt.Errorf("check refresh successor: %w", err)
 	}
-	return fresh, nil
+	return retry, retry && !fresh, nil
 }
 
 func (s *postgresSessionStore) RevokeUser(ctx context.Context, userID uuid.UUID) error {
@@ -293,9 +308,9 @@ func (s *Service) GenerateTokenPair(userID string, roles []string) (access, refr
 }
 
 // RotateRefreshToken atomically consumes a refresh session and creates its
-// replacement. Presenting the token a rotation consumed within
-// refreshRetryGrace yields a sibling session; any other reuse revokes the
-// whole family.
+// replacement. Presenting a consumed token again yields a session while the
+// one that replaced it is unused (rotationUnanswered); any other reuse
+// revokes the whole family.
 func (s *Service) RotateRefreshToken(token string) (access, refresh string, err error) {
 	claims, err := s.parse(token, TokenTypeRefresh)
 	if err != nil || s.sessions == nil {
@@ -502,7 +517,7 @@ func (s *Service) parse(token, expectedType string) (*Claims, error) {
 			return nil, ErrInvalidToken
 		}
 		return s.signingKey(expectedType), nil
-	}, golangjwt.WithIssuer(s.tokenIssuer()), golangjwt.WithAudience(s.tokenAudience()))
+	}, golangjwt.WithIssuer(s.tokenIssuer()), golangjwt.WithAudience(s.tokenAudience()), golangjwt.WithLeeway(clockLeeway))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidToken, err)
 	}

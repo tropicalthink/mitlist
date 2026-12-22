@@ -21,6 +21,8 @@ type UserRepo interface {
 	TouchGuestActivity(ctx context.Context, id uuid.UUID) error
 	TouchActivity(ctx context.Context, id uuid.UUID) error
 	SetLanguage(ctx context.Context, id uuid.UUID, language *string) error
+	// HouseholdIDs lists the households the user lives in now.
+	HouseholdIDs(ctx context.Context, id uuid.UUID) ([]uuid.UUID, error)
 	// SetTimeZone stores the IANA zone the user's device reported.
 	SetTimeZone(ctx context.Context, id uuid.UUID, zone string) error
 	ReactivateGuest(ctx context.Context, id uuid.UUID) error
@@ -419,6 +421,7 @@ type AttachmentRepo interface {
 	FinalizeReservation(ctx context.Context, id uuid.UUID, byteSize, limitBytes int64) error
 	MarkFailed(ctx context.Context, id uuid.UUID) error
 	ListCleanupCandidates(ctx context.Context, expiredBefore, unattachedBefore time.Time, limit int) ([]models.Attachment, error)
+	RetireUnattached(ctx context.Context, id uuid.UUID) (bool, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	DueFileDeletions(ctx context.Context, now time.Time, limit int) ([]string, error)
 	ForgetFileDeletion(ctx context.Context, objectKey string) error

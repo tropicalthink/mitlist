@@ -31,7 +31,7 @@ class PinwallLinkChip extends StatelessWidget {
     if (label == null) return const SizedBox.shrink();
 
     return AppTap(
-      label: l10n.pinwallLinkedTo(label),
+      label: label,
       onTap: onTap,
       child: ConstrainedBox(
         constraints: const BoxConstraints(

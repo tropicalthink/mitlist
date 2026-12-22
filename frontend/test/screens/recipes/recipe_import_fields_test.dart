@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,6 +159,53 @@ void main() {
     await _moreDetails(tester, l10n);
 
     expect(_field(tester, l10n.recipeCreationServingsLabel), '12');
+  });
+
+  Future<_Recipes> importNutritionAndSave(
+      WidgetTester tester, String? typed) async {
+    final recipes = _Recipes();
+    final l10n = await _import(
+        tester,
+        {
+          ..._page(title: 'Pfannkuchen'),
+          'nutrition': {'calories': '435 calories', 'proteinContent': '43 g'},
+        },
+        locale: const Locale('de'),
+        recipes: recipes);
+    await _moreDetails(tester, l10n);
+    expect(_field(tester, l10n.recipeCreationNutritionInput),
+        '435\u{a0}kcal · 43\u{a0}g Eiweiß');
+    if (typed != null) {
+      await tester.enterText(
+          find.descendant(
+            of: find.byWidgetPredicate((w) =>
+                w is AppInput && w.label == l10n.recipeCreationNutritionInput),
+            matching: find.byType(EditableText),
+          ),
+          typed);
+      await tester.pump();
+    }
+    await tester
+        .tap(find.widgetWithText(AppButton, l10n.recipeCreationCreateRecipe));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    return recipes;
+  }
+
+  testWidgets('imported nutrition shows in the form and is saved as it came',
+      (tester) async {
+    final recipes = await importNutritionAndSave(tester, null);
+    expect(jsonDecode(recipes.saved!.nutritionJson),
+        {'calories': '435 calories', 'proteinContent': '43 g'});
+  });
+
+  testWidgets('nutrition typed over an import is what is saved',
+      (tester) async {
+    final recipes = await importNutritionAndSave(tester, '500 kcal, leicht');
+    expect(
+        jsonDecode(recipes.saved!.nutritionJson), {'note': '500 kcal, leicht'});
+    expect(recipes.saved!.description, isNot(contains('500 kcal')));
   });
 
   for (final (name, page) in [

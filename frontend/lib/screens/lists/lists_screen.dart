@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -590,19 +591,20 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                       ],
                     ),
                   ),
-                  PopupMenuItem(
-                    value: _ListMenuAction.scanReceipt,
-                    child: Row(
-                      children: [
-                        AppIcon(
-                            name: 'camera',
-                            size: 18,
-                            color: Theme.of(context).colorScheme.onSurface),
-                        const SizedBox(width: MitlistSpacing.sm),
-                        Text(l10n.listScanTooltip),
-                      ],
+                  if (!kIsWeb)
+                    PopupMenuItem(
+                      value: _ListMenuAction.scanReceipt,
+                      child: Row(
+                        children: [
+                          AppIcon(
+                              name: 'camera',
+                              size: 18,
+                              color: Theme.of(context).colorScheme.onSurface),
+                          const SizedBox(width: MitlistSpacing.sm),
+                          Text(l10n.listScanTooltip),
+                        ],
+                      ),
                     ),
-                  ),
                   const PopupMenuDivider(),
                   PopupMenuItem(
                     enabled: false,

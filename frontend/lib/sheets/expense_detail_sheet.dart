@@ -2,12 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 
 import '../models/expense_receipt_models.dart';
 import '../models/finance_models.dart';
 import '../providers/attachment_provider.dart';
 import '../providers/finance_provider.dart';
 import '../repositories/outbox_error_classifier.dart';
+import '../services/background_uploads.dart';
+import '../services/expense_receipt_upload.dart';
 import '../services/response_cache_interceptor.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -20,11 +24,11 @@ import '../widgets/app_divider.dart';
 import '../widgets/app_icon.dart';
 import '../widgets/app_tap.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/alert.dart';
 
 import '../widgets/app_toast.dart';
 import '../widgets/attachment_image.dart';
 import '../widgets/money_text.dart';
+import '../widgets/pending_photo_tile.dart';
 
 class ExpenseDetailSheet extends ConsumerStatefulWidget {
   const ExpenseDetailSheet({
@@ -35,13 +39,19 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
     required this.amountLabel,
     this.convertedLabel,
     required this.payer,
-    required this.createdAt,
+    this.payerIsMe = false,
+    required this.date,
+    this.notes = '',
     this.onDelete,
     this.onEdit,
     this.currency = 'USD',
     this.baseCurrency,
     this.userLabels = const {},
+    this.pickReceipt,
   });
+
+  /// Picks a receipt's photo; the device's gallery when not given.
+  final Future<XFile?> Function()? pickReceipt;
 
   final String groupId;
   final String expenseId;
@@ -52,7 +62,13 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
   /// was recorded in a non-base currency. Null when no conversion applies.
   final String? convertedLabel;
   final String payer;
-  final DateTime createdAt;
+  final bool payerIsMe;
+
+  /// The day it was paid.
+  final DateTime date;
+
+  /// What was written with it: a receipt's lines, a remark.
+  final String notes;
   final VoidCallback? onDelete;
 
   /// Opens the expense in the edit form (the caller closes this sheet first).
@@ -72,7 +88,9 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
     required String amountLabel,
     String? convertedLabel,
     required String payer,
-    required DateTime createdAt,
+    bool payerIsMe = false,
+    required DateTime date,
+    String notes = '',
     VoidCallback? onDelete,
     VoidCallback? onEdit,
     String currency = 'USD',
@@ -90,7 +108,9 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
         amountLabel: amountLabel,
         convertedLabel: convertedLabel,
         payer: payer,
-        createdAt: createdAt,
+        payerIsMe: payerIsMe,
+        date: date,
+        notes: notes,
         onDelete: onDelete,
         onEdit: onEdit,
         currency: currency,
@@ -105,10 +125,15 @@ class ExpenseDetailSheet extends ConsumerStatefulWidget {
 }
 
 class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
-  bool _loadingReceipts = true;
   bool _removing = false;
   bool _isDeleting = false;
   List<ExpenseReceipt> _receipts = const [];
+
+  /// Photos that just landed, drawn until the receipts are read again.
+  List<PendingPhoto> _landed = const [];
+
+  /// Photos still uploading, as last drawn.
+  List<PendingPhoto> _sending = const [];
   List<Split> _splits = const [];
   bool _loadingSplits = true;
 
@@ -177,9 +202,6 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
       classifyOutboxError(error) == OutboxErrorDisposition.unreachable;
 
   Future<void> _loadReceipts({bool paintSaved = false}) async {
-    setState(() {
-      _loadingReceipts = true;
-    });
     try {
       final repo = await ref.read(financeRepositoryProvider.future);
       Future<List<ExpenseReceipt>> load() => repo.loadExpenseReceipts(
@@ -191,7 +213,6 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
         _paintSaved(load, (saved) {
           if (_receiptsLive) return;
           _receipts = saved;
-          _loadingReceipts = false;
         });
       }
       final receipts = await live;
@@ -199,18 +220,34 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
       _receiptsLive = true;
       setState(() {
         _receipts = receipts;
-        _loadingReceipts = false;
+        _landed = const [];
       });
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      setState(() {
-        _loadingReceipts = false;
-      });
       if (!_isOffline(e)) {
         AppToast.error(context, l10n.expenseDetailCouldNotLoadReceipts);
       }
     }
+  }
+
+  /// Shows the picked photo on the expense at once; it uploads behind.
+  Future<void> _addReceipt() async {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final pick = widget.pickReceipt ??
+        () => ImagePicker().pickImage(source: ImageSource.gallery);
+    final file = await pick();
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    uploadExpenseReceipt(
+      container: container,
+      repo: await container.read(financeRepositoryProvider.future),
+      groupId: widget.groupId,
+      expenseId: widget.expenseId,
+      filename: file.name,
+      contentType: file.mimeType ?? '',
+      bytes: bytes,
+    );
   }
 
   Future<void> _openReceiptViewer(ExpenseReceipt receipt) async {
@@ -345,6 +382,25 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final textTheme = Theme.of(context).textTheme;
+    final quietStyle = textTheme.bodyMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+
+    final uploads = ref.watch(backgroundUploadsProvider);
+    _sending = uploads.of(widget.expenseId);
+    final sending = [..._landed, ..._sending];
+    ref.listen(
+        backgroundUploadsProvider.select((u) => u.of(widget.expenseId).length),
+        (before, now) {
+      if (before == null || now >= before) return;
+      final left = uploads.of(widget.expenseId);
+      _landed = [
+        ..._landed,
+        for (final photo in _sending)
+          if (!left.contains(photo)) photo
+      ];
+      unawaited(_loadReceipts());
+    });
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -380,6 +436,26 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
             ),
           ),
         ],
+        const SizedBox(height: MitlistSpacing.xs),
+        Text(
+          [
+            widget.payerIsMe
+                ? l10n.expenseRowYouPaid
+                : l10n.expensePaidBy(widget.payer),
+            DateFormat.MMMEd(Localizations.localeOf(context).toString())
+                .format(widget.date.toLocal()),
+          ].join(' · '),
+          style: quietStyle,
+        ),
+        if (widget.notes.trim().isNotEmpty) ...[
+          const SizedBox(height: MitlistSpacing.sm),
+          Text(
+            widget.notes.trim(),
+            maxLines: 12,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodyMedium,
+          ),
+        ],
         const SizedBox(height: MitlistSpacing.md),
         if (!_loadingSplits && _splits.isNotEmpty) ...[
           Text(l10n.sheetExpenseDetailSplits,
@@ -403,26 +479,26 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
           const SizedBox(height: MitlistSpacing.md),
         ],
         if (!_loadingSplits && _splits.isEmpty && !_splitsUnavailable)
-          AppAlert(
-            type: AppAlertType.info,
-            message: l10n.expenseDetailNotSplitYet,
-          ),
-        if (_loadingReceipts)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-            child: const LinearProgressIndicator(),
-          )
-        else if (_receipts.isEmpty)
-          AppAlert(
-            type: AppAlertType.info,
-            message: l10n.expenseDetailNoReceipts,
-          )
-        else
+          Text(l10n.expenseDetailNotSplitYet, style: quietStyle),
+        if (_receipts.isNotEmpty || sending.isNotEmpty) ...[
           SizedBox(
             height: 84,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemBuilder: (context, i) {
+                if (i >= _receipts.length) {
+                  final photo = sending[i - _receipts.length];
+                  return AspectRatio(
+                    aspectRatio: 1,
+                    child: PendingPhotoTile(
+                      photo: photo,
+                      onRetry: () => uploads.retry(photo),
+                      cacheWidth:
+                          (84 * MediaQuery.devicePixelRatioOf(context) * 1.5)
+                              .round(),
+                    ),
+                  );
+                }
                 final r = _receipts[i];
                 return AppTap(
                   onTap: () => _openReceiptViewer(r),
@@ -465,8 +541,19 @@ class _ExpenseDetailSheetState extends ConsumerState<ExpenseDetailSheet> {
               },
               separatorBuilder: (_, __) =>
                   const SizedBox(width: MitlistSpacing.sm),
-              itemCount: _receipts.length,
+              itemCount: _receipts.length + sending.length,
             ),
+          ),
+          const SizedBox(height: MitlistSpacing.sm),
+        ],
+        // Whoever may edit the expense may add its receipt, also when it was
+        // not scanned (a browser cannot scan).
+        if (widget.onEdit != null)
+          AppButton(
+            variant: AppButtonVariant.ghost,
+            icon: const AppIcon(name: 'camera'),
+            text: l10n.expenseDetailAddReceipt,
+            onPressed: _isDeleting ? null : _addReceipt,
           ),
         if (widget.onEdit != null) ...[
           const SizedBox(height: MitlistSpacing.md),

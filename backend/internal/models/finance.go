@@ -25,7 +25,7 @@ type Expense struct {
 	// as read when the expense was made. Not stored: the insert checks the
 	// household still counts in it.
 	BaseCurrency string `json:"-" db:"-"`
-	// Splits are sent with the expense list only, so the app can say what
+	// Splits are sent with the expense list and an edit's 409, so the app can say what
 	// each expense means for the reader ("you owe €12") with the balance's
 	// own math, without a request per row.
 	Splits []Split `json:"splits,omitempty" db:"-"`

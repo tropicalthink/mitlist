@@ -336,7 +336,6 @@
   "recipeCreationCouldNotCreate": "Rezept konnte nicht erstellt werden.",
   "recipeCreationImportedTitle": "Importiertes Rezept",
   "recipeCreationFromHost": "Rezept von {host}",
-  "recipeCreationNutrition": "Nährwerte: {info}",
   "recipeCreationNotesInput": "Notizen",
   "recipeCreationNotesHint": "Was macht dieses Rezept besonders?",
   "recipeCreationPrepLabel": "Vorbereitung (Min.)",
@@ -369,6 +368,10 @@
   "recipeDetailDeleteTooltip": "Rezept löschen",
   "recipeDetailAddToList": "Zur Liste hinzufügen",
   "recipeDetailCook": "Kochen",
+  "recipeDetailGone": "Dieses Rezept gibt es nicht mehr",
+  "recipeDetailGoneDesc": "Es wurde gelöscht oder nicht mit dir geteilt.",
+  "pageNotFoundTitle": "Diese Seite gibt es nicht",
+  "pageNotFoundDesc": "Der Link ist vielleicht alt oder falsch geschrieben.",
   "recipeDetailCouldNotLoad": "Dieses Rezept konnte nicht geladen werden",
   "recipeDetailDeleteTitle": "Rezept löschen",
   "recipeDetailDeleteBody": "Das Rezept wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
@@ -380,6 +383,100 @@
   "recipeDetailServings": "Portionen",
   "recipeDetailUpdated": "Aktualisiert",
   "recipeDetailNutrition": "Nährwerte",
+  "recipeNutritionPerServing": "Nährwerte pro Portion",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Nährwerte pro Portion ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Nährwerte pro {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} Eiweiß",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} Kohlenhydrate",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} Fett",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} gesättigte Fettsäuren",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} Zucker",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} Ballaststoffe",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} Natrium",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} Cholesterin",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "recipeDetailEquipment": "Utensilien",
   "recipeDetailIngredients": "Zutaten",
   "recipeDetailSteps": "Schritte",
@@ -966,8 +1063,8 @@
   "initialSyncSavedCopy": "Gespeicherter Stand · zuletzt aktualisiert: {when}",
   "offlineBannerFailedCount": "{count, plural, =1{{count} Änderung konnte nicht synchronisiert werden} other{{count} Änderungen konnten nicht synchronisiert werden}}",
   "offlineBannerFailedOne": "Eine Änderung konnte nicht synchronisiert werden",
-  "offlineBannerConflictCount": "{count, plural, =1{Bitte prüfe {count} Änderung} other{Bitte prüfe {count} Änderungen}}",
-  "offlineBannerConflictOne": "Bitte prüfe eine Änderung",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} Eintrag zweimal geändert. Was soll bleiben?} other{{count} Einträge zweimal geändert. Was soll bleiben?}}",
+  "offlineBannerConflictOne": "An zwei Stellen geändert. Was soll bleiben?",
   "offlineBannerRetry": "Wiederholen",
   "composerScanList": "Liste scannen",
   "composerAddItem": "Eintrag hinzufügen",
@@ -1211,7 +1308,7 @@
   "createListNameRequired": "Listenname ist erforderlich",
   "createListCreated": "Liste erstellt",
   "joinCodeFormatHint": "Codes sehen aus wie WORT-WORT-X7WM2K9PQ6R8S. Frag die Person, die dich eingeladen hat.",
-  "joinCodeFormatHintSpoken": "Vier Buchstaben oder ein Code wie WORT-WORT-X7WM2K9PQ6R8S. Frag die Person, die dich eingeladen hat.",
+  "joinCodeFormatHintSpoken": "Die vier Buchstaben oder der Code aus der Einladung.",
   "inviteCodeLabel": "Einladungscode: {code}",
   "inviteQrTitle": "QR-Code zur Einladung",
   "inviteQrSemantic": "QR-Code zur Einladung",
@@ -1231,7 +1328,7 @@
   "expenseDetailReceipt": "Beleg",
   "expenseDetailView": "Ansehen",
   "expenseDetailNotSplitYet": "Diese Ausgabe wurde noch nicht aufgeteilt.",
-  "expenseDetailNoReceipts": "Keine Belege angehängt. Füge einen beim Bearbeiten der Ausgabe hinzu.",
+  "expenseDetailAddReceipt": "Foto vom Beleg hinzufügen",
   "pinwallLinkedTo": "Verknüpft mit {entity}",
   "commonView": "Ansehen",
   "notificationsOpenList": "Liste öffnen",
@@ -1300,21 +1397,20 @@
   "sheetCreateListTypeCustom": "Eigene",
   "sheetCostSummaryTitle": "Kostenübersicht",
   "sheetCostSummaryTotal": "Gesamt",
-  "sheetConflictTitle": "Sync-Konflikt",
+  "sheetConflictTitle": "Was soll bleiben?",
+  "sheetConflictKeep": "Behalten",
   "sheetConflictNone": "Nichts zu klären.",
-  "sheetConflictItemTitle": "Artikel: {name}",
   "sheetConflictItemChanged": "Ein Eintrag wurde geändert",
-  "sheetConflictExpenseTitle": "Ausgabe: {name}",
   "sheetConflictExpenseChanged": "Eine Ausgabe wurde geändert",
   "sheetConflictField": "{label}: {value}",
   "sheetConflictNothingShown": "Keine sichtbaren Änderungen",
   "sheetConflictBought": "Gekauft",
   "sheetConflictNotBought": "Nicht gekauft",
-  "sheetConflictDescription": "Dieser Eintrag wurde auf einem anderen Gerät geändert, während du ihn bearbeitet hast. Wähle, welche Version du behalten willst.",
-  "sheetConflictLocal": "Deine Version",
-  "sheetConflictServer": "Server-Version",
-  "sheetConflictKeepLocal": "Deine behalten",
-  "sheetConflictKeepServer": "Server behalten",
+  "sheetConflictDescription": "Das wurde woanders geändert, während du es bearbeitet hast.",
+  "sheetConflictLocal": "Deins",
+  "sheetConflictServer": "Das andere",
+  "sheetConflictKeepLocal": "Deins behalten",
+  "sheetConflictKeepServer": "Das andere behalten",
   "sheetFailedChangesTitle": "Fehlgeschlagene Änderungen",
   "sheetFailedChangesDescription": "Diese Änderungen konnten nicht gespeichert werden. Du kannst sie erneut senden oder verwerfen.",
   "sheetFailedChangesRetryAll": "Alle wiederholen",
@@ -1977,6 +2073,7 @@
   "recipeAddToCookbookFailed": "Konnte nicht zum Kochbuch hinzugefügt werden",
   "sharedRecipeOpenInApp": "In mitlist öffnen",
   "openInAppButton": "In mitlist öffnen",
+  "recipeShareCopied": "Link kopiert",
   "recipeShareSubject": "{title} auf mitlist",
   "accountExportCalendar": "Kalender exportieren (.ics)",
   "billingAutoRenewDisclosure": "Die Zahlung wird über dein Store-Konto abgerechnet. Das Abo verlängert sich automatisch, wenn es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird. Verwalte oder kündige es in deinem App-Store- oder Google-Play-Konto.",
@@ -2782,7 +2879,6 @@
   "stapleCoffee": "Kaffee",
   "listStapleAdd": "{item} hinzufügen",
   "haveInviteTitle": "Ich habe eine Einladung",
-  "haveInviteBody": "Gib den Code ein, den du bekommen hast, oder scanne den QR-Code.",
   "haveInviteContinue": "Weiter",
   "joinPreviewHousehold": "Du trittst gleich {household} bei · {count, plural, =1{1 Person} other{{count} Personen}}",
   "joinPreviewInviter": "Du trittst gleich dem Haushalt von {inviter} bei · {count, plural, =1{1 Person} other{{count} Personen}}",
@@ -2953,6 +3049,7 @@
   "momentRippleRotaFrom": "{name} ist ab {day} mit im Plan.",
   "momentRippleRotaNow": "{name} ist jetzt mit im Plan.",
   "momentRippleTurnsPassed": "Die Aufgaben von {name} übernehmen jetzt die anderen.",
+  "momentRippleAwayLater": "{name} ist vom {start} bis {end} weg. Solange übernehmen die anderen.",
   "momentRippleAway": "{name} ist bis {date} weg. Solange übernehmen die anderen.",
   "momentRippleBillsJoin": "Wiederkehrende Rechnungen teilt {name} ab der nächsten mit.",
   "momentRippleBillsLeave": "Wiederkehrende Rechnungen laufen ab der nächsten ohne {name}.",

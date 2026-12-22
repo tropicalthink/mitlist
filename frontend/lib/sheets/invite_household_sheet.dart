@@ -240,37 +240,43 @@ class _InviteHouseholdSheetState extends ConsumerState<InviteHouseholdSheet>
           if (_codeParts.isNotEmpty) ...[
             Semantics(
               label: l10n.inviteCodeLabel(code.trim()),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _codeParts.length; i++) ...[
-                    if (i > 0)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: MitlistSpacing.xs,
+              // A long code shrinks to the sheet instead of running off it.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < _codeParts.length; i++) ...[
+                      if (i > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MitlistSpacing.xs,
+                          ),
+                          child: Text(
+                            '—',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
                         ),
-                        child: Text(
-                          '—',
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                        ),
+                      _AnimatedSegment(
+                        key: ValueKey('${_invite?.code}-$i'),
+                        text: _codeParts[i],
+                        controller: _codeAnim,
+                        startFraction: (_codeParts.length > 1)
+                            ? (i / _codeParts.length) * 0.4
+                            : 0.0,
+                        endFraction: ((i / _codeParts.length) * 0.4 + 0.6)
+                            .clamp(0.0, 1.0),
                       ),
-                    _AnimatedSegment(
-                      key: ValueKey('${_invite?.code}-$i'),
-                      text: _codeParts[i],
-                      controller: _codeAnim,
-                      startFraction: (_codeParts.length > 1)
-                          ? (i / _codeParts.length) * 0.4
-                          : 0.0,
-                      endFraction:
-                          ((i / _codeParts.length) * 0.4 + 0.6).clamp(0.0, 1.0),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             const SizedBox(height: MitlistSpacing.lg),

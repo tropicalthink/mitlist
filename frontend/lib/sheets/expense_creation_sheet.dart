@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import '../../l10n/app_localizations.dart';
 
@@ -13,7 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/auth_models.dart';
 import '../models/finance_models.dart';
 import '../models/group_models.dart';
-import '../providers/attachment_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/finance_provider.dart';
 import '../providers/group_provider.dart';
@@ -24,7 +22,7 @@ import '../providers/list_provider.dart'
 import '../providers/oauth_provider.dart'
     show serverFeaturesProvider, serverProvidersAnswerProvider;
 import '../repositories/finance_repository.dart';
-import '../services/background_uploads.dart';
+import '../services/expense_receipt_upload.dart';
 import '../router.dart' show currentGroupIdProvider;
 import '../theme/animations.dart';
 import '../theme/spacing.dart';
@@ -1095,10 +1093,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   Future<void> _openSplitByItem() async {
     final lines = _lines;
     final groupId = _groupId;
-    final total = _splitTotalCents;
-    if (lines.isEmpty || groupId == null || total == null || total <= 0) {
-      return;
+    if (lines.isEmpty || groupId == null) return;
+    if (_amountController.text.trim().isEmpty) {
+      // No amount typed yet: the lines say what it came to.
+      _amountController.text = deviceDecimalText(
+          lines.fold(0, (sum, line) => sum + line.cents) / 100,
+          currencyDecimalDigits(_currency));
     }
+    final total = _splitTotalCents;
+    if (total == null || total <= 0) return;
     MomentDirector.of(context).touch();
     final members = [for (final m in _itemParticipants) m.userId];
     final same = _itemPeople != null &&
@@ -1651,7 +1654,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       if (receipt != null) {
         final bytes = await receipt.readAsBytes();
         if (!mounted) return;
-        _uploadReceipt(financeRepo, groupId, expense.id, receipt, bytes);
+        uploadExpenseReceipt(
+          container: ProviderScope.containerOf(context, listen: false),
+          repo: financeRepo,
+          groupId: groupId,
+          expenseId: expense.id,
+          filename: receipt.path.split('/').last,
+          contentType: 'image/jpeg',
+          bytes: bytes,
+        );
       }
 
       if (!mounted) return;
@@ -1688,55 +1699,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     final cached = authService.cachedMe;
     if (cached != null) return cached.id;
     return (await authService.getMe()).id;
-  }
-
-  /// Uploads the scanned receipt behind the closed sheet and attaches it once
-  /// the expense has its server id. The expense's Money row shows the
-  /// upload, and a retry when it fails (offline, or the expense cannot sync
-  /// yet); the expense itself is saved and queued either way.
-  void _uploadReceipt(
-    FinanceRepository financeRepo,
-    String groupId,
-    String expenseId,
-    File receipt,
-    Uint8List bytes,
-  ) {
-    // Lazy reads for the upload, which outlives this sheet.
-    final container = ProviderScope.containerOf(context, listen: false);
-    ref.read(backgroundUploadsProvider).add(
-          ownerId: expenseId,
-          bytes: bytes,
-          resolveOwnerId: financeRepo.resolveId,
-          upload: () async {
-            final attachments =
-                await container.read(attachmentRepositoryProvider.future);
-            final attachment = await attachments.uploadAttachment(
-              groupId: groupId,
-              purpose: 'expense_receipt',
-              filename: receipt.path.split('/').last,
-              contentType: 'image/jpeg',
-              bytes: bytes,
-            );
-            return attachment.id;
-          },
-          attach: (attachmentId) async {
-            // Attaching needs the server id, so push the queued create now.
-            final serverId = await financeRepo.syncExpenseNow(expenseId);
-            if (serverId == null) {
-              if (await financeRepo.waitsToSync(expenseId)) {
-                throw const OwnerNotSyncedYet();
-              }
-              throw StateError('expense cannot sync');
-            }
-            final financeService =
-                await container.read(financeServiceProviderAsync.future);
-            await financeService.attachExpenseReceipt(
-              groupId: groupId,
-              expenseId: serverId,
-              attachmentId: attachmentId,
-            );
-          },
-        );
   }
 
   int? _parseAmountToCents(String value) {

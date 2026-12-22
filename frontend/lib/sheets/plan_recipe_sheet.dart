@@ -176,12 +176,6 @@ class _PlanRecipeSheetState extends ConsumerState<PlanRecipeSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    if (_isLoading) {
-      return const SizedBox(
-        height: 200,
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
     final hairline = Divider(
       height: 1,
       thickness: 1,
@@ -206,7 +200,10 @@ class _PlanRecipeSheetState extends ConsumerState<PlanRecipeSheet> {
               final p => mealTitle(p.entry, _titles[p.entry.recipeId], l10n) ??
                   l10n.recipePlanDinnerPlanned,
             },
-            onTap: _isSaving || _groupId == null
+            // The week is there from the first frame; what is planned
+            // fills in, in rows of the same height.
+            known: !_isLoading,
+            onTap: _isLoading || _isSaving || _groupId == null
                 ? null
                 : () => _plan(addDays(_today, i)),
           ),
@@ -223,6 +220,7 @@ class _DayRow extends StatelessWidget {
     required this.name,
     required this.date,
     required this.planned,
+    required this.known,
     required this.onTap,
   });
 
@@ -231,6 +229,9 @@ class _DayRow extends StatelessWidget {
 
   /// The planned dinner's title; null when the day is free.
   final String? planned;
+
+  /// Whether the day's dinner has been read yet.
+  final bool known;
   final VoidCallback? onTap;
 
   @override
@@ -272,7 +273,7 @@ class _DayRow extends StatelessWidget {
               maxLines: 1,
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
-            if (free) ...[
+            if (free && known) ...[
               const SizedBox(width: MitlistSpacing.sm),
               AppIcon(name: 'plus', size: 18, color: muted),
             ],

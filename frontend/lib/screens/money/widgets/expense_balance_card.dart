@@ -29,6 +29,12 @@ class ExpenseBalanceCard extends StatelessWidget {
   final bool isLoading;
   final int openBalanceCount;
   final int suggestionCount;
+
+  /// A payment to the reader waits for their answer.
+  final bool needsMyAnswer;
+
+  /// A payment the reader made waits for the other side.
+  final bool awaitingAnswer;
   final VoidCallback? onTap;
   final VoidCallback? onSettleUp;
 
@@ -57,6 +63,8 @@ class ExpenseBalanceCard extends StatelessWidget {
     required this.isLoading,
     required this.openBalanceCount,
     required this.suggestionCount,
+    this.needsMyAnswer = false,
+    this.awaitingAnswer = false,
     this.onTap,
     this.onSettleUp,
     this.onExplain,
@@ -75,9 +83,13 @@ class ExpenseBalanceCard extends StatelessWidget {
   String _description(AppLocalizations l10n) {
     final words = even?.words;
     if (words != null) return words;
+    // The balance moves only once a payment is confirmed, so say what it
+    // waits for rather than repeat that something is open.
+    if (needsMyAnswer) return l10n.expenseSettlementNeedsYou;
     if (suggestionCount > 0) {
       return l10n.expenseSuggestedPayments(suggestionCount);
     }
+    if (awaitingAnswer) return l10n.expenseSettlementWaiting;
     if (openBalanceCount > 0) {
       return l10n.expenseOpenBalances(openBalanceCount);
     }
@@ -156,7 +168,7 @@ class ExpenseBalanceCard extends StatelessWidget {
               ],
               // With a Settle up button the button says it; the line would only
               // repeat it.
-              if (onSettleUp == null) ...[
+              if (onSettleUp == null || needsMyAnswer) ...[
                 const SizedBox(height: MitlistSpacing.xs),
                 AnimatedSwitcher(
                   duration: MitlistAnimations.resolve(

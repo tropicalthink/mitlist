@@ -2464,7 +2464,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       focusNode: _composerFocusNode,
       tapRegionGroupId: _composerTapGroup,
       onAdd: _addItem,
-      onScan: () => _launchScan(),
+      // Photos are read on the device, which a browser cannot do.
+      onScan: kIsWeb ? null : () => _launchScan(),
       hint: hint,
     );
     _addLine = (pictures: _shoppingList, hint: hint, line: line);

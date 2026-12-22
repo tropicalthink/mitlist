@@ -675,9 +675,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get choreAllCaughtUp => 'Je bent helemaal bij';
-
-  @override
   String choreCarryingShare(num my, num total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -1096,11 +1093,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String recipeOpenRecipe(String title) {
-    return 'Recept $title openen';
-  }
-
-  @override
   String get recipeAddToList => 'Aan lijst toevoegen';
 
   @override
@@ -1464,11 +1456,6 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String recipeCreationNutrition(String info) {
-    return 'Voedingswaarde: $info';
-  }
-
-  @override
   String get recipeCreationNotesInput => 'Notities';
 
   @override
@@ -1574,6 +1561,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recipeDetailCook => 'Koken';
 
   @override
+  String get recipeDetailGone => 'Dit recept is er niet meer';
+
+  @override
+  String get recipeDetailGoneDesc =>
+      'Het is verwijderd of niet met je gedeeld.';
+
+  @override
+  String get pageNotFoundTitle => 'Deze pagina bestaat niet';
+
+  @override
+  String get pageNotFoundDesc => 'De link is misschien oud of verkeerd getypt.';
+
+  @override
   String get recipeDetailCouldNotLoad => 'Dit recept kon niet worden geladen';
 
   @override
@@ -1608,6 +1608,59 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get recipeDetailNutrition => 'Voedingswaarde';
+
+  @override
+  String get recipeNutritionPerServing => 'Voedingswaarde per portie';
+
+  @override
+  String recipeNutritionPerServingSize(String size) {
+    return 'Voedingswaarde per portie ($size)';
+  }
+
+  @override
+  String recipeNutritionPer(String size) {
+    return 'Voedingswaarde per $size';
+  }
+
+  @override
+  String recipeNutritionProtein(String amount) {
+    return '$amount eiwit';
+  }
+
+  @override
+  String recipeNutritionCarbs(String amount) {
+    return '$amount koolhydraten';
+  }
+
+  @override
+  String recipeNutritionFat(String amount) {
+    return '$amount vet';
+  }
+
+  @override
+  String recipeNutritionSaturated(String amount) {
+    return '$amount verzadigd vet';
+  }
+
+  @override
+  String recipeNutritionSugar(String amount) {
+    return '$amount suikers';
+  }
+
+  @override
+  String recipeNutritionFiber(String amount) {
+    return '$amount vezels';
+  }
+
+  @override
+  String recipeNutritionSodium(String amount) {
+    return '$amount natrium';
+  }
+
+  @override
+  String recipeNutritionCholesterol(String amount) {
+    return '$amount cholesterol';
+  }
 
   @override
   String get recipeDetailEquipment => 'Keukengerei';
@@ -1892,12 +1945,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String expenseBalancesOpen(num count) {
     return '$count openstaand';
   }
-
-  @override
-  String get expenseExpandBalances => 'Saldi uitklappen';
-
-  @override
-  String get expenseCollapseBalances => 'Saldi inklappen';
 
   @override
   String get expenseNoBalances =>
@@ -2648,11 +2695,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get mealPlanMoreServings => 'Meer porties';
-
-  @override
-  String mealPlanOpenRecipe(String slot) {
-    return 'Recept voor $slot openen';
-  }
 
   @override
   String get accountAppBarTitle => 'Profiel';
@@ -3738,14 +3780,15 @@ class AppLocalizationsNl extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count wijzigingen vragen je aandacht',
-      one: '$count wijziging vraagt je aandacht',
+      other: '$count dingen zijn twee keer gewijzigd. Kies wat blijft.',
+      one: '$count ding is twee keer gewijzigd. Kies wat blijft.',
     );
     return '$_temp0';
   }
 
   @override
-  String get offlineBannerConflictOne => 'Een wijziging vraagt je aandacht';
+  String get offlineBannerConflictOne =>
+      'Op twee plekken gewijzigd. Kies wat blijft.';
 
   @override
   String get offlineBannerRetry => 'Opnieuw';
@@ -3974,12 +4017,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authLoginRememberMe => 'Ingelogd blijven';
-
-  @override
-  String get authLoginRememberMeOn => 'Ingelogd blijven: aan';
-
-  @override
-  String get authLoginRememberMeOff => 'Ingelogd blijven: uit';
 
   @override
   String get authLoginGoogle => 'Doorgaan met Google';
@@ -4610,23 +4647,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetCostSummaryTotal => 'Totaal';
 
   @override
-  String get sheetConflictTitle => 'Synchronisatieconflict';
+  String get sheetConflictTitle => 'Welke blijft?';
+
+  @override
+  String get sheetConflictKeep => 'Houden';
 
   @override
   String get sheetConflictNone => 'Niets om uit te zoeken.';
 
   @override
-  String sheetConflictItemTitle(String name) {
-    return 'Item: $name';
-  }
-
-  @override
   String get sheetConflictItemChanged => 'Een item is gewijzigd';
-
-  @override
-  String sheetConflictExpenseTitle(String name) {
-    return 'Uitgave: $name';
-  }
 
   @override
   String get sheetConflictExpenseChanged => 'Een uitgave is gewijzigd';
@@ -4647,19 +4677,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sheetConflictDescription =>
-      'Dit item is op een ander apparaat gewijzigd terwijl je het bewerkte. Kies welke versie je wilt behouden.';
+      'Dit is ergens anders gewijzigd terwijl je het bewerkte.';
 
   @override
-  String get sheetConflictLocal => 'Jouw versie';
+  String get sheetConflictLocal => 'Die van jou';
 
   @override
-  String get sheetConflictServer => 'Serverversie';
+  String get sheetConflictServer => 'De andere';
 
   @override
-  String get sheetConflictKeepLocal => 'Jouwe behouden';
+  String get sheetConflictKeepLocal => 'Die van jou houden';
 
   @override
-  String get sheetConflictKeepServer => 'Server behouden';
+  String get sheetConflictKeepServer => 'De andere houden';
 
   @override
   String get sheetFailedChangesTitle => 'Mislukte wijzigingen';
@@ -4990,7 +5020,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get joinCodeFormatHintSpoken =>
-      'Vier letters, of een code zoals WOORD-WOORD-X7WM2K9PQ6R8S. Vraag het aan degene die je heeft uitgenodigd.';
+      'De vier letters of de code uit de uitnodiging.';
 
   @override
   String inviteCodeLabel(String code) {
@@ -5057,8 +5087,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get expenseDetailNotSplitYet => 'Deze uitgave is nog niet verdeeld.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'Geen bonnen bijgevoegd. Voeg er een toe bij het bewerken van de uitgave.';
+  String get expenseDetailAddReceipt => 'Foto van de bon toevoegen';
 
   @override
   String pinwallLinkedTo(String entity) {
@@ -6319,11 +6348,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cookbooksEdit => 'Bewerken';
 
   @override
-  String cookbooksOpen(String name) {
-    return 'Kookboek $name openen';
-  }
-
-  @override
   String get cookbookAddRecipesSearchHint => 'Recepten zoeken';
 
   @override
@@ -6373,6 +6397,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get openInAppButton => 'Openen in mitlist';
+
+  @override
+  String get recipeShareCopied => 'Link gekopieerd';
 
   @override
   String recipeShareSubject(String title) {
@@ -8371,16 +8398,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonOpen => 'Openen';
 
   @override
-  String listPlanAddAnyway(String item) {
-    return '$item toch toevoegen';
-  }
-
-  @override
-  String listPlanLeaveOff(String item) {
-    return '$item weglaten';
-  }
-
-  @override
   String get recipePlanForDinner => 'Inplannen als avondeten';
 
   @override
@@ -8934,9 +8951,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get haveInviteTitle => 'Ik heb een uitnodiging';
-
-  @override
-  String get haveInviteBody => 'Typ de code die je kreeg of scan de QR-code.';
 
   @override
   String get haveInviteContinue => 'Doorgaan';
@@ -9814,6 +9828,11 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String momentRippleTurnsPassed(String name) {
     return 'De beurten van $name gaan nu naar de rest.';
+  }
+
+  @override
+  String momentRippleAwayLater(String name, String start, String end) {
+    return '$name is weg van $start tot $end; de anderen nemen de beurten over.';
   }
 
   @override

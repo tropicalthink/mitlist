@@ -159,8 +159,9 @@ Future<T?> showAppDialog<T>({
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor:
-        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    // The scrim, not the ink: in the dark theme the ink is cream, and the
+    // page behind lit up.
+    barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.6),
     transitionDuration: MitlistAnimations.medium,
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       if (!MitlistAnimations.enabled(context)) return child;

@@ -31,6 +31,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/list_composer_parser.dart';
 import '../../utils/recipe_inference.dart';
 import '../../utils/recipe_ingredient_sections.dart';
+import '../../utils/recipe_nutrition.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_dialog.dart';
@@ -167,7 +168,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     }
     final editing = widget.editing;
     if (editing != null) _fillFrom(editing);
-    _start = _values();
     final initialUrl = widget.initialUrl?.trim() ?? '';
     final initial =
         initialUrl.isNotEmpty ? initialUrl : widget.initialText?.trim() ?? '';
@@ -179,6 +179,21 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       });
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadGroups());
+  }
+
+  bool _opened = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_opened) return;
+    _opened = true;
+    // Nutrition is worded in the reader's language, which initState cannot
+    // ask for yet.
+    if (widget.editing case final editing?) {
+      _fillNutrition(editing.recipe.nutritionJson);
+    }
+    _start = _values();
   }
 
   Future<void> _loadGroups() async {
@@ -199,7 +214,11 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
   List<String> _scrapedImageOptions = [];
   String? _selectedImageUrl;
   List<String> _scrapedEquipment = [];
-  Map<String, dynamic>? _scrapedNutrition;
+
+  /// The nutrition as stored, and how the form words it: left as it is, the
+  /// values are saved as they came; changed, the person's words replace them.
+  String _nutritionSource = '';
+  String _nutritionShown = '';
   List<RecipeClipIngredient> _scrapedIngredients = [];
 
   /// The video last imported had no written recipe: its title, picture and
@@ -294,6 +313,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
         recipe.prepTime > 0 ||
         recipe.cookTime > 0 ||
         recipe.servings > 1 ||
+        !RecipeNutrition.parse(recipe.nutritionJson).isEmpty ||
         recipe.tags.isNotEmpty;
   }
 
@@ -392,14 +412,18 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       });
 
       final stepCount = clip.instructionsMd
-          .split('\n\n')
+          .split('\n')
           .where((s) => s.trim().isNotEmpty)
           .length;
       final l10n = AppLocalizations.of(context)!;
-      AppToast.success(
-        context,
-        l10n.recipeCreationImportedCounts(clip.ingredients.length, stepCount),
-      );
+      final imported =
+          l10n.recipeCreationImportedCounts(clip.ingredients.length, stepCount);
+      if (clip.ingredients.isEmpty || stepCount == 0) {
+        // Half a recipe is not a success: the rest is theirs to fill in.
+        AppToast.info(context, imported);
+      } else {
+        AppToast.success(context, imported);
+      }
     } on VideoWithoutRecipe catch (video) {
       // Nothing is saved: the form keeps the video's title, picture and
       // link, and the note under the field offers to read its caption.
@@ -558,11 +582,29 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     }
     if (!keep || clip.imageUrl != null) _selectedImageUrl = clip.imageUrl;
     _scrapedEquipment = clip.equipment;
-    _scrapedNutrition = clip.nutrition;
+    if (clip.nutrition != null && _nutritionController.text.trim().isEmpty) {
+      _fillNutrition(jsonEncode(clip.nutrition));
+    }
     _scrapedIngredients = clip.ingredients;
     _scrapedTotalTime = clip.totalTimeMinutes ?? 0;
     unawaited(_suggestTags());
     _scheduleDuplicateCheck();
+  }
+
+  void _fillNutrition(String json) {
+    final nutrition = RecipeNutrition.parse(json);
+    if (nutrition.isEmpty) return;
+    _nutritionSource = json;
+    _nutritionShown = nutrition.allInOne(AppLocalizations.of(context)!);
+    _nutritionController.text = _nutritionShown;
+  }
+
+  String _nutritionToSave() {
+    final text = _nutritionController.text.trim();
+    if (text.isEmpty) return '';
+    return text == _nutritionShown
+        ? _nutritionSource
+        : RecipeNutrition.noteJson(text);
   }
 
   Future<void> _onCreate() async {
@@ -588,13 +630,12 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       await recipeRepo.createRecipeOfflineFirst(
         CreateRecipeRequest(
           title: title,
-          description: _buildDescription(url, l10n),
+          description: _descriptionController.text.trim(),
           descriptionShort: _descriptionController.text.trim(),
           author: _scrapedAuthor,
           ratingValue: _scrapedRatingValue,
           ratingCount: _scrapedRatingCount,
-          nutritionJson:
-              _scrapedNutrition != null ? jsonEncode(_scrapedNutrition) : '',
+          nutritionJson: _nutritionToSave(),
           videoUrl: _scrapedVideoUrl,
           equipmentJson:
               _scrapedEquipment.isNotEmpty ? jsonEncode(_scrapedEquipment) : '',
@@ -634,8 +675,7 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
     final now = _values();
     final l10n = AppLocalizations.of(context)!;
     final start = _start;
-    final notesChanged =
-        now.notes != start.notes || now.nutrition != start.nutrition;
+    final notesChanged = now.notes != start.notes;
     String? shareGroupId;
     if (now.share && now.share != start.share) {
       shareGroupId = editing.recipe.groupId ?? _activeGroupId();
@@ -648,8 +688,10 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
             false;
     final edit = UpdateRecipeRequest(
       title: now.title != start.title ? now.title : null,
-      description: notesChanged ? _buildDescription('', l10n) : null,
+      description: notesChanged ? now.notes : null,
       descriptionShort: notesChanged ? now.notes : null,
+      nutritionJson:
+          now.nutrition != start.nutrition ? _nutritionToSave() : null,
       prepTime: now.prep != start.prep
           ? _parsePositiveInt(_prepTimeController.text) ?? 0
           : null,
@@ -846,18 +888,6 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
       return fallback.isEmpty ? l10n.recipeCreationImportedTitle : fallback;
     }
     return l10n.recipeCreationFromHost(host.replaceFirst('www.', ''));
-  }
-
-  String _buildDescription(String url, AppLocalizations l10n) {
-    final parts = <String>[];
-    if (_descriptionController.text.trim().isNotEmpty) {
-      parts.add(_descriptionController.text.trim());
-    }
-    if (_nutritionController.text.trim().isNotEmpty &&
-        _scrapedNutrition == null) {
-      parts.add(l10n.recipeCreationNutrition(_nutritionController.text.trim()));
-    }
-    return parts.join('\n\n');
   }
 
   // Strips common list prefixes: "- ", "* ", "• ", "1. ", "1) ", "Step 1: " etc.
@@ -1063,9 +1093,17 @@ class _RecipeCreationScreenState extends ConsumerState<RecipeCreationScreen> {
                 ),
               ),
             ),
-            if (mode != null) _buildBottomBar(colorScheme),
           ],
         ),
+        // The page's own bar, so a toast floats above the button and not on
+        // it; it still rides on the keyboard.
+        bottomNavigationBar: mode == null
+            ? null
+            : Padding(
+                padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom),
+                child: _buildBottomBar(colorScheme),
+              ),
       ),
     );
   }

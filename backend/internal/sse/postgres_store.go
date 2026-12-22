@@ -14,6 +14,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mitlist-app/mitlist/internal/safego"
 )
 
 const postgresNotifyChannel = "mitlist_sse_events"
@@ -410,7 +412,9 @@ func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 		last := int64(-1)
 		wait := time.Second
 		for ctx.Err() == nil {
-			if s.listen(ctx, out, &last) {
+			listened := false
+			_ = safego.Run("listen for live events", func() { listened = s.listen(ctx, out, &last) })
+			if listened {
 				wait = time.Second
 			} else if wait < 30*time.Second {
 				wait *= 2
@@ -425,6 +429,9 @@ func (s *PostgresStore) Watch(ctx context.Context) (<-chan Event, error) {
 	}()
 	return out, nil
 }
+
+// listenOverlap is how many ids are read again after a lost connection.
+const listenOverlap = 100
 
 // listen holds one LISTEN connection until it fails or ctx ends, handing on
 // every event it hears of, after the ones written since *last. It reports
@@ -455,6 +462,9 @@ func (s *PostgresStore) listen(ctx context.Context, out chan<- Event, last *int6
 			return true
 		}
 	} else {
+		// Ids are handed out before their rows are saved, so one just below
+		// *last may have been saved after it. The hub delivers each id once.
+		*last = max(0, *last-listenOverlap)
 		for {
 			rows, err := conn.Query(ctx, `
 				SELECT id, version, origin, created_at, event_type, group_id::text, payload

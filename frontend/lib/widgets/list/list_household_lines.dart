@@ -563,6 +563,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   Future<void> _showCode() async {
     final l10n = AppLocalizations.of(context)!;
     if (!await ensureShownName(context, ref) || !mounted) return;
+    unawaited(_checkName());
     // As with Share this list: whoever types the code lands in this list.
     sendQueuedChangesNow(ref, reason: 'showing an invite code');
     await InviteCodeScreen.show(
@@ -579,6 +580,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final roster = members.valueOrNull;
     final memberCount = ref.watch(householdMemberCountProvider(widget.groupId));
     final isGuest = ref.watch(isGuestProvider);
+    final canSave = ref.watch(canSaveAccountProvider);
     final pictures = widget.pictures;
     final news = <Widget>[];
 
@@ -615,7 +617,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
     final ask = ListHouseholdLines.askFor(
       notifyAsk: _notifyAsk != null,
       unnamed: _placeholderName != null,
-      isGuest: isGuest,
+      isGuest: isGuest && canSave,
       memberCount: memberCount,
       openItems: widget.items.where((i) => !i.checked).length,
       shared: _shared,

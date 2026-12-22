@@ -147,6 +147,10 @@ class Settlement {
   final DateTime? respondedAt;
   final DateTime createdAt;
 
+  /// Confirmed on this device while the balances it has do not count it yet
+  /// (the answer is on its way, or their next read is). On the device only.
+  final bool uncounted;
+
   const Settlement({
     required this.id,
     required this.groupId,
@@ -157,7 +161,27 @@ class Settlement {
     required this.createdBy,
     this.respondedAt,
     required this.createdAt,
+    this.uncounted = false,
   });
+
+  /// Whether a debt between the two is already dealt with by this payment,
+  /// though the balances still show it: suggesting it again would have them
+  /// pay twice.
+  bool get coversDebt => status == SettlementStatus.pending || uncounted;
+
+  /// This payment, [uncounted] or not.
+  Settlement withUncounted(bool uncounted) => Settlement(
+        id: id,
+        groupId: groupId,
+        fromUserId: fromUserId,
+        toUserId: toUserId,
+        amount: amount,
+        status: status,
+        createdBy: createdBy,
+        respondedAt: respondedAt,
+        createdAt: createdAt,
+        uncounted: uncounted,
+      );
 
   /// The participant who must approve — the one who didn't record it.
   String get counterpartyId => createdBy == fromUserId ? toUserId : fromUserId;
@@ -174,6 +198,7 @@ class Settlement {
             ? null
             : DateTime.parse(json['responded_at'] as String),
         createdAt: DateTime.parse(json['created_at'] as String),
+        uncounted: json['uncounted'] == true,
       );
 
   /// Inverse of [fromJson], for the offline settlements cache.
@@ -187,6 +212,7 @@ class Settlement {
         'created_by': createdBy,
         'responded_at': respondedAt?.toIso8601String(),
         'created_at': createdAt.toIso8601String(),
+        if (uncounted) 'uncounted': true,
       };
 
   /// True while this settlement exists only in the local outbox. Such a row

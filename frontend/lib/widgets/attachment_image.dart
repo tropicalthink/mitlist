@@ -13,6 +13,32 @@ abstract class AttachmentImageDisk {
   Future<void> write(String key, Uint8List bytes);
 }
 
+/// Image bytes kept in memory, for a browser: the oldest go once they are more
+/// than [maxBytes] together.
+class MemoryImageStore implements AttachmentImageDisk {
+  MemoryImageStore({this.maxBytes = 32 * 1024 * 1024});
+
+  final int maxBytes;
+  final Map<String, Uint8List> _images = {};
+  int _held = 0;
+
+  @override
+  Future<Uint8List?> read(String key) async {
+    final image = _images.remove(key);
+    if (image != null) _images[key] = image;
+    return image;
+  }
+
+  @override
+  Future<void> write(String key, Uint8List bytes) async {
+    _held += bytes.length - (_images.remove(key)?.length ?? 0);
+    _images[key] = bytes;
+    while (_held > maxBytes && _images.length > 1) {
+      _held -= _images.remove(_images.keys.first)!.length;
+    }
+  }
+}
+
 /// Image bytes by attachment id, on disk and shared by every screen.
 ///
 /// The server signs a new URL for an attachment in every response, so a
@@ -138,10 +164,8 @@ class AttachmentImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The browser keeps its own HTTP cache and the app has no disk there.
-    final ImageProvider provider = kIsWeb
-        ? NetworkImage(url)
-        : AttachmentImageProvider(cacheKey: cacheKey, url: url);
+    final ImageProvider provider =
+        AttachmentImageProvider(cacheKey: cacheKey, url: url);
     final waiting = placeholder;
     return Image(
       image: ResizeImage.resizeIfNeeded(cacheWidth, null, provider),

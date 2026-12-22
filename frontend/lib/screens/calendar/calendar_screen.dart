@@ -230,6 +230,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     return name == null || name.isEmpty ? l10n.calendarExternalSomeone : name;
   }
 
+  /// The name a badge's letters come from: the reader's own badge carries
+  /// their initials like everywhere else, not the "Y" of "You".
+  String _badgeName(String userId, AppLocalizations l10n) {
+    final name = _memberNames[userId];
+    return name == null || name.isEmpty ? _personName(userId, l10n) : name;
+  }
+
   /// Members who share a calendar with this household, in roster order.
   /// Who moved in since this person last opened the calendar and is on the
   /// who's-around card: drawn in their ink there, once (plan 072).
@@ -396,6 +403,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       // covers (a weekend away, an overnight shift).
       final x = e.external;
       if (e.type == CalendarEventType.externalEvent && x != null) {
+        // Free time with no title (a public holiday shared as busy only)
+        // would read "Busy · free": there is nothing to tell the household.
+        if (x.free && (x.busyOnly || e.title.trim().isEmpty)) continue;
         for (final d in x.days) {
           map.putIfAbsent(d, () => []).add(e);
         }
@@ -994,6 +1004,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   evening: householdEvening(selected, around,
                       now: selected == todayDay ? now : null),
                   nameFor: (id) => _personName(id, l10n),
+                  badgeNameFor: (id) => _badgeName(id, l10n),
                   roster: _roster,
                   drawIn: _drawIn,
                   expanded: ref.watch(whosAroundExpandedProvider),
@@ -1040,6 +1051,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       isSelected: hasAround && day == selected,
                       onSelect: hasAround ? () => _selectDay(day) : null,
                       personName: (id) => _personName(id, l10n),
+                      badgeName: (id) => _badgeName(id, l10n),
                       roster: _roster,
                       onEventTap: (e) => _showEventDetail(context, e),
                       onPlanMeal:
@@ -1449,6 +1461,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             event: e,
             day: day,
             personName: _personName(e.external!.userId, l10n),
+            badgeName: _badgeName(e.external!.userId, l10n),
             roster: _roster,
             onTap: () => _showEventDetail(context, e),
           ),
@@ -1688,6 +1701,7 @@ class _DayCard extends StatelessWidget {
   /// Shows this day in the "who's around" summary; null when nobody shares.
   final VoidCallback? onSelect;
   final String Function(String userId) personName;
+  final String Function(String userId) badgeName;
   final List<String> roster;
   final void Function(CalendarEvent)? onEventTap;
 
@@ -1700,6 +1714,7 @@ class _DayCard extends StatelessWidget {
     required this.events,
     required this.isToday,
     required this.personName,
+    required this.badgeName,
     required this.roster,
     this.isSelected = false,
     this.onSelect,
@@ -1805,6 +1820,7 @@ class _DayCard extends StatelessWidget {
                       event: e,
                       day: day,
                       personName: personName(e.external!.userId),
+                      badgeName: badgeName(e.external!.userId),
                       roster: roster,
                       onTap: tap,
                     ),
@@ -1915,6 +1931,7 @@ class _ExternalEventRow extends StatelessWidget {
     required this.event,
     required this.day,
     required this.personName,
+    required this.badgeName,
     required this.roster,
     this.onTap,
   });
@@ -1922,6 +1939,7 @@ class _ExternalEventRow extends StatelessWidget {
   final CalendarEvent event;
   final DateTime day;
   final String personName;
+  final String badgeName;
   final List<String> roster;
   final VoidCallback? onTap;
 
@@ -1962,7 +1980,7 @@ class _ExternalEventRow extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: MitlistSpacing.space0_5),
                 child: _PersonBadge(
-                    userId: x.userId, name: personName, roster: roster),
+                    userId: x.userId, name: badgeName, roster: roster),
               ),
               const SizedBox(width: MitlistSpacing.sm),
               Expanded(
@@ -2027,6 +2045,7 @@ class _WhosAroundCard extends StatelessWidget {
     required this.around,
     required this.evening,
     required this.nameFor,
+    required this.badgeNameFor,
     required this.roster,
     required this.expanded,
     required this.onToggle,
@@ -2043,6 +2062,7 @@ class _WhosAroundCard extends StatelessWidget {
   final List<MemberAround> around;
   final HouseholdEvening? evening;
   final String Function(String userId) nameFor;
+  final String Function(String userId) badgeNameFor;
   final List<String> roster;
 
   @override
@@ -2192,7 +2212,7 @@ class _WhosAroundCard extends StatelessWidget {
                   children: [
                     _PersonBadge(
                         userId: m.userId,
-                        name: nameFor(m.userId),
+                        name: badgeNameFor(m.userId),
                         roster: roster,
                         drawIn: drawIn.contains(m.userId)),
                     Positioned(
@@ -2231,7 +2251,7 @@ class _WhosAroundCard extends StatelessWidget {
               children: [
                 _PersonBadge(
                     userId: m.userId,
-                    name: nameFor(m.userId),
+                    name: badgeNameFor(m.userId),
                     roster: roster,
                     drawIn: drawIn.contains(m.userId)),
                 const SizedBox(width: MitlistSpacing.sm),
