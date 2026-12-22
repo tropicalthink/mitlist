@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/group_models.dart';
+import '../utils/live_events.dart';
 import 'group_provider.dart';
 import 'list_provider.dart' show sseServiceProvider;
 
@@ -40,9 +41,15 @@ final onlineMemberIdsProvider =
 });
 
 /// Group roster, used to resolve presence ids into names/initials for avatars.
+/// Read again when someone joins, leaves or changes their name; what was read
+/// before stays up meanwhile.
 final boardMembersProvider =
     FutureProvider.family<List<GroupMemberProfile>, String>(
         (ref, groupId) async {
+  final sub = ref.watch(sseServiceProvider).events.listen((event) {
+    if (event.groupId == groupId && event.changesMembers) ref.invalidateSelf();
+  });
+  ref.onDispose(sub.cancel);
   final svc = await ref.read(groupServiceProviderAsync.future);
   return svc.listMembers(groupId);
 });

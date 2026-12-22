@@ -12,15 +12,18 @@ import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/external_calendar_provider.dart'
     show currentUserIdProvider;
+import '../../providers/list_provider.dart' show sseServiceProvider;
 import '../../providers/outbox_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../repositories/recipe_repository.dart';
+import '../../services/sse_service.dart' show SseEvent;
 import '../../sheets/recipe_add_to_cookbook_sheet.dart';
 import '../../sheets/plan_recipe_sheet.dart';
 import '../../sheets/recipe_add_to_list_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../../theme/typography.dart';
+import '../../utils/coalesced_refresh.dart';
 import '../../utils/cook_mode.dart' show cookScale;
 import '../../utils/cooked_summary.dart';
 import '../../utils/household_cooks.dart';
@@ -95,7 +98,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final initial = widget.initial;
     if (initial != null && initial.id == widget.recipeId) _recipe = initial;
     _load();
+    // A housemate changed the recipe being read.
+    _liveSub = ref.read(sseServiceProvider).events.listen((event) {
+      if (event.type == 'recipe:updated' &&
+          event.payload['recipe_id'] == widget.recipeId) {
+        _live.schedule(widget.recipeId);
+      }
+    });
   }
+
+  StreamSubscription<SseEvent>? _liveSub;
+  late final CoalescedRefresh<String> _live = CoalescedRefresh((id) async {
+    if (mounted && id == widget.recipeId && !_isDeleting) await _load();
+  });
 
   @override
   void didUpdateWidget(covariant RecipeDetailScreen oldWidget) {
@@ -113,6 +128,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   @override
   void dispose() {
+    unawaited(_liveSub?.cancel());
+    _live.cancel();
     _loadGuard.dispose();
     super.dispose();
   }

@@ -24,6 +24,7 @@ import '../../utils/active_group_context.dart';
 import '../../utils/coalesced_refresh.dart';
 import '../../utils/calendar_days.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
+import '../../utils/live_events.dart';
 import '../../utils/member_names.dart';
 import 'settlement_response.dart';
 import '../../utils/silent_failure.dart';
@@ -238,6 +239,9 @@ class ExpensesController extends ChangeNotifier {
   /// What a housemate's change needs refetched. A burst of their events
   /// costs one fetch of each.
   late final CoalescedRefresh<_LiveFeed> _live = CoalescedRefresh(_refreshLive);
+
+  /// Says this screen fetches its household's live changes itself.
+  Set<String>? _liveScreens;
   String? _currentUserId;
   AppLocalizations? _l10n;
 
@@ -340,8 +344,7 @@ class ExpensesController extends ChangeNotifier {
   List<SettlementSuggestionDisplay> get suggestions {
     final pendingPairs = {
       for (final s in _settlements)
-        if (s.status == SettlementStatus.pending)
-          '${s.fromUserId}>${s.toUserId}',
+        if (s.coversDebt) '${s.fromUserId}>${s.toUserId}',
     };
     return _suggestions
         .where((sug) => !pendingPairs.contains('${sug.from}>${sug.to}'))
@@ -406,6 +409,8 @@ class ExpensesController extends ChangeNotifier {
     unawaited(_liveSub?.cancel());
     _liveSub = null;
     _live.cancel();
+    _liveScreens?.remove(_listeningGroupId);
+    _liveScreens = null;
     _listeningGroupId = null;
   }
 
@@ -420,12 +425,15 @@ class ExpensesController extends ChangeNotifier {
       if (type.startsWith('expense:')) {
         _live.schedule(_LiveFeed.expenses);
       } else if (type.startsWith('settlement:') || event.isResync) {
-        // A confirmed settlement moves the balances, which come with the
-        // expenses page.
         _live.schedule(_LiveFeed.settlements);
-        _live.schedule(_LiveFeed.expenses);
+      }
+      if (event.changesMembers || type == 'group:updated') {
+        _live.schedule(_LiveFeed.household);
       }
     });
+    final liveScreens = ref.read(liveMoneyScreensProvider);
+    liveScreens.add(groupId);
+    _liveScreens = liveScreens;
   }
 
   Future<void> _refreshLive(_LiveFeed feed) async {
@@ -437,7 +445,15 @@ class ExpensesController extends ChangeNotifier {
       case _LiveFeed.expenses:
         await _refreshExpensesPage(repo, groupId);
       case _LiveFeed.settlements:
+        // A confirmed settlement moves the balances, which come with the
+        // expenses page: read first, or the debt it paid would be suggested
+        // again until they land.
+        await _refreshExpensesPage(repo, groupId);
         await _refreshSettlements(repo, groupId);
+      case _LiveFeed.household:
+        // Someone's new name, a newcomer, or the household's own currency.
+        final l10n = _l10n;
+        if (l10n != null) await _loadHouseholdContext(repo, groupId, l10n);
     }
   }
 
@@ -960,4 +976,4 @@ class ExpensesController extends ChangeNotifier {
 }
 
 /// What a live event asks the open Money screen to refetch.
-enum _LiveFeed { expenses, settlements }
+enum _LiveFeed { expenses, settlements, household }
