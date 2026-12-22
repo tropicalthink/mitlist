@@ -1448,11 +1448,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String recipeCreationNutrition(String info) {
-    return 'Nutrition : $info';
-  }
-
-  @override
   String get recipeCreationNotesInput => 'Notes';
 
   @override
@@ -1558,6 +1553,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recipeDetailCook => 'Cuisson';
 
   @override
+  String get recipeDetailGone => 'Cette recette n’existe plus';
+
+  @override
+  String get recipeDetailGoneDesc =>
+      'Elle a été supprimée ou n’est pas partagée avec toi.';
+
+  @override
+  String get pageNotFoundTitle => 'Cette page n’existe pas';
+
+  @override
+  String get pageNotFoundDesc => 'Le lien est peut-être ancien ou mal écrit.';
+
+  @override
   String get recipeDetailCouldNotLoad =>
       'Cette recette n\'a pas pu être chargée';
 
@@ -1593,6 +1601,59 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recipeDetailNutrition => 'Nutrition';
+
+  @override
+  String get recipeNutritionPerServing => 'Nutrition par portion';
+
+  @override
+  String recipeNutritionPerServingSize(String size) {
+    return 'Nutrition par portion ($size)';
+  }
+
+  @override
+  String recipeNutritionPer(String size) {
+    return 'Nutrition pour $size';
+  }
+
+  @override
+  String recipeNutritionProtein(String amount) {
+    return '$amount de protéines';
+  }
+
+  @override
+  String recipeNutritionCarbs(String amount) {
+    return '$amount de glucides';
+  }
+
+  @override
+  String recipeNutritionFat(String amount) {
+    return '$amount de lipides';
+  }
+
+  @override
+  String recipeNutritionSaturated(String amount) {
+    return '$amount d’acides gras saturés';
+  }
+
+  @override
+  String recipeNutritionSugar(String amount) {
+    return '$amount de sucres';
+  }
+
+  @override
+  String recipeNutritionFiber(String amount) {
+    return '$amount de fibres';
+  }
+
+  @override
+  String recipeNutritionSodium(String amount) {
+    return '$amount de sodium';
+  }
+
+  @override
+  String recipeNutritionCholesterol(String amount) {
+    return '$amount de cholestérol';
+  }
 
   @override
   String get recipeDetailEquipment => 'Équipement';
@@ -3745,14 +3806,15 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count modifications à vérifier',
-      one: '$count modification à vérifier',
+      other: '$count éléments modifiés deux fois. Choisis ce qui reste.',
+      one: '$count élément modifié deux fois. Choisis ce qui reste.',
     );
     return '$_temp0';
   }
 
   @override
-  String get offlineBannerConflictOne => 'Une modification à vérifier';
+  String get offlineBannerConflictOne =>
+      'Modifié à deux endroits. Choisis ce qui reste.';
 
   @override
   String get offlineBannerRetry => 'Réessayer';
@@ -4611,23 +4673,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sheetCostSummaryTotal => 'Total';
 
   @override
-  String get sheetConflictTitle => 'Conflit de synchronisation';
+  String get sheetConflictTitle => 'Qu’est-ce qui reste ?';
+
+  @override
+  String get sheetConflictKeep => 'Garder';
 
   @override
   String get sheetConflictNone => 'Rien à régler.';
 
   @override
-  String sheetConflictItemTitle(String name) {
-    return 'Article : $name';
-  }
-
-  @override
   String get sheetConflictItemChanged => 'Un article a changé';
-
-  @override
-  String sheetConflictExpenseTitle(String name) {
-    return 'Dépense : $name';
-  }
 
   @override
   String get sheetConflictExpenseChanged => 'Une dépense a changé';
@@ -4648,19 +4703,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sheetConflictDescription =>
-      'Cet élément a été modifié sur un autre appareil pendant que tu le modifiais. Choisis quelle version garder.';
+      'Quelque chose a changé ailleurs pendant que tu le modifiais.';
 
   @override
-  String get sheetConflictLocal => 'Ta version';
+  String get sheetConflictLocal => 'De ton côté';
 
   @override
-  String get sheetConflictServer => 'Version serveur';
+  String get sheetConflictServer => 'Ailleurs';
 
   @override
-  String get sheetConflictKeepLocal => 'Garder la tienne';
+  String get sheetConflictKeepLocal => 'Garder ta modification';
 
   @override
-  String get sheetConflictKeepServer => 'Garder celle du serveur';
+  String get sheetConflictKeepServer => 'Garder l’autre modification';
 
   @override
   String get sheetFailedChangesTitle => 'Modifications en échec';
@@ -4991,7 +5046,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get joinCodeFormatHintSpoken =>
-      'Quatre lettres, ou un code comme MOT-MOT-X7WM2K9PQ6R8S. Demande-le à qui t\'a envoyé l\'invitation.';
+      'Les quatre lettres, ou le code de l’invitation.';
 
   @override
   String inviteCodeLabel(String code) {
@@ -5060,8 +5115,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette dépense n\'est pas encore partagée.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'Aucun ticket joint. Ajoute-en un en modifiant la dépense.';
+  String get expenseDetailAddReceipt => 'Ajouter une photo du ticket';
 
   @override
   String pinwallLinkedTo(String entity) {
@@ -6378,6 +6432,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get openInAppButton => 'Ouvrir dans mitlist';
+
+  @override
+  String get recipeShareCopied => 'Lien copié';
 
   @override
   String recipeShareSubject(String title) {
@@ -8950,9 +9007,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get haveInviteTitle => 'J\'ai une invitation';
 
   @override
-  String get haveInviteBody => 'Saisis le code reçu ou scanne son QR code.';
-
-  @override
   String get haveInviteContinue => 'Continuer';
 
   @override
@@ -9826,6 +9880,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String momentRippleTurnsPassed(String name) {
     return 'Les tours de $name passent maintenant aux autres.';
+  }
+
+  @override
+  String momentRippleAwayLater(String name, String start, String end) {
+    return '$name s’absente du $start au $end ; ses tours passent aux autres.';
   }
 
   @override

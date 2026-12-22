@@ -98,6 +98,20 @@ func TestParse_AcceptsValidAccessToken(t *testing.T) {
 	}
 }
 
+// Two nodes' clocks are never quite the same: a token one has just issued
+// works at once on another whose clock is behind.
+func TestTokenFromANodeWithAClockAheadIsValid(t *testing.T) {
+	svc := newService()
+	ahead := time.Now().Add(20 * time.Second)
+	token, err := svc.sign(svc.newClaims(uuid.NewString(), nil, TokenTypeAccess, ahead, ahead.Add(time.Hour)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.parse(token, TokenTypeAccess); err != nil {
+		t.Fatalf("refused: %v", err)
+	}
+}
+
 type memorySessionStore struct {
 	mu            sync.Mutex
 	sessions      map[string]RefreshSession

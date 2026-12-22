@@ -120,6 +120,12 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 					return
 				}
 				identity, credentialErr := credentialSvc.Authenticate(r.Context(), token, ExtractIP(r), r.UserAgent())
+				if credentialErr != nil && !errors.Is(credentialErr, repositories.ErrIntegrationCredentialNotFound) {
+					// The database could not say: a 401 would have the
+					// widgets tell the person to sign in again.
+					api.WriteError(w, fmt.Errorf("check integration credential: %w", credentialErr))
+					return
+				}
 				if credentialErr != nil {
 					api.WriteError(w, fmt.Errorf("invalid integration credential: %w", api.ErrUnauthorized))
 					return
@@ -148,6 +154,10 @@ func AuthWithCredentials(jwt *jwtservice.Service, userSvc *services.UserService,
 				}
 				userID := identity.UserID
 				user, userErr := userSvc.GetMe(r.Context(), userID)
+				if userErr != nil && api.Unavailable(userErr) {
+					api.WriteError(w, fmt.Errorf("check integration credential: %w", userErr))
+					return
+				}
 				if userErr != nil {
 					api.WriteError(w, fmt.Errorf("%s: %w", userErr.Error(), api.ErrUnauthorized))
 					return

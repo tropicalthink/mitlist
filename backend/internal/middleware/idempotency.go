@@ -5,15 +5,21 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/api"
+	"github.com/mitlist-app/mitlist/internal/replay"
+	"github.com/mitlist-app/mitlist/internal/safego"
+	"github.com/mitlist-app/mitlist/pkg/logger"
 )
 
 const maxIdempotencyBodyBytes = 2 << 20
@@ -60,9 +66,9 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			digest := sha256.Sum256(append([]byte(r.Method+"\n"+r.URL.RequestURI()+"\n"), body...))
 			requestHash := hex.EncodeToString(digest[:])
 
-			claimed, err := claimIdempotency(r.Context(), db, userID, key, requestHash)
+			claimed, again, err := claimIdempotency(r.Context(), db, userID, key, requestHash)
 			if err != nil {
-				http.Error(w, "unable to reserve idempotent request", http.StatusServiceUnavailable)
+				api.WriteError(w, fmt.Errorf("reserve idempotent request: %w", err))
 				return
 			}
 			if !claimed {
@@ -70,6 +76,15 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 				return
 			}
 
+			// However the handler ends, a panic included, the key must not stay
+			// claimed: every retry would be told to wait for it.
+			answered := false
+			defer func() {
+				if !answered {
+					releaseIdempotency(r.Context(), db, userID, key)
+				}
+			}()
+			r = r.WithContext(replay.WithRequest(r.Context(), userID, key, requestHash, again))
 			recorder := newBufferedResponse()
 			// The handler writes into the buffer; keep the request's error
 			// reporting scope on it so a 5xx still names its request.
@@ -81,31 +96,87 @@ func Idempotency(db idempotencyDB) func(http.Handler) http.Handler {
 			// The handler has run; the record must be finalised even when the
 			// client has already gone away (mobile timeout, tunnel hiccup). With
 			// the request context a cancelled client left the key 'processing'
-			// for five minutes, and every retry of the same op got 409 until then.
-			finalizeCtx := context.WithoutCancel(r.Context())
-			if status >= 500 {
-				_, _ = db.Exec(finalizeCtx, `DELETE FROM request_idempotency WHERE user_id = $1 AND idempotency_key = $2`, userID, key)
-			} else {
-				_, err = db.Exec(finalizeCtx, `
-					UPDATE request_idempotency
-					SET state = 'completed', response_status = $3, response_content_type = $4,
-					    response_body = $5, completed_at = NOW()
-					WHERE user_id = $1 AND idempotency_key = $2
-				`, userID, key, status, recorder.header.Get("Content-Type"), recorder.body.Bytes())
-				if err != nil {
-					http.Error(w, "request completed but replay state could not be persisted", http.StatusServiceUnavailable)
-					return
-				}
+			// until it went stale, and every retry of the same op got 409 until then.
+			//
+			// Only what was done is remembered. A refusal is worked out afresh
+			// each time: it may have been about the moment (over a limit,
+			// signed out, a household not joined yet), and "Try again" on the
+			// phone sends the same key.
+			if status < 400 {
+				err = afterAnswer(r.Context(), func(ctx context.Context) error {
+					_, err := db.Exec(ctx, `
+						UPDATE request_idempotency
+						SET state = 'completed', response_status = $3, response_content_type = $4,
+						    response_body = $5, completed_at = NOW()
+						WHERE user_id = $1 AND idempotency_key = $2
+					`, userID, key, status, recorder.header.Get("Content-Type"), recorder.body.Bytes())
+					return err
+				})
+				// The change is saved either way, so the phone is told so.
+				answered = err == nil
 			}
 			recorder.copyTo(w, status)
 		})
 	}
 }
 
-func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) (bool, error) {
+// staleClaim is how long a key whose request never ended (its node died)
+// keeps retries waiting. A request ends well within it (Deadline).
+const staleClaim = "1 minute"
+
+// afterAnswer runs a write that has to happen although the request is over,
+// trying again when the database connection was just lost.
+func afterAnswer(ctx context.Context, write func(context.Context) error) error {
+	ctx = context.WithoutCancel(ctx)
+	var err error
+	for try := range 3 {
+		if try > 0 {
+			time.Sleep(200 * time.Millisecond)
+		}
+		attempt, cancel := context.WithTimeout(ctx, 3*time.Second)
+		err = write(attempt)
+		cancel()
+		if err == nil || !api.Unavailable(err) {
+			break
+		}
+	}
+	if err != nil {
+		logger.FromContext(ctx).Error().Err(err).Msg("idempotency record not updated")
+	}
+	return err
+}
+
+// releaseIdempotency lets the key be claimed again at once. The row stays,
+// so the next claim knows that a try may have run (replay.ID).
+func releaseIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key string) {
+	release := func(ctx context.Context) error {
+		_, err := db.Exec(ctx, `
+			UPDATE request_idempotency SET created_at = 'epoch'
+			WHERE user_id = $1 AND idempotency_key = $2 AND state = 'processing'
+		`, userID, key)
+		return err
+	}
+	if err := afterAnswer(ctx, release); err == nil || !api.Unavailable(err) {
+		return
+	}
+	// The database is away. Once it is back, the phone's next try should not
+	// have to wait until the claim goes stale.
+	safego.Go("release idempotency key", func() {
+		for until := time.Now().Add(45 * time.Second); time.Now().Before(until); {
+			time.Sleep(2 * time.Second)
+			if afterAnswer(ctx, release) == nil {
+				return
+			}
+		}
+	})
+}
+
+// claimIdempotency takes the key for this request; again says a try before
+// it may have run.
+func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, key, requestHash string) (claimed, again bool, err error) {
 	// An expired row is claimed afresh here; the daily dead-row-prune job
 	// deletes the rest.
-	tag, err := db.Exec(ctx, `
+	err = db.QueryRow(ctx, `
 		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash)
 		VALUES ($1, $2, $3)
 		ON CONFLICT (user_id, idempotency_key) DO UPDATE SET
@@ -114,9 +185,13 @@ func claimIdempotency(ctx context.Context, db idempotencyDB, userID uuid.UUID, k
 			completed_at = NULL, expires_at = NOW() + INTERVAL '7 days'
 		WHERE request_idempotency.expires_at < NOW()
 		   OR (request_idempotency.state = 'processing'
-		       AND request_idempotency.created_at < NOW() - INTERVAL '5 minutes')
-	`, userID, key, requestHash)
-	return tag.RowsAffected() == 1, err
+		       AND request_idempotency.created_at < NOW() - $4::interval)
+		RETURNING xmax <> 0
+	`, userID, key, requestHash, staleClaim).Scan(&again)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, false, nil
+	}
+	return err == nil, again, err
 }
 
 func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB, userID uuid.UUID, key, requestHash string) {
@@ -127,7 +202,7 @@ func replayIdempotency(w http.ResponseWriter, r *http.Request, db idempotencyDB,
 		FROM request_idempotency WHERE user_id = $1 AND idempotency_key = $2
 	`, userID, key).Scan(&record.requestHash, &record.state, &record.status, &record.contentType, &record.body)
 	if err != nil {
-		http.Error(w, "unable to replay idempotent request", http.StatusServiceUnavailable)
+		api.WriteError(w, fmt.Errorf("replay idempotent request: %w", err))
 		return
 	}
 	if record.requestHash != requestHash {

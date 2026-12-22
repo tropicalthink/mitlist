@@ -376,7 +376,7 @@ class _AppButtonState extends State<AppButton> {
       container: true,
       button: true,
       enabled: _isInteractive,
-      label: isIconOnly ? effectiveTooltip : null,
+      label: isIconOnly ? effectiveTooltip : widget.semanticLabel,
       child: FocusableActionDetector(
         enabled: _isInteractive,
         mouseCursor: _isInteractive
@@ -400,7 +400,11 @@ class _AppButtonState extends State<AppButton> {
           child: GestureDetector(
             onTap: _isInteractive ? widget.onPressed : null,
             behavior: HitTestBehavior.translucent,
-            child: button,
+            // A label of its own says more than the words shown ("Keep").
+            child: ExcludeSemantics(
+              excluding: !isIconOnly && widget.semanticLabel != null,
+              child: button,
+            ),
           ),
         ),
       ),

@@ -109,7 +109,23 @@ func (s *RecipeService) CreateRecipe(ctx context.Context, userID uuid.UUID, reci
 	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
 		return err
 	}
-	return s.recipeRepo.CreateRecipe(ctx, recipe)
+	if done, err := s.recipeMadeBefore(ctx, recipe); done || err != nil {
+		return err
+	}
+	if err := s.recipeRepo.CreateRecipe(ctx, recipe); err != nil {
+		return err
+	}
+	s.publishRecipe("recipe:created", recipe)
+	return nil
+}
+
+// publishRecipe tells the household a recipe is shared with that it is new,
+// changed or gone; a recipe only its owner reads is nobody else's news.
+func (s *RecipeService) publishRecipe(eventType string, recipe *models.Recipe) {
+	if !recipe.SharedWithHousehold() {
+		return
+	}
+	publishDomainEvent(s.hub, eventType, *recipe.GroupID, map[string]string{"recipe_id": recipe.ID.String()})
 }
 
 // CreateRecipeWithContent creates a recipe owned by the user together with its
@@ -119,10 +135,17 @@ func (s *RecipeService) CreateRecipeWithContent(ctx context.Context, userID uuid
 	if err := s.prepareNewRecipe(ctx, userID, recipe); err != nil {
 		return err
 	}
+	if done, err := s.recipeMadeBefore(ctx, recipe); done || err != nil {
+		return err
+	}
 	for i := range ingredients {
 		readTypedIngredient(&ingredients[i])
 	}
-	return s.recipeRepo.CreateRecipeWithContent(ctx, recipe, ingredients, steps)
+	if err := s.recipeRepo.CreateRecipeWithContent(ctx, recipe, ingredients, steps); err != nil {
+		return err
+	}
+	s.publishRecipe("recipe:created", recipe)
+	return nil
 }
 
 // readTypedIngredient reads an ingredient sent as its words alone ("2 red
@@ -172,6 +195,18 @@ func withRanges(ings []models.RecipeIngredient) []models.RecipeIngredient {
 		ing.QuantityMax = amountText(read.QuantityMax)
 	}
 	return ings
+}
+
+// recipeMadeBefore answers a request sent again with the recipe its first
+// try saved (createOnce).
+func (s *RecipeService) recipeMadeBefore(ctx context.Context, recipe *models.Recipe) (bool, error) {
+	return createOnce(ctx, "recipe", &recipe.ID, func(id uuid.UUID) error {
+		made, err := s.recipeRepo.GetRecipeByID(ctx, id)
+		if err == nil {
+			*recipe = *made
+		}
+		return err
+	})
 }
 
 func (s *RecipeService) prepareNewRecipe(ctx context.Context, userID uuid.UUID, recipe *models.Recipe) error {
@@ -379,9 +414,21 @@ func (s *RecipeService) UpdateRecipeWithContent(ctx context.Context, userID uuid
 		}
 	}
 	if ingredients == nil && steps == nil {
-		return s.recipeRepo.UpdateRecipe(ctx, recipe)
+		err = s.recipeRepo.UpdateRecipe(ctx, recipe)
+	} else {
+		err = s.recipeRepo.UpdateRecipeWithContent(ctx, recipe, ingredients, steps)
 	}
-	return s.recipeRepo.UpdateRecipeWithContent(ctx, recipe, ingredients, steps)
+	if err != nil {
+		return err
+	}
+	// The household it was shared with hears of it too when it is moved or
+	// made private: it is gone from their kitchen.
+	if existing.SharedWithHousehold() &&
+		(!recipe.SharedWithHousehold() || *recipe.GroupID != *existing.GroupID) {
+		s.publishRecipe("recipe:deleted", existing)
+	}
+	s.publishRecipe("recipe:updated", recipe)
+	return nil
 }
 
 // DeleteRecipe removes a recipe (owner only).
@@ -404,6 +451,7 @@ func (s *RecipeService) DeleteRecipe(ctx context.Context, userID, recipeID uuid.
 	for _, p := range plans {
 		publishDomainEvent(s.hub, "meal_plan:deleted", p.GroupID, map[string]string{"meal_plan_id": p.ID.String()})
 	}
+	s.publishRecipe("recipe:deleted", existing)
 	return nil
 }
 

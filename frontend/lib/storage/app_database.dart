@@ -9,6 +9,8 @@ import 'package:path_provider/path_provider.dart';
 import '../models/list_models.dart';
 import '../repositories/outbox_error_classifier.dart';
 import 'grocery_reference_database.dart';
+import 'web/web_database_stub.dart'
+    if (dart.library.js_interop) 'web/web_database.dart';
 
 part 'app_database.g.dart';
 
@@ -3355,16 +3357,11 @@ INSERT INTO item_aliases_table
 }
 
 QueryExecutor _openConnection() {
+  if (kIsWeb) return openWebDatabase('mitlist_db');
   return driftDatabase(
     name: 'mitlist_db',
     native: const DriftNativeOptions(
       databaseDirectory: getApplicationSupportDirectory,
-    ),
-    web: DriftWebOptions(
-      // Served from `web/sqlite3.wasm` (copied from pub cache).
-      sqlite3Wasm: Uri.parse('/sqlite3.wasm'),
-      // Compiled from `web/drift_worker.dart`.
-      driftWorker: Uri.parse('/drift_worker.dart.js'),
     ),
   );
 }

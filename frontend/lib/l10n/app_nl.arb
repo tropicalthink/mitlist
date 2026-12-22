@@ -1187,15 +1187,6 @@
       }
     }
   },
-  "recipeCreationNutrition": "Voedingswaarde: {info}",
-  "@recipeCreationNutrition": {
-    "description": "Nutrition info displayed as description",
-    "placeholders": {
-      "info": {
-        "type": "String"
-      }
-    }
-  },
   "recipeCreationNotesInput": "Notities",
   "@recipeCreationNotesInput": {
     "description": "Input label for recipe notes"
@@ -1331,6 +1322,10 @@
   "@recipeDetailCook": {
     "description": "Detail row: cook time"
   },
+  "recipeDetailGone": "Dit recept is er niet meer",
+  "recipeDetailGoneDesc": "Het is verwijderd of niet met je gedeeld.",
+  "pageNotFoundTitle": "Deze pagina bestaat niet",
+  "pageNotFoundDesc": "De link is misschien oud of verkeerd getypt.",
   "recipeDetailCouldNotLoad": "Dit recept kon niet worden geladen",
   "@recipeDetailCouldNotLoad": {
     "description": "Empty state when recipe fails to load"
@@ -1379,6 +1374,100 @@
   "recipeDetailNutrition": "Voedingswaarde",
   "@recipeDetailNutrition": {
     "description": "Section header: nutrition"
+  },
+  "recipeNutritionPerServing": "Voedingswaarde per portie",
+  "@recipeNutritionPerServing": {
+    "description": "Section header over a recipe’s nutrition"
+  },
+  "recipeNutritionPerServingSize": "Voedingswaarde per portie ({size})",
+  "@recipeNutritionPerServingSize": {
+    "description": "Same, with what the page calls a serving: “2 pancakes”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionPer": "Voedingswaarde per {size}",
+  "@recipeNutritionPer": {
+    "description": "Same, for a page that gives values per “100 g”",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionProtein": "{amount} eiwit",
+  "@recipeNutritionProtein": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCarbs": "{amount} koolhydraten",
+  "@recipeNutritionCarbs": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFat": "{amount} vet",
+  "@recipeNutritionFat": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSaturated": "{amount} verzadigd vet",
+  "@recipeNutritionSaturated": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSugar": "{amount} suikers",
+  "@recipeNutritionSugar": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionFiber": "{amount} vezels",
+  "@recipeNutritionFiber": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionSodium": "{amount} natrium",
+  "@recipeNutritionSodium": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeNutritionCholesterol": "{amount} cholesterol",
+  "@recipeNutritionCholesterol": {
+    "description": "One nutrition value; amount is “33 g” or “143 mg”",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   },
   "recipeDetailEquipment": "Keukengerei",
   "@recipeDetailEquipment": {
@@ -3420,8 +3509,8 @@
   "initialSyncSavedCopy": "Opgeslagen kopie · laatst bijgewerkt: {when}",
   "offlineBannerFailedCount": "{count, plural, =1{Kon {count} wijziging niet synchroniseren} other{Kon {count} wijzigingen niet synchroniseren}}",
   "offlineBannerFailedOne": "Kon een wijziging niet synchroniseren",
-  "offlineBannerConflictCount": "{count, plural, =1{{count} wijziging vraagt je aandacht} other{{count} wijzigingen vragen je aandacht}}",
-  "offlineBannerConflictOne": "Een wijziging vraagt je aandacht",
+  "offlineBannerConflictCount": "{count, plural, =1{{count} ding is twee keer gewijzigd. Kies wat blijft.} other{{count} dingen zijn twee keer gewijzigd. Kies wat blijft.}}",
+  "offlineBannerConflictOne": "Op twee plekken gewijzigd. Kies wat blijft.",
   "offlineBannerRetry": "Opnieuw",
   "composerScanList": "Lijst scannen",
   "composerAddItem": "Item toevoegen",
@@ -4288,9 +4377,9 @@
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "Geen bonnen bijgevoegd. Voeg er een toe bij het bewerken van de uitgave.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Foto van de bon toevoegen",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "expenseDetailNotSplitYet": "Deze uitgave is nog niet verdeeld.",
   "@expenseDetailNotSplitYet": {
@@ -4434,7 +4523,7 @@
   "@joinCodeFormatHint": {
     "description": "Hint text describing invite code format"
   },
-  "joinCodeFormatHintSpoken": "Vier letters, of een code zoals WOORD-WOORD-X7WM2K9PQ6R8S. Vraag het aan degene die je heeft uitgenodigd.",
+  "joinCodeFormatHintSpoken": "De vier letters of de code uit de uitnodiging.",
   "oauthMissingParams": "Ontbrekende OAuth-callbackparameters.",
   "@oauthMissingParams": {
     "description": "Error when OAuth callback has missing params"
@@ -4516,34 +4605,33 @@
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
   },
-  "sheetConflictDescription": "Dit item is op een ander apparaat gewijzigd terwijl je het bewerkte. Kies welke versie je wilt behouden.",
+  "sheetConflictDescription": "Dit is ergens anders gewijzigd terwijl je het bewerkte.",
   "@sheetConflictDescription": {
     "description": "Conflict resolution description"
   },
-  "sheetConflictKeepLocal": "Jouwe behouden",
+  "sheetConflictKeepLocal": "Die van jou houden",
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Server behouden",
+  "sheetConflictKeepServer": "De andere houden",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
-  "sheetConflictLocal": "Jouw versie",
+  "sheetConflictLocal": "Die van jou",
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Serverversie",
+  "sheetConflictServer": "De andere",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
-  "sheetConflictTitle": "Synchronisatieconflict",
+  "sheetConflictTitle": "Welke blijft?",
   "@sheetConflictTitle": {
     "description": "Conflict resolution sheet title"
   },
+  "sheetConflictKeep": "Houden",
   "sheetConflictNone": "Niets om uit te zoeken.",
-  "sheetConflictItemTitle": "Item: {name}",
   "sheetConflictItemChanged": "Een item is gewijzigd",
-  "sheetConflictExpenseTitle": "Uitgave: {name}",
   "sheetConflictExpenseChanged": "Een uitgave is gewijzigd",
   "sheetConflictField": "{label}: {value}",
   "sheetConflictNothingShown": "Geen zichtbare wijzigingen",
@@ -5120,6 +5208,7 @@
   "recipeAddToCookbookFailed": "Kon niet aan kookboek toevoegen",
   "sharedRecipeOpenInApp": "Openen in mitlist",
   "openInAppButton": "Openen in mitlist",
+  "recipeShareCopied": "Link gekopieerd",
   "recipeShareSubject": "{title} op mitlist",
   "accountExportCalendar": "Agenda exporteren (.ics)",
   "billingAutoRenewDisclosure": "De betaling wordt via je store-account afgerekend. Het abonnement wordt automatisch verlengd, tenzij je het minstens 24 uur voor het einde van de lopende periode opzegt. Beheer of annuleer het in je App Store- of Google Play-account.",
@@ -5950,7 +6039,6 @@
   "stapleCoffee": "Koffie",
   "listStapleAdd": "{item} toevoegen",
   "haveInviteTitle": "Ik heb een uitnodiging",
-  "haveInviteBody": "Typ de code die je kreeg of scan de QR-code.",
   "haveInviteContinue": "Doorgaan",
   "joinPreviewHousehold": "Je gaat lid worden van {household} · {count, plural, =1{1 persoon} other{{count} mensen}}",
   "joinPreviewInviter": "Je gaat lid worden van het huishouden van {inviter} · {count, plural, =1{1 persoon} other{{count} mensen}}",
@@ -6121,6 +6209,7 @@
   "momentRippleRotaFrom": "{name} staat vanaf {day} op het rooster.",
   "momentRippleRotaNow": "{name} staat nu ook op het rooster.",
   "momentRippleTurnsPassed": "De beurten van {name} gaan nu naar de rest.",
+  "momentRippleAwayLater": "{name} is weg van {start} tot {end}; de anderen nemen de beurten over.",
   "momentRippleAway": "{name} is weg tot {date}; de anderen nemen de beurten over.",
   "momentRippleBillsJoin": "Terugkerende rekeningen zijn vanaf de volgende ook voor {name}.",
   "momentRippleBillsLeave": "Terugkerende rekeningen gaan vanaf de volgende zonder {name} verder.",

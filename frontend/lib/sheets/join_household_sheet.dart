@@ -13,7 +13,6 @@ import '../providers/oauth_provider.dart' show serverFeaturesProvider;
 import '../screens/scanner/invite_qr_scan_screen.dart';
 import '../services/product_events.dart';
 import '../theme/spacing.dart';
-import '../theme/typography.dart';
 import '../utils/friendly_error.dart';
 import '../utils/haptics.dart';
 import '../utils/invite_link.dart';
@@ -49,7 +48,11 @@ class JoinHouseholdSheet extends ConsumerStatefulWidget {
 }
 
 class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
+  /// What a code read out loud looks like.
+  static const _spokenExample = 'KRMP';
+
   final _codeController = TextEditingController();
+  final _codeFocus = FocusNode();
   bool _joining = false;
   String? _error;
   Timer? _previewTimer;
@@ -61,8 +64,18 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
   bool get _canJoin => _code.length >= 4 && !_joining;
 
   @override
+  void initState() {
+    super.initState();
+    // The one thing to fill in, so it is ready to type in.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _codeFocus.requestFocus();
+    });
+  }
+
+  @override
   void dispose() {
     _previewTimer?.cancel();
+    _codeFocus.dispose();
     _codeController.dispose();
     super.dispose();
   }
@@ -194,19 +207,12 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final previewLine = _previewLine(l10n);
+    final spoken =
+        ref.watch(serverFeaturesProvider).valueOrNull?.spokenInvites ?? false;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!widget.signedIn) ...[
-          Text(
-            l10n.haveInviteBody,
-            style: textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: MitlistSpacing.md),
-        ],
         if (_error != null) ...[
           AppAlert(type: AppAlertType.error, message: _error!),
           const SizedBox(height: MitlistSpacing.md),
@@ -242,8 +248,11 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
         ),
         const SizedBox(height: MitlistSpacing.xs),
         AppInput(
-          hint: l10n.sheetJoinCodeExample,
+          hint: spoken ? _spokenExample : l10n.sheetJoinCodeExample,
           controller: _codeController,
+          focusNode: _codeFocus,
+          // A code is no word: a keyboard that "corrects" it breaks it.
+          autocorrect: false,
           enabled: !_joining,
           textInputAction: TextInputAction.done,
           // Codes are ADJ-NOUN-<13 chars> (up to 29 chars today), or the four
@@ -266,10 +275,8 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
         ),
         const SizedBox(height: MitlistSpacing.xs),
         Text(
-          ref.watch(serverFeaturesProvider).valueOrNull?.spokenInvites ?? false
-              ? l10n.joinCodeFormatHintSpoken
-              : l10n.joinCodeFormatHint,
-          style: MitlistTypography.labelXSmall(
+          spoken ? l10n.joinCodeFormatHintSpoken : l10n.joinCodeFormatHint,
+          style: textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
         ),

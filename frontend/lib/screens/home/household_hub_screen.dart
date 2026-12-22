@@ -16,6 +16,7 @@ import '../../providers/finance_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/home_provider.dart';
+import '../../providers/oauth_provider.dart';
 import '../../providers/pinwall_provider.dart';
 import '../../providers/recipe_provider.dart';
 import '../../providers/onboarding_provider.dart';
@@ -52,6 +53,8 @@ import '../../sheets/create_household_sheet.dart';
 import '../../sheets/invite_household_sheet.dart';
 import '../../sheets/join_household_sheet.dart';
 import '../../sheets/group_settings_sheet.dart';
+import '../../utils/coalesced_refresh.dart';
+import '../../utils/live_events.dart';
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
@@ -74,13 +77,6 @@ class HouseholdHubScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<HouseholdHubScreen> createState() => _HouseholdHubScreenState();
 }
-
-/// Live events that change who is in the household.
-const Set<String> _kMembershipEvents = {
-  'member:joined',
-  'member:left',
-  'member:removed',
-};
 
 class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
   /// The calendar button: the shared calendars tour starts there.
@@ -121,23 +117,49 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
     _groupSub?.cancel();
     _activitySub?.cancel();
     _liveSub?.cancel();
+    _feedLive.cancel();
     super.dispose();
   }
 
-  /// Someone joined or left this household (plans/048 stage 7): the member
-  /// count behind the solo invite card and the checklist's invite step is
-  /// stale, and the feed has a new "Sam joined". Refreshes both without
-  /// putting the skeleton back up.
+  /// The feed tells what the housemates do as they do it, and a join, a
+  /// departure or a rename reaches the household list too. While another tab
+  /// is open the feed only notes that it is behind ([_feedOwed]) and catches
+  /// up in one request when Home shows again.
   void _onLiveEvent(SseEvent event) {
     final groupId = _resolvedGroupId;
     if (!mounted || groupId == null || event.groupId != groupId) return;
-    if (!_kMembershipEvents.contains(event.type) && !event.isResync) return;
-    unawaited(refreshCachedGroups(ref).then<void>((_) {},
-        onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
-    unawaited(
-      _hubRepo?.refresh(groupId, activityLimit: 10).then<void>((_) {},
-          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)),
-    );
+    if (event.changesMembers || event.type == 'group:updated') {
+      unawaited(refreshCachedGroups(ref).then<void>((_) {},
+          onError: (Object e, StackTrace st) => reportSilentFailure(e, st)));
+    }
+    if (!event.changesFeed) return;
+    if (_visible) {
+      _feedLive.schedule(groupId);
+    } else {
+      _feedOwed = true;
+    }
+  }
+
+  bool _visible = true;
+  bool _feedOwed = false;
+  late final CoalescedRefresh<String> _feedLive = CoalescedRefresh(
+    (groupId) async {
+      if (!mounted || groupId != _resolvedGroupId) return;
+      await _hubRepo?.refresh(groupId, activityLimit: 10);
+    },
+    // Whoever is busy does several things in a row.
+    window: const Duration(seconds: 1),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _visible = TickerMode.valuesOf(context).enabled;
+    final groupId = _resolvedGroupId;
+    if (_visible && _feedOwed && groupId != null) {
+      _feedOwed = false;
+      _feedLive.schedule(groupId);
+    }
   }
 
   @override
@@ -969,12 +991,13 @@ class _HouseholdHubScreenState extends ConsumerState<HouseholdHubScreen> {
                                   ),
                                   // A guest in a shared household: one quiet
                                   // line to save the account (D-79).
-                                  SaveAccountLine(
-                                    groupId: _resolvedGroupId!,
-                                    inList: false,
-                                    padding: const EdgeInsets.only(
-                                        bottom: MitlistSpacing.md),
-                                  ),
+                                  if (ref.watch(canSaveAccountProvider))
+                                    SaveAccountLine(
+                                      groupId: _resolvedGroupId!,
+                                      inList: false,
+                                      padding: const EdgeInsets.only(
+                                          bottom: MitlistSpacing.md),
+                                    ),
                                   PinwallSection(
                                     groupId: _resolvedGroupId!,
                                     me: _me,

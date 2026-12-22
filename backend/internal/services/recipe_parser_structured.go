@@ -36,7 +36,7 @@ func convertStructuredData(data map[string]any, pageURL string) RecipeClipRespon
 	if ingredientsRaw == nil {
 		ingredientsRaw = data["ingredients"]
 	}
-	for _, v := range asStringSlice(ingredientsRaw) {
+	for _, v := range wholeListLines(asStringSlice(ingredientsRaw)) {
 		if t := strings.TrimSpace(v); t != "" {
 			ings = append(ings, RecipeClipIngredient{RawText: t})
 		}
@@ -291,6 +291,9 @@ func extractRating(v any) (float64, int) {
 }
 
 func extractNutrition(v any) map[string]string {
+	if list, isList := v.([]any); isList && len(list) > 0 {
+		v = list[0]
+	}
 	m, ok := v.(map[string]any)
 	if !ok {
 		return nil
@@ -301,11 +304,13 @@ func extractNutrition(v any) map[string]string {
 		"carbohydrateContent", "sodiumContent", "fiberContent", "sugarContent",
 		"cholesterolContent", "servingSize",
 	} {
-		if s := getString(m[key]); s != "" {
-			out[key] = s
+		s := strings.TrimSpace(getString(m[key]))
+		if s == "" || key != "servingSize" && !strings.ContainsAny(s, "0123456789") {
+			continue // "kcal" from a template nobody filled in
 		}
+		out[key] = s
 	}
-	if len(out) == 0 {
+	if _, sized := out["servingSize"]; len(out) == 0 || sized && len(out) == 1 {
 		return nil
 	}
 	return out
@@ -392,6 +397,10 @@ func dedupeIngredients(in []RecipeClipIngredient) []RecipeClipIngredient {
 		t := strings.TrimSpace(ing.RawText)
 		if t == "" {
 			continue
+		}
+		if isGroupLine(t) {
+			// The filling's 2 tbsp of flour are not the dough's.
+			seen = map[string]struct{}{}
 		}
 		if _, ok := seen[t]; ok {
 			continue

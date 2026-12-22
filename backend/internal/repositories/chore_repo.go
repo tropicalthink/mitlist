@@ -23,9 +23,25 @@ func NewChoreRepository(pool DBTX) *ChoreRepository {
 	return &ChoreRepository{pool: pool}
 }
 
+// InTx runs fn with a repository whose writes are saved together or not at
+// all.
+func (r *ChoreRepository) InTx(ctx context.Context, fn func(ChoreRepo) error) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // rollback after commit is a no-op
+	if err := fn(NewChoreRepository(tx)); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // CreateChore inserts a new chore.
 func (r *ChoreRepository) CreateChore(ctx context.Context, chore *models.Chore) error {
-	chore.ID = uuid.New()
+	if chore.ID == uuid.Nil {
+		chore.ID = uuid.New()
+	}
 	periodConfig := chore.PeriodConfig
 	if periodConfig == nil {
 		periodConfig = []string{}
@@ -752,6 +768,35 @@ func (r *ChoreRepository) UpdateAssignment(ctx context.Context, assignment *mode
 	return nil
 }
 
+// LockTurnsOf holds the household of a chore against someone leaving it until
+// the transaction ends, and returns it. Taken before any turn is changed, as
+// leaving does.
+func LockTurnsOf(ctx context.Context, tx DBTX, choreID uuid.UUID) (uuid.UUID, error) {
+	var groupID uuid.UUID
+	err := tx.QueryRow(ctx, `
+		SELECT g.id FROM groups g JOIN chores c ON c.group_id = g.id
+		WHERE c.id = $1 FOR KEY SHARE OF g`, choreID).Scan(&groupID)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("lock household of chore: %w", err)
+	}
+	return groupID, nil
+}
+
+// PassOnNewTurn gives a turn just made for userID to a housemate when they
+// left while it was being worked out: nobody would ever do it.
+func PassOnNewTurn(ctx context.Context, tx DBTX, groupID, userID uuid.UUID) error {
+	var here bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM group_memberships
+			WHERE group_id = $1 AND user_id = $2 AND left_at IS NULL)`, groupID, userID).Scan(&here); err != nil {
+		return fmt.Errorf("check next turn's member: %w", err)
+	}
+	if here {
+		return nil
+	}
+	return passOnFormerMembersChoreTurns(ctx, tx, []uuid.UUID{groupID})
+}
+
 // CompleteAssignmentAndAdvance atomically (a) CAS-completes/skips the given
 // assignment, (b) records a completion if `completion` is non-nil, and
 // (c) advances rotation (update state + create next assignment) if both
@@ -773,6 +818,13 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 		return false, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
+
+	var groupID uuid.UUID
+	if nextState != nil && nextAssignment != nil {
+		if groupID, err = LockTurnsOf(ctx, tx, nextAssignment.ChoreID); err != nil {
+			return false, err
+		}
+	}
 
 	tag, err := tx.Exec(ctx, `
 		UPDATE chore_assignments
@@ -818,6 +870,9 @@ func (r *ChoreRepository) CompleteAssignmentAndAdvance(
 			nextAssignment.Status, nextAssignment.DueDate, nextAssignment.AssignedAt,
 			nextAssignment.CompletedAt, nextAssignment.SkipReason); err != nil {
 			return false, fmt.Errorf("failed to create assignment: %w", err)
+		}
+		if err = PassOnNewTurn(ctx, tx, groupID, nextAssignment.UserID); err != nil {
+			return false, err
 		}
 	}
 

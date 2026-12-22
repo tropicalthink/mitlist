@@ -440,6 +440,9 @@ func TestFinance_UpdateExpense_OptimisticConcurrency(t *testing.T) {
 		UpdatedAt:   updatedAt,
 	}
 	require.NoError(t, financeRepo.CreateExpense(context.Background(), expense))
+	require.NoError(t, financeRepo.CreateSplit(context.Background(), &models.Split{
+		ID: uuid.New(), ExpenseID: expense.ID, UserID: user.ID, Amount: 5000, CreatedAt: updatedAt,
+	}))
 
 	url := "/api/v1/expenses/" + expense.ID.String()
 
@@ -453,7 +456,9 @@ func TestFinance_UpdateExpense_OptimisticConcurrency(t *testing.T) {
 	var conflict map[string]any
 	parseJSONResponse(t, rec, &conflict)
 	assert.Equal(t, "conflict", conflict["error"])
-	assert.NotNil(t, conflict["current"], "409 must carry the current expense")
+	current, ok := conflict["current"].(map[string]any)
+	require.True(t, ok, "409 must carry the current expense")
+	assert.Len(t, current["splits"], 1, "with its splits: \"use theirs\" stores this row, and says what the reader owes from it")
 
 	// Correct base truncated to the second -> succeeds. Same regression guard as
 	// the list-item case: Drift stores DateTime as unix SECONDS, so the base the

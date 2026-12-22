@@ -146,6 +146,10 @@ func TestFinanceRepo_DeleteExpense(t *testing.T) {
 	deleter := uuid.New()
 
 	mock.ExpectBegin()
+	// Before its splits, in the order an edit locks them.
+	mock.ExpectExec("SELECT 1 FROM expenses WHERE id = .* FOR UPDATE").
+		WithArgs(id).
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
@@ -173,6 +177,10 @@ func TestFinanceRepo_DeleteExpense_NotFound(t *testing.T) {
 	deleter := uuid.New()
 
 	mock.ExpectBegin()
+	// Before its splits, in the order an edit locks them.
+	mock.ExpectExec("SELECT 1 FROM expenses WHERE id = .* FOR UPDATE").
+		WithArgs(id).
+		WillReturnResult(pgxmock.NewResult("SELECT", 1))
 	mock.ExpectQuery("SELECT attachment_id FROM expense_attachments").
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"attachment_id"}))
@@ -342,9 +350,9 @@ func TestFinanceRepo_DeleteSettlement(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("DELETE FROM settlements WHERE id = .*").
+	mock.ExpectQuery("DELETE FROM settlements WHERE id = .*").
 		WithArgs(id, models.SettlementStatusPending).
-		WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(1))
 
 	err := repo.DeleteSettlement(context.Background(), id, models.SettlementStatusPending)
 	require.NoError(t, err)
@@ -356,9 +364,9 @@ func TestFinanceRepo_DeleteSettlement_NotFound(t *testing.T) {
 	repo := NewFinanceRepo(mock)
 	id := fixedUUID()
 
-	mock.ExpectExec("DELETE FROM settlements WHERE id = .*").
+	mock.ExpectQuery("DELETE FROM settlements WHERE id = .*").
 		WithArgs(id, models.SettlementStatusPending).
-		WillReturnResult(pgxmock.NewResult("DELETE", 0))
+		WillReturnRows(pgxmock.NewRows([]string{"count"}).AddRow(0))
 
 	err := repo.DeleteSettlement(context.Background(), id, models.SettlementStatusPending)
 	require.Error(t, err)

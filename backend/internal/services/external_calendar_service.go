@@ -20,6 +20,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/api"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	"github.com/mitlist-app/mitlist/internal/services/ical"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -508,7 +509,12 @@ func (s *ExternalCalendarService) RefreshDueICS(ctx context.Context) (int, error
 			defer wg.Done()
 			for conn := range work {
 				cctx, cancel := context.WithTimeout(ctx, icsRefreshPerConnTimeout)
-				if err := s.syncICS(cctx, &conn); err != nil && s.log != nil {
+				var err error
+				// A feed is whatever a stranger's server sends.
+				if panicked := safego.Run("calendar feed sync", func() { err = s.syncICS(cctx, &conn) }); panicked != nil {
+					err = panicked
+				}
+				if err != nil && s.log != nil {
 					s.log.Error().Err(err).Str("connection_id", conn.ID.String()).Msg("calendar feed sync could not be recorded")
 				}
 				cancel()

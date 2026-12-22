@@ -288,3 +288,53 @@ func TestVideoSourcesOnSavedAnswers(t *testing.T) {
 		t.Errorf("youtube: %v, want a video without recipe with its title and picture", err)
 	}
 }
+
+func TestVideoPageGivesItsRecipe(t *testing.T) {
+	const caption = "Creamy pasta 🍝\nIngredients:\n200 g pasta\n100 ml cream\n2 tbsp pesto\n\nMethod:\nBoil the pasta.\nStir in the cream and pesto."
+	data, _ := json.Marshal(caption)
+	tiktok := `<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">{"__DEFAULT_SCOPE__":{"webapp.video-detail":{"itemInfo":{"itemStruct":{"desc":` + string(data) + `,"author":{"nickname":"Example Cook"},"video":{"cover":"https://cdn.example.com/c.jpg"}}}}}}</script></html>`
+	youtube := `<html><script>var ytInitialPlayerResponse = {"videoDetails":{"title":"Easy pasta","shortDescription":` + string(data) + `,"author":"Example Cook","thumbnail":{"thumbnails":[{"url":"https://i.example.com/s.jpg","width":120},{"url":"https://i.example.com/l.jpg","width":1280}]}}};var x = 1;</script></html>`
+	for _, c := range []struct{ link, page, title, image string }{
+		{ttPost, tiktok, "", "https://cdn.example.com/c.jpg"},
+		{ytPost, youtube, "Easy pasta", "https://i.example.com/l.jpg"},
+	} {
+		net := &fakeVideoNet{t: t}
+		v := net.reader("")
+		read := 0
+		v.getPage = func(_ context.Context, link string) (string, error) {
+			read++
+			if link != c.link {
+				t.Errorf("read %s, want %s", link, c.link)
+			}
+			return c.page, nil
+		}
+		clip, ok, err := v.importVideo(context.Background(), c.link)
+		if !ok || err != nil {
+			t.Fatalf("%s: ok=%v err=%v", c.link, ok, err)
+		}
+		if len(clip.Ingredients) != 3 || !strings.Contains(clip.InstructionsMD, "Boil the pasta") {
+			t.Errorf("%s: %+v / %q", c.link, clip.Ingredients, clip.InstructionsMD)
+		}
+		if c.title != "" && clip.Title != c.title || clip.Author != "Example Cook" || clip.ImageURL == nil || *clip.ImageURL != c.image {
+			t.Errorf("%s: title %q author %q image %v", c.link, clip.Title, clip.Author, clip.ImageURL)
+		}
+		if read != 1 || len(net.asked) != 0 {
+			t.Errorf("%s: read %d pages and asked %v, want the page once and nothing else", c.link, read, net.asked)
+		}
+	}
+}
+
+// YouTube answers a server it takes for a bot with a page that asks to sign
+// in and names no video: that is a no, so only the public oEmbed is left.
+func TestYouTubePageThatAsksToSignInIsNotRead(t *testing.T) {
+	net := &fakeVideoNet{t: t, answers: map[string]string{youtubeOEmbed: "youtube_oembed.json"}}
+	v := net.reader("")
+	v.getPage = func(context.Context, string) (string, error) {
+		return `<script>var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LOGIN_REQUIRED"}};</script><script>{"attributedDescriptionBodyText":{"content":"200 g pasta\n100 ml cream\n2 tbsp pesto"}}</script>`, nil
+	}
+	clip, _, err := v.importVideo(context.Background(), ytPost)
+	var noRecipe *VideoWithoutRecipeError
+	if clip != nil || !errors.As(err, &noRecipe) || noRecipe.Clip.Title == "" {
+		t.Fatalf("got %v, %v; want the video's title and no recipe", clip, err)
+	}
+}

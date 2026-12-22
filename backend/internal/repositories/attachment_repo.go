@@ -332,6 +332,36 @@ func unlinkedAttachments(ctx context.Context, q DBTX, ids []uuid.UUID) ([]uuid.U
 	return pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
 }
 
+// RetireUnattached marks a finished upload nothing shows as failed, so its
+// file can go, and reports whether it did: not when it was attached since it
+// was listed. The row's lock makes an attach that is under way finish first.
+func (r *AttachmentRepository) RetireUnattached(ctx context.Context, id uuid.UUID) (bool, error) {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return false, fmt.Errorf("begin retire attachment: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM attachments WHERE id = $1 FOR UPDATE`, id); err != nil {
+		return false, fmt.Errorf("lock attachment: %w", err)
+	}
+	tag, err := tx.Exec(ctx, `
+		WITH retired AS (
+			UPDATE attachments a SET status = 'failed'
+			WHERE id = $1 AND status = 'ready'
+			  AND NOT EXISTS (SELECT 1 FROM expense_attachments x WHERE x.attachment_id = a.id)
+			  AND NOT EXISTS (SELECT 1 FROM list_item_attachments x WHERE x.attachment_id = a.id)
+			  AND NOT EXISTS (SELECT 1 FROM pinwall_post_attachments x WHERE x.attachment_id = a.id)
+			RETURNING group_id, byte_size
+		)
+		UPDATE groups g SET storage_used_bytes = GREATEST(0, g.storage_used_bytes - r.byte_size)
+		FROM retired r WHERE g.id = r.group_id
+	`, id)
+	if err != nil {
+		return false, fmt.Errorf("retire attachment: %w", err)
+	}
+	return tag.RowsAffected() == 1, tx.Commit(ctx)
+}
+
 // Delete removes an attachment and releases either its used or reserved bytes.
 func (r *AttachmentRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	tx, err := r.db.Begin(ctx)

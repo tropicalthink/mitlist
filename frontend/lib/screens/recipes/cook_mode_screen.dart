@@ -420,8 +420,17 @@ class _CookModeScreenState extends ConsumerState<CookModeScreen> {
 
   void _advanceStep() {
     if (_currentStepIndex >= _steps.length - 1) {
-      // Mark as finished.
-      setState(() => _currentStepIndex = _steps.length);
+      // The dish is done, and so are its timers: one left running from an
+      // early step made leaving ask whether to stop cooking.
+      _ticker?.cancel();
+      for (final id in _alarmIds) {
+        unawaited(_alarms.cancel(id));
+      }
+      _alarmIds.clear();
+      setState(() {
+        _timers.clear();
+        _currentStepIndex = _steps.length;
+      });
       return;
     }
     MomentDirector.of(context).contact();
@@ -733,29 +742,29 @@ class _MiseEnPlaceView extends StatelessWidget {
                 ],
               ),
             ),
-            // Start cooking button
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  top: BorderSide(color: colorScheme.outline, width: 1),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.all(MitlistSpacing.md),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: AppButton(
-                      text: l10n.cookModeStartCooking,
-                      size: AppButtonSize.lg,
-                      onPressed: onStart,
-                    ),
-                  ),
-                ),
+          ],
+        ),
+      ),
+      // The page's own bar, so a toast floats above the button, not on it.
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: colorScheme.outline, width: 1),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(MitlistSpacing.md),
+            child: SizedBox(
+              width: double.infinity,
+              child: AppButton(
+                text: l10n.cookModeStartCooking,
+                size: AppButtonSize.lg,
+                onPressed: onStart,
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -977,18 +986,18 @@ class _CookFlowView extends StatelessWidget {
                 ],
               ),
             ),
-            // Bottom zone: Ingredients handle + Done
-            _BottomZone(
-              ingredients: ingredients,
-              scale: scale,
-              scaledLabel: scaledLabel,
-              isLast: isLast,
-              onAdvance: onAdvance,
-              colorScheme: colorScheme,
-              theme: theme,
-            ),
           ],
         ),
+      ),
+      // Ingredients handle and Done
+      bottomNavigationBar: _BottomZone(
+        ingredients: ingredients,
+        scale: scale,
+        scaledLabel: scaledLabel,
+        isLast: isLast,
+        onAdvance: onAdvance,
+        colorScheme: colorScheme,
+        theme: theme,
       ),
     );
   }

@@ -85,7 +85,8 @@ func (r *ChoreReminder) Run() { r.RunAt(time.Now()) }
 
 // RunAt runs the job as if the time were now.
 func (r *ChoreReminder) RunAt(now time.Time) {
-	ctx := context.Background()
+	ctx, cancel := jobContext()
+	defer cancel()
 	// Every household's tomorrow starts within a day of now.
 	turns, err := r.repo.ListUnremindedTurns(ctx, now.Add(24*time.Hour))
 	if err != nil {

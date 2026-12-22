@@ -252,7 +252,9 @@ void main() {
 
   group('time away that no longer holds', () {
     final until = today.add(const Duration(days: 5));
-    Future<void> visit(WidgetTester tester, List<MemberAway> away) => h.pump(
+    Future<void> visit(WidgetTester tester, List<MemberAway> away,
+            {DateTime? from}) =>
+        h.pump(
           tester,
           chores: [houseChore('c1', 'Bins', mine: true)],
           load: const [],
@@ -272,7 +274,7 @@ void main() {
                     actorId: aylinId,
                     personId: aylinId,
                     personName: 'Aylin',
-                    from: today,
+                    from: from ?? today,
                     until: until,
                   ),
                 ]),
@@ -286,6 +288,22 @@ void main() {
         MemberAway(userId: aylinId, startsOn: today, endsOn: until),
       ]);
       expect(find.text(told()), findsOneWidget);
+    });
+
+    testWidgets('time away that has not started says from when',
+        (tester) async {
+      final from = today.add(const Duration(days: 3));
+      await visit(
+          tester,
+          [
+            MemberAway(userId: aylinId, startsOn: from, endsOn: until),
+          ],
+          from: from);
+      final day = DateFormat.MMMd('en').format;
+      expect(
+          find.text(
+              h.l10n.momentRippleAwayLater('Aylin', day(from), day(until))),
+          findsOneWidget);
     });
 
     testWidgets('a housemate who took it back is not said to be away',

@@ -344,5 +344,5 @@ func TestEventStream_MembershipLookupErrorIsNotARefusal(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	code, _ := openFrames(t, srv, group.ID, generateTestToken(member.ID), "")
-	require.Equal(t, http.StatusInternalServerError, code)
+	require.Equal(t, http.StatusServiceUnavailable, code)
 }

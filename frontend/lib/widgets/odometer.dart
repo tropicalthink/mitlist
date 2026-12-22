@@ -40,25 +40,30 @@ class MitlistOdometer extends StatelessWidget {
 
     final digits = value.abs().toString().split('');
 
-    return MotionSize(
-      duration: duration,
-      curve: curve,
-      alignment: Alignment.centerRight,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          for (final d in digits)
-            _OdometerWheel(
-              digit: int.parse(d),
-              width: digitWidth,
-              height: digitHeight,
-              style: textStyle,
-              duration: effectiveDuration,
-              curve: curve,
-            ),
-        ],
-      ),
+    // Read as its number: every wheel holds all ten digits.
+    return Semantics(
+      label: '$value',
+      child: ExcludeSemantics(
+          child: MotionSize(
+        duration: duration,
+        curve: curve,
+        alignment: Alignment.centerRight,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (final d in digits)
+              _OdometerWheel(
+                digit: int.parse(d),
+                width: digitWidth,
+                height: digitHeight,
+                style: textStyle,
+                duration: effectiveDuration,
+                curve: curve,
+              ),
+          ],
+        ),
+      )),
     );
   }
 }

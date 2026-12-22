@@ -356,6 +356,9 @@ func (w *groupWalker) sectionName(heading string) string {
 	if genericIngredientsHeadingRe.MatchString(s) || strings.IndexFunc(s, unicode.IsDigit) >= 0 {
 		return ""
 	}
+	if strings.HasSuffix(s, ".") && len(strings.Fields(s)) >= 4 {
+		return "" // a sentence of prose over the list
+	}
 	if m := ingredientsHeadingRe.FindStringIndex(s); m != nil && namesTitle(lineTokens(s[m[1]:]), w.title) {
 		return ""
 	}
@@ -421,15 +424,19 @@ func ingredientGroupsAround(doc *goquery.Document, title string, lines []string)
 // sauce", "Para la masa", "Für den Teig", "Pour la pâte", "Voor de saus").
 var groupLeadRe = regexp.MustCompile(`(?i)^(for|to|para|pour|für|zum|zur|voor)\s`)
 
+// isGroupLine tells a group's name among ingredient lines.
+func isGroupLine(t string) bool {
+	if t == "" || strings.IndexFunc(t, unicode.IsDigit) >= 0 || len(strings.Fields(t)) > 8 {
+		return false
+	}
+	return strings.HasSuffix(t, ":") || groupLeadRe.MatchString(t)
+}
+
 // liftHeaderLines turns the group names some sites list among their
 // structured ingredient lines into the following lines' section.
 func liftHeaderLines(ings []RecipeClipIngredient) []RecipeClipIngredient {
 	isHeader := func(ing RecipeClipIngredient) bool {
-		t := strings.TrimSpace(ing.RawText)
-		if ing.Quantity > 0 || t == "" || strings.IndexFunc(t, unicode.IsDigit) >= 0 || len(strings.Fields(t)) > 8 {
-			return false
-		}
-		return strings.HasSuffix(t, ":") || groupLeadRe.MatchString(t)
+		return ing.Quantity == 0 && isGroupLine(strings.TrimSpace(ing.RawText))
 	}
 	found := false
 	for _, ing := range ings {
@@ -535,6 +542,8 @@ type outlineBlock struct {
 	Level int
 	Text  string
 	Items []string
+	// Links counts the items that are nothing but a link.
+	Links int
 }
 
 const boldHeadingLevel = 7
@@ -560,14 +569,18 @@ func pageOutline(doc *goquery.Document) []outlineBlock {
 			return
 		case "ul", "ol":
 			var items []string
+			links := 0
 			for c := n.FirstChild; c != nil; c = c.NextSibling {
 				if c.Type == html.ElementNode && c.Data == "li" {
 					if t, _ := visibleText(c, 1<<12); t != "" {
 						items = append(items, t)
+						if linkOnly(c) {
+							links++
+						}
 					}
 				}
 			}
-			out = append(out, outlineBlock{Kind: outlineList, Items: items})
+			out = append(out, outlineBlock{Kind: outlineList, Items: items, Links: links})
 			return
 		case "p":
 			text, _ := visibleText(n, 1<<14)
@@ -576,6 +589,10 @@ func pageOutline(doc *goquery.Document) []outlineBlock {
 			}
 			if boldOnly(n) && utf8.RuneCountInString(text) <= maxGroupHeadingRunes {
 				out = append(out, outlineBlock{Kind: outlineHeading, Level: boldHeadingLevel, Text: text})
+				return
+			}
+			if blocks := paragraphBlocks(n); blocks != nil {
+				out = append(out, blocks...)
 				return
 			}
 			out = append(out, outlineBlock{Kind: outlineParagraph, Text: text})
@@ -589,6 +606,22 @@ func pageOutline(doc *goquery.Document) []outlineBlock {
 		rec(n)
 	}
 	return out
+}
+
+// linkOnly is true when every word of n sits in a link.
+func linkOnly(n *html.Node) bool {
+	if n.Type == html.TextNode {
+		return strings.TrimSpace(n.Data) == ""
+	}
+	if n.Type == html.ElementNode && (n.Data == "a" || pageSkipTags[n.Data]) {
+		return true
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if !linkOnly(c) {
+			return false
+		}
+	}
+	return true
 }
 
 // boldOnly is true when every word of n sits in bold (<strong>, <b>).
@@ -707,7 +740,7 @@ func stepsUnder(blocks []outlineBlock, ends func(outlineBlock) bool) (steps []st
 				return nil, false
 			}
 		case outlineList:
-			if readsAsSteps(b.Items) {
+			if readsAsSteps(b.Items) && b.Links*2 < len(b.Items) {
 				items = append(items, b.Items...)
 			}
 		case outlineParagraph:

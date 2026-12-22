@@ -85,6 +85,9 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   /// False for an account a Google or Apple sign-in made: no password to
   /// change.
   bool _hasPassword = true;
+
+  /// [_isGuest] and [_hasPassword] are read, not their starting values.
+  bool _accountKnown = false;
   bool _isEditingName = false;
   List<Group> _households = [];
 
@@ -157,6 +160,19 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       }
     }
 
+    final pendingConversion = user.isGuest
+        ? PendingGuestConversion.read(
+            await SharedPreferences.getInstance(), user.id)
+        : null;
+    if (!mounted) return;
+    // Whose account this is does not wait for the households.
+    setState(() {
+      _isGuest = user!.isGuest;
+      _pendingConversion = pendingConversion;
+      _hasPassword = user.hasPassword;
+      _accountKnown = true;
+    });
+
     try {
       households = await ref.read(cachedGroupsProvider.future);
     } catch (_) {
@@ -170,19 +186,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     // .first and shows the wrong household as selected.
     await ref.read(currentGroupIdProvider.notifier).ensureLoaded();
 
-    final pendingConversion = user.isGuest
-        ? PendingGuestConversion.read(
-            await SharedPreferences.getInstance(), user.id)
-        : null;
-
     if (!mounted) return;
     setState(() {
       _name = user!.fullName;
       _email = user.email;
       _userId = user.id;
-      _isGuest = user.isGuest;
-      _pendingConversion = pendingConversion;
-      _hasPassword = user.hasPassword;
       _households = households;
       _isLoading = false;
       _error = null;
@@ -559,13 +567,17 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: MitlistSpacing.sm),
-                Text(
-                  _email,
-                  style: textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                // A guest's address is one the server made up: it says
+                // nothing to them.
+                if (!_isGuest) ...[
+                  const SizedBox(height: MitlistSpacing.sm),
+                  Text(
+                    _email,
+                    style: textTheme.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),
@@ -914,6 +926,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           onTap: () => showAppBottomSheet<void>(
             context: context,
             title: l10n.accountDisplayRow,
+            titleIn: (l10n) => l10n.accountDisplayRow,
             body: const _DisplaySettings(),
           ),
         ),
@@ -945,7 +958,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     return SettingsSection(
       title: l10n.accountAccountSection,
       children: [
-        if (!_isGuest && _hasPassword && _passwordAuthEnabled)
+        if (_accountKnown && !_isGuest && _hasPassword && _passwordAuthEnabled)
           SettingsRow(
             icon: const AppIcon(name: 'key'),
             label: l10n.accountChangePasswordRow,
@@ -999,7 +1012,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         // This screen lives outside the tab shell, so a fresh page load —
         // Polar's success URL, the OAuth callback, a bookmark — has nothing
         // to pop and no tabs either. Give it a way home.
-        leading: (GoRouter.maybeOf(context)?.canPop() ?? true)
+        // Asked of this page's own route: the router also counts a page on
+        // top, and this one is not built again when that is closed (household
+        // settings reloaded, then Back, left You with no way out).
+        leading: GoRouter.maybeOf(context) == null ||
+                (ModalRoute.canPopOf(context) ?? true)
             ? null
             : IconButton(
                 icon: const Icon(Icons.home_outlined),
@@ -1274,7 +1291,7 @@ class _MenuRow extends StatelessWidget {
                     if (value != null)
                       Text(
                         value!,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context)
@@ -1285,9 +1302,12 @@ class _MenuRow extends StatelessWidget {
                   ],
                 ),
               ),
-              // Flexible so a long value (a language, large text) shares
-              // the row instead of pushing past its edge.
-              if (trailing != null)
+              // A switch takes its own width, at the row's end. A value is
+              // flexible, so a long one (a language, large text) shares the
+              // row instead of pushing past its edge.
+              if (trailing case final Switch toggle)
+                toggle
+              else if (trailing != null)
                 Flexible(child: trailing!)
               else if (onTap != null)
                 AppIcon(

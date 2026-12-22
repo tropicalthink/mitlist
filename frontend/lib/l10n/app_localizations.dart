@@ -2210,12 +2210,6 @@ abstract class AppLocalizations {
   /// **'Recipe from {host}'**
   String recipeCreationFromHost(String host);
 
-  /// Nutrition info displayed as description
-  ///
-  /// In en, this message translates to:
-  /// **'Nutrition: {info}'**
-  String recipeCreationNutrition(String info);
-
   /// Input label for recipe notes
   ///
   /// In en, this message translates to:
@@ -2408,6 +2402,30 @@ abstract class AppLocalizations {
   /// **'Cook'**
   String get recipeDetailCook;
 
+  /// Recipe page: the recipe was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This recipe is gone'**
+  String get recipeDetailGone;
+
+  /// Recipe page: under 'This recipe is gone'
+  ///
+  /// In en, this message translates to:
+  /// **'It was deleted, or it isn’t shared with you.'**
+  String get recipeDetailGoneDesc;
+
+  /// An address the app has no page for
+  ///
+  /// In en, this message translates to:
+  /// **'This page doesn’t exist'**
+  String get pageNotFoundTitle;
+
+  /// Under 'This page doesn’t exist'
+  ///
+  /// In en, this message translates to:
+  /// **'The link may be old or mistyped.'**
+  String get pageNotFoundDesc;
+
   /// Empty state when recipe fails to load
   ///
   /// In en, this message translates to:
@@ -2473,6 +2491,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nutrition'**
   String get recipeDetailNutrition;
+
+  /// Section header over a recipe’s nutrition
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per serving'**
+  String get recipeNutritionPerServing;
+
+  /// Same, with what the page calls a serving: “2 pancakes”
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per serving ({size})'**
+  String recipeNutritionPerServingSize(String size);
+
+  /// Same, for a page that gives values per “100 g”
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrition per {size}'**
+  String recipeNutritionPer(String size);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} protein'**
+  String recipeNutritionProtein(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} carbs'**
+  String recipeNutritionCarbs(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} fat'**
+  String recipeNutritionFat(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} saturated fat'**
+  String recipeNutritionSaturated(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} sugar'**
+  String recipeNutritionSugar(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} fiber'**
+  String recipeNutritionFiber(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} sodium'**
+  String recipeNutritionSodium(String amount);
+
+  /// One nutrition value; amount is “33 g” or “143 mg”
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} cholesterol'**
+  String recipeNutritionCholesterol(String amount);
 
   /// Section header: equipment
   ///
@@ -6083,13 +6167,13 @@ abstract class AppLocalizations {
   /// Sync banner: multiple conflicts to resolve
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{{count} change needs your review} other{{count} changes need your review}}'**
+  /// **'{count, plural, =1{{count} thing was changed twice. Choose what stays.} other{{count} things were changed twice. Choose what stays.}}'**
   String offlineBannerConflictCount(int count);
 
   /// Sync banner: one conflict to resolve
   ///
   /// In en, this message translates to:
-  /// **'A change needs your review'**
+  /// **'Changed in two places. Choose what stays.'**
   String get offlineBannerConflictOne;
 
   /// Retry button in offline banner
@@ -7577,8 +7661,14 @@ abstract class AppLocalizations {
   /// Conflict resolution sheet title
   ///
   /// In en, this message translates to:
-  /// **'Sync conflict'**
+  /// **'Which one stays?'**
   String get sheetConflictTitle;
+
+  /// Button beside each of two versions of the same thing: keep this one. Its spoken label names the version (sheetConflictKeepLocal, sheetConflictKeepServer)
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get sheetConflictKeep;
 
   /// Conflict sheet when there are no conflicts left
   ///
@@ -7586,23 +7676,11 @@ abstract class AppLocalizations {
   /// **'Nothing to sort out.'**
   String get sheetConflictNone;
 
-  /// Conflict sheet: title of a list item conflict
-  ///
-  /// In en, this message translates to:
-  /// **'Item: {name}'**
-  String sheetConflictItemTitle(String name);
-
   /// Conflict card title when the item has no name
   ///
   /// In en, this message translates to:
   /// **'An item changed'**
   String get sheetConflictItemChanged;
-
-  /// Conflict sheet: title of an expense conflict
-  ///
-  /// In en, this message translates to:
-  /// **'Expense: {name}'**
-  String sheetConflictExpenseTitle(String name);
 
   /// Conflict card title when the expense has no description
   ///
@@ -7637,19 +7715,19 @@ abstract class AppLocalizations {
   /// Conflict resolution description
   ///
   /// In en, this message translates to:
-  /// **'This item was changed on another device while you were editing. Choose which version to keep.'**
+  /// **'This was changed somewhere else while you were editing it.'**
   String get sheetConflictDescription;
 
   /// Local version label
   ///
   /// In en, this message translates to:
-  /// **'Your version'**
+  /// **'Yours'**
   String get sheetConflictLocal;
 
   /// Server version label
   ///
   /// In en, this message translates to:
-  /// **'Server version'**
+  /// **'The other'**
   String get sheetConflictServer;
 
   /// Button to keep local version
@@ -7661,7 +7739,7 @@ abstract class AppLocalizations {
   /// Button to keep server version
   ///
   /// In en, this message translates to:
-  /// **'Keep server'**
+  /// **'Keep the other'**
   String get sheetConflictKeepServer;
 
   /// Sheet title for failed outbox changes
@@ -8202,7 +8280,7 @@ abstract class AppLocalizations {
   /// Under the invite code field on a server with spoken (four-letter) codes.
   ///
   /// In en, this message translates to:
-  /// **'Four letters, or a code like WORD-WORD-X7WM2K9PQ6R8S. Ask whoever invited you.'**
+  /// **'The four letters, or the code from the invite message.'**
   String get joinCodeFormatHintSpoken;
 
   /// Label displaying the invite code
@@ -8319,11 +8397,11 @@ abstract class AppLocalizations {
   /// **'This expense isn\'t split yet.'**
   String get expenseDetailNotSplitYet;
 
-  /// Empty state when expense has no receipts
+  /// Button on an expense that attaches a photo of its receipt
   ///
   /// In en, this message translates to:
-  /// **'No receipts attached. Add one when editing the expense.'**
-  String get expenseDetailNoReceipts;
+  /// **'Add a receipt photo'**
+  String get expenseDetailAddReceipt;
 
   /// Semantics label for linked entity
   ///
@@ -10263,6 +10341,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open in mitlist'**
   String get openInAppButton;
+
+  /// Toast after sharing a recipe in a browser that has no share sheet: the link is on the clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get recipeShareCopied;
 
   /// Share sheet subject line
   ///
@@ -14025,12 +14109,6 @@ abstract class AppLocalizations {
   /// **'I have an invite'**
   String get haveInviteTitle;
 
-  /// Under the title of the code sheet on the first screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Type the code you were sent, or scan its QR code.'**
-  String get haveInviteBody;
-
   /// Button of the code sheet on the first screen: on to the invite page.
   ///
   /// In en, this message translates to:
@@ -15050,6 +15128,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{name}’s turns go to the rest of you now.'**
   String momentRippleTurnsPassed(String name);
+
+  /// Like momentRippleAway, for time away that has not started: first and last day (short dates)
+  ///
+  /// In en, this message translates to:
+  /// **'{name}’s away {start} – {end}. Their turns go to the rest of you.'**
+  String momentRippleAwayLater(String name, String start, String end);
 
   /// Plan 072 ripple on Chores, told once: a housemate set time away and their turns then pass to the others. Their first name and their last day away (a short date).
   ///

@@ -89,6 +89,7 @@ var householdContent = map[string]bool{
 	"list_items.checked_by":                true,
 	"list_items.claimed_by":                true,
 	"meal_plans.cook_user_id":              true,
+	"meal_plans.created_by":                true, // the household feed
 	"pending_claims.claimed_by":            true,
 	"pinwall_posts.user_id":                true,
 	"recipe_cooks.user_id":                 true, // the household's cooked history
@@ -167,7 +168,7 @@ func seedEverything(t *testing.T, gone, housemate uuid.UUID) accountFixture {
 	exec(`INSERT INTO recipes (id, user_id, group_id, title, visibility) VALUES ($1, $2, $3, 'Shared stew', 'household')`, f.sharedRecipe, u, g)
 	exec(`INSERT INTO recipes (id, user_id, title, visibility) VALUES ($1, $2, 'Housemate pie', 'private')`, f.housemateRecipe, v)
 	exec(`INSERT INTO recipe_shares (recipe_id, shared_with_user_id) VALUES ($1, $2)`, f.housemateRecipe, u)
-	exec(`INSERT INTO meal_plans (group_id, date, recipe_id, cook_user_id) VALUES ($1, CURRENT_DATE, $2, $3)`, g, f.sharedRecipe, u)
+	exec(`INSERT INTO meal_plans (group_id, date, recipe_id, cook_user_id, created_by) VALUES ($1, CURRENT_DATE, $2, $3, $3)`, g, f.sharedRecipe, u)
 	// The line is for the dinner and the chore (plans/072 threads).
 	exec(`UPDATE list_items SET for_chore_id = $2, for_meal_plan_id = (SELECT id FROM meal_plans WHERE group_id = $3 LIMIT 1) WHERE id = $1`, item, chore, g)
 	exec(`INSERT INTO recipe_cooks (id, group_id, recipe_id, user_id, cooked_at) VALUES ($1, $2, $3, $4, now()), ($5, $2, $6, $4, now())`,

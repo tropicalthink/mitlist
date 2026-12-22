@@ -412,7 +412,18 @@ class FinanceRepository {
         final queued = (await cachedExpense(id))?.splits;
         if (queued != null) return queued;
       }
-      return _remote.listExpenseSplits(id);
+      // The answer saved for this expense can be older than its row, which
+      // every read of the list renews.
+      final row = (await cachedExpense(id))?.splits;
+      if (row == null) return _remote.listExpenseSplits(id);
+      if (ResponseCacheInterceptor.inSavedOnly) return row;
+      try {
+        return await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listExpenseSplits(id));
+      } catch (e) {
+        if (_statusCode(e) != null) rethrow;
+        return row;
+      }
     }
     final request = _decode(create.payloadJson)?['request'];
     if (request is! Map) return const [];
@@ -724,6 +735,7 @@ class FinanceRepository {
         createdBy: s.createdBy,
         respondedAt: DateTime.now(),
         createdAt: s.createdAt,
+        uncounted: approve,
       );
 
   /// Replaces the cached row of [settlement] with it.
@@ -1478,12 +1490,32 @@ class FinanceRepository {
     for (final groupId in groups) {
       try {
         final asked = _answers.ask();
-        await _storeSummary(
-            groupId, await _remote.getFinanceSummary(groupId), asked);
+        final summary = await _remote.getFinanceSummary(groupId);
+        await _db.transaction(() async {
+          await _storeSummary(groupId, summary, asked);
+          await _markPaymentsCounted(groupId);
+        });
       } catch (e, st) {
         reportSilentFailure(e, st);
       }
     }
+  }
+
+  /// The balances just read count every answer that reached the server.
+  Future<void> _markPaymentsCounted(String groupId) async {
+    final settlements = await getSettlementsOnce(groupId);
+    if (!settlements.any((s) => s.uncounted)) return;
+    final queued = {
+      for (final op in await _db.getOutboxOpsByType('respondSettlement'))
+        op.entityId,
+    };
+    await _db.upsertSettlements(
+      groupId: groupId,
+      settlementsJson: jsonEncode([
+        for (final s in settlements)
+          (queued.contains(s.id) ? s : s.withUncounted(false)).toJson(),
+      ]),
+    );
   }
 
   /// Sends a queued settlement, then swaps the optimistic row for the server's.
@@ -1598,7 +1630,8 @@ class FinanceRepository {
     }
     _summaryDirty.add(groupId);
     await _db.transaction(() async {
-      await _putSettlement(groupId, answered);
+      // Counted once the balances are read again, at the end of this pass.
+      await _putSettlement(groupId, answered.withUncounted(approve));
       await _db.deleteOutboxOp(opId);
     });
   }
@@ -2007,19 +2040,32 @@ class FinanceRepository {
   /// "Use theirs": overwrite the local row with the server's version.
   Future<void> resolveConflictAcceptServer(Conflict conflict) async {
     try {
-      final server = api.Expense.fromJson(
-          (jsonDecode(conflict.serverPayloadJson) as Map)
-              .cast<String, dynamic>());
+      final server = (jsonDecode(conflict.serverPayloadJson) as Map)
+          .cast<String, dynamic>();
+      var theirs = api.Expense.fromJson(server);
+      final before = _decode(conflict.localPayloadJson)?['before'];
+      if (theirs.splits == null && before is Map) {
+        // A server that sends no splits with a conflict: what they were
+        // before my edit, moved to the new amount. Without any the row could
+        // not say what I owe until the next read.
+        theirs = _withSplits(
+            theirs,
+            splitsAfterEdit(
+                api.Expense.fromJson(before.cast<String, dynamic>()), theirs));
+      }
       await _db.transaction(() async {
         // Deleted here since: that is the person's last word on it.
-        if (await _expenseRow(server.id) == null) return;
+        if (await _expenseRow(theirs.id) == null) return;
         await _db.upsertExpensesRows(
-            [_toExpensesRow(await _withQueuedEdits(server))]);
+            [_toExpensesRow(await _withQueuedEdits(theirs))]);
       });
+      _summaryDirty.add(theirs.groupId);
     } catch (_) {
       // If the server payload can't be parsed, still clear the conflict.
     }
     await _db.resolveConflict(conflict.id);
+    // The balance counts their version, which may not have been read since.
+    unawaited(_refreshDirtySummaries());
   }
 
   /// "Keep mine": re-apply the local edit on top of the server's version by

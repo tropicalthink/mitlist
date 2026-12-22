@@ -13,9 +13,11 @@ COPY pubspec.yaml pubspec.lock ./
 # across ordinary code changes.
 COPY third_party/onnxruntime/pubspec.yaml ./third_party/onnxruntime/pubspec.yaml
 RUN flutter pub get
-# The Drift web worker depends only on package:drift, so it compiles here,
-# cached with the dependencies, instead of after every source change.
+# The Drift web worker needs only its own folder and package:drift, so it
+# compiles here, cached with the dependencies, instead of after every source
+# change.
 COPY web/drift_worker.dart ./web/drift_worker.dart
+COPY lib/storage/web/ ./lib/storage/web/
 RUN dart compile js -O4 web/drift_worker.dart -o web/drift_worker.dart.js
 COPY . .
 ARG API_BASE_URL=

@@ -214,6 +214,10 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
 
   void _handleSkip() async {
     final l10n = AppLocalizations.of(context)!;
+    var typed = '';
+    // The sheet lives in its tab's navigator, the dialog in the root one.
+    void close([String? reason]) =>
+        Navigator.of(context, rootNavigator: true).pop(reason);
     final reason = await showAppDialog<String>(
       context: context,
       title: l10n.choreDetailSkipTitle,
@@ -223,8 +227,8 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
           AppInput(
             label: l10n.choreDetailSkipReason,
             hint: l10n.choreDetailSkipReasonHint,
-            onSubmitted: (value) =>
-                Navigator.of(context, rootNavigator: true).pop(value),
+            onChanged: (value) => typed = value,
+            onSubmitted: close,
           ),
           const SizedBox(height: MitlistSpacing.md),
           Row(
@@ -234,15 +238,14 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
                 variant: AppButtonVariant.outline,
                 color: AppButtonColor.neutral,
                 text: l10n.commonCancel,
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).pop(),
+                onPressed: close,
               ),
               const SizedBox(width: MitlistSpacing.sm),
               AppButton(
                 variant: AppButtonVariant.outline,
                 color: AppButtonColor.neutral,
                 text: l10n.commonSkip,
-                onPressed: () => Navigator.of(context).pop(''),
+                onPressed: () => close(typed.trim()),
               ),
             ],
           ),

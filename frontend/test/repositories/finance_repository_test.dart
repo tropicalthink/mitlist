@@ -615,6 +615,60 @@ void main() {
       expect(await db.conflictCount(), 0);
     });
 
+    test('"use theirs" still says what I owe when the answer has no splits',
+        () async {
+      await db.upsertExpensesRows([
+        ExpensesTableCompanion(
+          id: const drift.Value(expenseId),
+          groupId: const drift.Value('group-1'),
+          payerId: const drift.Value('payer-1'),
+          amount: const drift.Value(2500),
+          description: const drift.Value('Groceries'),
+          category: const drift.Value('food'),
+          currency: const drift.Value('USD'),
+          notes: const drift.Value(''),
+          date: drift.Value(DateTime.utc(2026, 1, 10)),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 10)),
+          updatedAt: drift.Value(base),
+          splitsJson: drift.Value(jsonEncode([
+            for (final who in ['me', 'payer-1'])
+              Split(
+                id: 'split-$who',
+                expenseId: expenseId,
+                userId: who,
+                amount: 1250,
+                isSettled: false,
+                createdAt: DateTime.utc(2026, 1, 10),
+              ).toJson(),
+          ])),
+        )
+      ]);
+      await repo.updateExpenseOfflineFirst(
+          expenseId, const UpdateExpenseRequest(description: 'Mine'));
+      remote.throwOnUpdate = fakeDioException(statusCode: 409, data: {
+        'error': 'conflict',
+        'current': {
+          'id': expenseId,
+          'group_id': 'group-1',
+          'payer_id': 'payer-1',
+          'amount': 2500,
+          'description': 'Theirs',
+          'category': 'food',
+          'currency': 'USD',
+          'notes': '',
+          'date': '2026-01-10T00:00:00Z',
+          'created_at': '2026-01-10T00:00:00Z',
+          'updated_at': '2026-01-11T00:00:00Z',
+        },
+      });
+      await repo.drainOutboxOnce();
+      await repo.resolveConflictAcceptServer((await db.getConflicts()).single);
+
+      final row = (await repo.getExpensesByGroupOnce('group-1')).single;
+      expect(row.description, 'Theirs');
+      expect(row.netFor('me'), -1250);
+    });
+
     test('"keep mine" re-queues the edit rebased on the server version',
         () async {
       await repo.updateExpenseOfflineFirst(
@@ -1050,6 +1104,61 @@ void _offlineGroups() {
           isEmpty);
     });
 
+    Expense dinner(int share) => Expense(
+          id: 'dinner',
+          groupId: groupId,
+          payerId: 'a',
+          amount: share * 2,
+          baseAmount: share * 2,
+          description: 'Dinner',
+          category: 'food',
+          currency: 'EUR',
+          notes: '',
+          date: _date,
+          createdAt: _date,
+          updatedAt: _date,
+          splits: [
+            for (final who in ['a', 'b'])
+              Split(
+                id: 'split-$who',
+                expenseId: 'dinner',
+                userId: who,
+                amount: share,
+                isSettled: false,
+                createdAt: _date,
+              ),
+          ],
+        );
+
+    test('offline, the splits are the newest the list brought', () async {
+      remote.expenses = [dinner(800)];
+      await repo.refreshGroup(groupId);
+      remote.offline = true;
+
+      final splits = await repo.loadExpenseSplits('dinner');
+
+      expect(splits.map((s) => s.amount), [800, 800]);
+    });
+
+    test('taking the other version of an expense reads the balance again',
+        () async {
+      remote.expenses = [dinner(800)];
+      await repo.refreshGroup(groupId);
+      await repo.updateExpenseOfflineFirst(
+          'dinner', const UpdateExpenseRequest(amount: 1800));
+      remote.throwOnUpdate = fakeDioException(statusCode: 409, data: {
+        'error': 'conflict',
+        'current': dinner(1000).toJson(),
+      });
+      await repo.drainOutboxOnce();
+      remote.summaryCalls.clear();
+
+      await repo.resolveConflictAcceptServer((await db.getConflicts()).single);
+      await pumpEventQueue();
+
+      expect(remote.summaryCalls, [groupId]);
+    });
+
     test('balances are re-fetched once a queued expense syncs', () async {
       await repo.createExpenseOfflineFirst(_req());
       await repo.drainOutboxOnce();
@@ -1242,6 +1351,24 @@ void _offlineGroups() {
       expect(remote.respondCalls, ['confirm:s1']);
       expect(await db.outboxCount(), 0);
       expect(await cachedStatus(), SettlementStatus.confirmed);
+    });
+
+    test('a payment just confirmed is not suggested again', () async {
+      remote.settlements = [server('s1')];
+      await repo.loadSettlements(groupId);
+      await repo.respondToSettlementOfflineFirst(groupId, 's1', approve: true);
+
+      // Confirmed here, but the balances on this device still show the debt.
+      expect(
+          (await repo.getSettlementsOnce(groupId)).single.coversDebt, isTrue);
+      await repo.loadSettlements(groupId);
+      expect(
+          (await repo.getSettlementsOnce(groupId)).single.coversDebt, isTrue);
+
+      // Sent, and the balances read again: a debt after this is a new one.
+      await repo.drainOutboxOnce();
+      expect(
+          (await repo.getSettlementsOnce(groupId)).single.coversDebt, isFalse);
     });
 
     test('an answer made offline waits and goes out on the next drain',

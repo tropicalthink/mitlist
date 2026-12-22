@@ -15,12 +15,19 @@ class AppInput extends StatefulWidget {
   final AppInputSize size;
   final String? label;
   final String? hint;
+
+  /// The field's name for a screen reader when it has no [label]; without
+  /// one, the [hint] stays its name once something is typed.
+  final String? semanticLabel;
   final String? helperText;
   final String? errorText;
   final bool success;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final bool obscureText;
+
+  /// False for a code or an address, which a keyboard must not "correct".
+  final bool autocorrect;
   final bool clearable;
   final bool enabled;
   final int? maxLength;
@@ -43,12 +50,14 @@ class AppInput extends StatefulWidget {
     this.size = AppInputSize.md,
     this.label,
     this.hint,
+    this.semanticLabel,
     this.helperText,
     this.errorText,
     this.success = false,
     this.prefixIcon,
     this.suffixIcon,
     this.obscureText = false,
+    this.autocorrect = true,
     this.clearable = false,
     this.enabled = true,
     this.maxLength,
@@ -399,12 +408,21 @@ class _AppInputState extends State<AppInput>
                   ? double.infinity
                   : _height,
             ),
-            child: Semantics(
-              label: widget.label,
+            child: ListenableBuilder(
+              listenable: _controller,
+              builder: (context, field) => Semantics(
+                // The hint names the field only while it is empty.
+                label: widget.label ??
+                    widget.semanticLabel ??
+                    (_controller.text.isEmpty ? null : widget.hint),
+                child: field,
+              ),
               child: TextField(
                 controller: _controller,
                 focusNode: _focusNode,
                 obscureText: _obscure,
+                autocorrect: widget.autocorrect,
+                enableSuggestions: widget.autocorrect,
                 enabled: widget.enabled,
                 keyboardType: widget.keyboardType,
                 textInputAction: widget.textInputAction,
