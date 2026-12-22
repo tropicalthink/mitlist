@@ -1392,8 +1392,11 @@ class FinanceRepository {
         ..._recurringOpTypes,
       ],
       handlers: {
-        'createExpense': (op, payload) =>
-            _syncCreateExpense(op.id, payload, op.idempotencyKey),
+        'createExpense': (op, payload) async {
+          final ready = await _withTripLinesToSend(op, payload);
+          if (ready == null) return;
+          await _syncCreateExpense(op.id, ready, op.idempotencyKey);
+        },
         'updateExpense': (op, payload) =>
             _syncUpdateExpense(op.id, payload, op.idempotencyKey),
         'deleteExpense': (op, payload) =>
@@ -1593,6 +1596,52 @@ class FinanceRepository {
     await _db.deleteOutboxOp(opId);
   }
 
+  /// [payload] of the create [op] with the shopping trip's lines the server
+  /// can know, or null when the expense has to wait for some of them: the
+  /// server marks only lines it has, with a price, as paid for, and charges
+  /// any other again at the list's next "Generate expense". A line whose
+  /// create failed for good does not hold the money back; it is left out, on
+  /// the op too, so its id changing later never changes the body under the
+  /// op's key.
+  Future<Map<String, dynamic>?> _withTripLinesToSend(
+      OutboxOp op, Map<String, dynamic> payload) async {
+    final request = payload['request'];
+    final lines = request is Map ? request['list_item_ids'] : null;
+    if (request is! Map || lines is! List || lines.isEmpty) return payload;
+    // It may be on the server already: what went out is what goes again.
+    if (outboxOpMayHaveLanded(op)) return payload;
+    final notThere = <String>{};
+    for (final change in await _db.getOutboxOpsByTypes(
+        const ['createItem', 'addItemAmount', 'updateItem'])) {
+      final about = jsonDecode(change.payloadJson) as Map;
+      final edit = change.type == 'updateItem';
+      final line = about[edit ? 'itemId' : 'tempId'];
+      if (!lines.contains(line)) continue;
+      final patch = about['patch'];
+      if (edit && !(patch is Map && patch.containsKey('price_cents'))) {
+        continue;
+      }
+      if (!outboxOpFailedForGood(change)) {
+        await holdOutboxOp(_db, op);
+        return null;
+      }
+      if (!edit) notThere.add(line as String);
+    }
+    if (notThere.isEmpty) return payload;
+    final ready = {
+      ...payload,
+      'request': {
+        ...request,
+        'list_item_ids': [
+          for (final line in lines)
+            if (!notThere.contains(line)) line,
+        ],
+      },
+    };
+    await _db.setOutboxPayload(op.id, ready);
+    return ready;
+  }
+
   Future<void> _syncCreateExpense(
       String opId, Map<String, dynamic> payload, String? idempotencyKey) async {
     final tempId = payload['tempId'] as String?;
@@ -1632,8 +1681,7 @@ class FinanceRepository {
                 percentage: (s['percentage'] as num?)?.toInt(),
               ))
           .toList(),
-      // A shopping trip's lines (plans/072): those the server knows by now
-      // (their creates rewrote the ids here when they synced).
+      // A shopping trip's lines (plans/072), see [_withTripLinesToSend].
       listItemIds: [
         for (final id
             in (requestRaw['list_item_ids'] as List?) ?? const <Object?>[])
