@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'l10n/app_language.dart';
 import 'l10n/app_localizations.dart';
 import 'theme/theme.dart';
 import 'router.dart';
@@ -409,7 +410,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       themeMode: themeMode,
       routerConfig: router,
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {

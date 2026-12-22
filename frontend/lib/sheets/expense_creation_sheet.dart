@@ -2426,13 +2426,6 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 /// than guess; it holds the whole-number reading.
 typedef TypedNumber = ({double? value, String? ambiguousWhole});
 
-/// [value] with [fractionDigits] decimals and the device's decimal point
-/// ("12.50", "12,50"), so a prefilled number reads like one the person types
-/// and [parseTypedNumber] reads it back.
-String deviceDecimalText(num value, int fractionDigits) => value
-    .toStringAsFixed(fractionDigits)
-    .replaceAll('.', deviceNumberSymbols().DECIMAL_SEP);
-
 /// Reads [text] with the device locale's separators. A form only one reading
 /// fits is accepted whatever the locale ("12,50" can only be a decimal, and
 /// "1.234,56" only groups with the dot); the locale settles a lone separator

@@ -1,4 +1,4 @@
-import '../sheets/expense_creation_sheet.dart' show deviceDecimalText;
+import 'format_number.dart' show deviceDecimalText;
 import 'uuid_validation.dart';
 
 /// What a link from outside the app asks for besides its route (plans/047,

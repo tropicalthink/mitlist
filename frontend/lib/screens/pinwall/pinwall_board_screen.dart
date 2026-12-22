@@ -35,6 +35,7 @@ import '../../widgets/pinwall/pinwall_composer.dart';
 import '../../widgets/pinwall/pinwall_note_card.dart';
 import 'pinwall_board_controller.dart';
 import 'pinwall_board_layout.dart';
+export 'pinwall_board_page.dart';
 import 'pinwall_board_canvas.dart';
 import 'pinwall_board_keepsake.dart';
 import 'pinwall_board_presence.dart';
@@ -90,22 +91,6 @@ class PinwallBoardScreen extends ConsumerStatefulWidget {
 
   /// A note to bring into view on opening: the one a reminder was about.
   final String? focusPostId;
-
-  /// The board as the `pinwallBoard` route (`/home/pinwall?note=<id>`),
-  /// which a note's reminder (the notification, the calendar) opens. It
-  /// floats over Home like the board Home's "All notes" opens.
-  static Page<void> page({LocalKey? key, String? focusPostId}) {
-    return CustomTransitionPage<void>(
-      key: key,
-      opaque: false,
-      barrierColor: Colors.transparent,
-      transitionDuration: BoardLayout.zoomDuration,
-      reverseTransitionDuration: BoardLayout.zoomDuration,
-      child: _PinwallBoardRoute(focusPostId: focusPostId),
-      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-          FadeTransition(opacity: animation, child: child),
-    );
-  }
 
   static Future<void> show(
     BuildContext context, {
@@ -1012,11 +997,13 @@ class _PinwallBoardScreenState extends ConsumerState<PinwallBoardScreen>
   }
 }
 
-/// Resolves what the board needs from the app's state when it opens as a
-/// route: the household on screen, the signed-in person, and the notes so
+/// The board as the `pinwallBoard` route (`/home/pinwall?note=<id>`), which a
+/// note's reminder (the notification, the calendar) opens; it floats over Home
+/// ([pinwallBoardPage]) like the board Home's "All notes" opens. Resolves what
+/// the board needs from the app's state: the household on screen, the signed-in person, and the notes so
 /// far (the board follows the live list from there).
-class _PinwallBoardRoute extends ConsumerWidget {
-  const _PinwallBoardRoute({this.focusPostId});
+class PinwallBoardRoute extends ConsumerWidget {
+  const PinwallBoardRoute({super.key, this.focusPostId});
 
   final String? focusPostId;
 
