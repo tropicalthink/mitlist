@@ -570,7 +570,14 @@ class ListDetailController extends ChangeNotifier {
       ).wait;
       if (_disposed) return;
       final cachedList = cached.list;
-      _hasLocalSnapshot = _hasLocalSnapshot || cachedList != null;
+      // A list this device knows only from the household's lists (just
+      // joined, a new phone) has things on it that are still to come: it is
+      // loading, not empty.
+      final itemsToCome = cachedList != null &&
+          cached.items.isEmpty &&
+          (cachedList.itemCount ?? 0) > 0;
+      _hasLocalSnapshot =
+          _hasLocalSnapshot || (cachedList != null && !itemsToCome);
       _sectionsDirty = true;
       _items
         ..clear()
@@ -701,6 +708,7 @@ class ListDetailController extends ChangeNotifier {
       if (_disposed) return;
       _sectionsDirty = true;
       _noticeArrivals(_items, items);
+      if (items.isNotEmpty) _isLoading = false;
       _items
         ..clear()
         ..addAll(items);

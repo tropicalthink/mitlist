@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/group_models.dart';
 import '../providers/group_provider.dart';
 import '../providers/list_provider.dart';
+import '../repositories/list_repository.dart';
 import '../router.dart' show currentGroupIdProvider, resetLastShellTab;
 import 'silent_failure.dart';
 
@@ -36,15 +37,26 @@ Future<String?> landingAfterJoinIn(
     }
     // The server names the list (`open_list_id` on the join's answer).
     final named = group.openListId;
-    if (named != null) return '/lists/${Uri.encodeComponent(named)}';
+    if (named != null) return await _filled(lists, named);
     final open = (await lists.getListsByGroupOnce(group.id))
         .where((l) => !l.isArchived)
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final newest = open.firstOrNull;
     if (newest == null) return null;
-    return '/lists/${Uri.encodeComponent(newest.id)}';
+    return await _filled(lists, newest.id);
   } catch (_) {
     return null;
   }
+}
+
+/// The path of [listId] once what is on it is here too, so it opens as it is
+/// rather than empty. Not for long: on a slow line the list says it loads.
+Future<String> _filled(ListRepository lists, String listId) async {
+  try {
+    await lists.refreshItems(listId).timeout(const Duration(seconds: 2));
+  } catch (_) {
+    // The list asks again when it opens.
+  }
+  return '/lists/${Uri.encodeComponent(listId)}';
 }
