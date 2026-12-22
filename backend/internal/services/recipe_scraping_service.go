@@ -208,12 +208,14 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 
 	// Always run heuristic fallback to fill gaps.
 	for _, r := range (heuristicParser{}).parse(doc, finalURL) {
-		if isUsable(r) {
+		// Beside structured data it also brings the page's picture,
+		// description and times, whatever it found of the recipe itself.
+		if isUsable(r) || len(results) > 0 {
 			results = append(results, tierResult{Name: "heuristic", R: r})
 		}
 	}
 
-	if len(results) == 0 || !anyStructured(results) && !looksLikeIngredientList(results[0].R.Ingredients) {
+	if len(results) == 0 || !anyStructured(results) && !looksLikeIngredientList(results[0].R.Ingredients) && !headedRecipe(doc, results[0].R) {
 		return nil, fmt.Errorf("could not extract recipe data from this url")
 	}
 
@@ -223,6 +225,7 @@ func (s *RecipeScrapingService) scrapeHTML(html, finalURL string) (*RecipeClipRe
 	}
 	merged.Title = cleanRecipeTitle(doc, merged.Title)
 	merged.InstructionsMD = withoutStepAsides(merged.InstructionsMD)
+	merged.Ingredients = withoutStepLines(merged.Ingredients, merged.InstructionsMD)
 	if merged.Servings != nil {
 		merged.ServingsCount = servingsCount(*merged.Servings)
 	}
@@ -765,7 +768,8 @@ func anyStructured(results []tierResult) bool {
 
 // looksLikeIngredientList tells a recipe's ingredients from the other lists
 // a page without structured data has (a roundup's recipe titles, an A to Z
-// index, a blog post's links): most ingredient lines carry an amount.
+// index, a blog post's links): most ingredient lines carry an amount, and
+// of two lines both do.
 func looksLikeIngredientList(ings []RecipeClipIngredient) bool {
 	if len(ings) < 2 {
 		return false
@@ -776,5 +780,18 @@ func looksLikeIngredientList(ings []RecipeClipIngredient) bool {
 			measured++
 		}
 	}
+	if len(ings) == 2 {
+		return measured == 2
+	}
 	return measured*2 >= len(ings)
+}
+
+// headedRecipe takes a list with few amounts ("Lait", "Ail", "Beurre") that
+// stands under the page's own ingredients heading and comes with a method.
+func headedRecipe(doc *goquery.Document, r RecipeClipResponse) bool {
+	if len(r.Ingredients) < 3 || strings.TrimSpace(r.InstructionsMD) == "" {
+		return false
+	}
+	lines := anchoredIngredientLines(pageOutline(doc))
+	return len(lines) >= 3 && lines[0] == r.Ingredients[0].RawText && amountLines(lines) > 0
 }
