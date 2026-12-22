@@ -154,6 +154,25 @@ func TestThatWasMe_MergeKeepsEveryBalance(t *testing.T) {
 	assert.Equal(t, "admin", roster[w.carol.ID].Role, "and with it the first place (what older apps read)")
 }
 
+// A cookbook shared with the household can only be changed by its owner, so
+// the guest's becomes the claimer's; one of their own stays with the guest.
+func TestThatWasMe_TheHouseholdsCookbookFollows(t *testing.T) {
+	w := newClaimWorld(t)
+	shared, own := uuid.New(), uuid.New()
+	execSQL(t, `INSERT INTO collections (id, user_id, group_id, name) VALUES ($1, $2, $3, 'Ours')`, shared, w.alice.ID, w.group.ID)
+	execSQL(t, `INSERT INTO collections (id, user_id, name) VALUES ($1, $2, 'Mine')`, own, w.alice.ID)
+	w.setGuest(t, w.alice, 3*time.Hour)
+	require.Equal(t, http.StatusCreated, w.claim(t, w.carolTok, w.alice).code)
+	require.Equal(t, http.StatusNoContent, w.confirm(t, w.bobTok, w.alice).code)
+
+	owner := func(id uuid.UUID) (u uuid.UUID) {
+		require.NoError(t, testDB.QueryRow(context.Background(), `SELECT user_id FROM collections WHERE id = $1`, id).Scan(&u))
+		return u
+	}
+	assert.Equal(t, w.carol.ID, owner(shared))
+	assert.Equal(t, w.alice.ID, owner(own))
+}
+
 // Who can be claimed, by whom, and when.
 func TestThatWasMe_Refusals(t *testing.T) {
 	w := newClaimWorld(t)
