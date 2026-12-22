@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../models/member_claim_models.dart';
 import '../providers/group_provider.dart';
 import '../services/api_error_mapper.dart' show ApiException;
+import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../utils/format_currency.dart';
 import '../utils/friendly_error.dart';
@@ -253,10 +254,17 @@ class _ThatWasMeSheetState extends ConsumerState<ThatWasMeSheet> {
               : () => Navigator.of(context).pop(ThatWasMeOutcome.none),
         ),
     ]);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
+    // What moves is read as the sheet opens: it grows to it, not jumps.
+    return AnimatedSize(
+      duration: MitlistAnimations.resolve(
+          context, SpringCurve.settleTime(MitlistSprings.snap)),
+      curve: const SpringCurve(MitlistSprings.snap),
+      alignment: Alignment.topCenter,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
     );
   }
 }

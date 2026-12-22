@@ -918,6 +918,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           onTap: () => showAppBottomSheet<void>(
             context: context,
             title: l10n.accountDisplayRow,
+            titleIn: (l10n) => l10n.accountDisplayRow,
             body: const _DisplaySettings(),
           ),
         ),
@@ -1003,7 +1004,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         // This screen lives outside the tab shell, so a fresh page load —
         // Polar's success URL, the OAuth callback, a bookmark — has nothing
         // to pop and no tabs either. Give it a way home.
-        leading: (GoRouter.maybeOf(context)?.canPop() ?? true)
+        // Asked of this page's own route: the router also counts a page on
+        // top, and this one is not built again when that is closed (household
+        // settings reloaded, then Back, left You with no way out).
+        leading: GoRouter.maybeOf(context) == null ||
+                (ModalRoute.canPopOf(context) ?? true)
             ? null
             : IconButton(
                 icon: const Icon(Icons.home_outlined),
@@ -1278,7 +1283,7 @@ class _MenuRow extends StatelessWidget {
                     if (value != null)
                       Text(
                         value!,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: Theme.of(context)
@@ -1289,9 +1294,12 @@ class _MenuRow extends StatelessWidget {
                   ],
                 ),
               ),
-              // Flexible so a long value (a language, large text) shares
-              // the row instead of pushing past its edge.
-              if (trailing != null)
+              // A switch takes its own width, at the row's end. A value is
+              // flexible, so a long one (a language, large text) shares the
+              // row instead of pushing past its edge.
+              if (trailing case final Switch toggle)
+                toggle
+              else if (trailing != null)
                 Flexible(child: trailing!)
               else if (onTap != null)
                 AppIcon(

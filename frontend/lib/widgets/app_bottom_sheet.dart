@@ -18,10 +18,14 @@ class AppBottomSheet extends StatefulWidget {
     super.key,
     required this.title,
     required this.body,
+    this.titleIn,
     this.onDragDismissRequested,
   });
 
   final String title;
+
+  /// Read on every build in place of [title], so it follows the language.
+  final String Function(AppLocalizations l10n)? titleIn;
   final Widget body;
   final Future<void> Function()? onDragDismissRequested;
 
@@ -144,7 +148,9 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
                           children: [
                             Expanded(
                               child: Text(
-                                widget.title,
+                                widget.titleIn
+                                        ?.call(AppLocalizations.of(context)!) ??
+                                    widget.title,
                                 style: textTheme.titleMedium,
                               ),
                             ),
@@ -194,6 +200,10 @@ class _AppBottomSheetState extends State<AppBottomSheet> {
 Future<T?> showAppBottomSheet<T>({
   required BuildContext context,
   required String title,
+
+  /// The title in the language of the moment, for the one sheet that changes
+  /// it while open.
+  String Function(AppLocalizations l10n)? titleIn,
   required Widget body,
   bool isDirty = false,
   ValueListenable<bool>? isDirtyListenable,
@@ -275,6 +285,7 @@ Future<T?> showAppBottomSheet<T>({
             },
             child: AppBottomSheet(
               title: title,
+              titleIn: titleIn,
               body: body,
               onDragDismissRequested: () => handleGuardedDragDismiss(context),
             ),
@@ -289,6 +300,7 @@ Future<T?> showAppBottomSheet<T>({
         },
         child: AppBottomSheet(
           title: title,
+          titleIn: titleIn,
           body: body,
           onDragDismissRequested:
               usesGuardedDrag ? () => handleGuardedDragDismiss(context) : null,
