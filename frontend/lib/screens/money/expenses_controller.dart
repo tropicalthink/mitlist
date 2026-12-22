@@ -201,6 +201,13 @@ class ExpensesController extends ChangeNotifier {
   bool _isSettling = false;
 
   double _balance = 0;
+
+  /// The balance was read for a known person: until then [_balance] is an
+  /// unknown, not a zero.
+  bool _balanceKnown = false;
+
+  /// The visit's first server read is still on its way.
+  bool _awaitingServer = false;
   int _openBalanceCount = 0;
   String? _groupId;
   String _groupCurrency = 'USD';
@@ -245,6 +252,13 @@ class ExpensesController extends ChangeNotifier {
   bool get hasHousehold => _hasHousehold;
   bool get isSettling => _isSettling;
   double get balance => _balance;
+
+  /// Whether [balance] is what the person owes or is owed, rather than not
+  /// read yet (the expenses land before the summary; a first load failed).
+  bool get balanceKnown => _balanceKnown;
+
+  /// The balance is not known, and the server may still say it.
+  bool get balancePending => !_balanceKnown && _awaitingServer;
   int get openBalanceCount => _openBalanceCount;
   String? get groupId => _groupId;
   String? get currentUserId => _currentUserId;
@@ -504,6 +518,7 @@ class ExpensesController extends ChangeNotifier {
       // render immediately when present.
       _isLoading = validGroupId != null && expenses.isEmpty;
       _isRefreshing = validGroupId != null;
+      _awaitingServer = validGroupId != null;
       _notify();
 
       // Background refresh; keep cached UI if this fails.
@@ -634,6 +649,7 @@ class ExpensesController extends ChangeNotifier {
       );
       if (_disposed) return;
       _isRefreshing = false;
+      _awaitingServer = false;
       _isLoading = false;
       _hasMore = fetchedCount == limit;
       _notify();
@@ -641,6 +657,7 @@ class ExpensesController extends ChangeNotifier {
       _logger.w('Background expenses refresh failed', error: e);
       if (_disposed) return;
       _isRefreshing = false;
+      _awaitingServer = false;
       _isLoading = false;
       _notify();
     }
@@ -685,6 +702,7 @@ class ExpensesController extends ChangeNotifier {
     String? currentUserId,
     AppLocalizations l10n,
   ) {
+    _balanceKnown = summary != null && currentUserId != null;
     if (summary == null) {
       _balance = 0;
       _openBalanceCount = 0;

@@ -8,13 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/attachment_models.dart';
 import 'package:mitlist/models/list_item_photo_models.dart';
 import 'package:mitlist/models/auth_models.dart';
+import 'package:mitlist/models/finance_models.dart' show CreateExpenseRequest;
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/providers/attachment_provider.dart';
 import 'package:mitlist/providers/auth_provider.dart';
+import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/repositories/grocery_repository.dart';
 import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/screens/lists/list_detail_controller.dart';
@@ -480,6 +483,13 @@ class _SlowGroups implements GroupService {
       );
 }
 
+/// A line a trip's expense paid for.
+const _paidLine = '55555555-5555-4555-8555-555555555555';
+
+DioException _noAnswer() => DioException(
+    requestOptions: RequestOptions(path: '/expenses'),
+    type: DioExceptionType.connectionError);
+
 /// The list's server, whose answer to the list itself waits for [gate], and
 /// whose cost summary is a second away.
 class _HeldListService extends _PhotoCountingService {
@@ -487,6 +497,14 @@ class _HeldListService extends _PhotoCountingService {
 
   final Future<void> _gate;
   int costSummaryCalls = 0;
+  int generateCalls = 0;
+
+  @override
+  Future<Map<String, dynamic>> generateExpense(String listId,
+      {String? description}) async {
+    generateCalls++;
+    return {'id': 'e-new', 'description': 'Groceries', 'amount': 450};
+  }
 
   @override
   Future<ItemList> getList(String id) async {
@@ -510,11 +528,14 @@ Future<ListDetailController> _openedController(
   WidgetTester tester,
   _HeldListService service, {
   Map<String, int?> items = const {'a': null},
+  AppDatabase? database,
+  FinanceRepository? finance,
 }) async {
-  final db = AppDatabase(drift.DatabaseConnection(
-    NativeDatabase.memory(),
-    closeStreamsSynchronously: true,
-  ));
+  final db = database ??
+      AppDatabase(drift.DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ));
   addTearDown(db.close);
   final now = DateTime.utc(2026);
   await db.upsertListsRows([
@@ -565,6 +586,8 @@ Future<ListDetailController> _openedController(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       appDatabaseProvider.overrideWithValue(db),
+      if (finance != null)
+        financeRepositoryProvider.overrideWith((ref) async => finance),
       grocerySeedProvider.overrideWith((ref) async {}),
       listServiceProviderAsync.overrideWith((ref) async => service),
       listRepositoryProvider.overrideWith((ref) async => repo),
@@ -652,6 +675,78 @@ void main() {
       expect(service.costSummaryCalls, 0);
       expect(summary, {'total_cents': 751, 'equal_share_cents': 376});
       await tester.pump(const Duration(seconds: 5));
+    });
+  });
+
+  group('"Generate expense" with a trip expense still queued', () {
+    late AppDatabase db;
+    late FakeFinanceService server;
+    late FinanceRepository money;
+    late _HeldListService service;
+
+    Future<ListDetailController> open(WidgetTester tester,
+        {List<String> paidFor = const [_paidLine]}) async {
+      db = AppDatabase(drift.DatabaseConnection(NativeDatabase.memory(),
+          closeStreamsSynchronously: true));
+      server = FakeFinanceService();
+      money = FinanceRepository(db: db, remote: server, autoSync: false);
+      service = _HeldListService();
+      await money.createExpenseOfflineFirst(CreateExpenseRequest(
+        groupId: 'group-1',
+        payerId: 'me',
+        amount: 450,
+        baseAmount: 450,
+        description: 'Groceries',
+        date: DateTime.utc(2026, 12, 20),
+        listItemIds: paidFor,
+      ));
+      final controller = await _openedController(tester, service,
+          items: const {_paidLine: 450}, database: db, finance: money);
+      await pumpUntil(tester, () => controller.items.isNotEmpty);
+      return controller;
+    }
+
+    Future<Object?> generate(
+        WidgetTester tester, ListDetailController controller) async {
+      Object? outcome;
+      unawaited(controller
+          .generateExpense()
+          .then<void>((made) => outcome = made?.id)
+          .catchError((Object e) {
+        outcome = e;
+      }));
+      await pumpUntil(tester, () => outcome != null);
+      await tester.pump(const Duration(seconds: 5));
+      return outcome;
+    }
+
+    testWidgets('the trip expense goes first', (tester) async {
+      final controller = await open(tester);
+      expect(await generate(tester, controller), 'e-new');
+      expect(server.createCalls.single.listItemIds, [_paidLine]);
+      expect(service.generateCalls, 1);
+    });
+
+    testWidgets('one that cannot go out holds the charge back', (tester) async {
+      final controller = await open(tester);
+      server.throwOnCreate = _noAnswer();
+      expect(await generate(tester, controller), isA<ListNotSyncedException>());
+      expect(service.generateCalls, 0);
+    });
+
+    testWidgets('one that failed for good says so', (tester) async {
+      final controller = await open(tester);
+      await db.customUpdate('UPDATE outbox_ops SET attempt_count = 99');
+      expect(await generate(tester, controller),
+          isA<ListChangesFailedException>());
+      expect(service.generateCalls, 0);
+    });
+
+    testWidgets('one for another list is none of its business', (tester) async {
+      final controller = await open(tester,
+          paidFor: const ['55555555-5555-4555-8555-555555555556']);
+      server.throwOnCreate = _noAnswer();
+      expect(await generate(tester, controller), 'e-new');
     });
   });
 

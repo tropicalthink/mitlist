@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -22,13 +22,17 @@ import 'package:mitlist/providers/outbox_provider.dart'
     show connectivityServiceProvider;
 import 'package:mitlist/router.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
+import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/widgets/list/list_detail_skeleton.dart';
 import 'package:mitlist/widgets/list/staple_chips.dart';
 import 'package:mitlist/screens/lists/lists_screen.dart';
 import 'package:mitlist/services/api_client.dart';
+import 'package:mitlist/repositories/list_repository.dart';
 import 'package:mitlist/services/auth_service.dart';
+import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/sse_service.dart';
+import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
@@ -144,6 +148,12 @@ class _Server {
           'today_meals': [],
         }),
     'GET /billing/status': (_) => const FakeReply(404),
+    'GET /invites/MOLE/preview': (_) => const FakeReply.ok({
+          'household_name': 'Beach house',
+          'inviter_name': 'Sam',
+          'member_count': 3,
+          'status': 'valid',
+        }),
   };
 
   FakeReply _ops(RequestOptions request) {
@@ -184,12 +194,19 @@ class _Auth implements AuthService {
   _Auth(this.tokens);
   final FakeTokenStore tokens;
   bool signedIn = false;
+  int guestsMade = 0;
+
+  /// Whose data this phone holds: whoever was signed in here last.
+  String? owner;
+
+  @override
+  String? get localDataOwner => owner;
 
   /// The server answers the new guest once the test says so.
   final guestMade = Completer<void>();
 
   @override
-  Future<bool> bootstrapSession() async => false;
+  Future<bool> bootstrapSession() async => signedIn;
 
   @override
   Future<bool> isAuthenticated() async => signedIn;
@@ -208,8 +225,10 @@ class _Auth implements AuthService {
     String? language,
     String? timeZone,
   }) async {
+    guestsMade++;
     await guestMade.future;
     signedIn = true;
+    owner = _me;
     await tokens.save(accessToken: 'access', refreshToken: 'refresh');
     return TokenPair(
         accessToken: 'access', refreshToken: 'refresh', user: _guest);
@@ -270,8 +289,9 @@ class _Phone {
       closeStreamsSynchronously: true));
   late ProviderContainer container;
 
-  Future<void> open(WidgetTester tester) async {
-    SharedPreferences.setMockInitialValues({});
+  Future<void> open(WidgetTester tester,
+      {Map<String, Object> prefs = const {}}) async {
+    SharedPreferences.setMockInitialValues(prefs);
     tester.view.physicalSize = const Size(360 * 3, 780 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -678,6 +698,199 @@ void main() {
     await phone.settle(tester, 8);
     expect(find.descendant(of: list, matching: find.byType(StapleChips)),
         findsOneWidget);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'Invite code opened while the household is being made, then closed '
+      'again: the list still takes over', (tester) async {
+    final phone = _Phone(latency: const Duration(milliseconds: 800));
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    // The guest exists; the household is still on its way.
+    for (var i = 0; i < 60 && !phone.auth.signedIn; i++) {
+      await phone.settle(tester, 1);
+    }
+    expect(phone.server.lists, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await phone.settle(tester, 40);
+    expect(find.byType(JoinHouseholdSheet), findsOneWidget);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(JoinHouseholdSheet)),
+            rootNavigator: true)
+        .pop();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(phone.server.groups, hasLength(1));
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'a code typed on the first screen opens the invite, with no sheet left '
+      'over it', (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.tap(find.byKey(const ValueKey('cold-start-invite')));
+    await phone.settle(tester, 4);
+    await tester.enterText(
+        find.descendant(
+            of: find.byType(JoinHouseholdSheet),
+            matching: find.byType(EditableText)),
+        'mole');
+    await phone.settle(tester, 4);
+    await tester.tap(find.text('Continue'));
+    await phone.settle(tester, 12);
+    expect(find.byType(JoinHouseholdSheet), findsNothing);
+    expect(find.byType(ColdStartScreen), findsNothing);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    await phone.close(tester);
+  });
+
+  // The cold start signs a new guest in by itself, and a sign-in by anyone
+  // else wipes what this phone still holds for the last account.
+  testWidgets(
+      'someone whose session ended is not signed in as a new guest: the '
+      'welcome page offers their account', (tester) async {
+    final phone = _Phone();
+    phone.auth.owner = 'cccccccc-cccc-cccc-cccc-cccccccccccc';
+    phone.auth.guestMade.complete();
+    await phone.open(tester);
+    await phone.settle(tester, 20);
+    expect(phone.auth.guestsMade, 0);
+    expect(find.byType(ColdStartScreen), findsNothing);
+    expect(find.text('I have an account'), findsOneWidget);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'the answer to making the household is lost, and the next read fails '
+      'too: still one household', (tester) async {
+    final phone = _Phone();
+    final routes = phone.server.routes;
+    final read = routes['GET /groups']!, make = routes['POST /groups']!;
+    var reads = 0, makes = 0;
+    Never lost(RequestOptions o) => throw DioException.connectionError(
+        requestOptions: o,
+        reason: 'gone',
+        error: const SocketException('Connection closed'));
+    routes['GET /groups'] = (o) => ++reads == 2 ? lost(o) : read(o);
+    routes['POST /groups'] = (o) async {
+      final answer = await make(o);
+      return ++makes == 1 ? lost(o) : answer;
+    };
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(phone.server.groups, hasLength(1));
+    await phone.close(tester);
+  });
+
+  /// The app killed while the cold start wrote its lines: the guest, the
+  /// household and its list exist, 'Oat milk' is on it, the rest is only in
+  /// the lines kept on the device.
+  Future<List<String>> relaunch(WidgetTester tester, _Phone phone,
+      {required String linesOf}) async {
+    final now = _iso(DateTime.now());
+    phone.auth.signedIn = true;
+    phone.auth.owner = _me;
+    final group = {
+      'id': _gid,
+      'name': 'Home',
+      'currency': 'EUR',
+      'member_count': 1,
+      'created_at': now,
+      'updated_at': now,
+    };
+    phone.server.groups.add(group);
+    phone.server.lists.add({
+      'id': _lid,
+      'group_id': _gid,
+      'name': 'Groceries',
+      'type': 'shopping',
+      'created_at': now,
+      'updated_at': now,
+    });
+    // Its own writes, still queued as the kill left them.
+    final repo = ListRepository(
+        db: phone.db, remote: FakeListService(), onLocalWrite: () {});
+    await tester.runAsync(() async {
+      await phone.db.upsertListsRows([
+        ListsTableCompanion(
+          id: const Value(_lid),
+          groupId: const Value(_gid),
+          name: const Value('Groceries'),
+          type: const Value('shopping'),
+          createdAt: Value(DateTime.now()),
+          updatedAt: Value(DateTime.now()),
+        ),
+      ]);
+      await writeFirstLine(repo, _lid, 'Oat milk', addedBy: _me);
+    });
+    await phone.open(tester, prefs: {
+      'current_group_id': _gid,
+      ColdStartLines.key: ['Oat milk', '2 kg rice', 'Eggs'],
+      ColdStartLines.ownerKey: linesOf,
+    });
+    await phone.settle(tester, 40);
+    final saved = await tester.runAsync(() => repo.getListWithItemsOnce(_lid));
+    return [for (final i in saved!.items) i.name]..sort();
+  }
+
+  testWidgets(
+      'killed before the typed lines were all written: the next launch puts '
+      'the rest on the first list, once each', (tester) async {
+    final phone = _Phone();
+    expect(await relaunch(tester, phone, linesOf: _me),
+        ['Eggs', 'Oat milk', 'rice']);
+    expect(await ColdStartLines.read(), isEmpty);
+    expect(phone.server.groups, hasLength(1));
+    expect(phone.server.lists, hasLength(1));
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'once the guest exists the typed lines are kept as theirs, until the '
+      'list has them', (tester) async {
+    final phone = _Phone();
+    final make = phone.server.routes['POST /groups']!;
+    final held = Completer<void>();
+    phone.server.routes['POST /groups'] = (o) async {
+      await held.future;
+      return make(o);
+    };
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(await ColdStartLines.owner(), isNull);
+    phone.auth.guestMade.complete();
+    await phone.settle(tester, 10);
+    // A kill here leaves a guest signed in and these for the next launch.
+    expect(await ColdStartLines.owner(), _me);
+    expect(await ColdStartLines.read(), ['Oat milk']);
+    held.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(await ColdStartLines.owner(), isNull);
+    expect(await ColdStartLines.read(), isEmpty);
+    await phone.close(tester);
+  });
+
+  testWidgets('lines typed for another account never reach this one\'s list',
+      (tester) async {
+    final phone = _Phone();
+    expect(
+        await relaunch(tester, phone,
+            linesOf: 'dddddddd-dddd-dddd-dddd-dddddddddddd'),
+        ['Oat milk']);
     await phone.close(tester);
   });
 }

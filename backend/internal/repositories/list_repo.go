@@ -1100,6 +1100,9 @@ func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UU
 	if err != nil {
 		return uuid.Nil, false, err
 	}
+	// The expense is saved: marking what it charged finishes even when the
+	// phone has gone, or its next try would charge the same items again.
+	ctx = context.WithoutCancel(ctx)
 	if _, err := tx.Exec(ctx, `
 		UPDATE list_items SET generated_expense_id = $2 WHERE id = ANY($1)
 	`, items, id); err != nil {

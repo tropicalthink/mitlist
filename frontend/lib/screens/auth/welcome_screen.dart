@@ -19,6 +19,7 @@ import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/oauth_flow.dart';
 import '../../utils/open_in_app.dart';
+import '../../utils/silent_failure.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/app_icon.dart';
@@ -34,7 +35,9 @@ import 'cold_start_screen.dart';
 /// list itself ([ColdStartScreen]): no welcome, slides or tour. Until the
 /// server has answered (at most a moment) the page stays blank; a server
 /// that cannot be reached at all gets the list too, which keeps what is
-/// typed and makes itself once the server answers.
+/// typed and makes itself once the server answers. Someone who was signed in
+/// here before gets the account-first page instead: they have an account to
+/// go back to.
 ///
 /// A server without `guest_start` (older and self-hosted ones) keeps the
 /// account-first page: the name, one line, create an account, sign in, and
@@ -53,12 +56,31 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _waited = false;
   Timer? _waitTimer;
 
+  /// Someone was signed in on this device and their session is over (they
+  /// logged out, or the server ended it): not a first launch. The cold start
+  /// would sign them in as a new guest by itself, and that wipes what this
+  /// device still holds for them, changes not sent yet included. Null until
+  /// known; decided once, as the cold start's own guest is no such session.
+  bool? _returning;
+
   @override
   void initState() {
     super.initState();
     _waitTimer = Timer(const Duration(milliseconds: 1200), () {
       if (mounted) setState(() => _waited = true);
     });
+    unawaited(_readLastSession());
+  }
+
+  Future<void> _readLastSession() async {
+    var returning = false;
+    try {
+      final auth = await ref.read(authServiceProviderAsync.future);
+      returning = auth.localDataOwner != null && !await auth.isAuthenticated();
+    } catch (e, st) {
+      reportSilentFailure(e, st);
+    }
+    if (mounted) setState(() => _returning = returning);
   }
 
   @override
@@ -86,10 +108,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (!invited) {
       final features = ref.watch(serverFeaturesProvider);
       final guestStart = features.valueOrNull?.guestStart;
-      if (features.isLoading && !features.hasValue && !_waited) {
+      // A server without guest_start gets the account-first page either way.
+      if (guestStart != false && _returning == null ||
+          features.isLoading && !features.hasValue && !_waited) {
         return const Scaffold(body: SizedBox.expand());
       }
-      if (guestStart != false) return const ColdStartScreen();
+      if (guestStart != false && _returning == false) {
+        return const ColdStartScreen();
+      }
     }
     return _buildAccountFirst(invited ? invite : null);
   }

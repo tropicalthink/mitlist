@@ -114,7 +114,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   /// Open turns due this week at the last read, for the week's Closed line;
   /// null until read in this visit.
-  int? _weekOpen;
+  Map<String, String?>? _weekOpen;
   String? _weekGroup;
 
   /// Who finished the week's last turn and when, for whose hand draws the
@@ -175,6 +175,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   /// "Your turns are yours again.", in the away line for this visit.
   String? _awayBackLine;
+
+  /// The household whose time away was asked for last, answered or not: a
+  /// change to it is told only once [_away] can say whether it still holds.
+  String? _awayReadFor;
 
   // Baseline line height for the pinned section header's labelMedium text; the
   // actual header extent is scaled by the user's text scale in build().
@@ -244,8 +248,14 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       final repo = await ref.read(choreRepositoryProvider.future);
 
       await _sub?.cancel();
+      if (!mounted) return;
       final gid = groupId!;
-      _groupId = gid;
+      if (_groupId != gid) {
+        setState(() {
+          if (_groupId != null) _leaveHousehold();
+          _groupId = gid;
+        });
+      }
       _sub = repo.watchCurrentChores(gid).listen((currentChores) {
         if (!mounted) return;
         _applyCurrentChores(currentChores);
@@ -308,6 +318,21 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     }
   }
 
+  /// What was read or said about the household left behind: none of it is
+  /// true of the next one, whose own answers may be slow or offline.
+  void _leaveHousehold() {
+    _away = null;
+    _awayEnded = const [];
+    _awayBackLine = null;
+    _awayReadFor = null;
+    _load = const [];
+    _weekClosing = null;
+    _weekClosingOwed = false;
+    _lastDoneBy = null;
+    _memberNames = {};
+    _members = const [];
+  }
+
   /// Member display names, so assignee avatars and turn labels show real
   /// names. Re-applies the rows already on screen once they arrive.
   Future<void> _loadMemberNames(String gid) async {
@@ -339,7 +364,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         () async {
           try {
             final load = await choreService.getChoreLoad(gid, days: 30);
-            if (mounted) setState(() => _load = load);
+            if (mounted && _groupId == gid) setState(() => _load = load);
           } catch (e) {
             _logger.w('Chore load fetch failed', error: e);
           }
@@ -348,8 +373,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
           try {
             final away = await choreService.listAway(gid);
             final today = DateUtils.dateOnly(DateTime.now());
-            if (mounted) {
+            if (mounted && _groupId == gid) {
               setState(() {
+                _awayReadFor = gid;
                 _away = away == null
                     ? null
                     : [
@@ -365,6 +391,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
             }
           } catch (e) {
             _logger.w('Away fetch failed', error: e);
+            if (mounted && _groupId == gid) {
+              setState(() => _awayReadFor = gid);
+            }
           }
         }(),
       ]);
@@ -587,12 +616,15 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final last = _weekGroup == gid ? _weekOpen : null;
     _weekGroup = gid;
     _weekOpen = open;
-    if (open > 0) {
+    if (open.isNotEmpty) {
       _weekClosing = null;
       _weekClosingOwed = false;
       return;
     }
-    if (last == null || last == 0 || _weekClosing != null) return;
+    if (last == null || last.isEmpty || _weekClosing != null) return;
+    // Put off, skipped or deleted leaves the week empty too, but not done.
+    final byId = {for (final entry in rows) entry.chore.id: entry};
+    if (!last.entries.every((e) => _turnDone(byId[e.key], e.value))) return;
     _weekClosingOwed = true;
     if (_held.isEmpty) _playWeekClosing();
   }
@@ -605,6 +637,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     final play = MomentDirector.of(context).play(
       ChoresWeekDone(gid, DateFormat('yyyy-MM-dd').format(weekStart)),
       reduceMotion: !MitlistAnimations.enabled(context),
+      own: _lastDoneBy == _myUserId,
     );
     // Words are the moment here: without them the queue says enough.
     if (!play.words) return;
@@ -625,9 +658,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
 
   /// Turns due before [weekEnd] that are still to do, the household's, not
   /// only the reader's. A turn done here and not sent yet counts as the
-  /// turn the server will make.
-  int _openThisWeek(List<CurrentChore> rows, DateTime now, DateTime weekEnd) {
-    var open = 0;
+  /// turn the server will make. Each chore's id with its open turn's.
+  Map<String, String?> _openThisWeek(
+      List<CurrentChore> rows, DateTime now, DateTime weekEnd) {
+    final open = <String, String?>{};
     for (final entry in rows) {
       if (!entry.chore.isActive) continue;
       final pending = entry.pendingAssignment;
@@ -645,9 +679,19 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       }
       if (due == null) continue;
       final day = DateTime(due.year, due.month, due.day);
-      if (day.isBefore(weekEnd)) open++;
+      if (day.isBefore(weekEnd)) open[entry.chore.id] = pending?.id;
     }
     return open;
+  }
+
+  /// Whether the turn [turnId] of [entry]'s chore, open when last read, was
+  /// done.
+  static bool _turnDone(CurrentChore? entry, String? turnId) {
+    bool completed(ChoreAssignment? a) =>
+        a != null && a.status.toLowerCase() == 'completed';
+    if (entry == null) return false;
+    return completed(entry.pendingAssignment) ||
+        (completed(entry.lastAssignment) && entry.lastAssignment!.id == turnId);
   }
 
   /// A held row finished its moment: it settles into the ledger, or, for a
@@ -980,6 +1024,17 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         if (until == null || DateUtils.dateOnly(until).isBefore(today)) {
           return RippleWords.drop;
         }
+        final away = _away;
+        if (away == null) return null;
+        // Taken back, cut short or changed since: these dates are not true
+        // any more (a change of dates is a ripple of its own).
+        final from = ripple.from;
+        if (!away.any((a) =>
+            a.userId == ripple.personId &&
+            DateUtils.isSameDay(a.endsOn, until) &&
+            (from == null || DateUtils.isSameDay(a.startsOn, from)))) {
+          return RippleWords.drop;
+        }
         return RippleWords(
             l10n.momentRippleAway(name, DateFormat.MMMd(locale).format(until)));
       case RippleKind.merge ||
@@ -1049,9 +1104,10 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
     if (me == null || !mounted) return;
     final key = _awayBackKey(gid, ended);
     final prefs = await SharedPreferences.getInstance();
-    if (ThreadLedger.toldOf(prefs, me, [key]).isNotEmpty || !mounted) return;
+    if (ThreadLedger.toldOf(prefs, me, [key]).isNotEmpty) return;
+    if (!mounted || _groupId != gid) return;
     await ThreadLedger.markTold(prefs, me, [key]);
-    if (!mounted) return;
+    if (!mounted || _groupId != gid) return;
     final play = MomentDirector.of(context)
         .play(AwayBack(key), reduceMotion: !MitlistAnimations.enabled(context));
     if (!play.words) return;
@@ -1883,6 +1939,12 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
         if (mounted) _loadChores();
       });
     }
+    // Leaving the tab puts "Your turns are yours again." away.
+    if (!visible && _awayBackLine != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _awayBackLine = null);
+      });
+    }
     ref.listen<String?>(currentGroupIdProvider, (previous, next) {
       if (previous == next) return;
       if (visible) {
@@ -2142,7 +2204,9 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
                   child: RippleLine(
                     groupId: _groupId,
                     feature: RippleFeature.chores,
-                    ready: !_isLoading && _members.isNotEmpty,
+                    ready: !_isLoading &&
+                        _members.isNotEmpty &&
+                        _awayReadFor == _groupId,
                     visible: visible,
                     wordsFor: (r) => _rippleWords(r, l10n),
                     onTold: (r) {

@@ -8,7 +8,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter/services.dart' show FontLoader, SystemChannels;
+import 'package:flutter/services.dart'
+    show MethodChannel, FontLoader, SystemChannels;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1769,6 +1770,12 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger
           .setMockMethodCallHandler(SystemChannels.platform, null));
+      // The native patterns: none here, so the plain haptics stand in.
+      const native = MethodChannel('me.mitlist/haptics');
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(native, (call) async => false);
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(native, null));
       return calls;
     }
 
@@ -1825,6 +1832,64 @@ void main() {
       expect(calls, isEmpty);
       expect(tester.takeException(), isNull);
       InkMakers.instance.clear();
+    });
+
+    testWidgets('deleting the last open line does not finish the list',
+        (tester) async {
+      final opened = await _openReal(tester, [
+        _row('a', 'Apples', 0, checked: true),
+        _row('b', 'Bread', 1),
+      ]);
+      final calls = haptics(tester);
+      await opened.repo.deleteItemOfflineFirst(_lid, 'b');
+      await _settle(tester);
+      await _settle(tester);
+      expect(find.text('Bread'), findsNothing);
+      expect(find.text('That was the last one.'), findsNothing);
+      expect(calls, isEmpty);
+    });
+
+    testWidgets(
+        'a housemate ticking the last line: no buzz, and no "between you"',
+        (tester) async {
+      InkMakers.instance.clear();
+      addTearDown(InkMakers.instance.clear);
+      final opened = await _openReal(tester, [
+        _row('a', 'Apples', 0, checked: true),
+        _row('b', 'Bread', 1),
+      ]);
+      final calls = haptics(tester);
+      InkMakers.instance
+        ..note('a', 'sam')
+        ..note('b', 'alex');
+      await opened.db.upsertListItemsRows([
+        _row('b', 'Bread', 1, checked: true),
+      ]);
+      await _settle(tester);
+      await _settle(tester);
+      expect(find.text('Both done.'), findsOneWidget);
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('a line unticked here and ticked by a housemate is theirs',
+        (tester) async {
+      InkMakers.instance.clear();
+      addTearDown(InkMakers.instance.clear);
+      final opened = await _openReal(tester, [_row('a', 'Apples', 0)]);
+      await tester.tap(find.byType(InkCheck).first);
+      await _settle(tester);
+      await _settle(tester);
+      await opened.repo
+          .setItemsCheckedOfflineFirst(_lid, ['a'], checked: false);
+      await _settle(tester);
+      final calls = haptics(tester);
+      InkMakers.instance.note('a', 'sam');
+      await opened.db.upsertListItemsRows([
+        _row('a', 'Apples', 0, checked: true),
+      ]);
+      await _settle(tester);
+      await _settle(tester);
+      expect(calls, isEmpty);
     });
 
     testWidgets('the add line shows the picture of what is being typed',

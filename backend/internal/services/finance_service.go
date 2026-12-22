@@ -5,6 +5,7 @@ import (
 	"errors"
 	"math"
 	"math/big"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -179,7 +180,8 @@ const maxChargedListItems = 500
 // shopping trip's "Add expense" (plans/072 thread 2). Each priced line of the
 // household that no expense covers yet is marked with it, so a later "Split
 // this shop" on that list charges only what was added since. The caller has
-// just created the expense as a member.
+// just created the expense as a member. It finishes when the phone has gone:
+// the retry is answered with the expense, so nothing else would mark them.
 func (s *FinanceService) ChargeListItems(ctx context.Context, expense *models.Expense, itemIDs []uuid.UUID) error {
 	charger, ok := s.financeRepo.(listItemCharger)
 	if !ok || len(itemIDs) == 0 {
@@ -188,7 +190,7 @@ func (s *FinanceService) ChargeListItems(ctx context.Context, expense *models.Ex
 	if len(itemIDs) > maxChargedListItems {
 		itemIDs = itemIDs[:maxChargedListItems]
 	}
-	_, err := charger.MarkListItemsCharged(ctx, expense.GroupID, expense.ID, itemIDs)
+	_, err := charger.MarkListItemsCharged(context.WithoutCancel(ctx), expense.GroupID, expense.ID, itemIDs)
 	return err
 }
 
@@ -994,6 +996,11 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	if err != nil {
 		return err
 	}
+	if counterpartyLeft {
+		if counterpartyLeft, err = s.followMerge(ctx, settlement); err != nil {
+			return err
+		}
+	}
 	settlement.Status = models.SettlementStatusPending
 	if counterpartyLeft && s.confirmsForFormerMember(ctx, settlement, userID) {
 		now := time.Now().UTC()
@@ -1200,6 +1207,42 @@ func (s *FinanceService) hasLeft(ctx context.Context, groupID, userID uuid.UUID)
 		}
 	}
 	return false, &api.ValidationError{Message: "settlement must be between members of this household"}
+}
+
+// followMerge names, in a payment about to be recorded, the member its
+// counterparty turned out to be ("That was me", D-83) in place of the guest: a
+// phone that had not heard of the merge still sends the guest, whose part of
+// the household is the member's now, and money put on the guest could never be
+// settled. It reports whether the counterparty it leaves is a former member.
+func (s *FinanceService) followMerge(ctx context.Context, settlement *models.Settlement) (left bool, err error) {
+	profiles, err := s.groupRepo.ListMemberProfilesByGroup(ctx, settlement.GroupID)
+	if err != nil {
+		return false, err
+	}
+	who := settlement.Counterparty()
+	left = true
+	// A merged guest's member may have been merged in turn; never more steps
+	// than there are members.
+	for range profiles {
+		i := slices.IndexFunc(profiles, func(p models.GroupMemberProfile) bool { return p.UserID == who })
+		if i < 0 {
+			break
+		}
+		left = profiles[i].LeftAt != nil
+		if profiles[i].MergedInto == nil {
+			break
+		}
+		who = *profiles[i].MergedInto
+	}
+	if who == settlement.CreatedBy {
+		return false, &api.ValidationError{Message: "settlement must be between two different members"}
+	}
+	if settlement.CreatedBy == settlement.FromUserID {
+		settlement.ToUserID = who
+	} else {
+		settlement.FromUserID = who
+	}
+	return left, nil
 }
 
 // confirmsForFormerMember reports whether userID may confirm a settlement in

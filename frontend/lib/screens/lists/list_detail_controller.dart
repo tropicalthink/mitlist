@@ -297,10 +297,13 @@ class ListDetailController extends ChangeNotifier {
   /// Who ticked [itemId]: this person for their own ticks this visit, else
   /// what the server said; null when not known.
   String? makerOf(String itemId) =>
-      _ownMarks.contains(itemId) ? _userId : InkMakers.instance.of(itemId);
+      tickedHere(itemId) ? _userId : InkMakers.instance.of(itemId);
 
-  /// Whether [itemId] was ticked on this screen this visit.
-  bool tickedHere(String itemId) => _ownMarks.contains(itemId);
+  /// Whether [itemId]'s tick was made on this screen this visit. One since
+  /// unticked and ticked again by a housemate is theirs.
+  bool tickedHere(String itemId) =>
+      _ownMarks.contains(itemId) &&
+      (InkMakers.instance.of(itemId) ?? _userId) == _userId;
 
   /// The tempo [itemId]'s fresh mark plays at.
   double markSpeed(String itemId) => _markSpeed[itemId] ?? 1;
@@ -332,7 +335,7 @@ class ListDetailController extends ChangeNotifier {
       for (final item in after)
         if (item.checked &&
             wasOpen.contains(item.id) &&
-            !_ownMarks.contains(item.id) &&
+            !tickedHere(item.id) &&
             !_settling.contains(item.id))
           item.id,
     ];
@@ -1853,15 +1856,24 @@ class ListDetailController extends ChangeNotifier {
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
-    // What the summary showed must be what the server sums.
-    switch (await repo.unsentSumChanges(listId)) {
-      case UnsentSumChanges.failed:
-        throw const ListChangesFailedException();
-      case UnsentSumChanges.queued:
-        throw const ListNotSyncedException();
-      case UnsentSumChanges.none:
-        break;
+    void mustBeSent(UnsentSumChanges unsent) {
+      switch (unsent) {
+        case UnsentSumChanges.failed:
+          throw const ListChangesFailedException();
+        case UnsentSumChanges.queued:
+          throw const ListNotSyncedException();
+        case UnsentSumChanges.none:
+          break;
+      }
     }
+
+    // What the summary showed must be what the server sums.
+    mustBeSent(await repo.unsentSumChanges(listId));
+    // What a shopping trip's expense paid for is not charged again, which the
+    // server knows only once it has that expense.
+    final lines = await repo.getItemsByListOnce(listId);
+    final money = await ref.read(financeRepositoryProvider.future);
+    mustBeSent(await money.sendExpensesFor({for (final i in lines) i.id}));
     final answer = await service.generateExpense(listId);
     final generated = (
       id: answer['id'] as String? ?? '',

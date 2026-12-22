@@ -121,6 +121,7 @@ class Tab {
     required List<CurrentChore> chores,
     ThemeMode mode = ThemeMode.light,
     bool reduceMotion = false,
+    String? userId,
     Size size = const Size(390, 844),
   }) async {
     SharedPreferences.setMockInitialValues({
@@ -136,6 +137,12 @@ class Tab {
     });
     addTearDown(() => tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null));
+    // The native patterns: none here, so the plain haptics stand in.
+    const native = MethodChannel('me.mitlist/haptics');
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(native, (call) async => false);
+    addTearDown(() => tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(native, null));
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     repo = LiveChoreRepo(List.of(chores));
@@ -143,7 +150,7 @@ class Tab {
       ProviderScope(
         overrides: [
           authStateProvider.overrideWith((ref) => true),
-          currentUserIdProvider.overrideWith((ref) async => null),
+          currentUserIdProvider.overrideWith((ref) async => userId),
           cachedGroupsProvider.overrideWith((ref) async => [choresGroup]),
           choreRepositoryProvider.overrideWith((ref) async => repo),
           groupRepositoryProvider
@@ -263,6 +270,70 @@ void main() {
     await tab.letGo(tester);
     expect(find.byType(InkArrival), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the week's last turn put off, skipped or deleted is not done",
+      (tester) async {
+    final bins = todayChore('c1', 'Bins');
+    final turn = bins.pendingAssignment!;
+    CurrentChore moved({required String id, ChoreAssignment? last}) =>
+        CurrentChore(
+          chore: bins.chore,
+          pendingAssignment: ChoreAssignment(
+            id: id,
+            choreId: 'c1',
+            userId: turn.userId,
+            status: 'pending',
+            dueDate: turn.dueDate!.add(const Duration(days: 8)),
+            assignedAt: turn.assignedAt,
+            completedAt: null,
+          ),
+          lastAssignment: last,
+          dueStatus: 'upcoming',
+          assignedToMe: false,
+          nextAssigneeUserId: theoId,
+        );
+    final after = <String, List<CurrentChore>>{
+      'rescheduled': [moved(id: turn.id)],
+      'skipped': [
+        moved(
+          id: 'a-next',
+          last: ChoreAssignment(
+            id: turn.id,
+            choreId: 'c1',
+            userId: turn.userId,
+            status: 'skipped',
+            dueDate: turn.dueDate,
+            assignedAt: turn.assignedAt,
+            completedAt: DateTime.now(),
+          ),
+        ),
+      ],
+      'deleted': [],
+    };
+    for (final MapEntry(key: how, value: rows) in after.entries) {
+      final tab = Tab();
+      await tab.pump(tester, chores: [bins]);
+      tab.haptics.clear();
+      tab.repo.push(rows);
+      await tab.frames(tester, 10);
+      expect(find.text(tab.l10n.momentChoresWeekDone), findsNothing,
+          reason: how);
+      expect(tab.haptics, isEmpty, reason: how);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets("a housemate doing the week's last turn never buzzes (D-84)",
+      (tester) async {
+    final tab = Tab();
+    final bins = todayChore('c1', 'Bins');
+    await tab.pump(tester, chores: [bins], userId: theoId);
+    tab.haptics.clear();
+    tab.repo.push([doneBy(bins, aylinId)]);
+    await tab.letGo(tester);
+    expect(find.text(tab.l10n.momentChoresWeekDone), findsOneWidget);
+    expect(tab.haptics, isEmpty);
   });
 
   testWidgets('the week\'s last turn done says so once', (tester) async {

@@ -323,8 +323,10 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     if (lists.isEmpty && keepLoadingIfEmpty) return false;
     final itemsByList = <String, List<ListItem>>{};
     for (final list in lists) {
-      final open = (await repo.getItemsByListOnce(list.id))
-          .where((i) => !i.checked || _checkedItemIds.contains(i.id))
+      final rows = await repo.getItemsByListOnce(list.id);
+      final basket = {for (final id in _checkedItemIds) repo.resolveItemId(id)};
+      final open = rows
+          .where((i) => !i.checked || basket.contains(repo.resolveItemId(i.id)))
           .toList()
         ..sort((a, b) => a.position.compareTo(b.position));
       // A chosen store's aisles order the trip; without one, the walk
@@ -344,10 +346,20 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     final aisles = groceryReady ? await _aislesFor(itemsByList) : null;
     if (!mounted || !_loadGuard.isCurrent(request)) return lists.isNotEmpty;
 
-    final shownIds = {
+    // A line made here has another id once its create syncs: what the trip
+    // remembers about it (ticked, folding away) follows it there.
+    final shownAs = {
       for (final items in itemsByList.values)
-        for (final item in items) item.id,
+        for (final item in items) repo.resolveItemId(item.id): item.id,
     };
+    String? shown(String id) => shownAs[repo.resolveItemId(id)];
+    void follow(Set<String> ids) {
+      final now = ids.map(shown).nonNulls.toList();
+      ids
+        ..clear()
+        ..addAll(now);
+    }
+
     setState(() {
       _lists
         ..clear()
@@ -355,16 +367,24 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       _itemsByList
         ..clear()
         ..addAll(itemsByList);
-      // Items that left the trip (deleted, or synced under their server id)
-      // drop out of the basket, and so does one a housemate un-ticked.
+      follow(_checkedItemIds);
+      follow(_leaving);
+      for (final id in [..._tickedAt.keys]) {
+        final now = shown(id) ?? id;
+        if (now != id) _tickedAt[now] = _tickedAt.remove(id)!;
+      }
+      final order = [for (final id in _tickOrder) shown(id) ?? id];
+      _tickOrder
+        ..clear()
+        ..addAll(order);
+      // Items that left the trip (deleted) have dropped out of the basket,
+      // and so does one a housemate un-ticked.
       final uncheckedIds = {
         for (final items in itemsByList.values)
           for (final item in items)
             if (!item.checked) item.id,
       };
-      _checkedItemIds.removeWhere(
-        (id) => !shownIds.contains(id) || uncheckedIds.contains(id),
-      );
+      _checkedItemIds.removeWhere(uncheckedIds.contains);
       if (aisles != null && _aisleGuard.isCurrent(aisleRequest)) {
         _aisleByItemId = aisles;
       }
@@ -651,6 +671,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       reduceMotion: !MitlistAnimations.enabled(context),
     );
     final total = formatCurrency(totalCents, _currency);
+    // The toast outlives the trip: its action opens over whatever screen
+    // the person has gone on to.
+    final navigator = Navigator.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final groupId = _groupId;
     // Every trip ends at the till, priced or not: offer the expense straight
     // away, with the total when the items carried prices.
     AppToast.success(
@@ -664,16 +689,21 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
               : l10n.shoppingTripItemsDone(count),
       haptic: false,
       actionLabel: l10n.shoppingTripAddExpense,
-      onAction: () => ExpenseCreationSheet.show(
-        context,
-        initialDescription: description,
-        initialAmount: totalCents > 0
-            ? deviceDecimalText(
-                totalCents / 100, currencyDecimalDigits(_currency))
-            : null,
-        listItemIds: pricedIds,
-        onCreated: (expense) => unawaited(_noteTripShop(expense, description)),
-      ),
+      onAction: () {
+        // Signed out meanwhile: there is no screen left to open it over.
+        if (!navigator.mounted) return;
+        ExpenseCreationSheet.show(
+          navigator.context,
+          initialDescription: description,
+          initialAmount: totalCents > 0
+              ? deviceDecimalText(
+                  totalCents / 100, currencyDecimalDigits(_currency))
+              : null,
+          listItemIds: pricedIds,
+          onCreated: (expense) => unawaited(
+              _noteTripShop(container, groupId, expense, description)),
+        );
+      },
     );
   }
 
@@ -681,11 +711,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// came from on the next visit, as after "Split this shop" ("+ Groceries,
   /// Tuesday"). One list names it; a trip across lists says what the person
   /// called the expense.
-  Future<void> _noteTripShop(Expense expense, String? listName) async {
-    final groupId = _groupId;
+  static Future<void> _noteTripShop(ProviderContainer container,
+      String? groupId, Expense expense, String? listName) async {
     if (groupId == null) return;
     try {
-      final me = await ref.read(currentUserIdProvider.future);
+      final me = await container.read(currentUserIdProvider.future);
       if (me == null) return;
       await ShopThreadNote.save(
         await SharedPreferences.getInstance(),

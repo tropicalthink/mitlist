@@ -253,21 +253,33 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// Notices the last open line being ticked while the list is open, and
   /// decides its Closed line once (plan 072): an ink line under the list in
-  /// the last ticker's hand, and words when the director lets it speak.
+  /// the last ticker's hand, and words when the director lets it speak. A
+  /// last line deleted finishes nothing, and one a housemate ticked never
+  /// buzzes (D-84).
   void _noticeFinished() {
     if (_controller.isLoading || !_controller.isReady) return;
-    final open = _controller.openItemsSorted.length;
+    final open = {
+      for (final item in _controller.openItemsSorted)
+        _controller.rowKeyFor(item.id),
+    };
     final done = _controller.doneItemsSorted;
-    final last = _lastOpenCount;
-    _lastOpenCount = open;
-    if (open > 0) {
+    final last = _lastOpen;
+    _lastOpen = open;
+    if (open.isNotEmpty) {
       _closing = null;
       return;
     }
-    if (last == null || last == 0 || done.isEmpty || _closing != null) return;
+    if (last == null || last.isEmpty || _closing != null) return;
+    final finished = [
+      for (final item in done)
+        if (last.contains(_controller.rowKeyFor(item.id))) item.id,
+    ];
+    if (finished.isEmpty) return;
+    final own = finished.any(_controller.tickedHere);
     final play = MomentDirector.of(context).play(
       ListFinished(_controller.listId),
       reduceMotion: !MitlistAnimations.enabled(context),
+      own: own,
     );
     final me = _controller.userId;
     final makers = <String>{
@@ -279,7 +291,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     if (play.words) {
       final l10n = AppLocalizations.of(context)!;
       final count = done.length;
-      if (others.isEmpty) {
+      // "Between you and" only with a tick of the reader's among them.
+      if (others.isEmpty || !makers.contains(me)) {
         words = l10n.momentListFinished(count);
       } else if (others.length == 1) {
         final full = _controller.memberName(others.single)?.trim() ?? '';
@@ -291,12 +304,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         words = l10n.momentListFinishedTogether(count);
       }
     }
-    _closing = (play: true, words: words, maker: me);
+    _closing = (
+      play: true,
+      words: words,
+      maker: own ? me : _controller.makerOf(finished.first),
+    );
   }
 
-  /// The open items' count at the last build of the list, to notice the
-  /// moment it reaches nothing.
-  int? _lastOpenCount;
+  /// The open lines ([ListDetailController.rowKeyFor]) at the last build of
+  /// the list, to notice the moment the last of them is ticked.
+  Set<String>? _lastOpen;
 
   /// The finished list's Closed line, decided once when the last open line
   /// is ticked during this visit (plan 072): whether its ink line draws now,
@@ -2261,7 +2278,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               closing: _closing?.words,
               drawNow: _closing?.play ?? false,
               ink: LineInk.of(
-                makerId: _closing?.maker ?? _controller.userId,
+                makerId:
+                    _closing == null ? _controller.userId : _closing!.maker,
                 meId: _controller.userId,
                 roster: _controller.rosterIds,
                 theme: Theme.of(context),

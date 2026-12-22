@@ -100,8 +100,10 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
     // and the household must become the active one all the same.
     final container = ProviderScope.containerOf(context, listen: false);
     if (!widget.signedIn) {
-      // The invite page replaces the stack, the sheet with it: a pop as
-      // well would take the page under it too.
+      // Closed first: signed out, the invite's page is the welcome page with
+      // the code, the same page this sheet lies on, so the navigator keeps
+      // it and would keep the sheet over it.
+      Navigator.of(context).pop();
       router.go('/join/${Uri.encodeComponent(code)}');
       return;
     }

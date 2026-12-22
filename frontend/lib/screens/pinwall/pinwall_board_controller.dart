@@ -74,6 +74,13 @@ class PinwallBoardController extends ChangeNotifier {
   /// at the top neither recolours nor rebuilds every other note.
   int orderOf(String id) => _order[id] ??= _order.length;
 
+  final Map<String, String> _keys = {};
+
+  /// The id a note reached the board with. It stays the same when the note
+  /// gets its server id, so its widget does too: a note in the person's hand
+  /// then is not dropped.
+  String keyOf(String id) => _keys[id] ?? id;
+
   /// The item being dragged, lifted and raised to the front so it cannot
   /// slide under its neighbours.
   String? _activeId;
@@ -151,6 +158,7 @@ class PinwallBoardController extends ChangeNotifier {
         _persistedPositions[p.id] = _persistedPositions[was] ?? positions[was]!;
         final generation = _positionGenerations[was];
         if (generation != null) _positionGenerations[p.id] = generation;
+        _keys[p.id] = keyOf(was);
         if (_activeId == was) _activeId = p.id;
         final order = _order[was];
         if (order != null) _order[p.id] = order;

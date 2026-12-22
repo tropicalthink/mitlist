@@ -108,8 +108,9 @@ class MomentDirector {
   void press() => unawaited(Haptics.medium());
 
   /// Decides how [moment] plays. [reduceMotion] is the person's setting
-  /// ([MitlistAnimations.enabled]).
-  MomentPlay play(Moment moment, {bool reduceMotion = false}) {
+  /// ([MitlistAnimations.enabled]). [own]: the person's own hand brought it
+  /// about; a Closed moment a housemate finished never buzzes here (D-84).
+  MomentPlay play(Moment moment, {bool reduceMotion = false, bool own = true}) {
     final now = _now();
     final speed = _tempo(moment, now);
     final onStage = _stage;
@@ -134,7 +135,7 @@ class MomentDirector {
         // reduced motion the piece makes contact right after its frame.
         break;
       case MomentTier.closed:
-        if (moment.buzzes) unawaited(Haptics.success());
+        if (own && moment.buzzes) unawaited(Haptics.success());
       case MomentTier.together:
         // Not your hand: no buzz. Someone moving in keeps theirs (D-84).
         if (moment is HousemateJoined) unawaited(Haptics.light());

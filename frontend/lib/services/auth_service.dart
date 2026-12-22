@@ -14,6 +14,7 @@ import 'api_error_mapper.dart';
 import 'app_check_service.dart';
 import 'turnstile_service.dart';
 import 'fcm_service.dart';
+import 'first_home.dart' show ColdStartLines;
 import 'pending_guest_conversion.dart';
 import 'push_subscription_service.dart';
 import 'token_store.dart';
@@ -44,6 +45,12 @@ bool refusedUnknownField(DioException e) {
       // v1.0.5's own handlers say the first, its shared decoder the second.
       (data['message'] == 'invalid request body' ||
           data['message'] == 'invalid JSON body');
+}
+
+/// A guest was made, but someone signed in to their own account while the
+/// answer was on its way: theirs is the session, and the guest is dropped.
+class SessionSuperseded implements Exception {
+  const SessionSuperseded();
 }
 
 /// The server predates GET /auth/me/export (v1.0.5 and older): it cannot
@@ -320,6 +327,9 @@ class AuthService {
       if (kDebugMode) _logger.e('Logout cleanup failed (${e.runtimeType})');
     } finally {
       cleanupDio.close(force: true);
+      // What was typed on the first screen before signing in is not the next
+      // person's either.
+      await ColdStartLines.done();
       await clearLocalSession();
     }
   }
@@ -532,6 +542,9 @@ class AuthService {
     String? language,
     String? timeZone,
   }) async {
+    // Nobody asked for this account by name: a sign-in that goes through
+    // while the answer is on its way wins ([SessionSuperseded]).
+    final savedBefore = _sessionsSaved;
     try {
       // Attestation is intentionally scoped to this unauthenticated, abuse-
       // sensitive endpoint. Both tokens are fetched immediately before the
@@ -566,7 +579,9 @@ class AuthService {
       );
 
       final tokenPair = TokenPair.fromJson(response.data);
-      await _saveTokens(tokenPair, persistSession: rememberMe);
+      await _saveTokens(tokenPair,
+          persistSession: rememberMe,
+          stillWanted: () => _sessionsSaved == savedBefore);
       return tokenPair;
     } on DioException catch (e) {
       _logFailure('Guest account creation', e);
@@ -826,7 +841,30 @@ class AuthService {
     return _tokenStore.getAccessToken();
   }
 
+  /// Sessions saved, or about to be, in this run of the app.
+  int _sessionsSaved = 0;
+  Future<void> _lastSave = Future.value();
+
+  /// Saves a session, one at a time: two answers at once must not leave one
+  /// account's tokens beside the other's data. With [stillWanted] false when
+  /// its turn comes, nothing is saved and [SessionSuperseded] is thrown.
   Future<void> _saveTokens(
+    TokenPair tokenPair, {
+    required bool persistSession,
+    bool Function()? stillWanted,
+  }) {
+    if (stillWanted == null) _sessionsSaved++;
+    final save = _lastSave.then((_) {
+      if (stillWanted != null && !stillWanted()) {
+        throw const SessionSuperseded();
+      }
+      return _writeSession(tokenPair, persistSession: persistSession);
+    });
+    _lastSave = save.then((_) {}, onError: (Object _) {});
+    return save;
+  }
+
+  Future<void> _writeSession(
     TokenPair tokenPair, {
     required bool persistSession,
   }) async {
