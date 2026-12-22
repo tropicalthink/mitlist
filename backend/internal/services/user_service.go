@@ -19,6 +19,7 @@ import (
 	"github.com/mitlist-app/mitlist/internal/householdtime"
 	"github.com/mitlist-app/mitlist/internal/models"
 	"github.com/mitlist-app/mitlist/internal/repositories"
+	"github.com/mitlist-app/mitlist/internal/safego"
 	pushvalidate "github.com/mitlist-app/mitlist/internal/services/push"
 	"github.com/mitlist-app/mitlist/internal/sse"
 	"github.com/mitlist-app/mitlist/pkg/validation"
@@ -238,9 +239,11 @@ func (s *UserService) afterResponse(ctx context.Context, failure string, work fu
 	s.background.Add(1)
 	go func() {
 		defer s.background.Done()
-		if err := work(ctx); err != nil {
-			log.Error().Err(err).Msg(failure)
-		}
+		_ = safego.Run(failure, func() {
+			if err := work(ctx); err != nil {
+				log.Error().Err(err).Msg(failure)
+			}
+		})
 	}()
 }
 
