@@ -3,9 +3,13 @@ package db
 import (
 	"context"
 	"fmt"
+	"net"
 	"sync"
 	"time"
 
+	"github.com/jackc/pgerrcode"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mitlist-app/mitlist/internal/config"
@@ -15,7 +19,7 @@ import (
 const (
 	defaultMaxConns              int32 = 20
 	defaultMinConns              int32 = 2
-	defaultConnectTimeout              = 30 * time.Second
+	defaultConnectTimeout              = 10 * time.Second
 	defaultMaxConnLifetime             = 24 * time.Hour
 	defaultMaxConnLifetimeJitter       = time.Hour
 	defaultMaxConnIdleTime             = 30 * time.Minute
@@ -89,7 +93,37 @@ func applyDefaults(poolCfg *pgxpool.Config) {
 	}
 	poolCfg.ConnConfig.RuntimeParams["statement_timeout"] = defaultStatementTimeoutMS
 	poolCfg.ConnConfig.RuntimeParams["jit"] = "off"
-	poolCfg.AfterConnect = RegisterTypes
+	poolCfg.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
+		boundSession(ctx, conn)
+		return RegisterTypes(ctx, conn)
+	}
+	poolCfg.ConnConfig.DialFunc = (&net.Dialer{
+		// A database host that vanished answers nothing at all: without
+		// these, reads wait for it about a quarter of an hour.
+		KeepAliveConfig: net.KeepAliveConfig{Enable: true, Idle: 15 * time.Second, Interval: 5 * time.Second, Count: 3},
+		Control:         limitUnacknowledged,
+	}).DialContext
+	closeOnFatal := poolCfg.ConnConfig.OnPgError
+	poolCfg.ConnConfig.OnPgError = func(conn *pgconn.PgConn, err *pgconn.PgError) bool {
+		// After a failover the old primary may live on as a standby: its
+		// connections would refuse every write until they aged out.
+		if err.Code == pgerrcode.ReadOnlySQLTransaction {
+			return false
+		}
+		return closeOnFatal == nil || closeOnFatal(conn, err)
+	}
+}
+
+// boundSession has Postgres end what a vanished node left open: a
+// transaction nobody continues keeps its rows locked, and a dead peer is
+// otherwise noticed after two hours. Asked for after connecting, not as
+// startup parameters, which a connection pooler may refuse; one that
+// refuses this too is no worse off.
+func boundSession(ctx context.Context, conn *pgx.Conn) {
+	_, _ = conn.Exec(ctx, `SELECT set_config('idle_in_transaction_session_timeout', '60s', false),
+		set_config('tcp_keepalives_idle', '60', false),
+		set_config('tcp_keepalives_interval', '10', false),
+		set_config('tcp_keepalives_count', '3', false)`)
 }
 
 func connectWithRetry(ctx context.Context, cfg *pgxpool.Config, log *logger.Logger) (*pgxpool.Pool, error) {
