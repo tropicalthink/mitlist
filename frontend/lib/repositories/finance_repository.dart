@@ -12,7 +12,7 @@ import '../services/finance_service.dart';
 import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
-import 'list_repository.dart' show ListRepository;
+import 'list_repository.dart' show ListRepository, UnsentSumChanges;
 import 'outbox_drainer.dart';
 import 'outbox_error_classifier.dart';
 import '../utils/silent_failure.dart';
@@ -449,6 +449,26 @@ class FinanceRepository {
     if (await isPendingExpense(expenseId)) return null;
     final id = resolveId(expenseId);
     return id == expenseId ? null : id;
+  }
+
+  /// Sends the queued expenses that paid for any of the list lines [lines] (a
+  /// shopping trip's) and says whether one is still only on this device: until
+  /// the server has it, it would charge those lines again.
+  Future<UnsentSumChanges> sendExpensesFor(Set<String> lines) async {
+    Future<List<OutboxOp>> queued() async => [
+          for (final op in await _db.getOutboxOpsByType('createExpense'))
+            if (_decode(op.payloadJson)?['request']
+                case {'list_item_ids': final List paidFor}
+                when paidFor.any(lines.contains))
+              op,
+        ];
+    if ((await queued()).isEmpty) return UnsentSumChanges.none;
+    await drainOutboxOnce();
+    final left = await queued();
+    if (left.isEmpty) return UnsentSumChanges.none;
+    return left.any(outboxOpFailedForGood)
+        ? UnsentSumChanges.failed
+        : UnsentSumChanges.queued;
   }
 
   /// Whether [expenseId]'s create is still queued and may yet go out: it has
