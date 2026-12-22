@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mitlist-app/mitlist/internal/models"
+	"github.com/mitlist-app/mitlist/internal/services"
 )
 
 // receiptWorld is a household with a list (listOpsFixture) and an expense
@@ -173,6 +174,50 @@ func TestTripExpense_ChargesTheTripsLines(t *testing.T) {
 	// An expense without lines touches none.
 	w.createExpense(t, w.group.ID, nil)
 	require.Equal(t, &trip, charged(milk))
+}
+
+// The phone may hang up (a tunnel, a timeout) once its expense is saved: the
+// lines are charged all the same, for its retry is answered with the saved
+// expense and nothing else would ever mark them.
+func TestTripExpense_ChargesTheLinesWhenThePhoneHangsUp(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 250
+	milk := w.addItem(t, "Milk", &price)
+	expense, err := newTestFinanceRepo().GetExpenseByID(context.Background(), w.createExpense(t, w.group.ID, nil))
+	require.NoError(t, err)
+
+	gone, hangUp := context.WithCancel(context.Background())
+	hangUp()
+	service := services.NewFinanceService(newTestFinanceRepo(), newTestGroupRepo())
+	require.NoError(t, service.ChargeListItems(gone, expense, []uuid.UUID{milk}))
+
+	var charged *uuid.UUID
+	require.NoError(t, testDB.QueryRow(context.Background(), `SELECT generated_expense_id FROM list_items WHERE id = $1`, milk).Scan(&charged))
+	require.Equal(t, &expense.ID, charged)
+}
+
+// "Generate expense" records the expense, then marks what it charged. A phone
+// that hangs up in between must not leave the lines free: its next try would
+// charge them a second time.
+func TestGenerateExpense_ChargesOnceWhenThePhoneHangsUp(t *testing.T) {
+	w := newReceiptWorld(t)
+	price := 250
+	w.addItem(t, "Milk", &price)
+	gone, hangUp := context.WithCancel(context.Background())
+	defer hangUp()
+	var made []uuid.UUID
+	create := func(int64) (uuid.UUID, error) {
+		made = append(made, w.createExpense(t, w.group.ID, nil))
+		hangUp()
+		return made[len(made)-1], nil
+	}
+	_, _, _ = newTestListRepo().GenerateExpenseOnce(gone, w.listID, create)
+
+	id, created, err := newTestListRepo().GenerateExpenseOnce(context.Background(), w.listID, create)
+	require.NoError(t, err)
+	require.Len(t, made, 1, "the second try charged the same lines again")
+	require.False(t, created)
+	require.Equal(t, made[0], id)
 }
 
 // The list cards' preview reads its open items (it scans the item columns,

@@ -179,7 +179,8 @@ const maxChargedListItems = 500
 // shopping trip's "Add expense" (plans/072 thread 2). Each priced line of the
 // household that no expense covers yet is marked with it, so a later "Split
 // this shop" on that list charges only what was added since. The caller has
-// just created the expense as a member.
+// just created the expense as a member. It finishes when the phone has gone:
+// the retry is answered with the expense, so nothing else would mark them.
 func (s *FinanceService) ChargeListItems(ctx context.Context, expense *models.Expense, itemIDs []uuid.UUID) error {
 	charger, ok := s.financeRepo.(listItemCharger)
 	if !ok || len(itemIDs) == 0 {
@@ -188,7 +189,7 @@ func (s *FinanceService) ChargeListItems(ctx context.Context, expense *models.Ex
 	if len(itemIDs) > maxChargedListItems {
 		itemIDs = itemIDs[:maxChargedListItems]
 	}
-	_, err := charger.MarkListItemsCharged(ctx, expense.GroupID, expense.ID, itemIDs)
+	_, err := charger.MarkListItemsCharged(context.WithoutCancel(ctx), expense.GroupID, expense.ID, itemIDs)
 	return err
 }
 
