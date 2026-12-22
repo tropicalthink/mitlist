@@ -220,12 +220,13 @@ Future<void> placeKeptFirstLines(ProviderReader read, String userId) async {
   )));
   final repo = await read(listRepositoryProvider.future);
   final list = await _firstListOf(repo, homes.first.id, l10n, refresh: true);
-  final there = [
+  // Once each, as [writeFirstLines] does: a line typed twice is one line.
+  final there = {
     for (final i in (await repo.getListWithItemsOnce(list.id)).items)
       i.name.trim().toLowerCase(),
-  ];
+  };
   for (final (i, line) in lines.indexed) {
-    if (!there.remove(parseComposerItem(line).name.trim().toLowerCase())) {
+    if (there.add(parseComposerItem(line).name.trim().toLowerCase())) {
       await writeFirstLine(repo, list.id, line,
           addedBy: userId, deferImmediateSync: false);
     }
