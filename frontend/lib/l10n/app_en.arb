@@ -5839,7 +5839,7 @@
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Server version",
+  "sheetConflictServer": "Other version",
   "@sheetConflictServer": {
     "description": "Server version label"
   },
@@ -5847,7 +5847,7 @@
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Keep server",
+  "sheetConflictKeepServer": "Keep the other",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
@@ -6420,9 +6420,9 @@
   "@expenseDetailNotSplitYet": {
     "description": "Empty state when expense has no splits"
   },
-  "expenseDetailNoReceipts": "No receipts attached. Add one when editing the expense.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Add a receipt photo",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "pinwallLinkedTo": "Linked to {entity}",
   "@pinwallLinkedTo": {

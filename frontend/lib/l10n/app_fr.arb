@@ -4288,9 +4288,9 @@
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "Aucun ticket joint. Ajoute-en un en modifiant la dépense.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Ajouter une photo du ticket",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "expenseDetailNotSplitYet": "Cette dépense n'est pas encore partagée.",
   "@expenseDetailNotSplitYet": {
@@ -4524,7 +4524,7 @@
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Garder celle du serveur",
+  "sheetConflictKeepServer": "Garder l’autre",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
@@ -4532,7 +4532,7 @@
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Version serveur",
+  "sheetConflictServer": "Autre version",
   "@sheetConflictServer": {
     "description": "Server version label"
   },

@@ -4288,9 +4288,9 @@
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "Geen bonnen bijgevoegd. Voeg er een toe bij het bewerken van de uitgave.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Foto van de bon toevoegen",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "expenseDetailNotSplitYet": "Deze uitgave is nog niet verdeeld.",
   "@expenseDetailNotSplitYet": {
@@ -4524,7 +4524,7 @@
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Server behouden",
+  "sheetConflictKeepServer": "Andere behouden",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
@@ -4532,7 +4532,7 @@
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Serverversie",
+  "sheetConflictServer": "Andere versie",
   "@sheetConflictServer": {
     "description": "Server version label"
   },

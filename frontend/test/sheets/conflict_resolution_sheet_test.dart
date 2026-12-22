@@ -127,4 +127,34 @@ void main() {
     expect(shown, contains('Gekauft'));
     expect(shown, contains('Nicht gekauft'));
   });
+
+  // Keeping mine sends only what I changed: the rest of the other version
+  // stays either way, so listing it made one changed name look like six.
+  testWidgets('only what the choice is about is shown', (tester) async {
+    await _open(tester, [
+      Conflict(
+        id: 'c2',
+        entityType: 'updateExpense',
+        entityId: 'expense-1',
+        localPayloadJson: jsonEncode({
+          'patch': {'description': 'Aldi Süd'},
+        }),
+        serverPayloadJson: jsonEncode({
+          'id': 'expense-1',
+          'description': 'Aldi Nord',
+          'amount': 4250,
+          'currency': 'EUR',
+          'category': 'groceries',
+          'notes': 'Milch',
+        }),
+        createdAt: DateTime.utc(2026),
+      ),
+    ]);
+    final shown = _shown(tester);
+    expect(shown, contains('Beschreibung: Aldi Süd'));
+    expect(shown, contains('Beschreibung: Aldi Nord'));
+    expect(shown, isNot(contains('42,50')), reason: shown);
+    expect(shown, isNot(contains('Milch')), reason: shown);
+    expect(shown, isNot(contains('Server')), reason: shown);
+  });
 }

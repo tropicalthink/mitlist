@@ -7649,7 +7649,7 @@ abstract class AppLocalizations {
   /// Server version label
   ///
   /// In en, this message translates to:
-  /// **'Server version'**
+  /// **'Other version'**
   String get sheetConflictServer;
 
   /// Button to keep local version
@@ -7661,7 +7661,7 @@ abstract class AppLocalizations {
   /// Button to keep server version
   ///
   /// In en, this message translates to:
-  /// **'Keep server'**
+  /// **'Keep the other'**
   String get sheetConflictKeepServer;
 
   /// Sheet title for failed outbox changes
@@ -8319,11 +8319,11 @@ abstract class AppLocalizations {
   /// **'This expense isn\'t split yet.'**
   String get expenseDetailNotSplitYet;
 
-  /// Empty state when expense has no receipts
+  /// Button on an expense that attaches a photo of its receipt
   ///
   /// In en, this message translates to:
-  /// **'No receipts attached. Add one when editing the expense.'**
-  String get expenseDetailNoReceipts;
+  /// **'Add a receipt photo'**
+  String get expenseDetailAddReceipt;
 
   /// Semantics label for linked entity
   ///

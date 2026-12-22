@@ -36,6 +36,13 @@ class _ConflictBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final conflicts = ref.watch(conflictsProvider).valueOrNull ?? const [];
+    // The last choice made: nothing is left to say here.
+    ref.listen(conflictsProvider, (before, now) {
+      if ((before?.valueOrNull?.isNotEmpty ?? false) &&
+          (now.valueOrNull?.isEmpty ?? false)) {
+        Navigator.of(context).maybePop();
+      }
+    });
 
     if (conflicts.isEmpty) {
       return Padding(
@@ -80,12 +87,19 @@ class _ConflictCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final local = _patchFields(conflict.localPayloadJson);
     final server = _fields(conflict.serverPayloadJson);
+    // Keeping mine sends only what I changed, so that is all there is to
+    // choose: the rest of their version stays either way.
+    final other = {
+      for (final MapEntry(:key, :value) in server.entries)
+        if (local.containsKey(key) || local.containsKey(_camel(key)))
+          key: value,
+    };
     final String mine;
     final String theirs;
     if (conflict.entityType == 'updateExpense') {
       final currency = server['currency'] as String?;
       mine = _summarizeExpense(l10n, local, currency);
-      theirs = _summarizeExpense(l10n, server, currency);
+      theirs = _summarizeExpense(l10n, other, currency);
     } else {
       final listId =
           server['list_id'] ?? _fields(conflict.localPayloadJson)['listId'];
@@ -93,12 +107,11 @@ class _ConflictCard extends ConsumerWidget {
           ? ref.watch(_listCurrencyProvider(listId)).valueOrNull
           : null;
       mine = _summarizeItem(l10n, local, currency);
-      theirs = _summarizeItem(l10n, server, currency);
+      theirs = _summarizeItem(l10n, other, currency);
     }
 
     return AppCard(
-      variant: AppCardVariant.soft,
-      tint: AppCardTint.warning,
+      variant: AppCardVariant.outlined,
       padding: AppCardPadding.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,7 +137,7 @@ class _ConflictCard extends ConsumerWidget {
                 child: AppButton(
                   text: l10n.sheetConflictKeepServer,
                   size: AppButtonSize.sm,
-                  variant: AppButtonVariant.soft,
+                  variant: AppButtonVariant.outline,
                   onPressed: () => _resolve(ref, keepLocal: false),
                 ),
               ),

@@ -4636,13 +4636,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get sheetConflictLocal => 'Tu versión';
 
   @override
-  String get sheetConflictServer => 'Versión del servidor';
+  String get sheetConflictServer => 'Otra versión';
 
   @override
   String get sheetConflictKeepLocal => 'Usar la tuya';
 
   @override
-  String get sheetConflictKeepServer => 'Usar la del servidor';
+  String get sheetConflictKeepServer => 'Usar la otra';
 
   @override
   String get sheetFailedChangesTitle => 'Cambios no guardados';
@@ -5041,8 +5041,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get expenseDetailNotSplitYet => 'Este gasto aún no está repartido.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'No hay tiques adjuntos. Añade uno al editar el gasto.';
+  String get expenseDetailAddReceipt => 'Añadir foto del tique';
 
   @override
   String pinwallLinkedTo(String entity) {

@@ -40,6 +40,11 @@ void main() {
     expect(find.text(l10n.offlineBannerRetry), findsOneWidget,
         reason: 'the bar is on screen');
     expect(find.bySemanticsLabel(l10n.offlineBannerRetry), findsOneWidget);
+    // Its own button, no larger than the bar: merged upwards it covered the
+    // whole screen, and pressing its middle opened the page below.
+    final bar = tester.getSemantics(
+        find.text(l10n.offlineBannerFailedCount(2), skipOffstage: false));
+    expect(bar.rect.height, lessThan(80));
     // The page under it is still read.
     expect(find.bySemanticsLabel('Lists'), findsOneWidget);
     semantics.dispose();

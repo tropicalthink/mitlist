@@ -15,6 +15,10 @@ class AppInput extends StatefulWidget {
   final AppInputSize size;
   final String? label;
   final String? hint;
+
+  /// The field's name for a screen reader when it has no [label]; without
+  /// one, the [hint] stays its name once something is typed.
+  final String? semanticLabel;
   final String? helperText;
   final String? errorText;
   final bool success;
@@ -43,6 +47,7 @@ class AppInput extends StatefulWidget {
     this.size = AppInputSize.md,
     this.label,
     this.hint,
+    this.semanticLabel,
     this.helperText,
     this.errorText,
     this.success = false,
@@ -399,8 +404,15 @@ class _AppInputState extends State<AppInput>
                   ? double.infinity
                   : _height,
             ),
-            child: Semantics(
-              label: widget.label,
+            child: ListenableBuilder(
+              listenable: _controller,
+              builder: (context, field) => Semantics(
+                // The hint names the field only while it is empty.
+                label: widget.label ??
+                    widget.semanticLabel ??
+                    (_controller.text.isEmpty ? null : widget.hint),
+                child: field,
+              ),
               child: TextField(
                 controller: _controller,
                 focusNode: _focusNode,

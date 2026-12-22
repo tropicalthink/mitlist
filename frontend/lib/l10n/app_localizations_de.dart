@@ -4685,13 +4685,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get sheetConflictLocal => 'Deine Version';
 
   @override
-  String get sheetConflictServer => 'Server-Version';
+  String get sheetConflictServer => 'Andere Version';
 
   @override
   String get sheetConflictKeepLocal => 'Deine behalten';
 
   @override
-  String get sheetConflictKeepServer => 'Server behalten';
+  String get sheetConflictKeepServer => 'Andere behalten';
 
   @override
   String get sheetFailedChangesTitle => 'Fehlgeschlagene Änderungen';
@@ -5091,8 +5091,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Ausgabe wurde noch nicht aufgeteilt.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'Keine Belege angehängt. Füge einen beim Bearbeiten der Ausgabe hinzu.';
+  String get expenseDetailAddReceipt => 'Foto vom Beleg hinzufügen';
 
   @override
   String pinwallLinkedTo(String entity) {

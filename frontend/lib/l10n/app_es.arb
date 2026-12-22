@@ -4288,9 +4288,9 @@
   "@expenseDetailFailedLoadReceipt": {
     "description": "Error when receipt image fails to load"
   },
-  "expenseDetailNoReceipts": "No hay tiques adjuntos. Añade uno al editar el gasto.",
-  "@expenseDetailNoReceipts": {
-    "description": "Empty state when expense has no receipts"
+  "expenseDetailAddReceipt": "Añadir foto del tique",
+  "@expenseDetailAddReceipt": {
+    "description": "Button on an expense that attaches a photo of its receipt"
   },
   "expenseDetailNotSplitYet": "Este gasto aún no está repartido.",
   "@expenseDetailNotSplitYet": {
@@ -4524,7 +4524,7 @@
   "@sheetConflictKeepLocal": {
     "description": "Button to keep local version"
   },
-  "sheetConflictKeepServer": "Usar la del servidor",
+  "sheetConflictKeepServer": "Usar la otra",
   "@sheetConflictKeepServer": {
     "description": "Button to keep server version"
   },
@@ -4532,7 +4532,7 @@
   "@sheetConflictLocal": {
     "description": "Local version label"
   },
-  "sheetConflictServer": "Versión del servidor",
+  "sheetConflictServer": "Otra versión",
   "@sheetConflictServer": {
     "description": "Server version label"
   },

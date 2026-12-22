@@ -2018,8 +2018,18 @@ class FinanceRepository {
     try {
       final server = (jsonDecode(conflict.serverPayloadJson) as Map)
           .cast<String, dynamic>();
-      await _db
-          .upsertExpensesRows([_toExpensesRow(api.Expense.fromJson(server))]);
+      var theirs = api.Expense.fromJson(server);
+      final before = _decode(conflict.localPayloadJson)?['before'];
+      if (theirs.splits == null && before is Map) {
+        // A server that sends no splits with a conflict: what they were
+        // before my edit, moved to the new amount. Without any the row could
+        // not say what I owe until the next read.
+        theirs = _withSplits(
+            theirs,
+            splitsAfterEdit(
+                api.Expense.fromJson(before.cast<String, dynamic>()), theirs));
+      }
+      await _db.upsertExpensesRows([_toExpensesRow(theirs)]);
     } catch (_) {
       // If the server payload can't be parsed, still clear the conflict.
     }

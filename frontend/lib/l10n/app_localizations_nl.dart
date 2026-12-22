@@ -4657,13 +4657,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get sheetConflictLocal => 'Jouw versie';
 
   @override
-  String get sheetConflictServer => 'Serverversie';
+  String get sheetConflictServer => 'Andere versie';
 
   @override
   String get sheetConflictKeepLocal => 'Jouwe behouden';
 
   @override
-  String get sheetConflictKeepServer => 'Server behouden';
+  String get sheetConflictKeepServer => 'Andere behouden';
 
   @override
   String get sheetFailedChangesTitle => 'Mislukte wijzigingen';
@@ -5061,8 +5061,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get expenseDetailNotSplitYet => 'Deze uitgave is nog niet verdeeld.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'Geen bonnen bijgevoegd. Voeg er een toe bij het bewerken van de uitgave.';
+  String get expenseDetailAddReceipt => 'Foto van de bon toevoegen';
 
   @override
   String pinwallLinkedTo(String entity) {

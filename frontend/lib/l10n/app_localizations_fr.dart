@@ -4654,13 +4654,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get sheetConflictLocal => 'Ta version';
 
   @override
-  String get sheetConflictServer => 'Version serveur';
+  String get sheetConflictServer => 'Autre version';
 
   @override
   String get sheetConflictKeepLocal => 'Garder la tienne';
 
   @override
-  String get sheetConflictKeepServer => 'Garder celle du serveur';
+  String get sheetConflictKeepServer => 'Garder l’autre';
 
   @override
   String get sheetFailedChangesTitle => 'Modifications en échec';
@@ -5060,8 +5060,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Cette dépense n\'est pas encore partagée.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'Aucun ticket joint. Ajoute-en un en modifiant la dépense.';
+  String get expenseDetailAddReceipt => 'Ajouter une photo du ticket';
 
   @override
   String pinwallLinkedTo(String entity) {

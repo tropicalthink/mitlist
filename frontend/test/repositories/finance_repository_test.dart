@@ -615,6 +615,60 @@ void main() {
       expect(await db.conflictCount(), 0);
     });
 
+    test('"use theirs" still says what I owe when the answer has no splits',
+        () async {
+      await db.upsertExpensesRows([
+        ExpensesTableCompanion(
+          id: const drift.Value(expenseId),
+          groupId: const drift.Value('group-1'),
+          payerId: const drift.Value('payer-1'),
+          amount: const drift.Value(2500),
+          description: const drift.Value('Groceries'),
+          category: const drift.Value('food'),
+          currency: const drift.Value('USD'),
+          notes: const drift.Value(''),
+          date: drift.Value(DateTime.utc(2026, 1, 10)),
+          createdAt: drift.Value(DateTime.utc(2026, 1, 10)),
+          updatedAt: drift.Value(base),
+          splitsJson: drift.Value(jsonEncode([
+            for (final who in ['me', 'payer-1'])
+              Split(
+                id: 'split-$who',
+                expenseId: expenseId,
+                userId: who,
+                amount: 1250,
+                isSettled: false,
+                createdAt: DateTime.utc(2026, 1, 10),
+              ).toJson(),
+          ])),
+        )
+      ]);
+      await repo.updateExpenseOfflineFirst(
+          expenseId, const UpdateExpenseRequest(description: 'Mine'));
+      remote.throwOnUpdate = fakeDioException(statusCode: 409, data: {
+        'error': 'conflict',
+        'current': {
+          'id': expenseId,
+          'group_id': 'group-1',
+          'payer_id': 'payer-1',
+          'amount': 2500,
+          'description': 'Theirs',
+          'category': 'food',
+          'currency': 'USD',
+          'notes': '',
+          'date': '2026-01-10T00:00:00Z',
+          'created_at': '2026-01-10T00:00:00Z',
+          'updated_at': '2026-01-11T00:00:00Z',
+        },
+      });
+      await repo.drainOutboxOnce();
+      await repo.resolveConflictAcceptServer((await db.getConflicts()).single);
+
+      final row = (await repo.getExpensesByGroupOnce('group-1')).single;
+      expect(row.description, 'Theirs');
+      expect(row.netFor('me'), -1250);
+    });
+
     test('"keep mine" re-queues the edit rebased on the server version',
         () async {
       await repo.updateExpenseOfflineFirst(

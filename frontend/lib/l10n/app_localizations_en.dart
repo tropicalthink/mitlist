@@ -4606,13 +4606,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sheetConflictLocal => 'Your version';
 
   @override
-  String get sheetConflictServer => 'Server version';
+  String get sheetConflictServer => 'Other version';
 
   @override
   String get sheetConflictKeepLocal => 'Keep yours';
 
   @override
-  String get sheetConflictKeepServer => 'Keep server';
+  String get sheetConflictKeepServer => 'Keep the other';
 
   @override
   String get sheetFailedChangesTitle => 'Failed changes';
@@ -5006,8 +5006,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseDetailNotSplitYet => 'This expense isn\'t split yet.';
 
   @override
-  String get expenseDetailNoReceipts =>
-      'No receipts attached. Add one when editing the expense.';
+  String get expenseDetailAddReceipt => 'Add a receipt photo';
 
   @override
   String pinwallLinkedTo(String entity) {

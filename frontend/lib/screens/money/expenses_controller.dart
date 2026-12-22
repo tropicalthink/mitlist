@@ -429,6 +429,7 @@ class ExpensesController extends ChangeNotifier {
       } else if (type.startsWith('settlement:') || event.isResync) {
         _live.schedule(_LiveFeed.settlements);
       }
+      if (event.changesMembers) _live.schedule(_LiveFeed.expenses);
       if (event.changesMembers || type == 'group:updated') {
         _live.schedule(_LiveFeed.household);
       }
