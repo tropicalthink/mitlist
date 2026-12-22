@@ -48,10 +48,31 @@ type jobMeta struct {
 	NextRun  time.Time `json:"next_run,omitempty"`
 }
 
+// newCron runs a job again only once its last run has ended. The skip is
+// reported through the logger it is given, so that must never be nil: a nil
+// one ended the whole server the first time a job outlasted its interval.
+func newCron(log *logger.Logger) *cron.Cron {
+	return cron.New(cron.WithChain(
+		cron.SkipIfStillRunning(skipLogger{log}),
+		cron.Recover(cron.DefaultLogger),
+	))
+}
+
+// skipLogger says that a job was skipped because its last run still goes.
+type skipLogger struct{ log *logger.Logger }
+
+func (l skipLogger) Info(string, ...interface{}) {
+	l.log.Warn().Msg("job skipped: its last run is still going")
+}
+
+func (l skipLogger) Error(err error, msg string, _ ...interface{}) {
+	l.log.Error().Err(err).Msg(msg)
+}
+
 // NewRunner creates a new job runner.
 func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       cron.New(cron.WithChain(cron.SkipIfStillRunning(nil), cron.Recover(cron.DefaultLogger))),
+		cron:       newCron(log),
 		db:         db,
 		push:       pushSvc,
 		log:        log,
@@ -62,7 +83,7 @@ func NewRunner(db repositories.DBTX, pushSvc Pusher, log *logger.Logger) *Runner
 // NewRunnerWithDispatcher creates a Runner that routes notifications through the dispatcher.
 func NewRunnerWithDispatcher(db repositories.DBTX, dispatcher NotificationDispatcher, log *logger.Logger) *Runner {
 	return &Runner{
-		cron:       cron.New(cron.WithChain(cron.SkipIfStillRunning(nil), cron.Recover(cron.DefaultLogger))),
+		cron:       newCron(log),
 		db:         db,
 		dispatcher: dispatcher,
 		log:        log,
