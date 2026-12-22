@@ -354,6 +354,7 @@ class _ToastActionState extends State<_ToastAction> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
+      // Fades to its pressed colour.
       child: AnimatedContainer(
         duration: disableAnimations ? Duration.zero : MitlistAnimations.micro,
         curve: MitlistAnimations.easeExit,
