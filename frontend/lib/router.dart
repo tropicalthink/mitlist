@@ -64,7 +64,6 @@ import 'screens/recipes/cook_mode_screen.dart';
 import 'screens/recipes/cookbooks_screen.dart';
 import 'screens/recipes/cookbook_detail_screen.dart';
 import 'screens/recipes/cookbook_add_recipes_screen.dart';
-import 'screens/lists/products_screen.dart';
 import 'models/feature_board_models.dart';
 import 'models/recipe_models.dart';
 import 'screens/meal_plans/meal_plan_screen.dart';
@@ -664,11 +663,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               householdName: state.uri.queryParameters['name'] ?? '',
               currency: state.uri.queryParameters['currency'] ?? 'USD',
             ),
-          ),
-          GoRoute(
-            path: 'products',
-            name: 'products',
-            builder: (context, state) => const ProductsScreen(),
           ),
           GoRoute(
             path: 'integrations/home-assistant',

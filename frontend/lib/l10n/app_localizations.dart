@@ -194,12 +194,6 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get commonClear;
 
-  /// Generic next/forward button
-  ///
-  /// In en, this message translates to:
-  /// **'Next'**
-  String get commonNext;
-
   /// Generic skip button
   ///
   /// In en, this message translates to:
@@ -1778,72 +1772,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{Nothing missing — you\'re all set} =1{{count} missing item added} other{{count} missing items added}}'**
   String recipeAddMissingAdded(num count);
 
-  /// Products catalog screen title
-  ///
-  /// In en, this message translates to:
-  /// **'Products'**
-  String get productsTitle;
-
-  /// Products search field hint
-  ///
-  /// In en, this message translates to:
-  /// **'Search products'**
-  String get productsSearchHint;
-
-  /// Products search no-results title
-  ///
-  /// In en, this message translates to:
-  /// **'No products match your search'**
-  String get productsNoResults;
-
-  /// Add product button
-  ///
-  /// In en, this message translates to:
-  /// **'Add product'**
-  String get productsAdd;
-
-  /// New product sheet title
-  ///
-  /// In en, this message translates to:
-  /// **'New product'**
-  String get productsSheetTitle;
-
-  /// Product name field label
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get productsFieldName;
-
-  /// Product unit field label
-  ///
-  /// In en, this message translates to:
-  /// **'Unit (optional)'**
-  String get productsFieldUnit;
-
-  /// Product barcode field label
-  ///
-  /// In en, this message translates to:
-  /// **'Barcode (optional)'**
-  String get productsFieldBarcode;
-
-  /// Product name validation message
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a product name'**
-  String get productsValidationName;
-
-  /// Product create error snackbar
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t create product'**
-  String get productsCouldNotCreate;
-
-  /// Products no-household description
-  ///
-  /// In en, this message translates to:
-  /// **'Join or create a household to keep a product catalog.'**
-  String get productsNoHouseholdDesc;
-
   /// Cookbooks screen title
   ///
   /// In en, this message translates to:
@@ -2174,12 +2102,6 @@ abstract class AppLocalizations {
   /// **'From recipe: {title}'**
   String recipeListItemNote(String title);
 
-  /// Cook mode: an ingredient whose amount cannot be scaled to the servings chosen, shown as written
-  ///
-  /// In en, this message translates to:
-  /// **'{ingredient} (unscaled)'**
-  String cookModeUnscaled(String ingredient);
-
   /// Toast after a recipe link filled the form: how many ingredients and steps it brought
   ///
   /// In en, this message translates to:
@@ -2420,18 +2342,6 @@ abstract class AppLocalizations {
   /// **'Create recipe'**
   String get recipeCreationCreateRecipe;
 
-  /// Count of ingredient lines beside the Ingredients heading of the recipe form
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{{count} ingredient} other{{count} ingredients}}'**
-  String recipeCreationIngredientCount(int count);
-
-  /// Count of step lines beside the Steps heading of the recipe form
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{{count} step} other{{count} steps}}'**
-  String recipeCreationStepCount(int count);
-
   /// Recipe detail menu item that opens the recipe in the form for editing
   ///
   /// In en, this message translates to:
@@ -2473,36 +2383,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove step {index}'**
   String recipeCreationRemoveStep(int index);
-
-  /// Recipe form, Ingredients section with no lines yet
-  ///
-  /// In en, this message translates to:
-  /// **'No ingredients yet.'**
-  String get recipeCreationNoIngredientsYet;
-
-  /// Recipe form, Steps section with no lines yet
-  ///
-  /// In en, this message translates to:
-  /// **'No steps yet.'**
-  String get recipeCreationNoStepsYet;
-
-  /// Screen reader state of the step dot of the recipe form step being filled in
-  ///
-  /// In en, this message translates to:
-  /// **'current'**
-  String get recipeCreationStepStatusCurrent;
-
-  /// Screen reader state of a recipe form step already passed
-  ///
-  /// In en, this message translates to:
-  /// **'complete'**
-  String get recipeCreationStepStatusComplete;
-
-  /// Screen reader state of a recipe form step still ahead
-  ///
-  /// In en, this message translates to:
-  /// **'upcoming'**
-  String get recipeCreationStepStatusUpcoming;
 
   /// AppBar title for recipe detail
   ///
@@ -4196,12 +4076,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Shopping list created with {count} item} other{Shopping list created with {count} items}}'**
   String mealPlanShoppingListCreated(num count);
 
-  /// Name of the shopping list made from a week of meal plans; date is the week's first day, like "Dec 8"
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping from {date}'**
-  String mealPlanShoppingListName(String date);
-
   /// Snackbar when adding meal fails
   ///
   /// In en, this message translates to:
@@ -4418,12 +4292,6 @@ abstract class AppLocalizations {
   /// **'Preferences'**
   String get accountPreferencesSection;
 
-  /// No description provided for @accountDataSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Data'**
-  String get accountDataSection;
-
   /// You > Data: the switch that turns first-party product events on (off by default)
   ///
   /// In en, this message translates to:
@@ -4448,23 +4316,11 @@ abstract class AppLocalizations {
   /// **'Export'**
   String get accountExportRow;
 
-  /// No description provided for @accountExportRowValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Your data, expenses or calendar'**
-  String get accountExportRowValue;
-
   /// No description provided for @accountAdvancedRow.
   ///
   /// In en, this message translates to:
   /// **'Advanced'**
   String get accountAdvancedRow;
-
-  /// No description provided for @accountAdvancedRowValue.
-  ///
-  /// In en, this message translates to:
-  /// **'Handwriting OCR training'**
-  String get accountAdvancedRowValue;
 
   /// Section title for household info
   ///
@@ -4477,12 +4333,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch to {name}'**
   String accountSwitchToHousehold(String name);
-
-  /// Menu row: notification inbox
-  ///
-  /// In en, this message translates to:
-  /// **'Notification inbox'**
-  String get accountNotificationInbox;
 
   /// Menu row: appearance settings
   ///
@@ -4568,12 +4418,6 @@ abstract class AppLocalizations {
   /// **'Display and language'**
   String get accountDisplayRow;
 
-  /// You row (and sheet title) holding version, server, terms and open data
-  ///
-  /// In en, this message translates to:
-  /// **'About mitlist'**
-  String get accountAboutRow;
-
   /// Menu row: terms of service
   ///
   /// In en, this message translates to:
@@ -4615,12 +4459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re on a guest account'**
   String get accountGuestTitle;
-
-  /// Description for guest account upgrade
-  ///
-  /// In en, this message translates to:
-  /// **'Create a full account to keep your data permanently and access all features.'**
-  String get accountGuestDesc;
 
   /// Button to upgrade from guest
   ///
@@ -5138,18 +4976,6 @@ abstract class AppLocalizations {
   /// **'Move closer'**
   String get captureHintMoveCloser;
 
-  /// Camera advice while photographing a list or document
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to scan'**
-  String get captureHintReady;
-
-  /// Camera advice while photographing a list or document
-  ///
-  /// In en, this message translates to:
-  /// **'Looks usable'**
-  String get captureHintUsable;
-
   /// Camera hint: the list's edges are found
   ///
   /// In en, this message translates to:
@@ -5161,36 +4987,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave room around the edges'**
   String get captureHintLeaveRoom;
-
-  /// How often a chore repeats, counted in hours
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
-  String choreEveryHour(int count);
-
-  /// How often a chore repeats, counted in days
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
-  String choreEveryDay(int count);
-
-  /// How often a chore repeats, counted in weeks
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every week} other{Every {count} weeks}}'**
-  String choreEveryWeek(int count);
-
-  /// How often a chore repeats, counted in months
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every month} other{Every {count} months}}'**
-  String choreEveryMonth(int count);
-
-  /// How often a chore repeats, counted in years
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every year} other{Every {count} years}}'**
-  String choreEveryYear(int count);
 
   /// Continue as guest: this build has no device or browser check set up
   ///
@@ -5209,24 +5005,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guest sign-up couldn\'t be verified. Try again.'**
   String get guestCheckFailed;
-
-  /// Sample list item in the premium preview
-  ///
-  /// In en, this message translates to:
-  /// **'Bin bags'**
-  String get tourSampleItemBinBags;
-
-  /// Sample list item in the premium preview
-  ///
-  /// In en, this message translates to:
-  /// **'Washing powder'**
-  String get tourSampleItemWashingPowder;
-
-  /// Sample chore in the premium preview
-  ///
-  /// In en, this message translates to:
-  /// **'Do the big shop'**
-  String get tourSampleChoreBigShop;
 
   /// Invite QR scanner: the button that toggles the phone light
   ///
@@ -5431,12 +5209,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shared items'**
   String get shareTargetSharedItemsTitle;
-
-  /// Line under a recipe saved from shared text, naming the link it came from
-  ///
-  /// In en, this message translates to:
-  /// **'Source: {url}'**
-  String shareTargetRecipeSource(String url);
 
   /// TextField hint for shared content
   ///
@@ -6278,12 +6050,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Syncing {count} change…} other{Syncing {count} changes…}}'**
   String offlineBannerSyncingCount(num count);
 
-  /// Banner text while the cold-start refresh pulls fresh data
-  ///
-  /// In en, this message translates to:
-  /// **'Refreshing…'**
-  String get initialSyncRefreshing;
-
   /// Banner text when the cold-start refresh failed; tapping retries
   ///
   /// In en, this message translates to:
@@ -6301,12 +6067,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved copy · last updated: {when}'**
   String initialSyncSavedCopy(String when);
-
-  /// Banner text when syncing (no count)
-  ///
-  /// In en, this message translates to:
-  /// **'Syncing changes…'**
-  String get offlineBannerSyncing;
 
   /// Banner text when sync failed with count
   ///
@@ -7328,35 +7088,11 @@ abstract class AppLocalizations {
   /// **'{error}\n\nYou can also enter a code from the household switcher.'**
   String authJoinErrorWithHint(String error);
 
-  /// Onboarding headline for new users
-  ///
-  /// In en, this message translates to:
-  /// **'Set up your home'**
-  String get authOnboardingSetupHome;
-
-  /// Onboarding description
-  ///
-  /// In en, this message translates to:
-  /// **'Create or join a household to start sharing with flatmates.'**
-  String get authOnboardingCreateOrJoin;
-
-  /// Primary CTA on onboarding
-  ///
-  /// In en, this message translates to:
-  /// **'Create a household'**
-  String get authOnboardingCreateHousehold;
-
   /// Invite code prompt
   ///
   /// In en, this message translates to:
   /// **'Have an invite code?'**
   String get authOnboardingHaveCode;
-
-  /// Description for create household card
-  ///
-  /// In en, this message translates to:
-  /// **'Start fresh: name it, invite flatmates, share everything in one place.'**
-  String get authOnboardingCreateDesc;
 
   /// Inline create stage title on the sticky note
   ///
@@ -7531,12 +7267,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start shopping trip'**
   String get hubQuickAddShoppingTrip;
-
-  /// Create a list action
-  ///
-  /// In en, this message translates to:
-  /// **'Create a list'**
-  String get hubOnboardingCreateList;
 
   /// Discard changes dialog title
   ///
@@ -11506,12 +11236,6 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load what needs you.'**
   String get needsYouLoadError;
 
-  /// Quick-start checklist: line under 'Create a list'
-  ///
-  /// In en, this message translates to:
-  /// **'Groceries, to-dos, anything to tick off'**
-  String get hubChecklistListSub;
-
   /// First run, naming the household: the currency guessed from the device, e.g. 'Currency: EUR'
   ///
   /// In en, this message translates to:
@@ -11535,24 +11259,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Later'**
   String get authOnboardingInviteLater;
-
-  /// First run, last step: answer
-  ///
-  /// In en, this message translates to:
-  /// **'Shopping lists'**
-  String get authOnboardingIntentLists;
-
-  /// First run, last step: answer
-  ///
-  /// In en, this message translates to:
-  /// **'Splitting costs'**
-  String get authOnboardingIntentMoney;
-
-  /// First run, last step: answer
-  ///
-  /// In en, this message translates to:
-  /// **'Chores'**
-  String get authOnboardingIntentChores;
 
   /// Tooltip on the eye button of a password field
   ///
@@ -11667,30 +11373,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You joined · {when}'**
   String activityYouJoined(String when);
-
-  /// First run, last step: question; the answers decide which tabs this person sees
-  ///
-  /// In en, this message translates to:
-  /// **'What will you use mitlist for?'**
-  String get authOnboardingAreasTitle;
-
-  /// First run, last step: line under the question
-  ///
-  /// In en, this message translates to:
-  /// **'Pick as many as you like. You\'ll only see those; turn the rest on any time under You.'**
-  String get authOnboardingAreasBody;
-
-  /// First run, last step: answer for the Kitchen tab
-  ///
-  /// In en, this message translates to:
-  /// **'Recipes and meals'**
-  String get authOnboardingAreasKitchen;
-
-  /// First run, last step: keeps every tab
-  ///
-  /// In en, this message translates to:
-  /// **'Show me everything'**
-  String get authOnboardingAreasAll;
 
   /// You screen row and sheet title: which parts of the app (tabs) this person sees
   ///
@@ -11962,12 +11644,6 @@ abstract class AppLocalizations {
   /// **'Undo'**
   String get listUndoUndoTooltip;
 
-  /// List screen app bar: redo the last undone change
-  ///
-  /// In en, this message translates to:
-  /// **'Redo'**
-  String get listUndoRedoTooltip;
-
   /// Toast when an undo was skipped because a household member changed or removed the item meanwhile
   ///
   /// In en, this message translates to:
@@ -12087,18 +11763,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show who\'s around this day'**
   String get calendarWhosAroundSelectDay;
-
-  /// First-run hint on the calendar
-  ///
-  /// In en, this message translates to:
-  /// **'See when everyone\'s around'**
-  String get calendarShareHintTitle;
-
-  /// First-run hint body
-  ///
-  /// In en, this message translates to:
-  /// **'Share your Google, Apple or Outlook calendar with the household, as busy times only or with titles. You choose what they see.'**
-  String get calendarShareHintBody;
 
   /// Button to the shared calendars page
   ///
@@ -13641,12 +13305,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Leave {item} off'**
   String listPlanLeaveOff(String item);
-
-  /// Note on a list item added from a recipe
-  ///
-  /// In en, this message translates to:
-  /// **'From recipe: {title}'**
-  String recipeAddToListFromRecipe(String title);
 
   /// Recipe page: opens the sheet that plans this recipe for dinner on one of the next seven days; also that sheet's title
   ///

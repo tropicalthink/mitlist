@@ -1910,59 +1910,6 @@ class ListRepository {
   }
 
   // ---------------------------------------------------------------------------
-  // Products and shopping locations (household catalog)
-  // ---------------------------------------------------------------------------
-
-  /// Queues a product for the household catalog and returns it under a
-  /// temporary id. The catalog is not a cached table; screens merge
-  /// [queuedProducts] into what the server (or its cached response) lists.
-  Future<Product> createProductOfflineFirst(CreateProductRequest req) async {
-    final tempId = '$localListIdPrefix${_uuid.v4()}';
-    final now = DateTime.now();
-    await _db.enqueueOutbox(
-      id: _uuid.v4(),
-      type: 'createProduct',
-      payload: {'tempId': tempId, 'name': req.name, 'request': req.toJson()},
-      idempotencyKey: 'createProduct:$tempId',
-      entityType: 'product',
-      entityId: tempId,
-    );
-    _afterLocalWrite();
-    return Product(
-      id: tempId,
-      groupId: req.groupId,
-      name: req.name,
-      barcode: req.barcode,
-      unit: req.unit,
-      storeId: req.storeId,
-      minStock: req.minStock,
-      inStock: req.inStock,
-      createdAt: now,
-      updatedAt: now,
-    );
-  }
-
-  /// Products of [groupId] still waiting in the outbox, oldest first.
-  Future<List<Product>> queuedProducts(String groupId) async {
-    final products = <Product>[];
-    for (final op in await _db.getOutboxOpsByType('createProduct')) {
-      final payload = _decodePayload(op.payloadJson);
-      final request = payload?['request'];
-      if (request is! Map || request['group_id'] != groupId) continue;
-      products.add(Product(
-        id: payload?['tempId'] as String? ?? op.id,
-        groupId: groupId,
-        name: request['name'] as String? ?? '',
-        barcode: request['barcode'] as String? ?? '',
-        unit: request['unit'] as String? ?? '',
-        createdAt: op.createdAt,
-        updatedAt: op.createdAt,
-      ));
-    }
-    return products;
-  }
-
-  // ---------------------------------------------------------------------------
   // Outbox helpers for list ops
   // ---------------------------------------------------------------------------
 
