@@ -93,7 +93,8 @@ func (s *RecipeCookService) Record(ctx context.Context, userID, recipeID uuid.UU
 	if err := s.cookHousehold(ctx, userID, in.GroupID); err != nil {
 		return nil, false, err
 	}
-	if _, err := s.recipes.GetRecipe(ctx, userID, recipeID); err != nil {
+	recipe, err := s.recipes.GetRecipe(ctx, userID, recipeID)
+	if err != nil {
 		return nil, false, err
 	}
 	mealPlanID := in.MealPlanID
@@ -122,6 +123,9 @@ func (s *RecipeCookService) Record(ctx context.Context, userID, recipeID uuid.UU
 	if !inserted && (stored.GroupID != in.GroupID || stored.RecipeID != recipeID) {
 		return nil, false, &api.ConflictError{Resource: "cook"}
 	}
+	if inserted {
+		s.recipes.publishRecipe("recipe:cooked", recipe)
+	}
 	return stored, inserted, nil
 }
 
@@ -143,13 +147,19 @@ func (s *RecipeCookService) Undo(ctx context.Context, userID, recipeID, cookID u
 		}
 		return err
 	}
-	if _, err := s.recipes.GetRecipe(ctx, userID, recipeID); err != nil {
+	recipe, err := s.recipes.GetRecipe(ctx, userID, recipeID)
+	if err != nil {
 		if errors.Is(err, api.ErrPermissionDenied) {
 			return api.ErrNotFound
 		}
 		return err
 	}
-	return s.cooks.DeleteCook(ctx, cookID)
+	if err := s.cooks.DeleteCook(ctx, cookID); err != nil {
+		return err
+	}
+	// The same event: how often it was cooked changed.
+	s.recipes.publishRecipe("recipe:cooked", recipe)
+	return nil
 }
 
 // List returns groupID's cooks since since (a year back when nil), newest

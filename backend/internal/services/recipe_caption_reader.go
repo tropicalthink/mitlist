@@ -576,9 +576,15 @@ func ParseRecipeText(text string) (*RecipeClipResponse, error) {
 	if len(r.ingredients) < 2 {
 		return nil, ErrNoRecipeInText
 	}
+	title := r.title(text)
+	intro := r.intro
+	// The line that named the dish is its title, not also its description.
+	if len(intro) > 0 && foldWord(strings.TrimSpace(intro[0])) == foldWord(title) {
+		intro = intro[1:]
+	}
 	clip := &RecipeClipResponse{
-		Title:           r.title(text),
-		Description:     strings.Join(r.intro, "\n"),
+		Title:           title,
+		Description:     strings.Join(intro, "\n"),
 		InstructionsMD:  strings.Join(r.steps, "\n"),
 		Ingredients:     r.ingredients,
 		PrepTimeMinutes: r.times.prep,
