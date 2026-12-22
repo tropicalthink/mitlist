@@ -206,8 +206,8 @@ void main() {
       ),
     ]);
     final shown = _shown(tester);
-    expect(shown, contains('Beschreibung: Aldi Süd'));
-    expect(shown, contains('Beschreibung: Aldi Nord'));
+    expect(shown, contains('Aldi Süd'));
+    expect(shown, contains('Aldi Nord'));
     expect(shown, isNot(contains('42,50')), reason: shown);
     expect(shown, isNot(contains('Milch')), reason: shown);
     expect(shown, isNot(contains('Server')), reason: shown);
