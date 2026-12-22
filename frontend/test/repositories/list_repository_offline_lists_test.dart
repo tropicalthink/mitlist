@@ -269,6 +269,25 @@ void main() {
     expect((await repo.getItemsByListOnce(local.id)).length, 2);
   });
 
+  test('a list read as empty stays known as empty when the lists refresh',
+      () async {
+    ItemList list(String id) => ItemList(
+          id: id,
+          groupId: _groupId,
+          name: id,
+          type: 'shopping',
+          createdAt: DateTime.utc(2026),
+          updatedAt: DateTime.utc(2026),
+        );
+    remote.serverLists.addAll([list('read'), list('unread')]);
+    await repo.refreshLists(_groupId);
+    await repo.refreshItems('read');
+    await repo.refreshLists(_groupId);
+
+    expect((await repo.getListOnce('read'))?.itemCount, 0);
+    expect((await repo.getListOnce('unread'))?.itemCount, isNull);
+  });
+
   test('after a restart an address with the temporary id still finds the list',
       () async {
     SharedPreferences.setMockInitialValues({});
@@ -323,6 +342,26 @@ void main() {
 
     expect((await listIds()).toSet(), {'list-a', local.id});
     expect((await repo.getItemsByListOnce(local.id)).single.name, 'Apples');
+  });
+
+  test('a line or a list added while a refresh is landing stays', () async {
+    await _insertServerList(db, remote, 'list-a', 'Server list');
+    for (var round = 0; round < 10; round++) {
+      final refreshed = [
+        repo.refreshItems('list-a'),
+        repo.refreshListDetail('list-a'),
+        repo.refreshLists(_groupId),
+      ];
+      for (var i = 0; i < 6; i++) {
+        await repo.createItemOfflineFirst(
+            'list-a', CreateListItemRequest(name: 'Line $round.$i'));
+        await repo.createListOfflineFirst(
+            CreateListRequest(groupId: _groupId, name: 'List $round.$i'));
+      }
+      await Future.wait(refreshed);
+    }
+    expect(await repo.getItemsByListOnce('list-a'), hasLength(60));
+    expect(await listIds(), hasLength(61));
   });
 
   test('a refresh while offline fails and leaves the cache alone', () async {

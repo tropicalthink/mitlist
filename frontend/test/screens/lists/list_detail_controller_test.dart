@@ -137,6 +137,7 @@ class _ControlledListRepository implements ListRepository {
   final String? cachedListType;
   final Completer<void>? refreshGate;
   final Error? refreshError;
+  int? cachedItemCount;
   final Error? deleteError;
   final Error? reorderError;
   int refreshCalls = 0;
@@ -163,6 +164,7 @@ class _ControlledListRepository implements ListRepository {
               groupId: groupId,
               name: '',
               type: cachedListType ?? 'shopping',
+              itemCount: cachedItemCount,
               createdAt: DateTime.utc(2026, 1, 1),
               updatedAt: DateTime.utc(2026, 1, 1),
             ),
@@ -849,6 +851,77 @@ void main() {
     controller!.dispose();
     controller = null;
     expect(suggestions, isEmpty);
+  });
+
+  testWidgets('a list this device has not read yet is loading, not empty',
+      (tester) async {
+    final gate = Completer<void>();
+    final repo = _ControlledListRepository(
+      cachedItems: [],
+      cachedGroupId: 'group-1',
+      refreshGate: gate,
+      refreshError: StateError('offline'),
+    );
+    ListDetailController? controller;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        grocerySeedProvider.overrideWith((ref) async {}),
+        listServiceProviderAsync
+            .overrideWith((ref) async => _UnusedListService()),
+        listRepositoryProvider.overrideWith((ref) async => repo),
+        authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+      ],
+      child: MaterialApp(
+        home: Consumer(builder: (context, ref, _) {
+          controller ??= ListDetailController(ref: ref, listId: 'list-1');
+          return const SizedBox.shrink();
+        }),
+      ),
+    ));
+    addTearDown(() => controller?.dispose());
+
+    final load = controller!.load();
+    await pumpUntil(tester, () => repo.refreshCalls == 1);
+    expect(controller!.isLoading, isTrue);
+
+    // It could not be read: the list still opens, to add to.
+    gate.complete();
+    await load;
+    expect(controller!.isLoading, isFalse);
+    expect(controller!.hasError, isFalse);
+  });
+
+  testWidgets('a list known to be empty opens empty, with no loading',
+      (tester) async {
+    final gate = Completer<void>();
+    final repo = _ControlledListRepository(
+      cachedItems: [],
+      cachedGroupId: 'group-1',
+      refreshGate: gate,
+    )..cachedItemCount = 0;
+    ListDetailController? controller;
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        grocerySeedProvider.overrideWith((ref) async {}),
+        listServiceProviderAsync
+            .overrideWith((ref) async => _UnusedListService()),
+        listRepositoryProvider.overrideWith((ref) async => repo),
+        authServiceProviderAsync.overrideWith((ref) async => _NoSavedUser()),
+      ],
+      child: MaterialApp(
+        home: Consumer(builder: (context, ref, _) {
+          controller ??= ListDetailController(ref: ref, listId: 'list-1');
+          return const SizedBox.shrink();
+        }),
+      ),
+    ));
+    addTearDown(() => controller?.dispose());
+
+    final load = controller!.load();
+    await pumpUntil(tester, () => repo.refreshCalls == 1);
+    expect(controller!.isLoading, isFalse);
+    gate.complete();
+    await load;
   });
 
   testWidgets('cached content survives a failed refresh', (tester) async {

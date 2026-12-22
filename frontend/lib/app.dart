@@ -59,10 +59,11 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     // The live-update stream backs off up to a minute while the network is
-    // gone; reconnect as soon as it is back rather than at the next tick.
+    // gone, and one that was open may be dead without knowing it: a fresh one
+    // as soon as the network is back.
     _connectivitySub =
         ref.read(connectivityServiceProvider).onStatusChange.listen((online) {
-      if (online) ref.read(sseServiceProvider).wake();
+      if (online) ref.read(sseServiceProvider).renew();
     });
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication

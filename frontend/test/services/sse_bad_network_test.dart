@@ -343,6 +343,31 @@ void main() {
     });
   });
 
+  testWidgets('a changed network replaces a stream that died in silence',
+      (tester) async {
+    final server = FakeSseServer();
+    await _withServer(tester, server, () async {
+      final sse = _sse(_Tokens());
+      final got = <String>[];
+      sse.events.listen((e) => got.add(e.type));
+      await sse.connect('g1');
+      await _elapse(tester, const Duration(seconds: 1));
+      server.strandOpenStreams(); // wifi to mobile: half-open
+      server.publish('meal_plan:updated', 'g1');
+      sse.renew(); // app.dart, once the new network answers
+      await _elapse(tester, const Duration(seconds: 1));
+      expect(got, ['meal_plan:updated']);
+
+      // In the background it stays closed.
+      sse.suspend();
+      final asked = server.requests.length;
+      sse.renew();
+      await _elapse(tester, const Duration(seconds: 5));
+      expect(server.requests, hasLength(asked));
+      return sse;
+    });
+  });
+
   testWidgets('signed out it waits; a sign-in connect picks it up',
       (tester) async {
     final server = FakeSseServer();
