@@ -85,7 +85,7 @@ class _MemberClaimLineState extends ConsumerState<MemberClaimLine> {
     AppToast.success(
       context,
       outcome == ThatWasMeOutcome.merged
-          ? l10n.thatWasMeMergedToast(guest, person)
+          ? l10n.thatWasMeMergedToast(person)
           : l10n.thatWasMeRefusedToast,
     );
   }
