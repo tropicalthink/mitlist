@@ -79,7 +79,7 @@ class SettingsRow extends StatelessWidget {
     required this.label,
     this.value,
     this.subtitle,
-    this.subtitleLines = 1,
+    this.subtitleLines = 3,
     this.trailing,
     this.onTap,
     this.color,
@@ -142,7 +142,7 @@ class SettingsRow extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      maxLines: 2,
+                      maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(color: color),
                     ),

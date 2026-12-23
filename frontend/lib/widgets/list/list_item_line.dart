@@ -183,7 +183,7 @@ class ListItemLine extends ConsumerWidget {
       text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
+      maxLines: InkStrikeText.linesFor(context),
       ellipsis: '…',
     )..layout(maxWidth: maxWidth);
     final offset = painter.getPositionForOffset(position).offset;
@@ -329,6 +329,7 @@ class ListItemLine extends ConsumerWidget {
       final struck = checked ?? item.checked;
       words = InkStrikeText(
         text: item.name,
+        maxLines: InkStrikeText.linesFor(context),
         struck: struck,
         style: nameStyle ?? const TextStyle(),
         color: scheme.onSurface,
@@ -442,7 +443,7 @@ class ListItemLine extends ConsumerWidget {
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             detailText,
-                            maxLines: 1,
+                            maxLines: InkStrikeText.linesFor(context),
                             overflow: TextOverflow.ellipsis,
                             style: detailStyle,
                           ),

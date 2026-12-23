@@ -2952,7 +2952,7 @@ class _SplitOptions extends StatelessWidget {
       };
 }
 
-/// A tappable one-line summary that folds the payer + split editor away for the
+/// A tappable summary (a line, more when the words need it) that folds the payer + split editor away for the
 /// common case, in the spirit of Splitwise/Tricount. Reads as a sentence
 /// ("Paid by you · split equally") with an expand chevron; hard-edged bordered
 /// box so it reads as an editable control, not static text.
@@ -3025,7 +3025,7 @@ class _SummaryLine extends StatelessWidget {
               child: Text(
                 text,
                 style: textTheme.bodyMedium,
-                maxLines: 1,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

@@ -3,6 +3,7 @@
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -30,15 +31,25 @@ Future<void> _frames(WidgetTester tester) async {
   }
 }
 
-Future<void> _open(WidgetTester tester, List<HouseholdSection> sections) async {
+Future<void> _open(
+  WidgetTester tester,
+  List<HouseholdSection> sections, {
+  List<String> names = const [
+    'Kitchen 2 shop',
+    'Hall cleaning',
+    'Kitchen 3 shop'
+  ],
+  double width = 390,
+  double textScale = 1,
+}) async {
   SharedPreferences.setMockInitialValues({'current_group_id': _gid});
-  await tester.binding.setSurfaceSize(const Size(390, 1400));
+  await tester.binding.setSurfaceSize(Size(width, 1400));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
       closeStreamsSynchronously: true));
   addTearDown(db.close);
   await db.upsertListsRows([
-    for (final name in ['Kitchen 2 shop', 'Hall cleaning', 'Kitchen 3 shop'])
+    for (final name in names)
       ListsTableCompanion(
         id: Value(name),
         groupId: const Value(_gid),
@@ -73,6 +84,11 @@ Future<void> _open(WidgetTester tester, List<HouseholdSection> sections) async {
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: const ListsScreen(),
     ),
   ));
@@ -80,6 +96,26 @@ Future<void> _open(WidgetTester tester, List<HouseholdSection> sections) async {
 }
 
 void main() {
+  // The test font is square: these words are as wide as "Weekboodschappen"
+  // and larger text make them on a phone.
+  testWidgets('a word wider than its card is written smaller, not broken',
+      (tester) async {
+    await _open(tester, const [], names: ['Boodschappen'], width: 360);
+    final title = tester.renderObject<RenderParagraph>(find.descendant(
+        of: find.text('Boodschappen'), matching: find.byType(RichText)));
+    expect(title.size.height, lessThan(24), reason: 'one line');
+  });
+
+  testWidgets('with large text on a phone a list takes the whole width',
+      (tester) async {
+    await _open(tester, const [],
+        names: ['Food', 'Home'], width: 360, textScale: 2);
+    final a = tester.getTopLeft(find.text('Food'));
+    final b = tester.getTopLeft(find.text('Home'));
+    expect(a.dx, b.dx);
+    expect(a.dy, isNot(b.dy));
+  });
+
   testWidgets('my kitchen is a chip that shows its lists', (tester) async {
     await _open(tester, const [
       HouseholdSection(

@@ -26,6 +26,7 @@ import '../../utils/shell_tab_load.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/friendly_error.dart';
 import '../../moments/moment_director.dart';
+import '../../widgets/fitting_title.dart';
 import '../../widgets/offline_banner.dart' show ScreenErrorShown;
 import '../../widgets/alert.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -847,8 +848,11 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         MitlistSpacing.fabClearanceOf(context),
       );
 
-  static int _gridColumns(double maxWidth) =>
-      (maxWidth / _minTileWidth).floor().clamp(2, 5);
+  /// Large text needs the room: two cards side by side on a phone would break
+  /// a list's name in the middle of a word.
+  static int _gridColumns(double maxWidth, double textScale) => textScale > 1.3
+      ? (maxWidth / (_minTileWidth * textScale)).floor().clamp(1, 5)
+      : (maxWidth / _minTileWidth).floor().clamp(2, 5);
 
   /// A card never gets shorter than this, so a freshly created empty list
   /// still reads as a card rather than a strip of title.
@@ -861,12 +865,12 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   Widget _buildGrid(List<ItemList> lists) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = _gridColumns(constraints.maxWidth);
+        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+        final columns = _gridColumns(constraints.maxWidth, textScale);
         final columnWidth = (constraints.maxWidth -
                 _contentPadding(context).horizontal -
                 MitlistSpacing.md * (columns - 1)) /
             columns;
-        final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final groups = ref.watch(cachedGroupsProvider).valueOrNull ?? const [];
         final showsGroupLine = groups.length > 1;
         final shopped = {
@@ -1100,7 +1104,8 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = _gridColumns(constraints.maxWidth);
+        final columns = _gridColumns(
+            constraints.maxWidth, MediaQuery.textScalerOf(context).scale(1.0));
         final count = columns * 3;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(MitlistSpacing.md),
@@ -1372,15 +1377,16 @@ class _ListCard extends ConsumerWidget {
                 // the title a notch out of every one of its lines. It reads the same
                 // down in the footer beside the count, and the title gets the card's
                 // full width back.
-                Text(
+                // A word wider than the card ("Weekboodschappen") is written
+                // smaller, never broken.
+                FittingTitle(
                   list.name,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: accent.titleColor,
                         fontWeight: FontWeight.w600,
                         height: 1.2,
                       ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
+                  minScale: 1,
                 ),
                 if (previewLines.isNotEmpty) ...[
                   const SizedBox(height: MitlistSpacing.sm),

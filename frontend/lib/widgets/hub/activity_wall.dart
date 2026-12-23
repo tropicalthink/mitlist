@@ -47,15 +47,16 @@ class ActivityWall extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        // The button goes under the title when large text leaves no room.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  l10n.hubActivityTitle,
-                  style: textTheme.titleMedium,
-                ),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.hubActivityTitle,
+                style: textTheme.titleMedium,
               ),
             ),
             if (onSeeAll != null && activities.isNotEmpty)
