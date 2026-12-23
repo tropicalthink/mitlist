@@ -1,0 +1,128 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../tool/finish_web_build.dart';
+
+/// The step between `flutter build web` and the web image: every file that
+/// changes with the app gets an address of its own, and index.html names it.
+void main() {
+  late Directory web;
+
+  void put(String path, String text) => File('${web.path}/$path')
+    ..createSync(recursive: true)
+    ..writeAsStringSync(text);
+
+  String page() => File('${web.path}/index.html').readAsStringSync();
+
+  /// The files the page names, by where they are.
+  Iterable<String> named(String html) =>
+      RegExp(r'href="/([^"]+)"').allMatches(html).map((m) => m[1]!);
+
+  void build({String part = 'part one', String app = 'app'}) {
+    if (web.existsSync()) web.deleteSync(recursive: true);
+    web.createSync();
+    File('web/index.html').copySync('${web.path}/index.html');
+    File('web/invite_page.js').copySync('${web.path}/invite_page.js');
+    put(
+        'main.dart.js',
+        '$app;x={deferredLibraryParts:{de:[],en:[0],es:[],fr:[],nl:[],lists:[0]},'
+            'deferredPartUris:["main.dart.js_1.part.js"]}');
+    put('main.dart.js_1.part.js', part);
+    put('flutter.js', '');
+    put('flutter_bootstrap.js',
+        '_flutter.buildConfig={"mainJsPath":"main.dart.js"};\n_flutter.loader.load();');
+    put('canvaskit/canvaskit.js', 'ck');
+    put('canvaskit/chromium/canvaskit.js', 'ck');
+    put('canvaskit/skwasm.js', 'other');
+    put('canvaskit/webparagraph/canvaskit.js', 'other');
+    put('assets/assets/fonts/InterVariable.ttf', 'the whole font');
+    put(
+        'assets/FontManifest.json',
+        jsonEncode([
+          {
+            'family': 'Inter',
+            'fonts': [
+              {'asset': 'assets/fonts/InterVariable.ttf'},
+            ],
+          },
+        ]));
+    put('fonts/InterVariable.ttf', 'the cut');
+    finishWebBuild(web, apiBase: 'https://api.example.org');
+  }
+
+  setUp(() => web = Directory.systemTemp.createTempSync('finish_web'));
+  tearDown(() => web.deleteSync(recursive: true));
+
+  test('everything the page names is there', () {
+    build();
+    final html = page();
+    expect(
+        named(html).where((f) => f.startsWith(RegExp('js|a/'))), hasLength(3));
+    for (final file in named(html).where((f) => f.contains('/'))) {
+      expect(File('${web.path}/$file').existsSync(), isTrue, reason: file);
+    }
+    final app = RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!;
+    final code = File('${web.path}/$app').readAsStringSync();
+    final part = RegExp(r'Uris:\["(.+)"\]').firstMatch(code)![1]!;
+    expect(File('${web.path}/js/$part').readAsStringSync(), 'part one');
+    // The page asks for the list's part itself.
+    expect(html, contains('"lists":["$part"]'));
+    for (final base in ['assetBase', 'canvasKitBaseUrl']) {
+      final dir = RegExp('$base: "/([^"]+)/"').firstMatch(html)![1]!;
+      expect(Directory('${web.path}/$dir').existsSync(), isTrue);
+    }
+    expect(html, contains('content="https://api.example.org"'));
+    // Loader and invite page are in it.
+    expect(html, isNot(contains('src="')));
+    expect(html, contains('mitlistInvite'));
+    expect(File('${web.path}/flutter_bootstrap.js').existsSync(), isFalse);
+  });
+
+  test('a change gives new addresses, up to the page', () {
+    build();
+    final before = page();
+    build();
+    expect(page(), before);
+    // A change in one part has to reach someone holding the old app file.
+    build(part: 'part two');
+    final after = page();
+    String app(String html) =>
+        RegExp(r'"mainJsPath":"([^"]+)"').firstMatch(html)![1]!;
+    String build_(String html) =>
+        RegExp('name="mitlist-build" content="([^"]+)"').firstMatch(html)![1]!;
+    expect(app(after), isNot(app(before)));
+    expect(build_(after), isNot(build_(before)));
+    // The fonts did not change: nobody downloads them again.
+    expect(named(after).where((f) => f.startsWith('a/')),
+        named(before).where((f) => f.startsWith('a/')));
+  });
+
+  test('the web gets its own fonts and never asks Google for Roboto', () {
+    build();
+    final font = named(page()).firstWhere((f) => f.endsWith('.ttf'));
+    expect(File('${web.path}/$font').readAsStringSync(), 'the cut');
+    final manifest = named(page()).firstWhere((f) => f.endsWith('.json'));
+    expect(File('${web.path}/$manifest').readAsStringSync(),
+        contains('"family":"Roboto"'));
+  });
+
+  test('renderers the build does not use stay behind', () {
+    build();
+    final files = [
+      for (final f in web.listSync(recursive: true)) f.path,
+    ].join('\n');
+    expect(files, isNot(contains('skwasm')));
+    expect(files, isNot(contains('webparagraph')));
+    expect(files, contains('chromium/canvaskit.js'));
+  });
+
+  test('a build it does not understand is refused', () {
+    put('main.dart.js', 'app');
+    put('main.dart.js_1.part.js', 'nobody names me');
+    put('assets/FontManifest.json', '[{"family":"Inter","fonts":[]}]');
+    put('canvaskit/canvaskit.js', '');
+    expect(() => finishWebBuild(web), throwsStateError);
+  });
+}

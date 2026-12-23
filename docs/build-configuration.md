@@ -86,6 +86,8 @@ load-bearing.
 `ARG`s, forwarded to `flutter build web`):
 `API_BASE_URL`, `GLITCHTIP_DSN`, `ENVIRONMENT=production`, `REQTRACK_APP_KEY`,
 `REQTRACK_URL`, `TURNSTILE_SITE_KEY`.
+`tool/finish_web_build.dart` then takes the same `API_BASE_URL` and writes it
+into `index.html`, where the invite page reads it before the app is loaded.
 
 **Mobile beta** — `.forgejo/workflows/mobile-beta.yml` (Android appbundle and
 iOS, identical defines):
