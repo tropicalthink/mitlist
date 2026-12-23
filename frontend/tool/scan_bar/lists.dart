@@ -100,7 +100,8 @@ Future<void> main(List<String> arguments) async {
   for (final MapEntry(key: name, value: samples) in results.entries) {
     final score = scoreOcrEvaluation(manifest, {'samples': samples});
     if (args.containsKey('dump')) {
-      File('${args['dump']}/$name.json').writeAsStringSync(jsonEncode(score));
+      File('${args['dump']}/$name.json')
+          .writeAsStringSync(jsonEncode({...score, 'read': samples}));
     }
     String share(String key) =>
         '${(100 * (score[key] as num)).toStringAsFixed(1)}%';

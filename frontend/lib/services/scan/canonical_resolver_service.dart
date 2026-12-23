@@ -4,41 +4,10 @@ import '../household_prior_service.dart';
 import 'grocery_classifier_service.dart';
 import 'resolution/ensemble_resolver.dart';
 import 'resolution/resolution_features.dart' show ResolutionContext;
+import 'resolve_result.dart';
 import 'static_embedding_service.dart';
 
-/// Result of a canonical resolution attempt.
-class ResolveResult {
-  final String? canonicalItemId;
-  final String displayName;
-  final double score; // 0–1
-  final List<ResolveAlternative> alternatives;
-  final double? autoThreshold;
-  final double? reviewThreshold;
-
-  /// The household itself said these words mean this.
-  final bool taught;
-
-  const ResolveResult({
-    this.canonicalItemId,
-    required this.displayName,
-    required this.score,
-    this.alternatives = const [],
-    this.autoThreshold,
-    this.reviewThreshold,
-    this.taught = false,
-  });
-}
-
-/// A ranked runner-up resolution the user can switch to in one tap.
-class ResolveAlternative {
-  final String canonicalItemId;
-  final String displayName;
-
-  const ResolveAlternative({
-    required this.canonicalItemId,
-    required this.displayName,
-  });
-}
+export 'resolve_result.dart';
 
 /// Resolves an extracted item name to a canonical item in the grocery graph.
 ///

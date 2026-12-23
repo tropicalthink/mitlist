@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import 'line_decoder.dart';
 import 'ocr_lexicon.dart';
 import 'page_layout.dart';
 import 'page_photo.dart';
@@ -27,6 +28,20 @@ typedef RunGraph = FutureOr<List<List<double>>> Function(
   List<int> shape,
 );
 
+/// What was seen on a page before deciding what it says: each text strip with
+/// where it stands, how it reads on its own and, on a list, what the reader
+/// saw at every step.
+class PageStrips {
+  const PageStrips(this.strips, this.evidence, this.place, this.kind);
+
+  final List<PpOcrRecognizedRegion> strips;
+  final Map<PpOcrRecognizedRegion, LineEvidence> evidence;
+
+  /// From the straightened page to the photo.
+  final PpOcrRegion Function(PpOcrRegion region) place;
+  final OcrPageKind kind;
+}
+
 /// Reads a photo: everything between the image bytes and the lines of text,
 /// except running the two graphs. Plain Dart with no Flutter and no
 /// `dart:io`, so a phone's isolate, the browser's worker and the evaluation
@@ -37,6 +52,7 @@ class ScanEngine {
     required RunGraph recognizer,
     required List<String> characters,
     List<String> catalogNames = const [],
+    List<WeightedName>? names,
     PpOcrProcessor processor = const PpOcrProcessor(),
   })  : _detector = detector,
         _recognizer = recognizer,
@@ -44,7 +60,9 @@ class ScanEngine {
         _processor = processor,
         _allowedClasses = PpOcrProcessor.latinClasses(characters),
         _unknownWords = CharacterBigramModel.train(catalogNames),
-        _catalog = CatalogShortlist(catalogNames);
+        _catalog = CatalogShortlist(catalogNames),
+        _names = names ??
+            [for (final name in catalogNames) (name, 1 / catalogNames.length)];
 
   final RunGraph _detector;
   final RunGraph _recognizer;
@@ -53,6 +71,10 @@ class ScanEngine {
   final Int32List _allowedClasses;
   final CharacterBigramModel _unknownWords;
   final CatalogShortlist _catalog;
+  final List<WeightedName> _names;
+  late final LineDecoder _decoder =
+      LineDecoder(names: _names, characters: _characters);
+  late final Int32List _symbols = LineEvidence.symbolsOf(_characters);
   late final Map<String, int> _positions =
       PpOcrProcessor.positionsByCharacter(_characters, _allowedClasses);
 
@@ -78,7 +100,11 @@ class ScanEngine {
     PagePhoto photo,
     List<OcrLexiconEntry> lexicon,
     OcrPageKind kind,
-  ) async {
+  ) async =>
+      linesOf(await stripsOf(photo, kind), lexicon);
+
+  /// Runs the two graphs over [photo]: the slow half of [read].
+  Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind) async {
     var page = photo;
     var turns = 0;
     var layout = await _layoutOf(page);
@@ -102,18 +128,12 @@ class ScanEngine {
     final list = kind == OcrPageKind.list;
     final strips = layout.strips.toList()..sort((a, b) => a.cy.compareTo(b.cy));
     final recognized = <PpOcrRecognizedRegion>[];
-    final evidence = Map<PpOcrRecognizedRegion, PpOcrLineEvidence>.identity();
+    final evidence = Map<PpOcrRecognizedRegion, LineEvidence>.identity();
     for (final strip
         in strips.take(list ? kMaxListRegions : kMaxDocumentRegions)) {
       final logits = await _readStrip(page, strip);
-      final candidates = list
-          ? _processor.decodeCtcCandidates(logits, _characters,
-              allowedClasses: _allowedClasses)
-          : [
-              _processor.decodeCtc(logits, _characters,
-                  allowedClasses: _allowedClasses),
-            ];
-      final decoded = candidates.first;
+      final decoded = _processor.decodeCtc(logits, _characters,
+          allowedClasses: _allowedClasses);
       if (decoded.text.isEmpty) continue;
       final fragment = PpOcrRecognizedRegion(
         region: list
@@ -123,25 +143,86 @@ class ScanEngine {
         confidence: decoded.confidence,
         crossedOut:
             list && _processor.hasStrikethrough(_stripImage(page, strip)),
-        alternatives: candidates.skip(1).toList(growable: false),
       );
       recognized.add(fragment);
       if (list) {
-        evidence[fragment] = _processor.lineEvidence(logits, _allowedClasses);
+        evidence[fragment] = LineEvidence.fromRows(logits, _symbols);
       }
     }
     // A list's boxes are marked on the photo; a document's say which price
     // stands on which row, so they stay on the straightened page.
-    return _lines(
+    return PageStrips(
       recognized,
       evidence,
-      lexicon,
-      kind,
       (region) => list && turns == 0
           ? layout.onPhoto(region, page.width, page.height)
           : region,
-      print: !list,
+      kind,
     );
+  }
+
+  /// How far apart the strips of a row stand, in line heights.
+  static List<double> _gaps(List<PpOcrRecognizedRegion> row) {
+    final heights = [for (final strip in row) strip.region.height]..sort();
+    final line = math.max(1, heights[heights.length ~/ 2]);
+    return [
+      for (var i = 1; i < row.length; i++)
+        (row[i].region.left - row[i - 1].region.right) / line,
+    ];
+  }
+
+  /// Decides what the page says. [lexicon] is the household's own words.
+  List<OcrLine> linesOf(
+    PageStrips page,
+    List<OcrLexiconEntry> lexicon, {
+    DecoderWeights? weights,
+  }) {
+    if (page.kind == OcrPageKind.document) {
+      return _placed(
+          _processor.mergeLineFragments(page.strips, print: true), page.place);
+    }
+    final household = NameTree([
+      for (final entry in lexicon) (entry.text, math.exp(entry.logPrior)),
+    ]);
+    final lines = <PpOcrRecognizedRegion>[];
+    void add(List<PpOcrRecognizedRegion> group, {bool one = false}) {
+      final readings = _decoder.read(
+        [for (final strip in group) page.evidence[strip]!],
+        gaps: one ? null : _gaps(group),
+        household: household,
+        weights: weights,
+      );
+      if (readings.isEmpty) return;
+      final best = readings.first;
+      if (best.splits.isNotEmpty) {
+        // Two columns met in this row: each entry is read on its own.
+        var from = 0;
+        for (final split in [...best.splits, group.length - 1]) {
+          add(group.sublist(from, split + 1), one: true);
+          from = split + 1;
+        }
+        return;
+      }
+      final whole = _processor.mergeLineFragments(group).first;
+      lines.add(PpOcrRecognizedRegion(
+        region: whole.region,
+        text: best.text,
+        confidence: best.share,
+        crossedOut: whole.crossedOut,
+        alternatives: [
+          for (final other in readings.skip(1))
+            if (other.splits.isEmpty)
+              PpOcrDecodedText(other.text, other.share / best.share),
+          // How it looked letter by letter, for the person checking.
+          if (readings.every((r) => r.text != whole.text))
+            PpOcrDecodedText(whole.text, 0),
+        ],
+      ));
+    }
+
+    _processor.lineGroups(page.strips).forEach(add);
+    lines.sort((a, b) => a.region.centerY.compareTo(b.region.centerY));
+    return _placed(lines, page.place);
   }
 
   Future<PageLayout> _layoutOf(PagePhoto photo) async {
@@ -320,9 +401,8 @@ class ScanEngine {
     Map<PpOcrRecognizedRegion, PpOcrLineEvidence> evidence,
     List<OcrLexiconEntry> lexicon,
     OcrPageKind kind,
-    PpOcrRegion Function(PpOcrRegion region) place, {
-    bool print = false,
-  }) {
+    PpOcrRegion Function(PpOcrRegion region) place,
+  ) {
     final decided = <PpOcrRecognizedRegion>[];
     if (kind == OcrPageKind.document) {
       // A receipt or a recipe says what it says: an item called
@@ -334,7 +414,14 @@ class ScanEngine {
       }
     }
 
-    return _processor.mergeLineFragments(decided, print: print).map((line) {
+    return _placed(_processor.mergeLineFragments(decided), place);
+  }
+
+  static List<OcrLine> _placed(
+    List<PpOcrRecognizedRegion> lines,
+    PpOcrRegion Function(PpOcrRegion region) place,
+  ) {
+    return lines.map((line) {
       final region = place(line.region);
       return OcrLine(
         text: line.text,

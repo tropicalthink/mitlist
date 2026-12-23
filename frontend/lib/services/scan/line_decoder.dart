@@ -1,0 +1,881 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+/// Reads a line of a list from what the pen left and from what people write
+/// on lists, both at once.
+///
+/// The reader model answers with a probability for every character at every
+/// step across the line. Taking the likeliest one each time and looking for a
+/// similar product afterwards loses the word whenever two letters go wrong.
+/// Here a beam search walks the steps and scores every beginning by the
+/// picture *and* by a prior: the household's own words, then the names of
+/// things to buy, then a letter model as the way out for a word nobody has
+/// written before. Amounts and units have a small grammar of their own.
+///
+/// Plain Dart: a phone's isolate and the browser's worker run the same code.
+
+/// A name somebody may have written, and how much more often than others.
+/// The source does not matter: a household's history, corrections, a catalog.
+typedef WeightedName = (String name, double weight);
+
+/// What the decoder weighs against the picture. Tuned on the tune lists of
+/// test/fixtures/scan_bar (tool/scan_bar/lists.dart).
+class DecoderWeights {
+  const DecoderWeights({
+    this.picture = 1.0,
+    this.household = 0.6,
+    this.names = 0.3,
+    this.unknown = 0.1,
+    this.letter = 1.0,
+    this.length = 1.5,
+    this.apart = 0.6,
+    this.floor = 1e-4,
+    this.beam = 96,
+  });
+
+  /// How much the picture counts against the prior. Under 1: the model is
+  /// surer of its letters than it is right.
+  final double picture;
+
+  /// Share of words that are the household's own, known names, and new.
+  final double household;
+  final double names;
+  final double unknown;
+
+  /// How much the letter model counts for a new word.
+  final double letter;
+
+  /// What every letter and digit gets back. The picture's own score already knows what writing looks like, so
+  /// without it the prior would leave out every letter that is a little faint.
+  final double length;
+
+  /// From how wide a gap, in line heights, two things side by side are two
+  /// entries rather than one.
+  final double apart;
+
+  /// The least probability any letter keeps at any step.
+  final double floor;
+  final int beam;
+
+  DecoderWeights copyWith(Map<String, double> v) => DecoderWeights(
+        picture: v['picture'] ?? picture,
+        household: v['household'] ?? household,
+        names: v['names'] ?? names,
+        unknown: v['unknown'] ?? unknown,
+        letter: v['letter'] ?? letter,
+        length: v['length'] ?? length,
+        apart: v['apart'] ?? apart,
+        floor: v['floor'] ?? floor,
+        beam: v['beam']?.round() ?? beam,
+      );
+}
+
+/// Letters without case and accents: what a hand leaves out first. Index 0 is
+/// the reader's "nothing here".
+class Symbols {
+  Symbols._();
+
+  static const String all =
+      "\x00 abcdefghijklmnopqrstuvwxyzßœæø0123456789.,-/+&'()%:;*!?€=\"\$#";
+  static final Map<String, int> _index = {
+    for (var i = 1; i < all.length; i++) all[i]: i,
+  };
+  static int get count => all.length + 2;
+
+  /// Anything else that is printed: arrows, brackets, fractions.
+  static int get other => all.length;
+
+  /// Never printed: one entry ends and the next begins in the same row.
+  static int get split => all.length + 1;
+  static final int space = _index[' ']!;
+  static final int hyphen = _index['-']!;
+
+  static const Map<String, String> _plain = {
+    'à': 'a', 'á': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a', //
+    'ą': 'a', 'ç': 'c', 'ć': 'c', 'č': 'c', 'ď': 'd', 'è': 'e', 'é': 'e',
+    'ê': 'e', 'ë': 'e', 'ē': 'e', 'ę': 'e', 'ě': 'e', 'ğ': 'g', 'ì': 'i',
+    'í': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i', 'ı': 'i', 'ł': 'l', 'ñ': 'n',
+    'ń': 'n', 'ň': 'n', 'ò': 'o', 'ó': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+    'ō': 'o', 'ő': 'o', 'ř': 'r', 'ś': 's', 'š': 's', 'ş': 's', 'ť': 't',
+    'ù': 'u', 'ú': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u', 'ů': 'u', 'ű': 'u',
+    'ý': 'y', 'ÿ': 'y', 'ź': 'z', 'ż': 'z', 'ž': 'z', '×': 'x', '•': '*',
+    '·': '*', '‐': '-', '‑': '-', '–': '-', '—': '-', '’': "'", '‘': "'",
+    '´': "'", '\x60': "'", '“': '"', '”': '"', '„': '"', '\xa0': ' ',
+  };
+
+  static int of(String character) {
+    final lower = character.toLowerCase();
+    return _index[_plain[lower] ?? lower] ?? other;
+  }
+
+  static List<int> fold(String text) => [
+        for (final rune in text.trim().runes) of(String.fromCharCode(rune)),
+      ];
+
+  /// A letter or a digit, not a mark or a space.
+  static bool isWritten(int s) => s > space && s <= _index['9']!;
+
+  static bool isDigit(int s) {
+    final c = s < all.length ? all.codeUnitAt(s) : 0;
+    return c >= 0x30 && c <= 0x39;
+  }
+
+  static String char(int s) => s < all.length ? all[s] : '\u{FFFD}';
+}
+
+/// What the reader saw on one line: for each step the log-probability of each
+/// of [Symbols], and which character (with its case and accent) it was.
+class LineEvidence {
+  LineEvidence(this.steps, this.scores, this.classes);
+
+  final int steps;
+  final Float32List scores;
+  final Uint16List classes;
+
+  double at(int step, int symbol) => scores[step * Symbols.count + symbol];
+  int classAt(int step, int symbol) => classes[step * Symbols.count + symbol];
+
+  /// From the reader's answer: one row of probabilities per step.
+  factory LineEvidence.fromRows(
+    List<List<double>> rows,
+    Int32List symbolOfClass,
+  ) {
+    final width = Symbols.count;
+    final scores = Float32List(rows.length * width);
+    final classes = Uint16List(rows.length * width);
+    final best = Float64List(width);
+    for (var t = 0; t < rows.length; t++) {
+      final row = rows[t];
+      best.fillRange(0, width, 0);
+      var sum = 0.0;
+      for (var c = 0; c < row.length && c < symbolOfClass.length; c++) {
+        final s = symbolOfClass[c];
+        final p = math.max(0.0, row[c]);
+        sum += p;
+        scores[t * width + s] += p;
+        if (p > best[s]) {
+          best[s] = p;
+          classes[t * width + s] = c;
+        }
+      }
+      final scale = sum > 0 ? 1 / sum : 1.0;
+      for (var s = 0; s < width; s++) {
+        final i = t * width + s;
+        scores[i] = math.log(math.max(1e-12, scores[i] * scale));
+      }
+    }
+    return LineEvidence(rows.length, scores, classes);
+  }
+
+  /// Which symbol each class of the model stands for.
+  static Int32List symbolsOf(List<String> characters) {
+    final out = Int32List(characters.length + 2);
+    for (var i = 0; i < characters.length; i++) {
+      out[i + 1] = Symbols.of(characters[i]);
+    }
+    out[characters.length + 1] = Symbols.space;
+    return out;
+  }
+}
+
+/// Names in a letter tree, each node knowing the likeliest name below it.
+class NameTree {
+  NameTree(Iterable<WeightedName> names) {
+    final merged = <String, (String, double)>{};
+    var total = 0.0;
+    for (final (name, weight) in names) {
+      final text = name.trim();
+      if (text.isEmpty || weight <= 0) continue;
+      final key = String.fromCharCodes(Symbols.fold(text));
+      total += weight;
+      merged.update(key, (old) => (old.$1, old.$2 + weight),
+          ifAbsent: () => (text, weight));
+    }
+    _add(0);
+    for (final MapEntry(key: key, value: (name, weight)) in merged.entries) {
+      final score = math.log(weight / total);
+      var node = 0;
+      _lift(node, score);
+      final path = [0];
+      for (final symbol in key.codeUnits) {
+        // A name's own hyphen and space are one thing: hands mix them up.
+        final s = symbol == Symbols.hyphen ? Symbols.space : symbol;
+        final known = child(node, s);
+        node = known >= 0 ? known : _grow(node, s);
+        path.add(node);
+        _lift(node, score);
+      }
+      if (entry[node] < 0 || score > endScore[node]) {
+        entry[node] = this.names.length;
+        endScore[node] = score;
+      }
+      this.names.add(name);
+      // "Tomate" where the name is "Tomaten".
+      for (final ending in _endings) {
+        if (key.length <= ending.length + 3) continue;
+        if (_endsWith(key, ending)) {
+          final at = path[path.length - 1 - ending.length];
+          if (score > shortScore[at]) shortScore[at] = score;
+        }
+      }
+    }
+  }
+
+  static final List<List<int>> _endings = [
+    for (final e in ['n', 's', 'e', 'en', 'es', 'er']) Symbols.fold(e),
+  ];
+
+  static bool _endsWith(String key, List<int> ending) {
+    for (var i = 0; i < ending.length; i++) {
+      if (key.codeUnitAt(key.length - ending.length + i) != ending[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  final List<String> names = [];
+  final List<int> first = [];
+  final List<int> next = [];
+  final List<int> symbol = [];
+  final List<int> entry = [];
+
+  /// The likeliest name through a node, ending at it, or ending at it once a
+  /// plural is taken off.
+  final List<double> best = [];
+  final List<double> endScore = [];
+  final List<double> shortScore = [];
+
+  bool get isEmpty => names.isEmpty;
+
+  int _add(int s) {
+    first.add(-1);
+    next.add(-1);
+    symbol.add(s);
+    entry.add(-1);
+    best.add(double.negativeInfinity);
+    endScore.add(double.negativeInfinity);
+    shortScore.add(double.negativeInfinity);
+    return symbol.length - 1;
+  }
+
+  void _lift(int node, double score) {
+    if (score > best[node]) best[node] = score;
+  }
+
+  int _grow(int node, int s) {
+    final c = _add(s);
+    next[c] = first[node];
+    first[node] = c;
+    return c;
+  }
+
+  /// The node after [node] when [s] follows, or -1.
+  int child(int node, int s) {
+    for (var c = first[node]; c >= 0; c = next[c]) {
+      if (symbol[c] == s) return c;
+    }
+    return -1;
+  }
+}
+
+/// How likely a letter is after the three before it, learnt from names.
+class LetterModel {
+  LetterModel(Iterable<String> names) {
+    for (final name in names) {
+      final s = [0, 0, 0, ...Symbols.fold(name), 0];
+      for (var i = 3; i < s.length; i++) {
+        var key = 0, power = 1;
+        for (var order = 0; order <= 3; order++) {
+          if (order > 0) {
+            key += s[i - order] * power;
+            power *= _base;
+          }
+          final row = _rows.putIfAbsent(key * 4 + order, _Row.new);
+          row.total++;
+          row.counts[s[i]] = (row.counts[s[i]] ?? 0) + 1;
+        }
+      }
+    }
+  }
+
+  static const int _base = 72;
+
+  /// Nothing written yet.
+  static const int start = 0;
+
+  final Map<int, _Row> _rows = {};
+  final Map<int, double> _known = {};
+
+  /// The state after [symbol] was written in [state] (the last three).
+  static int after(int state, int symbol) =>
+      (state % (_base * _base)) * _base + symbol;
+
+  /// log P([symbol] | [state]); symbol 0 ends the word.
+  double score(int state, int symbol) =>
+      _known[state * _base + symbol] ??= math.log(_p(state, symbol));
+
+  double _p(int state, int symbol) {
+    // Witten-Bell: each longer context counts as much as it has been seen.
+    var p = 1 / _base;
+    var key = 0, power = 1;
+    for (var order = 0; order <= 3; order++) {
+      if (order > 0) {
+        key += (state ~/ power) % _base * power;
+        power *= _base;
+      }
+      final row = _rows[key * 4 + order];
+      if (row == null) break;
+      final kinds = row.counts.length;
+      p = ((row.counts[symbol] ?? 0) + kinds * p) / (row.total + kinds);
+    }
+    return p;
+  }
+}
+
+class _Row {
+  int total = 0;
+  final Map<int, int> counts = {};
+}
+
+/// One way to read a line.
+class LineReading {
+  const LineReading(this.text, this.share,
+      {required this.known, this.splits = const []});
+
+  final String text;
+
+  /// How likely it is among all the readings found, 0 to 1.
+  final double share;
+
+  /// Whether every word of it is a name the prior knew.
+  final bool known;
+
+  /// The gaps between parts (0 is the first) where a new entry begins; the
+  /// text has a line break there.
+  final List<int> splits;
+}
+
+/// Units as they are written beside an amount.
+const List<String> kWrittenUnits = [
+  'x', 'g', 'gr', 'kg', 'mg', 'l', 'ltr', 'liter', 'litre', 'ml', 'cl', 'dl', //
+  'st', 'stk', 'stück', 'pck', 'pkg', 'pack', 'packs', 'packung', 'päckchen',
+  'paket', 'pakete', 'dose', 'dosen', 'glas', 'gläser', 'flasche', 'flaschen',
+  'fl', 'becher', 'beutel', 'bund', 'kiste', 'tüte', 'tüten', 'tafel', 'rolle',
+  'rollen', 'netz', 'pfund', 'pfd', 'oz', 'lb', 'lbs', 'pcs', 'pc', 'can',
+  'cans', 'tin', 'tins', 'jar', 'bag', 'bags', 'box', 'boxes', 'bottle',
+  'bottles', 'bunch', 'loaf', 'dozen', 'boîte', 'boîtes', 'paquet', 'paquets',
+  'bouteille', 'bouteilles', 'pot', 'pots', 'sachet', 'botte', 'tranches',
+  'lata', 'latas', 'paquete', 'paquetes', 'botella', 'botellas', 'bote',
+  'docena', 'bolsa', 'manojo', 'blik', 'blikken', 'pak', 'pakken', 'fles',
+  'flessen', 'potten', 'zak', 'zakken', 'bos', 'stuks', 'doos', 'el', 'tl',
+];
+
+class LineDecoder {
+  LineDecoder({
+    required List<WeightedName> names,
+    required List<String> characters,
+    this.weights = const DecoderWeights(),
+  })  : _characters = characters,
+        _names = NameTree(names),
+        _letters = LetterModel([for (final (name, _) in names) name]),
+        _units = NameTree([for (final unit in kWrittenUnits) (unit, 1.0)]);
+
+  final List<String> _characters;
+  final DecoderWeights weights;
+  final NameTree _names;
+  final LetterModel _letters;
+  final NameTree _units;
+
+  /// Reads one visual line made of [parts], left to right. [household] holds
+  /// the household's own words. [gaps] tells how far apart the parts stand, in
+  /// line heights; without it they are one entry. The likeliest reading comes
+  /// first.
+  List<LineReading> read(
+    List<LineEvidence> parts, {
+    List<double>? gaps,
+    NameTree? household,
+    int readings = 6,
+    DecoderWeights? weights,
+  }) =>
+      _Search(
+        this,
+        household == null || household.isEmpty ? null : household,
+        weights ?? this.weights,
+      ).run(parts, gaps, readings);
+}
+
+// Where a hypothesis stands in the grammar. The low part of a state is the
+// node or the letters before; the kind sits above it.
+const int _kind = 1 << 21;
+const int _start = 0;
+const int _own = 1;
+const int _name = 2;
+const int _new = 3;
+const int _digits = 4;
+const int _afterDigits = 5;
+const int _unit = 6;
+const int _after = 7;
+const int _tail = 8;
+
+/// A piece of the line that is settled: up to which letter, and the name it
+/// is when the prior knew it.
+class _Piece {
+  _Piece(this.before, this.end,
+      {this.tree, this.node = 0, this.known = true, this.silent = false});
+
+  final _Piece? before;
+  final int end;
+  final NameTree? tree;
+  final int node;
+  final bool known;
+
+  /// A bullet before the words, not part of them.
+  final bool silent;
+}
+
+class _Hypothesis {
+  _Hypothesis(this.prefix, this.state, this.prior, this.piece);
+
+  final int prefix;
+  final int state;
+  double prior;
+  _Piece? piece;
+  double blank = double.negativeInfinity;
+  double letter = double.negativeInfinity;
+  double total = double.negativeInfinity;
+  double score = double.negativeInfinity;
+}
+
+class _Search {
+  _Search(this.decoder, this.own, this.w)
+      : units = decoder._units,
+        names = decoder._names,
+        letters = decoder._letters {
+    final all = (own == null ? 0 : w.household) + w.names + w.unknown;
+    ownShare = math.log(w.household / all);
+    nameShare = math.log(w.names / all);
+    newShare = math.log(w.unknown / all);
+  }
+
+  final LineDecoder decoder;
+  final NameTree? own;
+  final DecoderWeights w;
+  final NameTree units;
+  final NameTree names;
+  final LetterModel letters;
+  late final double ownShare, nameShare, newShare;
+
+  static const double _bulletCost = -2.5;
+  static const double _amountFirst = -1.6;
+  static const double _amountAfter = -2.0;
+  static const double _digit = -2.5;
+  static const double _goOn = -2.0;
+  static const double _stop = -0.15;
+  static const double _tailCost = -3.0;
+  static const double _shortCost = -2.5;
+  static const double _spaceCost = -3.0;
+  static const double _noUnit = -0.5;
+  static const double _aUnit = -0.9;
+
+  // Every beginning is one node of a tree: its parent, its last letter and
+  // the step the letter was seen at.
+  final List<int> parent = [-1];
+  final List<int> last = [0];
+  final List<int> seenAt = [0];
+  final List<int> length = [0];
+  final Map<int, int> _children = {};
+
+  /// Which gap a step stands for.
+  final Map<int, int> breaks = {};
+
+  int extend(int prefix, int symbol, int step) =>
+      _children.putIfAbsent(prefix * 72 + symbol, () {
+        parent.add(prefix);
+        last.add(symbol);
+        seenAt.add(step);
+        length.add(length[prefix] + 1);
+        return parent.length - 1;
+      });
+
+  Map<int, _Hypothesis> _next = {};
+
+  void _put(int prefix, int state, double prior, _Piece? piece,
+      {double blank = double.negativeInfinity,
+      double letter = double.negativeInfinity}) {
+    // Under 2^53, so a browser counts it exactly.
+    final h = _next.putIfAbsent(prefix * 33554432 + state,
+        () => _Hypothesis(prefix, state, prior, piece));
+    if (prior > h.prior) {
+      h.prior = prior;
+      h.piece = piece;
+    }
+    h.blank = _add(h.blank, blank);
+    h.letter = _add(h.letter, letter);
+  }
+
+  List<LineReading> run(
+      List<LineEvidence> parts, List<double>? gaps, int readings) {
+    final width = Symbols.count;
+    final steps = <Float64List>[];
+    final seen = <(LineEvidence, int)>[];
+    // Between two pieces of one line there is a gap: a space, a hyphen, or
+    // one word cut in two.
+    for (final (i, part) in parts.indexed) {
+      if (i > 0) {
+        final two =
+            gaps == null ? 1e-9 : _sigmoid((gaps[i - 1] - w.apart) / 0.2);
+        steps.add(Float64List(width)
+          ..fillRange(0, width, -30)
+          ..[0] = math.log(0.45 * (1 - two) + 1e-9)
+          ..[Symbols.space] = math.log(0.5 * (1 - two) + 1e-9)
+          ..[Symbols.hyphen] = math.log(0.05 * (1 - two) + 1e-9)
+          ..[Symbols.split] = math.log(two + 1e-9));
+        breaks[steps.length - 1] = i - 1;
+        seen.add((part, 0));
+      }
+      for (var t = 0; t < part.steps; t++) {
+        final row = Float64List(width);
+        for (var s = 0; s < width; s++) {
+          if (s == Symbols.split) {
+            row[s] = -30;
+            continue;
+          }
+          row[s] = math
+              .log(math.exp(part.at(t, s)) * (1 - width * w.floor) + w.floor);
+        }
+        steps.add(row);
+        seen.add((part, t));
+      }
+    }
+
+    var beam = <_Hypothesis>[
+      _Hypothesis(0, _start * _kind, 0, null)
+        ..blank = 0
+        ..total = 0,
+    ];
+    final quietAbove = math.log(0.995 * (1 - width * w.floor) + w.floor);
+    final order = List<int>.generate(width - 1, (i) => i + 1);
+    for (var t = 0; t < steps.length; t++) {
+      final row = steps[t];
+      // Mostly nothing here: no letter is worth trying.
+      var tried = const <int>[];
+      if (row[0] < quietAbove) {
+        order.sort((a, b) => row[b].compareTo(row[a]));
+        tried = order.sublist(0, 14);
+      }
+      _next = {};
+      for (final h in beam) {
+        final before = last[h.prefix];
+        _put(h.prefix, h.state, h.prior, h.piece,
+            blank: h.total + row[0],
+            letter:
+                before == 0 ? double.negativeInfinity : h.letter + row[before]);
+        for (final s in tried) {
+          final from = s == before ? h.blank : h.total;
+          if (from == double.negativeInfinity) continue;
+          _step(h, s, t, from + row[s]);
+        }
+      }
+      beam = _kept(_next.values);
+    }
+
+    // The line ends here: every hypothesis pays for ending where it stands.
+    final found = <String, LineReading>{};
+    final ended = <LineReading>[];
+    for (final h in beam) {
+      final (cost, piece) = _end(h);
+      if (cost == double.negativeInfinity) continue;
+      final (text, known) = _write(h.prefix, piece, seen);
+      if (text.isEmpty) continue;
+      ended.add(LineReading(text, w.picture * h.total + h.prior + cost,
+          known: known, splits: _splits(h.prefix)));
+    }
+    ended.sort((a, b) => b.share.compareTo(a.share));
+    for (final r in ended) {
+      found.update(
+          r.text.toLowerCase(),
+          (old) => LineReading(old.text, _add(old.share, r.share),
+              known: old.known || r.known, splits: old.splits),
+          ifAbsent: () => r);
+    }
+    final all = found.values.toList()
+      ..sort((a, b) => b.share.compareTo(a.share));
+    final sum =
+        all.fold(double.negativeInfinity, (sum, r) => _add(sum, r.share));
+    return [
+      for (final r in all.take(readings))
+        LineReading(r.text, math.exp(r.share - sum),
+            known: r.known, splits: r.splits),
+    ];
+  }
+
+  List<int> _splits(int prefix) => [
+        for (var p = prefix; p > 0; p = parent[p])
+          if (last[p] == Symbols.split) breaks[seenAt[p]]!,
+      ].reversed.toList();
+
+  List<_Hypothesis> _kept(Iterable<_Hypothesis> found) {
+    final all = found.toList();
+    var top = double.negativeInfinity;
+    for (final h in all) {
+      h.total = _add(h.blank, h.letter);
+      h.score = w.picture * h.total + h.prior;
+      if (h.score > top) top = h.score;
+    }
+    all.removeWhere((h) => h.score < top - 16);
+    if (all.length <= w.beam) return all;
+    all.sort((a, b) => b.score.compareTo(a.score));
+    return all.sublist(0, w.beam);
+  }
+
+  /// Every way the grammar lets [s] follow [h].
+  void _step(_Hypothesis h, int s, int t, double seen) {
+    final kind = h.state ~/ _kind, at = h.state % _kind;
+    final gain = Symbols.isWritten(s) ? w.length : 0.0;
+    var made = -1;
+    void go(int state, double cost, [_Piece? piece]) {
+      if (cost == double.negativeInfinity) return;
+      if (made < 0) made = extend(h.prefix, s, t);
+      _put(made, state, h.prior + cost + gain, piece ?? h.piece, letter: seen);
+    }
+
+    // Everything so far that is not a name stands as it was read.
+    _Piece? asRead() => h.prefix == 0
+        ? null
+        : _Piece(h.piece, h.prefix, silent: kind == _start);
+
+    if (s == Symbols.split) {
+      final (cost, piece) = _end(h);
+      go(_start * _kind, cost, piece);
+      return;
+    }
+
+    void word(double cost) {
+      final mine = own;
+      if (mine != null) {
+        final c = mine.child(0, s);
+        if (c > 0) {
+          go(_own * _kind + c, cost + ownShare + mine.best[c], asRead());
+        }
+      }
+      final c = names.child(0, s);
+      if (c > 0) {
+        go(_name * _kind + c, cost + nameShare + names.best[c], asRead());
+      }
+      if (s != Symbols.space) {
+        go(
+          _new * _kind + LetterModel.after(LetterModel.start, s),
+          cost + newShare + w.letter * letters.score(LetterModel.start, s),
+          asRead(),
+        );
+      }
+    }
+
+    void settled(double cost, _Piece piece) {
+      if (s == Symbols.space) {
+        go(_after * _kind, cost + _goOn, piece);
+      } else if (_joins(s)) {
+        go(_after * _kind, cost + _goOn - 1.5, piece);
+      }
+    }
+
+    void tree(NameTree tree) {
+      final here = tree.best[at];
+      final gap = tree.child(at, Symbols.space);
+      if (s == Symbols.space || s == Symbols.hyphen) {
+        if (gap > 0) {
+          go(kind * _kind + gap, tree.best[gap] - here);
+        } else if (tree.first[at] >= 0) {
+          // "Toiletten papier": a gap inside one word.
+          go(h.state, _spaceCost);
+        }
+      } else {
+        final c = tree.child(at, s);
+        if (c > 0) go(kind * _kind + c, tree.best[c] - here);
+        final over = gap > 0 ? tree.child(gap, s) : -1;
+        if (over > 0) {
+          go(kind * _kind + over, tree.best[over] - here + _spaceCost);
+        }
+      }
+      if (tree.entry[at] >= 0) {
+        final cost = tree.endScore[at] - here;
+        settled(cost, _Piece(h.piece, h.prefix, tree: tree, node: at));
+        if (_isTail(s)) go(_tail * _kind, cost + _tailCost);
+      } else if (tree.shortScore[at] > double.negativeInfinity) {
+        settled(
+            tree.shortScore[at] - here + _shortCost, _Piece(h.piece, h.prefix));
+      }
+    }
+
+    switch (kind) {
+      case _start:
+        if (_isBullet(s) || s == Symbols.space) go(h.state, _bulletCost);
+        if (Symbols.isDigit(s)) {
+          go(_digits * _kind, _amountFirst + _digit, asRead());
+        }
+        word(0);
+      case _after:
+        if (s == Symbols.space) {
+          go(h.state, -0.5);
+        } else if (_joins(s) || _isBullet(s)) {
+          go(h.state, _bulletCost);
+        }
+        if (Symbols.isDigit(s)) {
+          go(_digits * _kind, _amountAfter + _digit);
+        } else if (s == _times) {
+          // "x 4", "x2".
+          go(h.state, _amountAfter);
+        }
+        word(0);
+      case _own:
+        tree(own!);
+      case _name:
+        tree(names);
+      case _tail:
+        if (_isTail(s)) go(h.state, _tailCost);
+        settled(0, _Piece(h.piece, h.prefix));
+      case _new:
+        if (s == Symbols.space) {
+          settled(
+            w.letter * math.max(letters.score(at, 0), letters.score(at, s)),
+            _Piece(h.piece, h.prefix, known: false),
+          );
+        } else {
+          go(_new * _kind + LetterModel.after(at, s),
+              w.letter * letters.score(at, s));
+        }
+      case _digits:
+        if (Symbols.isDigit(s)) {
+          go(h.state, _digit);
+        } else if (s == Symbols.space) {
+          go(_afterDigits * _kind, _noUnit);
+        } else {
+          final c = Symbols.char(s);
+          if ('.,/-'.contains(c)) go(h.state, -2.0);
+          if (')%€'.contains(c)) go(_after * _kind, -2.0);
+          final u = units.child(0, s);
+          if (u > 0) go(_unit * _kind + u, _aUnit + units.best[u]);
+        }
+      case _afterDigits:
+        if (Symbols.isDigit(s)) go(_digits * _kind, -3.0);
+        final u = units.child(0, s);
+        if (u > 0) go(_unit * _kind + u, _aUnit + units.best[u]);
+        word(_noUnit);
+      case _unit:
+        final c = units.child(at, s);
+        if (c > 0) go(_unit * _kind + c, units.best[c] - units.best[at]);
+        if (units.entry[at] >= 0) {
+          final cost = units.endScore[at] - units.best[at];
+          if (s == Symbols.space || _joins(s) || Symbols.char(s) == '.') {
+            go(_after * _kind, cost);
+          } else if (Symbols.isDigit(s)) {
+            // "x2", "2x500g".
+            go(_digits * _kind, cost + _digit);
+          }
+        }
+    }
+  }
+
+  static final Set<int> _tails = Symbols.fold('nse').toSet();
+  static bool _isTail(int s) => _tails.contains(s);
+  static bool _isBullet(int s) => '-*+.'.contains(Symbols.char(s));
+  static final int _times = Symbols.of('x');
+  static bool _joins(int s) => ',+/&(-='.contains(Symbols.char(s));
+
+  (double, _Piece?) _end(_Hypothesis h) {
+    final kind = h.state ~/ _kind, at = h.state % _kind;
+    final asRead = _Piece(h.piece, h.prefix);
+    switch (kind) {
+      case _own || _name:
+        final tree = kind == _own ? own! : names;
+        if (tree.entry[at] >= 0) {
+          return (
+            tree.endScore[at] - tree.best[at] + _stop,
+            _Piece(h.piece, h.prefix, tree: tree, node: at),
+          );
+        }
+        return (
+          tree.shortScore[at] - tree.best[at] + _shortCost + _stop,
+          asRead,
+        );
+      case _tail || _digits:
+        return (_stop, asRead);
+      case _new:
+        return (
+          w.letter * letters.score(at, 0) + _stop,
+          _Piece(h.piece, h.prefix, known: false),
+        );
+      case _unit:
+        return (
+          units.entry[at] >= 0
+              ? units.endScore[at] - units.best[at] + _stop
+              : double.negativeInfinity,
+          asRead,
+        );
+      default:
+        return (-2.0, asRead);
+    }
+  }
+
+  /// The line as it goes on the list: a known name in its own spelling, the
+  /// rest letter by letter as the reader saw it.
+  (String, bool) _write(
+      int prefix, _Piece? piece, List<(LineEvidence, int)> seen) {
+    final path = <int>[];
+    for (var p = prefix; p > 0; p = parent[p]) {
+      path.add(p);
+    }
+    final all = path.length;
+    String letterAt(int i) {
+      final node = path[all - 1 - i];
+      final s = last[node];
+      if (s == Symbols.space) return ' ';
+      if (s == Symbols.split) return '\n';
+      final (part, t) = seen[seenAt[node]];
+      final c = part.classAt(t, s);
+      return c >= 1 && c <= decoder._characters.length
+          ? decoder._characters[c - 1]
+          : Symbols.char(s);
+    }
+
+    final pieces = <_Piece>[];
+    for (var p = piece; p != null; p = p.before) {
+      pieces.add(p);
+    }
+    final out = StringBuffer();
+    var from = 0;
+    var known = true;
+    for (final p in pieces.reversed) {
+      final to = length[p.end];
+      if (to <= from) continue;
+      final tree = p.tree;
+      if (p.silent) {
+        from = to;
+      } else if (tree != null) {
+        out.write(tree.names[tree.entry[p.node]]);
+        from = to;
+      }
+      for (; from < to; from++) {
+        out.write(letterAt(from));
+      }
+      known = known && p.known;
+    }
+    for (; from < all; from++) {
+      out.write(letterAt(from));
+    }
+    return (
+      out.toString().replaceAll(RegExp(r'[^\S\n]+'), ' ').trim(),
+      known,
+    );
+  }
+}
+
+double _sigmoid(double x) => 1 / (1 + math.exp(-x));
+
+double _add(double a, double b) {
+  if (a == double.negativeInfinity) return b;
+  if (b == double.negativeInfinity) return a;
+  final high = math.max(a, b), low = math.min(a, b);
+  return high - low > 30 ? high : high + math.log(1 + math.exp(low - high));
+}

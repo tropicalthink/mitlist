@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'canonical_resolver_service.dart';
 import 'ocr_line.dart';
+import 'resolve_result.dart';
 
 export 'ocr_line.dart';
 
