@@ -1,8 +1,8 @@
 # Training the scanner's reader
 
 Takes the published PP-OCRv6 small reader (Apache 2.0) with the letters the app
-reads and teaches it handwriting, without letting it forget print. Nothing of
-ours goes in: no photos, no names of people, no lists.
+reads and teaches it handwriting. The app ships the published reader, see the end. Nothing
+of ours goes in: no photos, no names of people, no lists.
 
 ```bash
 python -I pack.py WORK                       # the handwriting, from WORK/raw
@@ -35,10 +35,14 @@ and the photographed lists of the bar.
   180,000 lines. Keep every batch to shapes the card has seen: each new one costs
   it most of a second.
 - BatchNorm stays as published: batches this small cannot measure their own.
-- `--anchor`: on till lines the reader is also held to what the published one
-  answers. Without it an hour of handwriting cost it receipts (tune: 92.9% of
-  lines down to 91.1%, 76 of 81 totals down to 67), though the drawn till lines
-  in the log had got *better*: trust the bar, not the log.
-- The log's numbers are for lines like the training lines. What counts is the
-  bar (`test/fixtures/scan_bar/README.md`): lists with `items.dart`, receipts with
-  `read.dart` and `score.dart`.
+- **None of three short runs paid** (2026-12-23: 0.9, 1.2 and 0.9 hours, the last
+  one with `--anchor`, which also holds it to the published reader's answers on
+  till lines). The kept-back handwriting got better every time (words from photos
+  exact 35% to 44%, German lines 4% to 9%). The bar did not: items right on the
+  43 tune lists 272 of 393 published, 274 after the first run, 254 after half an
+  hour with the anchor, while receipts fell from 92.9% of lines to 91.1% and
+  90.9%, though the drawn till lines in the log had got *better*. The app ships
+  the published reader.
+- So trust the bar, not the log: lists with `tool/scan_bar/items.dart`, receipts
+  with `read.dart` and `score.dart`. What seems to be missing is real, free
+  photos of handwritten lists and of print to train on.
