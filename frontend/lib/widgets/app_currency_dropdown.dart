@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/device_time_zone.dart';
 import 'app_dropdown.dart';
 
 /// The currencies [AppCurrencyDropdown] offers.
@@ -25,8 +26,15 @@ const supportedCurrencies = {
 /// that language ("en_DE" is euros). A locale in that language without a
 /// country ("de" in a German browser) is the language's money, where it has
 /// one; else the first locale that names a country decides. A country whose
-/// money the dropdown does not offer, and English alone, start in US dollars.
+/// money the dropdown does not offer, and English alone, start in US dollars,
+/// unless the device's clock says it lives with another money: many phones and
+/// browsers in Europe are set to American English.
 String deviceCurrency(String appLanguage) {
+  final money = _localeCurrency(appLanguage);
+  return money == 'USD' ? _zoneCurrency(lastDeviceTimeZone) ?? money : money;
+}
+
+String _localeCurrency(String appLanguage) {
   final locales = WidgetsBinding.instance.platformDispatcher.locales;
   String? countryOf(Locale locale) {
     final country = locale.countryCode ?? '';
@@ -46,7 +54,7 @@ String deviceCurrency(String appLanguage) {
 /// The countries that pay in each currency the dropdown offers.
 const _currencyCountries = {
   // The euro area, and the places that use the euro without being in it.
-  'EUR': 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK '
+  'EUR': 'AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK '
       'AD MC SM VA ME XK GF GP MQ RE YT PM BL MF AX',
   'GBP': 'GB IM JE GG',
   'CHF': 'CH LI',
@@ -67,6 +75,41 @@ final _countryCurrency = {
       in _currencyCountries.entries)
     for (final country in countries.split(' ')) country: currency,
 };
+
+/// The time zones of [_currencyCountries], without the US dollar's.
+const _currencyZones = {
+  'EUR': 'Europe/Amsterdam Europe/Andorra Europe/Athens Europe/Berlin '
+      'Europe/Bratislava Europe/Brussels Europe/Busingen Europe/Dublin '
+      'Europe/Helsinki Europe/Lisbon Europe/Ljubljana Europe/Luxembourg '
+      'Europe/Madrid Europe/Malta Europe/Mariehamn Europe/Monaco '
+      'Europe/Paris Europe/Podgorica Europe/Riga Europe/Rome '
+      'Europe/San_Marino Europe/Sofia Europe/Tallinn Europe/Vatican '
+      'Europe/Vienna Europe/Vilnius Europe/Zagreb Asia/Nicosia '
+      'Asia/Famagusta Africa/Ceuta Atlantic/Azores Atlantic/Canary '
+      'Atlantic/Madeira',
+  'GBP': 'Europe/London Europe/Belfast Europe/Guernsey Europe/Isle_of_Man '
+      'Europe/Jersey',
+  'CHF': 'Europe/Zurich Europe/Vaduz',
+  'SEK': 'Europe/Stockholm',
+  'NOK': 'Europe/Oslo Arctic/Longyearbyen',
+  'DKK': 'Europe/Copenhagen Atlantic/Faroe America/Nuuk',
+  'PLN': 'Europe/Warsaw',
+  'CZK': 'Europe/Prague',
+  'HUF': 'Europe/Budapest',
+  'JPY': 'Asia/Tokyo',
+  'CAD': 'America/Edmonton America/Halifax America/Moncton America/Montreal '
+      'America/Regina America/St_Johns America/Toronto America/Vancouver '
+      'America/Whitehorse America/Winnipeg',
+};
+
+String? _zoneCurrency(String? zone) {
+  if (zone == null) return null;
+  if (zone.startsWith('Australia/')) return 'AUD';
+  for (final MapEntry(key: currency, value: zones) in _currencyZones.entries) {
+    if (zones.split(' ').contains(zone)) return currency;
+  }
+  return null;
+}
 
 /// The money of an app language spoken mostly in one currency, for a device
 /// that names no country in it.
