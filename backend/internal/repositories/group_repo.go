@@ -204,9 +204,36 @@ func (r *GroupRepository) HasMoneyRecords(ctx context.Context, groupID uuid.UUID
 // returns their object keys so the caller deletes the stored files. Its
 // notifications go too: the foreign key only clears their household, and a
 // notification of no household stays in every former member's inbox.
+//
+// It refuses with ErrOthersLiveHere when more than one person lives there:
+// someone who joined since the caller looked must not find it gone.
 func (r *GroupRepository) DeleteGroup(ctx context.Context, id uuid.UUID) ([]string, error) {
-	return DeleteGroupWith(ctx, r.pool, id)
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	// Held against joining, whose membership holds the household too; counted
+	// after, so whoever got in first is seen.
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM groups WHERE id = $1 FOR UPDATE`, id); err != nil {
+		return nil, err
+	}
+	var living int
+	if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM group_memberships WHERE group_id = $1 AND left_at IS NULL`, id).Scan(&living); err != nil {
+		return nil, err
+	}
+	if living > 1 {
+		return nil, ErrOthersLiveHere
+	}
+	keys, err := DeleteGroupWith(ctx, tx, id)
+	if err != nil {
+		return nil, err
+	}
+	return keys, tx.Commit(ctx)
 }
+
+// ErrOthersLiveHere refuses to delete a household more than one person lives in.
+var ErrOthersLiveHere = errors.New("others still live in this household")
 
 // DeleteGroupWith is DeleteGroup on db, which may be a transaction (the
 // abandoned household cleanup checks and deletes in one).
