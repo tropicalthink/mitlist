@@ -71,7 +71,7 @@ import '../../widgets/hub/widget_promo_sheet.dart'
     show noteListVisitAndMaybeOfferWidgets;
 import '../../widgets/list/staple_chips.dart';
 import 'list_detail_controller.dart';
-import 'list_undo_stack.dart' show listItemWithId;
+import 'list_undo_stack.dart' show ListUndoStep, listItemWithId;
 import '../../utils/silent_failure.dart';
 import '../../moments/re_ink_host.dart';
 import '../../utils/ripples.dart';
@@ -1146,10 +1146,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         : 1.0;
     if (!value) director.touch();
     try {
-      await _controller.toggleItem(item, value,
+      final step = await _controller.toggleItem(item, value,
           disableAnimations: disableAnimations, speed: speed);
       if (offerUndo && mounted) {
         _offerUndo(
+          step,
           AppLocalizations.of(context)!.listItemCheckedToast(item.name),
           haptic: false,
         );
@@ -1489,11 +1490,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final operation = _operationKey('item:${item.id}');
     if (!_beginOperation(operation)) return;
     try {
-      await _controller.deleteItem(item);
+      final step = await _controller.deleteItem(item);
       // A swipe sits right beside tap-to-edit: every removal says so and
       // can be taken back (with its id, position and photos).
       if (mounted) {
-        _offerUndo(
+        _offerUndo(step,
             AppLocalizations.of(context)!.listItemRemovedToast(item.name));
       }
     } catch (e) {
@@ -1508,15 +1509,14 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
 
   /// A toast for the change just made, whose Undo takes back exactly that
   /// change: nothing, when something newer has been recorded since.
-  void _offerUndo(String message, {bool haptic = true}) {
-    final step = _controller.undoStack.nextUndo;
+  void _offerUndo(ListUndoStep? step, String message, {bool haptic = true}) {
     if (step == null) return;
     AppToast.undo(
       context,
       message: message,
       haptic: haptic,
       onUndo: () {
-        if (!mounted || _controller.undoStack.nextUndo != step) return;
+        if (!mounted || !_controller.undoStack.isNext(step)) return;
         unawaited(_undoOrRedo(undo: true));
       },
     );
