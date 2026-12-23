@@ -19,6 +19,6 @@ switch in `lib/config/scan_config.dart` is on.
 
 PP-OCRv6 is by PaddlePaddle, [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0),
 changed as described above. The recogniser was trained further with
-`tool/scan_train/` on the handwriting named there (CC BY 4.0 and MIT, credited in
-its README) and on lines drawn by us. The words are from our own names, USDA
+`tool/scan_train/` on the handwriting named in `CREDITS.txt`, which the app
+shows with its licences, and on lines drawn by us. The words are from our own names, USDA
 FoodData Central (public domain) and Wikidata (CC0).

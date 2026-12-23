@@ -15,6 +15,7 @@ import 'providers/locale_provider.dart';
 import 'services/app_check_service.dart';
 import 'services/error_reporter.dart';
 import 'services/fcm_service.dart';
+import 'services/scan/scan_credits.dart';
 import 'services/server_language_sync.dart' show effectiveLanguageCode;
 import 'utils/app_update.dart';
 import 'utils/loaded_prefs.dart';
@@ -37,6 +38,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   ItemIcon.prepare();
+  addScanCredits();
 
   // Web routes on the URL path, not the default `#/` fragment. Every link
   // that reaches the web app from outside — recipe share links (/r/<token>),
