@@ -19,6 +19,7 @@ import '../../theme/typography.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/oauth_flow.dart';
 import '../../utils/open_in_app.dart';
+import '../../utils/server_link.dart';
 import '../../utils/silent_failure.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
@@ -160,7 +161,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             color: AppButtonColor.neutral,
             onPressed: () => launchUrl(
               openInAppUri(
-                '/join/$normalizedInvite',
+                inAppPath('/join/$normalizedInvite'),
                 isAndroid: isAndroidBrowser,
                 fallbackUrl: Uri.base,
               ),
@@ -178,7 +179,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             size: AppButtonSize.lg,
             onPressed: () => launchUrl(
               openInAppUri(
-                '/join/$normalizedInvite',
+                inAppPath('/join/$normalizedInvite'),
                 isAndroid: isAndroidBrowser,
                 fallbackUrl: Uri.base,
               ),

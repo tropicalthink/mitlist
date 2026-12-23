@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'config/api_config.dart';
 import 'providers/app_link_provider.dart';
 import 'providers/home_widgets_provider.dart' show widgetBridgeProvider;
 import 'providers/auth_provider.dart';
 import 'providers/group_provider.dart' show cachedGroupsProvider;
+import 'providers/oauth_provider.dart' show serverProvidersAnswerProvider;
 import 'widgets/mitlist_bottom_nav.dart';
 import 'widgets/reading_width.dart';
 import 'widgets/shell_branch_switcher.dart';
@@ -20,6 +22,7 @@ import 'providers/grocery_provider.dart' show groceryGraphSyncProvider;
 import 'services/error_reporter.dart';
 import 'utils/active_group_context.dart';
 import 'utils/app_link_intent.dart';
+import 'utils/server_link.dart';
 import 'utils/browser_back.dart';
 import 'utils/route_history.dart';
 import 'utils/shell_tab_load.dart';
@@ -165,6 +168,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshListenable,
     errorBuilder: (context, state) => const PageNotFoundScreen(),
     redirect: (context, state) {
+      // A link that names another mitlist server asks about it first.
+      final connect = connectRedirect(
+        state.uri,
+        isWeb: ApiConfig.isWeb,
+        webAppUrl: () =>
+            webAppUrlOf(ref.read(serverProvidersAnswerProvider).valueOrNull),
+      );
+      if (connect != null) return connect;
       final authState = ref.read(authStateProvider);
       final authBootstrap = ref.read(authBootstrapProvider);
       // The backend returns the app state next to an OAuth handoff: in the
@@ -242,6 +253,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/reset-password',
         name: 'resetPassword',
         builder: _page(PageArea.account, 'resetPassword'),
+      ),
+      GoRoute(
+        // A link or QR code of another mitlist server; on a self-hosted
+        // server's web app, that code itself. Signed in or not, so
+        // router_redirect lists it as public.
+        path: '/connect',
+        name: 'connect',
+        builder: _page(PageArea.account, 'connect'),
       ),
       GoRoute(
         path: '/onboarding',
@@ -515,6 +534,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'about',
             name: 'about',
             builder: _page(PageArea.you, 'about'),
+          ),
+          GoRoute(
+            // For the person who runs a self-hosted server, from About.
+            path: 'server',
+            name: 'serverStatus',
+            builder: _page(PageArea.you, 'serverStatus'),
           ),
           GoRoute(
             path: 'notifications',

@@ -17,6 +17,7 @@ import '../../theme/theme.dart';
 import '../../utils/friendly_error.dart';
 import '../../utils/hub_helpers.dart' show avatarInitials;
 import '../../utils/open_in_app.dart';
+import '../../utils/server_link.dart';
 import '../../widgets/alert.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_icon.dart';
@@ -179,7 +180,7 @@ class _JoinLandingScreenState extends ConsumerState<JoinLandingScreen> {
   /// the https link for the app; this is the one-tap hop back into it.
   Future<void> _openInApp() => launchUrl(
         openInAppUri(
-          '/join/$_code',
+          inAppPath('/join/$_code'),
           isAndroid: isAndroidBrowser,
           fallbackUrl: Uri.base,
         ),

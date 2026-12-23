@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../config/api_level.dart';
 import '../services/api_client.dart';
 
 /// Which sign-in methods the backend offers. `password` covers the whole
@@ -54,11 +55,17 @@ final serverProvidersAnswerProvider = FutureProvider<Map<String, dynamic>?>((
   try {
     final response = await dio.get('/oauth/providers');
     final data = response.data;
-    return data is Map ? data.cast<String, dynamic>() : null;
+    final answer = data is Map ? data.cast<String, dynamic>() : null;
+    ServerFit.current = ServerFit.of(answer);
+    return answer;
   } catch (_) {
     return null;
   }
 });
+
+/// Whether the app or the server is behind the other.
+final serverFitProvider = Provider<ServerFit>((ref) =>
+    ServerFit.of(ref.watch(serverProvidersAnswerProvider).valueOrNull));
 
 /// Fetches `/oauth/providers` so sign-in buttons and forms for methods the
 /// server does not offer can be hidden instead of dead-ending at the backend.

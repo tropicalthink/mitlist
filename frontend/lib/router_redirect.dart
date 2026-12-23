@@ -63,8 +63,9 @@ const authRoutePrefixes = [
 ///
 /// A shared recipe link has to render for someone who has neither the app nor
 /// an account — that is the whole point of the fallback — so it cannot bounce
-/// to /welcome like every other route.
-const publicRoutePrefixes = ['/r/'];
+/// to /welcome like every other route. Neither can the page that asks about
+/// another server: a phone fresh from the store is not signed in anywhere.
+const publicRoutePrefixes = ['/r/', '/connect'];
 
 final _inviteCodePattern = RegExp(r'^[A-Za-z0-9\-]{4,}$');
 
