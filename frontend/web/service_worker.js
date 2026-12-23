@@ -283,7 +283,11 @@ function localizedNotification(data, payload) {
   // The server leaves params out when a copy has none (a photo-only note).
   copy = { ...copy, params: copy.params || {} };
   const catalog = self.notificationCatalog || {};
-  const language = (self.navigator.language || 'en').split('-')[0].toLowerCase();
+  // The language chosen in the app, which the server sends; an older one
+  // does not, and the browser's stands in.
+  const language = [payload.language, self.navigator.language || 'en']
+    .map(l => String(l || '').split('-')[0].toLowerCase())
+    .find((l, i, all) => l in catalog || i === all.length - 1);
   const m = catalog[language] || catalog.en;
   if (!m) return data;
   const picked = messagesFor(m, copy, language);
