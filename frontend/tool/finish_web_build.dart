@@ -8,7 +8,8 @@
 //   (CanvasKit). A browser keeps those for good, and index.html, which it
 //   asks for every time, names the ones to use: the second visit downloads
 //   nothing, and an update reaches everyone on their next one
-//   (nginx/default.conf.template serves them so).
+//   (nginx/default.conf.template serves them so). The addresses from before
+//   that, assets/ and canvaskit/, lead to the same files.
 // * index.html holds the loader and the invite page itself and names the
 //   fonts, so nothing waits for a file that only names the next one.
 // * The fonts are the web's own cuts (tool/subset_web_fonts.py).
@@ -89,6 +90,10 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
   // Flutter adds "assets/" to the base itself.
   final assets = moved('assets', 'a', keepName: true);
   final canvasKit = moved('canvaskit', 'ck', keepName: false);
+  // Tabs of a build from before the hashes are still open when this one goes
+  // out, and ask for their fonts, shaders and data at the old addresses.
+  Link('$root/assets').createSync('$assets/assets');
+  Link('$root/canvaskit').createSync(canvasKit);
 
   var bootstrap = at('flutter_bootstrap.js').readAsStringSync();
   bootstrap = _replaceOnce(
