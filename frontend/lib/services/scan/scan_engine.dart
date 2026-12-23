@@ -48,6 +48,34 @@ class PageStrips {
 const double kStruck = 0.58;
 const double kStruckSmall = 0.78;
 
+/// What else the first of [readings] could be, for a person to choose from: at
+/// most five, and none that is an earlier one with another ending ("Saucen",
+/// "Saucee") or another space, unless it is a name.
+List<LineReading> runnersUp(List<LineReading> readings, NameTree names) {
+  String letters(String text) => String.fromCharCodes(
+      Symbols.fold(text).where((s) => Symbols.isWritten(s)));
+  final said = <String>[];
+  final kept = <LineReading>[];
+  for (final reading in readings) {
+    if (reading.splits.isNotEmpty) continue;
+    final word = letters(reading.text);
+    final again = said.any((s) {
+      final (short, long) = s.length < word.length ? (s, word) : (word, s);
+      return long.length - short.length <= 2 &&
+          long.startsWith(short) &&
+          !long.codeUnits.skip(short.length).any(Symbols.isDigit);
+    });
+    if (again && !names.has(reading.text)) continue;
+    said.add(word);
+    kept.add(reading);
+    if (kept.length == 6) break;
+  }
+  return [
+    for (final reading in kept)
+      if (!identical(reading, readings.first)) reading,
+  ];
+}
+
 final _between = RegExp(r'\s*[,;]\s+|\s+[-–]\s*|[-–]\s+');
 final _amount = RegExp(
     r'^\d+(?:[.,/]\d+)?\s*(?:[xX×]|kg|g|ml|cl|dl|l)?\s+|\s+[xX×]?\s?\d+\s?[xX×]?$');
@@ -241,6 +269,7 @@ class ScanEngine {
         gaps: one ? null : _gaps(group),
         names: names,
         weights: weights,
+        readings: 16,
       );
       if (readings.isEmpty) return;
       final best = readings.first;
@@ -260,9 +289,8 @@ class ScanEngine {
         confidence: best.share,
         crossedOut: whole.crossedOut,
         alternatives: [
-          for (final other in readings.skip(1))
-            if (other.splits.isEmpty)
-              PpOcrDecodedText(other.text, other.share / best.share),
+          for (final other in runnersUp(readings, names))
+            PpOcrDecodedText(other.text, other.share / best.share),
           // How it looked letter by letter, for the person checking.
           if (readings.every((r) => r.text != whole.text))
             PpOcrDecodedText(whole.text, 0),

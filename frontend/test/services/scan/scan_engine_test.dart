@@ -160,4 +160,21 @@ void main() {
     expect(entriesIn('milk, the fresh one', names), ['milk, the fresh one']);
     expect(entriesIn('Brot 1,5 kg', names), ['Brot 1,5 kg']);
   });
+
+  test('runners-up are other words, not other endings', () {
+    final names = NameTree(const {'Pepper': 3, 'Peppers': 2, 'Paper': 1});
+    LineReading r(String text) => LineReading(text, 0.1, known: false);
+    expect(
+      runnersUp([
+        r('Pepper'),
+        r('Peppern'),
+        r('Peppers'),
+        r('Pepper-'),
+        r('Paper'),
+        r('Pepper 2'),
+      ], names)
+          .map((r) => r.text),
+      ['Peppers', 'Paper', 'Pepper 2'],
+    );
+  });
 }
