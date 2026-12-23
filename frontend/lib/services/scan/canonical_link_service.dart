@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import 'canonical_resolver_service.dart';
+import 'everyday_groceries.dart';
 import 'resolution/resolution_features.dart';
 
 /// Applies the conservative acceptance rule used when linking ordinary typed
@@ -48,7 +50,14 @@ class CanonicalLinkService {
       listContext: listContext,
       context: context,
     );
-    return acceptedCanonicalId(result) == null ? null : result;
+    final id = acceptedCanonicalId(result);
+    if (id == null) return null;
+    // The catalog reads "Rosinen" as raisin bread; what the household made
+    // its own (a UUID) is theirs to keep.
+    if (isOutsideCatalog(itemName) && !Uuid.isValidUUID(fromString: id)) {
+      return null;
+    }
+    return result;
   }
 
   /// Links the names of one batch (a recipe's ingredients, a week of

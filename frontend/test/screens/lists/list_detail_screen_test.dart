@@ -9,7 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart'
-    show MethodChannel, FontLoader, SystemChannels;
+    show FontLoader, LogicalKeyboardKey, MethodChannel, SystemChannels;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -789,23 +789,21 @@ void main() {
     await _settle(tester);
     expect(find.text('Coffee'), findsOneWidget);
 
+    final bananas = tester.getTopLeft(find.text('Bananas'));
     final addLine = find.byKey(const ValueKey('list-add-line'));
     await tester.tap(addLine);
     await tester.enterText(addLine, 'mi');
     await _settle(tester);
 
-    // Typing: matches appear as lines right under the words…
+    // Typing: matches appear as lines right under the words, over the list…
     expect(find.text('Milk'), findsOneWidget);
     expect(find.text('Mint'), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Milk')).dy,
       greaterThan(tester.getTopLeft(addLine).dy),
     );
-    // …above the list's own lines.
-    expect(
-      tester.getTopLeft(find.text('Mint')).dy,
-      lessThan(tester.getTopLeft(find.text('Bananas')).dy),
-    );
+    // …whose own lines have not moved.
+    expect(tester.getTopLeft(find.text('Bananas')), bananas);
     // …and the usual buys step aside.
     expect(find.text('Coffee'), findsNothing);
 
@@ -1650,6 +1648,71 @@ void main() {
 
       final names = (await repo.getItemsByListOnce(_lid)).map((i) => i.name);
       expect(names, contains('Mint'));
+    });
+
+    testWidgets('the list stays where it is while suggestions come and go',
+        (tester) async {
+      await _openReal(
+          tester, [for (var i = 0; i < 8; i++) _row('r$i', 'Thing $i', i)],
+          type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await _settle(tester);
+      final before = tester.getTopLeft(find.text('Thing 7'));
+      for (final typed in ['m', 'mi', 'xyzzy']) {
+        await tester.enterText(addLine, typed);
+        await tester.pump();
+        expect(tester.getTopLeft(find.text('Thing 7')), before, reason: typed);
+      }
+    });
+
+    testWidgets('Down and Return take a suggestion without a pointer',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, '3 lemo');
+      await _settle(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+
+      final lemons = (await repo.getItemsByListOnce(_lid))
+          .singleWhere((i) => i.name == 'Lemons');
+      expect(lemons.quantity, 3);
+      expect(tester.widget<TextField>(addLine).focusNode!.hasFocus, isTrue);
+      expect(tester.widget<TextField>(addLine).controller!.text, isEmpty);
+    });
+
+    testWidgets('another word for a line on the list is that line',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Tomatoes', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      for (final typed in ['tomato', '- tomatoes', '2 tomato']) {
+        await tester.enterText(addLine, typed);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await _settle(tester);
+      }
+      final items = await repo.getItemsByListOnce(_lid);
+      expect(items.map((i) => (i.name, i.quantity)), [('Tomatoes', 3.0)]);
+    });
+
+    testWidgets('a pasted recipe line keeps what to do with it as its note',
+        (tester) async {
+      final (:repo, :db) =
+          await _openReal(tester, [_row('a', 'Bread', 0)], type: 'shopping');
+      final addLine = find.byKey(const ValueKey('list-add-line'));
+      await tester.tap(addLine);
+      await tester.enterText(addLine, '200 g butter, softened');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _settle(tester);
+      final butter = (await repo.getItemsByListOnce(_lid))
+          .singleWhere((i) => i.name == 'butter');
+      expect(
+          (butter.quantity, butter.unit, butter.note), (200, 'g', 'softened'));
     });
 
     testWidgets(

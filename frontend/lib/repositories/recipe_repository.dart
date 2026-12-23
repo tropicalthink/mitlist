@@ -13,12 +13,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../exceptions.dart';
 import '../utils/household_cooks.dart';
-import '../utils/recipe_inference.dart'
-    show
-        foldRecipeText,
-        mostlySameIngredients,
-        recipeLinkSearch,
-        sameRecipeLink;
+import '../utils/recipe_match.dart';
 import 'meal_plan_repository.dart' show MealPlanRepository;
 import 'outbox_drainer.dart';
 import 'server_answers.dart';

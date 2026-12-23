@@ -382,6 +382,19 @@ class ListUndoStack extends ChangeNotifier {
     }
   }
 
+  /// The add recorded under [itemId] turned out to be [step] (its line got
+  /// its stored id, or it topped up another line), or came to nothing.
+  void settleAdded(String itemId, ListUndoStep? step) {
+    for (final stack in [_undo, _redo]) {
+      final at =
+          stack.indexWhere((it) => it is ItemAddedStep && it.item.id == itemId);
+      if (at < 0) continue;
+      step == null ? stack.removeAt(at) : stack[at] = step;
+      _changed();
+      return;
+    }
+  }
+
   void clear() {
     if (_undo.isEmpty && _redo.isEmpty && !_hasHistory) return;
     _undo.clear();

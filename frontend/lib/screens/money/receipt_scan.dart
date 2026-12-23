@@ -15,6 +15,7 @@ import '../../models/finance_models.dart' show Expense;
 import '../../services/scan/receipt_parser.dart';
 import '../../services/scan/receipt_purchase_matcher.dart';
 import '../../sheets/expense_creation_sheet.dart';
+import '../../utils/format_number.dart';
 import '../../utils/format_currency.dart';
 import '../../widgets/app_toast.dart';
 import '../scanner/document_photo_reader.dart';

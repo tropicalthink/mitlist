@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
 
+import '../l10n/app_language.dart';
 import '../l10n/app_localizations.dart';
 import '../repositories/widget_ops_repository.dart';
 import '../services/api_client.dart' show dioProvider;
@@ -119,8 +120,7 @@ final homeWidgetsControllerProvider =
   // App icon shortcuts follow the snapshot's default list and the language.
   final shortcuts = ref.watch(appShortcutsProvider);
   WidgetDefaults? defaults;
-  AppLocalizations l10n() =>
-      lookupAppLocalizations(Locale(effectiveLanguageCode(
+  AppLocalizations l10n() => appLocalizationsFor(Locale(effectiveLanguageCode(
         ref.read(localeProvider),
         PlatformDispatcher.instance.locales,
       )));

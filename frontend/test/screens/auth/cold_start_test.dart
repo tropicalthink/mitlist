@@ -19,6 +19,7 @@ import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/first_home.dart';
 import 'package:mitlist/services/group_service.dart';
 import 'package:mitlist/utils/loaded_prefs.dart';
+import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A device with no account yet: [createGuest] waits for the test.
@@ -354,7 +355,29 @@ void main() {
       await type(tester, '2 mil');
       await tester.tap(find.byKey(const ValueKey('suggestion-milk')));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('2 Milk'), findsOneWidget);
+      // As the list will have it: Milk, two of it.
+      final line = find.byKey(const ValueKey('cold-start-line-0'));
+      expect(find.descendant(of: line, matching: find.text('Milk')),
+          findsOneWidget);
+      expect(tester.widget<ListItemLine>(line).item.quantity, 2);
+      await _end(tester);
+    });
+
+    testWidgets('a German word offers the English one, and stays addable',
+        (tester) async {
+      await _pump(tester, server: server, inBrowser: true);
+      await type(tester, '2 kartoffeln');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump(const Duration(milliseconds: 300));
+      ListItem line(int i) => tester
+          .widget<ListItemLine>(find.byKey(ValueKey('cold-start-line-$i')))
+          .item;
+      expect(line(0).name.toLowerCase(), 'kartoffeln');
+      await type(tester, '2 fromage');
+      await tester.tap(find.byKey(const ValueKey('suggestion-cheese')));
+      await tester.pump(const Duration(milliseconds: 300));
+      final cheese = [line(0), line(1)].where((l) => l.name == 'Cheese');
+      expect(cheese.single.quantity, 2);
       await _end(tester);
     });
 

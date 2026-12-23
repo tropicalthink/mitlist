@@ -32,7 +32,10 @@ void main() {
         expect(ids, contains(id));
         expect(seen.add(id), isTrue, reason: '$id twice');
       }
-      for (final words in [en, de, fr, es, nl]) {
+      // Empty where a country does not have the thing, never everywhere.
+      final all = [en, de, fr, es, nl].where((words) => words.isNotEmpty);
+      expect(all, isNotEmpty);
+      for (final words in all) {
         for (final word in words.split('/')) {
           expect(word.trim(), allOf(isNotEmpty, word), reason: en);
         }
@@ -69,7 +72,50 @@ void main() {
     expect(_names('chesee', 'en').first, 'Cheese');
     expect(_names('brocoli', 'en').first, 'Broccoli');
     expect(_names('qqqq', 'en'), isEmpty);
-    expect(_names('lamp', 'en'), isEmpty);
+    expect(_names('lamp', 'en'), isNot(contains('Lamb')));
+  });
+
+  test('a brand is an answer of its own, after ordinary words', () {
+    expect(_names('nut', 'en'), contains('Nutella'));
+    expect(_names('nutella', 'de').first, 'Nutella');
+    expect(_names('co', 'en').first, isNot('Coca-Cola'));
+    final items =
+        (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
+            as Map)['items'];
+    final ids = {'', for (final item in items as List) (item as Map)['id']};
+    for (final (id, name, _) in kEverydayBrands) {
+      expect(ids, contains(id), reason: name);
+    }
+  });
+
+  test('a missing space, an umlaut as two letters, another language', () {
+    expect(_names('icecream', 'en').first, 'Ice cream');
+    expect(_names('kaese', 'de').first, 'Käse');
+    expect(_names('leche', 'en').first, 'Milk');
+    expect(_names('milc', 'en').first, 'Milk');
+    expect(_names('fresh basil', 'en').first, 'Basil');
+  });
+
+  test('the same thing in other words', () {
+    addTearDown(() => setGroceryDisplayLang(null));
+    for (final (lang, a, b, same) in [
+      ('en', 'tomato', 'Tomatoes', true),
+      ('en', 'milk', 'Milch', true),
+      ('en', 'courgettes', 'Zucchini', true),
+      ('de', 'ei', 'Eier', true),
+      ('de', 'Eis', 'Eier', false),
+      ('nl', 'broden', 'Brood', true),
+      ('en', 'Beans', 'Kidney beans', false),
+      ('en', 'red onions', 'Onions', false),
+      ('en', 'glass', 'Glue', false),
+      ('en', 'light bulb', 'light bulbs', true),
+      ('en', 'Filter 3', 'Filter 4', false),
+      ('en', 'Berlin', 'Berlin 2', false),
+    ]) {
+      setGroceryDisplayLang(lang);
+      expect(sameEverydayThing(a, b), same, reason: '$a / $b');
+      expect(sameEverydayThing(b, a), same, reason: '$b / $a');
+    }
   });
 
   test('held-out everyday words show within a few letters', () async {

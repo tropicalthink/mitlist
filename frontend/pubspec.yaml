@@ -150,19 +150,20 @@ flutter:
   assets:
     - assets/animations/lottie/
     - assets/fonts/NotoEmoji-OFL.txt
-    # Each grocery file is listed so seed.json (4.7 MB, read only by the web
-    # build's GrocerySeedLoader) stays out of the phone builds and the native
-    # reference database out of the web build.
+    # Each grocery file is listed so seed_web.txt (read only by the web build's
+    # GrocerySeedLoader) stays out of the phone builds and the native reference
+    # database out of the web build. seed.json and off_aliases.json are what
+    # both are made from and ship nowhere.
     # test/assets_manifest_test.dart fails if a file here is not listed.
     - assets/grocery/autocomplete.json
     - assets/grocery/catalog_vectors.json
     - assets/grocery/embedder_golden.json
     - assets/grocery/embedder_vocab.json
-    - assets/grocery/off_aliases.json
     - assets/grocery/store_aisles.json
-    - assets/grocery/seed.version.json
     - assets/grocery/grocery_ref.version.json
-    - path: assets/grocery/seed.json
+    - path: assets/grocery/seed_web.txt
+      platforms: [web]
+    - path: assets/grocery/seed_web.version.json
       platforms: [web]
     - path: assets/grocery/grocery_ref.sqlite.gz
       platforms: [android, ios, linux, macos, windows]

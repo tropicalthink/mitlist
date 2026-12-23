@@ -3,6 +3,8 @@
 
 Source: intelligence/ml/data/seed.json   (raw canonical array, 4 languages)
 Target: frontend/assets/grocery/seed.json ({version, items:[...]} shape)
+Afterwards run `dart run tool/build_web_seed.dart` in frontend/: the web app
+ships that file, not this one.
 
 The app's GrocerySeedLoader expects each item to have a stable `id`, and reads
 name_de/name_en/name_fr/name_es + aliases for all four languages. `category` is

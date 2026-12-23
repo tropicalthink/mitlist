@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../canonical_display.dart';
+import 'dutch_item_names.dart';
+import 'everyday_groceries.dart' show everydayName;
 import 'grocery_suggestion_service.dart';
 import 'resolution/string_sim.dart';
 
@@ -30,21 +32,27 @@ class BundledGrocerySuggestionService {
       if (!entry.normalizedName.startsWith(q)) break;
       matches.add(entry);
     }
-    // In the reader's language when it has such a word; another language's
-    // only when it does not. The plain thing before its variants: "Milk"
-    // before "Milk (lactose-free)".
-    final own = [
-      for (final m in matches)
-        if (m.langs.contains(groceryDisplayLang)) m,
-    ];
-    final shown = own.isNotEmpty ? own : matches;
-    shown.sort((a, b) {
+    // The reader's own words, the plain thing before its variants ("Milk"
+    // before "Milk (lactose-free)"); then what another language's word names,
+    // under the reader's word for it. A beginning in another language says
+    // little while the reader's own words go on that way.
+    int plainFirst(_BundledGroceryName a, _BundledGroceryName b) {
       final length = a.name.length.compareTo(b.name.length);
       return length != 0 ? length : a.name.compareTo(b.name);
-    });
+    }
+
+    bool isOwn(_BundledGroceryName m) => m.langs.contains(groceryDisplayLang);
+    final own = matches.where(isOwn).toList()..sort(plainFirst);
+    final other = [
+      for (final m in matches)
+        if (!isOwn(m) &&
+            q.length >= 3 &&
+            (m.normalizedName == q || q.length >= 4 || own.isEmpty))
+          m,
+    ]..sort(plainFirst);
     final seen = <String>{};
     return [
-      for (final entry in shown)
+      for (final entry in own)
         if (seen.add(entry.id))
           GrocerySuggestion(
             canonicalItemId: entry.id,
@@ -52,7 +60,32 @@ class BundledGrocerySuggestionService {
             category: entry.category,
             unit: entry.unit,
           ),
+      for (final entry in other)
+        if (_ownName(names, entry.id) case final name?)
+          if (seen.add(entry.id))
+            GrocerySuggestion(
+              canonicalItemId: entry.id,
+              name: name,
+              category: entry.category,
+              unit: entry.unit,
+              matched: entry.name,
+            ),
     ].take(limit).toList();
+  }
+
+  final Map<String, Map<String, String>> _namesByLang = {};
+
+  /// What the reader's language calls the item [id]; null when it has no name
+  /// for it.
+  String? _ownName(List<_BundledGroceryName> names, String id) {
+    final lang = groceryDisplayLang;
+    if (lang == 'nl') return everydayName(id, lang) ?? kDutchItemNames[id];
+    return _namesByLang.putIfAbsent(
+        lang,
+        () => {
+              for (final entry in names)
+                if (entry.langs.contains(lang)) entry.id: entry.name,
+            })[id];
   }
 
   /// Finds OCR-tolerant canonical names without assuming the first character

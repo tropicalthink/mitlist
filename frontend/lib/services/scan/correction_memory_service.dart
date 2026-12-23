@@ -27,7 +27,7 @@ class CorrectionMemoryService {
     for (final name in canonicalNames) {
       final normalized = normaliseText(name);
       if (normalized.isEmpty) continue;
-      if (normalized.startsWith(query) ||
+      if (' $normalized'.contains(' $query') ||
           editDistance(query, normalized) <= 2) {
         return false;
       }
