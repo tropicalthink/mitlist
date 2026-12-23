@@ -21,6 +21,7 @@ import '../../providers/chore_provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/group_provider.dart';
 import '../../providers/home_day_provider.dart';
+import '../../providers/initial_sync_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/meal_plan_provider.dart';
 import '../../providers/oauth_provider.dart' show serverFeaturesProvider;
@@ -418,7 +419,13 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       // list whose items this device has not fetched.
       final counted = ref.watch(listItemCountsProvider(_groupId)).hasValue;
       final open = lists.value!.where((l) => !l.isArchived);
-      if (!counted || open.any((l) => (l.itemCount ?? 0) > 0)) return null;
+      final unread = open.any((l) => (l.itemCount ?? 0) > 0);
+      // Just signed in on this device: what the household has is on its way.
+      if ((open.isEmpty || unread) &&
+          ref.watch(initialSyncProvider) == InitialSyncStatus.syncing) {
+        return const _NeedsYouSkeleton();
+      }
+      if (!counted || unread) return null;
       // Someone who does not use lists starts in the first tab they do use.
       if (!areas.contains(AppArea.lists)) {
         final (title, route) = areas.contains(AppArea.chores)

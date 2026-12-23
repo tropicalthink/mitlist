@@ -628,6 +628,10 @@ class ListRepository {
     return all;
   }
 
+  /// Lists [fetchUnsyncedItems] is asking for right now: Home and the launch
+  /// refresh both call it.
+  final Set<String> _unsyncedAsked = {};
+
   /// Fetches the items of every active list in [groupId] whose whole item set
   /// has not been fetched this session, so counts summed across lists (Home's
   /// "items left") are not limited to the preview lines a list nobody opened
@@ -640,7 +644,8 @@ class ListRepository {
       for (final list in lists)
         if (!list.isArchived &&
             !isLocalListId(list.id) &&
-            !_itemsFetched.contains(list.id))
+            !_itemsFetched.contains(list.id) &&
+            _unsyncedAsked.add(list.id))
           list.id,
     ];
     var next = 0;
@@ -651,6 +656,8 @@ class ListRepository {
           await refreshItems(listId);
         } catch (_) {
           // Offline or a transient failure: the cached preview stands.
+        } finally {
+          _unsyncedAsked.remove(listId);
         }
       }
     }
