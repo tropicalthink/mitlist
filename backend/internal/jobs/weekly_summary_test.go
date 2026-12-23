@@ -408,7 +408,9 @@ func TestWeeklySummary_Run_MondayNineInEachHousehold(t *testing.T) {
 // no longer news. A server that was up at nine sends nothing later, also to
 // someone who has already dismissed it.
 func TestWeeklySummary_AMissedHourIsMadeUpThatMorning(t *testing.T) {
-	monday := func(hour, minute int) time.Time { return time.Date(2027, time.January, 11, hour, minute, 0, 0, time.UTC) }
+	monday := func(hour, minute int) time.Time {
+		return time.Date(2027, time.January, 11, hour, minute, 0, 0, time.UTC)
+	}
 	for _, tc := range []struct {
 		started, run time.Time
 		want         int
