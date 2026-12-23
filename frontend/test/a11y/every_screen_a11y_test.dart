@@ -51,11 +51,13 @@ import 'package:mitlist/sheets/moved_out_sheet.dart';
 import 'package:mitlist/sheets/plan_recipe_sheet.dart';
 import 'package:mitlist/sheets/recipe_add_to_list_sheet.dart';
 import 'package:mitlist/utils/line_split.dart';
+import 'package:mitlist/widgets/fitting_title.dart';
 import 'package:mitlist/widgets/pinwall/pinwall_composer.dart';
 
 import '../support/a11y.dart';
 import '../support/fake_network.dart';
 import '../support/full_household.dart';
+import '../support/hard_household.dart';
 import '../support/offline_app.dart';
 import '../support/semantics_audit.dart';
 
@@ -149,17 +151,17 @@ final _screens = <_Screen>[
       'Line being edited',
       (_) => const ListDetailScreen(
           listId: Household.listId, initialListName: Household.listName),
-      [() => find.text('Vollkornbrot')]),
+      [() => find.textContaining('Vollkornbrot')]),
   _pressed('Settle up', (_) => const ExpensesScreen(),
       [() => find.text('Ausgleich')]),
   _pressed('Expense', (_) => const ExpensesScreen(),
-      [() => find.text('Market run')]),
+      [() => find.textContaining('Market run')]),
   _pressed('Chore', (_) => const ChoresScreen(),
-      [() => find.text('Take out the bins')]),
+      [() => find.textContaining('Take out the bins')]),
   _pressed(
       'Month view', (_) => const CalendarScreen(), [() => find.text('Monat')]),
   _pressed('Households', (_) => const HouseholdHubScreen(),
-      [() => find.text('Lindenstrasse 12')]),
+      [() => find.byType(FittingTitle)]),
   _pressed('Payment', (_) => const ExpensesScreen(),
       [() => find.text('Ausgleich'), () => find.text('Eintragen')]),
   _pressed('Why this balance', (_) => const ExpensesScreen(),
@@ -321,5 +323,29 @@ void main() {
       await app.dispose(tester);
       expect(overflows, isEmpty);
     });
+
+    // The names a household gives are its own: as long and as odd as they
+    // come, at both text sizes.
+    for (final hard in Hard.values) {
+      for (final large in [false, true]) {
+        testWidgets(
+            '${screen.name} holds ${hard.name} names'
+            '${large ? ' at 200 %' : ''}', (tester) async {
+          final home = HardHousehold(hard);
+          final app = OfflineApp(server: home);
+          final (overflows, done) = catchOverflows();
+          addTearDown(done);
+          await _open(tester, app, home, screen,
+              wrap: large ? largeText : null, size: const Size(360, 800));
+          done();
+          for (final o in overflows) {
+            // ignore: avoid_print
+            print('HARD|${screen.name}|${hard.name}|$large|$o');
+          }
+          await app.dispose(tester);
+          expect(overflows, isEmpty);
+        });
+      }
+    }
   }
 }

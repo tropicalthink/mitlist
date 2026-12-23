@@ -203,9 +203,11 @@ class ApiErrorMapper {
 bool isUnknownInvite(Object error) =>
     error is ApiException && error.code == 'not_found';
 
-/// Whether the server answered that what was asked for does not exist.
-bool isNotFoundError(Object error) {
+/// Whether the server answered that there is nothing here for this person:
+/// what was asked for does not exist, or is a household's they do not live in.
+bool isGoneError(Object error) {
   final cause = error is ApiException ? error.cause : error;
   return error is NotFoundException ||
-      cause is DioException && cause.response?.statusCode == 404;
+      cause is DioException &&
+          const {403, 404}.contains(cause.response?.statusCode);
 }

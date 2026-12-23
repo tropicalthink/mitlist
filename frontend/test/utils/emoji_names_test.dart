@@ -15,8 +15,8 @@ void main() {
       memberInitial('🇩🇪 Jonas'),
       shortMemberNames({'a': 'Alex 🐻', 'b': 'Alex K'})['a']!,
     ];
-    await tester.pumpWidget(MaterialApp(
-        home: Column(children: [for (final b in badges) Text(b)])));
+    await tester.pumpWidget(
+        MaterialApp(home: Column(children: [for (final b in badges) Text(b)])));
     expect(tester.takeException(), isNull);
     expect(badges, ['🦊F', '🦊', 'A🐻', '🇩🇪', 'Alex 🐻.']);
   });

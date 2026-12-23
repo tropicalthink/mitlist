@@ -17,8 +17,7 @@ void main() {
 
   test('milk bought on the short Sunday was bought yesterday, not today', () {
     expect(
-        probablyHaveReasonText(
-            l10n, BoughtRecently(DateTime(2027, 3, 28, 18)),
+        probablyHaveReasonText(l10n, BoughtRecently(DateTime(2027, 3, 28, 18)),
             now: DateTime(2027, 3, 29, 9), locale: 'en'),
         l10n.listPlanBoughtYesterday);
   });

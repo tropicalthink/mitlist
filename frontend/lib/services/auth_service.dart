@@ -720,19 +720,55 @@ class AuthService {
 
   /// Changes the current user's password.
   Future<void> changePassword(ChangePasswordRequest request) async {
+    final email = cachedMe?.email ?? '';
+    final rememberMe = _prefs.getBool(ApiConfig.persistSessionKey) ?? true;
+    Future<bool> took() async =>
+        await _signInIfItTook(email, request.newPassword,
+            rememberMe: rememberMe) !=
+        null;
+    if (await took()) return;
     try {
       final response = await _dio.post(
         '/auth/change-password',
         data: request.toJson(),
       );
       final tokenPair = TokenPair.fromJson(response.data);
-      await _saveTokens(
-        tokenPair,
-        persistSession: _prefs.getBool(ApiConfig.persistSessionKey) ?? true,
-      );
+      await _saveTokens(tokenPair, persistSession: rememberMe);
     } on DioException catch (e) {
       _logFailure('Change password', e);
+      _newPasswordUnanswered = e.response == null;
+      if (await took()) return;
       throw apiException(e);
+    }
+  }
+
+  /// Whether the server's answer to a new password was lost: it may have
+  /// taken. See [_signInIfItTook].
+  bool _newPasswordUnanswered = false;
+
+  /// A new password ends every session of the account. When the server's
+  /// answer was lost, so was the new session, and asking again would find the
+  /// old one ended and sign the person out. So: is the old one over? Then it
+  /// took, and what they just chose signs them back in. Null when it did not
+  /// take, or the server cannot be asked.
+  Future<TokenPair?> _signInIfItTook(String email, String password,
+      {required bool rememberMe}) async {
+    if (!_newPasswordUnanswered || email.isEmpty) return null;
+    try {
+      await _dio.get<Object?>('/auth/me',
+          options: Options(extra: {noRefreshExtra: true}));
+      _newPasswordUnanswered = false;
+      return null;
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 401) return null;
+    }
+    try {
+      final pair = await login(LoginRequest(email: email, password: password),
+          rememberMe: rememberMe);
+      _newPasswordUnanswered = false;
+      return pair;
+    } on ApiException {
+      return null;
     }
   }
 
@@ -743,6 +779,11 @@ class AuthService {
     ConvertGuestRequest request, {
     bool rememberMe = true,
   }) async {
+    Future<TokenPair?> took() =>
+        _signInIfItTook(request.email, request.password,
+            rememberMe: rememberMe);
+    final before = await took();
+    if (before != null) return before;
     try {
       final response = await _dio.post(
         '/auth/guest/convert',
@@ -754,6 +795,9 @@ class AuthService {
       return tokenPair;
     } on DioException catch (e) {
       _logFailure('Convert guest', e);
+      _newPasswordUnanswered = e.response == null;
+      final after = await took();
+      if (after != null) return after;
       throw apiException(e);
     }
   }

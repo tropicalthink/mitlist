@@ -307,7 +307,7 @@ class RecipeRepository {
       return remote;
     } catch (e) {
       // Deleted by a housemate: the copy kept here is not the recipe.
-      if (isNotFoundError(e)) rethrow;
+      if (isGoneError(e)) rethrow;
       final local = await getRecipeOnce(recipeId);
       if (local != null) return local;
       rethrow;

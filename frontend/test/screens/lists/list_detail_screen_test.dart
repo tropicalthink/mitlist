@@ -22,7 +22,8 @@ import 'package:mitlist/models/section_models.dart';
 import 'package:mitlist/providers/presence_provider.dart'
     show onlineMemberIdsProvider;
 import 'package:mitlist/providers/section_provider.dart';
-import 'package:dio/dio.dart' show Dio;
+import 'package:dio/dio.dart'
+    show Dio, DioException, DioExceptionType, RequestOptions, Response;
 import 'package:mitlist/services/section_service.dart';
 import 'package:mitlist/providers/grocery_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
@@ -366,6 +367,28 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     await tester.pump(const Duration(seconds: 2));
   });
+
+  for (final refuses in [404, 403]) {
+    testWidgets(
+        'a list the server answers $refuses for is gone, though a copy of it '
+        'is on the phone', (tester) async {
+      final request = RequestOptions(path: '/lists/$_lid');
+      await _open(tester, const [],
+          repository: _SlowRefreshRepo(
+              [_item('i1', 'Milk', 0)],
+              Future.error(DioException(
+                requestOptions: request,
+                type: DioExceptionType.badResponse,
+                response:
+                    Response(requestOptions: request, statusCode: refuses),
+              ))
+                ..ignore()));
+      expect(find.text('This list is gone'), findsOneWidget);
+      expect(find.text('Milk'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
 
   testWidgets('in a big household the list menu offers Notify me',
       (tester) async {

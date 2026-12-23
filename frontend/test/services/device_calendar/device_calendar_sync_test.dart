@@ -88,9 +88,13 @@ void main() {
     expect(await build().syncIfDue(), DeviceSyncOutcome.throttled,
         reason: 'the throttle survives a cold start');
     expect(await sync.syncNow(), DeviceSyncOutcome.synced);
+    now = now.subtract(const Duration(days: 400));
+    expect(await sync.syncIfDue(), DeviceSyncOutcome.synced,
+        reason: 'the clock ran a year ahead and was put right');
+
     now = now.add(const Duration(minutes: 16));
     expect(await sync.syncIfDue(), DeviceSyncOutcome.synced);
-    expect(api.deviceSyncBodies, hasLength(3));
+    expect(api.deviceSyncBodies, hasLength(4));
   });
 
   test('does nothing without a device connection for this install', () async {
