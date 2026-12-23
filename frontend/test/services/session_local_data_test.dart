@@ -345,6 +345,18 @@ void main() {
     expect(await ColdStartLines.readFor('bob'), isEmpty);
   });
 
+  test('a scan left in the middle of its check goes with the sign-out',
+      () async {
+    final db = _memoryDb();
+    addTearDown(db.close);
+    final auth = await _launch(db);
+    await _signIn(auth, 'alice');
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('scan_unfinished:alice', '{}');
+    await auth.logout();
+    expect(prefs.containsKey('scan_unfinished:alice'), isFalse);
+  });
+
   test(
       'a session that was not to be remembered: after a restart the next '
       'account sees none of it', () async {

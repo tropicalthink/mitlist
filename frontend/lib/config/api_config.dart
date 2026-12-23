@@ -134,6 +134,9 @@ class ApiConfig {
   /// in-memory pending navigation does not survive it.
   static const String pendingOAuthNavigationKey = 'pending_oauth_navigation';
 
+  /// A scan left in the middle of its check, by user id. Goes with a sign-out.
+  static const String unfinishedScanPrefix = 'scan_unfinished:';
+
   /// Native-app callback used for browser-based OAuth handoff on mobile.
   static const String nativeOAuthCallbackUri = 'mitlist:///auth/callback';
 

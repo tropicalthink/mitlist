@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -858,6 +859,27 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
   /// still reads as a card rather than a strip of title.
   static const double _minCardHeight = 116.0;
 
+  /// The cards as they were last built.
+  final Map<String, _ListCard> _cards = {};
+
+  /// A list that reads as before keeps its card, so a line ticked in one list
+  /// redraws one card and not the whole page.
+  _ListCard _cardOf(ItemList list) {
+    // When it last changed is not on the card.
+    Map<String, dynamic> shown(ItemList list) =>
+        list.toJson()..remove('updated_at');
+    final kept = _cards[list.id];
+    if (kept != null &&
+        const DeepCollectionEquality().equals(shown(kept.list), shown(list)) &&
+        kept.list.archivedAt == list.archivedAt) {
+      return kept;
+    }
+    return _cards[list.id] = _ListCard(
+      list: list,
+      onChanged: () => unawaited(_loadLists()),
+    );
+  }
+
   /// The waterfall: cards keep their own height (a two-item list is visibly
   /// shorter than a four-item one) instead of every tile being stretched to a
   /// single aspect ratio. Laid out eagerly — the page is bounded by the same
@@ -905,10 +927,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
                     constraints: BoxConstraints(
                       minHeight: _minCardHeight * textScale,
                     ),
-                    child: _ListCard(
-                      list: lists[index],
-                      onChanged: () => unawaited(_loadLists()),
-                    ),
+                    child: _cardOf(lists[index]),
                   ),
                 ),
               ),
@@ -935,10 +954,7 @@ class _ListsScreenState extends ConsumerState<ListsScreen> {
         if (index >= lists.length) return _buildPaginationFooter();
         return ListEntrance(
           index: index,
-          child: _ListCard(
-            list: lists[index],
-            onChanged: () => unawaited(_loadLists()),
-          ),
+          child: _cardOf(lists[index]),
         );
       },
     );
