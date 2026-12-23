@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import random
 from pathlib import Path
 
@@ -10,6 +11,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
 WHITE = (255, 255, 255)
+# How often a real line, or a word to set beside others, comes from where.
+LINES = {"gnhk": 0.4, "scads": 0.25, "german": 0.2, "aida": 0.15}
+WORDS = {"gnhk": 0.4, "scads": 0.4, "cross": 0.2}
 UNITS = ["g", "g", "kg", "kg", "ml", "l", "L", "x", "x", "St", "Stk", "Pck", "Dose", "Dosen", "Bund", "Glas", "Fl",
          "pack", "packs", "bag", "cans", "tin", "bottles", "lb", "oz", "dozen", "pkgs", "paquet", "boîte", "bouteille",
          "paquete", "lata", "botella", "pak", "blik", "zak", "bos", "Tüte", "Becher", "Flasche"]
@@ -37,16 +41,60 @@ def pseudo_words(names, rng, count):
 
 
 class Source:
+    """The packed pictures of one split, by source, kind and writer.
+
+    Two million Python objects copied into every worker would eat the memory, so
+    all but the grouping lives in arrays. Parts that hands.py finishes later are
+    taken in by look().
+    """
+
     def __init__(self, root: Path, split: str) -> None:
-        self.path = root / f"{split}.bin"
-        self.rows = json.loads((root / f"{split}.json").read_text(encoding="utf-8"))
-        self.file = None
+        self.root, self.split, self.taken = root, split, set()
+        self.parts, self.groups = [], {}
+        self.look()
+
+    def look(self) -> None:
+        for path in sorted(self.root.glob(f"{self.split}*.json")):
+            if path.name in self.taken:
+                continue
+            self.taken.add(path.name)
+            rows = json.loads(path.read_text(encoding="utf-8"))
+            texts = [row[5].encode() for row in rows]
+            part = len(self.parts)
+            self.parts.append((path.with_suffix(".bin"), np.array([row[0] for row in rows], np.int64),
+                               np.array([row[1] for row in rows], np.int32),
+                               np.array([row[6] if len(row) > 6 else 0 for row in rows], np.int16),
+                               np.cumsum([0, *map(len, texts)]), b"".join(texts)))
+            found = {}
+            for i, row in enumerate(rows):
+                found.setdefault((row[3], row[2]), {}).setdefault(row[4], []).append(i)
+            for key, writers in found.items():
+                group = self.groups.setdefault(key, [])
+                for writer, own in writers.items():
+                    group.append((part, np.array(own, np.int32)))
+
+    def pick(self, rng, *key):
+        """A row of any writer, each as likely as the others."""
+        part, own = rng.choice(self.groups[key])
+        return part, int(own[rng.randrange(len(own))])
+
+    def text(self, row) -> str:
+        part, i = row
+        ends, blob = self.parts[part][4:]
+        return blob[ends[i]:ends[i + 1]].decode()
+
+    def height(self, row) -> int:
+        """How high the picture was before it was packed, where that is known."""
+        return int(self.parts[row[0]][3][row[1]])
 
     def image(self, row) -> Image.Image:
-        if self.file is None:
-            self.file = self.path.open("rb")
-        self.file.seek(row[0])
-        return Image.open(io.BytesIO(self.file.read(row[1]))).convert("RGB")
+        path, at, size = self.parts[row[0]][:3]
+        # Opened late, so that every worker has a file of its own.
+        file = FILES.get((os.getpid(), path)) or FILES.setdefault((os.getpid(), path), path.open("rb"))
+        return Image.open(io.BytesIO(os.pread(file.fileno(), int(size[row[1]]), int(at[row[1]])))).convert("RGB")
+
+
+FILES = {}
 
 
 def list_text(rng, names, real):
@@ -71,6 +119,14 @@ def list_text(rng, names, real):
     return head + amount + word + tail
 
 
+def amount_text(rng):
+    """What stands before or after a name, or alone where the detector cut it off."""
+    n, big = rng.choice([1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 20]), rng.choice([50, 100, 125, 150, 200, 250, 300, 400, 500, 500, 750])
+    return rng.choice([f"{n}x", f"{n}x", f"{n} x", f"x{n}", f"{n}", f"{big}g", f"{big} g", f"{big} ml", f"{n} kg", f"{n}kg",
+                       f"{n} l", f"{n}L", "1/2", "1/4", "3/4", f"{n} 1/2", "1/2 l", "1/2 kg", "½", f"{n},5 kg", f"{n}.5 l",
+                       f"{n} {rng.choice(UNITS)}", f"{n} {rng.choice(UNITS)}", f"({n})", f"{n}-{n + 1}"])
+
+
 def till_text(rng, names):
     comma = rng.choice([",", "."])
     price = f"{rng.randint(0, 24)}{comma}{rng.choice([rng.randint(0, 99), 99, 49, 95]):02d}"
@@ -91,9 +147,12 @@ def till_text(rng, names):
 
 
 def drawn(rng, text, fonts):
-    """The text in a font, bent a little, black on white; None if a letter is missing."""
+    """The text in a font, bent a little, black on white, and what it says; None if a letter is
+    missing. Some fonts have capitals only."""
     path = rng.choice(fonts)
     font = ImageFont.truetype(str(path), rng.randint(34, 58))
+    if bytes(font.getmask("a")) == bytes(font.getmask("A")) and bytes(font.getmask("r")) == bytes(font.getmask("R")):
+        text = "".join(c.upper() if len(c.upper()) == 1 else c for c in text)
     box = bytes(font.getmask(chr(0xFFFF)))
     if any(c != " " and bytes(font.getmask(c)) == box for c in set(text)):
         return None
@@ -105,7 +164,7 @@ def drawn(rng, text, fonts):
     ImageDraw.Draw(image).text((pad - left, pad - top), text, font=font, fill=0)
     if rng.random() < 0.35:
         image = image.filter(ImageFilter.MinFilter(3) if rng.random() < 0.6 else ImageFilter.MaxFilter(3))
-    return bent(rng, image)
+    return bent(rng, image), text
 
 
 def bent(rng, image):
@@ -122,19 +181,85 @@ def bent(rng, image):
     return Image.fromarray(a[rows, across[None, :]])
 
 
-def composed(rng, source, by_writer, writers):
+def ink_of(rng, image, row_text, unit):
+    """A word cut free: what the pen does to white paper, high as [unit] asks; above and below
+    the line it stands on, and the paper it was on."""
+    up = 1.75 if any(c in UP or c.isupper() for c in row_text) else 1.05
+    low = 0.7 if any(c in LOW for c in row_text) else 0.05
+    height = max(8, round((up + low) * unit))
+    image = image.resize((max(4, round(image.width * height / image.height)), height), Image.BILINEAR)
+    a = np.asarray(image, dtype=np.float32)
+    paper = np.percentile(a.reshape(-1, 3), 85, axis=0) + 1e-3
+    if paper.mean() < 90:
+        return None
+    ink = np.clip(a / paper * rng.uniform(1.0, 1.08), 0, 1)
+    # The air a crop has at its sides would make every gap wide.
+    seen = np.flatnonzero(ink.mean(-1).min(0) < 0.75)
+    if len(seen):
+        ink = ink[:, max(0, seen[0] - 1):seen[-1] + 2]
+    return ink, round(up * unit), paper
+
+
+def joined(rng, source):
+    """One to three words of one hand side by side, on the paper of the first: what a list line
+    looks like when its words come from anywhere."""
+    part, own = rng.choice(source.groups["hands", "word"])
+    count = rng.choices([1, 2, 3], [0.3, 0.42, 0.28])[0]
+    rows = [(part, int(own[rng.randrange(len(own))])) for _ in range(count)]
+    if rng.random() < 0.3:
+        # hands.py packs up to a quarter of numbers and capitals; let one lead now and then.
+        for _ in range(12):
+            other = (part, int(own[rng.randrange(len(own))]))
+            text = source.text(other)
+            if text[:1].isdigit() or 2 <= len(text) <= 6 and text.isupper():
+                rows[0] = other
+                break
+    texts = [source.text(row) for row in rows]
+    if count == 1 and rng.random() < 0.6:
+        return source.image(rows[0]), texts[0], True
+    base, gap = rng.uniform(13, 20), rng.uniform(0.35, 1.5)
+    # The words keep the sizes this hand gave them, within reason.
+    sizes = []
+    for row, text in zip(rows, texts):
+        tall = 1.75 if any(c in UP or c.isupper() for c in text) else 1.05
+        sizes.append(source.height(row) / (tall + (0.7 if any(c in LOW for c in text) else 0.05)))
+    middle = sorted(sizes)[len(sizes) // 2] or 1
+    words = [ink_of(rng, source.image(row), text, base * min(1.35, max(0.75, size / middle)))
+             for row, text, size in zip(rows, texts, sizes)]
+    if any(word is None for word in words):
+        return None
+    top = max(up for _, up, _ in words) + round(0.3 * base)
+    below = max(ink.shape[0] - up for ink, up, _ in words) + round(0.3 * base)
+    gaps = [round(gap * base * rng.uniform(0.7, 1.4)) for _ in words]
+    edge = rng.randint(2, 9)
+    sheet = np.ones((top + below, 2 * edge + sum(ink.shape[1] for ink, *_ in words) + sum(gaps[1:]), 3), dtype=np.float32)
+    x, line = edge, 0.0
+    for i, (ink, up, _) in enumerate(words):
+        x += gaps[i] if i else 0
+        y = min(max(0, top - up + round(line)), sheet.shape[0] - ink.shape[0])
+        sheet[y:y + ink.shape[0], x:x + ink.shape[1]] *= ink
+        x += ink.shape[1]
+        line += rng.gauss(0, 0.08) * base
+    ink = Image.fromarray((sheet * 255).astype(np.uint8))
+    if rng.random() < 0.3:
+        ink = crowded(rng, ink)
+    paper = words[0][2] if rng.random() < 0.7 else np.array([rng.randint(190, 252) for _ in range(3)], dtype=np.float32)
+    done = np.asarray(ink, dtype=np.float32) / 255 * paper
+    if rng.random() < 0.3:
+        step = rng.randint(14, 40)
+        done[rng.randint(0, step)::step] *= rng.uniform(0.75, 0.95)
+    return Image.fromarray(np.clip(done, 0, 255).astype(np.uint8)), " ".join(texts), False
+
+
+def composed(rng, source, writers):
     """One to four real words of one hand on one line, each on the common baseline."""
-    rows = by_writer[rng.choice(writers)]
-    chosen = [rng.choice(rows) for _ in range(rng.choice([1, 1, 2, 2, 3, 4]))]
-    if len(chosen) > 1 and rng.random() < 0.3:
-        numbers = [r for r in rows if r[5][0].isdigit()]
-        if numbers:
-            chosen[0] = rng.choice(numbers)
+    part, own = rng.choice(writers)
+    chosen = [(part, int(own[rng.randrange(len(own))])) for _ in range(rng.choice([1, 1, 2, 2, 3, 4]))]
     unit = rng.uniform(14, 20)
     placed, x = [], 6
     top = bottom = 0
     for row in chosen:
-        text = row[5]
+        text = source.text(row)
         up = 1.75 if any(c in UP or c.isupper() for c in text) else 1.05
         low = 0.7 if any(c in LOW for c in text) else 0.05
         image = ImageOps.grayscale(source.image(row))
@@ -150,7 +275,7 @@ def composed(rng, source, by_writer, writers):
     sheet = Image.new("L", (x + 2, bottom - top + 2 * pad), 255)
     for left, y, image in placed:
         sheet.paste(image, (left, y - top + pad))
-    return sheet, " ".join(r[5] for r in chosen)
+    return sheet, " ".join(source.text(row) for row in chosen)
 
 
 def crowded(rng, ink):
@@ -159,7 +284,7 @@ def crowded(rng, ink):
     out = ink
     for way in rng.sample((-1, 1), rng.choice([1, 1, 2])):
         other = ImageChops.offset(ink, rng.randrange(w), 0)
-        row = Image.new("L", ink.size, 255)
+        row = Image.new(ink.mode, ink.size, 255 if ink.mode == "L" else WHITE)
         row.paste(other, (0, round(way * h * rng.uniform(0.68, 0.92))))
         out = ImageChops.darker(out, row)
     return out
@@ -233,49 +358,61 @@ def worn(rng, image, hard=1.0):
 class Lines:
     """Everything a worker needs to make lines; [mix] says of which kind."""
 
-    def __init__(self, work: Path, mix) -> None:
-        self.source = Source(work / "pack", "train")
+    def __init__(self, work: Path, mix, split="train") -> None:
+        self.source = Source(work / "pack", split)
         self.mix = mix
         self.characters = json.loads((HERE / "characters.json").read_text(encoding="utf-8")) + [" "]
         self.index = {c: i + 1 for i, c in enumerate(self.characters)}
-        self.lines, self.words, self.phrases = {}, {}, []
-        for row in self.source.rows:
-            if row[2] == "phrase":
-                self.phrases.append(row)
-            elif row[2] == "line":
-                self.lines.setdefault(row[3], []).append(row)
-            elif any(c.isalnum() for c in row[5]):
-                self.words.setdefault(row[3], {}).setdefault(row[4], []).append(row)
         self.names = json.loads((work / "names.json").read_text(encoding="utf-8"))
         rng = random.Random(3)
-        self.real = {
-            "words": sorted({w for row in self.source.rows if row[2] == "line" for w in row[5].split() if len(w) > 2}),
-            "pseudo": pseudo_words(self.names, rng, 60000),
-        }
+        words = set()
+        for (_, kind), group in self.source.groups.items():
+            if kind == "line":
+                for part, own in group:
+                    words.update(w for i in own for w in self.source.text((part, i)).split() if len(w) > 2)
+        self.real = {"words": sorted(words) or self.names, "pseudo": pseudo_words(self.names, rng, 60000)}
         self.hand = sorted((work / "fonts" / "hand").glob("*.ttf"))
         self.till = sorted((work / "fonts" / "till").glob("*.ttf"))
+        self.weigh()
+
+    def weigh(self):
+        """What there is of the mix; what is missing leaves its share to the rest."""
+        have = self.source.groups
+        self.from_lines = {k: v for k, v in LINES.items() if (k, "line") in have}
+        self.from_words = {k: v for k, v in WORDS.items() if (k, "word") in have}
+        ready = {"joined": ("hands", "word") in have, "phrase": ("gnhk", "phrase") in have,
+                 "real": bool(self.from_lines), "words": bool(self.from_words)}
+        self.now = {k: v for k, v in self.mix.items() if ready.get(k, True)}
+
+    def look(self):
+        self.source.look()
+        self.weigh()
 
     def one(self, rng):
-        kind = rng.choices(list(self.mix), list(self.mix.values()))[0]
+        kind = rng.choices(list(self.now), list(self.now.values()))[0]
+        source = self.source
         if kind == "real":
-            name = rng.choices(["gnhk", "scads", "aida"], [0.6, 0.3, 0.1])[0]
-            row = rng.choice(self.lines[name])
-            return worn(rng, self.source.image(row), 0.6), row[5], False
+            row = source.pick(rng, rng.choices(list(self.from_lines), list(self.from_lines.values()))[0], "line")
+            return worn(rng, source.image(row), 0.6), source.text(row), False
         if kind == "phrase":
-            row = rng.choice(self.phrases)
-            return worn(rng, self.source.image(row), 0.5), row[5], False
+            row = source.pick(rng, "gnhk", "phrase")
+            return worn(rng, source.image(row), 0.5), source.text(row), False
+        if kind == "joined":
+            made = joined(rng, source)
+            return made and (worn(rng, made[0], 0.5 if made[2] else 0.8), made[1], False)
         if kind == "words":
-            name = rng.choices(["gnhk", "scads", "cross"], [0.45, 0.3, 0.25])[0]
-            writers = self.words[name]
-            ink, text = composed(rng, self.source, writers, list(writers))
+            name = rng.choices(list(self.from_words), list(self.from_words.values()))[0]
+            ink, text = composed(rng, source, source.groups[name, "word"])
         else:
-            text = " ".join((list_text(rng, self.names, self.real) if kind == "hand" else till_text(rng, self.names)).split())
-            ink = drawn(rng, text, self.hand if kind == "hand" else self.till)
-            if ink is None:
+            text = " ".join((till_text(rng, self.names) if kind == "till" else amount_text(rng) if kind == "amount"
+                             else list_text(rng, self.names, self.real)).split())
+            made = drawn(rng, text, self.till if kind == "till" else self.hand)
+            if made is None:
                 return None
+            ink, text = made
         if kind != "till" and rng.random() < 0.4:
             ink = crowded(rng, ink)
-        if kind != "till" and rng.random() < 0.08:
+        if kind in ("words", "hand") and rng.random() < 0.08:
             ink = struck(rng, ink)
         return worn(rng, on_paper(rng, ink)), text, kind == "till"
 

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Packs the real handwriting the reader trains on into two large files.
+"""Packs the real handwriting the reader trains on, but for SSL-HWD (hands.py).
 
-    python -I pack.py WORK
+    python -I pack.py WORK [gnhk scads aida cross german]
 
-Reads the downloads in WORK/raw (see README.md) and writes
-WORK/pack/{train,val}.{bin,json}: pictures one after another, and for each its
-place, text, source, writer and whether it is a whole line or one word.
+Reads the downloads in WORK/raw (see README.md), each source in a process of
+its own, and writes WORK/pack/{train,val}-SOURCE.{bin,json}: pictures one after
+another, and for each its place, text, source, writer and whether it is a whole
+line or one word.
 
-- GNHK, the authors' training split (CC BY 4.0): English, phone photos;
-- ScaDS.AI German (CC BY 4.0), without the writers the bar measures;
-- AIDA (MIT): letters from Finnish business archives, five languages;
-- crossed-out words (Wahlin et al., CC BY 4.0): twelve writers, five pens.
+- gnhk, the authors' training split (CC BY 4.0): English, phone photos;
+- scads, ScaDS.AI German (CC BY 4.0), without the writers the bar measures;
+- aida (MIT): letters from Finnish business archives, five languages;
+- cross, crossed-out words (Wahlin et al., CC BY 4.0): twelve writers, five pens;
+- german, fhswf/german_handwriting (AFL 3.0): notes from school and university.
 """
 
 import collections
@@ -18,6 +20,7 @@ import csv
 import io
 import json
 import math
+import multiprocessing
 import os
 import random
 import sys
@@ -25,6 +28,7 @@ import tarfile
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pyarrow.parquet as pq
 from PIL import Image, ImageOps
 
@@ -33,16 +37,15 @@ HEIGHT = 64
 
 
 class Pack:
-    def __init__(self, work: Path) -> None:
-        # Next to the old one, so a training can go on reading that.
-        self.root = work / "pack.new"
+    def __init__(self, work: Path, name: str) -> None:
+        self.root, self.name = work / "pack", name
         self.root.mkdir(exist_ok=True)
         self.characters = set(json.loads((HERE / "characters.json").read_text(encoding="utf-8")))
-        self.files = {s: (self.root / f"{s}.bin").open("wb") for s in ("train", "val")}
+        self.files = {s: (self.root / f"{s}-{name}.bin").open("wb") for s in ("train", "val")}
         self.rows: dict[str, list] = {"train": [], "val": []}
 
     def add(self, split: str, kind: str, source: str, writer: str, image: Image.Image, text: str) -> None:
-        text = " ".join(text.split())
+        text = " ".join((text or "").split())
         if not text or any(c != " " and c not in self.characters for c in text):
             return
         if image.width < 6 or image.height < 6 or image.width > 45 * image.height:
@@ -58,8 +61,11 @@ class Pack:
     def close(self) -> None:
         for split, rows in self.rows.items():
             self.files[split].close()
-            (self.root / f"{split}.json").write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
-            print(split, collections.Counter((r[3], r[2]) for r in rows))
+            # Under its own name only when it is whole: a training may be looking.
+            part = self.root / f"{self.name}.part"
+            part.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+            part.rename(self.root / f"{split}-{self.name}.json")
+            print(split, dict(collections.Counter((r[3], r[2]) for r in rows)), len({r[4] for r in rows}), "writers", flush=True)
 
 
 def boxed(photo: Image.Image, words: list, pad: float) -> Image.Image:
@@ -164,17 +170,16 @@ def parquet(path: Path):
         yield from batch.to_pylist()
 
 
-def main() -> int:
-    work = Path(sys.argv[1])
-    pack = Pack(work)
-    gnhk(work, pack)
-    scads(work, pack)
+def aida(work: Path, pack: Pack) -> None:
     for split, limit in (("train", 10**9), ("validation", 400)):
         for i, row in enumerate(parquet(work / "raw" / f"aida-{split}.parquet")):
             if i >= limit:
                 break
             pack.add("train" if split == "train" else "val", "line", "aida", row["file_name"].rsplit("_", 1)[0],
                      Image.open(io.BytesIO(row["image"]["bytes"])).convert("RGB"), row["text"])
+
+
+def cross(work: Path, pack: Pack) -> None:
     for name, split, limit in (("train-0", "train", 10**9), ("train-1", "train", 10**9), ("validation", "val", 1500)):
         for i, row in enumerate(parquet(work / "raw" / f"cross-{name}.parquet")):
             if i >= limit:
@@ -184,11 +189,60 @@ def main() -> int:
                 continue
             pack.add(split, "word", "cross", row["writing_tool"],
                      Image.open(io.BytesIO(row["image"]["bytes"])).convert("RGB"), row["text"])
+
+
+def trimmed(image: Image.Image) -> Image.Image:
+    """Without the empty paper round the words: many of these lines are mostly margin."""
+    small = image.convert("L")
+    shrink = max(1, small.height // 120)
+    a = np.asarray(small.reduce(shrink), dtype=np.float32)
+    dark = a < np.percentile(a, 60) - max(25, 0.35 * (np.percentile(a, 60) - a.min()))
+    # A speck is not a letter, and a ruled line runs the whole way.
+    rows, columns = dark.mean(1), dark.sum(0)
+    dark[rows > 0.6] = False
+    across, down = np.flatnonzero(columns > 1), np.flatnonzero(dark.sum(1) > 1)
+    if len(across) < 4 or len(down) < 4:
+        return image
+    air = 0.12 * (down[-1] - down[0])
+    return image.crop((max(0, int((across[0] - air) * shrink)), max(0, int((down[0] - air) * shrink)),
+                       min(image.width, int((across[-1] + 1 + air) * shrink)), min(image.height, int((down[-1] + 1 + air) * shrink))))
+
+
+def german(work: Path, pack: Pack) -> None:
+    """Fifteen people, not told apart: every file stands for one. The end of the last is kept back."""
+    paths = sorted((work / "raw").glob("german-*.parquet"))
+    long = 0
+    for path in paths:
+        count = pq.ParquetFile(path).metadata.num_rows
+        for i, row in enumerate(parquet(path)):
+            image = trimmed(Image.open(io.BytesIO(row["image"]["bytes"])).convert("RGB"))
+            # The reader sees 1120 by 48 pixels at most; a longer line would be squeezed.
+            if image.width > 24 * image.height:
+                long += 1
+                continue
+            back = path == paths[-1] and i >= count - min(400, count // 4)
+            pack.add("val" if back else "train", "line", "german", path.stem, image, row["text"])
+    print("german: too long", long, flush=True)
+
+
+SOURCES = {f.__name__: f for f in (gnhk, scads, aida, cross, german)}
+
+
+def one(work: Path, name: str) -> None:
+    pack = Pack(work, name)
+    SOURCES[name](work, pack)
     pack.close()
-    old = work / "pack"
-    if not old.exists():
-        pack.root.rename(old)
-    return 0
+
+
+def main() -> int:
+    work, names = Path(sys.argv[1]), sys.argv[2:] or list(SOURCES)
+    names = [n for n in names if not (work / "pack" / f"val-{n}.json").exists()]
+    jobs = [multiprocessing.Process(target=one, args=(work, name)) for name in names]
+    for job in jobs:
+        job.start()
+    for job in jobs:
+        job.join()
+    return max((abs(job.exitcode) for job in jobs), default=0)
 
 
 if __name__ == "__main__":
