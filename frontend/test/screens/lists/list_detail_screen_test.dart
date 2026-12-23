@@ -47,6 +47,7 @@ import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/list/list_household_lines.dart';
 import 'package:mitlist/widgets/list/list_line_motion.dart';
 import 'package:mitlist/widgets/list/list_suggestion_line.dart';
+import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/a11y.dart';
@@ -1555,7 +1556,8 @@ void main() {
       expect(await _stored(repo, added.id), isNull);
       expect(await _stored(repo, serverId), isNotNull);
 
-      final field = tester.widget<TextField>(_key('item-line-edit-$serverId'));
+      final field =
+          tester.widget<TextField>(_key('item-line-edit-${added.id}'));
       expect(field.controller!.text, 'Eggs large',
           reason: 'still editing, nothing typed was lost');
       expect(_key('list-edit-accessory'), findsOneWidget);
@@ -1564,6 +1566,44 @@ void main() {
       expect((await _stored(repo, serverId))!.name, 'Eggs large');
       expect((await _lastPatch(db, serverId))['name'], 'Eggs large');
     });
+  });
+
+  // The controls were made anew for the new id: the price field went from
+  // under the fingers and the rest was typed into the name ("Milk2.50").
+  testWidgets('a price being typed stays in its field as the new line syncs',
+      (tester) async {
+    final (:repo, db: _) = await _openReal(tester, [_row('a', 'Milk', 0)]);
+    await repo.createItemOfflineFirst(
+        _lid, const CreateListItemRequest(name: 'Eggs'));
+    await _settle(tester);
+    await _startEditing(tester, 'Eggs');
+    final name = tester.state(find.descendant(
+        of: find.byType(ListItemLine), matching: find.byType(EditableText)));
+    await tester.tap(_key('list-edit-price'));
+    await _settle(tester);
+    await tester.enterText(_key('list-edit-price-field'), '2');
+    final price = tester.state(find.descendant(
+        of: _key('list-edit-price-field'),
+        matching: find.byType(EditableText)));
+
+    await repo.drainOutboxOnce();
+    await _settle(tester);
+    expect(await _stored(repo, 'server-item-1'), isNotNull);
+
+    final after = find.descendant(
+        of: _key('list-edit-price-field'), matching: find.byType(EditableText));
+    expect(tester.state(after), same(price));
+    expect(tester.widget<EditableText>(after).focusNode.hasFocus, isTrue);
+    expect(
+        tester.state(find.descendant(
+            of: find.byType(ListItemLine),
+            matching: find.byType(EditableText))),
+        same(name));
+    await tester.enterText(_key('list-edit-price-field'), '2.50');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    final saved = (await _stored(repo, 'server-item-1'))!;
+    expect((saved.name, saved.priceCents), ('Eggs', 250));
   });
 
   group('several items at once', () {

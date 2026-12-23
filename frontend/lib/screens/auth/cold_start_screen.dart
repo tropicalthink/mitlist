@@ -99,6 +99,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// The app's providers, for a hand-over that outlives this screen.
   late final ProviderContainer _app;
 
+  /// The line whose words were tapped last: only the real list edits lines,
+  /// so it opens with this one (unless the add line was taken up again).
+  int? _editWanted;
+
   /// Someone headed for an invite or a sign-in: the list stops making
   /// itself, so their way in is not overtaken by a guest of its own.
   bool _paused = false;
@@ -424,6 +428,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         // Without the list to draw it opens with a blank body: no line to
         // carry over on its first frame.
         addLine: shown == null ? null : _addLine,
+        editItemId: _composerFocus.hasFocus ? null : _written[_editWanted],
         list: shown,
         items: shownItems,
       );
@@ -519,6 +524,11 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     });
   }
 
+  void _edit(int i) {
+    _editWanted = i;
+    _composerFocus.unfocus();
+  }
+
   void _back() {
     MomentDirector.of(context).touch();
     setState(() => _backWanted = !_backWanted);
@@ -557,6 +567,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     setState(() {
       _lines.clear();
       _ticked.clear();
+      _editWanted = null;
     });
     unawaited(ColdStartLines.write(const []));
   }
@@ -747,7 +758,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                                 animate: !_still.contains(i),
                               ),
                               onToggle: (_) => _toggle(i),
-                              onEdit: () {},
+                              onEdit: () => _edit(i),
                             ),
                         ],
                       ),

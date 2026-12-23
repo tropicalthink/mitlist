@@ -584,8 +584,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
-  /// The line being edited was created on this device and its create has
-  /// just synced: follow it to the server id, keeping what was typed.
   /// The page's address names the list by the id it opened with. Once the
   /// server has given it one the address does too, so a reload finds it and
   /// a copied link means something to someone else. Only the browser's own
@@ -604,6 +602,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     });
   }
 
+  /// The line being edited was created on this device and its create has
+  /// just synced: follow it to the server id, keeping what was typed.
   void _onItemIdAdopted(String from, String to) {
     if (!mounted || _editingItemId != from) return;
     final original = _editOriginal;
@@ -712,6 +712,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
     if (handoff.itemIds.isNotEmpty) {
       unawaited(_controller.recognizeItems(handoff.itemIds));
+    }
+    if (handoff.editItemId case final id?) {
+      // By its words when it has the server's id already.
+      final name =
+          handoff.items.where((i) => i.id == id).map((i) => i.name).firstOrNull;
+      if (_itemNow(id) ??
+              _controller.items.where((i) => i.name == name).firstOrNull
+          case final item?) {
+        // The keyboard goes to this line, not to the add line.
+        _autoFocusDone = true;
+        _startEdit(item);
+      }
     }
     unawaited(() async {
       for (final line in handoff.lines) {
@@ -2622,7 +2634,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Widget _buildDismissibleCore(ListItem item, {bool reorderable = false}) {
     final editing = _editingItemId == item.id;
     return Dismissible(
-      key: ValueKey('dismiss-${item.id}'),
+      // The same row when its id becomes the server's: a field being typed in
+      // stays the same field.
+      key: ValueKey('dismiss-${_controller.rowKeyFor(item.id)}'),
       // A line being typed in does not swipe away under the thumb.
       direction: editing ? DismissDirection.none : DismissDirection.endToStart,
       // If another gesture holds the save lock, refuse the dismissal instead
@@ -2656,6 +2670,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final line = ListItemLine(
       item: item,
       editing: editing,
+      fieldKey: _controller.rowKeyFor(item.id),
       editController: editing ? _editController : null,
       editFocusNode: editing ? _editFocusNode : null,
       noteController: editing ? _editNoteController : null,
@@ -2725,7 +2740,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final photos = _controller.photosFor(item.id);
     final hasPhoto = photos != null && photos.isNotEmpty;
     return ListItemEditAccessory(
-      key: ValueKey('list-edit-accessory-${item.id}'),
+      // Not made anew when the line's id becomes the server's: the price
+      // field would go from under the fingers.
+      key: ValueKey('list-edit-accessory-${_controller.rowKeyFor(item.id)}'),
       itemName: item.name,
       quantityController: _editQuantityController,
       quantityFocusNode: _editQuantityFocusNode,

@@ -569,6 +569,29 @@ void main() {
     await phone.close(tester);
   });
 
+  testWidgets(
+      'a line tapped before the list takes over opens for editing on it: the '
+      'tap is not lost', (tester) async {
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.text('Oat milk'));
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    await phone.settle(tester, 10);
+    final accessory = find.byKey(const ValueKey('list-edit-accessory'));
+    expect(accessory, findsOneWidget);
+    // The line has the keyboard, not the add line.
+    final focused = tester
+        .widgetList<EditableText>(find.byType(EditableText))
+        .singleWhere((e) => e.focusNode.hasFocus);
+    expect(focused.controller.text, 'Oat milk');
+    await phone.close(tester);
+  });
+
   testWidgets('the list waits for an open menu, whose actions still work',
       (tester) async {
     final phone = _Phone();
