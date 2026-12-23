@@ -253,6 +253,12 @@ func (w *world) launch(dbURL string, env ...string) *node {
 	w.t.Helper()
 	bin, err := apiBinary()
 	require.NoError(w.t, err)
+	return w.launchBinary(bin, dbURL, env...)
+}
+
+// launchBinary is launch for a given build of the API.
+func (w *world) launchBinary(bin, dbURL string, env ...string) *node {
+	w.t.Helper()
 	port := freePort(w.t)
 	n := &node{w: w, base: "http://127.0.0.1:" + port, log: &syncBuffer{}, done: make(chan struct{})}
 	n.cmd = exec.Command(bin)
@@ -346,11 +352,13 @@ func (n *node) goroutines() int {
 
 // phone is one signed-in person's app.
 type phone struct {
-	t     *testing.T
-	id    string
-	token string
-	ip    string
-	seen  sync.Map // status -> *atomic.Int64
+	t       *testing.T
+	id      string
+	token   string
+	refresh string
+	ip      string
+	roams   bool     // a new address for each request, past the limits per address
+	seen    sync.Map // status -> *atomic.Int64
 }
 
 var phoneCount atomic.Int32
@@ -367,14 +375,15 @@ func (w *world) phone(n *node) *phone {
 	r := p.do(n, "POST", "/auth/guest", "", map[string]any{"first_name": fmt.Sprintf("P%d", c)})
 	require.Equal(w.t, 201, r.status, "%s", r.body)
 	var s struct {
-		AccessToken string `json:"access_token"`
-		User        struct {
+		AccessToken  string `json:"access_token"`
+		RefreshToken string `json:"refresh_token"`
+		User         struct {
 			ID string `json:"id"`
 		} `json:"user"`
 	}
 	require.NoError(w.t, json.Unmarshal(r.body, &s))
 	require.NotEmpty(w.t, s.AccessToken, "%s", r.body)
-	p.id, p.token = s.User.ID, s.AccessToken
+	p.id, p.token, p.refresh = s.User.ID, s.AccessToken, s.RefreshToken
 	return p
 }
 
@@ -402,7 +411,12 @@ func (p *phone) do(n *node, method, path, key string, body any) answer {
 	req, err := http.NewRequest(method, n.base+"/api/v1"+path, raw)
 	require.NoError(p.t, err)
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Forwarded-For", p.ip)
+	ip := p.ip
+	if p.roams {
+		c := phoneCount.Add(1)
+		ip = fmt.Sprintf("10.%d.%d.%d", 10+c/62500, c/250%250, c%250+1)
+	}
+	req.Header.Set("X-Forwarded-For", ip)
 	if p.token != "" {
 		req.Header.Set("Authorization", "Bearer "+p.token)
 	}
@@ -552,9 +566,32 @@ type stream struct {
 
 func (p *phone) listen(n *node, group, after string) *stream {
 	p.t.Helper()
+	s, err := p.connect(n, group, after)
+	require.NoError(p.t, err)
+	return s
+}
+
+// tryListen is listen when the node may be gone or not take the stream: nil
+// then, with what it answered.
+func (p *phone) tryListen(n *node, group, after string) (*stream, int) {
+	s, err := p.connect(n, group, after)
+	if err != nil {
+		return nil, 0
+	}
+	if s.status != 200 {
+		s.cancel()
+		return nil, s.status
+	}
+	return s, s.status
+}
+
+func (p *phone) connect(n *node, group, after string) (*stream, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	req, err := http.NewRequestWithContext(ctx, "GET", n.base+"/api/v1/events?presence=delta&group_id="+group, nil)
-	require.NoError(p.t, err)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
 	req.Header.Set("Authorization", "Bearer "+p.token)
 	req.Header.Set("X-Forwarded-For", p.ip)
 	if after != "" {
@@ -562,12 +599,15 @@ func (p *phone) listen(n *node, group, after string) *stream {
 	}
 	s := &stream{cancel: cancel, ended: make(chan struct{})}
 	res, err := (&http.Client{}).Do(req)
-	require.NoError(p.t, err)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
 	s.status = res.StatusCode
 	if res.StatusCode != 200 {
 		_ = res.Body.Close()
 		close(s.ended)
-		return s
+		return s, nil
 	}
 	go func() {
 		defer close(s.ended)
@@ -598,7 +638,7 @@ func (p *phone) listen(n *node, group, after string) *stream {
 			}
 		}
 	}()
-	return s
+	return s, nil
 }
 
 func (s *stream) got() []string {
