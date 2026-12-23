@@ -4,6 +4,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../theme/spacing.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/empty_state.dart';
+import '../../../widgets/former_households_card.dart';
 import '../../../widgets/load_error_state.dart';
 import '../../../widgets/skeleton.dart';
 
@@ -77,15 +78,22 @@ class ExpenseNoHouseholdBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(MitlistSpacing.md),
-        child: AppEmptyState(
-          title: l10n.commonNoHousehold,
-          description: l10n.commonCreateJoinHousehold,
-          action: AppButton(
-            text: l10n.commonGoToHouseholds,
-            onPressed: onOpenHouseholds,
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Someone who moved out with money open looks for it here.
+            const FormerHouseholdsCard(),
+            AppEmptyState(
+              title: l10n.commonNoHousehold,
+              description: l10n.commonCreateJoinHousehold,
+              action: AppButton(
+                text: l10n.commonGoToHouseholds,
+                onPressed: onOpenHouseholds,
+              ),
+            ),
+          ],
         ),
       ),
     );

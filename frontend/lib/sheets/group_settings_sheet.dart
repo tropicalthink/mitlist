@@ -1258,7 +1258,7 @@ class _GroupSettingsSheetState extends ConsumerState<GroupSettingsSheet> {
     AppToast.success(
       context,
       outcome == ThatWasMeOutcome.merged
-          ? l10n.thatWasMeMergedToast(member.displayName, person)
+          ? l10n.thatWasMeMergedToast(person)
           : l10n.thatWasMeRefusedToast,
     );
     // The merge is seen happening: the roster re-inks as soon as the feed

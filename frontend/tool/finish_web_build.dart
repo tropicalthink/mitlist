@@ -37,6 +37,12 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
   final root = web.path;
   File at(String path) => File('$root/$path');
 
+  // What finishing an earlier build here left behind.
+  for (final name in ['js', 'a', 'ck']) {
+    final dir = Directory('$root/$name');
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  }
+
   // Renderers this build does not use.
   for (final e in Directory('$root/canvaskit').listSync()) {
     final name = e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);

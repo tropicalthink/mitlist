@@ -1707,7 +1707,7 @@ class _ChoresScreenState extends ConsumerState<ChoresScreen> {
       // Adding the same chore's supplies twice must not double the list: a
       // supply still waiting to be bought is left alone, and one checked off
       // last time is put back.
-      final existing = await listRepo.getItemsByListOnce(selectedList);
+      final existing = await listRepo.getItemsToMergeWith(selectedList);
       final byName = <String, ListItem>{};
       for (final row in existing) {
         final key = normaliseText(row.name);
@@ -3561,6 +3561,7 @@ class _ChoreItem extends StatelessWidget {
                     children: [
                       InkStrikeText(
                         text: chore.title,
+                        maxLines: InkStrikeText.linesFor(context),
                         struck: isComplete,
                         style: Theme.of(context).textTheme.bodyMedium,
                         hand: ink.hand,
@@ -3572,7 +3573,7 @@ class _ChoreItem extends StatelessWidget {
                         context,
                         Text(
                           rowLine,
-                          maxLines: 1,
+                          maxLines: InkStrikeText.linesFor(context),
                           overflow: TextOverflow.ellipsis,
                           // Colour means "act now": red when overdue, the
                           // accent only when due today. Mine reads bold, not

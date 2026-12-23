@@ -20,6 +20,7 @@ import '../services/response_cache_interceptor.dart';
 import '../storage/app_database.dart';
 import '../utils/grocery_merge.dart';
 import '../utils/list_item_edit.dart' show formatItemAmount;
+import '../utils/recipe_ingredient_sections.dart' show displayIngredientName;
 import 'list_repository.dart';
 import 'outbox_drainer.dart';
 import 'server_answers.dart';
@@ -154,7 +155,8 @@ Future<void> writeListLines(
     ].join(', ');
     await lists.addItemAmountOfflineFirst(
       listId,
-      name: line.name,
+      // As the recipe and the review show it, and as a person types it.
+      name: line.into == null ? displayIngredientName(line.name) : line.name,
       // A list line without an amount is one of the thing.
       amount: line.amount ?? 1,
       unit: line.unit,
@@ -735,6 +737,7 @@ class MealPlanRepository {
     required Future<List<RecipeIngredient>?> Function(String recipeId)
         ingredientsOf,
     Future<String?> Function(String name)? linkName,
+    bool Function(MealPlan plan)? isCooked,
   }) async {
     final today = DateTime(now.year, now.month, now.day);
     // Only recipe meals are cooked: leftovers and eating out add nothing.
@@ -742,7 +745,9 @@ class MealPlanRepository {
       for (final p in await getCached(groupId, from: from, to: to) ??
           await load(groupId, from: from, to: to))
         if (p.cookedRecipeId != null &&
-            !DateTime(p.date.year, p.date.month, p.date.day).isBefore(today))
+            !DateTime(p.date.year, p.date.month, p.date.day).isBefore(today) &&
+            // Tonight's dinner, already on the table.
+            !(isCooked?.call(p) ?? false))
           p,
     ];
     if (plans.isEmpty) {
@@ -792,7 +797,7 @@ class MealPlanRepository {
     final list = openShoppingList(await lists.getListsByGroupOnce(groupId));
     final open = [
       if (list != null)
-        for (final item in await lists.getItemsByListOnce(list.id))
+        for (final item in await lists.getItemsToMergeWith(list.id))
           if (!item.checked) item,
     ];
     final plan = planList(

@@ -900,7 +900,7 @@ void main() {
     // The receipt camera, recurring expenses and the floating add button
     // come with the first expense.
     expect(find.byTooltip('Scan receipt'), findsNothing);
-    expect(find.byTooltip('Recurring'), findsNothing);
+    expect(find.byTooltip('Repeating'), findsNothing);
     expect(find.text('Add expense'), findsOneWidget);
     expect(find.byType(AppButton), findsOneWidget);
   });
@@ -962,7 +962,7 @@ void main() {
     expect(find.text('Repeating · 2 bills'), findsOneWidget);
     expect(find.textContaining('Spent this month'), findsOneWidget);
     // The unlabelled icon is gone.
-    expect(find.byTooltip('Recurring'), findsNothing);
+    expect(find.byTooltip('Repeating'), findsNothing);
 
     // A housemate adds one while the screen is open.
     rules.add(rule('r3'));

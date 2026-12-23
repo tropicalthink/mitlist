@@ -138,21 +138,11 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
           : l10n.activityUpdatedMealPlan(when);
     case 'member_joined':
       // Someone who lived here before is back, not new (D-55).
-      final back = a.context == 'rejoined';
-      if (a.userId != null && a.userId == currentUserId) {
-        return back
-            ? l10n.activityYouRejoined(when)
-            : l10n.activityYouJoined(when);
-      }
-      // The server sends the newcomer's first name as the title (empty when
-      // they never gave one) and the full name as the user name.
-      final who = _memberName(a) ?? l10n.activityMember;
-      return back
-          ? l10n.activityMemberRejoined(who, when)
-          : l10n.activityMemberJoined(who, when);
+      return a.context == 'rejoined'
+          ? l10n.activityMemberRejoined(when)
+          : l10n.activityMemberJoined(when);
     case 'member_left':
-      return l10n.activityMemberLeft(
-          _memberName(a) ?? l10n.activityMember, when);
+      return l10n.activityMemberLeft(when);
     // The household's own changes (D-82, include=household): the member
     // they are about by name, the reader's own "moved out" as "you".
     case 'member_removed':
@@ -183,10 +173,6 @@ String formatActivityLine(ActivityLogModel a, AppLocalizations l10n,
       return '${a.action} \u00b7 $when';
   }
 }
-
-String? _memberName(ActivityLogModel a) => [a.title, a.userName]
-    .firstWhere((n) => n != null && n.trim().isNotEmpty, orElse: () => null)
-    ?.trim();
 
 /// "today", "yesterday", "3 days ago", then the date, in the app's language.
 String relativeDay(DateTime t, AppLocalizations l10n, {DateTime? now}) {

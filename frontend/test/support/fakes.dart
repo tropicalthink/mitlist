@@ -679,3 +679,12 @@ DioException fakeDioException({int statusCode = 500, Object? data}) {
     type: DioExceptionType.badResponse,
   );
 }
+
+/// A [FakeListService] whose list items cannot be read: the rows a test
+/// wrote to the device are what there is.
+class OfflineItemsListService extends FakeListService {
+  @override
+  Future<List<ListItem>> listItems(String listId,
+          {int limit = 50, int offset = 0}) async =>
+      throw StateError('offline');
+}

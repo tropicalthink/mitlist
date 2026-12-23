@@ -289,7 +289,7 @@ void main() {
     expect(find.text("My chores, on the morning they're due"), findsOneWidget);
     expect(find.text('When a chore is coming due'), findsNothing);
     expect(find.text('Receive notifications on this device'), findsNothing);
-    expect(find.text('Expenses, recurring charges, and settlements'),
+    expect(find.text('Expenses, repeating charges, and settlements'),
         findsOneWidget);
   });
 

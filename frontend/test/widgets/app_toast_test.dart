@@ -213,6 +213,31 @@ void main() {
     handle.dispose();
   });
 
+  // "Voilà les courses. 2 choses pri…" beside "Ajouter une dépense".
+  testWidgets('on a narrow phone a long action goes under the words',
+      (tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 780)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    const long = 'Voilà les courses. 2 choses prises.';
+    await _fire(
+        tester,
+        (context) => AppToast.success(context, long,
+            actionLabel: 'Ajouter une dépense', onAction: () {}));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getTopLeft(find.text('Ajouter une dépense')).dy,
+        greaterThan(tester.getBottomLeft(find.text(long)).dy));
+
+    await _fire(
+        tester,
+        (context) => AppToast.success(context, 'Item deleted',
+            actionLabel: 'Undo', onAction: () {}));
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.getCenter(find.text('Undo')).dy,
+        closeTo(tester.getCenter(find.text('Item deleted')).dy, 1));
+  });
+
   testWidgets('taking any toast\'s action closes it', (tester) async {
     await _fire(
       tester,

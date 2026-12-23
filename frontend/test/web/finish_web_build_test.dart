@@ -20,8 +20,9 @@ void main() {
   Iterable<String> named(String html) =>
       RegExp(r'href="/([^"]+)"').allMatches(html).map((m) => m[1]!);
 
-  void build({String part = 'part one', String app = 'app'}) {
-    if (web.existsSync()) web.deleteSync(recursive: true);
+  void build(
+      {String part = 'part one', String app = 'app', bool fresh = true}) {
+    if (fresh && web.existsSync()) web.deleteSync(recursive: true);
     web.createSync();
     File('web/index.html').copySync('${web.path}/index.html');
     File('web/invite_page.js').copySync('${web.path}/invite_page.js');
@@ -94,6 +95,13 @@ void main() {
         web.listSync(recursive: true).whereType<File>().where((f) =>
             f.path.contains('part.js') || f.readAsStringSync() == 'left over'),
         isEmpty);
+  });
+
+  test('a second build into the same folder is finished like the first', () {
+    build();
+    final first = page();
+    build(fresh: false);
+    expect(page(), first);
   });
 
   test('a change gives new addresses, up to the page', () {

@@ -16,7 +16,16 @@ bool? debugReconnectLosesTyping;
 /// action that does not end the input keeps the connection. Such a field
 /// also passes an empty `onEditingComplete`, which keeps the focus.
 TextInputAction keepsTyping([TextInputAction usual = TextInputAction.done]) {
-  final loses = debugReconnectLosesTyping ??
-      (kIsWeb && SemanticsBinding.instance.semanticsEnabled);
-  return loses ? TextInputAction.none : usual;
+  return _reconnectLosesTyping ? TextInputAction.none : usual;
 }
+
+bool get _reconnectLosesTyping =>
+    debugReconnectLosesTyping ??
+    (kIsWeb && SemanticsBinding.instance.semanticsEnabled);
+
+/// Whether a field that moves to another page while someone types in it (the
+/// first launch's add line, as the real list takes over) loses their words:
+/// in a browser with a screen reader on it is a new element in the page there,
+/// which has neither the focus nor the app's ear. The move then waits until
+/// they are done with the field.
+bool get movedFieldLosesTyping => _reconnectLosesTyping;

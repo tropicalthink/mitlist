@@ -1026,6 +1026,8 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
     DateTime now,
   ) async {
     final groupId = _resolvedGroupId!;
+    final cooks = ref.read(householdCooksProvider(groupId)).valueOrNull ??
+        HouseholdCooks.empty;
     final recipeRepo = await ref.read(recipeRepositoryProvider.future);
     Future<T> savedFirst<T>(Future<T> Function() load) =>
         ResponseCacheInterceptor.savedOnly(load)
@@ -1048,6 +1050,11 @@ class _MealPlanScreenState extends ConsumerState<MealPlanScreen> {
       now: now,
       lists: listRepo,
       linkName: linkName,
+      isCooked: (plan) =>
+          (_cookedNow.containsKey(plan.id)
+              ? _cookedNow[plan.id]
+              : cooks.forMeal(plan.id)) !=
+          null,
       recipeOf: (id) async =>
           _recipeCache[id] ??
           await recipeRepo.loadRecipeLocal(id) ??

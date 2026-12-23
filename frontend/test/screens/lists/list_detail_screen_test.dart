@@ -44,8 +44,10 @@ import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/moments/pieces/settle_move.dart';
 import 'package:mitlist/widgets/list/list_composer_bar.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/list/list_household_lines.dart';
 import 'package:mitlist/widgets/list/list_line_motion.dart';
 import 'package:mitlist/widgets/list/list_suggestion_line.dart';
+import 'package:mitlist/widgets/list/list_item_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/a11y.dart';
@@ -649,7 +651,8 @@ void main() {
     // Price: the chip opens a numeric field in the row.
     await tester.tap(_key('list-edit-price'));
     await _settle(tester);
-    expect(_key('list-edit-price-field'), findsOneWidget);
+    // It starts at the edge the chips start at, not in the middle.
+    expect(tester.getTopLeft(_key('list-edit-price-field')).dx, lessThan(80));
     await tester.enterText(_key('list-edit-price-field'), '3,5');
     await tester.tap(_key('list-edit-back'));
     await _settle(tester);
@@ -1175,7 +1178,8 @@ void main() {
       await tester.tap(addLine);
       await tester.enterText(addLine, 'saff');
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('suggestion-saffron_threads')));
+      await tester
+          .tap(find.byKey(const ValueKey('suggestion-saffron_threads')));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1552,7 +1556,8 @@ void main() {
       expect(await _stored(repo, added.id), isNull);
       expect(await _stored(repo, serverId), isNotNull);
 
-      final field = tester.widget<TextField>(_key('item-line-edit-$serverId'));
+      final field =
+          tester.widget<TextField>(_key('item-line-edit-${added.id}'));
       expect(field.controller!.text, 'Eggs large',
           reason: 'still editing, nothing typed was lost');
       expect(_key('list-edit-accessory'), findsOneWidget);
@@ -1561,6 +1566,44 @@ void main() {
       expect((await _stored(repo, serverId))!.name, 'Eggs large');
       expect((await _lastPatch(db, serverId))['name'], 'Eggs large');
     });
+  });
+
+  // The controls were made anew for the new id: the price field went from
+  // under the fingers and the rest was typed into the name ("Milk2.50").
+  testWidgets('a price being typed stays in its field as the new line syncs',
+      (tester) async {
+    final (:repo, db: _) = await _openReal(tester, [_row('a', 'Milk', 0)]);
+    await repo.createItemOfflineFirst(
+        _lid, const CreateListItemRequest(name: 'Eggs'));
+    await _settle(tester);
+    await _startEditing(tester, 'Eggs');
+    final name = tester.state(find.descendant(
+        of: find.byType(ListItemLine), matching: find.byType(EditableText)));
+    await tester.tap(_key('list-edit-price'));
+    await _settle(tester);
+    await tester.enterText(_key('list-edit-price-field'), '2');
+    final price = tester.state(find.descendant(
+        of: _key('list-edit-price-field'),
+        matching: find.byType(EditableText)));
+
+    await repo.drainOutboxOnce();
+    await _settle(tester);
+    expect(await _stored(repo, 'server-item-1'), isNotNull);
+
+    final after = find.descendant(
+        of: _key('list-edit-price-field'), matching: find.byType(EditableText));
+    expect(tester.state(after), same(price));
+    expect(tester.widget<EditableText>(after).focusNode.hasFocus, isTrue);
+    expect(
+        tester.state(find.descendant(
+            of: find.byType(ListItemLine),
+            matching: find.byType(EditableText))),
+        same(name));
+    await tester.enterText(_key('list-edit-price-field'), '2.50');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await _settle(tester);
+    final saved = (await _stored(repo, 'server-item-1'))!;
+    expect((saved.name, saved.priceCents), ('Eggs', 250));
   });
 
   group('several items at once', () {
@@ -1609,6 +1652,31 @@ void main() {
       await _open(tester, [_item('a', 'Bread', 0)]);
 
       expect(find.text('Start shopping'), findsOneWidget);
+    });
+
+    // One solid button on a screen: while "Share this list" asks, the trip's
+    // is an outline.
+    testWidgets('it steps back while the share line asks', (tester) async {
+      await _openReal(tester, [_row('a', 'Bread', 0), _row('b', 'Milk', 1)],
+          type: 'shopping');
+      AppButtonVariant variant() => tester
+          .widget<AppButton>(find.byKey(const ValueKey('list-start-shopping')))
+          .variant;
+      expect(variant(), AppButtonVariant.solid);
+
+      tester
+          .widget<ListHouseholdLines>(
+              find.byType(ListHouseholdLines, skipOffstage: false))
+          .onAsk!(HouseholdAsk.share);
+      await tester.pump();
+      expect(variant(), AppButtonVariant.outline);
+
+      tester
+          .widget<ListHouseholdLines>(
+              find.byType(ListHouseholdLines, skipOffstage: false))
+          .onAsk!(null);
+      await tester.pump();
+      expect(variant(), AppButtonVariant.solid);
     });
 
     testWidgets('it steps aside while the person writes', (tester) async {

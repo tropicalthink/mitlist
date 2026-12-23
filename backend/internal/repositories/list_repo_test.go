@@ -120,24 +120,24 @@ func TestListRepository_UntypedListReadsUntyped(t *testing.T) {
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
-func TestListRepository_ListItemPreviewLinesByListIDs(t *testing.T) {
+func TestListRepository_ListCardsByListIDs(t *testing.T) {
 	mock := newMockDB(t)
 	repo := NewListRepository(mock)
 	lid := fixedUUID()
 	ids := []uuid.UUID{lid}
 
-	rows := pgxmock.NewRows([]string{"list_id", "name"}).
-		AddRow(lid, "milk").
-		AddRow(lid, "bread")
+	rows := pgxmock.NewRows([]string{"list_id", "name", "item_count"}).
+		AddRow(lid, "milk", 5).
+		AddRow(lid, "bread", 5)
 
 	mock.ExpectQuery("WITH ranked AS").
 		WithArgs(4, lid).
 		WillReturnRows(rows)
 
-	m, err := repo.ListItemPreviewLinesByListIDs(context.Background(), ids, 4)
+	m, err := repo.ListCardsByListIDs(context.Background(), ids, 4)
 	require.NoError(t, err)
 	require.Len(t, m, 1)
-	assert.Equal(t, []string{"milk", "bread"}, m[lid])
+	assert.Equal(t, models.ListCard{Preview: []string{"milk", "bread"}, Items: 5}, m[lid])
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
 

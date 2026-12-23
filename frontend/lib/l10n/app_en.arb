@@ -400,7 +400,7 @@
   "@choreNoChoresTitle": {
     "description": "Empty state when household has no chores"
   },
-  "choreNoChoresDesc": "Track recurring household tasks. Assign them to anyone in your group.",
+  "choreNoChoresDesc": "Track repeating household tasks. Assign them to anyone in your group.",
   "@choreNoChoresDesc": {
     "description": "Description for no chores empty state"
   },
@@ -1097,9 +1097,9 @@
   "@choreDetailDue": {
     "description": "Detail row: due date"
   },
-  "choreDetailTracked": "Tracked",
+  "choreDetailTracked": "Times done",
   "@choreDetailTracked": {
-    "description": "Detail row: tracking info"
+    "description": "Detail row: how many times it was done"
   },
   "choreDetailLastDone": "Last done",
   "@choreDetailLastDone": {
@@ -2242,6 +2242,14 @@
       }
     }
   },
+  "expenseBalanceUncountedTitle": "Your balance",
+  "@expenseBalanceUncountedTitle": {
+    "description": "Money's balance card, in place of 'All square', while changes made offline are not in the figure yet"
+  },
+  "expenseBalanceUncounted": "Your latest changes are counted once they sync",
+  "@expenseBalanceUncounted": {
+    "description": "Under Money's balance while expenses added, edited or deleted offline are not in the figure yet"
+  },
   "expenseNoOneOwes": "No one needs to pay anyone right now",
   "@expenseNoOneOwes": {
     "description": "Balance description when all settled"
@@ -2421,19 +2429,19 @@
   "@expenseSettled": {
     "description": "Balance status: settled"
   },
-  "recurringAppBarTitle": "Recurring",
+  "recurringAppBarTitle": "Repeating",
   "@recurringAppBarTitle": {
     "description": "AppBar title for recurring expenses"
   },
-  "recurringAddRecurring": "Add recurring",
+  "recurringAddRecurring": "Add repeating expense",
   "@recurringAddRecurring": {
     "description": "Button to add recurring expense"
   },
-  "recurringAddRecurringTooltip": "Add recurring expense",
+  "recurringAddRecurringTooltip": "Add repeating expense",
   "@recurringAddRecurringTooltip": {
     "description": "Tooltip for add recurring button"
   },
-  "recurringNoRecurringTitle": "No recurring expenses",
+  "recurringNoRecurringTitle": "No repeating expenses",
   "@recurringNoRecurringTitle": {
     "description": "Empty state when no recurring expenses"
   },
@@ -2462,7 +2470,7 @@
       }
     }
   },
-  "recurringDeleteTitle": "Delete recurring expense",
+  "recurringDeleteTitle": "Delete repeating expense",
   "@recurringDeleteTitle": {
     "description": "Dialog title for deleting recurring expense"
   },
@@ -2494,7 +2502,7 @@
   "@recurringFrequencyYearly": {
     "description": "Yearly frequency format"
   },
-  "recurringNoHouseholdDesc": "Join or create a household to manage recurring expenses",
+  "recurringNoHouseholdDesc": "Join or create a household to manage repeating expenses",
   "@recurringNoHouseholdDesc": {
     "description": "No-household description for recurring"
   },
@@ -2988,7 +2996,7 @@
   "@calendarNothingAhead": {
     "description": "Empty state when no events ahead"
   },
-  "calendarNothingAheadDesc": "Upcoming chores, meal plans, and recurring expenses will appear here.",
+  "calendarNothingAheadDesc": "Upcoming chores, meal plans, and repeating expenses will appear here.",
   "@calendarNothingAheadDesc": {
     "description": "Description when no events ahead"
   },
@@ -3194,7 +3202,7 @@
   "@calendarEventChore": {
     "description": "Default event label: chore"
   },
-  "calendarEventRecurring": "Recurring",
+  "calendarEventRecurring": "Repeating",
   "@calendarEventRecurring": {
     "description": "Default event label: recurring"
   },
@@ -3768,7 +3776,7 @@
   "@notifPrefExpenseCreated": {
     "description": "Toggle label for money notifications"
   },
-  "notifPrefExpenseCreatedDesc": "Expenses, recurring charges, and settlements",
+  "notifPrefExpenseCreatedDesc": "Expenses, repeating charges, and settlements",
   "@notifPrefExpenseCreatedDesc": {
     "description": "Toggle subtitle for money notifications"
   },
@@ -4303,19 +4311,19 @@
       }
     }
   },
-  "expenseCreationRecurringTitle": "New recurring expense",
+  "expenseCreationRecurringTitle": "New repeating expense",
   "@expenseCreationRecurringTitle": {
     "description": "Sheet title when creating a recurring expense"
   },
-  "expenseCreationRecurringEditTitle": "Edit recurring expense",
+  "expenseCreationRecurringEditTitle": "Edit repeating expense",
   "@expenseCreationRecurringEditTitle": {
     "description": "Sheet title when editing a recurring expense"
   },
-  "expenseCreationRecurringAdded": "Recurring expense added",
+  "expenseCreationRecurringAdded": "Repeating expense added",
   "@expenseCreationRecurringAdded": {
     "description": "Toast after creating a recurring expense"
   },
-  "expenseCreationRecurringSaved": "Recurring expense updated",
+  "expenseCreationRecurringSaved": "Repeating expense updated",
   "@expenseCreationRecurringSaved": {
     "description": "Toast after updating a recurring expense"
   },
@@ -5639,12 +5647,12 @@
   "@sheetGroupSettingsSaved": {
     "description": "Snackbar when settings are saved"
   },
-  "sheetGroupSettingsCurrencyLocked": "The currency can't change once the household has recorded an expense, a payment or a recurring expense.",
+  "sheetGroupSettingsCurrencyLocked": "The currency can't change once the household has recorded an expense, a payment or a repeating expense.",
   "@sheetGroupSettingsCurrencyLocked": {
     "description": "Shown when the server refuses a household currency change because money is already recorded"
   },
   "sheetGroupSettingsTimeZone": "Time zone",
-  "sheetGroupSettingsTimeZoneDesc": "Chores fall due, and recurring expenses land, on this time zone's days.",
+  "sheetGroupSettingsTimeZoneDesc": "Chores fall due, and repeating expenses land, on this time zone's days.",
   "sheetGroupSettingsUseDeviceTimeZone": "Use this phone's time zone ({zone})",
   "@sheetGroupSettingsUseDeviceTimeZone": {
     "description": "Button in household settings that sets the household's time zone to the device's",
@@ -5654,7 +5662,7 @@
       }
     }
   },
-  "notificationRecurringExpensePausedTitle": "Recurring expense paused",
+  "notificationRecurringExpensePausedTitle": "Repeating expense paused",
   "notificationRecurringExpensePausedMemberLeft": "{expense} was paused: the person who pays it has left the household. Choose who pays now to resume it.",
   "@notificationRecurringExpensePausedMemberLeft": {
     "description": "Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)",
@@ -5677,7 +5685,7 @@
   "@sheetGroupSettingsLeave": {
     "description": "Button to leave household"
   },
-  "sheetGroupSettingsLeaveConfirm": "Are you sure you want to leave this household? All your data will be retained by the household.",
+  "sheetGroupSettingsLeaveConfirm": "What you added stays here for the others. Money that is still open stays open: you find it under You.",
   "@sheetGroupSettingsLeaveConfirm": {
     "description": "Confirmation for leaving household"
   },
@@ -6320,11 +6328,11 @@
   "@recurringTomorrow": {
     "description": "Tomorrow label in recurring expenses date helper"
   },
-  "recurringCouldNotUpdate": "Couldn't update recurring expense.",
+  "recurringCouldNotUpdate": "Couldn't update repeating expense.",
   "@recurringCouldNotUpdate": {
     "description": "Error when updating recurring expense fails"
   },
-  "recurringCouldNotDelete": "Couldn't delete recurring expense.",
+  "recurringCouldNotDelete": "Couldn't delete repeating expense.",
   "@recurringCouldNotDelete": {
     "description": "Error when deleting recurring expense fails"
   },
@@ -6495,7 +6503,7 @@
   "notificationListUpdatedManyNamesBody": "{actorName} added {count} items to {listName} in {groupName}: {itemNames}",
   "notificationExpenseCreatedTitle": "Expense added",
   "notificationExpenseCreatedBody": "{actorName} added {expenseName} in {groupName}.",
-  "notificationRecurringExpenseTitle": "Recurring expense added",
+  "notificationRecurringExpenseTitle": "Repeating expense added",
   "notificationRecurringExpenseBody": "{expenseName} was added.",
   "notificationSettlementRequestTitle": "Settlement to confirm",
   "notificationSettlementPaidYouBody": "{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.",
@@ -7154,7 +7162,7 @@
   "@expenseDetailRemoving": {
     "description": "Label while removing receipt"
   },
-  "recipeAddToListTargetList": "Target list",
+  "recipeAddToListTargetList": "List",
   "@recipeAddToListTargetList": {
     "description": "Dropdown label for target list"
   },
@@ -8580,15 +8588,15 @@
   "@outboxOpDeleteSubtask": {
     "description": "Outbox op label: delete a chore subtask"
   },
-  "outboxOpCreateRecurringExpense": "Add recurring expense",
+  "outboxOpCreateRecurringExpense": "Add repeating expense",
   "@outboxOpCreateRecurringExpense": {
     "description": "Outbox op label: create a recurring expense"
   },
-  "outboxOpUpdateRecurringExpense": "Update recurring expense",
+  "outboxOpUpdateRecurringExpense": "Update repeating expense",
   "@outboxOpUpdateRecurringExpense": {
     "description": "Outbox op label: edit, pause or resume a recurring expense"
   },
-  "outboxOpDeleteRecurringExpense": "Delete recurring expense",
+  "outboxOpDeleteRecurringExpense": "Delete repeating expense",
   "@outboxOpDeleteRecurringExpense": {
     "description": "Outbox op label: delete a recurring expense"
   },
@@ -9158,40 +9166,24 @@
   "@inviteJoinGuestNote": {
     "description": "Invite page: line under the Join button, saying no account is needed now"
   },
-  "activityMemberJoined": "{name} joined · {when}",
+  "activityMemberJoined": "Joined the household · {when}",
   "@activityMemberJoined": {
-    "description": "Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'",
+    "description": "Activity feed on Home: a member joined the household, under their name (or \"You\"); when is a relative day such as 'today'",
     "placeholders": {
-      "name": {
-        "type": "String"
-      },
       "when": {
         "type": "String"
       }
     }
   },
-  "activityMemberRejoined": "{name} rejoined · {when}",
+  "activityMemberRejoined": "Back in the household · {when}",
   "@activityMemberRejoined": {
     "description": "Home feed: a former member joined the household again.",
-    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
-  },
-  "activityYouRejoined": "You rejoined · {when}",
-  "@activityYouRejoined": {
     "placeholders": {"when": {"type": "String"}}
   },
-  "activityMemberLeft": "{name} left · {when}",
+  "activityMemberLeft": "Left the household · {when}",
   "@activityMemberLeft": {
     "description": "Home feed: a member left the household or was removed.",
-    "placeholders": {"name": {"type": "String"}, "when": {"type": "String"}}
-  },
-  "activityYouJoined": "You joined · {when}",
-  "@activityYouJoined": {
-    "description": "Activity feed on Home: the reader joined the household. when is a relative day such as 'today'",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
+    "placeholders": {"when": {"type": "String"}}
   },
   "appAreasTitle": "What you use",
   "@appAreasTitle": {
@@ -9946,7 +9938,7 @@
   "@loadErrorExpenses": {
     "description": "Polish round 2 (loadErrorExpenses)"
   },
-  "loadErrorRecurring": "Couldn't load recurring expenses",
+  "loadErrorRecurring": "Couldn't load repeating expenses",
   "@loadErrorRecurring": {
     "description": "Polish round 2 (loadErrorRecurring)"
   },
@@ -10909,13 +10901,10 @@
       }
     }
   },
-  "notificationMemberClaimTitle": "Was {guestName} {actorName}?",
+  "notificationMemberClaimTitle": "Is {actorName} here twice?",
   "@notificationMemberClaimTitle": {
     "description": "Notification title: a housemate says a guest account in the household was theirs, on another phone (\"That was me\", D-83); guestName is the guest's shown name",
     "placeholders": {
-      "guestName": {
-        "type": "String"
-      },
       "actorName": {
         "type": "String"
       }
@@ -11562,7 +11551,7 @@
       }
     }
   },
-  "activityStillLivesHere": "Still lives here · {when}",
+  "activityStillLivesHere": "Still living here · {when}",
   "@activityStillLivesHere": {
     "description": "Home feed: the actor answered I still live here",
     "placeholders": {
@@ -11654,7 +11643,7 @@
       }
     }
   },
-  "memberClaimLine": "{person} says {guest} was them, on another phone.",
+  "memberClaimLine": "{person} says the guest account {guest} was theirs, on another phone.",
   "@memberClaimLine": {
     "description": "Home and household settings: a housemate says a guest account was them on another phone; the reader can review it",
     "placeholders": {
@@ -11675,13 +11664,10 @@
       }
     }
   },
-  "thatWasMeConfirmTitle": "Was {guest} {person}?",
+  "thatWasMeConfirmTitle": "Is {person} here twice?",
   "@thatWasMeConfirmTitle": {
     "description": "Review sheet title for a housemate confirming someone's \"That was me\"",
     "placeholders": {
-      "guest": {
-        "type": "String"
-      },
       "person": {
         "type": "String"
       }
@@ -11696,7 +11682,7 @@
       }
     }
   },
-  "thatWasMeConfirmIntro": "{person} says they used mitlist as {guest} on another phone. If that’s right, everything {guest} did here becomes {person}’s.",
+  "thatWasMeConfirmIntro": "{person} says the guest account {guest} was theirs, on another phone. If that’s right, everything done with it here becomes {person}’s.",
   "@thatWasMeConfirmIntro": {
     "description": "Review sheet for a housemate: what saying yes does",
     "placeholders": {
@@ -11852,6 +11838,15 @@
       }
     }
   },
+  "thatWasMeEarlier": "{name} (before)",
+  "@thatWasMeEarlier": {
+    "description": "The guest account in the review of 'That was me', when both go by the same name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "thatWasMeNoUndo": "This can’t be undone.",
   "@thatWasMeNoUndo": {
     "description": "Review sheet: a merge has no undo",
@@ -11890,13 +11885,10 @@
       }
     }
   },
-  "thatWasMeMergedToast": "{guest} is now {person}",
+  "thatWasMeMergedToast": "Now one account: {person}",
   "@thatWasMeMergedToast": {
     "description": "Toast after a housemate said yes: the guest is now that person",
     "placeholders": {
-      "guest": {
-        "type": "String"
-      },
       "person": {
         "type": "String"
       }
@@ -11939,7 +11931,7 @@
       }
     }
   },
-  "activityClaimedMember": "Said {person} was them · {when}",
+  "activityClaimedMember": "“That was me”: {person} · {when}",
   "@activityClaimedMember": {
     "description": "Home feed: the actor said a guest account was them (D-83)",
     "placeholders": {
@@ -11951,7 +11943,7 @@
       }
     }
   },
-  "activityMergedMember": "Was {person} on another phone · {when}",
+  "activityMergedMember": "The same person as {person} · {when}",
   "@activityMergedMember": {
     "description": "Home feed: the guest became the actor (D-83)",
     "placeholders": {

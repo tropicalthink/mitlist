@@ -44,6 +44,7 @@ class ListItemLine extends ConsumerWidget {
     required this.onToggle,
     required this.onEdit,
     this.editing = false,
+    this.fieldKey,
     this.editController,
     this.editFocusNode,
     this.onSubmitEdit,
@@ -91,6 +92,10 @@ class ListItemLine extends ConsumerWidget {
   final VoidCallback onEdit;
 
   final bool editing;
+
+  /// Names the fields of the edit; default: the item's id. Kept the same
+  /// while that id changes, so they stay the fields being typed in.
+  final String? fieldKey;
   final TextEditingController? editController;
   final FocusNode? editFocusNode;
   final VoidCallback? onSubmitEdit;
@@ -183,7 +188,7 @@ class ListItemLine extends ConsumerWidget {
       text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
+      maxLines: InkStrikeText.linesFor(context),
       ellipsis: '…',
     )..layout(maxWidth: maxWidth);
     final offset = painter.getPositionForOffset(position).offset;
@@ -280,7 +285,7 @@ class ListItemLine extends ConsumerWidget {
           name: l10n.commonName,
           controller: editController!,
           child: TextField(
-            key: ValueKey('item-line-edit-${item.id}'),
+            key: ValueKey('item-line-edit-${fieldKey ?? item.id}'),
             controller: editController,
             focusNode: editFocusNode,
             groupId: tapGroup,
@@ -305,7 +310,7 @@ class ListItemLine extends ConsumerWidget {
                   hint: l10n.listItemNoteLabel,
                   controller: noteController!,
                   child: TextField(
-                    key: ValueKey('item-line-note-${item.id}'),
+                    key: ValueKey('item-line-note-${fieldKey ?? item.id}'),
                     controller: noteController,
                     focusNode: noteFocusNode,
                     groupId: tapGroup,
@@ -329,6 +334,7 @@ class ListItemLine extends ConsumerWidget {
       final struck = checked ?? item.checked;
       words = InkStrikeText(
         text: item.name,
+        maxLines: InkStrikeText.linesFor(context),
         struck: struck,
         style: nameStyle ?? const TextStyle(),
         color: scheme.onSurface,
@@ -442,7 +448,7 @@ class ListItemLine extends ConsumerWidget {
                           padding: const EdgeInsets.only(top: 2),
                           child: Text(
                             detailText,
-                            maxLines: 1,
+                            maxLines: InkStrikeText.linesFor(context),
                             overflow: TextOverflow.ellipsis,
                             style: detailStyle,
                           ),

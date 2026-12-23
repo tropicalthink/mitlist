@@ -69,6 +69,10 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
   final String? initialDescription;
   final String? initialAmount;
 
+  /// What it is until the name says otherwise: a shopping trip's expense is
+  /// groceries, whatever its list is called.
+  final String? initialCategory;
+
   /// When the expense happened, e.g. the date printed on a scanned receipt.
   final DateTime? initialDate;
   final String? initialNotes;
@@ -104,6 +108,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     super.key,
     this.initialDescription,
     this.initialAmount,
+    this.initialCategory,
     this.initialDate,
     this.initialNotes,
     this.receiptImage,
@@ -144,6 +149,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     Future<bool?> Function()? onScanReceipt,
     String? initialDescription,
     String? initialAmount,
+    String? initialCategory,
     DateTime? initialDate,
     String? initialNotes,
     XFile? receiptImage,
@@ -165,6 +171,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
         offerReceiptScan: onScanReceipt != null && receiptImage == null,
         initialDescription: initialDescription,
         initialAmount: initialAmount,
+        initialCategory: initialCategory,
         initialDate: initialDate,
         initialNotes: initialNotes,
         receiptImage: receiptImage,
@@ -255,7 +262,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
   final Set<String> _selectedMemberIds = {};
   String _splitMode = 'equal';
   String _currency = 'USD';
-  String _category = 'other';
+  late String _category = _unsureCategory;
+  String get _unsureCategory => widget.initialCategory ?? 'other';
   String? _groupId;
   bool _categoryWasChosen = false;
   bool _categoryWasSuggested = false;
@@ -776,7 +784,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           _category = suggestion;
           _categoryWasSuggested = true;
         } else if (_categoryWasSuggested) {
-          _category = 'other';
+          _category = _unsureCategory;
           _categoryWasSuggested = false;
         }
       });
@@ -2944,7 +2952,7 @@ class _SplitOptions extends StatelessWidget {
       };
 }
 
-/// A tappable one-line summary that folds the payer + split editor away for the
+/// A tappable summary (a line, more when the words need it) that folds the payer + split editor away for the
 /// common case, in the spirit of Splitwise/Tricount. Reads as a sentence
 /// ("Paid by you · split equally") with an expand chevron; hard-edged bordered
 /// box so it reads as an editable control, not static text.
@@ -3017,7 +3025,7 @@ class _SummaryLine extends StatelessWidget {
               child: Text(
                 text,
                 style: textTheme.bodyMedium,
-                maxLines: 1,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

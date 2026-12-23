@@ -69,7 +69,8 @@ void main() {
       NativeDatabase.memory(),
       closeStreamsSynchronously: true,
     ));
-    lists = ListRepository(db: db, remote: FakeListService(), autoSync: false);
+    lists = ListRepository(
+        db: db, remote: OfflineItemsListService(), autoSync: false);
     await db.into(db.listsTable).insert(ListsTableCompanion.insert(
           id: _listId,
           groupId: 'g1',

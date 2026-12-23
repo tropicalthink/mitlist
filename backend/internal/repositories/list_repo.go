@@ -109,10 +109,11 @@ func (r *ListRepository) ListListsByGroup(ctx context.Context, groupID uuid.UUID
 	return lists, nil
 }
 
-// ListItemPreviewLinesByListIDs returns the first perList open item names per
-// list_id in list order; the ticked ones only when a list has nothing open.
-func (r *ListRepository) ListItemPreviewLinesByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID][]string, error) {
-	out := make(map[uuid.UUID][]string)
+// ListCardsByListIDs returns, per list_id, how many items the list has and the
+// first perList open item names in list order; the ticked ones only when a list
+// has nothing open.
+func (r *ListRepository) ListCardsByListIDs(ctx context.Context, listIDs []uuid.UUID, perList int) (map[uuid.UUID]models.ListCard, error) {
+	out := make(map[uuid.UUID]models.ListCard)
 	if len(listIDs) == 0 {
 		return out, nil
 	}
@@ -128,11 +129,12 @@ func (r *ListRepository) ListItemPreviewLinesByListIDs(ctx context.Context, list
 		WITH ranked AS (
 			SELECT list_id, name, checked,
 			       ROW_NUMBER() OVER (PARTITION BY list_id ORDER BY checked ASC, position ASC, id ASC) AS rn,
-			       BOOL_AND(checked) OVER (PARTITION BY list_id) AS all_checked
+			       BOOL_AND(checked) OVER (PARTITION BY list_id) AS all_checked,
+			       COUNT(*) OVER (PARTITION BY list_id) AS item_count
 			FROM list_items
 			WHERE list_id IN (%s) AND deleted_at IS NULL
 		)
-		SELECT list_id, name FROM ranked WHERE rn <= $1 AND (all_checked OR NOT checked)
+		SELECT list_id, name, item_count FROM ranked WHERE rn <= $1 AND (all_checked OR NOT checked)
 		ORDER BY list_id, rn
 	`, placeholders)
 
@@ -147,22 +149,20 @@ func (r *ListRepository) ListItemPreviewLinesByListIDs(ctx context.Context, list
 	}
 	defer rows.Close()
 
-	collected := make(map[uuid.UUID][]string)
 	for rows.Next() {
 		var listID uuid.UUID
 		var name string
-		if err := rows.Scan(&listID, &name); err != nil {
+		var count int
+		if err := rows.Scan(&listID, &name, &count); err != nil {
 			return nil, fmt.Errorf("scan preview: %w", err)
 		}
-		collected[listID] = append(collected[listID], name)
+		card := out[listID]
+		card.Items = count
+		card.Preview = append(card.Preview, name)
+		out[listID] = card
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("preview rows: %w", err)
-	}
-
-	for _, id := range listIDs {
-		items := collected[id]
-		out[id] = items
 	}
 	return out, nil
 }

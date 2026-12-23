@@ -53,7 +53,7 @@ class ThatWasMeSheet extends ConsumerStatefulWidget {
       context: context,
       title: claimerName == null
           ? l10n.thatWasMeTitle(guestName)
-          : l10n.thatWasMeConfirmTitle(guestName, claimerName),
+          : l10n.thatWasMeConfirmTitle(claimerName),
       body: ThatWasMeSheet(
         groupId: groupId,
         guestId: guestId,
@@ -177,11 +177,13 @@ class _ThatWasMeSheetState extends ConsumerState<ThatWasMeSheet> {
           ? ''
           : formatCurrency(p.balance.abs(), p.currency,
               locale: l10n.localeName);
+      // Someone who came back mostly goes by the same name again.
+      final before = guest == person ? l10n.thatWasMeEarlier(guest) : guest;
       final balance = p.balance == 0 || amount.isEmpty
-          ? l10n.thatWasMeBalanceEven(guest)
+          ? l10n.thatWasMeBalanceEven(before)
           : p.balance > 0
-              ? l10n.thatWasMeBalanceOwed(guest, amount)
-              : l10n.thatWasMeBalanceOwes(guest, amount);
+              ? l10n.thatWasMeBalanceOwed(before, amount)
+              : l10n.thatWasMeBalanceOwes(before, amount);
       final completes = p.completesAt;
       children.addAll([
         Semantics(

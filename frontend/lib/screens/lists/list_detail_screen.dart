@@ -358,6 +358,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _newItemController.text.trim().isNotEmpty &&
       !_newItemController.text.contains('\n');
 
+  /// The one ask under the list right now ([ListHouseholdLines.askFor]).
+  HouseholdAsk? _householdAsk;
+
   /// "Start shopping" sits at the foot of a shopping list with something
   /// left to buy, where the eye lands once the list is written; it steps
   /// aside while the person is writing or editing.
@@ -581,8 +584,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
-  /// The line being edited was created on this device and its create has
-  /// just synced: follow it to the server id, keeping what was typed.
   /// The page's address names the list by the id it opened with. Once the
   /// server has given it one the address does too, so a reload finds it and
   /// a copied link means something to someone else. Only the browser's own
@@ -601,6 +602,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     });
   }
 
+  /// The line being edited was created on this device and its create has
+  /// just synced: follow it to the server id, keeping what was typed.
   void _onItemIdAdopted(String from, String to) {
     if (!mounted || _editingItemId != from) return;
     final original = _editOriginal;
@@ -709,6 +712,18 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
     if (handoff.itemIds.isNotEmpty) {
       unawaited(_controller.recognizeItems(handoff.itemIds));
+    }
+    if (handoff.editItemId case final id?) {
+      // By its words when it has the server's id already.
+      final name =
+          handoff.items.where((i) => i.id == id).map((i) => i.name).firstOrNull;
+      if (_itemNow(id) ??
+              _controller.items.where((i) => i.name == name).firstOrNull
+          case final item?) {
+        // The keyboard goes to this line, not to the add line.
+        _autoFocusDone = true;
+        _startEdit(item);
+      }
     }
     unawaited(() async {
       for (final line in handoff.lines) {
@@ -2062,6 +2077,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 title: _controller.listName, otherActions: 0)
             ? _GuestDoors.inBar
             : _GuestDoors.inMenu;
+    final roomWithUndo = guestDoors != _GuestDoors.inBar ||
+        ListGuestDoors.fit(context,
+            title: _controller.listName, otherActions: 1);
+    bool inviteInMenu() =>
+        guestDoors == _GuestDoors.inMenu ||
+        !roomWithUndo && _controller.undoStack.hasHistory;
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -2110,6 +2131,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     keyPrefix: 'list',
                     onInvite: () => unawaited(_haveInvite()),
                     onSignIn: () => unawaited(_signInInstead()),
+                    changes: _controller.undoStack,
+                    inviteGivesWay: inviteInMenu,
                   ),
                 _buildUndoAction(l10n),
                 PopupMenuButton<String>(
@@ -2119,17 +2142,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   itemBuilder: (context) => [
                     // Where the bar has no room for them (narrow, long
                     // words, large text).
-                    if (guestDoors == _GuestDoors.inMenu) ...[
+                    if (inviteInMenu())
                       PopupMenuItem(
                         value: 'have_invite',
                         child: Text(l10n.coldStartHaveInvite),
                       ),
+                    if (guestDoors == _GuestDoors.inMenu)
                       PopupMenuItem(
                         value: 'sign_in',
                         child: Text(l10n.coldStartSignIn),
                       ),
-                      const PopupMenuDivider(),
-                    ],
+                    if (inviteInMenu()) const PopupMenuDivider(),
                     if (_controller.groupId != null)
                       PopupMenuItem(
                         value: 'share',
@@ -2205,6 +2228,29 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           ],
         ),
       ),
+      // Here and not at the end of the body, so a toast sits above it.
+      bottomNavigationBar: !_offerTrip
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MitlistSpacing.md,
+                  vertical: MitlistSpacing.sm,
+                ),
+                child: AppButton(
+                  key: const ValueKey('list-start-shopping'),
+                  text: l10n.listDetailStartShopping,
+                  icon: const AppIcon(name: 'shoppingCartOutline'),
+                  // One solid button on the screen: the share line's, while
+                  // it is up.
+                  variant: _householdAsk == HouseholdAsk.share
+                      ? AppButtonVariant.outline
+                      : AppButtonVariant.solid,
+                  onPressed: () => context.pushNamed('shoppingTrip'),
+                ),
+              ),
+            ),
       body: Column(
         children: [
           if (_controller.groupId != null)
@@ -2212,27 +2258,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           if (_controller.groupId case final groupId?)
             ShoppingNowLine(groupId: groupId, listId: _controller.listId),
           Expanded(child: _buildBody()),
-          if (_offerTrip)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    key: const ValueKey('list-start-shopping'),
-                    text: l10n.listDetailStartShopping,
-                    icon: const AppIcon(name: 'shoppingCartOutline'),
-                    onPressed: () => context.pushNamed('shoppingTrip'),
-                  ),
-                ),
-              ),
-            ),
           // The body ends at the keyboard, so this sits right on top of it.
           if (_editingItem case final item?) _buildEditAccessory(item),
         ],
@@ -2386,6 +2411,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               currency: _controller.groupCurrency,
               pictures: _shoppingList,
               onArrived: (ids) => setState(() => _arrivedMembers = ids),
+              onAsk: (ask) => setState(() => _householdAsk = ask),
             ),
           ),
         if (open.isEmpty && done.isNotEmpty)
@@ -2608,7 +2634,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
   Widget _buildDismissibleCore(ListItem item, {bool reorderable = false}) {
     final editing = _editingItemId == item.id;
     return Dismissible(
-      key: ValueKey('dismiss-${item.id}'),
+      // The same row when its id becomes the server's: a field being typed in
+      // stays the same field.
+      key: ValueKey('dismiss-${_controller.rowKeyFor(item.id)}'),
       // A line being typed in does not swipe away under the thumb.
       direction: editing ? DismissDirection.none : DismissDirection.endToStart,
       // If another gesture holds the save lock, refuse the dismissal instead
@@ -2642,6 +2670,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final line = ListItemLine(
       item: item,
       editing: editing,
+      fieldKey: _controller.rowKeyFor(item.id),
       editController: editing ? _editController : null,
       editFocusNode: editing ? _editFocusNode : null,
       noteController: editing ? _editNoteController : null,
@@ -2711,7 +2740,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     final photos = _controller.photosFor(item.id);
     final hasPhoto = photos != null && photos.isNotEmpty;
     return ListItemEditAccessory(
-      key: ValueKey('list-edit-accessory-${item.id}'),
+      // Not made anew when the line's id becomes the server's: the price
+      // field would go from under the fingers.
+      key: ValueKey('list-edit-accessory-${_controller.rowKeyFor(item.id)}'),
       itemName: item.name,
       quantityController: _editQuantityController,
       quantityFocusNode: _editQuantityFocusNode,

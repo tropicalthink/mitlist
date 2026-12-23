@@ -66,7 +66,7 @@ import 'app_localizations_nl.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -89,11 +89,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -101,7 +101,7 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('es'),
     Locale('fr'),
-    Locale('nl')
+    Locale('nl'),
   ];
 
   /// Generic cancel button
@@ -677,7 +677,7 @@ abstract class AppLocalizations {
   /// Description for no chores empty state
   ///
   /// In en, this message translates to:
-  /// **'Track recurring household tasks. Assign them to anyone in your group.'**
+  /// **'Track repeating household tasks. Assign them to anyone in your group.'**
   String get choreNoChoresDesc;
 
   /// CTA button to add first chore
@@ -1448,10 +1448,10 @@ abstract class AppLocalizations {
   /// **'Due'**
   String get choreDetailDue;
 
-  /// Detail row: tracking info
+  /// Detail row: how many times it was done
   ///
   /// In en, this message translates to:
-  /// **'Tracked'**
+  /// **'Times done'**
   String get choreDetailTracked;
 
   /// Detail row: last completed
@@ -2810,6 +2810,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{{count} open balance} other{{count} open balances}} in the household'**
   String expenseOpenBalances(num count);
 
+  /// Money's balance card, in place of 'All square', while changes made offline are not in the figure yet
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance'**
+  String get expenseBalanceUncountedTitle;
+
+  /// Under Money's balance while expenses added, edited or deleted offline are not in the figure yet
+  ///
+  /// In en, this message translates to:
+  /// **'Your latest changes are counted once they sync'**
+  String get expenseBalanceUncounted;
+
   /// Balance description when all settled
   ///
   /// In en, this message translates to:
@@ -3047,25 +3059,25 @@ abstract class AppLocalizations {
   /// AppBar title for recurring expenses
   ///
   /// In en, this message translates to:
-  /// **'Recurring'**
+  /// **'Repeating'**
   String get recurringAppBarTitle;
 
   /// Button to add recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Add recurring'**
+  /// **'Add repeating expense'**
   String get recurringAddRecurring;
 
   /// Tooltip for add recurring button
   ///
   /// In en, this message translates to:
-  /// **'Add recurring expense'**
+  /// **'Add repeating expense'**
   String get recurringAddRecurringTooltip;
 
   /// Empty state when no recurring expenses
   ///
   /// In en, this message translates to:
-  /// **'No recurring expenses'**
+  /// **'No repeating expenses'**
   String get recurringNoRecurringTitle;
 
   /// Description for no recurring expenses
@@ -3101,7 +3113,7 @@ abstract class AppLocalizations {
   /// Dialog title for deleting recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Delete recurring expense'**
+  /// **'Delete repeating expense'**
   String get recurringDeleteTitle;
 
   /// Dialog body for deleting recurring expense
@@ -3149,7 +3161,7 @@ abstract class AppLocalizations {
   /// No-household description for recurring
   ///
   /// In en, this message translates to:
-  /// **'Join or create a household to manage recurring expenses'**
+  /// **'Join or create a household to manage repeating expenses'**
   String get recurringNoHouseholdDesc;
 
   /// AppBar title for lists screen
@@ -3821,7 +3833,7 @@ abstract class AppLocalizations {
   /// Description when no events ahead
   ///
   /// In en, this message translates to:
-  /// **'Upcoming chores, meal plans, and recurring expenses will appear here.'**
+  /// **'Upcoming chores, meal plans, and repeating expenses will appear here.'**
   String get calendarNothingAheadDesc;
 
   /// Menu item to add chore from calendar
@@ -4019,7 +4031,7 @@ abstract class AppLocalizations {
   /// Default event label: recurring
   ///
   /// In en, this message translates to:
-  /// **'Recurring'**
+  /// **'Repeating'**
   String get calendarEventRecurring;
 
   /// Default event label: expense
@@ -4799,7 +4811,7 @@ abstract class AppLocalizations {
   /// Toggle subtitle for money notifications
   ///
   /// In en, this message translates to:
-  /// **'Expenses, recurring charges, and settlements'**
+  /// **'Expenses, repeating charges, and settlements'**
   String get notifPrefExpenseCreatedDesc;
 
   /// Toggle label for meal plan notifications
@@ -5525,25 +5537,25 @@ abstract class AppLocalizations {
   /// Sheet title when creating a recurring expense
   ///
   /// In en, this message translates to:
-  /// **'New recurring expense'**
+  /// **'New repeating expense'**
   String get expenseCreationRecurringTitle;
 
   /// Sheet title when editing a recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Edit recurring expense'**
+  /// **'Edit repeating expense'**
   String get expenseCreationRecurringEditTitle;
 
   /// Toast after creating a recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Recurring expense added'**
+  /// **'Repeating expense added'**
   String get expenseCreationRecurringAdded;
 
   /// Toast after updating a recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Recurring expense updated'**
+  /// **'Repeating expense updated'**
   String get expenseCreationRecurringSaved;
 
   /// Tooltip for editing a recurring expense
@@ -7373,7 +7385,7 @@ abstract class AppLocalizations {
   /// Shown when the server refuses a household currency change because money is already recorded
   ///
   /// In en, this message translates to:
-  /// **'The currency can\'t change once the household has recorded an expense, a payment or a recurring expense.'**
+  /// **'The currency can\'t change once the household has recorded an expense, a payment or a repeating expense.'**
   String get sheetGroupSettingsCurrencyLocked;
 
   /// No description provided for @sheetGroupSettingsTimeZone.
@@ -7385,7 +7397,7 @@ abstract class AppLocalizations {
   /// No description provided for @sheetGroupSettingsTimeZoneDesc.
   ///
   /// In en, this message translates to:
-  /// **'Chores fall due, and recurring expenses land, on this time zone\'s days.'**
+  /// **'Chores fall due, and repeating expenses land, on this time zone\'s days.'**
   String get sheetGroupSettingsTimeZoneDesc;
 
   /// Button in household settings that sets the household's time zone to the device's
@@ -7397,7 +7409,7 @@ abstract class AppLocalizations {
   /// No description provided for @notificationRecurringExpensePausedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recurring expense paused'**
+  /// **'Repeating expense paused'**
   String get notificationRecurringExpensePausedTitle;
 
   /// Notification body when the recurring expense job paused a rule because the member who pays it left (a split drops people who leave; only the payer leaving pauses a rule)
@@ -7421,7 +7433,7 @@ abstract class AppLocalizations {
   /// Confirmation for leaving household
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to leave this household? All your data will be retained by the household.'**
+  /// **'What you added stays here for the others. Money that is still open stays open: you find it under You.'**
   String get sheetGroupSettingsLeaveConfirm;
 
   /// Confirm leave action
@@ -8077,7 +8089,11 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changed {name} from {before} to {after} · {when}'**
   String activityChangedExpenseAmount(
-      String name, String before, String after, String when);
+    String name,
+    String before,
+    String after,
+    String when,
+  );
 
   /// Activity feed on Home: someone edited an expense (not its amount)
   ///
@@ -8160,13 +8176,13 @@ abstract class AppLocalizations {
   /// Error when updating recurring expense fails
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t update recurring expense.'**
+  /// **'Couldn\'t update repeating expense.'**
   String get recurringCouldNotUpdate;
 
   /// Error when deleting recurring expense fails
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t delete recurring expense.'**
+  /// **'Couldn\'t delete repeating expense.'**
   String get recurringCouldNotDelete;
 
   /// Empty state when no lists available to add ingredients to
@@ -8456,21 +8472,34 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {itemName} to {listName} in {groupName}.'**
   String notificationListUpdatedOneBody(
-      String actorName, String itemName, String listName, String groupName);
+    String actorName,
+    String itemName,
+    String listName,
+    String groupName,
+  );
 
   /// No description provided for @notificationListUpdatedManyBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}.'**
   String notificationListUpdatedManyBody(
-      String actorName, num count, String listName, String groupName);
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+  );
 
   /// No description provided for @notificationListUpdatedManyNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedManyNamesBody(String actorName, num count,
-      String listName, String groupName, String itemNames);
+  String notificationListUpdatedManyNamesBody(
+    String actorName,
+    num count,
+    String listName,
+    String groupName,
+    String itemNames,
+  );
 
   /// No description provided for @notificationExpenseCreatedTitle.
   ///
@@ -8483,12 +8512,15 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {expenseName} in {groupName}.'**
   String notificationExpenseCreatedBody(
-      String actorName, String expenseName, String groupName);
+    String actorName,
+    String expenseName,
+    String groupName,
+  );
 
   /// No description provided for @notificationRecurringExpenseTitle.
   ///
   /// In en, this message translates to:
-  /// **'Recurring expense added'**
+  /// **'Repeating expense added'**
   String get notificationRecurringExpenseTitle;
 
   /// No description provided for @notificationRecurringExpenseBody.
@@ -8508,21 +8540,31 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} says they paid you {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementPaidYouBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationSettlementYouPaidBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} says you paid them {amount} in {groupName}. Confirm to update balances.'**
   String notificationSettlementYouPaidBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// Notification to the household's longest-standing member: a member says they paid someone who has since left the household, so the reader can confirm it in their place
   ///
   /// In en, this message translates to:
   /// **'{actorName} says they paid {otherName} {amount} in {groupName}. {otherName} has left, so you can confirm it.'**
   String notificationSettlementMemberLeftBody(
-      String actorName, String otherName, String amount, String groupName);
+    String actorName,
+    String otherName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationSettlementConfirmedTitle.
   ///
@@ -8535,7 +8577,10 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} confirmed your settlement of {amount} in {groupName}.'**
   String notificationSettlementConfirmedBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationSettlementDeclinedTitle.
   ///
@@ -8548,7 +8593,10 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} declined your settlement of {amount} in {groupName}.'**
   String notificationSettlementDeclinedBody(
-      String actorName, String amount, String groupName);
+    String actorName,
+    String amount,
+    String groupName,
+  );
 
   /// No description provided for @notificationMealPlanTitle.
   ///
@@ -8567,14 +8615,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}.'**
   String notificationMealPlanDigestBody(
-      String actorName, num count, String groupName);
+    String actorName,
+    num count,
+    String groupName,
+  );
 
   /// Meal plan digest body listing the recipes involved
   ///
   /// In en, this message translates to:
   /// **'{actorName} made {count} changes to the meal plan in {groupName}: {itemNames}'**
   String notificationMealPlanDigestNamesBody(
-      String actorName, num count, String groupName, String itemNames);
+    String actorName,
+    num count,
+    String groupName,
+    String itemNames,
+  );
 
   /// Title when one person added several expenses in a row
   ///
@@ -8587,14 +8642,21 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}.'**
   String notificationExpensesDigestBody(
-      String actorName, num count, String groupName);
+    String actorName,
+    num count,
+    String groupName,
+  );
 
   /// No description provided for @notificationExpensesDigestNamesBody.
   ///
   /// In en, this message translates to:
   /// **'{actorName} added {count} expenses in {groupName}: {expenseNames}'**
   String notificationExpensesDigestNamesBody(
-      String actorName, num count, String groupName, String expenseNames);
+    String actorName,
+    num count,
+    String groupName,
+    String expenseNames,
+  );
 
   /// No description provided for @notificationWeeklyDigestTitle.
   ///
@@ -9013,7 +9075,7 @@ abstract class AppLocalizations {
   /// Dropdown label for target list
   ///
   /// In en, this message translates to:
-  /// **'Target list'**
+  /// **'List'**
   String get recipeAddToListTargetList;
 
   /// Empty state when recipe has no ingredients
@@ -10777,19 +10839,19 @@ abstract class AppLocalizations {
   /// Outbox op label: create a recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Add recurring expense'**
+  /// **'Add repeating expense'**
   String get outboxOpCreateRecurringExpense;
 
   /// Outbox op label: edit, pause or resume a recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Update recurring expense'**
+  /// **'Update repeating expense'**
   String get outboxOpUpdateRecurringExpense;
 
   /// Outbox op label: delete a recurring expense
   ///
   /// In en, this message translates to:
-  /// **'Delete recurring expense'**
+  /// **'Delete repeating expense'**
   String get outboxOpDeleteRecurringExpense;
 
   /// Outbox op label: cancel a settlement
@@ -11404,35 +11466,23 @@ abstract class AppLocalizations {
   /// **'No email or password needed. You can add them later.'**
   String get inviteJoinGuestNote;
 
-  /// Activity feed on Home: a member joined the household. name is their first name; when is a relative day such as 'today'
+  /// Activity feed on Home: a member joined the household, under their name (or "You"); when is a relative day such as 'today'
   ///
   /// In en, this message translates to:
-  /// **'{name} joined · {when}'**
-  String activityMemberJoined(String name, String when);
+  /// **'Joined the household · {when}'**
+  String activityMemberJoined(String when);
 
   /// Home feed: a former member joined the household again.
   ///
   /// In en, this message translates to:
-  /// **'{name} rejoined · {when}'**
-  String activityMemberRejoined(String name, String when);
-
-  /// No description provided for @activityYouRejoined.
-  ///
-  /// In en, this message translates to:
-  /// **'You rejoined · {when}'**
-  String activityYouRejoined(String when);
+  /// **'Back in the household · {when}'**
+  String activityMemberRejoined(String when);
 
   /// Home feed: a member left the household or was removed.
   ///
   /// In en, this message translates to:
-  /// **'{name} left · {when}'**
-  String activityMemberLeft(String name, String when);
-
-  /// Activity feed on Home: the reader joined the household. when is a relative day such as 'today'
-  ///
-  /// In en, this message translates to:
-  /// **'You joined · {when}'**
-  String activityYouJoined(String when);
+  /// **'Left the household · {when}'**
+  String activityMemberLeft(String when);
 
   /// You screen row and sheet title: which parts of the app (tabs) this person sees
   ///
@@ -12811,7 +12861,7 @@ abstract class AppLocalizations {
   /// Polish round 2 (loadErrorRecurring)
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t load recurring expenses'**
+  /// **'Couldn\'t load repeating expenses'**
   String get loadErrorRecurring;
 
   /// Polish round 2 (loadErrorChores)
@@ -13658,15 +13708,26 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}.'**
-  String notificationListUpdatedSeveralBody(String actorName, int others,
-      int count, String listName, String groupName);
+  String notificationListUpdatedSeveralBody(
+    String actorName,
+    int others,
+    int count,
+    String listName,
+    String groupName,
+  );
 
   /// As notificationListUpdatedSeveralBody, with the first item names
   ///
   /// In en, this message translates to:
   /// **'{actorName} and {others, plural, =1{1 other} other{{others} others}} added {count} items to {listName} in {groupName}: {itemNames}'**
-  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
-      int count, String listName, String groupName, String itemNames);
+  String notificationListUpdatedSeveralNamesBody(
+    String actorName,
+    int others,
+    int count,
+    String listName,
+    String groupName,
+    String itemNames,
+  );
 
   /// Title of the Monday push and email, naming the household (plans/067)
   ///
@@ -13781,7 +13842,9 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} leaves {groupName} soon. Settle up before they go.'**
   String notificationStayEndingHousemateBody(
-      String actorName, String groupName);
+    String actorName,
+    String groupName,
+  );
 
   /// Notification title: a housemate says the reader moved out of the household (D-82)
   ///
@@ -13794,20 +13857,26 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{actorName} says you moved out of {groupName}. You leave on {date} unless you still live here.'**
   String notificationMovedOutBody(
-      String actorName, String groupName, String date);
+    String actorName,
+    String groupName,
+    String date,
+  );
 
   /// Notification title: a housemate says a guest account in the household was theirs, on another phone ("That was me", D-83); guestName is the guest's shown name
   ///
   /// In en, this message translates to:
-  /// **'Was {guestName} {actorName}?'**
-  String notificationMemberClaimTitle(String guestName, String actorName);
+  /// **'Is {actorName} here twice?'**
+  String notificationMemberClaimTitle(String actorName);
 
   /// Notification body to the other housemates: they confirm or refuse the claim in the household settings
   ///
   /// In en, this message translates to:
   /// **'{actorName} says the guest account {guestName} in {groupName} was theirs, on another phone. Say whether that\'s right in the household settings.'**
   String notificationMemberClaimBody(
-      String actorName, String guestName, String groupName);
+    String actorName,
+    String guestName,
+    String groupName,
+  );
 
   /// Notification title to the guest account someone says was theirs
   ///
@@ -14502,7 +14571,7 @@ abstract class AppLocalizations {
   /// Home feed: the actor answered I still live here
   ///
   /// In en, this message translates to:
-  /// **'Still lives here · {when}'**
+  /// **'Still living here · {when}'**
   String activityStillLivesHere(String when);
 
   /// Home feed: the actor took back their Moved out about person
@@ -14568,7 +14637,7 @@ abstract class AppLocalizations {
   /// Home and household settings: a housemate says a guest account was them on another phone; the reader can review it
   ///
   /// In en, this message translates to:
-  /// **'{person} says {guest} was them, on another phone.'**
+  /// **'{person} says the guest account {guest} was theirs, on another phone.'**
   String memberClaimLine(String person, String guest);
 
   /// Review sheet title: the reader is about to say a guest account was theirs
@@ -14580,8 +14649,8 @@ abstract class AppLocalizations {
   /// Review sheet title for a housemate confirming someone's "That was me"
   ///
   /// In en, this message translates to:
-  /// **'Was {guest} {person}?'**
-  String thatWasMeConfirmTitle(String guest, String person);
+  /// **'Is {person} here twice?'**
+  String thatWasMeConfirmTitle(String person);
 
   /// Review sheet: what saying "That was me" does
   ///
@@ -14592,7 +14661,7 @@ abstract class AppLocalizations {
   /// Review sheet for a housemate: what saying yes does
   ///
   /// In en, this message translates to:
-  /// **'{person} says they used mitlist as {guest} on another phone. If that’s right, everything {guest} did here becomes {person}’s.'**
+  /// **'{person} says the guest account {guest} was theirs, on another phone. If that’s right, everything done with it here becomes {person}’s.'**
   String thatWasMeConfirmIntro(String person, String guest);
 
   /// Review sheet: heading over the list of what moves from the guest
@@ -14691,6 +14760,12 @@ abstract class AppLocalizations {
   /// **'It happens on {date} unless {guest} uses mitlist again.'**
   String thatWasMeCompletesOn(String date, String guest);
 
+  /// The guest account in the review of 'That was me', when both go by the same name
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (before)'**
+  String thatWasMeEarlier(String name);
+
   /// Review sheet: a merge has no undo
   ///
   /// In en, this message translates to:
@@ -14730,8 +14805,8 @@ abstract class AppLocalizations {
   /// Toast after a housemate said yes: the guest is now that person
   ///
   /// In en, this message translates to:
-  /// **'{guest} is now {person}'**
-  String thatWasMeMergedToast(String guest, String person);
+  /// **'Now one account: {person}'**
+  String thatWasMeMergedToast(String person);
 
   /// Toast after saying no
   ///
@@ -14766,13 +14841,13 @@ abstract class AppLocalizations {
   /// Home feed: the actor said a guest account was them (D-83)
   ///
   /// In en, this message translates to:
-  /// **'Said {person} was them · {when}'**
+  /// **'“That was me”: {person} · {when}'**
   String activityClaimedMember(String person, String when);
 
   /// Home feed: the guest became the actor (D-83)
   ///
   /// In en, this message translates to:
-  /// **'Was {person} on another phone · {when}'**
+  /// **'The same person as {person} · {when}'**
   String activityMergedMember(String person, String when);
 
   /// You: a guest's one line that opens the save-account sheet
@@ -15613,8 +15688,9 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

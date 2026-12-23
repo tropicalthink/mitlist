@@ -1371,7 +1371,7 @@ class _SummaryLine extends StatelessWidget {
               child: Text(
                 text,
                 style: textTheme.bodyMedium,
-                maxLines: 1,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

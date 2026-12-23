@@ -26,6 +26,7 @@ import '../../services/scan/household_suggestion_engine.dart';
 import '../../storage/app_database.dart' show kGlobalGroupId;
 import '../../sheets/join_household_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../utils/keeps_typing.dart' show movedFieldLosesTyping;
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_line_match.dart';
 import '../../utils/loaded_prefs.dart';
@@ -98,9 +99,16 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   /// The app's providers, for a hand-over that outlives this screen.
   late final ProviderContainer _app;
 
+  /// The line whose words were tapped last: only the real list edits lines,
+  /// so it opens with this one (unless the add line was taken up again).
+  int? _editWanted;
+
   /// Someone headed for an invite or a sign-in: the list stops making
   /// itself, so their way in is not overtaken by a guest of its own.
   bool _paused = false;
+
+  /// The app bar's menu is up.
+  bool _menuOpen = false;
 
   @override
   void initState() {
@@ -356,6 +364,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     // Not over: closing the invite sheet again takes this list after all (the
     // next go finds the household and list just made).
     if (_paused) return false;
+    await _doneTyping();
+    if (_paused) return false;
     await _handOff(list, addedBy: guestId ?? auth.cachedMe?.id);
     return true;
   }
@@ -418,6 +428,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         // Without the list to draw it opens with a blank body: no line to
         // carry over on its first frame.
         addLine: shown == null ? null : _addLine,
+        editItemId: _composerFocus.hasFocus ? null : _written[_editWanted],
         list: shown,
         items: shownItems,
       );
@@ -426,6 +437,20 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
     app.read(isGuestProvider.notifier).state = true;
     app.read(authStateProvider.notifier).state = true;
+  }
+
+  /// The list waits for an open menu, which would stay on top of it with this
+  /// screen's own actions. With a screen reader in a browser it also waits
+  /// until the add line is left, which cannot move while it is in use
+  /// ([movedFieldLosesTyping]). This screen keeps what they add meanwhile
+  /// like it does offline.
+  Future<void> _doneTyping() async {
+    while (mounted &&
+        !_paused &&
+        !_backWanted &&
+        (_menuOpen || (movedFieldLosesTyping && _composerFocus.hasFocus))) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
   }
 
   /// Once the list exists, every line goes straight onto it, in order and
@@ -499,6 +524,11 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     });
   }
 
+  void _edit(int i) {
+    _editWanted = i;
+    _composerFocus.unfocus();
+  }
+
   void _back() {
     MomentDirector.of(context).touch();
     setState(() => _backWanted = !_backWanted);
@@ -537,6 +567,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     setState(() {
       _lines.clear();
       _ticked.clear();
+      _editWanted = null;
     });
     unawaited(ColdStartLines.write(const []));
   }
@@ -608,14 +639,23 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
               onSignIn: _signIn,
             ),
           PopupMenuButton<String>(
+            onOpened: () => _menuOpen = true,
+            onCanceled: () => _menuOpen = false,
             key: const ValueKey('cold-start-menu'),
             icon: const AppIcon(name: 'ellipsisVertical'),
             tooltip: l10n.listOptionsTooltip,
-            onSelected: (value) => switch (value) {
-              'have_invite' => unawaited(_haveInvite()),
-              'sign_in' => _signIn(),
-              'clear_all' => _clear(),
-              _ => _checkAll(),
+            onSelected: (value) {
+              _menuOpen = false;
+              switch (value) {
+                case 'have_invite':
+                  unawaited(_haveInvite());
+                case 'sign_in':
+                  _signIn();
+                case 'clear_all':
+                  _clear();
+                default:
+                  _checkAll();
+              }
             },
             itemBuilder: (context) => [
               if (!doorsFit) ...[
@@ -718,7 +758,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                                 animate: !_still.contains(i),
                               ),
                               onToggle: (_) => _toggle(i),
-                              onEdit: () {},
+                              onEdit: () => _edit(i),
                             ),
                         ],
                       ),
