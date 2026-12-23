@@ -92,7 +92,7 @@ peanut_butter|Calvé pindakaas|nl
 laundry_detergent|Robijn|nl
 dish_soap|Dreft|nl
 coffee|Douwe Egberts|nl
-mineral_water|Spa blauw|nl
+water|Spa blauw|nl
 beer|Hertog Jan|nl
 marmite|Marmite|en
 tea|Yorkshire Tea|en

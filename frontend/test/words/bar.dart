@@ -101,7 +101,10 @@ String slip(String text, Random random) {
     1 => text.replaceRange(at, at + 1, c + c),
     2 => text.replaceRange(at, at + 2, text[at + 1] + c),
     _ => text.replaceRange(
-        at, at + 1, near[c.toLowerCase()]?[random.nextInt(near[c.toLowerCase()]!.length)] ?? c),
+        at,
+        at + 1,
+        near[c.toLowerCase()]?[random.nextInt(near[c.toLowerCase()]!.length)] ??
+            c),
   };
 }
 
@@ -166,9 +169,8 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
         if (known != null && !row.till && !known(row.text)) 'unseen',
       ];
       final link = a.link == null ? null : isRight(row, a.link!);
-      final cat = a.category == null
-          ? null
-          : row.categories.contains(a.category);
+      final cat =
+          a.category == null ? null : row.categories.contains(a.category);
       final pic = a.picture == null
           ? null
           : a.kindPicture
@@ -192,9 +194,8 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
         final t = await subject.answer(slip(row.text, random));
         result['one slip: link']
             .add(t.link == null ? null : isRight(row, t.link!));
-        result['one slip: category'].add(t.category == null
-            ? null
-            : row.categories.contains(t.category));
+        result['one slip: category'].add(
+            t.category == null ? null : row.categories.contains(t.category));
       }
       if (suggestions) {
         bool any(List<BarItem> s) => s.take(4).any((i) => isRight(row, i));
@@ -202,10 +203,13 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
         final at3 = any(await subject.suggest(cut));
         result['offered at 3 letters'].add(at3);
         final whole = await subject.suggest(row.text);
-        result['offered typed out'].add(any(whole) ? true : whole.isEmpty ? null : false);
-        result['first typed out'].add(whole.isEmpty
-            ? null
-            : isRight(row, whole.first));
+        result['offered typed out'].add(any(whole)
+            ? true
+            : whole.isEmpty
+                ? null
+                : false);
+        result['first typed out']
+            .add(whole.isEmpty ? null : isRight(row, whole.first));
       }
     }
   }
@@ -213,7 +217,8 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
     final got = ids.values.nonNulls.toList();
     for (var i = 0; i < 5; i++) {
       for (var j = i + 1; j < 5; j++) {
-        final a = i < got.length ? got[i] : null, b = j < got.length ? got[j] : null;
+        final a = i < got.length ? got[i] : null,
+            b = j < got.length ? got[j] : null;
         result['same thing in two languages']
             .add(a == null || b == null ? null : a == b);
       }

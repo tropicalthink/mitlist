@@ -135,6 +135,19 @@ for k, cat, emoji, *hs in heads:
                 if emoji:
                     rows[-1]["p"] = emoji
 
+for l in open(f"{things.HERE}/names/chores.txt", encoding="utf-8"):
+    if l.startswith("#"):
+        continue
+    lang, does, what = l.rstrip("\n").split("|")
+    does, what = does.split(","), what.split(",")
+    for d in does:
+        add(d, lang, ["none"], "", 1.5, "to do")
+        for w in rng.sample(what, 14):
+            n = f"{w} {d}" if lang in ("de", "nl") else f"{d} {w}"
+            add(n, lang, ["none"], "", .6, "to do")
+            if lang in ("en", "nl", "de") and rng.random() < .4:
+                add(n.replace("the ", "") if lang == "en" else f"{'de' if lang == 'nl' else 'die'} {n}", lang, ["none"], "", .5, "to do")
+
 positive = {fold(r["t"]) for r in rows if r["c"] != ["none"]}
 for path in glob.glob(f"{data}/wd/lex_*.json"):
     _, lang, kind = os.path.basename(path)[:-5].split("_")

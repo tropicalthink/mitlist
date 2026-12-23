@@ -46,12 +46,16 @@ for i, r in enumerate(rows):
         groups.setdefault(r["g"], []).append(i)
 groups = [g for g in groups.values() if len({texts[i] for i in g}) > 1]
 gw = np.array([max(weight[i] for i in g) for g in groups], np.float64); gw /= gw.sum()
-p = weight.astype(np.float64); p /= p.sum()
-mass = {}
-for i, r in enumerate(rows):
-    k = r["s"] + (" none" if r["c"] == ["none"] else "")
-    mass[k] = mass.get(k, 0) + p[i]
-print({k: round(v, 3) for k, v in mass.items()})
+# How often each source is read, whatever its size.
+SHARE = {"names": .26, "kept": .05, "brands": .005, "pictures": .08, "wikidata": .32, "usda": .01, "made": .07,
+         "to do": .03, "chores": .005, "wikidata none": .12, "lex": .05}
+p = weight.astype(np.float64)
+source = np.array(["lex" if r["s"].startswith("lex") else r["s"] + (" none" if r["s"] == "wikidata" and r["c"] == ["none"] else "")
+                   for r in rows])
+for k, share in SHARE.items():
+    if (source == k).any():
+        p[source == k] *= share / p[source == k].sum()
+p /= p.sum()
 print(len(rows), "rows", len(groups), "groups", len(pics), "pictures", flush=True)
 
 NEAR = dict(a="sqz", b="vn", c="xv", d="sf", e="wr", f="dg", g="fh", h="gj", i="uo", j="hk", k="jl", l="k", m="n", n="bm",

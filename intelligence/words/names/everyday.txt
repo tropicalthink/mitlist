@@ -11,7 +11,7 @@ potato|produce|Potatoes|Kartoffeln|Pommes de terre|Patatas/Papas|Aardappelen
 onion|produce|Onions|Zwiebeln|Oignons|Cebollas|Uien
 coffee|beverages|Coffee|Kaffee|Café|Café|Koffie
 yogurt|dairy|Yogurt|Joghurt|Yaourt|Yogur|Yoghurt
-toilet_paper|household|Toilet paper/Toilet roll|Toilettenpapier/Klopapier|Papier toilette|Papel higiénico|Wc-papier/Toiletpapier
+toilet_paper|household|Toilet paper/Toilet roll|Toilettenpapier/Klopapier|Papier toilette/PQ|Papel higiénico|Wc-papier/Toiletpapier
 chicken_breast|meat|Chicken breast|Hähnchenbrust|Blanc de poulet|Pechuga de pollo|Kipfilet
 chicken|meat|Chicken|Hähnchen|Poulet|Pollo|Kip
 pasta|pantry|Pasta|Nudeln/Pasta|Pâtes|Pasta|Pasta
@@ -20,11 +20,11 @@ garlic|produce|Garlic|Knoblauch|Ail|Ajo|Knoflook
 carrot|produce|Carrots|Karotten/Möhren|Carottes|Zanahorias|Wortels
 cucumber|produce|Cucumber|Gurke|Concombre|Pepino|Komkommer
 bell_pepper|produce|Bell peppers/Peppers|Paprika|Poivrons|Pimientos|Paprika
-mineral_water|beverages|Water/Mineral water|Wasser/Mineralwasser|Eau/Eau minérale|Agua/Agua mineral|Water/Mineraalwater
+water|beverages|Water|Wasser|Eau|Agua|Water
 orange_juice|beverages|Orange juice|Orangensaft|Jus d'orange|Zumo de naranja|Sinaasappelsap
 lemon|produce|Lemons|Zitronen|Citrons|Limones|Citroenen
 head_lettuce|produce|Lettuce|Salat/Kopfsalat|Salade/Laitue|Lechuga|Sla
-ground_beef|meat|Ground beef/Minced beef|Hackfleisch|Viande hachée/Steak haché|Carne picada|Gehakt
+ground_beef|meat|Ground beef/Minced beef|Hackfleisch/Hack|Viande hachée/Steak haché|Carne picada|Gehakt
 olive_oil|pantry|Olive oil|Olivenöl|Huile d'olive|Aceite de oliva|Olijfolie
 sugar|pantry|Sugar/Granulated sugar|Zucker|Sucre|Azúcar|Suiker
 flour|pantry|Flour|Mehl|Farine|Harina|Bloem/Meel
@@ -41,7 +41,7 @@ salmon|fish|Salmon|Lachs|Saumon|Salmón|Zalm
 tuna|fish|Tuna|Thunfisch|Thon|Atún|Tonijn
 cream|dairy|Cream|Sahne|Crème|Nata|Room/Slagroom
 potato_chips|snacks|Chips/Crisps|Chips/Kartoffelchips|Chips|Patatas fritas/Papas fritas|Chips
-chocolate|snacks|Chocolate|Schokolade|Chocolat|Chocolate|Chocolade
+chocolate|snacks|Chocolate|Schokolade/Schoki|Chocolat|Chocolate|Chocolade
 cookies|snacks|Cookies/Biscuits|Kekse|Biscuits/Gâteaux|Galletas|Koekjes
 tea|beverages|Tea|Tee|Thé|Té|Thee
 beer|beverages|Beer|Bier|Bière|Cerveza|Bier
@@ -49,7 +49,7 @@ wine|beverages|Wine|Wein|Vin|Vino|Wijn
 kitchen_roll|household|Paper towels/Kitchen roll|Küchenrolle/Küchenpapier|Essuie-tout/Sopalin|Papel de cocina|Keukenpapier/Keukenrol
 dish_soap|household|Dish soap/Washing-up liquid|Spülmittel/Spüli|Liquide vaisselle|Lavavajillas/Jabón de platos|Afwasmiddel
 laundry_detergent|household|Laundry detergent/Detergent|Waschmittel|Lessive|Detergente|Wasmiddel
-trash_bags|household|Trash bags/Bin bags/Garbage bags|Müllbeutel/Mülltüten|Sacs poubelle|Bolsas de basura|Vuilniszakken
+trash_bags|household|Trash bags/Bin bags/Garbage bags|Müllbeutel/Mülltüten/Müllsäcke/Restmülltüten/Biomüllbeutel|Sacs poubelle|Bolsas de basura|Vuilniszakken
 dishwasher_tablets|household|Dishwasher tablets|Spülmaschinentabs|Pastilles lave-vaisselle|Pastillas lavavajillas|Vaatwastabletten
 shampoo|personal care|Shampoo|Shampoo|Shampoing|Champú|Shampoo
 toothpaste|personal care|Toothpaste|Zahnpasta|Dentifrice|Pasta de dientes|Tandpasta
@@ -122,7 +122,7 @@ sunflower_oil|pantry|Sunflower oil|Sonnenblumenöl|Huile de tournesol|Aceite de 
 vinegar|pantry|Vinegar|Essig|Vinaigre|Vinagre|Azijn
 soy_sauce|pantry|Soy sauce|Sojasoße|Sauce soja|Salsa de soja|Sojasaus
 ketchup|pantry|Ketchup|Ketchup|Ketchup|Kétchup|Ketchup
-mayonnaise|pantry|Mayonnaise/Mayo|Mayonnaise/Mayo|Mayonnaise|Mayonesa|Mayonaise
+mayonnaise|pantry|Mayonnaise/Mayo|Mayonnaise/Mayo/Majonäse|Mayonnaise|Mayonesa|Mayonaise
 mustard|pantry|Mustard|Senf|Moutarde|Mostaza|Mosterd
 green_pesto|pantry|Pesto|Pesto|Pesto|Pesto|Pesto
 honey|spreads|Honey|Honig|Miel|Miel|Honing
@@ -143,7 +143,7 @@ popcorn|snacks|Popcorn|Popcorn|Pop-corn|Palomitas|Popcorn
 gummy_bears|snacks|Gummy bears|Gummibärchen|Bonbons|Gominolas|Snoep
 ice_cream|frozen|Ice cream|Eis|Glace|Helado|IJs
 frozen_pizza|frozen|Pizza/Frozen pizza|Pizza/Tiefkühlpizza|Pizza|Pizza|Pizza
-frozen_french_fries|frozen|Fries/French fries|Pommes|Frites|Patatas congeladas|Friet/Patat
+frozen_french_fries|frozen|Fries/French fries|Pommes/Pommes frites|Frites|Patatas congeladas|Friet/Patat
 frozen_berries|frozen|Frozen berries|Tiefkühlbeeren|Fruits rouges surgelés|Frutos rojos congelados|Diepvriesfruit
 apple_juice|beverages|Apple juice|Apfelsaft|Jus de pomme|Zumo de manzana|Appelsap
 cola|beverages|Cola/Coke|Cola|Coca/Cola|Cola|Cola
@@ -179,7 +179,7 @@ cornstarch|pantry|Cornstarch/Cornflour|Speisestärke/Stärke|Maïzena/Fécule|Ma
 red_wine|beverages|Red wine|Rotwein|Vin rouge|Vino tinto|Rode wijn
 white_wine|beverages|White wine|Weißwein|Vin blanc|Vino blanco|Witte wijn
 prosecco|beverages|Prosecco/Sparkling wine|Sekt/Prosecco|Champagne/Prosecco/Mousseux|Cava/Champán|Prosecco
-sparkling_water|beverages|Sparkling water|Sprudel/Sprudelwasser|Eau gazeuse/Eau pétillante|Agua con gas|Bruiswater/Spa rood
+mineral_water|beverages|Mineral water/Sparkling water|Mineralwasser/Sprudel/Sprudelwasser|Eau minérale/Eau gazeuse/Eau pétillante|Agua mineral/Agua con gas|Mineraalwater/Bruiswater/Spa rood
 iced_tea|beverages|Iced tea|Eistee|Thé glacé|Té helado|IJsthee
 cocoa|beverages|Hot chocolate/Cocoa|Kakao|Cacao/Chocolat en poudre|Cacao|Cacao/Chocolademelk
 energy_drink|beverages|Energy drink|Energydrink|Boisson énergisante|Bebida energética|Energiedrank
