@@ -102,6 +102,11 @@ if __name__ == "__main__":
             for lim in (.05, .09):
                 r, th = at(ok[s], conf[s], lim)
                 out.append(f"{name}@{int(lim*100)} {100*r:.1f} (>{th:.2f}, nothing {100*np.mean(conf[no] >= th):.0f})")
+        none = np.array([r["src"] in ("app", "chore") for r in rows])
+        for th in (.9, .95):
+            out.append(f"at {th}: words {100*np.mean((ok & (conf >= th))[word]):.1f}/{100*np.mean((~ok & (conf >= th))[word]):.1f}, "
+                       f"till {100*np.mean((ok & (conf >= th))[till]):.1f}/{100*np.mean((~ok & (conf >= th))[till]):.1f}, "
+                       f"no goods wrong {100*np.mean(conf[none] >= th):.1f}, unlisted {100*np.mean(conf[no & ~none] >= th):.1f}")
         for lim in (.10, .20, .27):
             r, th = at(pok[word], qc[word], lim)
             out.append(f"pic@{int(lim*100)} {100*r:.1f} (>{th:.2f})")

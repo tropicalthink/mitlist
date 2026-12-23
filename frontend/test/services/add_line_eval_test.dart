@@ -19,13 +19,16 @@ import 'package:mitlist/services/scan/dutch_item_names.dart';
 import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/household_suggestion_engine.dart';
+import 'package:mitlist/services/words/word_layer.dart';
+import 'package:mitlist/services/words/word_list.dart';
+import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
 import 'package:mitlist/utils/list_composer_parser.dart';
 import 'package:mitlist/utils/list_line_match.dart';
 
 import '../support/grocery_seed_test_helper.dart';
+import '../support/words.dart';
 
 typedef Row = Map<String, dynamic>;
 
@@ -38,6 +41,16 @@ List<Row> _rows(String name) => [
 /// space.
 Iterable<String> _named(HouseholdSuggestion s) sync* {
   final id = s.canonicalItemId;
+  if (kTinyWords) {
+    for (final lang in kWordLanguages) {
+      yield* [
+        for (final name
+            in Words.shipped.list[id ?? '']?.names(lang) ?? const <String>[])
+          ' ${foldItemWords(name)}',
+      ];
+    }
+    return;
+  }
   for (final (row, en, de, fr, es, nl) in kEverydayGroceries) {
     final names = [en, de, fr, es, nl].expand((n) => n.split('/')).toList();
     if (row.isEmpty ? names.contains(s.name) : row == id) {
@@ -207,21 +220,15 @@ void main() {
     late AppDatabase db;
     late GrocerySuggestionService catalog;
     final bundled = BundledGrocerySuggestionService();
-    late Directory dir;
 
     setUpAll(() {
       db = memoryDb();
-      dir = Directory.systemTemp.createTempSync('add-line-ref');
-      File('${dir.path}/ref.sqlite').writeAsBytesSync(gzip.decode(
-          File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-      db.attachReference(
-          GroceryReferenceDatabase.open('${dir.path}/ref.sqlite'));
+      attachCatalog(db);
       catalog = GrocerySuggestionService(db, prior: HouseholdPriorService(db));
     });
     tearDownAll(() async {
       setGroceryDisplayLang(null);
       await db.close();
-      dir.deleteSync(recursive: true);
     });
 
     Future<List<HouseholdSuggestion>> shown(String query, String lang,

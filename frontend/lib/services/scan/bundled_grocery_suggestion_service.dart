@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../canonical_display.dart';
+import '../words/word_layer.dart';
 import 'dutch_item_names.dart';
 import 'everyday_groceries.dart' show everydayName;
 import 'grocery_suggestion_service.dart';
@@ -22,6 +23,8 @@ class BundledGrocerySuggestionService {
     String query, {
     int limit = 8,
   }) async {
+    // The word list is all there at the keystroke (everydayGroceries).
+    if (kTinyWords) return const [];
     final q = normaliseText(query);
     if (q.length < 2) return const [];
 

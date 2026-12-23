@@ -85,7 +85,7 @@ class Words {
     if (found.isNotEmpty) return found;
     return [
       for (final (thing, _) in nearest(typed, limit: 3))
-        (thing: thing, name: thing.name(lang), brand: false),
+        (thing: thing, name: thing.name(lang), said: '', brand: false),
     ].take(limit).toList(growable: false);
   }
 

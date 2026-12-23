@@ -24,10 +24,13 @@ import 'package:mitlist/services/scan/dutch_item_names.dart';
 import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/static_embedding_service.dart';
+import 'package:mitlist/services/words/word_layer.dart';
+import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/storage/grocery_reference_database.dart';
 
 import '../support/grocery_seed_test_helper.dart';
+import '../support/words.dart';
 
 class _GoldEntry {
   _GoldEntry(this.text, this.accept, this.lang);
@@ -52,6 +55,15 @@ List<_GoldEntry> _loadGold(String path) => File(path)
 /// Each catalog item's words per language (its name and aliases, lower case)
 /// from the shipped seed; the catalog has no Dutch names, the app adds its own.
 final Map<String, Map<String, Set<String>>> _wordsByLang = () {
+  if (kTinyWords) {
+    return {
+      for (final thing in Words.shipped.list.all)
+        thing.id: {
+          for (final lang in const ['de', 'fr', 'es', 'nl'])
+            lang: {for (final name in thing.names(lang)) name.toLowerCase()},
+        },
+    };
+  }
   final items = (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
       as Map)['items'] as List;
   return {
@@ -113,8 +125,12 @@ void main() {
 
   setUpAll(() {
     db = memoryDb();
-    db.attachReference(GroceryReferenceDatabase.open(_installReferenceDb()));
-    final embedder = _realEmbedder();
+    if (kTinyWords) {
+      attachWords(db);
+    } else {
+      db.attachReference(GroceryReferenceDatabase.open(_installReferenceDb()));
+    }
+    final embedder = kTinyWords ? null : _realEmbedder();
     resolver =
         CanonicalResolverService(db, embedder: embedder, useEnsemble: true);
     suggestions = GrocerySuggestionService(

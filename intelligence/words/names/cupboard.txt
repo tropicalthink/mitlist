@@ -13,7 +13,7 @@ ciabatta|Ciabatta|Ciabatta|Ciabatta|Chapata|Ciabatta
 focaccia|Focaccia|Focaccia|Focaccia|Focaccia|Focaccia
 flatbread|Flatbread|Fladenbrot|Pain plat/Pain libanais|Pan plano/Pan árabe|Platbrood/Turks brood
 bake_at_home_rolls|Part-baked rolls|Aufbackbrötchen|Petits pains précuits|Panecillos precocidos|Afbakbroodjes
-soft_rolls|Milk rolls|Milchbrötchen|Pains au lait|Panecillos de leche/Medias noches|Melkbroodjes/Zachte bolletjes
+soft_rolls|Milk rolls|Weiche Brötchen|Petits pains moelleux|Panecillos de leche/Medias noches|Zachte bolletjes
 hot_dog_buns|Hot dog buns|Hotdog-Brötchen|Pains à hot-dog|Panes de perrito/Panes de hot dog|Hotdogbroodjes
 raisin_bread|Raisin bread|Rosinenbrot|Pain aux raisins|Pan de pasas|Krentenbrood/Rozijnenbrood
 brioche|Brioche|Brioche|Brioche|Brioche|Brioche
@@ -74,7 +74,7 @@ frozen_chicken|Frozen chicken|TK-Hähnchen|Poulet surgelé|Pollo congelado|Diepv
 frozen_potato_wedges|Potato wedges|Kartoffelecken/Wedges|Potatoes/Quartiers de pommes de terre|Patatas gajo/Patatas deluxe|Aardappelpartjes/Aardappelwedges
 hash_browns|Hash browns/Rösti|Rösti/Kartoffelpuffer|Röstis/Galettes de pommes de terre|Rösti/Hash browns|Rösti
 potato_croquettes|Potato croquettes|Kartoffelkroketten|Croquettes de pommes de terre|Croquetas de patata|Aardappelkroketjes
-frozen_onion_rings|Onion rings|Zwiebelringe|Oignons frits/Onion rings|Aros de cebolla|Uienringen
+frozen_onion_rings|Onion rings|Zwiebelringe|Rondelles d'oignon surgelées/Onion rings|Aros de cebolla|Uienringen
 frozen_ready_meal|Frozen ready meal/Ready meals|Fertiggericht/TK-Fertiggericht|Plats cuisinés/Plat préparé surgelé|Plato preparado|Kant-en-klaarmaaltijd/Diepvriesmaaltijd
 frozen_lasagna|Frozen lasagne|TK-Lasagne|Lasagnes surgelées|Lasaña congelada|Diepvrieslasagne
 frozen_puff_pastry|Frozen pastry|TK-Blätterteig|Pâte feuilletée surgelée|Hojaldre congelado|Diepvriesbladerdeeg
@@ -171,7 +171,7 @@ pralines|Box of chocolates/Pralines|Pralinen|Chocolats/Ballotin de chocolats|Bom
 easter_eggs_chocolate|Easter eggs|Ostereier/Schokoladeneier|Œufs de Pâques|Huevos de Pascua|Paaseitjes
 advent_calendar|Advent calendar|Adventskalender|Calendrier de l'avent|Calendario de adviento|Adventskalender
 marshmallows|Marshmallows|Marshmallows|Marshmallows/Chamallows|Nubes/Malvaviscos|Marshmallows
-hard_candy|Boiled sweets/Mints|Lutschbonbons/Pfefferminzbonbons|Bonbons à la menthe/Pastilles|Caramelos/Caramelos de menta|Pepermuntjes/Zuurtjes
+hard_candy|Boiled sweets/Mints|Lutschbonbons/Pfefferminzbonbons|Bonbons à la menthe/Pastilles|Caramelos duros|Pepermuntjes/Zuurtjes
 caramels|Toffees/Caramels|Karamellbonbons/Toffees|Caramels|Tofes/Caramelos blandos|Toffees/Karamels
 lollipops|Lollipops|Lutscher/Lollis|Sucettes|Piruletas/Chupa Chups|Lolly's
 nougat|Nougat|Nougat|Nougat|Turrón|Noga
@@ -252,7 +252,7 @@ farfalle|Farfalle|Farfalle|Farfalles/Papillons|Lacitos/Farfalle|Farfalle/Strikje
 linguine|Linguine|Linguine|Linguines|Linguine|Linguine
 rigatoni|Rigatoni|Rigatoni|Rigatonis|Rigatoni|Rigatoni
 orzo|Orzo|Kritharaki/Orzo|Orzo/Langues d'oiseau|Orzo|Orzo
-soup_noodles|Soup noodles|Suppennudeln|Vermicelles|Fideos|Soepvermicelli/Vermicelli
+soup_noodles|Soup noodles|Suppennudeln|Vermicelles|Fideos para sopa|Soepvermicelli/Vermicelli
 cannelloni|Cannelloni|Cannelloni|Cannellonis|Canelones|Cannelloni
 ravioli|Ravioli|Ravioli|Raviolis|Raviolis|Ravioli
 tortellini|Tortellini|Tortellini/Tortelloni|Tortellinis|Tortellini|Tortellini
@@ -288,7 +288,7 @@ sun_dried_tomatoes|Sun-dried tomatoes|Getrocknete Tomaten|Tomates séchées|Toma
 roasted_red_peppers|Roasted red peppers|Geröstete Paprika/Eingelegte Paprika|Poivrons grillés|Pimientos asados/Pimientos del piquillo|Gegrilde paprika
 green_olives|Green olives|Grüne Oliven|Olives vertes|Aceitunas verdes|Groene olijven
 black_olives|Black olives/Kalamata olives|Schwarze Oliven/Kalamata-Oliven|Olives noires|Aceitunas negras|Zwarte olijven
-gherkins|Cornichons|Cornichons|Cornichons|Pepinillos pequeños|Cornichons/Zure bommen
+gherkins|Cornichons|Cornichons|Petits cornichons|Pepinillos pequeños|Cornichons/Zure bommen
 pickled_beetroot|Pickled beetroot|Eingelegte Rote Bete|Betteraves en conserve|Remolacha en vinagre|Bietjes in pot
 extra_virgin_olive_oil|Extra virgin olive oil|Natives Olivenöl extra|Huile d'olive vierge extra|Aceite de oliva virgen extra/AOVE|Extra vierge olijfolie
 canola_oil|Rapeseed oil/Canola oil|Rapsöl|Huile de colza|Aceite de colza|Koolzaadolie/Raapzaadolie
@@ -487,7 +487,7 @@ wakame_seaweed|Wakame|Wakame|Wakamé|Alga wakame|Wakame
 dashi|Dashi|Dashi|Dashi|Dashi|Dashi
 sushi_rice|Sushi rice|Sushireis|Riz à sushi|Arroz para sushi|Sushirijst
 sushi|Sushi|Sushi|Sushis|Sushi|Sushi
-rice_paper|Rice paper|Reispapier|Galettes de riz/Feuilles de riz|Papel de arroz|Rijstvellen
+rice_paper|Rice paper|Reispapier|Feuilles de riz|Papel de arroz|Rijstvellen
 wonton_wrappers|Wonton wrappers|Wan-Tan-Blätter|Pâte à wonton/Raviolis chinois|Obleas de wonton|Wontonvellen/Loempiavellen
 spring_rolls|Spring rolls|Frühlingsrollen|Nems/Rouleaux de printemps|Rollitos de primavera|Loempia's
 gyoza|Gyoza/Potstickers|Gyoza|Gyozas|Gyozas|Gyoza

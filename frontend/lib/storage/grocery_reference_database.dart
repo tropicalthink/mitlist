@@ -3,6 +3,7 @@ import 'grocery_reference_sqlite_web.dart'
 
 import 'app_database.dart'
     show CanonicalItemsTableData, ItemAliasesTableData, StoreAislesTableData;
+import 'grocery_reference.dart';
 
 /// Read-only accessor over the prebuilt global grocery reference file
 /// (`grocery_ref.sqlite`), shipped as a bundled asset and copied into place by
@@ -16,7 +17,7 @@ import 'app_database.dart'
 /// methods return AppDatabase's row types so the two can be unioned in Dart.
 /// Every used query is bounded/indexed (single lookups, prefix range scans, an
 /// FTS top-N), so the synchronous reads are cheap.
-class GroceryReferenceDatabase {
+class GroceryReferenceDatabase implements GroceryReference {
   final Database _db;
 
   GroceryReferenceDatabase._(this._db);
@@ -106,6 +107,7 @@ class GroceryReferenceDatabase {
 
   // ---- Aliases (all rows are global; no group filter needed) ----
 
+  @override
   List<ItemAliasesTableData> findAlias(String aliasText) {
     final rs = _db.select(
       'SELECT * FROM item_aliases_table WHERE alias_text = ? AND deleted_at IS NULL '
@@ -115,6 +117,7 @@ class GroceryReferenceDatabase {
     return rs.map(_alias).toList();
   }
 
+  @override
   List<ItemAliasesTableData> findAliasesByText(String aliasText) {
     final rs = _db.select(
       'SELECT * FROM item_aliases_table WHERE alias_text = ? AND deleted_at IS NULL',
@@ -123,6 +126,7 @@ class GroceryReferenceDatabase {
     return rs.map(_alias).toList();
   }
 
+  @override
   List<ItemAliasesTableData> findAliasesByTexts(Set<String> aliasTexts) {
     if (aliasTexts.isEmpty) return const [];
     final list = aliasTexts.toList();
@@ -135,12 +139,14 @@ class GroceryReferenceDatabase {
     return rs.map(_alias).toList();
   }
 
+  @override
   List<ItemAliasesTableData> getItemAliasesForFuzzy() {
     final rs =
         _db.select('SELECT * FROM item_aliases_table WHERE deleted_at IS NULL');
     return rs.map(_alias).toList();
   }
 
+  @override
   List<ItemAliasesTableData> getAliasFuzzyCandidates({
     required String query,
     int maxCandidates = 400,
@@ -168,6 +174,7 @@ class GroceryReferenceDatabase {
     return rs.map(_alias).toList();
   }
 
+  @override
   List<ItemAliasesTableData> searchAliasPrefix({
     required String query,
     int limit = 40,
@@ -189,6 +196,7 @@ class GroceryReferenceDatabase {
   static final RegExp _wordChar = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
   /// FTS5 word-prefix search over the prebuilt `item_aliases_fts` index.
+  @override
   List<ItemAliasesTableData> searchAliasWordPrefix({
     required String query,
     int limit = 80,
@@ -219,6 +227,7 @@ class GroceryReferenceDatabase {
 
   // ---- Canonical items ----
 
+  @override
   List<CanonicalItemsTableData> getCanonicalItemsByIds(Iterable<String> ids) {
     final list = ids.toList(growable: false);
     if (list.isEmpty) return const [];
@@ -231,6 +240,7 @@ class GroceryReferenceDatabase {
     return rs.map(_canonical).toList();
   }
 
+  @override
   CanonicalItemsTableData? getCanonicalItemById(String id) {
     final rs = _db.select(
       'SELECT * FROM canonical_items_table WHERE id = ? AND deleted_at IS NULL LIMIT 1',
@@ -239,12 +249,14 @@ class GroceryReferenceDatabase {
     return rs.isEmpty ? null : _canonical(rs.first);
   }
 
+  @override
   List<CanonicalItemsTableData> getAllCanonicalGlobal() {
     final rs = _db
         .select('SELECT * FROM canonical_items_table WHERE deleted_at IS NULL');
     return rs.map(_canonical).toList();
   }
 
+  @override
   bool hasCanonicalItems() {
     final rs = _db.select('SELECT 1 FROM canonical_items_table LIMIT 1');
     return rs.isNotEmpty;
@@ -252,6 +264,7 @@ class GroceryReferenceDatabase {
 
   // ---- Store aisles (all global) ----
 
+  @override
   StoreAislesTableData? getStoreAisle({
     required String storeId,
     required String canonicalItemId,
@@ -264,6 +277,7 @@ class GroceryReferenceDatabase {
     return rs.isEmpty ? null : _aisle(rs.first);
   }
 
+  @override
   List<StoreAislesTableData> getStoreAisles({String? storeId}) {
     final ResultSet rs;
     if (storeId == null) {

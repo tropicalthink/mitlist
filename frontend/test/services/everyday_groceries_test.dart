@@ -11,9 +11,9 @@ import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/household_suggestion_engine.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 
 import '../support/grocery_seed_test_helper.dart';
+import '../support/words.dart';
 
 List<String> _names(String query, String lang) =>
     [for (final e in everydayGroceries(query, lang: lang)) e.name];
@@ -57,7 +57,7 @@ void main() {
   test('a word typed in full comes first, another name counts, one line each',
       () {
     expect(_names('ham', 'en').first, 'Ham');
-    expect(_names('crisps', 'en'), ['Crisps']);
+    expect(_names('crisps', 'en').first, 'Crisps');
     expect(_names('water', 'en').first, 'Water');
     expect(_names('juice', 'en'), containsAll(['Orange juice', 'Apple juice']));
     expect(_names('pa', 'en').toSet().length, _names('pa', 'en').length);
@@ -122,11 +122,7 @@ void main() {
     final db = memoryDb();
     addTearDown(db.close);
     addTearDown(() => setGroceryDisplayLang(null));
-    final dir = Directory.systemTemp.createTempSync('everyday-ref');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    File('${dir.path}/ref.sqlite').writeAsBytesSync(gzip.decode(
-        File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-    db.attachReference(GroceryReferenceDatabase.open('${dir.path}/ref.sqlite'));
+    attachCatalog(db);
     final catalog =
         GrocerySuggestionService(db, prior: HouseholdPriorService(db));
     final bundled = BundledGrocerySuggestionService();

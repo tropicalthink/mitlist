@@ -23,7 +23,7 @@ radicchio|Radicchio|Radicchio|Trévise/Radicchio|Radicchio|Radicchio/Roodlof
 baby_spinach|Baby spinach|Babyspinat|Jeunes pousses d'épinards|Brotes de espinaca|Babyspinazie
 stir_fry_vegetables|Stir-fry vegetables|Wokgemüse/Pfannengemüse|Légumes pour wok/Poêlée de légumes|Verduras para saltear|Wokgroenten/Roerbakgroenten
 soup_vegetables|Soup vegetables|Suppengrün/Suppengemüse|Légumes pour soupe|Verduras para sopa/Verduras para caldo|Soepgroenten
-snow_peas|Snow peas|Zuckerschoten|Pois gourmands|Tirabeques|Peultjes
+snow_peas|Snow peas|Kaiserschoten|Pois mange-tout|Tirabeques|Peultjes
 broad_beans|Broad beans/Fava beans|Dicke Bohnen/Ackerbohnen|Fèves|Habas|Tuinbonen
 runner_beans|Runner beans|Stangenbohnen|Haricots d'Espagne|Judías verdes planas|Snijbonen
 edamame|Edamame|Edamame|Edamame|Edamame|Edamame/Sojabonen
@@ -132,14 +132,14 @@ plant_milk|Plant milk|Pflanzenmilch/Pflanzendrink|Boisson végétale/Lait végé
 rice_milk|Rice milk|Reismilch/Reisdrink|Lait de riz|Bebida de arroz/Leche de arroz|Rijstmelk
 coconut_drink|Coconut drink|Kokosdrink|Boisson coco|Bebida de coco|Kokosdrink
 hazelnut_milk|Hazelnut milk|Haselnussdrink|Lait de noisette|Bebida de avellana|Hazelnootmelk
-double_cream|Double cream|Crème double|Crème épaisse|Nata para montar 35%|Dubbele room
+double_cream|Double cream|Crème double|Crème épaisse/Crème double|Nata para montar 35%|Dubbele room
 cooking_cream|Cooking cream|Kochsahne|Crème de cuisson/Crème liquide|Nata para cocinar|Kookroom
 single_cream_15|Single cream|Kaffeesahne|Crème fleurette|Nata líquida|Koffieroom
 clotted_cream_50|Clotted cream|Clotted Cream|Clotted cream|Crema cuajada|Clotted cream
 whipped_cream_spray|Squirty cream/Spray cream|Sprühsahne|Chantilly/Crème chantilly|Nata en spray|Spuitslagroom/Slagroom spuitbus
 oat_cream|Oat cream|Hafersahne/Hafer Cuisine|Crème d'avoine|Nata de avena/Crema de avena|Haverroom
 soy_cream|Soy cream|Sojasahne|Crème de soja|Nata de soja|Sojaroom
-sour_cream_schmand|Smetana|Schmand|Crème aigre|Nata agria|Smetana
+sour_cream_schmand|Smetana|Schmand|Schmand|Nata agria|Smetana
 unsalted_butter|Unsalted butter|Süßrahmbutter/Ungesalzene Butter|Beurre doux|Mantequilla sin sal|Ongezouten boter
 salted_butter|Salted butter|Gesalzene Butter/Salzbutter|Beurre demi-sel|Mantequilla con sal|Gezouten boter
 clarified_butter|Clarified butter|Butterschmalz|Beurre clarifié|Mantequilla clarificada|Geklaarde boter
@@ -205,7 +205,7 @@ hard_boiled_egg|Boiled eggs|Gekochte Eier|Œufs durs|Huevos cocidos|Gekookte eie
 egg_salad|Egg salad|Eiersalat|Salade d'œufs|Ensalada de huevo|Eiersalade
 # meat
 chicken_drumstick|Chicken drumsticks|Hähnchenkeulen/Hähnchenunterschenkel|Pilons de poulet|Muslitos de pollo|Kippenpoten/Drumsticks
-chicken_leg|Chicken legs|Hähnchenschenkel|Cuisses de poulet entières|Cuartos traseros de pollo|Kippenbouten
+chicken_leg|Chicken legs|Hähnchenschlegel/Ganze Hähnchenschenkel|Cuisses de poulet entières|Cuartos traseros de pollo|Kippenbouten
 whole_chicken|Whole chicken|Ganzes Hähnchen/Brathähnchen|Poulet entier|Pollo entero|Hele kip
 roast_chicken|Roast chicken/Rotisserie chicken|Grillhähnchen|Poulet rôti|Pollo asado|Gebraden kip/Kip aan het spit
 ground_chicken|Chicken mince/Ground chicken|Hähnchenhackfleisch|Poulet haché|Carne picada de pollo|Kipgehakt
@@ -236,7 +236,7 @@ beef_soup_meat|Soup meat|Suppenfleisch|Pot-au-feu|Carne para caldo|Soepvlees
 beef_roast|Roasting beef/Beef joint|Rinderbraten|Rôti de bœuf|Asado de ternera/Redondo de ternera|Runderbraadstuk
 beef_brisket|Beef brisket|Rinderbrust|Poitrine de bœuf|Pecho de ternera|Runderborst/Brisket
 beef_fillet|Beef fillet/Tenderloin|Rinderfilet|Filet de bœuf|Solomillo de ternera|Ossenhaas/Runderhaas
-rump_steak|Rump steak|Rumpsteak|Rumsteck/Steak de bœuf|Filete de cadera|Biefstuk/Kogelbiefstuk
+rump_steak|Rump steak|Rumpsteak|Rumsteck/Steak de bœuf|Filete de cadera|Rumpsteak
 rib_eye_steak|Rib-eye steak|Rib-Eye-Steak|Entrecôte|Entrecot|Ribeye/Entrecote
 beef_ribs|Beef ribs/Short ribs|Rinderrippen|Plat de côtes|Costillas de ternera|Runderribben
 beef_strips|Beef strips|Rindergeschnetzeltes|Émincé de bœuf|Tiras de ternera|Biefreepjes/Biefstukreepjes

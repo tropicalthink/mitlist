@@ -149,6 +149,13 @@ for l in open(f"{things.HERE}/names/chores.txt", encoding="utf-8"):
                 add(n.replace("the ", "") if lang == "en" else f"{'de' if lang == 'nl' else 'die'} {n}", lang, ["none"], "", .5, "to do")
 
 positive = {fold(r["t"]) for r in rows if r["c"] != ["none"]}
+for l in open(f"{things.HERE}/names/nothing.txt", encoding="utf-8"):
+    if l.startswith("#"):
+        continue
+    lang, words = l.rstrip("\n").split("|")
+    for w in words.split(","):
+        if fold(w) not in positive:
+            add(w, lang, ["none"], "", 1.2, "to do")
 for path in glob.glob(f"{data}/wd/lex_*.json"):
     _, lang, kind = os.path.basename(path)[:-5].split("_")
     for n in json.load(open(path, encoding="utf-8")):

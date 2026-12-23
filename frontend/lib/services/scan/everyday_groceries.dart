@@ -13,6 +13,8 @@
 // where the catalog has no such item. Scored by add_line_eval_test.dart.
 import '../../utils/item_glyph.dart' show foldItemWords;
 import '../canonical_display.dart' show groceryDisplayLang;
+import '../words/word_layer.dart';
+import '../words/words.dart';
 
 /// One match of what was typed.
 class EverydayGrocery {
@@ -45,6 +47,17 @@ List<EverydayGrocery> everydayGroceries(
   required String lang,
   int limit = 8,
 }) {
+  if (kTinyWords) {
+    return [
+      for (final match
+          in Words.shipped.suggest(query, lang: lang, limit: limit))
+        EverydayGrocery(
+          canonicalItemId: match.thing.id,
+          name: match.name,
+          brand: match.brand,
+        ),
+    ];
+  }
   final q = foldItemWords(query);
   if (q.isEmpty || limit <= 0) return const [];
   final words = _wordsFor(lang);
@@ -206,6 +219,7 @@ bool _oneWrong(String typed, String word) {
 /// Whether [name] is one of the words of the table, in any language, in the
 /// singular or the plural.
 bool isEverydayWord(String name) {
+  if (kTinyWords) return Words.shipped.list.has(name);
   final folded = foldItemWords(name);
   return _index.singular.containsKey(folded) ||
       _singularOf(folded).any(_index.exact.containsKey);
@@ -213,8 +227,9 @@ bool isEverydayWord(String name) {
 
 /// Whether [name] is written as a list writes it: exactly a word of the
 /// table, in any language.
-bool isEverydayName(String name) =>
-    _index.exact.containsKey(foldItemWords(name));
+bool isEverydayName(String name) => kTinyWords
+    ? Words.shipped.list.has(name, exactly: true)
+    : _index.exact.containsKey(foldItemWords(name));
 
 /// Whether [a] and [b] are the same thing on a list in other words: the
 /// singular and the plural ("tomato", "Tomatoes"), another word for it
@@ -226,7 +241,13 @@ bool sameEverydayThing(String a, String b) {
   final one = foldItemWords(a), other = foldItemWords(b);
   if (one.isEmpty || other.isEmpty) return false;
   if (one == other) return true;
-  final rowA = _index.rowOf(one), rowB = _index.rowOf(other);
+  if (kTinyWords) {
+    if (Words.shipped.list.same(a, b, groceryDisplayLang) case final same?) {
+      return same;
+    }
+  }
+  final rowA = kTinyWords ? null : _index.rowOf(one),
+      rowB = kTinyWords ? null : _index.rowOf(other);
   if (rowA != null && rowB != null) return rowA == rowB;
   final wordsA = one.split(' '), wordsB = other.split(' ');
   if (wordsA.length != wordsB.length) return false;
@@ -243,6 +264,7 @@ bool sameEverydayThing(String a, String b) {
 /// Whether [name] is an everyday thing the catalog has no item for ("Rosinen"):
 /// whatever it is closest to there (raisin bread) is something else.
 bool isOutsideCatalog(String name) {
+  if (kTinyWords) return false;
   final row = _index.rowOf(foldItemWords(name));
   // (A brand says no more than that its row was not looked up.)
   return row != null &&
@@ -259,14 +281,17 @@ String _figures(String name) => name.replaceAll(_notDigits, '');
 final _notDigits = RegExp(r'\D+');
 
 /// The everyday word for the catalog's [canonicalItemId] in [lang].
-String? everydayName(String canonicalItemId, String lang) =>
-    _nameById.putIfAbsent(lang, () {
-      final names = <String, String>{};
-      for (final word in _wordsFor(lang)) {
-        if (word.id case final id? when !word.isBrand) names[id] ??= word.name;
-      }
-      return names;
-    })[canonicalItemId];
+String? everydayName(String canonicalItemId, String lang) => kTinyWords
+    ? Words.shipped.list[canonicalItemId]?.names(lang).firstOrNull
+    : _nameById.putIfAbsent(lang, () {
+        final names = <String, String>{};
+        for (final word in _wordsFor(lang)) {
+          if (word.id case final id? when !word.isBrand) {
+            names[id] ??= word.name;
+          }
+        }
+        return names;
+      })[canonicalItemId];
 
 final _nameById = <String, Map<String, String>>{};
 

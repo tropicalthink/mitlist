@@ -6,6 +6,10 @@ import '../services/list_service.dart';
 import '../services/scan/local_item_promotion_service.dart';
 import '../services/sse_service.dart';
 import '../services/sync_scheduler.dart';
+import '../services/canonical_display.dart' show groceryDisplayLang;
+import '../services/words/word_assets.dart';
+import '../services/words/word_layer.dart';
+import '../services/words/words.dart';
 import '../storage/app_database.dart';
 import 'grocery_provider.dart';
 import 'oauth_provider.dart';
@@ -35,6 +39,7 @@ final syncSchedulerProvider = Provider<SyncScheduler>((ref) => SyncScheduler());
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
+  if (kTinyWords) db.attachReference(wordReference);
   ref.onDispose(() => db.close());
   return db;
 });
@@ -48,6 +53,7 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 final grocerySeedProvider = FutureProvider<void>((ref) async {
   ref.keepAlive();
   final db = ref.watch(appDatabaseProvider);
+  if (kTinyWords) return loadWords(db);
   final reference = await GroceryReferenceInstaller(db).installAndOpen();
   db.attachReference(reference);
   ref.onDispose(reference.close);
@@ -89,6 +95,11 @@ final listRepositoryProvider = FutureProvider<ListRepository>((ref) async {
       // The bundled name index is in memory, so this stays cheap inside the
       // check-off transaction that mints the item.
       shelfHint: (name) async {
+        if (kTinyWords) {
+          final category =
+              Words.shipped.read(name, lang: groceryDisplayLang).category;
+          return category == null ? null : (category: category, unit: '');
+        }
         final matches = await bundledNames.nearest(
           name,
           limit: 1,

@@ -114,9 +114,9 @@ ladder|Ladder|Leiter|Échelle/Escabeau|Escalera de mano|Ladder/Trap
 paint_brush|Paintbrush|Pinsel/Malerpinsel|Pinceau|Pincel/Brocha|Kwast/Verfkwast
 paint_roller|Paint roller|Farbroller|Rouleau à peinture|Rodillo de pintura|Verfroller
 masking_tape|Masking tape|Kreppband/Malerkrepp|Ruban de masquage|Cinta de carrocero|Schilderstape
-rope|Rope/String|Seil/Schnur|Corde/Ficelle|Cuerda|Touw
+rope|Rope/String|Seil/Schnur|Corde/Ficelle|Cuerda gruesa/Soga|Dik touw
 mosquito_net|Mosquito net/Fly screen|Moskitonetz/Fliegengitter|Moustiquaire|Mosquitera|Klamboe/Hor
-insect_trap|Fly trap/Insect trap|Fliegenfalle/Insektenfalle|Piège à insectes/Attrape-mouches|Trampa para insectos|Vliegenvanger/Insectenval
+insect_trap|Fly trap/Insect trap|Fliegenfalle/Insektenfalle|Piège à insectes/Attrape-mouches|Trampa para insectos|Insectenval
 fuses|Fuses|Sicherungen|Fusibles|Fusibles|Zekeringen
 usb_cable|USB cable|USB-Kabel|Câble USB|Cable USB|USB-kabel
 phone_charger|Phone charger/Charger|Ladegerät/Handyladegerät|Chargeur/Chargeur de téléphone|Cargador/Cargador de móvil|Oplader/Telefoonoplader
@@ -170,7 +170,7 @@ geranium|Geraniums|Geranien|Géraniums|Geranios|Geraniums
 hydrangeas|Hydrangeas|Hortensien|Hortensias|Hortensias|Hortensia's
 daffodil|Daffodils|Narzissen/Osterglocken|Jonquilles|Narcisos|Narcissen
 lily|Lilies|Lilien|Lys|Lirios|Lelies
-carnations|Carnations|Nelken|Œillets|Claveles|Anjers
+carnations|Carnations|Schnittnelken|Œillets|Claveles|Anjers
 cactus|Cactus/Succulents|Kaktus/Sukkulenten|Cactus/Plantes grasses|Cactus/Suculentas|Cactus/Vetplanten
 # international
 kebab_meat|Kebab/Doner|Döner/Dönerfleisch|Kebab/Viande à kebab|Kebab/Carne de kebab|Kebab/Döner/Shoarma
@@ -214,7 +214,7 @@ pumpkin_soup|Pumpkin soup|Kürbissuppe|Soupe de potiron/Soupe à la citrouille|C
 borscht|Borscht|Borschtsch|Bortsch|Borsch|Borsjt
 refried_beans|Refried beans|Bohnenmus|Haricots frits|Frijoles refritos|Refried beans/Bonenpuree
 # beverages
-cold_brew|Cold brew/Bottled coffee|Kaltgebrühter Kaffee/Kaffeegetränk|Café glacé en bouteille|Café frío/Café embotellado|IJskoffie
+cold_brew|Cold brew/Bottled coffee|Kaltgebrühter Kaffee/Kaffeegetränk|Café glacé en bouteille|Café frío/Café embotellado|Cold brew
 cocktail_mix|Cocktail mix/Cocktails|Cocktail/Fertigcocktail|Cocktail/Mélange pour cocktails|Cóctel/Mezcla para cócteles|Cocktail/Cocktailmix
 bourbon|Bourbon|Bourbon|Bourbon|Bourbon|Bourbon
 absinthe|Absinthe|Absinth|Absinthe|Absenta|Absint

@@ -6,6 +6,9 @@ import '../../storage/app_database.dart';
 import '../../utils/item_glyph.dart' show foldItemWords;
 import '../canonical_display.dart';
 import '../household_prior_service.dart';
+import '../words/word_layer.dart';
+import '../words/word_list.dart' show kWordLanguages;
+import '../words/words.dart';
 import 'dutch_item_names.dart';
 import 'everyday_groceries.dart' show everydayName;
 import 'resolution/string_sim.dart';
@@ -132,6 +135,10 @@ class GrocerySuggestionService {
     final priorContextFuture = suggestionContext.usesPrior
         ? _prior.baseContext(groupId)
         : Future<HouseholdPriorContext?>.value(null);
+    if (kTinyWords) {
+      return _suggestFromWords(q, groupId, await priorContextFuture,
+          listContextIds: listContextIds, limit: limit);
+    }
 
     Future<List<EmbedMatch>> semanticFuture = Future.value(const []);
     final embedder = _embedder;
@@ -280,6 +287,114 @@ class GrocerySuggestionService {
       listContextIds: listContextIds,
       limit: limit,
     );
+  }
+
+  /// What [q] begins: the thing it names in full before those whose name goes
+  /// on that way; in each, what the household said the words mean, what it
+  /// buys, the likeliest first, then the commonest.
+  Future<List<GrocerySuggestion>> _suggestFromWords(
+    String q,
+    String groupId,
+    HouseholdPriorContext? prior, {
+    required List<String> listContextIds,
+    required int limit,
+  }) async {
+    final folded = foldItemWords(q), lang = groceryDisplayLang;
+    if (folded.isEmpty) return const [];
+    final words = Words.shipped;
+    final (lesson, aliases) = await (
+      _db.newestWordLesson(groupId: groupId, word: q),
+      _db.searchAliasPrefix(groupId: groupId, query: q),
+    ).wait;
+    final said = lesson?.resolvedCanonicalItemId;
+    final taught = lesson?.kind == 'alias' ? said : null;
+    final refused = lesson?.kind == 'reject' ? said : null;
+
+    // Its own words for things, and all it buys, whatever the list offers.
+    final own = await _db.getCanonicalItemsByIds({
+      if (taught != null) taught,
+      for (final alias in aliases) alias.canonicalItemId,
+      ...?prior?.repertoireIds,
+    });
+    final aliased = {for (final a in aliases) a.canonicalItemId};
+    final inFullAlias = {
+      for (final a in aliases)
+        if (foldItemWords(a.aliasText) == folded) a.canonicalItemId,
+    };
+    double likely(String id) => prior == null
+        ? 0
+        : _prior.priorOnlyScore(
+            _prior.featuresFor(id, prior, listContextIds: listContextIds));
+    final unknown = _prior.priorOnlyScore(const HouseholdPriorFeatures());
+    bool begins(String name) => ' ${foldItemWords(name)}'.contains(' $folded');
+
+    final whole = <GrocerySuggestion>[], bought = <GrocerySuggestion>[];
+    final seen = <String>{if (refused != null) refused};
+    for (final item in [...own]
+      ..sort((a, b) => likely(b.id).compareTo(likely(a.id)))) {
+      if (item.id == refused) continue;
+      final names = {
+        ...?words.list[item.id]?.names(lang),
+        canonicalDisplayName(item),
+      };
+      final mine = names.where(begins).firstOrNull;
+      final other = mine != null
+          ? null
+          : {
+              for (final l in kWordLanguages) ...?words.list[item.id]?.names(l),
+              ..._canonicalNames(item),
+            }.where(begins).firstOrNull;
+      final isTaught = item.id == taught;
+      if (!isTaught &&
+          mine == null &&
+          other == null &&
+          !aliased.contains(item.id)) {
+        continue;
+      }
+      final suggestion = GrocerySuggestion(
+        canonicalItemId: item.id,
+        name: _cap(mine ?? names.first),
+        category: item.category,
+        unit: item.defaultUnit,
+        household: likely(item.id) > unknown,
+        matched: mine == null ? other ?? '' : '',
+        taught: isTaught,
+      );
+      final inFull = inFullAlias.contains(item.id) ||
+          foldItemWords(mine ?? other ?? '') == folded;
+      if (isTaught) {
+        whole.insert(0, suggestion);
+      } else {
+        (inFull ? whole : bought).add(suggestion);
+      }
+      seen.add(item.id);
+    }
+
+    final listed = words.suggest(q, lang: lang, limit: limit + seen.length);
+    final common = <GrocerySuggestion>[];
+    for (final match in listed) {
+      if (match.thing.names(lang).isEmpty || !seen.add(match.thing.id)) {
+        continue;
+      }
+      final suggestion = GrocerySuggestion(
+        canonicalItemId: match.thing.id,
+        name: _cap(match.brand ? match.thing.name(lang) : match.name),
+        category: match.thing.category,
+        unit: '',
+        matched: match.said == match.name ? '' : match.said,
+      );
+      (words.list.names(match.thing, folded) ? whole : common).add(suggestion);
+    }
+    final named = words.list.named(q, lang);
+    if (named != null && named.names(lang).isNotEmpty && seen.add(named.id)) {
+      whole.add(GrocerySuggestion(
+        canonicalItemId: named.id,
+        name: _cap(named.name(lang)),
+        category: named.category,
+        unit: '',
+      ));
+    }
+    return [...whole, ...bought, ...common].take(limit).toList(growable: false);
   }
 
   /// Everything [groupId] still buys, for [HouseholdRepertoire.matching].

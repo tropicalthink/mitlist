@@ -10,14 +10,14 @@ import '../models/list_models.dart';
 import '../repositories/outbox_error_classifier.dart';
 import '../services/restock_model.dart' show Bought;
 import '../services/scan/resolution/string_sim.dart' show normaliseText;
-import 'grocery_reference_database.dart';
+import 'grocery_reference.dart';
 import 'web/web_database_stub.dart'
     if (dart.library.js_interop) 'web/web_database.dart';
 
 part 'app_database.g.dart';
 
 /// The sentinel group id for the bundled global grocery reference rows. These
-/// no longer live in the main DB (they moved to [GroceryReferenceDatabase]);
+/// no longer live in the main DB (they moved to [GroceryReference]);
 /// the constant is kept so aisle routing can distinguish a global lookup from a
 /// household one.
 const String kGlobalGroupId = '__global__';
@@ -516,10 +516,10 @@ class AppDatabase extends _$AppDatabase {
   /// read methods degrade to household-only rows — resolution returns nothing
   /// (the caller's backfill links later) and autocomplete falls back to the
   /// bundled index.
-  GroceryReferenceDatabase? _reference;
+  GroceryReference? _reference;
 
   /// Wires in the reference DB. Idempotent; safe to call after each reinstall.
-  void attachReference(GroceryReferenceDatabase reference) {
+  void attachReference(GroceryReference reference) {
     _reference = reference;
   }
 

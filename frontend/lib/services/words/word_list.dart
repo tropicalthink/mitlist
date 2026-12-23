@@ -39,13 +39,17 @@ class WordThing {
       ].first;
 }
 
-/// Something to offer: the thing, under the name to show.
-typedef WordMatch = ({WordThing thing, String name, bool brand});
+/// Something to offer: the thing, under the name to show, for the name [said]
+/// that the words begin.
+typedef WordMatch = ({WordThing thing, String name, String said, bool brand});
 
 class WordList {
   WordList._(this.things, this._words, this._byId) {
     for (final word in _words) {
       (_exact[word.folded] ??= []).add(word);
+      if (word.folded.isEmpty) continue;
+      (_letter[word.folded.codeUnitAt(0)] ??= []).add(word);
+      if (word.folded.contains(' ')) _several.add(word);
     }
     for (final word in _words) {
       for (final one in _singularOf(word.folded)) {
@@ -101,7 +105,48 @@ class WordList {
   final Map<String, List<_Word>> _exact = {};
   final Map<String, List<_Word>> _one = {};
 
+  /// [_words] by first letter, and those of several words.
+  final Map<int, List<_Word>> _letter = {};
+  final List<_Word> _several = [];
+
   WordThing? operator [](String id) => _byId[id];
+
+  /// Every name of the thing [id], folded.
+  Set<String> namesOf(String id) => _folded[id] ??= {
+        if (_byId[id] case final thing?)
+          for (final names in thing._names)
+            for (final name in names) foldItemWords(name),
+      };
+  final Map<String, Set<String>> _folded = {};
+
+  /// Whether [folded] is one of [thing]'s names, in the singular or the plural.
+  bool names(WordThing thing, String folded) =>
+      _whole(folded).any((word) => word.thing == thing);
+
+  /// Whether [text] names a thing here as it stands: in the singular or the
+  /// plural, unless only [exactly] a name will do.
+  bool has(String text, {bool exactly = false}) {
+    final folded = foldItemWords(text);
+    return exactly
+        ? _exact.containsKey(folded)
+        : folded.isNotEmpty && _whole(folded).isNotEmpty;
+  }
+
+  /// Whether one thing goes by both names; null when either is no name here.
+  /// A word means what it means in [lang] ("Pommes" are chips in a German app
+  /// and apples in a French one), or in any language where it is none of
+  /// [lang]'s.
+  bool? same(String a, String b, String lang) {
+    Set<WordThing> things(String text) {
+      final words = _whole(foldItemWords(text));
+      final own = words.where((w) => w.lang == lang);
+      return {for (final w in own.isEmpty ? words : own) w.thing};
+    }
+
+    final one = things(a), other = things(b);
+    if (one.isEmpty || other.isEmpty) return null;
+    return one.any(other.contains);
+  }
 
   /// Every thing with an id, the kept ones too.
   Iterable<WordThing> get all => _byId.values;
@@ -212,7 +257,7 @@ class WordList {
     if (folded.length < 5) return null;
     WordThing? found;
     var best = folded.length >= 9 ? 3 : 2;
-    for (final word in _words) {
+    for (final word in _letter[folded.codeUnitAt(0)] ?? const <_Word>[]) {
       final (slips, whole) =
           _slips(folded, word.folded, best - 1, begun: false);
       if (whole && slips < best) {
@@ -251,6 +296,7 @@ class WordList {
             name: word.brand || word.lang == lang
                 ? word.name
                 : word.thing.name(lang),
+            said: word.name,
             brand: word.brand,
           ),
     ].take(limit).toList(growable: false);
@@ -273,27 +319,53 @@ class WordList {
       ];
 
   List<_Word> _matches(String q, String lang) {
-    final starts = <_Word>[], within = <_Word>[], brands = <_Word>[];
-    for (final word in _words) {
-      if (word.folded.startsWith(q)) {
-        (word.brand && q.length > 3 ? brands : starts).add(word);
-      } else if (q.length >= 3 && word.folded.contains(' $q')) {
-        within.add(word);
+    final starts = <_Word>[], within = <_Word>[];
+    final whole = _own(_whole(q), lang);
+    for (final word in _letter[q.codeUnitAt(0)] ?? const <_Word>[]) {
+      if (word.folded.startsWith(q)) starts.add(word);
+    }
+    if (q.length >= 3) {
+      for (final word in _several) {
+        if (!word.folded.startsWith(q) && word.folded.contains(' $q')) {
+          within.add(word);
+        }
       }
     }
-    // Another language's name for a rare thing says less than the app's own.
-    int at(_Word w) => w.lang == lang ? w.thing.rank : 200 + 3 * w.thing.rank;
-    starts.sort((a, b) => at(a).compareTo(at(b)));
-    within.sort((a, b) => at(a).compareTo(at(b)));
-    return [..._own(_whole(q), lang), ...starts, ...brands, ...within];
+    // Once the word is a whole one ("tea"), more of its kind come before what
+    // only begins with the same letters (teaspoons). Another language's name
+    // for a rare thing says less than the app's own.
+    final kind = whole
+        .where((w) => w.lang == lang && !w.brand)
+        .firstOrNull
+        ?.thing
+        .category;
+    int at(_Word w) =>
+        (w.brand && q.length > 3
+            ? 200
+            : w.lang == lang
+                ? w.thing.rank
+                : 200 + 3 * w.thing.rank) +
+        (kind == null || w.brand || w.thing.category == kind ? 0 : 10000);
+    // ("Müsli" is not the start of a Spanish drumstick, but "pomme" can well be
+    // that of the potatoes everybody buys.)
+    bool strange(_Word w) =>
+        at(w) >= 10000 && w.lang != lang && w.thing.rank >= 20;
+    starts
+      ..removeWhere(strange)
+      ..sort((a, b) => at(a).compareTo(at(b)));
+    within
+      ..removeWhere(strange)
+      ..sort((a, b) => at(a).compareTo(at(b)));
+    return [...whole, ...starts, ...within];
   }
 
   /// The words [q] begins but for a slip, two from eight letters on: the
-  /// nearest first, and a word typed to its end before one still going on.
+  /// nearest first, and a word typed to its end before one still going on;
+  /// beside a word all but typed out, only more of its kind.
   List<_Word> _nearly(String q) {
     final most = q.length >= 8 ? 2 : 1;
     final near = [for (var i = 0; i < 4; i++) <_Word>[]];
-    for (final word in _words) {
+    for (final word in _letter[q.codeUnitAt(0)] ?? const <_Word>[]) {
       // Four letters with one wrong are another word: a lamp is no lamb.
       if (q.length == 4 && _oneWrong(q, word.folded)) continue;
       final (slips, whole) = _slips(q, word.folded, most);
@@ -301,7 +373,12 @@ class WordList {
         near[(slips - 1) * 2 + (whole ? 0 : 1)].add(word);
       }
     }
-    return [for (final group in near) ...group];
+    final kind = near[0].firstOrNull?.thing.category;
+    return [
+      for (final group in near)
+        for (final word in group)
+          if (kind == null || word.thing.category == kind) word,
+    ];
   }
 }
 

@@ -1,6 +1,8 @@
 import '../../storage/app_database.dart';
 import '../canonical_display.dart';
 import '../household_prior_service.dart';
+import '../words/word_layer.dart';
+import '../words/word_resolver.dart';
 import 'grocery_classifier_service.dart';
 import 'resolution/ensemble_resolver.dart';
 import 'resolution/resolution_features.dart' show ResolutionContext;
@@ -76,6 +78,8 @@ class CanonicalResolverService {
         _useEnsemble = useEnsemble,
         _prior = prior;
 
+  late final _words = WordResolver(_db, prior: _prior);
+
   EnsembleResolver get _ensembleResolver => _ensemble ??= EnsembleResolver(
         _db,
         classifier: _classifier,
@@ -93,6 +97,7 @@ class CanonicalResolverService {
     String groupId, {
     List<String> listContext = const [],
   }) async {
+    if (kTinyWords) return _words.context(groupId);
     if (!_useEnsemble) return null;
     return _ensembleResolver.buildContext(groupId, listContext);
   }
@@ -103,6 +108,7 @@ class CanonicalResolverService {
     List<String> listContext = const [],
     ResolutionContext? context,
   }) async {
+    if (kTinyWords) return _words.resolve(itemName, groupId, context: context);
     if (_useEnsemble) {
       return _ensembleResolver.resolve(
         itemName,

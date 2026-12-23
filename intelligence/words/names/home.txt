@@ -131,7 +131,7 @@ shoe_polish|Shoe polish|Schuhcreme|Cirage|Betún/Crema para zapatos|Schoensmeer/
 toilet_rim_block|Toilet blocks|WC-Stein|Bloc WC|Pastillas para el inodoro/Colgador WC|Toiletblokjes/Wc-blokjes
 moist_toilet_paper|Moist toilet tissue|Feuchtes Toilettenpapier|Papier toilette humide|Papel higiénico húmedo|Vochtig toiletpapier
 microfiber_cloth|Microfibre cloths|Mikrofasertücher|Chiffons microfibre|Bayetas de microfibra|Microvezeldoekjes
-sponge_cloth|Sponge cloths/Dishcloths|Schwammtücher/Spültücher|Lavettes/Éponges végétales|Bayetas|Vaatdoekjes/Sopdoekjes
+sponge_cloth|Sponge cloths/Dishcloths|Schwammtücher/Spültücher|Lavettes/Éponges végétales|Bayetas de esponja|Sponsdoekjes
 kitchen_towel|Tea towels/Dish towels|Geschirrtücher|Torchons|Paños de cocina|Theedoeken
 dust_cloth|Dusting cloths/Duster|Staubtücher/Staubwedel|Chiffons à poussière/Plumeau|Paños para el polvo/Plumero|Stofdoeken/Plumeau
 steel_wool|Steel wool/Wire scourers|Stahlwolle/Topfreiniger|Paille de fer/Tampon à récurer|Lana de acero/Estropajo metálico|Staalwol/Pannensponsjes

@@ -21,6 +21,9 @@ ap.add_argument("--batch", type=int, default=768)
 ap.add_argument("--hidden", type=int, default=0)
 ap.add_argument("--same", type=float, default=0.5)
 ap.add_argument("--lr", type=float, default=0.01)
+ap.add_argument("--till", type=float, default=0.08)
+ap.add_argument("--nothing", type=float, default=0.08, help="share of to-do lines and other words that are nothing to buy")
+ap.add_argument("--noun", type=float, default=0.02)
 ap.add_argument("--seed", type=int, default=1)
 a = ap.parse_args()
 torch.manual_seed(a.seed); np.random.seed(a.seed); random.seed(a.seed)
@@ -49,7 +52,7 @@ groups = [g for g in groups.values() if len({texts[i] for i in g}) > 1]
 gw = np.array([max(weight[i] for i in g) for g in groups], np.float64); gw /= gw.sum()
 # How often each source is read, whatever its size.
 SHARE = {"names": .26, "kept": .05, "brands": .005, "pictures": .08, "wikidata": .32, "usda": .01, "made": .07,
-         "to do": .04, "chores": .005, "wikidata none": .14, "lex": .04, "noun": .01}
+         "to do": a.nothing, "chores": .005, "wikidata none": .14, "lex": .04, "noun": a.noun}
 p = weight.astype(np.float64)
 source = np.array([("noun" if r["s"] == "lex_noun" else "lex") if r["s"].startswith("lex") else r["s"] + (" none" if r["s"] == "wikidata" and r["c"] == ["none"] else "")
                    for r in rows])
@@ -77,7 +80,25 @@ def slip(t):
     return t[:at] + random.choice(NEAR.get(t[at], t[at])) + t[at + 1:]
 
 
+def till(t):
+    """As a till prints it: words cut short, vowels gone, a brand or a size beside them."""
+    ws = t.split()
+    out = []
+    for w in ws:
+        k = random.random()
+        if len(w) > 5 and k < .45:
+            w = w[:random.randrange(3, min(len(w), 8))]
+        elif len(w) > 5 and k < .6:
+            w = w[0] + "".join(c for c in w[1:] if c not in "aeiou")
+        out.append(w)
+    for _ in range(random.randrange(3)):
+        out.insert(random.choice([0, len(out)]), random.choice(EXTRA))
+    return " ".join(out)
+
+
 def vary(t):
+    if random.random() < a.till:
+        return till(t)
     k = random.random()
     if k < .22: t = slip(t)
     elif k < .25: t = slip(slip(t))
