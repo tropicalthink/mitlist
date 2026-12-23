@@ -1,8 +1,11 @@
 # Publish the official self-host images to the GitHub container registry:
 # ghcr.io/tropicalthink/mitlist-backend and -frontend, for linux/amd64 and
-# linux/arm64, tagged X.Y.Z, X.Y and latest. A self-host runs them with
-# MITLIST_IMAGE=ghcr.io/tropicalthink/mitlist and MITLIST_TAG=X.Y.Z
-# (docs/SELF_HOSTING.md#use-prebuilt-images).
+# linux/arm64, tagged X.Y.Z, X.Y and latest. Then attach the files of selfhost/
+# to the GitHub release vX.Y.Z and mark it latest: the guide's one command
+# downloads install.sh from releases/latest/download, and install.sh takes
+# compose.yaml and the mitlist helper from there too. A release that is not
+# the app (the scanner's models) must be made with --latest=false, or that
+# address stops answering.
 #
 # Same images as .forgejo/workflows/release-images.yml, which stays as the
 # opt-in path for forks on Forgejo: the web app is built without
@@ -24,7 +27,7 @@ on:
         required: false
 
 permissions:
-  contents: read
+  contents: write # the release the install script is downloaded from
   packages: write
 
 jobs:
@@ -98,12 +101,30 @@ jobs:
             --push \
             frontend
 
-      - name: How to run it
+      - name: Attach the install files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.settings.outputs.version }}
+        run: |
+          set -eu
+          gh release view "v$VERSION" >/dev/null 2>&1 ||
+            gh release create "v$VERSION" --verify-tag --title "mitlist $VERSION" \
+              --notes "To run it yourself: docs/SELF_HOSTING.md. Changes: CHANGELOG.md."
+          gh release upload "v$VERSION" --clobber \
+            selfhost/install.sh selfhost/compose.yaml selfhost/mitlist
+          gh release edit "v$VERSION" --latest
+
+      # What a stranger gets: a private package answers "denied" here.
+      - name: Check that anyone can download them
         env:
           IMAGE: ${{ steps.settings.outputs.image }}
           VERSION: ${{ steps.settings.outputs.version }}
         run: |
-          echo "Published. A self-host runs this release with, in .env:"
-          echo "  MITLIST_IMAGE=$IMAGE"
-          echo "  MITLIST_TAG=$VERSION"
-          echo "then: docker compose pull && docker compose up -d"
+          set -eu
+          docker logout ghcr.io
+          for part in backend frontend; do
+            docker manifest inspect "$IMAGE-$part:$VERSION" >/dev/null || {
+              echo "::error::$IMAGE-$part is not public. Make it public once: the package's settings, Danger zone, Change visibility."
+              exit 1
+            }
+          done

@@ -8,6 +8,19 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Running your own mitlist takes one command and one answer. `install.sh` (or
+  `selfhost/compose.yaml` and `MITLIST_URL` alone) runs published images; the
+  server makes its own keys. `./mitlist update` backs up first, checks the new
+  version and goes back by itself if it does not start; `backup`, `restore`,
+  `doctor`, `reset-password` and `test-mail` do what they say. A backup is made
+  every night and before an update changes the database. The owner's account
+  sees the same check under You, About and support, Server. The phone app takes
+  a server's address from its code or from an invite link. Existing installs
+  keep working with their compose file and `.env`.
+- When the server refuses to start, its last lines name the setting and the
+  fix. When the app and the server are too far apart, the app says which one
+  needs an update.
+
 - Self-hosting works out of the box. `scripts/selfhost-setup.sh` writes the
   one root `.env` (public URL, generated database password, signing keys and
   web push keys) and `docker compose up -d --build` builds and starts the
@@ -106,6 +119,11 @@ follow [Semantic Versioning](https://semver.org/).
   `docs/iap-subscriptions-plan.md`.
 
 ### Fixed
+
+- On a new server with `SIGNUP_MODE=invite` or `closed` the app hid the sign-up
+  form from the very first account.
+- An invite to someone's own server, opened or scanned in the phone app, was
+  looked up on app.mitlist.me.
 
 - Notification preferences can be changed again. Every toggle under You >
   Notifications had failed with "Couldn't save that preference" since the API

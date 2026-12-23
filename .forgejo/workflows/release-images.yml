@@ -16,7 +16,7 @@
 #
 # Each release pushes <image>-backend and <image>-frontend tagged X.Y.Z and
 # X.Y. A self-host runs them with MITLIST_IMAGE=<image> and MITLIST_TAG=X.Y.Z
-# (docs/SELF_HOSTING.md#use-prebuilt-images). There is no "latest": migrations
+# (docs/SELF_HOSTING.md). There is no "latest": migrations
 # only run forward, so an upgrade should be a version someone chose.
 #
 # These images are for self-hosts and differ from the official service's
