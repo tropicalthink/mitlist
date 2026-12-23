@@ -21,6 +21,15 @@ class ExtractionService {
     '⅔': 2 / 3
   };
 
+  // "12 c scallions": nobody writes twelve of a "c"; the bar of 1/2 was lost.
+  static final _lostBar = RegExp(r'^(1[2348]|2[3]|3[4])(?=\s+c\.?\s+\p{L})',
+      caseSensitive: false, unicode: true);
+
+  // "1200 Tide": the hour printed on the diary page the list was written on.
+  static final _hour = RegExp(
+      r'^(?:[01]?\d|2[0-3]):[0-5]\d\s+(?=\p{L})|^(?:0\d|1\d|2[0-3])[03]0\s+(?=\p{L})',
+      unicode: true);
+
   /// What the line's amount says, and where the rest begins.
   static (double, int)? _fraction(String text) {
     final m = _fractionPrefix.firstMatch(text);
@@ -133,6 +142,16 @@ class ExtractionService {
     // defeats every lookup keyed on the item's first character.
     text = text.replaceFirst(_leadingBullet, '');
     text = text.replaceFirst(_listNumber, '').trim();
+    text = text.replaceFirstMapped(_lostBar, (m) => '${m[1]![0]}/${m[1]![1]}');
+    if (_hour.firstMatch(text) case final hour?) {
+      final rest = text.substring(hour.end);
+      final words = WordList.shipped;
+      // "1000 Island" is a name; "1000 g Mehl" an amount.
+      if (!_metricUnits.contains(rest.split(' ').first.toLowerCase()) &&
+          words.named(text, 'en') == words.named(rest, 'en')) {
+        text = rest;
+      }
+    }
 
     // Price extraction (strip from text before further parsing).
     int? priceCents;

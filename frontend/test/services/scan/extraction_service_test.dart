@@ -58,6 +58,12 @@ void main() {
       ('2T Ginger', 'Ginger', 2.0, 'T'),
       ('1/2 c Zucker', 'Zucker', 0.5, 'c'),
       ('1 1/2 cups Milch', 'Milch', 1.5, 'cups'),
+      // The bar of the fraction was not read.
+      ('12 c Zucker', 'Zucker', 0.5, 'c'),
+      ('12 Eier', 'Eier', 12.0, ''),
+      // The hour a diary page prints beside the line.
+      ('12:00 Kaffee', 'Kaffee', 1.0, ''),
+      ('1130 Kaffee', 'Kaffee', 1.0, ''),
       ('½ Zitrone', 'Zitrone', 0.5, ''),
       ('Bund Petersilie', 'Bund Petersilie', 1.0, ''),
     ]) {
