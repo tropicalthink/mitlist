@@ -8,12 +8,15 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mitlist/config/scan_config.dart';
+import 'package:mitlist/l10n/app_localizations.dart';
 import 'package:mitlist/providers/ocr_provider.dart';
 import 'package:mitlist/providers/scan_pipeline_provider.dart';
+import 'package:mitlist/screens/scanner/live_smart_capture_screen.dart';
 import 'package:mitlist/screens/scanner/scan_photo.dart';
 import 'package:mitlist/screens/scanner/scan_review_screen.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/ocr_service.dart';
+import 'package:mitlist/services/scan/page_photo.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/services/scan/scan_pipeline_service.dart';
 import 'package:mitlist/widgets/chip.dart';
@@ -331,6 +334,67 @@ void main() {
     expect(find.text('Take a new photo'), findsOneWidget);
     expect(find.textContaining('to Shop'), findsNothing);
     await app.dispose(tester);
+  });
+
+  testWidgets('a second photo of the same list goes below the first',
+      (tester) async {
+    final second = File('${Directory.systemTemp.path}/second-page.png')
+      ..writeAsBytesSync(photo);
+    addTearDown(() => second.deleteSync());
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/image_picker'),
+        (call) async => second.path);
+    final app = await open(tester, (reader) {
+      reader.photos = [
+        _clean,
+        [_line('Milk', 0), _line('Butter', 1)]
+      ];
+    });
+    await tester.tap(find.byTooltip('Remove Eggs'));
+    await settle(tester);
+    await tester.tap(find.text('Add another photo'));
+    await settle(tester);
+    await tester.tap(find.text('Choose from gallery'));
+    await settle(tester);
+    expect(find.text('Photo 1'), findsOneWidget);
+    expect(find.text('Photo 2'), findsOneWidget);
+    expect(find.byTooltip('Put Eggs back'), findsOneWidget,
+        reason: 'what was put right stands');
+    expect(find.text('Stands there twice, added once'), findsOneWidget);
+    await tester.tap(find.text('Add 3 items to Shop'));
+    await settle(tester);
+    expect(await onList(app), containsAll(['Milk', 'Bread', 'Butter']));
+    expect(await onList(app), isNot(contains('Eggs')));
+    await app.dispose(tester);
+  });
+
+  // The lines are found on the photo stood upright; the pieces are cut from
+  // what the app draws. A phone's photo lies on its side and says so.
+  testWidgets('a photo that lies on its side is drawn as it is read',
+      (tester) async {
+    final lying = img.Image(width: 60, height: 40);
+    lying.exif.imageIfd.orientation = 6;
+    final bytes = Uint8List.fromList(img.encodeJpg(lying));
+    final read = PagePhoto.decode(bytes);
+    final drawn = await tester.runAsync(() => decodeImageFromList(bytes));
+    expect((read.width, read.height), (40, 60));
+    expect((drawn!.width, drawn.height), (40, 60));
+  });
+
+  testWidgets('a camera that is not allowed says where to allow it',
+      (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/camera'),
+        (call) async => throw PlatformException(code: 'CameraAccessDenied'));
+    await tester.pumpWidget(const MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: LiveSmartCaptureScreen(title: 'List', look: false),
+    ));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('The camera isn’t allowed'), findsWidgets);
+    expect(find.byTooltip('Gallery'), findsOneWidget);
   });
 
   testWidgets('a reader that fails says so, and lines can still be typed',

@@ -151,3 +151,22 @@ first version (receipts only), right before and right after the grocery catalogu
 replaced by the word list. Its mistakes were never looked at.
 
 **Not proven:** a real phone, Safari, and handwriting in French, Spanish and Dutch.
+
+## The check: taps until the list is right
+
+`tool/scan_bar/check.dart` on what the scanner says of the 43 tune photos (`tool/scan_bar/lines.dart`),
+counting a tap for each press and a letter for each key, the add included. A missed line is counted
+as typed, though the check reads most of them when they are tapped on the photo.
+
+| | taps, old form | taps, the check | letters, old form | letters, the check |
+|---|---|---|---|---|
+| A photo, new household | 9.4 | **6.1** | 27.9 | **16.5** |
+| A photo, months of history | 6.9 | **4.1** | 11.6 | **4.9** |
+| Nothing read wrong | 2.7 | **1.0** | 0 | 0 |
+| A wrong word | 2.5 | **1.9** | 19.5 | **10.2** |
+| No item at all (a stray mark, print) | 1.0 | **0.5** | 0 | 0 |
+| A heading or a note | 1.0 | **0.6** | 0 | 0 |
+| A missed line | 2.0 | 2.0 | 8.6 | 8.6 |
+| Another item | 2.8 | **1.9** | 11.9 | **6.5** |
+| One item read as two | 2.7 | **1.8** | 19.5 | **9.5** |
+| Two items read as one | **2.0** | 3.0 | 9.5 | 9.5 |
