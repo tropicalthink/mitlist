@@ -51,6 +51,17 @@ void main() {
         'and juice, and 1/2 c milk.');
   });
 
+  test('a pound read as 1b is a pound', () {
+    final draft = parser.parse(const [
+      OcrLine(text: 'POUND CAKE'),
+      OcrLine(text: '1 1b. pure butter'),
+      OcrLine(text: '2 1bs sugar'),
+      OcrLine(text: '6 large eggs'),
+    ]);
+    expect(draft.ingredients,
+        ['1 lb. pure butter', '2 lbs sugar', '6 large eggs']);
+  });
+
   test('two ingredient columns read column by column', () {
     final draft = parser.parse(_ocrFixture('pedernales_chili_card'));
     // Not the stamp above it, not the byline below it.
