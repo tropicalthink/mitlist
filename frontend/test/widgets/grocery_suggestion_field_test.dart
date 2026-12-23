@@ -22,6 +22,7 @@ class _CapturingSuggestions extends GrocerySuggestionService {
     String groupId, {
     required GrocerySuggestionContext suggestionContext,
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) {
     context = suggestionContext;

@@ -42,6 +42,10 @@ class GrocerySuggestion {
   /// finds Milk in an English app.
   final String matched;
 
+  /// The name that was begun, in whatever language that is.
+  String get inTheirWords =>
+      matched.isEmpty ? name : matched[0].toUpperCase() + matched.substring(1);
+
   /// The household has bought it.
   final bool household;
 
@@ -100,6 +104,7 @@ class GrocerySuggestionService {
     String groupId, {
     required GrocerySuggestionContext suggestionContext,
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) async {
     final q = normaliseText(query);
@@ -116,6 +121,7 @@ class GrocerySuggestionService {
       groupId,
       suggestionContext.usesPrior ? await _prior.baseContext(groupId) : null,
       listContextIds: listContextIds,
+      lang: lang ?? groceryDisplayLang,
       limit: limit,
     );
   }
@@ -128,9 +134,10 @@ class GrocerySuggestionService {
     String groupId,
     HouseholdPriorContext? prior, {
     required List<String> listContextIds,
+    required String lang,
     required int limit,
   }) async {
-    final folded = foldItemWords(q), lang = groceryDisplayLang;
+    final folded = foldItemWords(q);
     if (folded.isEmpty) return const [];
     final words = Words.shipped;
     final (lesson, aliases) = await (
@@ -166,7 +173,7 @@ class GrocerySuggestionService {
       if (item.id == refused) continue;
       final names = {
         ...?words.list[item.id]?.names(lang),
-        canonicalDisplayName(item),
+        canonicalDisplayName(item, lang: lang),
       };
       final mine = names.where(begins).firstOrNull;
       final other = mine != null

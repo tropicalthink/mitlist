@@ -85,8 +85,10 @@ class ScanPipelineService {
     final predictions = <GroceryPrediction>[];
     final ignored = <GroceryPrediction>[];
 
-    // What the household buys, read once for all the lines.
-    final resolutionContext = await _resolver.prepareContext(groupId);
+    // What the household buys and the language of the paper, once for all the
+    // lines.
+    final resolutionContext = (await _resolver.prepareContext(groupId))
+        .forLines([for (final item in parsed) item.itemName]);
 
     for (final item in parsed) {
       var resolved = await _resolver.resolve(

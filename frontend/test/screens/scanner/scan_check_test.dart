@@ -9,19 +9,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:mitlist/config/scan_config.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
+import 'package:mitlist/models/list_models.dart';
+import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/providers/ocr_provider.dart';
 import 'package:mitlist/providers/scan_pipeline_provider.dart';
+import 'package:mitlist/screens/lists/list_detail_screen.dart';
 import 'package:mitlist/screens/scanner/live_smart_capture_screen.dart';
 import 'package:mitlist/screens/scanner/scan_photo.dart';
 import 'package:mitlist/screens/scanner/scan_review_screen.dart';
+import 'package:mitlist/screens/scanner/unfinished_scan.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/ocr_service.dart';
 import 'package:mitlist/services/scan/page_photo.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/services/scan/scan_pipeline_service.dart';
 import 'package:mitlist/widgets/chip.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/offline_app.dart';
+import '../../support/words.dart';
 
 // The check from the photo to the list, over the app's own database and
 // repositories: only the reader is a stand-in.
@@ -109,9 +115,12 @@ void main() {
   }
 
   Future<_App> open(WidgetTester tester, void Function(_Reader reader) before,
-      {Size size = const Size(390, 1600)}) async {
+      {Size size = const Size(390, 1600),
+      String? listId = Household.listId,
+      bool words = false}) async {
     final app = _App();
     before(app.reader);
+    if (words) attachWords(app.db);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -119,19 +128,33 @@ void main() {
       tester,
       Scaffold(
         body: Builder(
-            builder: (context) => TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => ScanReviewScreen(
-                      photo: photo,
-                      groupId: Household.groupId,
-                      userId: Household.me,
-                      targetListId: Household.listId,
-                      targetListName: 'Shop',
-                    ),
-                  )),
-                  child: const Text('scan'),
-                )),
+          builder: (context) => Column(children: [
+            const SizedBox(height: 100),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => ScanReviewScreen(
+                  photo: photo,
+                  groupId: Household.groupId,
+                  userId: Household.me,
+                  targetListId: listId,
+                  targetListName: listId == null ? null : 'Shop',
+                ),
+              )),
+              child: const Text('scan'),
+            ),
+            TextButton(
+              onPressed: () => UnfinishedScan.offer(
+                context,
+                groupId: Household.groupId,
+                userId: Household.me,
+                listId: listId,
+                listName: 'Shop',
+              ),
+              child: const Text('come back'),
+            ),
+          ]),
+        ),
       ),
       size: size,
     );
@@ -288,6 +311,138 @@ void main() {
     await tester.tap(find.text('Add 2 items to Shop'));
     await settle(tester);
     expect(await onList(app), containsAll(['Milk', 'Bread']));
+    await app.dispose(tester);
+  });
+
+  testWidgets('a German line stays German in an English app, and is known',
+      (tester) async {
+    final app = await open(tester, words: true, (reader) {
+      reader.photos = [
+        [_line('Käse', 0), _line('Rhabarber', 1), _line('Brot', 2)]
+      ];
+    });
+    await tester.tap(find.text('Brot'));
+    await settle(tester);
+    await tester.enterText(find.byType(EditableText), 'Limet');
+    await tester.pump(const Duration(milliseconds: 200));
+    await settle(tester);
+    expect(find.widgetWithText(AppChip, 'Limetten'), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppChip, 'Limetten'));
+    await settle(tester);
+    await tester.tap(find.text('Add 3 items to Shop'));
+    await settle(tester);
+    final linked = {
+      for (final row in await app.db.select(app.db.listItemsTable).get())
+        row.name: row.canonicalItemId,
+    };
+    expect(linked.keys, containsAll(['Käse', 'Rhabarber', 'Limetten']));
+    expect(linked['Käse'], 'cheese');
+    expect(linked['Rhabarber'], isNotNull);
+    expect(linked['Limetten'], isNotNull);
+    await app.dispose(tester);
+  });
+
+  for (final meanwhile in [false, true]) {
+    testWidgets(
+        'undo takes a list made for the scan along'
+        '${meanwhile ? ', unless something was put on it since' : ''}',
+        (tester) async {
+      final app = await open(tester, (_) {}, listId: null);
+      Future<List<ItemList>> made() async => [
+            for (final list in await (await app.container!
+                    .read(listRepositoryProvider.future))
+                .getListsByGroupOnce(
+              Household.groupId,
+            ))
+              if (list.name == 'Party') list,
+          ];
+      await tester.tap(find.text('Add 3 items to a list'));
+      await settle(tester);
+      await tester.tap(find.text('New list…'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField).last, 'Party');
+      await tester.tap(find.text('Create list'));
+      await settle(tester);
+      expect(find.byType(ScanReviewScreen), findsNothing);
+      final list = (await made()).single;
+      if (meanwhile) {
+        await (await app.container!.read(listRepositoryProvider.future))
+            .createItemOfflineFirst(
+                list.id, const CreateListItemRequest(name: 'Candles'));
+      }
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(await made(), hasLength(meanwhile ? 1 : 0));
+      final left =
+          await (await app.container!.read(listRepositoryProvider.future))
+              .getItemsByListOnce(list.id);
+      expect([for (final item in left) item.name], [if (meanwhile) 'Candles']);
+      await app.dispose(tester);
+    });
+  }
+
+  testWidgets('a check the app was closed in comes back once, as it stood',
+      (tester) async {
+    final app = await open(tester, (reader) {
+      reader.photos = [
+        [
+          _line('Milk', 0),
+          _line('Mlch', 1, sure: 0.3, other: 'Matches'),
+          _line('Bread', 2),
+        ]
+      ];
+    });
+    await tester.tap(find.text('Matches'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Remove Bread'));
+    await settle(tester);
+    const key = 'scan_unfinished:${Household.me}';
+    final prefs = await SharedPreferences.getInstance();
+    final kept = prefs.getString(key);
+    expect(kept, isNotNull);
+
+    // Left by hand, nothing is kept.
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await tester.tap(find.text('Leave out'));
+    await settle(tester);
+    expect(prefs.getString(key), isNull);
+
+    // Closed by the phone, it is.
+    await prefs.setString(key, kept!);
+    await tester.tap(find.text('come back'));
+    await settle(tester);
+    expect(prefs.getString(key), isNull);
+    expect(find.text('2 lines are not on the list yet'), findsOneWidget);
+    await tester.tap(find.text('Open'));
+    await settle(tester);
+    expect(find.byTooltip('Remove Milk'), findsOneWidget);
+    expect(find.byTooltip('Remove Bread'), findsNothing);
+    expect(find.text('Bread'), findsOneWidget);
+    final before = await onList(app);
+    await tester.tap(find.text('Add 2 items to Shop'));
+    await settle(tester);
+    expect((await onList(app)).toSet(), {...before, 'Milk', 'Matches'});
+    expect(prefs.getString(key), isNull);
+    await app.dispose(tester);
+  });
+
+  testWidgets('the list it was for says so when it is opened', (tester) async {
+    final app = _App();
+    await UnfinishedScan.keep(
+      userId: Household.me,
+      groupId: Household.groupId,
+      listId: Household.listId,
+      count: 2,
+      sheets: [
+        ['en', <Object>[], <Object>[], <Object>[]]
+      ],
+    );
+    await app.open(tester, const ListDetailScreen(listId: Household.listId));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('2 lines are not on the list yet'), findsOneWidget);
     await app.dispose(tester);
   });
 

@@ -24,6 +24,7 @@ class ScanAdding {
     required this.groupId,
     required this.userId,
     required this.listId,
+    this.isNew = false,
   })  : _lists = lists,
         _learning = learning,
         _links = links;
@@ -32,6 +33,9 @@ class ScanAdding {
   final LearningService _learning;
   final CanonicalLinkService _links;
   final String groupId, userId, listId;
+
+  /// The list was made for this scan, so it goes with it.
+  final bool isNew;
 
   /// How many lines went on, and what was there already, as the list spells it.
   int added = 0;
@@ -175,11 +179,20 @@ class ScanAdding {
     }
   }
 
+  /// Unless somebody put something on it since. Where that cannot be asked, a
+  /// list the household may have seen stays.
+  Future<void> _dropList() async {
+    await _lists.refreshItems(listId).timeout(const Duration(seconds: 5));
+    if ((await _lists.getItemsByListOnce(listId)).isNotEmpty) return;
+    await _lists.deleteListOfflineFirst(listId);
+  }
+
   /// The list as it was before, and nothing learned.
   Future<void> undo() async {
     for (final step in [
       ..._undo.reversed,
       for (final lesson in _lessons) () => _learning.takeBack(lesson),
+      if (isNew) _dropList,
     ]) {
       try {
         await step();

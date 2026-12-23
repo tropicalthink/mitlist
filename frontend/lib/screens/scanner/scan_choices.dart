@@ -118,7 +118,7 @@ List<ScanChoice> scanChoices(
 
 const kScanChoices = 4;
 
-final _between = RegExp(r'\s+[-–/]\s+|\s*[,;]\s+');
+final _between = RegExp(r'\s+[-–/]\s+|\s*[,;]\s+|\s*\+\s*');
 
 /// Whether [b] stands behind [a] in the same row of the photo, close enough to
 /// be the rest of it.

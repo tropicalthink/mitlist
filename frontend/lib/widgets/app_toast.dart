@@ -67,9 +67,10 @@ class AppToast {
     String message, {
     String? actionLabel,
     VoidCallback? onAction,
+    Duration? duration,
   }) =>
       _show(context, message, AppToastTone.info,
-          actionLabel: actionLabel, onAction: onAction);
+          duration: duration, actionLabel: actionLabel, onAction: onAction);
 
   /// A success the user can take back. Stays ten seconds, over three times as
   /// long as a plain confirmation, because an undo nobody has time to reach is

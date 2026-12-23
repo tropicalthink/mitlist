@@ -13,6 +13,7 @@ class ScanReviewScreen extends StatelessWidget {
     super.key,
     this.photo,
     this.scanResult,
+    this.unfinished,
     required this.groupId,
     required this.userId,
     this.targetListId,
@@ -21,6 +22,7 @@ class ScanReviewScreen extends StatelessWidget {
 
   final Uint8List? photo;
   final GroceryScanResult? scanResult;
+  final List<Object?>? unfinished;
   final String groupId;
   final String userId;
   final String? targetListId;
@@ -32,6 +34,7 @@ class ScanReviewScreen extends StatelessWidget {
         builder: () => view.ScanReviewScreen(
           photo: photo,
           scanResult: scanResult,
+          unfinished: unfinished,
           groupId: groupId,
           userId: userId,
           targetListId: targetListId,

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/l10n/app_localizations.dart';
@@ -479,6 +480,32 @@ void main() {
       expect(added(), ['Milk', 'Chalot', 'Bread']);
       expect(find.byType(ScanReviewScreen), findsNothing);
       await tester.pump(const Duration(seconds: 10));
+    });
+
+    testWidgets('the add button says all of it in German at 200 %',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpReview(
+        tester,
+        db: db,
+        listService: listService,
+        listRepository: listRepository,
+        scanResult: GroceryScanResult(items: [
+          line('Zwiebeln', ConfidenceLevel.autoAccept),
+          line('Brot', ConfidenceLevel.autoAccept),
+        ]),
+        targetListId: 'list-existing',
+        targetListName: 'Wocheneinkauf',
+        locale: const Locale('de'),
+        theme: MitlistTheme.light,
+      );
+      final words = tester.renderObject<RenderParagraph>(
+          find.text('2 Einträge zu Wocheneinkauf hinzufügen'));
+      expect(words.didExceedMaxLines, isFalse);
     });
 
     for (final (name, theme) in [

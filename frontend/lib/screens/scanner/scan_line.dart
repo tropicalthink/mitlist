@@ -9,6 +9,7 @@ import '../../providers/grocery_provider.dart';
 import '../../providers/list_provider.dart' show grocerySeedProvider;
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/resolution/string_sim.dart' show normaliseText;
+import '../../services/scan/resolve_result.dart';
 import '../../services/scan/scan_models.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -39,6 +40,91 @@ class ScanLine {
       : read = GroceryPrediction(id: id, rawText: '', displayName: ''),
         next = null,
         choices = [];
+
+  /// One of [toJson].
+  factory ScanLine.fromJson(List json, {ScanLine? next}) {
+    final [
+      String id,
+      String raw,
+      String? name,
+      String shown,
+      String? item,
+      num quantity,
+      String unit,
+      int level,
+      int mark,
+      Object? place,
+      List others,
+      List? says,
+      bool withNext,
+      bool byHand,
+      bool refused,
+    ] = json;
+    final line = raw.isEmpty
+        ? ScanLine.added(id, decodePlace(place))
+        : ScanLine(
+            GroceryPrediction(
+              id: id,
+              rawText: raw,
+              itemName: name,
+              displayName: shown,
+              canonicalItemId: item,
+              quantity: quantity.toDouble(),
+              unit: unit,
+              confidenceLevel: ConfidenceLevel.values[level],
+              markStatus: MarkStatus.values[mark],
+              place: decodePlace(place),
+              alternatives: [
+                for (final [String name, String? item] in others.cast<List>())
+                  ResolveAlternative(displayName: name, canonicalItemId: item),
+              ],
+            ),
+            next: next);
+    line
+      ..byHand = byHand
+      ..refused = refused
+      ..says = null;
+    if (says == null) return line;
+    final said = ScanChoice([
+      for (final [String name, num quantity, String unit, String? item]
+          in says.cast<List>())
+        ScanThing(name,
+            quantity: quantity.toDouble(), unit: unit, canonicalItemId: item),
+    ], withNext: withNext);
+    line.says = said;
+    final at = line.choices.indexWhere((c) => c.shown == said.shown);
+    line.choices =
+        at < 0 ? [said, ...line.choices] : ([...line.choices]..[at] = said);
+    return line;
+  }
+
+  /// What was read and what the person made of it, for [ScanLine.fromJson].
+  List<Object?> toJson() => [
+        read.id,
+        read.rawText,
+        read.itemName,
+        read.displayName,
+        read.canonicalItemId,
+        read.quantity,
+        read.unit,
+        read.confidenceLevel.index,
+        read.markStatus.index,
+        if (place case final at?) encodePlace(at) else null,
+        [
+          for (final other in read.alternatives)
+            [other.displayName, other.canonicalItemId],
+        ],
+        if (says case final says?)
+          [
+            for (final t in says.things)
+              [t.name, t.quantity, t.unit, t.canonicalItemId],
+          ]
+        else
+          null,
+        says?.withNext ?? false,
+        byHand,
+        refused,
+      ];
 
   final GroceryPrediction read;
   final OcrPlace? place;
@@ -335,12 +421,16 @@ class ScanLineField extends ConsumerStatefulWidget {
     super.key,
     required this.line,
     required this.groupId,
+    required this.lang,
     required this.controller,
     required this.onDone,
   });
 
   final ScanLine line;
   final String groupId;
+
+  /// The language of the paper, which is what the chips speak.
+  final String lang;
 
   /// The page's own, so what is typed outlives a turned phone and goes along
   /// when the list is added.
@@ -390,6 +480,7 @@ class _ScanLineFieldState extends ConsumerState<ScanLineField> {
             composerQuery(text),
             widget.groupId,
             suggestionContext: GrocerySuggestionContext.shoppingList,
+            lang: widget.lang,
             limit: 6,
           );
     } catch (_) {
@@ -416,11 +507,11 @@ class _ScanLineFieldState extends ConsumerState<ScanLineField> {
             seen.add(normaliseText(choice.label)))
           (choice.label, () => widget.onDone(choice)),
       for (final item in _found)
-        if (seen.add(normaliseText(item.name)))
+        if (seen.add(normaliseText(item.inTheirWords)))
           (
-            item.name,
+            item.inTheirWords,
             () => widget.onDone(typedChoice(
-                  composerWithName(widget.controller.text, item.name),
+                  composerWithName(widget.controller.text, item.inTheirWords),
                   canonicalItemId: item.canonicalItemId,
                 )),
           ),

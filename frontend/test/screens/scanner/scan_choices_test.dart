@@ -37,6 +37,8 @@ void main() {
     expect([for (final t in choice.things) (t.name, t.quantity)],
         [('Milch', 2.0), ('Brot', 1.0)]);
     expect(choice.shown, '2 Milch + Brot');
+    expect(scanChoices(read('Goose Island+Burgers'))[1].shown,
+        'Goose Island + Burgers');
     expect(scanChoices(read('Butter (stick, unsalted)')), hasLength(1),
         reason: 'brackets hold one thing');
   });

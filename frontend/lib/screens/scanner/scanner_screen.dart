@@ -13,6 +13,7 @@ import '../../widgets/mitlist_app_bar.dart';
 import '../../l10n/app_localizations.dart';
 import 'scan_review_screen.dart';
 import 'smart_capture_launcher.dart';
+import 'unfinished_scan.dart';
 
 class ScannerScreen extends ConsumerStatefulWidget {
   /// Pass the current household group id to enable grocery-pipeline mode.
@@ -32,6 +33,15 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   void initState() {
     super.initState();
     ref.read(grocerySeedProvider);
+    unawaited(_offerUnfinished());
+  }
+
+  Future<void> _offerUnfinished() async {
+    final groupId = widget.groupId;
+    final userId = widget.userId ??
+        (await ref.read(authServiceProviderAsync.future)).cachedMe?.id;
+    if (groupId == null || userId == null || !mounted) return;
+    await UnfinishedScan.offer(context, userId: userId, groupId: groupId);
   }
 
   /// Takes a photo and opens the check, which reads it.

@@ -15,11 +15,13 @@ import '../../moments/moment_director.dart';
 import '../../providers/grocery_provider.dart';
 import '../../providers/list_provider.dart';
 import '../../providers/ocr_provider.dart';
+import '../../services/canonical_display.dart' show groceryDisplayLang;
 import '../../services/scan/extraction_service.dart';
 import '../../services/scan/ocr_training_data_service.dart';
 import '../../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../../services/scan/resolve_result.dart';
 import '../../services/scan/scan_models.dart';
+import '../../services/words/word_list.dart' show WordList;
 import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/friendly_error.dart';
@@ -38,6 +40,7 @@ import 'scan_choices.dart';
 import 'scan_line.dart';
 import 'scan_photo.dart';
 import 'smart_capture_launcher.dart';
+import 'unfinished_scan.dart';
 
 const _uuid = Uuid();
 const _newListSentinel = '__new__';
@@ -54,6 +57,9 @@ class _Sheet {
 
   /// In the order of the paper.
   List<ScanLine> lines = [];
+
+  /// The language it is written in.
+  String lang = groceryDisplayLang;
 
   /// Crossed out on it, or no line of the list.
   List<ScanLine> leftOut = [];
@@ -74,7 +80,35 @@ class _Sheet {
       read.add(ScanLine(item, next: rest ? after : null));
     }
     lines = read.reversed.toList();
+    lang = WordList.shipped.languageOf(
+        [for (final line in lines) line.read.cleanName], groceryDisplayLang);
     leftOut = [for (final item in result.ignored) ScanLine.leftOut(item)];
+  }
+
+  /// Everything but the photo, for [_Sheet.fromJson].
+  List<Object?> toJson() => [
+        lang,
+        for (final some in [lines, leftOut, added])
+          [for (final line in some) line.toJson()],
+      ];
+
+  factory _Sheet.fromJson(List json) {
+    final [String lang, List lines, List leftOut, List added] = json;
+    final sheet = _Sheet(null)..lang = lang;
+    ScanLine? after;
+    for (final line in lines.reversed) {
+      final joined = after?.read.place, one = ScanLine.fromJson(line as List);
+      final rest =
+          joined != null && one.place != null && goesOn(one.place!, joined);
+      after = rest ? ScanLine.fromJson(line, next: after) : one;
+      sheet.lines.insert(0, after);
+    }
+    sheet.leftOut = [
+      for (final line in leftOut) ScanLine.fromJson(line as List)
+    ];
+    sheet.added
+        .addAll([for (final line in added) ScanLine.fromJson(line as List)]);
+    return sheet;
   }
 }
 
@@ -83,20 +117,23 @@ class _Sheet {
 /// not sure of come first, each with its own piece of the paper.
 ///
 /// Give it a [photo] and it reads it itself, the photo on screen meanwhile; or
-/// a [scanResult] that is there already.
+/// a [scanResult] that is there already; or the [unfinished] check that the app
+/// was closed in the middle of ([UnfinishedScan]).
 class ScanReviewScreen extends ConsumerStatefulWidget {
   const ScanReviewScreen({
     super.key,
     this.photo,
     this.scanResult,
+    this.unfinished,
     required this.groupId,
     required this.userId,
     this.targetListId,
     this.targetListName,
-  }) : assert(photo != null || scanResult != null);
+  }) : assert(photo != null || scanResult != null || unfinished != null);
 
   final Uint8List? photo;
   final GroceryScanResult? scanResult;
+  final List<Object?>? unfinished;
   final String groupId;
   final String userId;
   final String? targetListId;
@@ -119,7 +156,11 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   void initState() {
     super.initState();
     final result = widget.scanResult;
-    if (result != null) {
+    if (widget.unfinished case final sheets?) {
+      _sheets.addAll([for (final s in sheets) _Sheet.fromJson(s as List)]);
+      _touched = true;
+      _keep();
+    } else if (result != null) {
       final sheet = _Sheet(result.imageBytes)..take(result);
       _sheets.add(sheet);
       unawaited(_draw(sheet));
@@ -148,7 +189,24 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       sheet.image?.dispose();
     }
     _typed.dispose();
+    // Added or left: either way it is finished.
+    unawaited(UnfinishedScan.drop(widget.userId));
     super.dispose();
+  }
+
+  /// Best effort: without it the check only does not outlive the app.
+  void _keep() {
+    final count = _things.length + _open;
+    unawaited((count == 0
+            ? UnfinishedScan.drop(widget.userId)
+            : UnfinishedScan.keep(
+                userId: widget.userId,
+                groupId: widget.groupId,
+                listId: widget.targetListId,
+                count: count,
+                sheets: [for (final sheet in _sheets) sheet.toJson()],
+              ))
+        .catchError(reportSilentFailure));
   }
 
   Future<void> _lookAtList() async {
@@ -211,6 +269,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       );
       if (gone()) return;
       setState(() => sheet.take(result));
+      _keep();
     } catch (e, stack) {
       debugPrint('list scan failed: $e\n$stack');
       if (gone()) return;
@@ -233,10 +292,13 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
   // Putting lines right
   // ---------------------------------------------------------------------------
 
-  void _put(VoidCallback change) => setState(() {
-        _touched = true;
-        change();
-      });
+  void _put(VoidCallback change) {
+    setState(() {
+      _touched = true;
+      change();
+    });
+    _keep();
+  }
 
   /// Opens [line] for typing: its words are marked, not its amount, so the
   /// next key replaces what was read wrong and keeps what was read right.
@@ -386,8 +448,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     _finishTyping();
     if (_things.isEmpty) return;
     final l10n = AppLocalizations.of(context)!;
-    final listId = await _resolveTargetListId();
-    if (listId == null || !mounted) return;
+    final target = await _resolveTargetList();
+    if (target == null || !mounted) return;
     setState(() => _adding = true);
     final adding = ScanAdding(
       lists: await ref.read(listRepositoryProvider.future),
@@ -395,7 +457,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
       links: ref.read(canonicalLinkServiceProvider),
       groupId: widget.groupId,
       userId: widget.userId,
-      listId: listId,
+      listId: target.id,
+      isNew: target.isNew,
     );
     try {
       await adding.learn(_lessons);
@@ -516,15 +579,16 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     Navigator.of(context).pop();
   }
 
-  Future<String?> _resolveTargetListId() async {
+  Future<({String id, bool isNew})?> _resolveTargetList() async {
     final targetListId = widget.targetListId;
-    if (targetListId != null) return targetListId;
+    if (targetListId != null) return (id: targetListId, isNew: false);
 
     final picked = await _showListPicker();
     if (picked == null || !mounted) return null;
-    if (picked != _newListSentinel) return picked;
+    if (picked != _newListSentinel) return (id: picked, isNew: false);
 
-    return _createTargetList();
+    final created = await _createTargetList();
+    return created == null ? null : (id: created, isNew: true);
   }
 
   Future<String?> _createTargetList() async {
@@ -755,6 +819,7 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
           key: ValueKey(line.read.id),
           line: line,
           groupId: widget.groupId,
+          lang: sheet.lang,
           controller: _typed,
           onDone: (choice) => _say(line, choice),
         ),
@@ -825,6 +890,8 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
                           : listName != null
                               ? l10n.scanReviewAddItemsTo(count, listName)
                               : l10n.scanReviewAddItems(count),
+              // A list's name may be long, and the text large.
+              maxLines: 4,
               onPressed: !any || _adding || _sheets.any((s) => s.reading)
                   ? null
                   : _addToList,
