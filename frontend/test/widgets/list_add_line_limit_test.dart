@@ -68,4 +68,17 @@ void main() {
 
     expect(controller.text, full);
   });
+
+  // A browser's one-line field turned a pasted list into one long item.
+  testWidgets('a list can be pasted in a browser and on a phone',
+      (tester) async {
+    await _pumpAddLine(tester);
+    final field =
+        tester.widget<TextField>(find.byKey(const ValueKey('list-add-line')));
+
+    expect(field.maxLines, greaterThan(1));
+    expect(ListAddLine.keyboard(web: true), TextInputType.multiline);
+    // Return adds on a phone only with the plain keyboard.
+    expect(field.keyboardType, TextInputType.text);
+  });
 }
