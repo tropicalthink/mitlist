@@ -976,7 +976,7 @@ class RecipeRepository {
           await ResponseCacheInterceptor.liveOnly(() => _remote.getRecipe(id));
       await _cacheSkippingPending([recipe], asked);
     } catch (e) {
-      if (!isNotFoundError(e)) rethrow;
+      if (!isGoneError(e)) rethrow;
       if (!_db.isCurrent(asked.since)) return;
       _answers.overtake(_answerKey(id));
       await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(id))).go();
