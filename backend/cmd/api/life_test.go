@@ -43,6 +43,7 @@ type life struct {
 	mu     sync.Mutex
 	log    []string
 	bad    []string
+	hangUp int // one write in this many loses its connection (0: none)
 }
 
 var foreign = []string{"EUR", "USD", "JPY", "KWD", "HUF"}
@@ -60,6 +61,13 @@ func (l *life) send(who person, method, path, key string, body any) reply {
 		req.Header.Set("Idempotency-Key", key)
 	}
 	n := l.addr.Add(1)
+	// LIFE_HANGUPS=5: one write in five loses its connection somewhere on the
+	// way, as a phone in a lift does.
+	if l.hangUp > 0 && method != "GET" && int(n)%l.hangUp == 0 {
+		ctx, cancel := context.WithTimeout(req.Context(), time.Duration(n%23)*400*time.Microsecond)
+		defer cancel()
+		req = req.WithContext(ctx)
+	}
 	req.RemoteAddr = fmt.Sprintf("11.%d.%d.%d:4000", (n>>16)&255, (n>>8)&255, n&255)
 	rec := httptest.NewRecorder()
 	l.s.handler.ServeHTTP(rec, req)
@@ -69,7 +77,7 @@ func (l *life) send(who person, method, path, key string, body any) reply {
 	if path[:min(len(path), 9)] != "/finance/" || method != "GET" {
 		l.log = append(l.log, line)
 	}
-	if r.status >= 500 {
+	if r.status >= 500 && req.Context().Err() == nil {
 		l.bad = append(l.bad, "5XX "+line)
 	}
 	l.mu.Unlock()
@@ -438,6 +446,7 @@ func newLife(t *testing.T, s *apiServer, people int) *life {
 	for _, p := range l.people[1 : people-people/4] {
 		require.Less(t, l.send(p, "POST", "/groups/join", "", map[string]any{"code": inv.Code}).status, 300)
 	}
+	l.hangUp = runs("LIFE_HANGUPS", 0)
 	return l
 }
 
