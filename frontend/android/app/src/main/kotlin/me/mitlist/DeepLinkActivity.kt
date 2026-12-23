@@ -21,11 +21,14 @@ import android.os.Bundle
  * runs in. The tab sits above MainActivity in this app's task, so a redirect
  * delivered straight to MainActivity (`singleTop`) would stack a *second*
  * Flutter activity on top of the tab and leave the browser in the back stack.
- * This activity is `singleTask`, so launching it clears everything above it —
- * the tab included — and forwarding with `CLEAR_TOP | SINGLE_TOP` then reuses
- * the existing MainActivity, delivering the link to its `onNewIntent` for
- * Flutter's router to pick up. From a cold start there is nothing to clear
- * and MainActivity simply launches with the link as its initial route.
+ * This activity gets a task of its own (`singleTask` with no affinity), so the
+ * link is forwarded with `NEW_TASK`: that finds the task MainActivity already
+ * runs in, `CLEAR_TOP` closes what is above it there — the tab included — and
+ * `SINGLE_TOP` delivers the link to its `onNewIntent` for Flutter's router to
+ * pick up. Without `NEW_TASK` every link and share into an open app started a
+ * second MainActivity here: two apps on one database, the new one unable to
+ * write. From a cold start MainActivity simply launches with the link as its
+ * initial route.
  *
  * It also takes text shared from another app (`ACTION_SEND`, `text/plain`,
  * such as a link from the browser) and forwards it the same way, as
@@ -50,7 +53,11 @@ class DeepLinkActivity : Activity() {
                 Intent(this, MainActivity::class.java).apply {
                     action = Intent.ACTION_VIEW
                     data = link
-                    addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                    )
                 },
             )
         }
