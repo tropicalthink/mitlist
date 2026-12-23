@@ -427,6 +427,28 @@ void main() {
     await _end(tester);
   });
 
+  // The staples were cut to slivers and the note filled what was left, so
+  // nothing that was added could be seen.
+  testWidgets('offline on a small phone, a line just added is in view',
+      (tester) async {
+    await _pump(tester, server: null);
+    // What the keyboard and the offline bar leave of a 533 high screen.
+    await tester.binding.setSurfaceSize(const Size(360, 165));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (final word in ['Eggs', 'Milk', 'Rice', 'Tea']) {
+      await tester.enterText(find.byType(EditableText).first, word);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      expect(find.byKey(const ValueKey('staple-Bread')), findsNothing);
+      final line = find.widgetWithText(ListItemLine, word);
+      expect(line, findsOneWidget);
+      expect(tester.getBottomLeft(line).dy, lessThan(168));
+    }
+    await _end(tester);
+  });
+
   testWidgets('a server without guest_start keeps the account-first welcome',
       (tester) async {
     final s = await _pump(tester, server: {'guest': true, 'password': true});

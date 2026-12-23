@@ -45,6 +45,8 @@ void main() {
       };
       words.forEach((key, message) => expect(page[key], arb[message],
           reason: '$key is not $message (lib/l10n/app_$language.arb)'));
+      // Said only here: the app itself does not start without them.
+      expect(page['storage'], allOf(contains('mitlist'), contains('ookies')));
       final counted = arb['welcomeInviteTo'] as String;
       expect(counted, contains('=1{${page['toOne']}}'));
       expect(counted, contains('other{${page['toMany']}}'));

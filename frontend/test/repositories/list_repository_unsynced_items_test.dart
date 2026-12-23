@@ -52,6 +52,18 @@ void main() {
     expect(remote.listItemsCalls, 2);
   });
 
+  // Signing out empties the database and the app runs on: the next sign-in's
+  // Home stayed blank until a list was opened.
+  test('after a sign-out nothing counts as fetched', () async {
+    await repo.fetchUnsyncedItems('group-1');
+    expect(remote.listItemsCalls, 2);
+
+    await db.clearAllUserData();
+    await db.upsertListsRows([_list('opened'), _list('never-opened')]);
+    await repo.fetchUnsyncedItems('group-1');
+    expect(remote.listItemsCalls, 4);
+  });
+
   test('a list nobody opened here is read before something is merged into it',
       () async {
     await repo.getItemsToMergeWith('never-opened');

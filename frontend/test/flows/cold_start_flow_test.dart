@@ -25,6 +25,7 @@ import 'package:mitlist/router.dart';
 import 'package:mitlist/screens/auth/cold_start_screen.dart';
 import 'package:mitlist/screens/auth/welcome_screen.dart';
 import 'package:mitlist/screens/lists/list_detail_screen.dart';
+import 'package:mitlist/widgets/app_button.dart';
 import 'package:mitlist/widgets/list/list_detail_skeleton.dart';
 import 'package:mitlist/widgets/list/staple_chips.dart';
 import 'package:mitlist/screens/lists/lists_screen.dart';
@@ -688,6 +689,37 @@ void main() {
     expect(find.text('Oat milk'), findsWidgets);
     await phone.close(tester);
   });
+
+  for (final lost in [false, true]) {
+    testWidgets(
+        lost
+            ? 'a session the server ended goes on where it was after sign-in'
+            : 'Sign in on the first list goes to the account, not back to the '
+                'list left behind', (tester) async {
+      final phone = _Phone();
+      await phone.open(tester);
+      await addThenSwap(tester, phone);
+      final app = phone.container;
+      if (lost) {
+        phone.auth.signedIn = false;
+        app.read(sessionLostProvider.notifier).state = true;
+        app.read(authStateProvider.notifier).state = false;
+      } else {
+        await tester.tap(find.byKey(const ValueKey('list-sign-in')));
+        await phone.settle(tester, 4);
+        await tester.tap(find.widgetWithText(AppButton, 'Sign in').last);
+      }
+      await phone.settle(tester, 8);
+      expect(app.read(authStateProvider), isFalse);
+
+      app.read(authStateProvider.notifier).state = true;
+      await tester.pump();
+      expect(app.read(routerProvider).state.uri.path,
+          lost ? startsWith('/lists/') : '/home');
+      await phone.settle(tester, 8);
+      await phone.close(tester);
+    });
+  }
 
   testWidgets('a second tap on the waiting back arrow takes it back',
       (tester) async {

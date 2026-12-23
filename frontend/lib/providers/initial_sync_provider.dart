@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../router.dart';
 import '../services/response_cache_interceptor.dart';
+import '../utils/active_group_context.dart';
 import 'billing_provider.dart';
 import 'chore_provider.dart';
 import 'finance_provider.dart';
@@ -79,11 +80,22 @@ class InitialSyncNotifier extends StateNotifier<InitialSyncStatus> {
         failures++;
       }
 
-      final groupId = _ref.read(currentGroupIdProvider);
+      // A phone or browser someone just signed in on has no saved choice, and
+      // Home may not have made it yet: pull the household it will open.
+      final groupId = _ref.read(currentGroupIdProvider) ??
+          resolveActiveGroupId(
+              await (await _ref.read(groupRepositoryProvider.future))
+                  .getGroupsOnce(),
+              null);
       if (groupId != null) {
         final results = await Future.wait<bool>([
-          _guard(() async => (await _ref.read(listRepositoryProvider.future))
-              .refreshLists(groupId)),
+          _guard(() async {
+            final repo = await _ref.read(listRepositoryProvider.future);
+            await repo.refreshLists(groupId);
+            // Home counts what is open: the lists that just arrived bring
+            // only their preview lines.
+            return repo.fetchUnsyncedItems(groupId);
+          }),
           _guard(() async => (await _ref.read(choreRepositoryProvider.future))
               .refreshCurrentChores(groupId)),
           _guard(() async => (await _ref.read(financeRepositoryProvider.future))

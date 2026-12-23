@@ -92,10 +92,6 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonPreview": "Preview",
-  "@commonPreview": {
-    "description": "Generic preview label"
-  },
   "commonCopy": "Copy",
   "@commonCopy": {
     "description": "Generic copy action"
@@ -4140,10 +4136,6 @@
         "type": "num"
       }
     }
-  },
-  "shareTargetPreviewPlaceholder": "Paste text here now, or send content from the share extension when that integration is available.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
   },
   "shareTargetDestLists": "Lists",
   "@shareTargetDestLists": {
@@ -8457,6 +8449,14 @@
   "pushPromptDeniedHint": "Notifications are off for mitlist. You can turn them on in your phone's settings.",
   "@pushPromptDeniedHint": {
     "description": "Toast shown when the OS refused notification permission"
+  },
+  "pushPromptDeniedHintBrowser": "Notifications are blocked for mitlist. You can allow them in your browser's settings.",
+  "@pushPromptDeniedHintBrowser": {
+    "description": "Toast shown when the web browser refused notification permission"
+  },
+  "notifPrefBrowserCannot": "This browser can't show notifications. On an iPhone or iPad, add mitlist to your Home Screen (Share, then Add to Home Screen) and open it from there.",
+  "@notifPrefBrowserCannot": {
+    "description": "Card body on the notification preferences screen in a browser without notifications, as a Safari tab on an iPhone is"
   },
   "notifPrefDeviceOffTitle": "Notifications are off on this device",
   "@notifPrefDeviceOffTitle": {

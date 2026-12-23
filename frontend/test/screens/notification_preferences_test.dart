@@ -176,6 +176,42 @@ void main() {
     expect(service.lastUpdated?.choreDueDayOf, isFalse);
   });
 
+  // A Safari tab on an iPhone: "Turn on" pointed to the phone's settings,
+  // where there is nothing to turn on.
+  testWidgets('a browser without notifications says so and offers no button',
+      (tester) async {
+    final now = DateTime.utc(2026, 1, 1);
+    const groupId = '11111111-1111-1111-1111-111111111111';
+    final service = _PreferenceService(const [
+      NotificationPreferenceModel(id: 'p', userId: 'u', groupId: groupId),
+    ]);
+    final (accountOverride, db) = _accountRepo(service);
+    addTearDown(db.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          cachedGroupsProvider.overrideWith((ref) async => [
+                Group(id: groupId, name: 'Home', createdAt: now, updatedAt: now)
+              ]),
+          notificationServiceProviderAsync.overrideWith((ref) async => service),
+          accountOverride,
+          _profile(null),
+          serverProvidersAnswerProvider
+              .overrideWith((ref) async => const {'email': true}),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NotificationPreferencesScreen(browserCannot: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining("This browser can't show"), findsOneWidget);
+    expect(find.text('Turn on'), findsNothing);
+  });
+
   testWidgets('offline toggles are queued and keep the new value',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1200, 1800));

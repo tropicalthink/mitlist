@@ -30,7 +30,8 @@ class NotificationService {
         query['offset'] = offset;
       }
       final r = await _dio.get('/notifications', queryParameters: query);
-      final data = (r.data as List).cast<dynamic>();
+      // A server up to 1.1.2 answers null for an empty inbox.
+      final data = (r.data as List?) ?? const [];
       return data
           .map((e) =>
               NotificationModel.fromJson((e as Map).cast<String, dynamic>()))

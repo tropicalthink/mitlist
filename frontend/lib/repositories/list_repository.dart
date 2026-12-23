@@ -184,7 +184,17 @@ class ListRepository {
   /// Lists whose whole item set has been fetched since this repository was
   /// created (opened, or refreshed by a live event). Others may only hold the
   /// preview lines `_hydrateMissingListPreviews` cached.
-  final Set<String> _itemsFetched = {};
+  /// Emptied with the device's database: after a sign-out nothing is here.
+  Set<String> get _itemsFetched {
+    if (!_db.isCurrent(_itemsFetchedSince)) {
+      _itemsFetchedLists.clear();
+      _itemsFetchedSince = _db.moment;
+    }
+    return _itemsFetchedLists;
+  }
+
+  final Set<String> _itemsFetchedLists = {};
+  late DatabaseMoment _itemsFetchedSince = _db.moment;
 
   /// Prefix of the id a list created on this device carries until its
   /// `createList` op has synced. Never a valid server id, so nothing that
@@ -610,7 +620,7 @@ class ListRepository {
     _noteInkMakers(remote);
     await _reconcileListItems(listId, remote,
         since: since, asked: asked, whole: offset == 0);
-    if (offset == 0) _itemsFetched.add(listId);
+    if (offset == 0 && _db.isCurrent(since)) _itemsFetched.add(listId);
     return remote.length;
   }
 
@@ -645,6 +655,10 @@ class ListRepository {
     return all;
   }
 
+  /// Lists [fetchUnsyncedItems] is asking for right now: Home and the launch
+  /// refresh both call it.
+  final Set<String> _unsyncedAsked = {};
+
   /// Fetches the items of every active list in [groupId] whose whole item set
   /// has not been fetched this session, so counts summed across lists (Home's
   /// "items left") are not limited to the preview lines a list nobody opened
@@ -657,7 +671,8 @@ class ListRepository {
       for (final list in lists)
         if (!list.isArchived &&
             !isLocalListId(list.id) &&
-            !_itemsFetched.contains(list.id))
+            !_itemsFetched.contains(list.id) &&
+            _unsyncedAsked.add(list.id))
           list.id,
     ];
     var next = 0;
@@ -668,6 +683,8 @@ class ListRepository {
           await refreshItems(listId);
         } catch (_) {
           // Offline or a transient failure: the cached preview stands.
+        } finally {
+          _unsyncedAsked.remove(listId);
         }
       }
     }
