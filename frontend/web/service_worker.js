@@ -362,7 +362,11 @@ self.addEventListener('notificationclick', function(event) {
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(openClients) {
       for (const client of openClients) {
         if ('navigate' in client) {
-          return client.navigate(url).then(function(navigated) { return navigated.focus(); });
+          // A page this worker does not control yet (open since before
+          // notifications were turned on) refuses: open a new one.
+          return client.navigate(url)
+            .then(function(navigated) { return navigated.focus(); })
+            .catch(function() { return clients.openWindow(url); });
         }
       }
       return clients.openWindow(url);
