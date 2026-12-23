@@ -108,7 +108,7 @@ On a machine that stays on (a Raspberry Pi 4 or 5, a NAS, an old laptop, a
 small server; Intel/AMD or ARM, 1 GB of memory):
 
 ```bash
-curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | sh
+curl -fsSL https://mitlist.me/install.sh | sh
 ```
 
 It asks how your household will open mitlist and ends with an address. The
