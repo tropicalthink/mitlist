@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
@@ -164,10 +166,13 @@ class _OcrWorker {
     OcrPageKind kind,
     void Function(PageSeen seen)? onSeen,
   ) async {
+    final pixels = kOneScanner ? await decodePixels(imageBytes) : null;
     final reply = ReceivePort();
     _commands.send(_RecogniseRequest(
       reply: reply.sendPort,
-      image: TransferableTypedData.fromList([imageBytes]),
+      image:
+          pixels == null ? TransferableTypedData.fromList([imageBytes]) : null,
+      pixels: pixels,
       household: household,
       kind: kind,
       follow: onSeen != null,
@@ -202,6 +207,49 @@ class _OcrWorker {
   }
 }
 
+/// A decoded photo on its way to the worker, [PagePhoto.kRows] rows apiece.
+class PhotoPixels {
+  const PhotoPixels(this.width, this.height, this.pieces);
+
+  final int width;
+  final int height;
+  final List<TransferableTypedData> pieces;
+
+  PagePhoto photo() => PagePhoto.fromRows(
+      width,
+      height,
+      (top, count) =>
+          pieces[top ~/ PagePhoto.kRows].materialize().asUint8List());
+}
+
+/// Decodes a photo with the engine's own decoder: the one browsers have, so
+/// the same photo gives the same pixels and reads the same everywhere. Dart's
+/// rounds colours otherwise, takes four times as long and knows fewer formats;
+/// it is left for a photo the engine refuses (null).
+Future<PhotoPixels?> decodePixels(Uint8List bytes) async {
+  try {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final image = (await codec.getNextFrame()).image;
+    codec.dispose();
+    final width = image.width, height = image.height;
+    final data = await image.toByteData();
+    image.dispose();
+    if (data == null) return null;
+    final rgba = data.buffer.asUint8List(data.offsetInBytes);
+    final pieces = <TransferableTypedData>[];
+    final step = PagePhoto.kRows * width * 4, end = width * height * 4;
+    for (var at = 0; at < end; at += step) {
+      // Copied here, on the screen's own isolate: a little at a time.
+      pieces.add(TransferableTypedData.fromList(
+          [Uint8List.sublistView(rgba, at, math.min(at + step, end))]));
+      await Future<void>.delayed(Duration.zero);
+    }
+    return PhotoPixels(width, height, pieces);
+  } catch (_) {
+    return null;
+  }
+}
+
 class _InitRequest {
   const _InitRequest({
     required this.reply,
@@ -226,13 +274,17 @@ class _RecogniseRequest {
   const _RecogniseRequest({
     required this.reply,
     required this.image,
+    required this.pixels,
     required this.household,
     required this.kind,
     required this.follow,
   });
 
   final SendPort reply;
-  final TransferableTypedData image;
+
+  /// The photo as a file, or as [pixels].
+  final TransferableTypedData? image;
+  final PhotoPixels? pixels;
   final Map<String, int> household;
   final OcrPageKind kind;
 
@@ -274,7 +326,8 @@ void _ocrWorkerMain(SendPort handshake) {
         }
         try {
           message.reply.send(await current.recognise(
-            message.image.materialize().asUint8List(),
+            message.image?.materialize().asUint8List(),
+            message.pixels,
             message.household,
             message.kind,
             message.follow ? message.reply.send : null,
@@ -340,15 +393,17 @@ class _OcrEngine {
   }
 
   Future<List<OcrLine>> recognise(
-    Uint8List imageBytes,
+    Uint8List? imageBytes,
+    PhotoPixels? pixels,
     Map<String, int> household,
     OcrPageKind kind,
     void Function(PageSeen seen)? onSeen,
   ) =>
       kOneScanner
-          ? _reader.read(PagePhoto.decode(imageBytes), household, kind,
+          ? _reader.read(
+              pixels?.photo() ?? PagePhoto.decode(imageBytes!), household, kind,
               onSeen: onSeen)
-          : _reader.recognise(imageBytes, household, kind);
+          : _reader.recognise(imageBytes!, household, kind);
 
   /// Runs a graph and returns the last two sides of what it answers as rows.
   static List<List<double>> _run(

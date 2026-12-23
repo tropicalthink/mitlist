@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
@@ -27,13 +28,15 @@ void scanWorkerMain() {
     final request = event.data as _Request;
     last = last.then((_) async {
       try {
+        // Before the runtime is there: both want the most memory at the start.
+        final photo = await _decode(request.photo.toDart);
         final ready = engine ??= _loadEngine(
           scope,
           request.models,
           request.runtime,
         );
         final lines = await (await ready).read(
-          await _decode(request.photo.toDart),
+          photo,
           (jsonDecode(request.household) as Map).cast<String, int>(),
           OcrPageKind.values.byName(request.kind),
           onSeen: (seen) => scope.postMessage(_Reply(
@@ -74,19 +77,26 @@ extension type _Reply._(JSObject _) implements JSObject {
 Future<PagePhoto> _decode(Uint8List bytes) async {
   try {
     final bitmap = await (globalContext as web.DedicatedWorkerGlobalScope)
-        .createImageBitmap(web.Blob([bytes.toJS].toJS))
+        .createImageBitmap(
+          web.Blob([bytes.toJS].toJS),
+          // The pixels as they are in the file, as the phones read them.
+          web.ImageBitmapOptions(colorSpaceConversion: 'none'),
+        )
         .toDart;
-    final canvas = web.OffscreenCanvas(bitmap.width, bitmap.height);
-    final context =
-        canvas.getContext('2d') as web.OffscreenCanvasRenderingContext2D;
-    context.drawImage(bitmap, 0, 0);
-    final pixels =
-        context.getImageData(0, 0, bitmap.width, bitmap.height).data.toDart;
-    final photo = PagePhoto.fromRgba(
-      pixels.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes),
-      bitmap.width,
-      bitmap.height,
-    );
+    final width = bitmap.width, height = bitmap.height;
+    final canvas =
+        web.OffscreenCanvas(width, math.min(height, PagePhoto.kRows));
+    final context = canvas.getContext(
+        '2d',
+        web.CanvasRenderingContext2DSettings(
+            alpha: false,
+            willReadFrequently: true)) as web.OffscreenCanvasRenderingContext2D;
+    final photo = PagePhoto.fromRows(width, height, (top, count) {
+      context.drawImage(bitmap, 0, -top);
+      final pixels = context.getImageData(0, 0, width, count).data.toDart;
+      return pixels.buffer
+          .asUint8List(pixels.offsetInBytes, pixels.lengthInBytes);
+    });
     bitmap.close();
     return photo;
   } catch (_) {
@@ -98,7 +108,7 @@ Future<PagePhoto> _decode(Uint8List bytes) async {
 // ------------------------------------------------------------ the engine ---
 
 /// Bumped with any file in web/scan/ or assets/models/scan/, so browsers fetch the new ones.
-const _filesVersion = 'scan-files-3';
+const _filesVersion = 'scan-files-4';
 
 Future<ScanEngine> _loadEngine(
   web.DedicatedWorkerGlobalScope scope,
@@ -106,13 +116,11 @@ Future<ScanEngine> _loadEngine(
   String runtimeBase,
 ) async {
   final files = await _ScanFiles.open(scope);
-  final [runtime, glue, wasm, detector, lists, recognizer, characters, words] =
+  final [runtime, glue, wasm, recognizer, characters, words] =
       await Future.wait([
     files.fetch('${runtimeBase}ort.wasm.min.js'),
     files.fetch('${runtimeBase}ort-wasm-simd-threaded.mjs'),
     files.fetch('${runtimeBase}ort-wasm-simd-threaded.wasm'),
-    files.fetch('${models}detector.onnx'),
-    files.fetch('${models}list_detector.onnx'),
     files.fetch('${models}recognizer.onnx'),
     files.fetch('${models}characters.json'),
     files.fetch('${models}words.txt'),
@@ -130,15 +138,26 @@ Future<ScanEngine> _loadEngine(
   final options = _SessionOptions(
     executionProviders: ['wasm'.toJS].toJS,
     graphOptimizationLevel: 'all',
+    // A page is read in lines of every length, and what the runtime puts by
+    // for each is never given back: a tab on a phone has no room for that.
+    enableCpuMemArena: false,
+    enableMemPattern: false,
   );
   Future<_Session> session(JSArrayBuffer model) =>
       ort.inferenceSession.create(model, options).toDart;
-  final detect = await session(detector);
-  final detectLists = await session(lists);
   final recognize = await session(recognizer);
+  // A page needs one of the two finders, a doubtful receipt both. The other
+  // one's file is fetched all the same, for a first use without a network.
+  RunGraph finder(String url) {
+    final file = files.fetch(url)..ignore();
+    Future<_Session>? finder;
+    return (data, shape) async =>
+        _run(ort, await (finder ??= file.then(session)), data, shape);
+  }
+
   return ScanEngine(
-    detector: (data, shape) => _run(ort, detect, data, shape),
-    listDetector: (data, shape) => _run(ort, detectLists, data, shape),
+    detector: finder('${models}detector.onnx'),
+    listDetector: finder('${models}list_detector.onnx'),
     recognizer: (data, shape) => _run(ort, recognize, data, shape),
     characters:
         (jsonDecode(utf8.decode(characters.toDart.asUint8List())) as List)
@@ -243,6 +262,8 @@ extension type _SessionOptions._(JSObject _) implements JSObject {
   external factory _SessionOptions({
     JSArray<JSString> executionProviders,
     String graphOptimizationLevel,
+    bool enableCpuMemArena,
+    bool enableMemPattern,
   });
 }
 
