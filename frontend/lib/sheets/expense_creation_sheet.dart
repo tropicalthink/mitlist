@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'dart:io';
 import 'dart:math' as math;
 
 import '../../l10n/app_localizations.dart';
 
 import 'package:flutter/material.dart' hide Split;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/auth_models.dart';
@@ -71,7 +71,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
   /// When the expense happened, e.g. the date printed on a scanned receipt.
   final DateTime? initialDate;
   final String? initialNotes;
-  final File? receiptImage;
+  final XFile? receiptImage;
 
   /// How many of the household's own items a scanned receipt lists. With
   /// [rememberReceiptPurchases], the sheet offers to record them as bought;
@@ -145,7 +145,7 @@ class ExpenseCreationSheet extends ConsumerStatefulWidget {
     String? initialAmount,
     DateTime? initialDate,
     String? initialNotes,
-    File? receiptImage,
+    XFile? receiptImage,
     int receiptPurchaseCount = 0,
     ValueNotifier<bool>? rememberReceiptPurchases,
     List<String> receiptListItemNames = const [],

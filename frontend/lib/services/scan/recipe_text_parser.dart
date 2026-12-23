@@ -143,7 +143,8 @@ class RecipeTextParser {
       if (out.isNotEmpty &&
           previous != null &&
           column(previous) == column(piece) &&
-          RegExp(r'^(?:[—–\-(]|or\b|oder\b|ou\b|o\b)', caseSensitive: false)
+          RegExp(r'^(?:(?:\d\s)?[—–\-](?=\s?[a-z])|[—–\-(]|or\b|oder\b|ou\b|o\b)',
+                  caseSensitive: false)
               .hasMatch(text)) {
         out[out.length - 1] = '${out.last} $text';
       } else {
@@ -196,13 +197,26 @@ class RecipeTextParser {
 
   /// OCR drops the fraction bar of a printed "½": "1½" comes out as "112"
   /// or "11/2", "½ cup" as "12 cup". Twelve of a singular "cup" is a half.
+  ///
+  /// The small reader sees the figures inside "½" as well ("½2", "1½2"), and
+  /// a typed 1 as l.
   static String _repairFractions(String text) {
-    var out = text.replaceFirstMapped(
-      RegExp(r'^(\d)([1-7])/([2-8])\b'),
-      (m) => int.parse(m[2]!) < int.parse(m[3]!)
-          ? '${m[1]} ${m[2]}/${m[3]}'
-          : m[0]!,
-    );
+    var out = text
+        .replaceAllMapped(
+          RegExp(r'1?(?:½2|⅓3|¼4|⅛8)(?!\d)'),
+          (m) => '1/${m[0]!.substring(m[0]!.length - 1)}',
+        )
+        .replaceFirstMapped(
+          RegExp('^[lI]\\s+(?=$_units)', caseSensitive: false),
+          (m) => '1 ',
+        )
+        .replaceFirst(RegExp(r'(?<=^[\d\s/]+)Ibs?\b'), 'lbs')
+        .replaceFirstMapped(
+          RegExp(r'^(\d)([1-7])/([2-8])\b'),
+          (m) => int.parse(m[2]!) < int.parse(m[3]!)
+              ? '${m[1]} ${m[2]}/${m[3]}'
+              : m[0]!,
+        );
     out = out.replaceFirstMapped(
       RegExp('^1([1-7])([2-8])\\s+(?=$_units)', caseSensitive: false),
       (m) => int.parse(m[1]!) < int.parse(m[2]!) ? '1 ${m[1]}/${m[2]} ' : m[0]!,

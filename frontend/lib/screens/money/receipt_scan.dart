@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart' show XFile;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -116,7 +115,7 @@ Future<bool?> scanReceiptToExpense(
           : deviceDecimalText(amount / 100, currencyDecimalDigits(currency)),
       initialDate: date,
       initialNotes: receiptNotes(reading, currency: currency),
-      receiptImage: File(photo.capture.originalPath),
+      receiptImage: XFile(photo.capture.originalPath),
       receiptPurchaseCount: purchases.length,
       rememberReceiptPurchases: remember,
       receiptListItemNames: [for (final item in listItems) item.name],
