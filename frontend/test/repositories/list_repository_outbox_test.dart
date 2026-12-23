@@ -722,6 +722,26 @@ void main() {
       expect(await db.outboxCount(), equals(0));
     });
 
+    test('an order that went out before its new line had an id is asked anew',
+        () async {
+      const listId = 'list-006';
+      await _insertList(db, listId);
+      await insertItem(listId, 'id1', 0);
+      final made = await repo.createItemOfflineFirst(
+          listId, const CreateListItemRequest(name: 'Milk'));
+      await repo.reorderItemsOfflineFirst(listId, [made.id, 'id1']);
+      final before = (await db.getOutboxOpsByType('reorderItems')).single;
+      // It went out naming the line as it was, and no answer came.
+      await db.markOutboxAttempt(before.id, countsTowardFailure: false);
+
+      await repo.drainOutboxOnce();
+
+      final after = (await db.getOutboxOpsByType('reorderItems')).single;
+      expect(after.payloadJson, isNot(contains(made.id)));
+      expect(after.idempotencyKey, isNot(before.idempotencyKey),
+          reason: 'the server refuses another body under the same key');
+    });
+
     // -------------------------------------------------------------------------
     // Case 7: reorder offline — does not throw, positions kept, op stays
     // -------------------------------------------------------------------------

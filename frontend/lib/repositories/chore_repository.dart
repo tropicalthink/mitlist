@@ -125,9 +125,9 @@ class ChoreRepository {
   /// both work offline and show an edit made offline instead of the server's
   /// older copy.
   Future<CurrentChore?> getCachedChore(String groupId, String choreId) async {
-    final id = resolveId(choreId);
     for (final c in await getCurrentChoresOnce(groupId)) {
-      if (c.chore.id == id) return c;
+      // Its create may have been answered while the cache was read.
+      if (resolveId(c.chore.id) == resolveId(choreId)) return c;
     }
     return null;
   }

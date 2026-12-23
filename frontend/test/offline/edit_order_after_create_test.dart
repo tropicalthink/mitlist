@@ -136,6 +136,24 @@ void main() {
     );
   });
 
+  test('a chore read while its create is answered is there', () async {
+    final repo = ChoreRepository(db: db, remote: server, onLocalWrite: () {});
+    final made = (await repo.createOfflineFirst(
+            const CreateChoreRequest(groupId: 'g', name: 'Dishes')))
+        .chore;
+    final out = repo.drainOutboxOnce();
+    await server.asked.future;
+    server.gate.complete();
+    var done = false;
+    unawaited(out.whenComplete(() => done = true));
+    final reads = <Future<CurrentChore?>>[];
+    while (!done) {
+      reads.add(repo.getCachedChore('g', made.id));
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(await Future.wait(reads), everyElement(isNotNull));
+  });
+
   test('a recipe', () async {
     final repo = RecipeRepository(db: db, remote: server, onLocalWrite: () {});
     final made = await repo

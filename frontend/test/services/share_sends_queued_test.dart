@@ -14,6 +14,7 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/billing_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/list_provider.dart';
+import 'package:mitlist/providers/oauth_provider.dart';
 import 'package:mitlist/providers/outbox_provider.dart';
 import 'package:mitlist/providers/presence_provider.dart';
 import 'package:mitlist/repositories/chore_repository.dart';
@@ -153,6 +154,8 @@ class _Phone {
 
 List<Override> _overrides(_Phone phone, _Sse sse) => [
       appDatabaseProvider.overrideWithValue(phone.db),
+      connectivityServiceProvider.overrideWithValue(phone.connectivity),
+      serverProvidersAnswerProvider.overrideWith((ref) async => null),
       outboxCoordinatorProvider.overrideWith((ref) async => phone.coordinator),
       sseServiceProvider.overrideWithValue(sse),
       authServiceProviderAsync.overrideWith((ref) async => _NoAuth()),

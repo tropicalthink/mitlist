@@ -1814,8 +1814,14 @@ FROM recipes_table;
       lastAttemptAt: Value(null),
       lastError: Value(null),
     ));
+    // An order that went out naming the line by its temporary id reads
+    // differently from here on, and the server refuses another body under a
+    // key it knows: it goes out again under a new one.
     await customUpdate(
-      'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?) WHERE payload_json LIKE ?',
+      'UPDATE outbox_ops SET payload_json = replace(payload_json, ?, ?), '
+      "idempotency_key = CASE WHEN sent AND type = 'reorderItems' "
+      "THEN 'reorderItems:' || lower(hex(randomblob(16))) "
+      'ELSE idempotency_key END WHERE payload_json LIKE ?',
       variables: [
         Variable<String>(oldId),
         Variable<String>(newId),
