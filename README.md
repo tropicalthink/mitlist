@@ -147,8 +147,8 @@ PostgreSQL stores their metadata, household quota counters, and refresh sessions
 | Backend | Go (chi router, pgx) |
 | Database | PostgreSQL 16 |
 | File storage | S3 / Cloudflare R2 |
-| On-device storage | SQLite via Drift (offline outbox + bundled grocery reference DB) |
-| On-device ML | PP-OCRv6 detection + recognition on ONNX Runtime; TFLite grocery classifier |
+| On-device storage | SQLite via Drift (offline outbox and cache) |
+| On-device ML | PP-OCRv6 detection + recognition on ONNX Runtime; a 1 MB word model in plain Dart |
 
 ---
 
@@ -161,8 +161,8 @@ PostgreSQL stores their metadata, household quota counters, and refresh sessions
 - **Pinwall** — Corkboard-style household notices with reminders and entity linking.
 - **Calendar** — Unified view of chores, meal plans, expenses, and reminders.
 - **Offline-first** — Works without internet. Edits queue in an outbox and sync when you're back online; live updates stream over SSE when connected.
-- **Scanner** — Photograph a handwritten or printed shopping list and it becomes list items. Detection and recognition both run locally with bundled PP-OCRv6 models on ONNX Runtime — no cloud OCR, no network needed — followed by an on-device classifier and a review step before anything is added. Crossed-out lines are detected and skipped.
-- **Grocery brain** — An offline catalog of ~3,200 canonical grocery items and ~277k multilingual aliases ships with the app, so autocomplete, aisle ordering, and scan matching work with no server. It also learns the words your household actually uses, on the device.
+- **Scanner** — Photograph a handwritten or printed shopping list and it becomes list items. Detection and recognition both run locally with bundled PP-OCRv6 models on ONNX Runtime — no cloud OCR, no network needed — followed by the on-device word model and a review step before anything is added. Crossed-out lines are detected and skipped.
+- **Grocery words** — A short list of names in five languages and a word model of about 1 MB ship with the app, the same on phones and in the browser, so autocomplete, aisle ordering, and scan matching work with no server. It also learns the words your household actually uses, on the device.
 - **Notifications** — Push to mobile (FCM) and web (VAPID), plus in-app notifications for chores, expenses, and reminders.
 - **Multi-currency** — Record expenses in any currency; balances settle in the group's base currency. Enter the FX rate by hand, or enable an opt-in live rate feed that prefills it.
 - **Multi-household** — Switch between households. One account, many groups.
@@ -200,8 +200,7 @@ mitlist is now in public beta. The hosted web app is open to everyone at [app.mi
 | Web | Public beta at `app.mitlist.me`, or point a build at your own instance |
 | Self-host | `./scripts/selfhost-setup.sh && docker compose up -d --build` ([guide](docs/SELF_HOSTING.md)) |
 
-> The mobile app bundles ~117 MB of assets — the OCR models and the grocery
-> reference database — so that scanning and autocomplete work offline. Build
+> The mobile app bundles its OCR models, so that scanning works offline. Build
 > split-per-ABI APKs or an app bundle; a fat APK is much larger than you want.
 
 ---

@@ -2,7 +2,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/storage/app_database.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 void main() {
   late AppDatabase db;

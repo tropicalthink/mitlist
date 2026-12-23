@@ -4502,10 +4502,10 @@ abstract class AppLocalizations {
   /// **'Open data attribution'**
   String get accountOpenDataTitle;
 
-  /// Open data attribution body text (Open Food Facts / ODbL)
+  /// Open data attribution body text (what the word model learned from)
   ///
   /// In en, this message translates to:
-  /// **'Some grocery brand names come from Open Food Facts (openfoodfacts.org), used under the Open Database License (ODbL) v1.0. The derived brand list is kept separable from mitlist\'s own data.'**
+  /// **'mitlist reads grocery words on your device. It learned them from Wikidata (wikidata.org), which is free for everyone to use (CC0), and from the food list of the US Department of Agriculture (USDA FoodData Central), which is in the public domain.'**
   String get accountOpenDataBody;
 
   /// Card title for guest account status

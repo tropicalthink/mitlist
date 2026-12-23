@@ -21,8 +21,6 @@ import 'package:mitlist/providers/list_provider.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/attachment_service.dart';
 import 'package:mitlist/services/auth_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
-import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
@@ -344,13 +342,6 @@ class _NoSse extends SseService {
   void dispose() => _c.close();
 }
 
-class _NoBundled extends BundledGrocerySuggestionService {
-  @override
-  Future<List<GrocerySuggestion>> suggest(String query,
-          {int limit = 8}) async =>
-      const [];
-}
-
 /// The app wired to [net] through its real API client (interceptors and
 /// all), on a database that outlives a single pump, so a test can use the
 /// app once on a good network and then open it again on a bad one.
@@ -413,7 +404,6 @@ class OfflineApp {
             .overrideWith((ref) async => _Attachments()),
         sseServiceProvider.overrideWithValue(_NoSse()),
         grocerySeedProvider.overrideWith((ref) async {}),
-        bundledGrocerySuggestionServiceProvider.overrideWithValue(_NoBundled()),
       ];
 
   /// Opens [screen] as a fresh launch: new providers, the same database, the

@@ -4,16 +4,26 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../utils/item_glyph.dart';
-import 'word_layer.dart';
 import 'word_list.dart';
 import 'word_model.dart';
 
-export 'word_list.dart' show WordMatch, WordThing;
+export 'word_list.dart' show WordMatch, WordThing, singularsOf;
 
 /// What a line is: the thing it surely names, and its category. Null is "do not
 /// know", which is better than a guess: a wrong picture or a wrong link is
 /// worse than none.
 typedef WordReading = ({WordThing? thing, String? category});
+
+/// [text] with the letters its figures look like, or null when none stands
+/// where only a letter can ("500g", "7up", "Filter 3").
+String? lettersFor(String text) {
+  const like = {'0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '8': 'b'};
+  final plain = text.replaceAllMapped(
+      RegExp(r'\b(?=0\p{L}{2}|\p{L})[\p{L}013458]*\p{L}[\p{L}013458]*\b',
+          unicode: true),
+      (m) => m[0]!.replaceAllMapped(RegExp('[013458]'), (d) => like[d[0]!]!));
+  return plain == text ? null : plain;
+}
 
 class Words {
   Words(this.list,
@@ -34,10 +44,22 @@ class Words {
   final double likeEnough;
 
   WordReading read(String text, {required String lang}) {
+    final found = _read(text, lang);
+    if (found.thing != null) return found;
+    // "M1lk": a figure a reader or a finger put where a letter was.
+    final plain = lettersFor(text);
+    if (plain == null) return found;
+    final other = _read(plain, lang);
+    return other.thing == null ? found : other;
+  }
+
+  WordReading _read(String text, String lang) {
     final named = list.named(text, lang);
     if (named != null) return (thing: named, category: named.category);
+    final kind = list.kindOf(text, lang);
+    if (kind != null) return (thing: kind, category: kind.category);
     final guess = model?.guess(text);
-    final slipped = list.slipped(text);
+    final slipped = list.slipped(text) ?? list.shortened(text);
     // A slip of the finger, if the letters as they stand do not say
     // something else.
     if (slipped != null &&
@@ -53,7 +75,7 @@ class Words {
   /// The category to file the line [text] under when it is linked to nothing:
   /// its aisle, its picture. Empty where that is not sure, or nothing one buys.
   String kindOf(String text, {required String lang}) {
-    if (!kTinyWords || model == null) return '';
+    if (model == null) return '';
     if (_kinds.length > 2000) _kinds.clear();
     return _kinds[(lang, text)] ??= read(text, lang: lang).category ?? '';
   }

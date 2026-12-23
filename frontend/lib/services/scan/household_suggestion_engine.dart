@@ -20,7 +20,6 @@ enum HouseholdSuggestionSource {
   /// the keystroke, above the catalog's thousands of rarer things.
   everyday,
   catalog,
-  bundled,
   product,
 }
 
@@ -72,9 +71,7 @@ class HouseholdSuggestionEngine {
     _emptyQuery = normalized.isEmpty;
     final words = foldItemWords(normalized);
     _sources.removeWhere((source, _) =>
-        words.isEmpty ||
-        (source != HouseholdSuggestionSource.catalog &&
-            source != HouseholdSuggestionSource.bundled));
+        words.isEmpty || source != HouseholdSuggestionSource.catalog);
     for (final source in _sources.keys.toList()) {
       _sources[source] = [
         for (final s in _sources[source]!)
@@ -179,7 +176,6 @@ class HouseholdSuggestionEngine {
       HouseholdSuggestionSource.household,
       HouseholdSuggestionSource.everyday,
       HouseholdSuggestionSource.catalog,
-      HouseholdSuggestionSource.bundled,
       HouseholdSuggestionSource.product,
     ]) {
       for (final suggestion in _sources[source] ?? const []) {
@@ -189,10 +185,8 @@ class HouseholdSuggestionEngine {
             ? null
             : byCanonicalId[suggestion.canonicalItemId!];
         candidate ??= byName[normalizedName];
-        // "Œuf" and "Œufs": the catalog has some things twice.
-        if (candidate == null &&
-            (source == HouseholdSuggestionSource.catalog ||
-                source == HouseholdSuggestionSource.bundled)) {
+        // "Œuf" and "Œufs": some things are known twice.
+        if (candidate == null && source == HouseholdSuggestionSource.catalog) {
           candidate = merged
               .where((m) =>
                   !m.brand &&
@@ -275,9 +269,8 @@ class HouseholdSuggestionEngine {
     }
     if (everyday != null) return (5, everyday);
     if (catalog != null) return (7, catalog);
-    if (at[HouseholdSuggestionSource.bundled] case final i?) return (8, i);
-    if (at[HouseholdSuggestionSource.product] case final i?) return (9, i);
-    return (10, 0);
+    if (at[HouseholdSuggestionSource.product] case final i?) return (8, i);
+    return (9, 0);
   }
 }
 

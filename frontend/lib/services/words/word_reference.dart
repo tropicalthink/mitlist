@@ -68,9 +68,6 @@ class WordReference implements GroceryReference {
       [for (final thing in _list.all) _row(thing)];
 
   @override
-  bool hasCanonicalItems() => true;
-
-  @override
   StoreAislesTableData? getStoreAisle(
           {required String storeId, required String canonicalItemId}) =>
       _aisles
@@ -83,27 +80,4 @@ class WordReference implements GroceryReference {
         for (final a in _aisles)
           if (storeId == null || a.storeId == storeId) a,
       ];
-
-  // Words are read by [Words], not looked up as rows.
-  @override
-  List<ItemAliasesTableData> findAlias(String aliasText) => const [];
-  @override
-  List<ItemAliasesTableData> findAliasesByText(String aliasText) => const [];
-  @override
-  List<ItemAliasesTableData> findAliasesByTexts(Set<String> aliasTexts) =>
-      const [];
-  @override
-  List<ItemAliasesTableData> getItemAliasesForFuzzy() => const [];
-  @override
-  List<ItemAliasesTableData> getAliasFuzzyCandidates(
-          {required String query, int maxCandidates = 400}) =>
-      const [];
-  @override
-  List<ItemAliasesTableData> searchAliasPrefix(
-          {required String query, int limit = 40}) =>
-      const [];
-  @override
-  List<ItemAliasesTableData> searchAliasWordPrefix(
-          {required String query, int limit = 80}) =>
-      const [];
 }

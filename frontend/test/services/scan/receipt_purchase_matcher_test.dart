@@ -15,7 +15,7 @@ import 'package:mitlist/services/scan/receipt_purchase_matcher.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/storage/app_database.dart';
 
-import '../../support/grocery_seed_test_helper.dart';
+import '../../support/memory_db.dart';
 import '../../support/words.dart';
 
 ReceiptReading _receipt(String id) {
@@ -94,12 +94,18 @@ void main() {
       };
 
   test('receipt lines become the household\'s own items', () async {
-    expect(await bought('aldi_2006'),
-        {'apple_spritzer': 2, 'grape_juice': 3, 'granola_bar': 1});
+    // Three bottles of "Apfeldirektsaft" are the household's apple juice.
+    expect(await bought('aldi_2006'), {
+      'apple_spritzer': 2,
+      'grape_juice': 3,
+      'apple_juice': 3,
+      'granola_bar': 1
+    });
     expect(await bought('lidl_aurich_2019'), {'milk_roll': 1});
     // "ORANGE NET" is the household's oranges, not orange zest; "TUNA
     // STEAKS" links to tuna salad, which this household never buys.
-    expect(await bought('tesco_1994'), {'cookies': 1, 'rice': 1, 'orange': 1});
+    expect(await bought('tesco_1994'),
+        {'cookies': 1, 'bread_roll': 1, 'rice': 1, 'orange': 1});
     expect(await bought('woolworths'), {'apple': 1, 'banana': 1});
     expect(await bought('savemart_2010'), isEmpty);
     expect(await bought('italian_iva'), isEmpty);

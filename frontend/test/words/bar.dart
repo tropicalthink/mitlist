@@ -242,17 +242,10 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
   return result;
 }
 
-/// Words either layer was built from: the old catalog's names and aliases, and
-/// what the model was trained on (intelligence/words/corpus.py writes the list,
-/// which is not committed).
-Set<String> wordsMet() {
-  final seed = (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-      as Map)['items'] as List;
-  return {
-    ...File('test/words/trained_words.txt').readAsLinesSync(),
-    for (final i in seed.cast<Map<String, dynamic>>())
-      for (final l in const ['en', 'de', 'fr', 'es', 'nl'])
-        for (final name in [i['name_$l'], ...?(i['aliases_$l'] as List?)])
-          if (name != null) foldItemWords('$name'),
-  };
-}
+/// Words of the bar either layer was made from: the names and aliases of the old
+/// catalogue (old_words.txt) and what this layer's names and training held
+/// (trained_words.txt, by intelligence/words/met.py).
+Set<String> wordsMet() => {
+      for (final file in const ['trained_words.txt', 'old_words.txt'])
+        ...File('test/words/$file').readAsLinesSync(),
+    };

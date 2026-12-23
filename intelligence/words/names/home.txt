@@ -31,7 +31,7 @@ multivitamin|Multivitamins|Multivitamintabletten|Multivitamines|Multivitaminas|M
 vitamin_c|Vitamin C|Vitamin C|Vitamine C|Vitamina C|Vitamine C
 vitamin_d|Vitamin D|Vitamin D|Vitamine D|Vitamina D|Vitamine D
 magnesium|Magnesium|Magnesium|Magnésium|Magnesio|Magnesium
-iron_supplement|Iron tablets|Eisentabletten|Comprimés de fer|Suplemento de hierro|IJzertabletten
+iron_tablets|Iron tablets|Eisentabletten|Comprimés de fer|Suplemento de hierro|IJzertabletten
 zinc|Zinc|Zink|Zinc|Zinc|Zink
 omega_3|Omega-3/Fish oil|Omega-3/Fischöl|Oméga-3/Huile de poisson|Omega-3/Aceite de pescado|Omega 3/Visolie
 probiotics|Probiotics|Probiotika|Probiotiques|Probióticos|Probiotica

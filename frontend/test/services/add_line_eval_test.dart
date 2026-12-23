@@ -14,12 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/models/list_models.dart';
 import 'package:mitlist/services/canonical_display.dart';
 import 'package:mitlist/services/household_prior_service.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
-import 'package:mitlist/services/scan/dutch_item_names.dart';
 import 'package:mitlist/services/scan/everyday_groceries.dart';
 import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/household_suggestion_engine.dart';
-import 'package:mitlist/services/words/word_layer.dart';
 import 'package:mitlist/services/words/word_list.dart';
 import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/storage/app_database.dart';
@@ -27,7 +24,7 @@ import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
 import 'package:mitlist/utils/list_composer_parser.dart';
 import 'package:mitlist/utils/list_line_match.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 import '../support/words.dart';
 
 typedef Row = Map<String, dynamic>;
@@ -39,41 +36,13 @@ List<Row> _rows(String name) => [
 
 /// What the suggested thing is called in the five languages, each word after a
 /// space.
-Iterable<String> _named(HouseholdSuggestion s) sync* {
-  final id = s.canonicalItemId;
-  if (kTinyWords) {
-    for (final lang in kWordLanguages) {
-      yield* [
+Iterable<String> _named(HouseholdSuggestion s) => [
+      for (final lang in kWordLanguages)
         for (final name
-            in Words.shipped.list[id ?? '']?.names(lang) ?? const <String>[])
+            in Words.shipped.list[s.canonicalItemId ?? '']?.names(lang) ??
+                const <String>[])
           ' ${foldItemWords(name)}',
-      ];
-    }
-    return;
-  }
-  for (final (row, en, de, fr, es, nl) in kEverydayGroceries) {
-    final names = [en, de, fr, es, nl].expand((n) => n.split('/')).toList();
-    if (row.isEmpty ? names.contains(s.name) : row == id) {
-      yield* names.map((n) => ' ${foldItemWords(n)}');
-    }
-  }
-  if (_catalog[id] case final item?) {
-    for (final lang in ['en', 'de', 'fr', 'es']) {
-      yield ' ${foldItemWords('${item['name_$lang']}')}';
-    }
-    for (final alias in item['aliases_nl'] as List? ?? const []) {
-      yield ' ${foldItemWords('$alias')}';
-    }
-    yield ' ${foldItemWords(kDutchItemNames[id] ?? '')}';
-  }
-}
-
-final _catalog = {
-  for (final item
-      in (jsonDecode(File('assets/grocery/seed.json').readAsStringSync())
-          as Row)['items'] as List)
-    (item as Row)['id'] as String: item,
-};
+    ];
 
 /// Hits per split and class, and what was missed (tune rows only).
 class _Tally {
@@ -219,11 +188,10 @@ void main() {
   group('typing a trip', () {
     late AppDatabase db;
     late GrocerySuggestionService catalog;
-    final bundled = BundledGrocerySuggestionService();
 
     setUpAll(() {
       db = memoryDb();
-      attachCatalog(db);
+      attachWords(db);
       catalog = GrocerySuggestionService(db, prior: HouseholdPriorService(db));
     });
     tearDownAll(() async {
@@ -237,13 +205,10 @@ void main() {
         ..beginQuery(query)
         ..setEveryday(everydayGroceries(query, lang: lang));
       if (late) {
-        engine
-          ..setGrocerySuggestions(
-              HouseholdSuggestionSource.bundled, await bundled.suggest(query))
-          ..setGrocerySuggestions(
-              HouseholdSuggestionSource.catalog,
-              await catalog.suggest(query, kGlobalGroupId,
-                  suggestionContext: GrocerySuggestionContext.shoppingList));
+        engine.setGrocerySuggestions(
+            HouseholdSuggestionSource.catalog,
+            await catalog.suggest(query, kGlobalGroupId,
+                suggestionContext: GrocerySuggestionContext.shoppingList));
       }
       return engine.suggestions.take(4).toList();
     }
@@ -408,18 +373,24 @@ void main() {
 
     test('a keystroke on a long list with a long history', () async {
       setGroceryDisplayLang('en');
+      // The commonest 270, four times over: 1,080 things ever bought.
+      final things = [
+        for (final thing in Words.shipped.list.all)
+          if (!thing.kept) thing,
+      ].take(270).toList();
       final items = [
         for (var i = 0; i < 500; i++)
-          _line(kEverydayGroceries[i % kEverydayGroceries.length].$2, i),
+          _line(things[i % things.length].name('en'), i),
       ];
       final habits = HouseholdRepertoire([
-        for (final (id, en, _, _, _, _) in [
-          for (var i = 0; i < 4; i++) ...kEverydayGroceries,
-        ])
+        for (final thing in [for (var i = 0; i < 4; i++) ...things])
           (
             GrocerySuggestion(
-                canonicalItemId: id, name: en, category: '', unit: ''),
-            [foldItemWords(en)]
+                canonicalItemId: thing.id,
+                name: thing.name('en'),
+                category: '',
+                unit: ''),
+            [foldItemWords(thing.name('en'))]
           ),
       ]);
       final took = <int>[];

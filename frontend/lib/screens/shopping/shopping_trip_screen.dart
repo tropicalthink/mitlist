@@ -33,8 +33,7 @@ import '../../services/list_service.dart';
 import '../../services/shopping_trip_announcer.dart';
 import '../../services/store_walk.dart';
 import '../../services/canonical_display.dart' show groceryDisplayLang;
-import '../../services/words/word_layer.dart';
-import '../../services/words/word_resolver.dart';
+import '../../services/scan/canonical_resolver_service.dart';
 import '../../services/words/words.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/moment.dart';
@@ -449,16 +448,13 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     await ref.read(grocerySeedProvider.future);
     if (!mounted) return;
     final resolver = ref.read(canonicalResolverServiceProvider);
-    final ctx = await resolver.prepareContext(groupId, listContext: [
-      for (final item in items)
-        if (item.canonicalItemId != null) item.canonicalItemId!,
-    ]);
+    final ctx = await resolver.prepareContext(groupId);
     for (final item in unresolved) {
       final key = _wordsKey(item.name);
       if (_canonicalByWords.containsKey(key)) continue;
       final read = await resolver.resolve(item.name, groupId, context: ctx);
       // A mere likeness says less than the kind of thing the words say.
-      _canonicalByWords[key] = kTinyWords && read.score < WordResolver.links
+      _canonicalByWords[key] = read.score < CanonicalResolverService.links
           ? null
           : read.canonicalItemId;
     }
@@ -467,8 +463,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
   /// Resolves each open item to an aisle for the selected store so the trip can
   /// be walked in shopping-path order. Runs off the canonical graph + global
   /// store layout; items that don't resolve fall into an "Other" bucket, and
-  /// so does an item with no link until [_resolveWords] has read its words:
-  /// that runs the on-device classifier, too slow to hold a paint for.
+  /// so does an item with no link until [_resolveWords] has read its words.
   /// Empty with no store chosen; null once the screen has gone.
   Future<Map<String, _ItemAisle>?> _aislesFor(
     Map<String, List<ListItem>> itemsByList,

@@ -1,7 +1,7 @@
 // An older app and this one in one household, through the real server.
 //
 // Each side writes what it sends to contracts/grocery (UPDATE=1 rewrites it;
-// the older app's half was written by the code before the word list, at
+// the older app's half was written by the code before the word list, at 2b1198928 with
 // TINY_WORDS=false). backend/internal/api/handlers/grocery_contract_test.go
 // posts both to the real handlers and keeps the answer in graph.json, which a
 // phone of either kind reads here.
@@ -17,12 +17,9 @@ import 'package:mitlist/services/learning_service.dart';
 import 'package:mitlist/services/scan/canonical_link_service.dart';
 import 'package:mitlist/services/scan/canonical_resolver_service.dart';
 import 'package:mitlist/services/scan/receipt_purchase_matcher.dart';
-import 'package:mitlist/services/words/word_layer.dart';
-import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/utils/uuid_validation.dart';
 
 import '../support/fakes.dart';
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 import '../support/words.dart';
 
 const _home = '11111111-1111-1111-1111-111111111111';
@@ -46,7 +43,7 @@ class _Sent extends Interceptor {
 Future<List<Map<String, Object?>>> _trip(
     List<String> bought, Map<String, String> means, String refused) async {
   final db = memoryDb();
-  attachCatalog(db);
+  attachWords(db);
   final lists = FakeListService();
   final repo = ListRepository(db: db, remote: lists, autoSync: false);
   await repo.recordReceiptPurchases(
@@ -95,13 +92,10 @@ void main() {
 
   test('what this app sends is what the server is tested with', () async {
     final sent = _steady(
-        await (kTinyWords
-            ? _trip(['milk', 'raisins', 'beans'],
-                {'rosinchen': 'raisins', 'böhnchen': 'beans'}, 'milk_bread')
-            : _trip(['milk', 'medlar'], {'blubberwasser': 'mineral_water'},
-                'raisin_braid')),
-        kTinyWords ? 200 : 100);
-    final file = File('$_dir/${kTinyWords ? 'new' : 'old'}_app.json');
+        await _trip(['milk', 'raisins', 'beans'],
+            {'rosinchen': 'raisins', 'böhnchen': 'beans'}, 'milk_bread'),
+        200);
+    final file = File('$_dir/new_app.json');
     if (update) {
       file
         ..createSync(recursive: true)
@@ -110,43 +104,37 @@ void main() {
     expect(sent, file.readAsStringSync());
   });
 
-  test('either app reads what both have written', () async {
+  test('it reads what an older app and this one have written', () async {
     final graph = File('$_dir/graph.json');
     if (!graph.existsSync()) fail('run grocery_contract_test.go first');
     final db = memoryDb();
     addTearDown(db.close);
-    attachCatalog(db);
+    attachWords(db);
     setGroceryDisplayLang('en');
     addTearDown(() => setGroceryDisplayLang(null));
     await GroceryRepository(db: db, dio: Dio()).applyDeltaForTesting(
         _home, jsonDecode(graph.readAsStringSync()) as Map<String, dynamic>);
 
-    // The older app has no such things of its own: it keeps them under the
-    // server's id, as the household's.
-    String here(String id) => kTinyWords ? id : apiCanonicalId(id);
-    final raisins = here('raisins'), beans = here('beans');
     expect(await db.getGroupPurchaseCountsForPrior(groupId: _home),
-        {'milk': 2, 'medlar': 1, raisins: 1, beans: 1});
+        {'milk': 2, 'medlar': 1, 'raisins': 1, 'beans': 1});
     final names = {
       for (final row in await db
-          .getCanonicalItemsByIds(['milk', 'medlar', raisins, beans]))
+          .getCanonicalItemsByIds(['milk', 'medlar', 'raisins', 'beans']))
         row.id: (row.nameEn, row.nameDe, row.category.isNotEmpty),
     };
-    expect(names[raisins], ('Raisins', 'Rosinen', true));
-    expect(names[beans], ('Beans', 'Bohnen', true));
+    expect(names['raisins'], ('Raisins', 'Rosinen', true));
+    expect(names['beans'], ('Beans', 'Bohnen', true));
     expect(names.keys, containsAll(['milk', 'medlar']));
 
     final link = CanonicalLinkService(CanonicalResolverService(db));
     for (final (line, id) in [
-      ('milk', 'milk'), ('Mispel', 'medlar'), ('Raisins', raisins), //
-      ('Rosinen', raisins), ('rosinchen', raisins), ('böhnchen', beans),
+      ('milk', 'milk'), ('Mispel', 'medlar'), ('Raisins', 'raisins'), //
+      ('Rosinen', 'raisins'), ('rosinchen', 'raisins'), //
+      ('böhnchen', 'beans'),
       ('blubberwasser', 'mineral_water'),
     ]) {
       final linked = await link.resolveHighConfidence(line, _home);
-      // The older app may not know a thing it never had by name, as before;
-      // it may not take it for another.
-      final strange = !kTinyWords && {'Raisins', 'Rosinen'}.contains(line);
-      expect(linked, strange ? anyOf(id, isNull) : id, reason: line);
+      expect(linked, id, reason: line);
     }
     final refused = await link.resolveHighConfidence('zopf', _home);
     expect(refused, isNot('raisin_braid'));

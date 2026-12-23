@@ -2845,7 +2845,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountOpenDataBody =>
-      'Certaines marques de produits alimentaires proviennent d\'Open Food Facts (openfoodfacts.org), utilisées sous la licence Open Database License (ODbL) v1.0. La liste de marques dérivée est conservée séparément des données propres à mitlist.';
+      'mitlist reconnaît les noms d’aliments sur ton appareil. Il les a appris de Wikidata (wikidata.org), libre pour tous (CC0), et de la liste d’aliments du ministère américain de l’Agriculture (USDA FoodData Central), qui est dans le domaine public.';
 
   @override
   String get accountGuestTitle => 'Tu utilises un compte invité';

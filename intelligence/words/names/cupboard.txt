@@ -143,7 +143,7 @@ craft_beer|Craft beer/IPA|Craft-Bier/IPA|Bière artisanale/IPA|Cerveza artesana/
 rose_wine|Rosé wine/Rosé|Roséwein/Rosé|Vin rosé/Rosé|Vino rosado|Roséwijn/Rosé
 cooking_wine|Cooking wine|Kochwein|Vin de cuisine|Vino para cocinar|Kookwijn
 champagne|Champagne|Champagner|Champagne|Champán|Champagne
-sparkling_wine|Cava|Sekt|Crémant/Mousseux|Cava|Cava/Mousserende wijn
+sparkling_wine|Sparkling wine/Cava|Sekt/Schaumwein|Crémant/Mousseux|Cava/Vino espumoso|Mousserende wijn/Cava
 mulled_wine|Mulled wine|Glühwein|Vin chaud|Vino caliente|Glühwein
 sangria|Sangria|Sangria|Sangria|Sangría|Sangria
 port_wine|Port|Portwein|Porto|Oporto|Port
@@ -158,7 +158,7 @@ campari|Campari|Campari|Campari|Campari|Campari
 pastis|Pastis/Anise liqueur|Pastis/Ouzo|Pastis|Anís|Pastis
 baileys|Irish cream|Baileys|Crème de whisky/Baileys|Crema de whisky/Baileys|Baileys
 schnapps|Schnapps|Schnaps/Korn|Eau-de-vie|Aguardiente/Orujo|Jenever
-advocaat|Advocaat|Eierlikör|Liqueur aux œufs|Licor de huevo|Advocaat
+egg_liqueur|Advocaat|Eierlikör|Liqueur aux œufs|Licor de huevo|Advocaat
 limoncello|Limoncello|Limoncello|Limoncello|Limoncello|Limoncello
 sake|Sake|Sake|Saké|Sake|Sake
 hard_seltzer|Hard seltzer|Hard Seltzer|Hard seltzer|Hard seltzer|Hard seltzer
@@ -192,7 +192,8 @@ sultanas|Sultanas/Currants|Sultaninen/Korinthen|Raisins de Corinthe/Raisins blon
 dried_cranberries|Dried cranberries|Getrocknete Cranberrys|Canneberges séchées|Arándanos rojos deshidratados|Gedroogde cranberry's
 dried_mango|Dried mango|Getrocknete Mango|Mangue séchée|Mango deshidratado|Gedroogde mango
 banana_chips|Banana chips|Bananenchips|Chips de banane|Chips de plátano|Bananenchips
-cheese_snacks|Cheese puffs|Erdnussflips/Käsebällchen|Soufflés au fromage/Curly|Gusanitos/Ganchitos|Kaaschips/Borrelnootjes
+cheese_snacks|Cheese puffs|Käsebällchen/Käsegebäck|Soufflés au fromage|Gusanitos/Ganchitos|Kaaschips/Borrelnootjes
+peanut_puffs|Peanut puffs|Erdnussflips|Curly/Soufflés à la cacahuète|Gusanitos de cacahuete|Pindaflips
 vegetable_chips|Vegetable crisps|Gemüsechips|Chips de légumes|Chips de verduras|Groentechips
 pretzel_sticks|Pretzel sticks|Salzstangen|Sticks salés/Bretzels d'apéritif|Palitos salados|Zoute sticks
 prawn_crackers|Prawn crackers|Krabbenchips/Kroepoek|Chips de crevettes|Pan de gambas|Kroepoek
@@ -204,7 +205,7 @@ ladyfingers|Ladyfingers|Löffelbiskuits|Boudoirs/Biscuits à la cuillère|Bizcoc
 speculoos|Speculoos/Biscoff|Spekulatius|Spéculoos|Speculoos|Speculaas
 gingerbread|Gingerbread|Lebkuchen|Pain d'épices|Pan de jengibre|Peperkoek/Ontbijtkoek
 wafers|Wafer biscuits|Waffelgebäck/Neapolitaner|Gaufrettes|Barquillos/Galletas de barquillo|Wafeltjes
-cereal_bars|Cereal bars/Granola bars|Müsliriegel|Barres de céréales|Barritas de cereales|Mueslirepen
+protein_bars|Protein bars|Proteinriegel|Barres protéinées|Barritas de proteínas|Eiwitrepen
 fruit_bars|Fruit bars|Fruchtriegel/Quetschies|Barres de fruits/Pâtes de fruits|Barritas de fruta|Fruitrepen
 beef_jerky|Beef jerky|Beef Jerky/Trockenfleisch|Bœuf séché|Carne seca|Beef jerky
 wasabi_peas|Wasabi peas|Wasabi-Erbsen|Pois au wasabi|Guisantes con wasabi|Wasabinootjes
@@ -415,7 +416,7 @@ jelly|Jelly/Jello|Götterspeise/Wackelpudding|Gelée/Jelly|Gelatina de sabores|G
 cake_mix|Cake mix|Backmischung|Préparation pour gâteau|Preparado para bizcocho|Cakemix/Bakmix
 pancake_mix|Pancake mix|Pfannkuchenmischung|Préparation pour crêpes|Preparado para tortitas|Pannenkoekenmix
 bread_mix|Bread mix|Brotbackmischung|Préparation pour pain|Preparado para pan|Broodmix
-condiment_sesame|Sesame seeds|Sesam|Graines de sésame/Sésame|Semillas de sésamo/Ajonjolí|Sesamzaad
+sesame_seeds|Sesame seeds|Sesam|Graines de sésame/Sésame|Semillas de sésamo/Ajonjolí|Sesamzaad
 pumpkin_seeds|Pumpkin seeds|Kürbiskerne|Graines de courge|Pipas de calabaza|Pompoenpitten
 ground_flaxseed|Flaxseed/Linseed|Leinsamen|Graines de lin|Semillas de lino/Linaza|Lijnzaad
 poppy_seeds|Poppy seeds|Mohn|Graines de pavot|Semillas de amapola|Maanzaad

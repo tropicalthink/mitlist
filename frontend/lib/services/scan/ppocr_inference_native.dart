@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
 
-import '../words/word_layer.dart';
 import '../words/word_list.dart';
 import '../../config/scan_config.dart';
 import 'page_photo.dart';
@@ -26,7 +25,6 @@ const _charactersAsset = kOneScanner
     : 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
 
 // Catalog names, for the decoder's unknown-word model and cold-start shortlist.
-const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
 
 /// Runs both PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
 /// Android and iOS. No platform OCR API, network request, or cloud model is
@@ -122,22 +120,7 @@ class _OcrWorker {
     final characters =
         (jsonDecode(await rootBundle.loadString(_charactersAsset)) as List)
             .cast<String>();
-    var catalogNames = const <String>[];
-    try {
-      if (kTinyWords) {
-        catalogNames = [...WordList.shipped.weights().keys];
-      } else {
-        final autocomplete =
-            jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
-                as Map<String, dynamic>;
-        catalogNames = [
-          for (final entry in autocomplete['entries'] as List)
-            (entry as List)[2] as String,
-        ];
-      }
-    } catch (_) {
-      // Without the catalog the decoder still reads against the household.
-    }
+    final catalogNames = [...WordList.shipped.weights().keys];
 
     final handshake = ReceivePort();
     final isolate = await Isolate.spawn(

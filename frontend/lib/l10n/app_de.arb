@@ -800,7 +800,7 @@
   "accountDisplayRow": "Anzeige und Sprache",
   "accountOpenDataRow": "Offene Daten",
   "accountOpenDataTitle": "Open-Data-Quellen",
-  "accountOpenDataBody": "Einige Markennamen für Lebensmittel stammen von Open Food Facts (openfoodfacts.org), verwendet unter der Open Database License (ODbL) v1.0. Die abgeleitete Markenliste wird getrennt von den eigenen Daten von mitlist gehalten.",
+  "accountOpenDataBody": "mitlist erkennt Lebensmittelwörter auf deinem Gerät. Gelernt hat es sie aus Wikidata (wikidata.org), das alle frei nutzen dürfen (CC0), und aus der gemeinfreien Lebensmittelliste des US-Landwirtschaftsministeriums (USDA FoodData Central).",
   "accountTermsRow": "Nutzungsbedingungen",
   "accountGuestTitle": "Du nutzt ein Gastkonto",
   "accountCreateFullAccount": "Vollständiges Konto erstellen",

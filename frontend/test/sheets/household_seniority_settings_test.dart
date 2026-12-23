@@ -21,7 +21,7 @@ import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/widgets/settings_list.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../support/grocery_seed_test_helper.dart';
+import '../support/memory_db.dart';
 
 // Household settings without an admin (D-82): who moved in first decides.
 // Each row offers only what the server says the reader may do.

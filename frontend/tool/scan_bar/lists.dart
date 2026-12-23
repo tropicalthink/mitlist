@@ -18,6 +18,7 @@ import 'package:mitlist/services/scan/page_photo.dart';
 import 'package:mitlist/services/scan/ppocr_processor.dart'
     show OcrLexiconEntry;
 import 'package:mitlist/services/scan/scan_engine.dart';
+import 'package:mitlist/services/words/word_list.dart';
 
 import '../ocr_eval_support.dart';
 import 'ort_host.dart';
@@ -30,12 +31,7 @@ Future<void> main(List<String> arguments) async {
   final threads = int.parse(args['threads'] ?? '4');
   final detector = HostOrt.instance.load(args['det']!, threads: threads);
   final recognizer = HostOrt.instance.load(args['rec']!, threads: threads);
-  final catalog = [
-    for (final entry in (jsonDecode(
-            File('assets/grocery/autocomplete.json').readAsStringSync())
-        as Map<String, dynamic>)['entries'] as List)
-      (entry as List)[2] as String,
-  ];
+  final catalog = [...WordList.shipped.weights().keys];
   // The households differ only in their words, so each photo's graphs run
   // once, always in the same order.
   final kept = <List<List<double>>>[];

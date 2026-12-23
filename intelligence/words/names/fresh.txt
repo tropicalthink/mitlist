@@ -24,7 +24,7 @@ baby_spinach|Baby spinach|Babyspinat|Jeunes pousses d'épinards|Brotes de espina
 stir_fry_vegetables|Stir-fry vegetables|Wokgemüse/Pfannengemüse|Légumes pour wok/Poêlée de légumes|Verduras para saltear|Wokgroenten/Roerbakgroenten
 soup_vegetables|Soup vegetables|Suppengrün/Suppengemüse|Légumes pour soupe|Verduras para sopa/Verduras para caldo|Soepgroenten
 snow_peas|Snow peas|Kaiserschoten|Pois mange-tout|Tirabeques|Peultjes
-broad_beans|Broad beans/Fava beans|Dicke Bohnen/Ackerbohnen|Fèves|Habas|Tuinbonen
+fava_beans|Broad beans/Fava beans|Dicke Bohnen/Ackerbohnen|Fèves|Habas|Tuinbonen
 runner_beans|Runner beans|Stangenbohnen|Haricots d'Espagne|Judías verdes planas|Snijbonen
 edamame|Edamame|Edamame|Edamame|Edamame|Edamame/Sojabonen
 okra|Okra|Okra|Gombo/Okra|Okra/Quimbombó|Okra
@@ -129,7 +129,7 @@ evaporated_milk|Evaporated milk|Kondensmilch ungezuckert|Lait évaporé|Leche ev
 goat_milk|Goat's milk|Ziegenmilch|Lait de chèvre|Leche de cabra|Geitenmelk
 kefir|Kefir|Kefir|Kéfir|Kéfir|Kefir
 plant_milk|Plant milk|Pflanzenmilch/Pflanzendrink|Boisson végétale/Lait végétal|Bebida vegetal|Plantaardige melk
-rice_milk|Rice milk|Reismilch/Reisdrink|Lait de riz|Bebida de arroz/Leche de arroz|Rijstmelk
+rice_milk|Rice milk/Rice drink|Reismilch/Reisdrink|Lait de riz|Bebida de arroz/Leche de arroz|Rijstmelk
 coconut_drink|Coconut drink|Kokosdrink|Boisson coco|Bebida de coco|Kokosdrink
 hazelnut_milk|Hazelnut milk|Haselnussdrink|Lait de noisette|Bebida de avellana|Hazelnootmelk
 double_cream|Double cream|Crème double|Crème épaisse/Crème double|Nata para montar 35%|Dubbele room
@@ -228,7 +228,7 @@ veal|Veal|Kalbfleisch|Veau|Ternera blanca|Kalfsvlees
 veal_cutlet|Veal cutlets|Kalbsschnitzel|Escalopes de veau|Escalopes de ternera|Kalfsschnitzel
 veal_shank|Osso buco|Kalbshaxe/Ossobuco|Osso buco/Jarret de veau|Osobuco|Ossobuco/Kalfsschenkel
 mixed_minced_meat|Mixed mince|Gemischtes Hackfleisch|Viande hachée mélangée|Carne picada mixta|Half-om-half gehakt
-beef_minced_lean|Lean minced beef|Rinderhackfleisch/Rinderhack|Bœuf haché|Carne picada de ternera|Rundergehakt
+ground_beef|Lean minced beef|Rinderhackfleisch/Rinderhack|Bœuf haché|Carne picada de ternera|Rundergehakt
 pork_mince|Minced pork/Ground pork|Schweinehackfleisch|Porc haché|Carne picada de cerdo|Varkensgehakt
 minced_lamb|Minced lamb/Ground lamb|Lammhackfleisch|Agneau haché|Carne picada de cordero|Lamsgehakt
 beef_goulash|Stewing beef/Beef stew meat|Rindergulasch/Gulasch|Bœuf bourguignon/Bœuf à braiser|Carne para guisar/Ternera para guisar|Stoofvlees/Runderlappen
@@ -261,7 +261,7 @@ pork_strips|Pork strips|Geschnetzeltes|Émincé de porc|Tiras de cerdo|Varkensre
 pork_knuckle|Pork knuckle|Schweinshaxe/Eisbein|Jarret de porc|Codillo|Varkensschenkel
 pork_liver|Pork liver|Schweineleber|Foie de porc|Hígado de cerdo|Varkenslever
 lamb_chops|Lamb chops|Lammkoteletts|Côtelettes d'agneau|Chuletas de cordero|Lamskoteletten
-leg_of_lamb|Leg of lamb|Lammkeule|Gigot d'agneau|Pierna de cordero|Lamsbout
+lamb_leg|Leg of lamb|Lammkeule|Gigot d'agneau|Pierna de cordero|Lamsbout
 lamb_shoulder|Lamb shoulder|Lammschulter|Épaule d'agneau|Paletilla de cordero|Lamsschouder
 lamb_shank|Lamb shanks|Lammhaxe|Souris d'agneau|Jarrete de cordero|Lamsschenkel
 lamb_fillet|Lamb fillet|Lammfilet|Filet d'agneau|Solomillo de cordero|Lamsfilet
@@ -282,7 +282,7 @@ pepperoni|Pepperoni|Peperoniwurst|Pepperoni|Pepperoni|Pepperoni
 fuet|Fuet|Fuet|Fuet|Fuet/Longaniza|Fuet
 dry_sausage|Dry sausage|Dauerwurst/Cabanossi|Saucisson/Saucisson sec|Salchichón|Droge worst/Metworst
 mettwurst|Mettwurst|Mettwurst|Mettwurst|Embutido para untar|Metworst
-minced_pork_raw|Raw minced pork|Mett|Chair à saucisse crue|Carne de cerdo cruda picada|Varkensgehakt rauw
+ground_pork_raw|Raw minced pork|Mett|Chair à saucisse crue|Carne de cerdo cruda picada|Varkensgehakt rauw
 bratwurst|Bratwurst|Bratwurst|Saucisses à griller|Bratwurst/Salchichas para asar|Braadworst
 vienna_sausages|Frankfurters/Hot dogs|Wiener Würstchen/Bockwurst|Saucisses de Francfort/Knacks|Salchichas de Frankfurt/Salchichas|Knakworst/Frankfurters
 weiwurst|White sausage|Weißwurst|Boudin blanc|Salchicha blanca|Witte worst

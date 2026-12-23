@@ -13,7 +13,7 @@ vacuum_flask|Thermos flask/Thermos|Thermoskanne/Isolierflasche|Thermos/Bouteille
 air_fryer|Air fryer|Heißluftfritteuse/Airfryer|Friteuse à air|Freidora de aire|Airfryer
 microwave|Microwave|Mikrowelle|Micro-ondes|Microondas|Magnetron
 vacuum_cleaner|Vacuum cleaner/Hoover|Staubsauger|Aspirateur|Aspiradora|Stofzuiger
-iron_clothes|Iron|Bügeleisen|Fer à repasser|Plancha de ropa|Strijkijzer
+iron|Iron|Bügeleisen|Fer à repasser|Plancha de ropa|Strijkijzer
 ironing_board|Ironing board|Bügelbrett|Table à repasser|Tabla de planchar|Strijkplank
 hair_dryer|Hair dryer|Föhn/Haartrockner|Sèche-cheveux|Secador de pelo|Föhn/Haardroger
 fan|Fan|Ventilator|Ventilateur|Ventilador|Ventilator
@@ -167,10 +167,10 @@ grass_seed|Grass seed|Rasensamen|Graines de gazon|Semillas de césped|Graszaad
 weed_killer|Weed killer|Unkrautvernichter|Désherbant|Herbicida|Onkruidverdelger
 slug_pellets|Slug pellets|Schneckenkorn|Anti-limaces|Antibabosas|Slakkenkorrels
 geranium|Geraniums|Geranien|Géraniums|Geranios|Geraniums
-hydrangeas|Hydrangeas|Hortensien|Hortensias|Hortensias|Hortensia's
+hydrangea|Hydrangeas|Hortensien|Hortensias|Hortensias|Hortensia's
 daffodil|Daffodils|Narzissen/Osterglocken|Jonquilles|Narcisos|Narcissen
 lily|Lilies|Lilien|Lys|Lirios|Lelies
-carnations|Carnations|Schnittnelken|Œillets|Claveles|Anjers
+carnation|Carnations|Schnittnelken|Œillets|Claveles|Anjers
 cactus|Cactus/Succulents|Kaktus/Sukkulenten|Cactus/Plantes grasses|Cactus/Suculentas|Cactus/Vetplanten
 # international
 kebab_meat|Kebab/Doner|Döner/Dönerfleisch|Kebab/Viande à kebab|Kebab/Carne de kebab|Kebab/Döner/Shoarma
@@ -265,7 +265,7 @@ bitter_melon|Bitter melon/Bitter gourd|Bittermelone|Melon amer/Margose|Melón am
 root_vegetables|Root vegetables|Wurzelgemüse|Légumes racines|Verduras de raíz|Wortelgroenten
 edible_flowers|Edible flowers|Essbare Blüten|Fleurs comestibles|Flores comestibles|Eetbare bloemen
 morels|Morels|Morcheln|Morilles|Colmenillas|Morieljes
-enoki|Enoki mushrooms|Enoki-Pilze|Champignons enoki|Setas enoki|Enoki
+enoki_mushrooms|Enoki mushrooms|Enoki-Pilze|Champignons enoki|Setas enoki|Enoki
 wood_ear|Wood ear mushrooms|Mu-Err-Pilze|Champignons noirs|Setas oreja de judas/Oreja de madera|Mu-err/Houtoor
 # health
 antibiotics|Antibiotics|Antibiotika|Antibiotiques|Antibióticos|Antibiotica
@@ -274,7 +274,7 @@ contact_lenses|Contact lenses|Kontaktlinsen|Lentilles de contact|Lentillas|Conta
 reading_glasses|Reading glasses|Lesebrille|Lunettes de lecture|Gafas de lectura|Leesbril
 aspirin|Aspirin|Aspirin|Aspirine|Aspirina|Aspirine
 antihistamine|Allergy tablets/Antihistamines|Allergietabletten/Antihistaminika|Antihistaminiques/Comprimés contre l'allergie|Antihistamínicos/Pastillas para la alergia|Allergietabletten/Antihistamine
-iron_supplement|Iron tablets|Eisentabletten|Comprimés de fer|Suplemento de hierro|IJzertabletten
+iron_tablets|Iron tablets|Eisentabletten|Comprimés de fer|Suplemento de hierro|IJzertabletten
 magnesium|Magnesium|Magnesium|Magnésium|Magnesio|Magnesium
 folic_acid|Folic acid|Folsäure|Acide folique|Ácido fólico|Foliumzuur
 vitamin_c|Vitamin C|Vitamin C|Vitamine C|Vitamina C|Vitamine C

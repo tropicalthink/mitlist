@@ -93,24 +93,6 @@ jobs:
       - name: Build
         run: cd landing && npm run build
 
-  intelligence:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Import smoke
-        run: |
-          python3 - <<'PY'
-          import sys
-          sys.path.insert(0, 'intelligence')
-          import ml.build_app_seed
-          import ml.build_store_aisles
-          import ml.check_classifier_parity
-          import ml.eval.resolution_eval
-          PY
-
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -139,11 +121,5 @@ jobs:
           cd frontend
           dart run build_runner build
           git diff --exit-code -- lib
-      - name: Classifier/seed parity
-        run: python3 intelligence/ml/check_classifier_parity.py
       - name: Test
         run: cd frontend && flutter test
-      - name: Resolution eval (report-only)
-        run: |
-          cd frontend && EXPORT_RESOLUTION_FEATURES=1 flutter test test/services/resolution_feature_export_test.dart
-          python3 ../intelligence/ml/eval/resolution_eval.py

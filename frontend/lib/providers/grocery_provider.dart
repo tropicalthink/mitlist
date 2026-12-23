@@ -5,35 +5,17 @@ import '../services/grocery_expense_category_service.dart';
 import '../services/household_prior_service.dart';
 import '../services/learning_service.dart';
 import '../services/restock_service.dart';
-import '../services/scan/bundled_grocery_suggestion_service.dart';
 import '../services/scan/canonical_link_service.dart';
 import '../services/scan/canonical_resolver_service.dart';
 import '../services/scan/grocery_suggestion_service.dart';
-import '../services/scan/static_embedding_service.dart';
 export 'outbox_provider.dart' show connectivityServiceProvider;
 export 'scan_pipeline_provider.dart';
 import 'list_provider.dart';
-
-/// On-device static semantic embedder (pure Dart, no ML runtime).
-///
-/// Loads the Model2Vec-distilled vocab + catalog bundles lazily. Returns an
-/// instance that degrades gracefully (returns []) if the bundle is absent.
-final staticEmbeddingServiceProvider = Provider<StaticEmbeddingService>((ref) {
-  final service = StaticEmbeddingService();
-  ref.onDispose(service.dispose);
-  return service;
-});
 
 final canonicalResolverServiceProvider =
     Provider<CanonicalResolverService>((ref) {
   return CanonicalResolverService(
     ref.watch(appDatabaseProvider),
-    // No classifier voter: its labels stop short of the current catalog, it
-    // cannot run in tests, and resolution/gold_test measures the shipped
-    // catalog + embedder without it (0 confident-wrong). An unmeasured voter
-    // on top would make that gate describe a different system.
-    embedder: ref.watch(staticEmbeddingServiceProvider),
-    useEnsemble: true,
     prior: ref.watch(householdPriorServiceProvider),
   );
 });
@@ -51,21 +33,13 @@ final householdPriorServiceProvider = Provider<HouseholdPriorService>((ref) {
   return HouseholdPriorService(ref.watch(appDatabaseProvider));
 });
 
-/// Local, offline grocery autocomplete over the canonical seed (alias-powered).
-/// When the embedder bundle is present, results are semantically blended.
+/// What typed words begin: the household's own things, then the word list's.
 final grocerySuggestionServiceProvider =
     Provider<GrocerySuggestionService>((ref) {
   return GrocerySuggestionService(
     ref.watch(appDatabaseProvider),
     prior: ref.watch(householdPriorServiceProvider),
-    embedder: ref.watch(staticEmbeddingServiceProvider),
   );
-});
-
-/// Canonical-name autocomplete that does not wait for the first-run Drift seed.
-final bundledGrocerySuggestionServiceProvider =
-    Provider<BundledGrocerySuggestionService>((ref) {
-  return BundledGrocerySuggestionService();
 });
 
 /// On-device purchase-cadence restock predictor. Pure reads, no network.

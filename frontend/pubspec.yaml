@@ -81,7 +81,6 @@ dependencies:
   firebase_app_check: ^0.4.5+2
   firebase_messaging: ^16.4.1
   flutter_secure_storage: ^10.3.1
-  tflite_flutter: ^0.12.1
   onnxruntime:
     path: third_party/onnxruntime
   web: ^1.1.1
@@ -150,33 +149,16 @@ flutter:
   assets:
     - assets/animations/lottie/
     - assets/fonts/NotoEmoji-OFL.txt
-    # Each grocery file is listed so seed_web.txt (read only by the web build's
-    # GrocerySeedLoader) stays out of the phone builds and the native reference
-    # database out of the web build. seed.json and off_aliases.json are what
-    # both are made from and ship nowhere.
-    # test/assets_manifest_test.dart fails if a file here is not listed.
     # The names and the small model behind every word on a list
     # (lib/services/words/, made by intelligence/words/build.sh).
     - assets/words/
-    - assets/grocery/autocomplete.json
-    - assets/grocery/catalog_vectors.json
-    - assets/grocery/embedder_golden.json
-    - assets/grocery/embedder_vocab.json
-    - assets/grocery/store_aisles.json
-    - assets/grocery/grocery_ref.version.json
-    - path: assets/grocery/seed_web.txt
-      platforms: [web]
-    - path: assets/grocery/seed_web.version.json
-      platforms: [web]
-    - path: assets/grocery/grocery_ref.sqlite.gz
-      platforms: [android, ios, linux, macos, windows]
+    # Where things are in the shops the app knows.
+    - assets/grocery/
     # The one scanner's small models, for phones and browsers alike
     # (tool/fetch_ocr_models.py --one-scanner; lib/config/scan_config.dart).
     - assets/models/scan/
-    # The grocery classifier (tflite) and the first scanner's OCR graphs run
-    # only in native builds, so the web build leaves them out.
-    - path: assets/models/
-      platforms: [android, ios, linux, macos, windows]
+    # The first scanner's OCR graphs run only in native builds, so the web
+    # build leaves them out.
     - path: assets/models/ocr/ppocrv6_small_det/
       platforms: [android, ios, linux, macos, windows]
     - path: assets/models/ocr/ppocrv6_medium_rec/

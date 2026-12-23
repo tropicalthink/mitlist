@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
@@ -33,20 +32,17 @@ import 'package:mitlist/screens/money/receipt_scan.dart';
 import 'package:mitlist/services/api_client.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/prompt_budget.dart';
-import 'package:mitlist/services/scan/bundled_grocery_suggestion_service.dart';
-import 'package:mitlist/services/scan/grocery_suggestion_service.dart';
 import 'package:mitlist/services/scan/receipt_parser.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
-import 'package:mitlist/services/scan/static_embedding_service.dart';
 import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
-import 'package:mitlist/storage/grocery_reference_database.dart';
 import 'package:mitlist/theme/theme.dart';
 import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/widgets/intl_locale_scope.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/words.dart';
 import '../support/fake_network.dart';
 import '../support/fakes.dart';
 
@@ -814,48 +810,6 @@ class _NoSse extends SseService {
   void dispose() => _c.close();
 }
 
-/// A phone build ships no seed for typed names; the reference database
-/// answers suggestions there.
-class _NoBundled extends BundledGrocerySuggestionService {
-  @override
-  Future<List<GrocerySuggestion>> suggest(String query,
-          {int limit = 8}) async =>
-      const [];
-}
-
-// ---- The grocery brain: shipped reference database and embedder ----------
-
-late final String _refPath;
-late final StaticEmbeddingService _embedder;
-
-void _installGroceryBrain() {
-  final dir = Directory.systemTemp.createTempSync('site-shots-ref');
-  _refPath = '${dir.path}/grocery_ref.sqlite';
-  File(_refPath).writeAsBytesSync(gzip
-      .decode(File('assets/grocery/grocery_ref.sqlite.gz').readAsBytesSync()));
-  final vocab =
-      jsonDecode(File('assets/grocery/embedder_vocab.json').readAsStringSync())
-          as Map<String, dynamic>;
-  final catalog =
-      jsonDecode(File('assets/grocery/catalog_vectors.json').readAsStringSync())
-          as Map<String, dynamic>;
-  List<Float32List> dequantise(List rows, int dim, double scale) => [
-        for (final row in rows)
-          Float32List.fromList([
-            for (var i = 0; i < dim; i++) ((row as List)[i] as num) * scale,
-          ]),
-      ];
-  _embedder = StaticEmbeddingService()
-    ..seedForTest(
-      vocab: (vocab['vocab'] as List).cast<String>(),
-      vocabVectors: dequantise(vocab['vectors_int8'] as List,
-          vocab['dim'] as int, (vocab['scale'] as num).toDouble()),
-      itemIds: (catalog['item_ids'] as List).cast<String>(),
-      catalogVectors: dequantise(catalog['vectors_int8'] as List,
-          catalog['dim'] as int, (catalog['scale'] as num).toDouble()),
-    );
-}
-
 Future<void> _loadFonts() async {
   for (final (family, asset) in [
     ('Space Grotesk', 'assets/fonts/SpaceGrotesk.ttf'),
@@ -898,15 +852,13 @@ final _shotKey = GlobalKey();
 class _App {
   _App(this.lang, this.dark) : site = _Site(_words[lang]!) {
     net = FakeNetwork(routes: site.routes);
-    reference = GroceryReferenceDatabase.open(_refPath);
-    db.attachReference(reference);
+    attachWords(db);
   }
 
   final String lang;
   final bool dark;
   final _Site site;
   late final FakeNetwork net;
-  late final GroceryReferenceDatabase reference;
   final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(),
       closeStreamsSynchronously: true));
   final tokens = FakeTokenStore()
@@ -932,8 +884,6 @@ class _App {
         authServiceProviderAsync.overrideWith((ref) async => _Auth()),
         sseServiceProvider.overrideWithValue(_NoSse()),
         grocerySeedProvider.overrideWith((ref) async {}),
-        staticEmbeddingServiceProvider.overrideWithValue(_embedder),
-        bundledGrocerySuggestionServiceProvider.overrideWithValue(_NoBundled()),
         // A returning person's visit: no promo, tour or permission ask on top.
         promptBudgetProvider.overrideWithValue(PromptBudget()..markFirstRun()),
       ];
@@ -1001,7 +951,6 @@ class _App {
     for (var i = 0; i < 70; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    reference.close();
     await db.close();
   }
 }
@@ -1039,7 +988,6 @@ Finder _keyStartingWith(String prefix) => find.byWidgetPredicate((w) {
 void main() {
   setUpAll(() async {
     if (!_on) return;
-    _installGroceryBrain();
     await _loadFonts();
   });
 

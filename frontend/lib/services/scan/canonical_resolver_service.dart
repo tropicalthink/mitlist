@@ -1,14 +1,11 @@
 import '../../storage/app_database.dart';
+import '../../utils/item_glyph.dart' show foldItemWords;
 import '../canonical_display.dart';
 import '../household_prior_service.dart';
-import '../words/word_layer.dart';
-import '../words/word_resolver.dart';
-import 'grocery_classifier_service.dart';
-import 'resolution/ensemble_resolver.dart';
-import 'resolution/resolution_features.dart' show ResolutionContext;
-import 'static_embedding_service.dart';
+import '../words/words.dart';
+import 'resolution/string_sim.dart';
 
-/// Result of a canonical resolution attempt.
+/// What a line names in the household's grocery graph, and how sure that is.
 class ResolveResult {
   final String? canonicalItemId;
   final String displayName;
@@ -42,266 +39,159 @@ class ResolveAlternative {
   });
 }
 
-/// Resolves an extracted item name to a canonical item in the grocery graph.
-///
-/// Lookup order:
-///  1. Exact alias match (household scope first, then global seed).
-///  2. Fuzzy alias match (normalised edit distance).
-///  3. Optional on-device classifier fallback when fuzzy confidence < 0.85.
-///  4. Optional semantic embedder fallback when classifier also misses.
-///  5. No match → returns the cleaned name as-is with score 0.
-///
-/// The [classifier] and [embedder] arguments are optional; existing call sites
-/// that omit them keep compiling and behave exactly as before.
-///
-/// When [useEnsemble] is true (plan 037), `resolve` delegates to the
-/// [EnsembleResolver] — candidate-union + calibrated scoring + household prior,
-/// which returns a *calibrated* score and stops confidently auto-accepting the
-/// wrong item on alias collisions. The flag defaults **off** so behaviour is
-/// unchanged until the eval proves the new path on real data.
-class CanonicalResolverService {
-  final AppDatabase _db;
-  final GroceryClassifierService? _classifier;
-  final StaticEmbeddingService? _embedder;
-  final bool _useEnsemble;
-  final HouseholdPriorService? _prior;
-  EnsembleResolver? _ensemble;
+/// How often the household bought each thing, read once for many lines.
+class ResolutionContext {
+  const ResolutionContext({this.purchaseCounts = const {}});
 
-  CanonicalResolverService(
-    this._db, {
-    GroceryClassifierService? classifier,
-    StaticEmbeddingService? embedder,
-    bool useEnsemble = false,
-    HouseholdPriorService? prior,
-  })  : _classifier = classifier,
-        _embedder = embedder,
-        _useEnsemble = useEnsemble,
-        _prior = prior;
-
-  late final _words = WordResolver(_db, prior: _prior);
-
-  EnsembleResolver get _ensembleResolver => _ensemble ??= EnsembleResolver(
-        _db,
-        classifier: _classifier,
-        embedder: _embedder,
-        prior: _prior,
-      );
-
-  /// Builds the household resolution context once (purchase history +
-  /// co-occurrence) so callers can share it across multiple `resolve` calls in
-  /// the same scan, avoiding K redundant DB reads for K scanned lines.
-  ///
-  /// Returns `null` when the ensemble path is not active (the non-ensemble
-  /// branch does not use a ResolutionContext).
-  Future<ResolutionContext?> prepareContext(
-    String groupId, {
-    List<String> listContext = const [],
-  }) async {
-    if (kTinyWords) return _words.context(groupId);
-    if (!_useEnsemble) return null;
-    return _ensembleResolver.buildContext(groupId, listContext);
-  }
-
-  Future<ResolveResult> resolve(
-    String itemName,
-    String groupId, {
-    List<String> listContext = const [],
-    ResolutionContext? context,
-  }) async {
-    if (kTinyWords) return _words.resolve(itemName, groupId, context: context);
-    if (_useEnsemble) {
-      return _ensembleResolver.resolve(
-        itemName,
-        groupId,
-        listContext: listContext,
-        context: context,
-      );
-    }
-
-    final normalised = _normalise(itemName);
-    if (normalised.isEmpty) {
-      return ResolveResult(displayName: itemName, score: 0);
-    }
-
-    // 1. Exact alias lookup (household aliases override global).
-    final exact = await _db.findAlias(groupId: groupId, aliasText: normalised);
-    if (exact != null) {
-      final canonical = await _db.getCanonicalItemById(exact.canonicalItemId);
-      if (canonical != null) {
-        final name = _preferredName(canonical);
-        return ResolveResult(
-          canonicalItemId: canonical.id,
-          displayName: name,
-          score: 1.0,
-        );
-      }
-    }
-
-    // 2. Fuzzy match against an indexed candidate set (same first char,
-    //    similar length) rather than the full ~120k-row alias table.
-    final allAliases = await _db.getAliasFuzzyCandidates(
-      groupId: groupId,
-      query: normalised,
-    );
-    if (allAliases.isEmpty) {
-      final fuzzyResult =
-          ResolveResult(displayName: _titleCase(itemName), score: 0);
-      return _resolveWithFallback(itemName, groupId, fuzzyResult);
-    }
-
-    _AliasMatch? best;
-    _AliasMatch? second;
-
-    for (final alias in allAliases) {
-      final dist = _normalisedEditDistance(normalised, alias.aliasText);
-      final score = 1.0 - dist;
-      if (best == null || score > best.score) {
-        second = best;
-        best = _AliasMatch(alias: alias, score: score);
-      } else if (second == null || score > second.score) {
-        second = _AliasMatch(alias: alias, score: score);
-      }
-    }
-
-    if (best == null || best.score < 0.5) {
-      final fuzzyResult =
-          ResolveResult(displayName: _titleCase(itemName), score: 0);
-      return _resolveWithFallback(itemName, groupId, fuzzyResult);
-    }
-
-    final canonical =
-        await _db.getCanonicalItemById(best.alias.canonicalItemId);
-    if (canonical == null) {
-      final fuzzyResult =
-          ResolveResult(displayName: _titleCase(itemName), score: 0);
-      return _resolveWithFallback(itemName, groupId, fuzzyResult);
-    }
-
-    final alternatives = <ResolveAlternative>[];
-    if (second != null && second.score >= 0.5) {
-      final alt = await _db.getCanonicalItemById(second.alias.canonicalItemId);
-      if (alt != null) {
-        alternatives.add(ResolveAlternative(
-          canonicalItemId: alt.id,
-          displayName: _preferredName(alt),
-        ));
-      }
-    }
-
-    final fuzzyResult = ResolveResult(
-      canonicalItemId: canonical.id,
-      displayName: _preferredName(canonical),
-      score: best.score,
-      alternatives: alternatives,
-    );
-    return _resolveWithFallback(itemName, groupId, fuzzyResult);
-  }
-
-  /// Attempts to improve [fuzzyResult] using the on-device classifier, then
-  /// the semantic embedder, in that order.
-  ///
-  /// Returns [fuzzyResult] unchanged when:
-  /// - fuzzy confidence is already ≥ 0.85, or
-  /// - neither classifier nor embedder is wired, or
-  /// - the classifier/embedder both produce no useful result.
-  Future<ResolveResult> _resolveWithFallback(
-    String itemName,
-    String groupId,
-    ResolveResult fuzzyResult,
-  ) async {
-    if (fuzzyResult.score >= 0.85) return fuzzyResult;
-
-    // Step A: classifier fallback (Plan 026 behaviour, unchanged).
-    if (_classifier != null) {
-      final preds = await _classifier.classify(itemName, topK: 5);
-      if (preds.isNotEmpty) {
-        final top = preds.first;
-        if (top.score >= 0.85) {
-          final alias = await _db.findAlias(
-            groupId: groupId,
-            aliasText: _normalise(top.label),
-          );
-          if (alias != null) {
-            final canonical =
-                await _db.getCanonicalItemById(alias.canonicalItemId);
-            if (canonical != null && top.score > fuzzyResult.score) {
-              return ResolveResult(
-                canonicalItemId: canonical.id,
-                displayName: _preferredName(canonical),
-                score: top.score,
-              );
-            }
-          }
-        }
-      }
-    }
-
-    // Step B: semantic embedder fallback (Plan 028, new).
-    // Only attempted when the embedder is wired and fuzzy+classifier both
-    // produced low confidence (< 0.85).
-    if (_embedder != null) {
-      final matches = await _embedder.nearest(itemName, topK: 1);
-      if (matches.isNotEmpty) {
-        final top = matches.first;
-        // Only override when semantic score is meaningfully better.
-        if (top.score > fuzzyResult.score) {
-          final canonical = await _db.getCanonicalItemById(top.itemId);
-          if (canonical != null) {
-            return ResolveResult(
-              canonicalItemId: canonical.id,
-              displayName: _preferredName(canonical),
-              score: top.score,
-            );
-          }
-        }
-      }
-    }
-
-    return fuzzyResult;
-  }
-
-  String _preferredName(CanonicalItemsTableData item) =>
-      _titleCase(canonicalDisplayName(item));
-
-  static String _normalise(String s) =>
-      s.toLowerCase().trim().replaceAll(RegExp(r'\s+'), ' ');
-
-  static String _titleCase(String s) {
-    if (s.isEmpty) return s;
-    return s[0].toUpperCase() + s.substring(1);
-  }
-
-  /// Normalised edit distance in [0, 1].
-  static double _normalisedEditDistance(String a, String b) {
-    if (a == b) return 0;
-    if (a.isEmpty) return 1;
-    if (b.isEmpty) return 1;
-    final maxLen = a.length > b.length ? a.length : b.length;
-    return _editDistance(a, b) / maxLen;
-  }
-
-  static int _editDistance(String s, String t) {
-    final m = s.length, n = t.length;
-    final d = List.generate(m + 1, (i) => List.filled(n + 1, 0));
-    for (var i = 0; i <= m; i++) {
-      d[i][0] = i;
-    }
-    for (var j = 0; j <= n; j++) {
-      d[0][j] = j;
-    }
-    for (var i = 1; i <= m; i++) {
-      for (var j = 1; j <= n; j++) {
-        final cost = s[i - 1] == t[j - 1] ? 0 : 1;
-        d[i][j] = [d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost]
-            .reduce((a, b) => a < b ? a : b);
-      }
-    }
-    return d[m][n];
-  }
+  final Map<String, int> purchaseCounts;
 }
 
-class _AliasMatch {
-  final ItemAliasesTableData alias;
-  final double score;
-  _AliasMatch({required this.alias, required this.score});
+typedef _Bought = (CanonicalItemsTableData, Set<String>);
+
+/// Which thing a line names: what the household said it means, then what the
+/// household buys, then what the word list calls it. Only a name, whole or
+/// with a slip in it, links; anything looser is offered for a person to pick.
+class CanonicalResolverService {
+  CanonicalResolverService(this._db,
+      {Words? words, HouseholdPriorService? prior})
+      : _words = words ?? Words.shipped,
+        _prior = prior;
+
+  final AppDatabase _db;
+  final Words _words;
+  final HouseholdPriorService? _prior;
+
+  /// From this score on a line links by itself, and from the other it is
+  /// shown as a likely reading.
+  static const links = 0.85, offers = 0.5;
+
+  /// What the household buys and how often, read once for many lines.
+  Future<ResolutionContext> prepareContext(String groupId) async =>
+      ResolutionContext(
+          purchaseCounts: _prior == null
+              ? await _db.getGroupPurchaseCountsForPrior(groupId: groupId)
+              : (await _prior.baseContext(groupId)).lifetimeCounts);
+
+  Future<ResolveResult> resolve(String raw, String groupId,
+      {ResolutionContext? context}) async {
+    final text = normaliseText(raw), folded = foldItemWords(raw);
+    ResolveResult found(CanonicalItemsTableData item, double score,
+            {bool taught = false,
+            List<ResolveAlternative> others = const []}) =>
+        ResolveResult(
+          canonicalItemId: item.id,
+          displayName: _shown(item),
+          score: score,
+          autoThreshold: links,
+          reviewThreshold: offers,
+          alternatives: others,
+          taught: taught,
+        );
+
+    final lesson = await _db.newestWordLesson(groupId: groupId, word: text);
+    final said = lesson?.resolvedCanonicalItemId;
+    if (lesson?.kind == 'alias' && said != null) {
+      if (await _db.getCanonicalItemById(said) case final item?) {
+        return found(item, 1, taught: true);
+      }
+    }
+    // "This is not that", or no grocery at all.
+    final refused = lesson?.kind == 'reject' ? said : null;
+    final notGrocery = lesson?.kind == 'reject' && said == null;
+
+    final alias = await _db.findAlias(groupId: groupId, aliasText: text);
+    if (alias != null && alias.canonicalItemId != refused && !notGrocery) {
+      if (await _db.getCanonicalItemById(alias.canonicalItemId)
+          case final item?) {
+        return found(item, 0.98);
+      }
+    }
+
+    context ??= await prepareContext(groupId);
+    if (!identical(context, _theirs?.$1)) {
+      _theirs = (context, _bought(context.purchaseCounts));
+    }
+    final theirs = [
+      for (final (item, names) in await _theirs!.$2)
+        if (item.id != refused) (item, names),
+    ];
+    if (folded.isNotEmpty && !notGrocery) {
+      for (final (item, names) in theirs) {
+        if (names.contains(folded)) return found(item, 0.96);
+      }
+    }
+
+    var read = _words.read(raw, lang: groceryDisplayLang).thing;
+    // "Ri" in a household that keeps buying rice.
+    if (read == null && !notGrocery && folded.length > 1 && folded.length < 6) {
+      final begun = [
+        for (final (item, names) in theirs)
+          if (names.any((name) => ' $name'.contains(' $folded'))) item,
+      ];
+      int times(int i) =>
+          i < begun.length ? context!.purchaseCounts[begun[i].id] ?? 0 : 0;
+      if (times(0) >= 2 && times(0) > times(1)) return found(begun.first, 0.9);
+    }
+    final others = [
+      for (final match
+          in _words.suggest(raw, lang: groceryDisplayLang, limit: 6))
+        if (match.thing.id != refused && match.thing.id != read?.id)
+          ResolveAlternative(
+              canonicalItemId: match.thing.id,
+              displayName: _capital(match.thing.name(groceryDisplayLang))),
+    ];
+    if (read != null && read.id != refused) {
+      if (await _db.getCanonicalItemById(read.id) case final item?) {
+        return found(item, notGrocery ? links - 0.01 : 0.92,
+            others: others.take(3).toList());
+      }
+    }
+
+    // A slip in the name of a thing of theirs that the list does not have.
+    if (folded.length >= 5 && !notGrocery) {
+      final most = folded.length >= 9 ? 2 : 1;
+      for (final (item, names) in theirs) {
+        if (names.any((n) =>
+            n.length >= 5 &&
+            n[0] == folded[0] &&
+            editDistance(n, folded) <= most)) {
+          return found(item, 0.88, others: others.take(3).toList());
+        }
+      }
+    }
+
+    if (others.isEmpty) {
+      return ResolveResult(displayName: _capital(raw), score: 0);
+    }
+    return ResolveResult(
+      canonicalItemId: others.first.canonicalItemId,
+      displayName: others.first.displayName,
+      score: 0.6,
+      autoThreshold: links,
+      reviewThreshold: offers,
+      alternatives: others.skip(1).take(3).toList(),
+    );
+  }
+
+  /// What the household buys, the most often first, with every name of each;
+  /// the last one read, as the lines of one scan or list share it.
+  (ResolutionContext, Future<List<_Bought>>)? _theirs;
+
+  Future<List<_Bought>> _bought(Map<String, int> counts) async => [
+        for (final item in await _db.getCanonicalItemsByIds(counts.keys))
+          (item, _names(item)),
+      ]..sort((a, b) => counts[b.$1.id]!.compareTo(counts[a.$1.id]!));
+
+  /// Every name the item goes by, folded.
+  Set<String> _names(CanonicalItemsTableData item) => {
+        ..._words.list.namesOf(item.id),
+        for (final name in [item.nameEn, item.nameDe, item.nameFr, item.nameEs])
+          if (name.isNotEmpty) foldItemWords(name),
+      };
+
+  static String _shown(CanonicalItemsTableData item) =>
+      _capital(canonicalDisplayName(item));
+
+  static String _capital(String s) =>
+      s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
