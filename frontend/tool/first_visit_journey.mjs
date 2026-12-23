@@ -68,7 +68,9 @@ const probe = () => {
       const role = field ? 'field' : tag === 'button' ? 'button' : e.getAttribute('role') ?? 'text';
       const text = (e.getAttribute('aria-label') || (tag === 'button' ? e.textContent :
         [...e.childNodes].filter((n) => n.nodeType === 3 || n.tagName === 'SPAN').map((n) => n.textContent).join('')) || '').trim();
-      if (!field && !(text && (page || tag.startsWith('flt-semantics')))) continue;
+      // The app's headings are h1 to h6 inside its flt-semantics.
+      const app = tag.startsWith('flt-semantics') || (/^h[1-6]$/.test(tag) && e.closest('flt-semantics'));
+      if (!field && !(text && (page || app))) continue;
       const r = e.getBoundingClientRect();
       if (r.width < 4 || r.height < 4) continue;
       o.push({ kind: role, text, value: field ? e.value : undefined,
@@ -265,6 +267,7 @@ try {
   await step('puts a price on the milk', alex, async () => {
     await alex.tap(/^Milk/, { kind: 'button' });
     await alex.tap(/price/i);
+    await alex.see(/0\.00|price/i, { kind: 'field' });
     await alex.type('2.50', { enter: true });
     await alex.see(/2\.50/);
   });
