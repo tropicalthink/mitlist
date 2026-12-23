@@ -2956,15 +2956,7 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerChooseStore": "Elige tu tienda",
-  "@scannerChooseStore": {
-    "description": "Placeholder for store picker"
-  },
   "scannerListHint": "Haz una foto de una lista de la compra, escrita a mano o impresa. Se lee en este dispositivo.",
-  "scannerAnalyzing": "Analizando…",
-  "@scannerAnalyzing": {
-    "description": "Text shown while AI is analyzing image"
-  },
   "scannerTakePhoto": "Hacer una foto",
   "@scannerTakePhoto": {
     "description": "Option to take a photo"
@@ -3051,29 +3043,32 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewReviewItems": "Revisar artículos",
+  "scanCheckPick": "Toca lo que pone. Las líneas sin elegir no van a la lista.",
+  "scanCheckRest": "Leído con claridad",
+  "scanCheckMissing": "¿Falta algo? Tócalo en la foto.",
+  "scanCheckAddLine": "Añadir una línea",
+  "scanCheckAddPhoto": "Añadir otra foto",
+  "scanCheckRetake": "Hacer otra foto",
+  "scanCheckHard": "Esta foto cuesta de leer. Más de cerca y con buena luz quizá se lea mejor.",
+  "scanCheckNothing": "No se ha encontrado ninguna lista en esta foto.",
+  "scanCheckProgress": "Línea {n} de {count}",
+  "scanCheckOpenLines": "{count, plural, =1{{count} línea sin elegir se queda fuera} other{{count} líneas sin elegir se quedan fuera}}",
+  "scanCheckOnList": "Ya está en la lista",
+  "scanCheckTopsUp": "Se suma a {item} en la lista",
+  "scanCheckTwice": "Está dos veces, se añade una",
+  "scanCheckWhat": "Línea {n}: ¿qué pone?",
+  "scanCheckWhatField": "Lo que pone",
+  "scanCheckType": "Escribir",
+  "scanCheckPiece": "Foto de la línea {n}",
+  "scanCheckPhoto": "Foto de la lista",
+  "scanCheckPhotoNumber": "Foto {n}",
+  "scanCheckPutBack": "Volver a poner {item}",
+  "liveSmartCaptureRefused": "La cámara no tiene permiso. Dáselo en los ajustes del teléfono o elige una foto de la galería.",
+  "scanReviewReviewItems": "Revisa la lista",
   "@scanReviewReviewItems": {
     "description": "AppBar title when reviewing items"
   },
-  "scanReviewAcceptAll": "Aceptar todo ({count})",
-  "@scanReviewAcceptAll": {
-    "description": "Button to accept all scanned items",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scanReviewStoreLabel": "Tienda",
-  "@scanReviewStoreLabel": {
-    "description": "Store label prefix"
-  },
-  "scanReviewYouMightNeed": "También podrías necesitar",
-  "@scanReviewYouMightNeed": {
-    "description": "Section label for suggestions"
-  },
   "scanReviewNotSure": "Lectura dudosa",
-  "scanReviewAddAsRead": "{count, plural, =1{Añadir {count} tal cual} other{Añadir {count} tal cual}}",
   "scanReviewNotAddedYet": "{count, plural, =1{{count} línea aún no está en la lista} other{{count} líneas aún no están en la lista}}",
   "scanReviewLeaveOut": "Dejar fuera",
   "scanReviewIgnored": "Descartados",
@@ -3109,47 +3104,9 @@
       }
     }
   },
-  "scanReviewRestore": "Restaurar",
-  "@scanReviewRestore": {
-    "description": "Button to restore an ignored item"
-  },
   "scanReviewEditItem": "Editar artículo",
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
-  },
-  "scanReviewOCRSaw": "En el papel: «{text}»",
-  "@scanReviewOCRSaw": {
-    "description": "Original OCR text for reference",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "scanReviewItemName": "Nombre del artículo",
-  "@scanReviewItemName": {
-    "description": "Input label for item name"
-  },
-  "scanReviewQty": "Cant.",
-  "@scanReviewQty": {
-    "description": "Input label for quantity"
-  },
-  "scanReviewUnit": "Unidad",
-  "@scanReviewUnit": {
-    "description": "Input label for unit"
-  },
-  "scanReviewDidYouMean": "¿Quisiste decir?",
-  "@scanReviewDidYouMean": {
-    "description": "Label for alternative suggestions"
-  },
-  "scanReviewBestGuess": "Quizá: {name}",
-  "@scanReviewBestGuess": {
-    "description": "Tentative resolver guess under the user's OCR text on a low-confidence scan-review row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "shareTargetAppBarTitle": "Guardar en mitlist",
   "@shareTargetAppBarTitle": {
@@ -3448,10 +3405,6 @@
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
   },
-  "scannerCheckGrocery": "Revisar lista de la compra",
-  "@scannerCheckGrocery": {
-    "description": "Smart capture review title for grocery list"
-  },
   "accountLanguage": "Idioma",
   "@accountLanguage": {
     "description": "Etiqueta de fila de menú para el selector de idioma"
@@ -3522,7 +3475,6 @@
   "listEditUnitBottle": "botella",
   "listItemOneLess": "Uno menos",
   "listItemOneMore": "Uno más",
-  "scanCheckListPhoto": "Revisar foto de la lista",
   "scanReadingList": "Leyendo tu lista…",
   "scanCouldNotProcess": "No se pudo procesar la imagen. Inténtalo de nuevo.",
   "scanSnapYourList": "Haz una foto de tu lista",
@@ -5766,7 +5718,6 @@
   "authSignupHeading": "Crea tu cuenta",
   "mealPlanChangeRecipe": "Cambiar receta",
   "scanReviewAddItemsTo": "{count, plural, =1{Añadir {count} artículo a {list}} other{Añadir {count} artículos a {list}}}",
-  "scanReviewReadAs": "Leído como «{text}»",
   "recipeDetailIngredientCount": "{count, plural, =1{{count} ingrediente} other{{count} ingredientes}}",
   "expenseRowYouPaid": "Pagaste tú",
   "expenseRowYouOwe": "Debes {amount}",

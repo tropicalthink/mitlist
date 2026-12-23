@@ -3880,17 +3880,9 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerChooseStore": "Choose your store",
-  "@scannerChooseStore": {
-    "description": "Placeholder for store picker"
-  },
   "scannerListHint": "Take a photo of a shopping list, handwritten or printed. It is read on this device.",
   "@scannerListHint": {
     "description": "Scanner screen: what it reads and that it stays on the device"
-  },
-  "scannerAnalyzing": "Analyzing…",
-  "@scannerAnalyzing": {
-    "description": "Text shown while AI is analyzing image"
   },
   "scannerTakePhoto": "Take a photo",
   "@scannerTakePhoto": {
@@ -4012,39 +4004,135 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewReviewItems": "Review items",
-  "@scanReviewReviewItems": {
-    "description": "AppBar title when reviewing items"
+  "scanCheckPick": "Tap what each one says. A line you leave open stays off the list.",
+  "@scanCheckPick": {
+    "description": "Under the heading of the unsure lines of a scan, where some stand open"
   },
-  "scanReviewAcceptAll": "Accept all ({count})",
-  "@scanReviewAcceptAll": {
-    "description": "Button to accept all scanned items",
+  "scanCheckRest": "Read clearly",
+  "@scanCheckRest": {
+    "description": "Heading over the lines of a scan that were read without doubt"
+  },
+  "scanCheckMissing": "Something missing? Tap it on the photo.",
+  "@scanCheckMissing": {
+    "description": "Heading over the photo of a scanned list"
+  },
+  "scanCheckAddLine": "Add a line",
+  "@scanCheckAddLine": {
+    "description": "Button: add a line to the scan by hand"
+  },
+  "scanCheckAddPhoto": "Add another photo",
+  "@scanCheckAddPhoto": {
+    "description": "Button: another photo of the same list"
+  },
+  "scanCheckRetake": "Take another photo",
+  "@scanCheckRetake": {
+    "description": "Button: take the photo again"
+  },
+  "scanCheckHard": "This photo is hard to read. One taken closer, in good light, may read better.",
+  "@scanCheckHard": {
+    "description": "Shown when much of a photographed list could not be read"
+  },
+  "scanCheckNothing": "No list found on this photo.",
+  "@scanCheckNothing": {
+    "description": "Shown when a photo has no list on it"
+  },
+  "scanCheckProgress": "Line {n} of {count}",
+  "@scanCheckProgress": {
+    "description": "How far the reading of a photo is",
     "placeholders": {
+      "n": {
+        "type": "int"
+      },
       "count": {
-        "type": "num"
+        "type": "int"
       }
     }
   },
-  "scanReviewStoreLabel": "Store",
-  "@scanReviewStoreLabel": {
-    "description": "Store label prefix"
-  },
-  "scanReviewYouMightNeed": "You might also need",
-  "@scanReviewYouMightNeed": {
-    "description": "Section label for suggestions"
-  },
-  "scanReviewNotSure": "Not sure about these",
-  "@scanReviewNotSure": {
-    "description": "Heading over the scanned lines the reader is unsure of"
-  },
-  "scanReviewAddAsRead": "{count, plural, =1{Add {count} as read} other{Add {count} as read}}",
-  "@scanReviewAddAsRead": {
-    "description": "Button: puts the unsure scanned lines on the list the way they were read",
+  "scanCheckOpenLines": "{count, plural, =1{{count} open line stays off} other{{count} open lines stay off}}",
+  "@scanCheckOpenLines": {
+    "description": "Over the add button: lines of the scan nobody has said what they are",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
+  },
+  "scanCheckOnList": "Already on the list",
+  "@scanCheckOnList": {
+    "description": "Under a scanned line that is on the list already"
+  },
+  "scanCheckTopsUp": "Goes onto {item} on the list",
+  "@scanCheckTopsUp": {
+    "description": "Under a scanned line whose amount goes onto a line of the list",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "scanCheckTwice": "Stands there twice, added once",
+  "@scanCheckTwice": {
+    "description": "Under a scanned line that names the same thing as one before it"
+  },
+  "scanCheckWhat": "Line {n}: what does it say?",
+  "@scanCheckWhat": {
+    "description": "Screen reader: the ways to read one line of the photo",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCheckWhatField": "What it says",
+  "@scanCheckWhatField": {
+    "description": "Screen reader: the field for what a line of the photo says"
+  },
+  "scanCheckType": "Type it",
+  "@scanCheckType": {
+    "description": "Chip: type what the line says"
+  },
+  "scanCheckPiece": "Photo of line {n}",
+  "@scanCheckPiece": {
+    "description": "Screen reader: the piece of the photo with one line",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCheckPhoto": "Photo of the list",
+  "@scanCheckPhoto": {
+    "description": "Screen reader: the photo of the list"
+  },
+  "scanCheckPhotoNumber": "Photo {n}",
+  "@scanCheckPhotoNumber": {
+    "description": "Heading over the lines of one of several photos",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scanCheckPutBack": "Put {item} back",
+  "@scanCheckPutBack": {
+    "description": "Button: put a scanned line that was left out on the list after all",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "liveSmartCaptureRefused": "The camera isn’t allowed. Allow it in the phone’s settings, or pick a photo from the gallery.",
+  "@liveSmartCaptureRefused": {
+    "description": "The camera may not be used"
+  },
+  "scanReviewReviewItems": "Check your list",
+  "@scanReviewReviewItems": {
+    "description": "AppBar title when reviewing items"
+  },
+  "scanReviewNotSure": "Not sure about these",
+  "@scanReviewNotSure": {
+    "description": "Heading over the scanned lines the reader is unsure of"
   },
   "scanReviewNotAddedYet": "{count, plural, =1{{count} line is not on the list yet} other{{count} lines are not on the list yet}}",
   "@scanReviewNotAddedYet": {
@@ -4092,47 +4180,9 @@
       }
     }
   },
-  "scanReviewRestore": "Restore",
-  "@scanReviewRestore": {
-    "description": "Button to restore an ignored item"
-  },
   "scanReviewEditItem": "Edit item",
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
-  },
-  "scanReviewOCRSaw": "On the paper: \"{text}\"",
-  "@scanReviewOCRSaw": {
-    "description": "Original OCR text for reference",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "scanReviewItemName": "Item name",
-  "@scanReviewItemName": {
-    "description": "Input label for item name"
-  },
-  "scanReviewQty": "Qty",
-  "@scanReviewQty": {
-    "description": "Input label for quantity"
-  },
-  "scanReviewUnit": "Unit",
-  "@scanReviewUnit": {
-    "description": "Input label for unit"
-  },
-  "scanReviewDidYouMean": "Did you mean?",
-  "@scanReviewDidYouMean": {
-    "description": "Label for alternative suggestions"
-  },
-  "scanReviewBestGuess": "Best guess: {name}",
-  "@scanReviewBestGuess": {
-    "description": "Tentative resolver guess under the user's OCR text on a low-confidence scan-review row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "shareTargetAppBarTitle": "Save to mitlist",
   "@shareTargetAppBarTitle": {
@@ -4974,10 +5024,6 @@
   "@listItemOneLess": {"description": "Tooltip on the minus button that lowers a list item's amount by one"},
   "listItemOneMore": "One more",
   "@listItemOneMore": {"description": "Tooltip on the plus button that raises a list item's amount by one"},
-  "scanCheckListPhoto": "Check list photo",
-  "@scanCheckListPhoto": {
-    "description": "Smart capture review title for a list photo"
-  },
   "scanReadingList": "Reading your list…",
   "@scanReadingList": {
     "description": "Text shown while OCR processes a list photo"
@@ -5041,10 +5087,6 @@
   "calendarTomorrow": "Tomorrow",
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
-  },
-  "scannerCheckGrocery": "Check grocery list",
-  "@scannerCheckGrocery": {
-    "description": "Smart capture review title for grocery list"
   },
   "authLoginEmail": "Email",
   "@authLoginEmail": {
@@ -9930,15 +9972,6 @@
         "type": "String"
       },
       "payee": {
-        "type": "String"
-      }
-    }
-  },
-  "scanReviewReadAs": "Read as \"{text}\"",
-  "@scanReviewReadAs": {
-    "description": "Scan review: what the scanner read on the paper, under the matched item",
-    "placeholders": {
-      "text": {
         "type": "String"
       }
     }

@@ -6,11 +6,14 @@
 //
 // FILE comes from lines.dart. A tap is one press; a letter one key; what is
 // typed stops at the letter that brings the thing up among the first four
-// under the add line. The old form is the one before 2026-12-23.
+// suggestions. The old form is the one before 2026-12-23. The choices are the
+// app's own (scan_choices.dart).
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:mitlist/screens/scanner/scan_choices.dart';
+import 'package:mitlist/services/scan/resolve_result.dart';
 import 'package:mitlist/services/scan/extraction_service.dart';
 import 'package:mitlist/services/scan/resolution/string_sim.dart';
 import 'package:mitlist/services/scan/scan_line_filter.dart';
@@ -24,6 +27,29 @@ final _extraction = ExtractionService();
 final _words = WordList.shipped;
 
 typedef Item = ({ParsedItem item, bool aside, bool crossed, int line});
+
+/// [item] as the check gets it.
+GroceryPrediction shown(ParsedItem item) {
+  final share = item.ocrConfidence ?? 0;
+  return GroceryPrediction(
+    id: '',
+    rawText: item.rawText,
+    itemName: item.itemName,
+    displayName: item.itemName,
+    place: item.place,
+    quantity: item.quantity,
+    unit: item.unit,
+    confidenceLevel: share >= kSureReading
+        ? ConfidenceLevel.autoAccept
+        : share >= kGuessedReading
+            ? ConfidenceLevel.review
+            : ConfidenceLevel.ask,
+    alternatives: [
+      for (final other in item.alternatives)
+        if (other.text.isNotEmpty) ResolveAlternative(displayName: other.text),
+    ],
+  );
+}
 
 bool same(ParsedItem a, ParsedItem b) {
   if (fold(a.itemName) == fold(b.itemName)) return true;
@@ -126,6 +152,20 @@ void main(List<String> arguments) {
                 line: i,
               ),
         ];
+        List<ScanChoice> choicesOf(Item item) {
+          final at = items.indexOf(item);
+          final next = at + 1 < items.length ? items[at + 1] : null;
+          final joins = next != null &&
+              !next.crossed &&
+              item.item.place != null &&
+              next.item.place != null &&
+              goesOn(item.item.place!, next.item.place!);
+          return scanChoices(
+            shown(item.item),
+            next: joins ? shown(next.item) : null,
+          );
+        }
+
         final free = items.toSet();
         double like(Wanted w, ParsedItem item) => w.items
             .map((i) => stringSimilarity(fold(i.itemName), fold(item.itemName)))
@@ -149,6 +189,7 @@ void main(List<String> arguments) {
           free.remove(pair.item);
         }
         bool sure(Item i) => (i.item.ocrConfidence ?? 0) >= kSureReading;
+        bool open(Item i) => (i.item.ocrConfidence ?? 0) < kGuessedReading;
         var taps = 0, letters = 0, openRight = 0;
         void add(String kind,
             {required bool warned, required int taps_, int letters_ = 0}) {
@@ -170,7 +211,7 @@ void main(List<String> arguments) {
           if (w.skip || w.crossed) {
             if (item == null || item.aside || item.crossed) continue;
             final kind = w.crossed ? 'crossed out, taken' : 'heading or note';
-            add(kind, warned: !sure(item), taps_: 1);
+            add(kind, warned: !sure(item), taps_: !old && open(item) ? 0 : 1);
             note(
                 kind,
                 '${w.texts} ${item.item.rawText} '
@@ -185,8 +226,17 @@ void main(List<String> arguments) {
                 fold(i.item.rawText).contains(fold(w.name)) &&
                 fold(w.name).length > 2);
             final kind = joined ? 'two in one' : 'missed line';
-            add(kind, warned: false, taps_: 2, letters_: typed);
-            note(kind, '${w.texts}');
+            final parts = !old &&
+                joined &&
+                items.any((i) => choicesOf(i).any((c) =>
+                    c.things.length > 1 &&
+                    c.things.any((t) => w.items.any((i) => same(
+                        i, ParsedItem(rawText: t.name, itemName: t.name))))));
+            add(kind,
+                warned: false,
+                taps_: !old && joined && !parts ? 3 : 2,
+                letters_: parts ? 0 : typed);
+            note(kind, '${w.texts} parts $parts');
             continue;
           }
           if (item.aside || item.crossed) {
@@ -213,6 +263,8 @@ void main(List<String> arguments) {
             } else {
               rightAsked++;
               openRight++;
+              // Left open until it is picked.
+              if (!old && open(item)) taps++;
             }
             continue;
           }
@@ -236,7 +288,24 @@ void main(List<String> arguments) {
           final rank = others.indexWhere((o) =>
               w.items.any((i) => same(i, ParsedItem(rawText: o, itemName: o))));
           final erase = item.item.itemName.length;
-          if (sure(item)) {
+          final choices = old ? const <ScanChoice>[] : choicesOf(item);
+          final at = choices.indexWhere((c) =>
+              c.things.length == 1 &&
+              w.items.any((i) => same(
+                  i,
+                  ParsedItem(
+                      rawText: c.label, itemName: c.things.single.name))));
+          if (!old) {
+            // Opened first, unless it stands open as nothing was read surely.
+            final first = open(item) ? 0 : 1;
+            if (named) {
+              add(kind, warned: !sure(item), taps_: 3, letters_: 2);
+            } else if (at >= 0) {
+              add(kind, warned: !sure(item), taps_: first + 1);
+            } else {
+              add(kind, warned: !sure(item), taps_: 2, letters_: typed);
+            }
+          } else if (sure(item)) {
             // The row cannot be opened: out, and typed on the list later.
             add(kind, warned: false, taps_: 3, letters_: typed);
           } else if (!named && rank >= 0 && rank < 3) {
@@ -251,17 +320,20 @@ void main(List<String> arguments) {
           note(
               kind,
               '${w.texts} read ${item.item.rawText} '
-              '${(share * 100).round()} rank $rank of $others letters $typed');
+              '${(share * 100).round()} rank $rank of $others letters $typed '
+              'choice $at of ${[for (final c in choices) c.label]}');
         }
         for (final item in free) {
           if (item.aside || item.crossed) continue;
-          add('no item', warned: !sure(item), taps_: 1);
+          add('no item',
+              warned: !sure(item), taps_: !old && open(item) ? 0 : 1);
           note('no item', '${item.item.rawText} ${item.item.ocrConfidence}');
         }
         scans++;
         // "Use scan", then "Add", and "Add as read" for what was left open.
         final fixed = taps == 0 && letters == 0;
-        final base = 2 + (openRight > 0 ? 1 : 0);
+        // Now one "Add" and no more.
+        final base = old ? 2 + (openRight > 0 ? 1 : 0) : 1;
         allTaps += taps + base;
         allLetters += letters;
         perScan.add(taps + base);

@@ -25,9 +25,13 @@ class LiveSmartCaptureScreen extends StatefulWidget {
   const LiveSmartCaptureScreen({
     super.key,
     required this.title,
+    this.look = true,
   });
 
   final String title;
+
+  /// See [pickSmartCapture].
+  final bool look;
 
   @override
   State<LiveSmartCaptureScreen> createState() => _LiveSmartCaptureScreenState();
@@ -129,10 +133,15 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
       _controller = controller;
       setState(() => _initializing = false);
       await _startQualityStream(controller);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
       setState(() {
-        _error = AppLocalizations.of(context)!.liveSmartCaptureCouldNotOpen;
+        // Refused is not broken: say where to allow it, and that a photo from
+        // the gallery does as well.
+        _error = e is CameraException && e.code.startsWith('CameraAccess')
+            ? l10n.liveSmartCaptureRefused
+            : l10n.liveSmartCaptureCouldNotOpen;
         _initializing = false;
       });
     }
@@ -248,6 +257,7 @@ class _LiveSmartCaptureScreenState extends State<LiveSmartCaptureScreen>
   Future<SmartCaptureResult?> _reviewFile(String path,
       {CaptureCropHint? cropHint}) async {
     final originalBytes = Uint8List.fromList(await File(path).readAsBytes());
+    if (!widget.look) return SmartCaptureResult.asTaken(path, originalBytes);
     final processed = await preprocessCaptureInBackground(originalBytes);
     if (!mounted) return null;
     return Navigator.of(context).push<SmartCaptureResult>(

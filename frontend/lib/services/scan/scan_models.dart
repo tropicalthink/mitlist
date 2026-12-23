@@ -79,8 +79,6 @@ class GroceryPrediction {
   final double confidenceScore;
   final MarkStatus markStatus;
   final List<ResolveAlternative> alternatives;
-  final String? aisle;
-  final int aisleSortOrder;
   final bool userConfirmed;
 
   const GroceryPrediction({
@@ -98,8 +96,6 @@ class GroceryPrediction {
     this.confidenceScore = 0,
     this.markStatus = MarkStatus.normal,
     this.alternatives = const [],
-    this.aisle,
-    this.aisleSortOrder = 99,
     this.userConfirmed = false,
   });
 
@@ -110,8 +106,6 @@ class GroceryPrediction {
     String? unit,
     ConfidenceLevel? confidenceLevel,
     double? confidenceScore,
-    String? aisle,
-    int? aisleSortOrder,
     List<ResolveAlternative>? alternatives,
     bool? userConfirmed,
   }) {
@@ -130,8 +124,6 @@ class GroceryPrediction {
       confidenceScore: confidenceScore ?? this.confidenceScore,
       markStatus: markStatus,
       alternatives: alternatives ?? this.alternatives,
-      aisle: aisle ?? this.aisle,
-      aisleSortOrder: aisleSortOrder ?? this.aisleSortOrder,
       userConfirmed: userConfirmed ?? this.userConfirmed,
     );
   }
@@ -151,8 +143,6 @@ class GroceryPrediction {
         confidenceScore: confidenceScore,
         markStatus: markStatus,
         alternatives: alternatives,
-        aisle: aisle,
-        aisleSortOrder: aisleSortOrder,
         userConfirmed: userConfirmed,
       );
 

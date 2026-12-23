@@ -22,6 +22,12 @@ class SmartCaptureResult {
     this.cropHint,
   });
 
+  /// A photo nobody looked at first.
+  const SmartCaptureResult.asTaken(this.originalPath, this.originalBytes)
+      : processedBytes = originalBytes,
+        quality = CaptureQualityResult.unchecked,
+        cropHint = null;
+
   final String originalPath;
   final Uint8List originalBytes;
   final Uint8List processedBytes;
