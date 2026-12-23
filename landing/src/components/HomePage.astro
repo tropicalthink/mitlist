@@ -4,13 +4,16 @@ import SiteHeader from "./SiteHeader.astro";
 import SiteFooter from "./SiteFooter.astro";
 import Phone from "./Phone.astro";
 import PlayBadge from "./PlayBadge.astro";
+import InstallCommand from "./InstallCommand.astro";
 import { homeCopy } from "../data/home";
+import { hostingCopy } from "../data/hosting";
 import { localizedAlternates, localizedPath, privacyPath, site, supportedLanguages, type SiteLanguage } from "../data/site";
 import type { ScreenName } from "../data/screens";
 
 interface Props { language: SiteLanguage; detectLanguage?: boolean; }
 const { language, detectLanguage = false } = Astro.props;
 const copy = homeCopy[language];
+const hosting = hostingCopy[language];
 
 const [typed, receipt, chore] = copy.moments;
 const moments: Array<{ before: ScreenName; after: ScreenName; copy: typeof typed }> = [
@@ -188,6 +191,17 @@ const jsonLd = {
         </div>
         <p class="note">{copy.pricingFootnote}</p>
         <p class="pricing__links"><a class="text-link" href={localizedPath(language, "hosting")}>{copy.hostingLink}</a><a class="text-link" href={localizedPath(language, "transparency")}>{copy.transparencyLink}</a></p>
+      </div>
+    </section>
+
+    <section class="section-pad rule" id="self-host" aria-labelledby="self-host-title">
+      <div class="wrap two-col">
+        <h2 class="h2" id="self-host-title">{hosting.homeTitle}</h2>
+        <div style="min-width: 0">
+          <p class="lead">{hosting.homeBody}</p>
+          <InstallCommand copy={hosting.copy} copied={hosting.copied} />
+          <a class="text-link" href={`${localizedPath(language, "hosting")}#quick-start`}>{hosting.quick}</a>
+        </div>
       </div>
     </section>
 

@@ -172,8 +172,10 @@
   };
   // The app's script, and the renderer the loader asks for beside it.
   addEventListener('error', function (event) {
-    // Not its parts: those are asked for again (lib/pages/app_part.dart).
-    if (event.target && /\/main\.[^/]*$/.test(event.target.src)) mitlistStuck();
+    // Not its parts: those are asked for again (lib/pages/app_part.dart). It
+    // did not come, or a page came in its place (a server not updated yet).
+    var file = event.target && event.target.src || event.filename;
+    if (/\/main\.[^/]*$/.test(file)) mitlistStuck();
   }, true);
   addEventListener('unhandledrejection', function () { mitlistStuck(); });
   addEventListener('online', function () {

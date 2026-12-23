@@ -32,7 +32,7 @@ const usage = `mitlist, commands for whoever runs the server:
   version                   which version this is
 
 In the folder with your compose file: ./mitlist <command>, or
-docker compose exec backend mitlist <command>.
+docker compose exec mitlist mitlist <command>.
 `
 
 // RunCommand runs a command given to the server's program instead of

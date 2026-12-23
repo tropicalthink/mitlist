@@ -49,13 +49,13 @@ support → Server**.
 - [Where are my backups, and how do I put one back?](#where-are-my-backups-and-how-do-i-put-one-back)
 - [How do I move to another machine?](#how-do-i-move-to-another-machine)
 - [Can I move my household from app.mitlist.me, or to it?](#can-i-move-my-household-from-appmitlistme-or-to-it)
-- [I installed it from a git checkout. What now?](#i-installed-it-from-a-git-checkout-what-now)
 - [Who can sign up?](#who-can-sign-up)
 - [Someone forgot their password](#someone-forgot-their-password)
 - [Do I need email?](#do-i-need-email)
 - [Something is wrong](#something-is-wrong)
 - [What does it send out?](#what-does-it-send-out)
 - [Every other setting](#every-other-setting)
+- [Build it yourself](#build-it-yourself)
 
 ### Which address should I choose?
 
@@ -133,8 +133,8 @@ Without the helper, the same things are:
 
 | | |
 | --- | --- |
-| `./mitlist doctor` | `docker compose exec backend mitlist doctor` |
-| `./mitlist backup` | `docker compose exec backend mitlist backup` |
+| `./mitlist doctor` | `docker compose exec mitlist mitlist doctor` |
+| `./mitlist backup` | `docker compose exec mitlist mitlist backup` |
 | `./mitlist update` | `docker compose pull && docker compose up -d` (backs up first, but does not go back by itself) |
 
 ### How do phones get notifications?
@@ -197,22 +197,6 @@ yourself (email, for example) you copy yourself.
 Not yet, in either direction. You can take your data out (You → Your data), but
 nothing reads it back in. Start fresh on your own server and type in what is
 still open: usually one shopping list, the chores and what people owe.
-
-### I installed it from a git checkout. What now?
-
-It keeps working: `git pull && docker compose up -d --build` as before, and it
-now makes backups too. To stop building and get the helper, use the new way
-with your old settings:
-
-```bash
-mkdir mitlist-new && cp mitlist/.env mitlist-new/.env
-echo "COMPOSE_PROJECT_NAME=mitlist" >> mitlist-new/.env    # the old folder's name
-curl -fsSLO https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh
-MITLIST_DIR=mitlist-new sh install.sh
-```
-
-It takes over the same database and photos, and keeps who may sign up as it
-was. If you kept settings in `backend/.env`, add them to the new `.env` first.
 
 ### Who can sign up?
 
@@ -292,4 +276,16 @@ All optional, all in `.env`, applied with `./mitlist start`.
 | Old guest-only households deleted | `ABANDONED_HOUSEHOLD_CLEANUP=delete` |
 | Error reports to your own Sentry or GlitchTip | `SENTRY_DSN` |
 | Your own images | `MITLIST_IMAGE` and `MITLIST_TAG`; [release-images.yml](../.github/workflows/release-images.yml) builds them in a fork |
-| Build from source | clone the repository, `./scripts/selfhost-setup.sh`, `docker compose up -d --build` (2 GB of memory, 10 to 20 minutes) |
+| Build from source | see [below](#build-it-yourself) |
+
+### Build it yourself
+
+With Docker, git and 4 GB of memory, in 10 to 20 minutes:
+
+```bash
+git clone https://github.com/tropicalthink/mitlist mitlist-source
+(cd mitlist-source && docker buildx bake -f selfhost/docker-bake.hcl --load)
+MITLIST_FILES=mitlist-source/selfhost MITLIST_IMAGE=mitlist MITLIST_TAG=local sh mitlist-source/selfhost/install.sh
+```
+
+To update: `git pull` there, build again, then `./mitlist update`.

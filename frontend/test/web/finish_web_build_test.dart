@@ -57,6 +57,16 @@ void main() {
   setUp(() => web = Directory.systemTemp.createTempSync('finish_web'));
   tearDown(() => web.deleteSync(recursive: true));
 
+  test('an open tab of a build before the hashes still gets its files', () {
+    build();
+    expect(
+        File('${web.path}/assets/assets/fonts/InterVariable.ttf')
+            .readAsStringSync(),
+        'the cut');
+    expect(File('${web.path}/canvaskit/chromium/canvaskit.js').existsSync(),
+        isTrue);
+  });
+
   test('everything the page names is there', () {
     build();
     final html = page();

@@ -265,7 +265,7 @@ func TestTheUpdateCheckTellsTheRegistryNothing(t *testing.T) {
 		case r.Header.Get("Authorization") == "Bearer abc":
 			_, _ = w.WriteString(`{"tags":["1.2.0","1.3.0","latest"]}`)
 		default:
-			w.Header().Set("WWW-Authenticate", `Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:tropicalthink/mitlist-backend:pull"`)
+			w.Header().Set("WWW-Authenticate", `Bearer realm="https://ghcr.io/token",service="ghcr.io",scope="repository:tropicalthink/mitlist:pull"`)
 			w.WriteHeader(http.StatusUnauthorized)
 		}
 		return w.Result()

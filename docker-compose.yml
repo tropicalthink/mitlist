@@ -1,15 +1,7 @@
-# Self-host:  the short way needs no checkout, see docs/SELF_HOSTING.md.
-#             From this checkout: ./scripts/selfhost-setup.sh && docker compose up -d
-# Local dev:  docker compose --profile dev up
-#
-# The prod profile builds both images from this checkout the first time it
-# starts. To run prebuilt images instead, set MITLIST_IMAGE and MITLIST_TAG in
-# .env and `docker compose pull`.
-#
-# Everything is configured from the one root .env: it feeds the ${...} below
-# and is also loaded into the API container as its runtime config. The setup
-# script writes COMPOSE_PROFILES there, which is why plain `docker compose up`
-# starts the self-host stack.
+# For working on mitlist:
+#   docker compose up -d                  the database alone, for "go run" and the tests
+#   docker compose --profile dev up       the API too, reloading as you edit
+# To run mitlist for a household, see docs/SELF_HOSTING.md (selfhost/).
 
 services:
   api:
@@ -47,131 +39,29 @@ services:
       db:
         condition: service_healthy
 
-  backend:
-    profiles: [prod]
-    # Root only to hand its folders to an ordinary user, which it then becomes
-    # (internal/selfhost/user_unix.go).
-    user: "0:0"
-    image: ${MITLIST_IMAGE:-mitlist}-backend:${MITLIST_TAG:-local}
-    build:
-      context: ./backend
-      dockerfile: Dockerfile.prod
-    # Not published: the frontend container serves the app and proxies /api
-    # and /healthz here, so one public URL is all a household needs.
-    expose:
-      - "8000"
-    environment:
-      DATABASE_URL: ${DATABASE_URL:-postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mitlist}?sslmode=${DB_SSLMODE:-disable}}
-      ENVIRONMENT: production
-      FRONTEND_URL: ${MITLIST_URL:-}
-      PUBLIC_API_URL: ${MITLIST_URL:-}
-      RUN_MIGRATIONS_ON_STARTUP: "true"
-      LOG_LEVEL: ${LOG_LEVEL:-WARNING}
-      # The server makes the keys .env leaves empty and keeps them here.
-      KEYS_PATH: /app/data/keys
-      # A backup a day, and one before an update changes the database, in the
-      # backups folder next to this file.
-      BACKUP_PATH: /backups
-      # How the server is doing, in the app, for its owner alone.
-      SERVER_STATUS: ${SERVER_STATUS:-true}
-      # Attachments live on local disk unless S3_BUCKET_NAME is set in .env.
-      STORAGE_LOCAL_PATH: /app/data/uploads
-      # Requests arrive through the frontend's nginx (and usually a TLS proxy
-      # in front of it), so the client IP is in X-Forwarded-For. Trusting
-      # this stack's own Docker network (own-networks: the web container,
-      # Caddy, and the host's gateway for a reverse proxy on the host) keeps
-      # per-IP rate limits per person, not per proxy, without believing an
-      # address a device elsewhere on the LAN claims.
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.0/8,::1/128,own-networks}
-      # Recipe import falls back to FlareSolverr for sites that block plain
-      # fetches. Opt in by adding the scraper profile (see flaresolverr below).
-      SCRAPER_FLARESOLVER_URL: ${SCRAPER_FLARESOLVER_URL:-}
-    env_file:
-      - path: .env
-        required: false
-      - path: backend/.env
-        required: false
-    volumes:
-      - uploads:/app/data/uploads
-      - keys:/app/data/keys
-      - ./backups:/backups
-    # The API takes up to 30 s to finish what is under way; Docker's own
-    # default kills it after 10.
-    stop_grace_period: 40s
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/healthz"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      # An update may back up and change the database first.
-      start_period: 10m
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-
-  frontend:
-    profiles: [prod]
-    image: ${MITLIST_IMAGE:-mitlist}-frontend:${MITLIST_TAG:-local}
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile.prod
-      # No API_BASE_URL: the web app calls the origin it was served from, and
-      # this container proxies /api to the backend.
-    ports:
-      # Loopback by default, for a reverse proxy on the same host. Set
-      # MITLIST_BIND=0.0.0.0 to reach it directly from the LAN.
-      - "${MITLIST_BIND:-127.0.0.1}:${MITLIST_PORT:-8080}:80"
-    depends_on:
-      backend:
-        condition: service_healthy
-    restart: unless-stopped
-
-  # Automatic HTTPS for a self-host with a domain (the https profile). Caddy
-  # gets a Let's Encrypt certificate for MITLIST_URL's host, whose DNS must
-  # point here with ports 80 and 443 reachable, and proxies to the frontend.
-  # Leave it off if you already run a reverse proxy; point that at MITLIST_PORT.
-  caddy:
-    profiles: [https]
-    image: caddy:2.10-alpine
-    command: caddy reverse-proxy --from ${MITLIST_URL:-} --to frontend:80
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - caddy-data:/data
-      - caddy-config:/config
-    depends_on:
-      - frontend
-    restart: unless-stopped
-
   db:
     image: postgres:16-alpine
     ports:
-      # Published for local development (go run against localhost). Change
-      # POSTGRES_HOST_PORT if the host already runs its own PostgreSQL.
+      # For "go run" on the host. Change POSTGRES_HOST_PORT if it already runs
+      # its own PostgreSQL.
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_USER: ${POSTGRES_USER:-mitlist}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mitlist}
       POSTGRES_DB: ${POSTGRES_DB:-mitlist}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-mitlist}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mitlist} -d ${POSTGRES_DB:-mitlist}"]
       interval: 5s
       timeout: 5s
       retries: 5
     restart: unless-stopped
 
-  # Headless-browser proxy that solves Cloudflare/JS bot challenges. The scraper
-  # falls back to it (SCRAPER_FLARESOLVER_URL) when a host blocks the direct
-  # fetch — common from datacenter IPs even with a browser user-agent. It is a
-  # whole Chromium, so a self-host runs it only when asked: add "scraper" to
-  # COMPOSE_PROFILES and set SCRAPER_FLARESOLVER_URL=http://flaresolverr:8191.
+  # A browser that gets past the bot checks of some recipe sites; the API falls
+  # back to it (SCRAPER_FLARESOLVER_URL).
   flaresolverr:
-    profiles: [dev, scraper]
+    profiles: [dev]
     image: ghcr.io/flaresolverr/flaresolverr:latest
     expose:
       - "8191"
@@ -180,7 +70,3 @@ services:
 volumes:
   postgres-data:
   go-mod-cache:
-  uploads:
-  keys:
-  caddy-data:
-  caddy-config:

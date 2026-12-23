@@ -74,7 +74,7 @@ func (s *Server) Restore(ctx context.Context, file string) (*RestoreResult, erro
 	if others > 0 {
 		return nil, &Problem{
 			What: "mitlist is still running",
-			Fix:  "Stop it first: docker compose stop backend. Then run the restore again (./mitlist restore does all of this for you).",
+			Fix:  "Stop it first: docker compose stop mitlist. Then run the restore again (./mitlist restore does all of this for you).",
 		}
 	}
 

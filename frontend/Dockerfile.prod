@@ -2,7 +2,8 @@
 # so the app calls your API (dart-define API_BASE_URL — see lib/config/api_config.dart).
 # The web build is the same files on every architecture, so it runs once on the
 # build machine; only the nginx stage below is per platform.
-FROM --platform=$BUILDPLATFORM ghcr.io/cirruslabs/flutter:stable AS build
+# A fixed version, the one CI tests with (.forgejo/workflows/ci.yml).
+FROM --platform=$BUILDPLATFORM ghcr.io/cirruslabs/flutter:3.44.0 AS build
 WORKDIR /app
 # For nginx/precompress.sh. Without it the image serves gzip only.
 RUN (apt-get update && apt-get install -y --no-install-recommends brotli) \

@@ -40,7 +40,7 @@ func (s *Server) NewUpdates() *Updates {
 	if !s.cfg.UpdateCheck || !ok || !strings.ContainsAny(host, ".:") {
 		return nil
 	}
-	return &Updates{image: s.cfg.Image + "-backend", client: &http.Client{Timeout: 10 * time.Second}}
+	return &Updates{image: s.cfg.Image, client: &http.Client{Timeout: 10 * time.Second}}
 }
 
 // Latest is the newest version, asked for at most once a day (an hour after

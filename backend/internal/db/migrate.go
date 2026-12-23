@@ -14,10 +14,13 @@ import (
 	"time"
 
 	"github.com/golang-migrate/migrate/v4"
+	"github.com/golang-migrate/migrate/v4/database"
 	_ "github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	"github.com/golang-migrate/migrate/v4/source"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
+	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mitlist-app/mitlist/internal/config"
 	"github.com/mitlist-app/mitlist/pkg/logger"
@@ -46,6 +49,31 @@ func MigrateUp(ctx context.Context, src, databaseURL string, steps int, log *log
 	}
 	defer unlock()
 
+	// A migration that needs a table something else is reading for a while
+	// (the nightly backup reads them all) gives up after its lock_timeout:
+	// everyone who opens a page of that table queues up behind it. It comes
+	// back when they have had their turn.
+	for start := time.Now(); ; {
+		err := migrateUp(ctx, src, databaseURL, steps, log)
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.Code != pgerrcode.LockNotAvailable || time.Since(start) > lockPatience {
+			return err
+		}
+		log.Warn().Err(err).Msg("a table is in use (a backup, a long query); trying the migration again")
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(lockPause):
+		}
+	}
+}
+
+const (
+	lockPatience = 30 * time.Minute
+	lockPause    = 5 * time.Second
+)
+
+func migrateUp(ctx context.Context, src, databaseURL string, steps int, log *logger.Logger) error {
 	files, err := source.Open(src)
 	if err != nil {
 		return fmt.Errorf("open migrations: %w", err)
@@ -78,7 +106,7 @@ func MigrateUp(ctx context.Context, src, databaseURL string, steps int, log *log
 			log.Info().Str("source", src).Msg("no startup migrations to apply")
 			return nil
 		}
-		return fmt.Errorf("apply migrations: %w", err)
+		return fmt.Errorf("apply migrations: %w", withCause(err))
 	}
 
 	version, dirty, err := m.Version()
@@ -94,6 +122,26 @@ func MigrateUp(ctx context.Context, src, databaseURL string, steps int, log *log
 
 	return nil
 }
+
+// withCause makes the Postgres error behind golang-migrate's own findable:
+// its Error has no Unwrap, so a database that is only busy or restarting
+// looked like a broken migration.
+func withCause(err error) error {
+	var byValue database.Error
+	if errors.As(err, &byValue) && byValue.OrigErr != nil {
+		return migrationError{err, byValue.OrigErr}
+	}
+	var byPointer *database.Error
+	if errors.As(err, &byPointer) && byPointer.OrigErr != nil {
+		return migrationError{err, byPointer.OrigErr}
+	}
+	return err
+}
+
+type migrationError struct{ said, cause error }
+
+func (e migrationError) Error() string   { return e.said.Error() }
+func (e migrationError) Unwrap() []error { return []error{e.said, e.cause} }
 
 // migrationLock is the advisory lock a migrating node holds, apart from
 // golang-migrate's own.
