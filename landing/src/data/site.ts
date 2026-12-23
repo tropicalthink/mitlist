@@ -19,6 +19,8 @@ export const site = {
   statusUrl: "https://status.mitlist.me",
   feedbackUrl: "https://feedback.mitlist.me",
   repositoryUrl: "https://github.com/tropicalthink/mitlist",
+  selfHostInstall: "curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | sh",
+  selfHostComposeUrl: "https://github.com/tropicalthink/mitlist/releases/latest/download/compose.yaml",
   selfHostingGuideUrl: "https://github.com/tropicalthink/mitlist/blob/HEAD/docs/SELF_HOSTING.md",
   price: {
     freeMembers: 4,

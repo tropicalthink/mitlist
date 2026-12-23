@@ -195,7 +195,7 @@ mitlist is now in public beta. The hosted web app is open to everyone at [app.mi
 | iOS | Public beta through TestFlight |
 | Android | On [Google Play](https://play.google.com/store/apps/details?id=me.mitlist) |
 | Web | Public beta at `app.mitlist.me`, or point a build at your own instance |
-| Self-host | [guide](docs/SELF_HOSTING.md); from this checkout: `./scripts/selfhost-setup.sh && docker compose up -d --build` |
+| Self-host | one command, one image: [guide](docs/SELF_HOSTING.md) |
 
 > The mobile app bundles its OCR models, so that scanning works offline. Build
 > split-per-ABI APKs or an app bundle; a fat APK is much larger than you want.

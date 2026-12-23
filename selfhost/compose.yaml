@@ -10,9 +10,9 @@
 name: mitlist
 
 services:
-  backend:
-    image: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}-backend:${MITLIST_TAG:-latest}
-    user: "0:0" # only to hand its folders to an ordinary user, which it then becomes
+  mitlist:
+    image: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}:${MITLIST_TAG:-latest} # the app and its server
+    ports: ["${MITLIST_BIND:-0.0.0.0}:${MITLIST_PORT:-8080}:80"]
     env_file: ${MITLIST_ENV_FILE:-.env} # Portainer: MITLIST_ENV_FILE=stack.env
     environment:
       ENVIRONMENT: production
@@ -39,17 +39,11 @@ services:
     depends_on:
       db: { condition: service_healthy }
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8000/healthz"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 15s
       timeout: 5s
       start_period: 10m # an update may change the database first
     stop_grace_period: 40s
-    restart: unless-stopped
-
-  frontend:
-    image: ${MITLIST_IMAGE:-ghcr.io/tropicalthink/mitlist}-frontend:${MITLIST_TAG:-latest}
-    ports: ["${MITLIST_BIND:-0.0.0.0}:${MITLIST_PORT:-8080}:80"]
-    depends_on: [backend]
     restart: unless-stopped
 
   db:
@@ -71,10 +65,10 @@ services:
   caddy:
     profiles: [https]
     image: caddy:2.10-alpine
-    command: caddy reverse-proxy --from ${MITLIST_URL} --to frontend:80
+    command: caddy reverse-proxy --from ${MITLIST_URL} --to mitlist:80
     ports: ["80:80", "443:443", "443:443/udp"]
     volumes: ["caddy-data:/data", "caddy-config:/config"]
-    depends_on: [frontend]
+    depends_on: [mitlist]
     restart: unless-stopped
 
   # A browser for recipe sites that turn servers away, about 500 MB of memory:

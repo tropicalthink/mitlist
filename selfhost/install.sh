@@ -12,9 +12,12 @@
 #   HTTPS=proxy   something in front of it already does (default)
 #   MITLIST_DIR   another folder than ./mitlist
 #   MITLIST_TAG   another version than the newest
+#   MITLIST_IMAGE another image, for example one you built (docs/SELF_HOSTING.md)
+#   MITLIST_FILES a folder or address with compose.yaml and mitlist
 set -eu
 
 FILES=${MITLIST_FILES:-https://github.com/tropicalthink/mitlist/releases/latest/download}
+case "$FILES" in *://* | /*) ;; *) FILES=$(pwd)/$FILES ;; esac
 DIR=${MITLIST_DIR:-mitlist}
 
 say() { printf '%s\n' "$*"; }
@@ -30,7 +33,8 @@ ask() { # question default
   read -r answer <"$TTY" || answer=
   answer=${answer:-$2}
 }
-fetch() { # url file
+fetch() { # address-or-path file
+  case "$1" in *://*) ;; *) cp "$1" "$2"; return ;; esac
   if command -v curl >/dev/null 2>&1; then curl -fsSL "$1" -o "$2"; else wget -qO "$2" "$1"; fi
 }
 
@@ -99,15 +103,6 @@ if [ -n "$fresh" ]; then
       "To start over and lose what is in it: docker volume rm ${project:-mitlist}_postgres-data"
   fi
   put POSTGRES_PASSWORD "$(random 48)"
-else
-  # An install from before this script: what it did stays as it was.
-  if [ -n "$(get SECRET_KEY)" ]; then
-    put SIGNUP_MODE open
-    put GUEST_AUTH_ENABLED false
-    case ",$(get COMPOSE_PROFILES)," in *,prod,*)
-      sed 's/^\(COMPOSE_PROFILES=\)prod,\{0,1\}/\1/' .env >.env.new && mv .env.new .env && chmod 600 .env ;;
-    esac
-  fi
 fi
 
 # --- One question -------------------------------------------------------------
@@ -126,7 +121,7 @@ free_port() {
   while port_taken "$p"; do p=$((p + 1)); done
   echo "$p"
 }
-running() { [ -n "$(docker compose ps -q frontend 2>/dev/null)" ]; }
+running() { [ -n "$(docker compose ps -q mitlist 2>/dev/null)" ]; }
 
 url=${MITLIST_URL:-}
 unset MITLIST_URL
@@ -203,7 +198,9 @@ if [ "$https" = caddy ]; then
     done
   fi
 fi
+if [ -n "${MITLIST_IMAGE:-}" ]; then put MITLIST_IMAGE "$MITLIST_IMAGE"; fi
 if [ -n "${MITLIST_TAG:-}" ]; then put MITLIST_TAG "$MITLIST_TAG"; fi
+unset MITLIST_IMAGE MITLIST_TAG
 
 # --- Start --------------------------------------------------------------------
 say ""

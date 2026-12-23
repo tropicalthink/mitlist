@@ -12,25 +12,27 @@ set_env() { # NAME value; an empty value takes the line out
   mv .env.new .env
   chmod 600 .env
 }
-inside() { docker compose exec -T backend mitlist "$@"; }
+inside() { docker compose exec -T mitlist mitlist "$@"; }
 # With the server stopped, a container of its own does the work.
-aside() { COMPOSE_PROGRESS=quiet docker compose run --rm -T --no-deps backend "$@"; }
-# Shows the download on a screen; in a log only what went wrong.
+aside() { COMPOSE_PROGRESS=quiet docker compose run --rm -T --no-deps mitlist "$@"; }
+# Shows the download on a screen; in a log only what went wrong. An image
+# built on this machine (a name without a registry) is not downloaded.
 pull() {
+  case "$(get MITLIST_IMAGE)" in "" | */*) ;; *) return 0 ;; esac
   if [ -t 1 ]; then docker compose pull; else out=$(docker compose pull -q 2>&1) || { say "$out"; return 1; }; fi
 }
-up() { docker compose exec -T backend wget -qO- http://127.0.0.1:8000/healthz >/dev/null 2>&1; }
+up() { docker compose exec -T mitlist wget -qO- http://127.0.0.1/healthz >/dev/null 2>&1; }
 
 # What the server says about why it did not start is the last thing it prints.
 complaint() {
-  docker compose logs --no-log-prefix --since "$since" backend 2>/dev/null |
+  docker compose logs --no-log-prefix --since "$since" mitlist 2>/dev/null |
     awk '/^mitlist could not start/ { text = ""; on = 1 } on && /^\{/ { on = 0 } on { text = text $0 "\n" } END { printf "%s", text }'
 }
 
 # It stopped and Docker keeps starting it again.
-crashing() { [ "$(docker compose ps -a --format '{{.State}}' backend 2>/dev/null)" = restarting ]; }
+crashing() { [ "$(docker compose ps -a --format '{{.State}}' mitlist 2>/dev/null)" = restarting ]; }
 # For an end nobody foresaw: its last words, as they are.
-last_words() { docker compose logs --no-log-prefix --tail 5 backend 2>/dev/null; }
+last_words() { docker compose logs --no-log-prefix --tail 5 mitlist 2>/dev/null; }
 
 since=$(date +%s)
 wait_up() { # seconds
@@ -96,8 +98,11 @@ case "${1:-help}" in
     old=$(inside version 2>/dev/null || echo unknown)
     image=$(get MITLIST_IMAGE)
     image=${image:-ghcr.io/tropicalthink/mitlist}
-    want=${2:-latest}
     before=$(get MITLIST_TAG)
+    case "$image" in
+      */*) want=${2:-latest} ;;
+      *) want=${2:-$before} ;; # built on this machine, under the same name as before
+    esac
     newest_backup=$(ls -t backups/mitlist-*-before-update.tar 2>/dev/null | head -n 1)
     # Keep the version that works, under a name of its own, whatever "latest"
     # comes to mean.
@@ -106,11 +111,8 @@ case "${1:-help}" in
       *) back=before-update ;;
     esac
     kept=
-    for part in backend frontend; do
-      id=$(docker compose ps -q "$part" 2>/dev/null | head -n 1)
-      [ -n "$id" ] || continue
-      docker tag "$(docker inspect -f '{{.Image}}' "$id")" "$image-$part:$back" && kept=yes
-    done
+    id=$(docker compose ps -q mitlist 2>/dev/null | head -n 1)
+    if [ -n "$id" ]; then docker tag "$(docker inspect -f '{{.Image}}' "$id")" "$image:$back" 2>/dev/null && kept=yes; fi
     set_env MITLIST_TAG "$want"
     if ! pull; then
       set_env MITLIST_TAG "$before"
@@ -119,13 +121,13 @@ case "${1:-help}" in
     say "Starting the new version. It backs the database up first if it has to change it."
     if start 1800; then
       say "Updated from $old to $(inside version)."
-      docker compose exec -T backend mitlist doctor || true
+      docker compose exec -T mitlist mitlist doctor || true
       exit 0
     fi
     if [ -n "$(complaint)" ]; then complaint; else last_words; fi
     [ -n "$kept" ] || stop "The new version did not start, and there is no old one to go back to." "./mitlist logs says more."
     say "The new version did not start. Going back to $old ..."
-    docker compose stop backend >/dev/null 2>&1 || true
+    docker compose stop mitlist >/dev/null 2>&1 || true
     set_env MITLIST_TAG "$back"
     made=$(ls -t backups/mitlist-*-before-update.tar 2>/dev/null | head -n 1)
     if [ -n "$made" ] && [ "$made" != "$newest_backup" ]; then
@@ -154,7 +156,7 @@ case "${1:-help}" in
       read -r answer
       case "$answer" in [Yy]*) ;; *) say "Nothing was changed."; exit 0 ;; esac
     fi
-    docker compose stop frontend backend >/dev/null 2>&1 || true
+    docker compose stop mitlist >/dev/null 2>&1 || true
     docker compose up -d --wait db >/dev/null 2>&1 || stop "The database did not start." "docker compose logs db"
     result=0
     aside restore "$file" --yes || result=$?

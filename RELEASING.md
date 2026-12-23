@@ -59,15 +59,15 @@ Tags are version markers only — they do **not** trigger a deploy on their own
 (see Step 5).
 
 On GitHub the same tag runs `.github/workflows/release-images.yml`: it
-publishes the self-host images and makes the GitHub release that
+publishes the self-host image and makes the GitHub release that
 `docs/SELF_HOSTING.md`'s one command downloads from. Check, signed out:
 
 ```bash
-docker manifest inspect ghcr.io/tropicalthink/mitlist-backend:X.Y.Z >/dev/null && echo images OK
+docker manifest inspect ghcr.io/tropicalthink/mitlist:X.Y.Z >/dev/null && echo image OK
 curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | head -3
 ```
 
-"denied" means the package is still private: make both public once, in the
+"denied" means the package is still private: make it public once, in the
 package settings on GitHub. Any other release there (scanner models, Home
 Assistant) needs `--latest=false`, or the install command breaks.
 

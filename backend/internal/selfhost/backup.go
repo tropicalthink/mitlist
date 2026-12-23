@@ -116,7 +116,7 @@ func (p *Problem) Unwrap() error { return p.Err }
 
 var errNoBackupPath = &Problem{
 	What: "this server has no backup folder",
-	Fix:  "Add the line \"- ./backups:/backups\" under the backend's volumes and BACKUP_PATH: /backups under its environment (the compose file in the guide has both), then run docker compose up -d.",
+	Fix:  "Add the line \"- ./backups:/backups\" under mitlist's volumes and BACKUP_PATH: /backups under its environment (the compose file in the guide has both), then run docker compose up -d.",
 }
 
 var errBackupBusy = &Problem{
@@ -144,7 +144,7 @@ func (s *Server) lock() (unlock func(), err error) {
 func (s *Server) unwritable(err error) error {
 	return &Problem{
 		What: "the backup folder cannot be written to",
-		Fix:  fmt.Sprintf("On the server, make the folder yours: sudo chown -R 1000:1000 backups (next to the compose file), then docker compose restart backend. The server runs as user %d.", os.Getuid()),
+		Fix:  fmt.Sprintf("On the server, make the folder yours: sudo chown -R 1000:1000 backups (next to the compose file), then docker compose restart mitlist. The server runs as user %d.", os.Getuid()),
 		Err:  err,
 	}
 }

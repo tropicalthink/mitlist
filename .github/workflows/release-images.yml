@@ -1,5 +1,6 @@
-# Publish the official self-host images to the GitHub container registry:
-# ghcr.io/tropicalthink/mitlist-backend and -frontend, for linux/amd64 and
+# Publish the official self-host image to the GitHub container registry:
+# ghcr.io/tropicalthink/mitlist, one image with the app and its server
+# (selfhost/docker-bake.hcl says how it is put together), for linux/amd64 and
 # linux/arm64, tagged X.Y.Z, X.Y and latest. Then attach the files of selfhost/
 # to the GitHub release vX.Y.Z and mark it latest: the guide's one command
 # downloads install.sh from releases/latest/download, and install.sh takes
@@ -7,14 +8,11 @@
 # the app (the scanner's models) must be made with --latest=false, or that
 # address stops answering.
 #
-# Same images as .forgejo/workflows/release-images.yml, which stays as the
-# opt-in path for forks on Forgejo: the web app is built without
-# API_BASE_URL, so it calls the origin it is served from, and without the
-# project's GlitchTip DSN, feedback key or Turnstile key, so a self-host sends
-# nothing to the project.
+# .forgejo/workflows/release-images.yml is the opt-in path for forks on
+# Forgejo and builds the same image.
 #
-# A new GHCR package is private: make mitlist-backend and mitlist-frontend
-# public once, in the package settings, after the first run.
+# A new GHCR package is private: make mitlist public once, in the package
+# settings, after the first run.
 name: release-images
 
 on:
@@ -52,7 +50,6 @@ jobs:
           {
             echo "image=ghcr.io/$owner/mitlist"
             echo "version=$version"
-            echo "minor=${version%.*}"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
@@ -67,39 +64,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push the API
+      - name: Build and push the image
         env:
           IMAGE: ${{ steps.settings.outputs.image }}
           VERSION: ${{ steps.settings.outputs.version }}
-          MINOR: ${{ steps.settings.outputs.minor }}
-        run: |
-          set -eu
-          docker buildx build \
-            --platform linux/amd64,linux/arm64 \
-            --build-arg VERSION="$VERSION" \
-            -f backend/Dockerfile.prod \
-            -t "$IMAGE-backend:$VERSION" \
-            -t "$IMAGE-backend:$MINOR" \
-            -t "$IMAGE-backend:latest" \
-            --push \
-            backend
-
-      - name: Build and push the web app
-        env:
-          IMAGE: ${{ steps.settings.outputs.image }}
-          VERSION: ${{ steps.settings.outputs.version }}
-          MINOR: ${{ steps.settings.outputs.minor }}
-        run: |
-          set -eu
-          docker buildx build \
-            --platform linux/amd64,linux/arm64 \
-            --build-arg ENVIRONMENT=production \
-            -f frontend/Dockerfile.prod \
-            -t "$IMAGE-frontend:$VERSION" \
-            -t "$IMAGE-frontend:$MINOR" \
-            -t "$IMAGE-frontend:latest" \
-            --push \
-            frontend
+          PLATFORMS: linux/amd64,linux/arm64
+        run: docker buildx bake -f selfhost/docker-bake.hcl --push
 
       - name: Attach the install files to the release
         env:
@@ -115,16 +85,14 @@ jobs:
           gh release edit "v$VERSION" --latest
 
       # What a stranger gets: a private package answers "denied" here.
-      - name: Check that anyone can download them
+      - name: Check that anyone can download it
         env:
           IMAGE: ${{ steps.settings.outputs.image }}
           VERSION: ${{ steps.settings.outputs.version }}
         run: |
           set -eu
           docker logout ghcr.io
-          for part in backend frontend; do
-            docker manifest inspect "$IMAGE-$part:$VERSION" >/dev/null || {
-              echo "::error::$IMAGE-$part is not public. Make it public once: the package's settings, Danger zone, Change visibility."
-              exit 1
-            }
-          done
+          docker manifest inspect "$IMAGE:$VERSION" >/dev/null || {
+            echo "::error::$IMAGE is not public. Make it public once: the package's settings, Danger zone, Change visibility."
+            exit 1
+          }

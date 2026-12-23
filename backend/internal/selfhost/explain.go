@@ -82,7 +82,7 @@ func ExplainStart(err error) *Problem {
 			Err:  nil,
 		}
 	case strings.Contains(text, "key file") || strings.Contains(text, "key folder"):
-		return &Problem{What: "the server cannot save its own keys", Fix: "The backend needs \"user: \\\"0:0\\\"\" and the keys volume, as in the compose file from the guide.", Err: err}
+		return &Problem{What: "the server cannot save its own keys", Fix: "The mitlist service needs \"user: \\\"0:0\\\"\" and the keys volume, as in the compose file from the guide.", Err: err}
 	case strings.HasPrefix(text, "failed to parse ") || strings.HasPrefix(text, "invalid "):
 		return &Problem{What: "a setting in .env cannot be read: " + strings.TrimPrefix(text, "failed to parse "), Fix: "Correct that line in .env, then docker compose up -d."}
 	case strings.Contains(text, "apply migrations"):
@@ -94,7 +94,7 @@ func ExplainStart(err error) *Problem {
 	case errors.Is(err, syscall.EADDRINUSE):
 		return &Problem{What: "the port is taken by another program", Fix: "Set MITLIST_PORT in .env to a free one, for example 8090, then docker compose up -d.", Err: err}
 	}
-	return &Problem{What: "something unexpected went wrong", Fix: "Run docker compose logs backend and look at the lines above this one.", Err: err}
+	return &Problem{What: "something unexpected went wrong", Fix: "Run docker compose logs mitlist and look at the lines above this one.", Err: err}
 }
 
 func envOr(name, other string) string {
