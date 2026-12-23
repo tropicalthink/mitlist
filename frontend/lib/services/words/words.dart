@@ -16,7 +16,7 @@ typedef WordReading = ({WordThing? thing, String? category, String? picture});
 
 class Words {
   Words(this.list, this.model,
-      {this.sureOfCategory = 0.85,
+      {this.sureOfCategory = 0.9,
       this.sureOfPicture = 0.9,
       this.likeEnough = 0.75});
 

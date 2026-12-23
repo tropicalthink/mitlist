@@ -49,7 +49,7 @@ void main() {
       WordList.parse(File('assets/words/names.tsv').readAsStringSync()),
       WordModel.read(
           File('assets/words/model.bin').readAsBytesSync().buffer.asByteData()),
-      sureOfCategory: set('CAT', 0.85),
+      sureOfCategory: set('CAT', 0.9),
       sureOfPicture: set('PICTURE', 0.9),
       likeEnough: set('LIKE', 0.75),
     );
