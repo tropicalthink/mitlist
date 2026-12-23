@@ -49,6 +49,14 @@ Below, `NEW` is the full commit being released and `OLD` the one that is live.
           test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       ```
 
+- [ ] In the same infra commit, `cloudflare/tunnels/mitlist-ha/routes.json` sends
+      app.mitlist.me to `http://backend:80` instead of `http://frontend:80`. The
+      live routes do not change with the commit and need not. But
+      `tunnel-sync.sh` leaves out a route whose service no stack defines, so with
+      the old line its next run, for whatever reason, takes the app off the air.
+      Do not run `tunnel-sync.sh mitlist-ha` before section 5 is done, nor while
+      any node runs `OLD`: its `backend` has nothing on port 80.
+
 Pick a quiet hour. The whole thing takes about 15 minutes.
 
 ## 2. Hold both nodes
