@@ -24,7 +24,7 @@ void main() {
       '/a/0123456789ab/assets/FontManifest.json',
       '/ck/0123456789ab/chromium/canvaskit.wasm',
     ]) {
-      expect(kept.hasMatch(path), isTrue, reason: path);
+      expect(kept.hasMatch('200$path'), isTrue, reason: path);
     }
     for (final path in [
       '/',
@@ -37,7 +37,7 @@ void main() {
       '/manifest.json',
       '/icons/Icon-192.png',
     ]) {
-      expect(kept.hasMatch(path), isFalse, reason: path);
+      expect(kept.hasMatch('200$path'), isFalse, reason: path);
     }
   });
 
@@ -46,9 +46,19 @@ void main() {
     expect(blocks['/'], contains('Cache-Control "no-cache"'));
   });
 
-  test('a hashed file that is gone is a 404 nobody keeps', () {
-    final hashed = blocks['~ ^/(js|a|ck)/']!;
+  test('a file that is gone is a 404 nobody keeps, never the app\'s page', () {
+    final hashed = blocks['~ ^/(js|a|ck|assets|canvaskit)/']!;
     expect(hashed, contains('=404'));
-    expect(hashed, isNot(contains('always')));
+    expect(hashed, contains(r'$mitlist_cache always'));
+    final gone = RegExp(r'"~\^404"\s+"no-store"').firstMatch(conf)!;
+    final forGood = RegExp(r'immutable"').firstMatch(conf)!;
+    expect(gone.start, lessThan(forGood.start), reason: 'first match wins');
+    expect(kept.hasMatch('404/js/main.0123456789ab.js'), isFalse);
+  });
+
+  test('a page from before the hashes loads again instead of staying blank',
+      () {
+    expect(blocks[r'~ ^/(flutter_bootstrap|main\.dart)\.js$'],
+        contains('location.reload()'));
   });
 }
