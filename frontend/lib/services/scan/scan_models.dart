@@ -12,8 +12,10 @@ export 'ocr_line.dart';
 /// at 0.7 one in eight.
 const double kSureReading = 0.85;
 
-/// Below this a reading is as good as a guess, and the review asks.
-const double kGuessedReading = 0.35;
+/// Below this a reading is more often wrong, or no item at all, than right
+/// (tune, new household: 20 right, 45 wrong, 34 no item): the check leaves it
+/// out until the person says what it is.
+const double kGuessedReading = 0.5;
 
 /// Confidence level drives how the review screen treats a prediction.
 enum ConfidenceLevel {
@@ -32,6 +34,7 @@ class ParsedItem {
   final String rawText;
   final String itemName;
   final OcrBBox? bbox;
+  final OcrPlace? place;
   final double quantity;
   final String unit;
   final int? priceCents;
@@ -45,6 +48,7 @@ class ParsedItem {
     required this.rawText,
     required this.itemName,
     this.bbox,
+    this.place,
     this.quantity = 1,
     this.unit = '',
     this.priceCents,
@@ -64,6 +68,9 @@ class GroceryPrediction {
   final String? itemName;
   final String displayName;
   final OcrBBox? bbox;
+
+  /// Where it stands on the photo.
+  final OcrPlace? place;
   final String? canonicalItemId;
   final double quantity;
   final String unit;
@@ -82,6 +89,7 @@ class GroceryPrediction {
     this.itemName,
     required this.displayName,
     this.bbox,
+    this.place,
     this.canonicalItemId,
     this.quantity = 1,
     this.unit = '',
@@ -113,6 +121,7 @@ class GroceryPrediction {
       itemName: itemName,
       displayName: displayName ?? this.displayName,
       bbox: bbox,
+      place: place,
       canonicalItemId: canonicalItemId ?? this.canonicalItemId,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
@@ -134,6 +143,7 @@ class GroceryPrediction {
         itemName: itemName,
         displayName: displayName,
         bbox: bbox,
+        place: place,
         quantity: quantity,
         unit: unit,
         priceCents: priceCents,

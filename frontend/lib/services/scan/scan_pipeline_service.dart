@@ -50,6 +50,7 @@ class ScanPipelineService {
     String? storeId,
     bool isOnline = true,
     CaptureCropHint? cropHint,
+    void Function(PageSeen seen)? onSeen,
   }) async {
     // 1. Apply the optional live-boundary crop using portable Dart code.
     final cropped = cropHint == null || !kEnableBoundaryCrop
@@ -63,6 +64,7 @@ class ScanPipelineService {
     final lines = await _ocr.recognise(
       cropped,
       household: await _db.getHouseholdVocabulary(groupId),
+      onSeen: onSeen,
     );
 
     // 3. Set aside print and smudges around the list, then extract qty /
@@ -74,6 +76,7 @@ class ScanPipelineService {
             ? OcrLine(
                 text: lines[i].text,
                 bbox: lines[i].bbox,
+                place: lines[i].place,
                 confidence: lines[i].confidence,
                 markStatus: MarkStatus.notList,
                 alternatives: lines[i].alternatives,
@@ -165,6 +168,7 @@ class ScanPipelineService {
           itemName: item.itemName,
           displayName: resolved.displayName,
           bbox: item.bbox,
+          place: item.place,
           canonicalItemId: resolved.canonicalItemId,
           quantity: item.quantity,
           unit: item.unit,
@@ -223,7 +227,8 @@ class ScanPipelineService {
 
   /// The one scanner reads with every name at hand, so what it says stands: a
   /// line that is no sure match keeps its own spelling rather than the nearest
-  /// product's, and where the reading is in doubt its runners-up are offered.
+  /// product's. Its runners-up come along, also where it is sure: a sure line
+  /// can be wrong, and is then put right like any other.
   static GroceryPrediction _asRead(
     GroceryPrediction prediction,
     ParsedItem item,
@@ -236,10 +241,9 @@ class ScanPipelineService {
       if (linked) normaliseText(prediction.displayName),
     };
     final others = [
-      if (!sure)
-        for (final other in item.alternatives)
-          if (other.text.isNotEmpty && seen.add(normaliseText(other.text)))
-            ResolveAlternative(displayName: other.text),
+      for (final other in item.alternatives)
+        if (other.text.isNotEmpty && seen.add(normaliseText(other.text)))
+          ResolveAlternative(displayName: other.text),
       for (final other in prediction.alternatives)
         if (seen.add(normaliseText(other.displayName))) other,
     ];

@@ -127,6 +127,40 @@ void main() {
     }
   });
 
+  for (final turns in [0, 1, 2, 3]) {
+    test('a line can be cut out of a photo turned $turns quarters', () async {
+      final photo = _page(640, 480, [
+        for (var y = 60.0; y < 440; y += 80) (80, y, 400),
+      ]).turned(turns);
+      final steps = <PageSeen>[];
+      final page = await ScanEngine(
+        detector: _detect,
+        recognizer: _read,
+        characters: _characters,
+      ).stripsOf(photo, OcrPageKind.list, bands: false, onSeen: steps.add);
+      expect(page.strips, hasLength(5));
+      final places = [for (final s in page.strips) page.stand!(s.region)];
+      for (final at in places) {
+        final pixels = <double>[];
+        photo.sample(
+          cx: at.cx,
+          cy: at.cy,
+          boxWidth: 380,
+          boxHeight: 12,
+          radians: at.radians,
+          outWidth: 40,
+          outHeight: 4,
+          write: (x, y, r, g, b) => pixels.add(r),
+        );
+        expect(pixels, everyElement(lessThan(1)));
+      }
+      // Whoever looks on hears of the same places, one read after another.
+      expect([for (final s in steps) s.read], [0, 1, 2, 3, 4]);
+      expect(steps.first.places.map((p) => (p.cx.round(), p.cy.round())),
+          places.map((p) => (p.cx.round(), p.cy.round())));
+    });
+  }
+
   test('lines survive the trip out of a worker', () {
     const lines = [
       OcrLine(
@@ -135,6 +169,7 @@ void main() {
         bbox: OcrBBox(1, 2, 3, 4),
         markStatus: MarkStatus.crossedOut,
         alternatives: [OcrAlternative(text: 'Kase', relativeScore: 0.25)],
+        place: OcrPlace(1, 2, 3, 4, 0.5),
       ),
       OcrLine(text: 'x'),
     ];
@@ -142,6 +177,8 @@ void main() {
     expect(encodeOcrLines(back), encodeOcrLines(lines));
     expect(back.first.bbox!.height, 4);
     expect(back.last.bbox, isNull);
+    expect(back.first.place!.radians, 0.5);
+    expect(back.last.place, isNull);
   });
 
   test('entries written one behind another become lines of their own', () {

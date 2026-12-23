@@ -18,6 +18,7 @@ class _Reader extends OcrService {
     Uint8List imageBytes, {
     Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
+    void Function(PageSeen seen)? onSeen,
   }) async =>
       lines;
 }
@@ -70,7 +71,7 @@ void main() {
   test('a doubtful reading asks, and offers its runners-up', () async {
     final item = await scan(const OcrLine(
       text: 'comin',
-      confidence: 0.45,
+      confidence: 0.55,
       alternatives: [
         OcrAlternative(text: 'cumin', relativeScore: 0.8),
         OcrAlternative(text: 'Comin', relativeScore: 0.2),
@@ -81,6 +82,21 @@ void main() {
     expect(
         [for (final other in item.alternatives) other.displayName], ['cumin']);
     expect(item.alternatives.single.canonicalItemId, isNull);
+  });
+
+  test('a sure reading keeps its runners-up, and every line its place',
+      () async {
+    final item = await scan(const OcrLine(
+      text: 'Milk',
+      confidence: 0.95,
+      place: OcrPlace(50, 40, 80, 20, 0.1),
+      alternatives: [OcrAlternative(text: 'Silk', relativeScore: 0.1)],
+    ));
+    expect(item.confidenceLevel, ConfidenceLevel.autoAccept);
+    expect(item.alternatives.single.displayName, 'Silk');
+    expect(item.place!.width, 80);
+    expect(item.copyWith(quantity: 2).place, same(item.place));
+    expect(item.unlinked().place, same(item.place));
   });
 
   test('a known item read in doubt is linked but still wants a look', () async {

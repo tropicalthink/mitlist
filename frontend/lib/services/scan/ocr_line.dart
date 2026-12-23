@@ -25,6 +25,16 @@ class OcrBBox {
   const OcrBBox(this.left, this.top, this.width, this.height);
 }
 
+/// Where a line stands on the photo as it was taken, upright by its EXIF: the
+/// middle, the length and height, and the way the writing runs (radians,
+/// clockwise from left to right). A list photographed sideways or at an angle
+/// is cut out straight with it, where an [OcrBBox] takes in its neighbours.
+class OcrPlace {
+  const OcrPlace(this.cx, this.cy, this.width, this.height, this.radians);
+
+  final double cx, cy, width, height, radians;
+}
+
 /// Another transcription supported by the same recognizer logits.
 ///
 /// Alternatives are produced locally by CTC beam decoding. They are evidence
@@ -46,6 +56,10 @@ class OcrLine {
   /// provide position data.
   final OcrBBox? bbox;
 
+  /// Where the line stands on the photo. Only the one scanner says it, and
+  /// only of a list.
+  final OcrPlace? place;
+
   /// Recognition-engine confidence when the engine exposes one. Null means
   /// unavailable, not zero confidence.
   final double? confidence;
@@ -60,11 +74,31 @@ class OcrLine {
   const OcrLine({
     required this.text,
     this.bbox,
+    this.place,
     this.confidence,
     this.markStatus = MarkStatus.normal,
     this.alternatives = const [],
   });
 }
+
+/// What a list's photo shows while it is still being read: where writing
+/// stands, from the top down, and how many of those lines are read already.
+class PageSeen {
+  const PageSeen(this.places, this.read);
+
+  final List<OcrPlace> places;
+  final int read;
+}
+
+List<double> encodePlace(OcrPlace at) =>
+    [at.cx, at.cy, at.width, at.height, at.radians];
+
+OcrPlace? decodePlace(Object? json) => switch (json) {
+      [final num x, final num y, final num w, final num h, final num r] =>
+        OcrPlace(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble(),
+            r.toDouble()),
+      _ => null,
+    };
 
 /// Lines as plain JSON, for a worker that cannot hand objects over.
 List<Object?> encodeOcrLines(List<OcrLine> lines) => [
@@ -81,6 +115,7 @@ List<Object?> encodeOcrLines(List<OcrLine> lines) => [
             for (final other in line.alternatives)
               [other.text, other.relativeScore],
           ],
+          if (line.place case final at?) encodePlace(at),
         ],
     ];
 
@@ -102,5 +137,6 @@ List<OcrLine> decodeOcrLines(List<Object?> json) => [
                 relativeScore: (other[1] as num).toDouble(),
               ),
           ],
+          place: decodePlace(line.elementAtOrNull(5)),
         ),
     ];

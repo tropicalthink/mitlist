@@ -37,7 +37,7 @@ typedef RunGraph = FutureOr<List<List<double>>> Function(
 class PageStrips {
   const PageStrips(
       this.strips, this.evidence, this.again, this.place, this.kind,
-      {this.bands = const []});
+      {this.bands = const [], this.stand});
 
   final List<PpOcrRecognizedRegion> strips;
   final Map<PpOcrRecognizedRegion, LineEvidence> evidence;
@@ -50,6 +50,10 @@ class PageStrips {
 
   /// From the straightened page to the photo.
   final PpOcrRegion Function(PpOcrRegion region) place;
+
+  /// The same as the slanted piece of the photo it is, whichever way up the
+  /// photo was taken. Lists only.
+  final OcrPlace Function(PpOcrRegion region)? stand;
   final OcrPageKind kind;
 }
 
@@ -196,15 +200,20 @@ class ScanEngine {
   Future<List<OcrLine>> read(
     PagePhoto photo,
     Map<String, int> household,
-    OcrPageKind kind,
-  ) async =>
+    OcrPageKind kind, {
+    void Function(PageSeen seen)? onSeen,
+  }) async =>
       linesOf(
-          await stripsOf(photo, kind, bands: household.isNotEmpty), household);
+          await stripsOf(photo, kind,
+              bands: household.isNotEmpty, onSeen: onSeen),
+          household);
 
   /// Runs the two graphs over [photo]: the slow half of [read]. Without
   /// [bands] a list's rows are not read once more for the household's names.
+  /// [onSeen] hears where a list's lines are as soon as they are found, and
+  /// again after each one read.
   Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind,
-      {bool bands = true}) async {
+      {bool bands = true, void Function(PageSeen seen)? onSeen}) async {
     var page = photo;
     var turns = 0;
     var layout = await _layoutOf(page, kind);
@@ -230,8 +239,16 @@ class ScanEngine {
     final recognized = <PpOcrRecognizedRegion>[];
     final evidence = Map<PpOcrRecognizedRegion, LineEvidence>.identity();
     final again = Map<PpOcrRecognizedRegion, List<LineEvidence>>.identity();
-    for (final strip
-        in strips.take(list ? kMaxListRegions : kMaxDocumentRegions)) {
+    OcrPlace stand(PpOcrRegion region) =>
+        _stand(region, layout.skew, page.width, page.height, turns);
+    final seen = [
+      if (list && onSeen != null)
+        for (final strip in strips.take(kMaxListRegions))
+          stand(layout.onPage(strip, page.width, page.height)),
+    ];
+    for (final (at, strip)
+        in strips.take(list ? kMaxListRegions : kMaxDocumentRegions).indexed) {
+      if (seen.isNotEmpty) onSeen!(PageSeen(seen, at));
       final logits = await _readStrip(page, strip);
       final decoded = _processor.decodeCtc(logits, _characters,
           allowedClasses: _allowedClasses);
@@ -269,9 +286,29 @@ class ScanEngine {
           ? layout.onPhoto(region, page.width, page.height)
           : region,
       kind,
+      stand: list ? stand : null,
       bands:
           list && bands ? await _bandsOf(page, layout, recognized) : const [],
     );
+  }
+
+  /// Where [region] of the straightened page is on the photo, which was turned
+  /// clockwise by [turns] quarters into a page of [width] by [height].
+  static OcrPlace _stand(
+      PpOcrRegion region, double skew, int width, int height, int turns) {
+    final ca = math.cos(skew), sa = math.sin(skew);
+    final dx = (region.left + region.right - width) / 2;
+    final dy = region.centerY - height / 2;
+    final x = width / 2 + dx * ca - dy * sa;
+    final y = height / 2 + dx * sa + dy * ca;
+    final (px, py) = switch (turns % 4) {
+      0 => (x, y),
+      1 => (y, width - x),
+      2 => (width - x, height - y),
+      _ => (height - y, x),
+    };
+    return OcrPlace(px, py, region.width.toDouble(), region.height.toDouble(),
+        skew - turns % 4 * math.pi / 2);
   }
 
   /// The rows the found boxes stand on, those missing from their rhythm, and
@@ -564,7 +601,7 @@ class ScanEngine {
                   confidence: line.confidence,
                   crossedOut: line.crossedOut,
                 ),
-    ], page.place);
+    ], page.place, page.stand);
   }
 
   /// What several looks at a line say between them.
@@ -856,8 +893,9 @@ class ScanEngine {
 
   static List<OcrLine> _placed(
     List<PpOcrRecognizedRegion> lines,
-    PpOcrRegion Function(PpOcrRegion region) place,
-  ) {
+    PpOcrRegion Function(PpOcrRegion region) place, [
+    OcrPlace Function(PpOcrRegion region)? stand,
+  ]) {
     return lines.map((line) {
       final region = place(line.region);
       return OcrLine(
@@ -870,6 +908,7 @@ class ScanEngine {
           region.width.toDouble(),
           region.height.toDouble(),
         ),
+        place: stand?.call(line.region),
         alternatives: [
           for (final candidate in line.alternatives)
             OcrAlternative(

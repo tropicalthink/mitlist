@@ -233,6 +233,7 @@ class ExtractionService {
       rawText: line.text.trim(),
       itemName: itemName,
       bbox: line.bbox,
+      place: line.place,
       quantity: quantity,
       unit: unit,
       priceCents: priceCents,
