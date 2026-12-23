@@ -323,6 +323,9 @@ const Map<String, List<String>> _categoryWords = {
     "trader joe's",
     'einkauf',
     '*einkauf',
+    'einkaufs*',
+    'einkäufe',
+    '*einkäufe',
     'lebensmittel',
     'albert heijn',
     'ah',
@@ -335,6 +338,7 @@ const Map<String, List<String>> _categoryWords = {
     'mercadona',
     'supermercado',
     'compra',
+    'compras',
   ],
 };
 
