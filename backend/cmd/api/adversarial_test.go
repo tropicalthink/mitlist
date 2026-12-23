@@ -364,6 +364,28 @@ func (s *apiServer) seed(t *testing.T, label string) *household {
 	may("calendar override", "PUT", v1+"/calendar/external/overrides", map[string]any{
 		"calendar_id": h.ids["calendar"], "external_uid": "dentist", "visibility": "busy",
 	}, h.memTk)
+
+	// Plans/072: lines that say what they are for, receipts that tick them,
+	// a trip's expense, a note's reminder, "That was me".
+	h.ids["linked"] = idOf(t, must("linked item", "POST", v1+"/lists/"+l+"/items", map[string]any{
+		"name": label + " leek", "price_cents": 120, "for_meal_plan_id": h.ids["meal_plan"], "for_chore_id": h.ids["chore"],
+	}, h.ownerTok), "linked item")
+	must("receipt tick", "PATCH", v1+"/lists/"+l+"/items/"+h.ids["linked"], map[string]any{
+		"checked": true, "ticked_by_expense_id": h.ids["expense"],
+	}, h.ownerTok)
+	h.ids["trip"] = idOf(t, must("trip expense", "POST", v1+"/expenses", map[string]any{
+		"group_id": g, "payer_id": h.owner.String(), "amount": 120, "description": label + " trip", "currency": "EUR",
+		"date": time.Now().UTC().Format(time.RFC3339), "split_mode": "equal",
+		"splits":        []map[string]any{{"user_id": h.owner.String()}, {"user_id": h.member.String()}},
+		"list_item_ids": []string{h.ids["linked"]},
+	}, h.ownerTok), "trip expense")
+	must("note reminder", "PUT", v1+"/pinwall/posts/"+h.ids["post"], map[string]any{"group_id": g, "content": label + " pinned", "remind_at": soon}, h.ownerTok)
+	_, err = s.pool.Exec(context.Background(), `UPDATE users SET is_guest = TRUE, guest_last_seen_at = now() - interval '3 hours' WHERE id = $1`, h.member)
+	require.NoError(t, err)
+	must("that was me", "POST", v1+"/groups/"+g+"/members/"+h.member.String()+"/claim", nil, h.ownerTok)
+	must("that was not me", "DELETE", v1+"/groups/"+g+"/members/"+h.member.String()+"/claim", nil, h.memTk)
+	_, err = s.pool.Exec(context.Background(), `UPDATE users SET is_guest = FALSE, guest_last_seen_at = NULL WHERE id = $1`, h.member)
+	require.NoError(t, err)
 	return h
 }
 

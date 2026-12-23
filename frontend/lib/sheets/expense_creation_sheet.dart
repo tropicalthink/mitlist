@@ -1706,9 +1706,8 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     if (parsed == null || parsed <= 0) {
       return null;
     }
-    if (parsed > 9999999) {
-      return null; // Reject unrealistically large values.
-    }
+    // The server's limit (maxAmount): 15,000,000 is a car in forints.
+    if (parsed > 100000000000) return null;
     return (parsed * 100).round();
   }
 

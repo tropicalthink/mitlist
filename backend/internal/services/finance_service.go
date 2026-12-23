@@ -203,8 +203,8 @@ func (s *FinanceService) CreateExpenseWithSplitMode(ctx context.Context, userID 
 	if err := s.checkPayer(ctx, expense.GroupID, userID, expense.PayerID); err != nil {
 		return err
 	}
-	if expense.Amount <= 0 {
-		return api.ErrValidation
+	if err := checkAmount(expense.Amount); err != nil {
+		return err
 	}
 	if expense.Currency == "" {
 		return api.ErrValidation
@@ -317,7 +317,29 @@ func (s *FinanceService) normalizeBaseAmount(ctx context.Context, expense *model
 	if expense.FxRate <= 0 {
 		return api.ErrValidation
 	}
-	expense.BaseAmount = int64(math.Round(float64(expense.Amount) * expense.FxRate))
+	base := math.Round(float64(expense.Amount) * expense.FxRate)
+	if base > maxAmount {
+		return errAmountTooLarge
+	}
+	expense.BaseAmount = int64(base)
+	return nil
+}
+
+// maxAmount is the most one expense, share, payment or repeating bill may be,
+// in cents: far past any household's, in any currency, and small enough that
+// years of them add up without passing an int64 or what a browser counts
+// exactly. One past it would leave the household's balances unreadable.
+const maxAmount = 10_000_000_000_000
+
+var errAmountTooLarge = &api.ValidationError{Field: "amount", Message: "the amount is too large"}
+
+func checkAmount(cents int64) error {
+	if cents <= 0 {
+		return api.ErrValidation
+	}
+	if cents > maxAmount {
+		return errAmountTooLarge
+	}
 	return nil
 }
 
@@ -602,8 +624,8 @@ func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID 
 			return err
 		}
 	}
-	if expense.Amount <= 0 {
-		return api.ErrValidation
+	if err := checkAmount(expense.Amount); err != nil {
+		return err
 	}
 	expense.GroupID = existing.GroupID
 	if err := s.normalizeBaseAmount(ctx, expense); err != nil {
@@ -977,6 +999,9 @@ func (s *FinanceService) checkSplit(ctx context.Context, expense *models.Expense
 	if split.Amount <= 0 {
 		return &api.ValidationError{Message: "split amount must be positive"}
 	}
+	if split.Amount > maxAmount {
+		return errAmountTooLarge
+	}
 	if err := s.requireMember(ctx, expense.GroupID, split.UserID); err != nil {
 		return &api.ValidationError{Message: "split user must be a member of this group"}
 	}
@@ -1017,8 +1042,8 @@ func (s *FinanceService) CreateSettlement(ctx context.Context, userID uuid.UUID,
 	if _, err := s.readAccess(ctx, settlement.GroupID, userID); err != nil {
 		return err
 	}
-	if settlement.Amount <= 0 {
-		return api.ErrValidation
+	if err := checkAmount(settlement.Amount); err != nil {
+		return err
 	}
 	if settlement.FromUserID == settlement.ToUserID {
 		return &api.ValidationError{Message: "settlement must be between two different members"}
@@ -1402,8 +1427,8 @@ func (s *FinanceService) CreateRecurringExpense(ctx context.Context, userID uuid
 	if err := s.checkPayer(ctx, re.GroupID, userID, re.PayerID); err != nil {
 		return err
 	}
-	if re.Amount <= 0 {
-		return api.ErrValidation
+	if err := checkAmount(re.Amount); err != nil {
+		return err
 	}
 	if err := s.validateRecurringSplitConfig(ctx, re, nil); err != nil {
 		return err
@@ -1491,8 +1516,8 @@ func (s *FinanceService) UpdateRecurringExpense(ctx context.Context, userID uuid
 	if err := s.requireMember(ctx, existing.GroupID, userID); err != nil {
 		return err
 	}
-	if re.Amount <= 0 {
-		return api.ErrValidation
+	if err := checkAmount(re.Amount); err != nil {
+		return err
 	}
 	if re.PayerID != existing.PayerID {
 		if err := s.checkPayer(ctx, existing.GroupID, userID, re.PayerID); err != nil {
@@ -1780,6 +1805,9 @@ func buildSplits(total int64, payerID uuid.UUID, splitMode string, inputs []Expe
 		for i, input := range inputs {
 			if input.Amount <= 0 {
 				return nil, &api.ValidationError{Message: "split amounts must be positive"}
+			}
+			if input.Amount > maxAmount {
+				return nil, errAmountTooLarge
 			}
 			amounts[i] = input.Amount
 			sum += input.Amount

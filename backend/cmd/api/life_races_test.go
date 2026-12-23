@@ -89,3 +89,55 @@ func TestManyListsSplitAtOnce(t *testing.T) {
 	}
 	atOnce(fns...)
 }
+
+// Amounts no household spends: whatever the server takes, the household's
+// money can still be read, and still adds up.
+func TestHugeAmountsNeverLockTheMoney(t *testing.T) {
+	l := newLife(t, newAPIServer(t), 3)
+	ann, ben, cem := l.people[0], l.people[1], l.people[2]
+	post := func(amount any, currency string, rate float64, mode string, splits []map[string]any) reply {
+		return l.send(ann, "POST", "/expenses", "", map[string]any{"group_id": l.g, "payer_id": ann.id, "amount": amount, "currency": currency,
+			"fx_rate": rate, "description": "yacht", "date": "2026-12-01T12:00:00Z", "split_mode": mode, "splits": splits})
+	}
+	equal := []map[string]any{{"user_id": ann.id}, {"user_id": ben.id}, {"user_id": cem.id}}
+	exact := func(a, b, c int64) []map[string]any {
+		return []map[string]any{{"user_id": ann.id, "amount": a}, {"user_id": ben.id, "amount": b}, {"user_id": cem.id, "amount": c}}
+	}
+	const most = int64(9223372036854775807)
+	replies := map[string]reply{
+		"the most":       post(most, "EUR", 1, "equal", equal),
+		"the most again": post(most-1, "EUR", 1, "equal", equal),
+		"the limit":      post(10_000_000_000_000, "EUR", 1, "equal", equal),
+		"sum wraps":      post(1000, "EUR", 1, "exact", exact(most, most, 1002)),
+		"rate past it":   post(most, "JPY", 1000, "equal", equal),
+		"rate to zero":   post(100, "JPY", 0.000001, "equal", equal),
+	}
+	for what, r := range replies {
+		t.Logf("%s: %d %s", what, r.status, trunc(r.body))
+		if r.status >= 500 {
+			t.Errorf("%s: %d %s", what, r.status, r.body)
+		}
+	}
+	r := l.send(ann, "POST", "/finance/settlements", "", map[string]any{"group_id": l.g, "from_user_id": ann.id, "to_user_id": ben.id, "amount": most})
+	t.Logf("payment: %d %s", r.status, trunc(r.body))
+	r = l.send(ann, "POST", "/recurring-expenses", "", map[string]any{"group_id": l.g, "payer_id": ann.id, "amount": most, "description": "rent", "currency": "EUR",
+		"frequency": "monthly", "next_due": "2027-01-01T12:00:00Z", "is_active": true, "split_mode": "equal", "split_inputs": equal})
+	t.Logf("repeating: %d %s", r.status, trunc(r.body))
+	r = l.send(ann, "POST", "/lists", "", map[string]any{"group_id": l.g, "name": "yachts", "type": "shopping"})
+	list := idOf(t, r, "list")
+	for i := 0; i < 2; i++ {
+		r = l.send(ann, "POST", "/lists/"+list+"/items", "", map[string]any{"name": fmt.Sprint("yacht ", i), "price_cents": most, "quantity": 1e300})
+		t.Logf("item: %d %s", r.status, trunc(r.body))
+	}
+	for _, path := range []string{"/finance/summary?group_id=" + l.g, "/expenses?group_id=" + l.g, "/groups/" + l.g + "/home?date=2026-12-23", "/lists/" + list + "/items", "/lists/" + list, "/lists?group_id=" + l.g, "/activity?group_id=" + l.g, "/finance/settlements?group_id=" + l.g} {
+		if r := l.send(ann, "GET", path, "", nil); r.status != 200 {
+			t.Errorf("GET %s: %d %s", path, r.status, trunc(r.body))
+		}
+	}
+	if r := l.send(ann, "POST", "/lists/"+list+"/generate-expense", "", map[string]any{}); r.status >= 500 {
+		t.Errorf("split the shop: %d %s", r.status, r.body)
+	}
+	if problems := l.problems(); len(problems) > 0 {
+		l.report(problems, 0)
+	}
+}
