@@ -11,6 +11,7 @@ import 'ocr_lexicon.dart';
 import 'page_layout.dart';
 import 'page_photo.dart';
 import 'ppocr_processor.dart';
+import 'receipt_parser.dart';
 import 'ocr_line.dart';
 import 'scan_models.dart' show kSureReading;
 
@@ -197,27 +198,49 @@ class ScanEngine {
     PagePhoto photo,
     Map<String, int> household,
     OcrPageKind kind,
-  ) async =>
-      linesOf(
-          await stripsOf(photo, kind, bands: household.isNotEmpty), household);
+  ) async {
+    final lines = linesOf(
+        await stripsOf(photo, kind, bands: household.isNotEmpty), household);
+    if (kind != OcrPageKind.document || identical(_detector, _listDetector)) {
+      return lines;
+    }
+    const parser = ReceiptParser();
+    final first = parser.parse(lines);
+    if (first.items.isEmpty && first.totalCents == null ||
+        first.itemsMatchTotal) {
+      return lines;
+    }
+    // A receipt that does not add up has a line missed or misread. The other
+    // finder misses other lines, and the sum says which of the two is right.
+    final others =
+        linesOf(await stripsOf(photo, kind, otherFinder: true), household);
+    final second = parser.parse(others);
+    return second.itemsMatchTotal ||
+            first.totalCents == null && second.totalCents != null
+        ? others
+        : lines;
+  }
 
   /// Runs the two graphs over [photo]: the slow half of [read]. Without
-  /// [bands] a list's rows are not read once more for the household's names.
+  /// [bands] a list's rows are not read once more for the household's names;
+  /// [otherFinder] looks at a document with the finder made for lists.
   Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind,
-      {bool bands = true}) async {
+      {bool bands = true, bool otherFinder = false}) async {
+    final find =
+        kind == OcrPageKind.list || otherFinder ? _listDetector : _detector;
     var page = photo;
     var turns = 0;
-    var layout = await _layoutOf(page, kind);
+    var layout = await _layoutOf(page, kind, find);
     if (layout.sideways) {
       page = photo.turned(turns = 1);
-      layout = await _layoutOf(page, kind);
+      layout = await _layoutOf(page, kind, find);
     }
     // Upside down reads as nonsense, so a photo that reads badly is tried the
     // other way up. After a quarter turn either way is as likely.
     final upright = await _legibility(page, layout);
     if (upright < (turns == 1 ? 0.97 : 0.7)) {
       final flipped = page.turned(2);
-      final other = await _layoutOf(flipped, kind);
+      final other = await _layoutOf(flipped, kind, find);
       if (await _legibility(flipped, other) > upright + 0.05) {
         page = flipped;
         layout = other;
@@ -585,14 +608,15 @@ class ScanEngine {
     return found.values.toList()..sort((a, b) => b.share.compareTo(a.share));
   }
 
-  Future<PageLayout> _layoutOf(PagePhoto photo, OcrPageKind kind) async {
-    final layout = await _found(photo, kind);
+  Future<PageLayout> _layoutOf(
+      PagePhoto photo, OcrPageKind kind, RunGraph find) async {
+    final layout = await _found(photo, find);
     if (kind != OcrPageKind.list || !_lost(layout, photo)) {
       return layout;
     }
     // Pale pencil or strong colour: the finder takes the whole paper for
     // text, or none of it. Paper made white shows it the writing.
-    final flat = await _found(photo, kind, flat: true);
+    final flat = await _found(photo, find, flat: true);
     return _lost(flat, photo) ? layout : flat;
   }
 
@@ -603,7 +627,7 @@ class ScanEngine {
         layout.strips.any((s) => s.height > side * 0.5);
   }
 
-  Future<PageLayout> _found(PagePhoto photo, OcrPageKind kind,
+  Future<PageLayout> _found(PagePhoto photo, RunGraph find,
       {bool flat = false}) async {
     // About two million pixels however the page is shaped: a long receipt
     // gets more of them along its length than a square one.
@@ -633,8 +657,7 @@ class ScanEngine {
     );
     if (flat) _whiten(data, width, height);
     return PageLayout.fromDetector(
-      await (kind == OcrPageKind.list ? _listDetector : _detector)(
-          data, [1, 3, height, width]),
+      await find(data, [1, 3, height, width]),
       photoWidth: photo.width,
       photoHeight: photo.height,
     );

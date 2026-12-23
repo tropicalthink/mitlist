@@ -33,7 +33,11 @@ Future<void> main(List<String> arguments) async {
           .cast<String>();
   final recognizer = HostOrt.instance.load(need('rec'), threads: threads);
   final kind = need('kind');
-  // --det FILE, and --list-det FILE for a finder of a list's lines.
+  // --det FILE, and --list-det FILE for the finder of a list's lines, which
+  // also takes a second look at a receipt that does not add up.
+  final second = kind == 'document' && args['list-det'] != null
+      ? HostOrt.instance.load(args['list-det']!, threads: threads)
+      : null;
   final detector = kind == 'line'
       ? null
       : HostOrt.instance.load(
@@ -48,6 +52,14 @@ Future<void> main(List<String> arguments) async {
       graph.stop();
       return rows;
     },
+    listDetector: second == null
+        ? null
+        : (data, shape) {
+            graph.start();
+            final rows = second.run(data, shape);
+            graph.stop();
+            return rows;
+          },
     recognizer: (data, shape) {
       graph.start();
       final rows = recognizer.run(data, shape);
