@@ -106,6 +106,18 @@ void main() {
       expect(await low(), isNot(contains('yoghurt')));
     });
 
+    test('what comes back at this time of year, once', () async {
+      await buy('bread', every(7, times: 75, last: 3));
+      // Six weeks of strawberries a year ago, none since.
+      await buy('strawberry', every(6, times: 7, last: 335));
+      final offers = await service.due(groupId: _home);
+      final berry = offers.where((s) => s.canonicalItemId == 'strawberry');
+      expect(berry.single.reason, RestockReason.lastYear);
+
+      today = today.add(const Duration(days: 120));
+      expect(await low(), isNot(contains('strawberry')));
+    });
+
     test('waved away it is quiet until it would be due again', () async {
       await buy('milk', every(7, times: 12, last: 9));
       expect(await low(), ['milk']);

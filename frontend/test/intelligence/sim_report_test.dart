@@ -9,7 +9,6 @@ import 'package:mitlist/services/restock_service.dart';
 
 import 'household_replay.dart';
 import 'household_sim.dart';
-import 'zz_old_restock.dart' as old;
 
 /// The whole table, for a person: every kind of household, on the seeds asked
 /// for. Skipped unless asked:
@@ -40,32 +39,6 @@ void main() {
           SimHousehold.make(profile, seed),
           brain,
           (db, prior) => {
-            if (env['SIM_OLD'] != null)
-              'old': SimPredictor(
-                due: (g) async => [
-                  for (final o in await old.RestockService(db, prior: prior)
-                      .due(groupId: g))
-                    (
-                      id: o.canonicalItemId,
-                      since: o.daysSince,
-                      every: o.intervalDays
-                    ),
-                ],
-                next: (g, ids, names) async => [
-                  for (final o in await old.RestockService(db, prior: prior)
-                      .due(
-                          groupId: g,
-                          currentItemNames: names,
-                          currentCanonicalIds: ids,
-                          listContextIds: ids.toList(),
-                          limit: 5))
-                    (
-                      id: o.canonicalItemId,
-                      since: o.daysSince,
-                      every: o.intervalDays
-                    ),
-                ],
-              ),
             if (from.isEmpty)
               'now': SimPredictor.of(RestockService(db, prior: prior)),
             for (final v in from)

@@ -17,6 +17,7 @@ class RestockTuning {
     this.amountPower = 0.8,
     this.leftover = 0.3,
     this.reach = 1.1,
+    this.rest = 0.4,
     this.offerFrom = 0.5,
     this.nextFrom = 0.45,
   });
@@ -47,6 +48,11 @@ class RestockTuning {
 
   /// How far ahead of today a shop buys, in usual gaps between shops.
   final double reach;
+
+  /// The share of its usual time a thing is left alone for once it is bought.
+  /// A weekly shop needs milk again next week, but nobody wants to be told so
+  /// on the way home.
+  final double rest;
 
   /// The chance from which a thing is offered as running low, and as a next
   /// line while a list is written. Higher is hardly more often right (on the
@@ -328,7 +334,7 @@ class _Rhythm {
     final quit = t.quitAlpha / (t.quitAlpha + t.quitBeta + days.length - 1);
     final still = (1 - quit) * silent / ((1 - quit) * silent + quit);
 
-    final chance = due * still;
+    final chance = since < t.rest * pace ? 0.0 : due * still;
     // Back in season: bought again and again this time last year, and not
     // since.
     final season = lastYear && -days.last > 90;
