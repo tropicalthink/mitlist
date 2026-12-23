@@ -79,7 +79,7 @@ jobs:
         # One package at a time: the handler and sse tests share the test
         # database, and the handler tests' clearTables deletes every
         # household the sse tests' events point at.
-        run: cd backend && go test -p 1 ./...
+        run: cd backend && go test -p 1 -timeout 30m ./...
 
   landing:
     runs-on: ubuntu-latest
