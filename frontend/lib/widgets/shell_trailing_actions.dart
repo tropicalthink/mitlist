@@ -50,8 +50,11 @@ class _NotificationAction extends ConsumerWidget {
                   horizontal: MitlistSpacing.space0_5,
                 ),
                 color: MitlistColors.error600,
+                // The bell keeps its size: a number grown with large text
+                // covered all of it.
                 child: Text(
                   count > 99 ? '99+' : '$count',
+                  textScaler: TextScaler.noScaling,
                   textAlign: TextAlign.center,
                   maxLines: 1,
                   overflow: TextOverflow.clip,

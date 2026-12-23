@@ -157,7 +157,12 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
     if (core.any((a) => a.hasError && !a.hasValue)) {
       return _NeedsYouCard(child: _LoadError(onRetry: _retry));
     }
-    if (core.any((a) => !a.hasValue)) return const _NeedsYouSkeleton();
+    // Just signed in on this device: with no balance saved yet, "All caught
+    // up" would stand over a debt that is still on its way.
+    final syncing = ref.watch(initialSyncProvider) == InitialSyncStatus.syncing;
+    if (core.any((a) => !a.hasValue) || (syncing && finance.value == null)) {
+      return const _NeedsYouSkeleton();
+    }
 
     // The rest only add rows; they are shown once they answer, never waited on.
     final counts =
@@ -421,8 +426,7 @@ class _NeedsYouSectionState extends ConsumerState<NeedsYouSection> {
       final open = lists.value!.where((l) => !l.isArchived);
       final unread = open.any((l) => (l.itemCount ?? 0) > 0);
       // Just signed in on this device: what the household has is on its way.
-      if ((open.isEmpty || unread) &&
-          ref.watch(initialSyncProvider) == InitialSyncStatus.syncing) {
+      if ((open.isEmpty || unread) && syncing) {
         return const _NeedsYouSkeleton();
       }
       if (!counted || unread) return null;

@@ -40,6 +40,25 @@ void main() {
     await app.dispose(tester);
   });
 
+  testWidgets('Home does not say all is done while the balance is on its way',
+      (tester) async {
+    final app = householdWithOnlyAList();
+    app.net.routes['GET /finance/summary'] = (_) async {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      return const FakeReply.ok({'balances': [], 'reimbursements': []});
+    };
+    await app.open(tester, const HouseholdHubScreen());
+    for (var ms = 50; ms <= 1000; ms += 50) {
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('All caught up'), findsNothing, reason: 'after $ms ms');
+    }
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('All caught up'), findsOneWidget);
+    await app.dispose(tester);
+  });
+
   testWidgets('the launch refresh finds the household by itself',
       (tester) async {
     final app = householdWithOnlyAList();
