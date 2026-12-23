@@ -15,15 +15,15 @@ step = np.abs(T).max(1) / 7
 scale = float(step.max())
 steps = np.maximum(np.ceil(step / scale * 255), 1).astype(np.uint8)
 Q = np.clip(np.round(T / (steps[:, None] / 255 * scale)), -7, 7).astype(np.int64) + 8
-heads = {k: m[k].astype("<f4") for k in m.files if k not in ("table", "pics")}
+heads = {k: m[k] for k in m.files if k not in ("table", "pics")}
 head = json.dumps(dict(buckets=T.shape[0], dim=T.shape[1], scale=scale, categories=CATEGORIES,
-                       pictures=[str(p) for p in m["pics"]], heads={k: int(v.size) for k, v in heads.items()}),
+                       pictures=[str(p) for p in m["pics"]], heads={k: [int(v.size), float(np.abs(v).max() / 32767)] for k, v in heads.items()}),
                   ensure_ascii=False, separators=(",", ":")).encode()
 head += b" " * (-len(head) % 4)
 with open(f"{out}/model.bin", "wb") as f:
     f.write(struct.pack("<I", len(head)) + head)
     for v in heads.values():
-        f.write(v.tobytes())
+        f.write(np.round(v / (np.abs(v).max() / 32767)).astype("<i2").tobytes())
     f.write(steps.tobytes())
     f.write((Q[:, 0::2] | Q[:, 1::2] << 4).astype(np.uint8).tobytes())
 

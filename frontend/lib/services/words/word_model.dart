@@ -44,12 +44,12 @@ class WordModel {
             .decode(data.buffer.asUint8List(data.offsetInBytes + 4, headSize)))
         as Map<String, dynamic>;
     var at = 4 + headSize;
-    Float32List floats(int n) {
+    Float32List floats(int n, double step) {
       final out = Float32List(n);
       for (var i = 0; i < n; i++) {
-        out[i] = data.getFloat32(at + 4 * i, Endian.little);
+        out[i] = data.getInt16(at + 2 * i, Endian.little) * step;
       }
-      at += 4 * n;
+      at += 2 * n;
       return out;
     }
 
@@ -57,7 +57,7 @@ class WordModel {
     final heads = {
       for (final MapEntry(:key, :value)
           in (head['heads'] as Map<String, dynamic>).entries)
-        key: floats(value as int),
+        key: floats((value as List)[0] as int, (value[1] as num).toDouble()),
     };
     return WordModel._(
       data.buffer

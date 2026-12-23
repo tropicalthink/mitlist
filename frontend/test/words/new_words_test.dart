@@ -3,6 +3,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/services/words/word_list.dart';
+import 'package:mitlist/services/words/word_model.dart';
 import 'package:mitlist/services/words/words.dart';
 import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
 
@@ -41,8 +43,16 @@ class NewWords implements BarSubject {
 void main() {
   test('the word layer on the bar', () async {
     final watch = Stopwatch()..start();
-    final words = Words.parse(File('assets/words/names.tsv').readAsStringSync(),
-        File('assets/words/model.bin').readAsBytesSync().buffer.asByteData());
+    double set(String name, double otherwise) =>
+        double.parse(Platform.environment[name] ?? '$otherwise');
+    final words = Words(
+      WordList.parse(File('assets/words/names.tsv').readAsStringSync()),
+      WordModel.read(
+          File('assets/words/model.bin').readAsBytesSync().buffer.asByteData()),
+      sureOfCategory: set('CAT', 0.85),
+      sureOfPicture: set('PICTURE', 0.9),
+      likeEnough: set('LIKE', 0.75),
+    );
     print('loaded in ${watch.elapsedMilliseconds} ms');
     final trained = wordsMet();
     final subject = NewWords(words);

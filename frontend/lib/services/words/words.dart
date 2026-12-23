@@ -3,7 +3,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import '../../utils/item_glyph.dart' show foldItemWords;
+import '../../utils/item_glyph.dart';
 import 'word_list.dart';
 import 'word_model.dart';
 
@@ -15,7 +15,10 @@ export 'word_list.dart' show WordMatch, WordThing;
 typedef WordReading = ({WordThing? thing, String? category, String? picture});
 
 class Words {
-  Words(this.list, this.model);
+  Words(this.list, this.model,
+      {this.sureOfCategory = 0.85,
+      this.sureOfPicture = 0.9,
+      this.likeEnough = 0.75});
 
   factory Words.parse(String list, ByteData model) =>
       Words(WordList.parse(list), WordModel.read(model));
@@ -24,8 +27,10 @@ class Words {
   final WordModel model;
 
   /// From how sure on a guess is said, tuned on test/fixtures/words_bar_tune.
-  static const sureOfCategory = 0.6;
-  static const sureOfPicture = 0.6;
+  final double sureOfCategory, sureOfPicture;
+
+  /// How like a thing has to be to be offered for words it does not have.
+  final double likeEnough;
 
   WordReading read(String text, {required String lang}) {
     final named = list.named(text, lang);
@@ -33,7 +38,7 @@ class Words {
       return (
         thing: named,
         category: named.category,
-        picture: named.picture.isEmpty ? null : named.picture
+        picture: _picture(named, text)
       );
     }
     final guess = model.guess(text);
@@ -47,15 +52,28 @@ class Words {
       return (
         thing: slipped,
         category: slipped.category,
-        picture: slipped.picture.isEmpty ? null : slipped.picture
+        picture: _picture(slipped, text)
       );
     }
     if (guess == null) return (thing: null, category: null, picture: null);
+    final category =
+        guess.categoryChance >= sureOfCategory ? guess.category : null;
     return (
       thing: null,
-      category: guess.categoryChance >= sureOfCategory ? guess.category : null,
-      picture: guess.pictureChance >= sureOfPicture ? guess.picture : null,
+      category: category,
+      picture: _byName(text, category) ??
+          (guess.pictureChance >= sureOfPicture ? guess.picture : null),
     );
+  }
+
+  static String? _picture(WordThing thing, String text) =>
+      thing.picture.isNotEmpty ? thing.picture : _byName(text, thing.category);
+
+  /// The picture the hand-made table of words has for [text], which the model
+  /// learned from and does not quite reach.
+  static String? _byName(String text, String? category) {
+    final found = itemGlyphFor(name: text, category: category ?? '');
+    return found?.match == ItemGlyphMatch.item ? found!.glyph.emoji : null;
   }
 
   /// What [typed] begins; where no name does, the things that lie nearest.
@@ -67,9 +85,6 @@ class Words {
         (thing: thing, name: thing.name(lang), brand: false),
     ].take(limit).toList(growable: false);
   }
-
-  /// How like a thing has to be to be offered for words it does not have.
-  static const likeEnough = 0.6;
 
   /// The things whose names lie nearest to [text], the likest first.
   List<(WordThing, double)> nearest(String text, {int limit = 3}) {
