@@ -116,7 +116,9 @@ class ScanEngine {
       final decoded = candidates.first;
       if (decoded.text.isEmpty) continue;
       final fragment = PpOcrRecognizedRegion(
-        region: layout.onPage(strip, page.width, page.height),
+        region: list
+            ? layout.onPage(strip, page.width, page.height)
+            : layout.onFlatPage(strip, page.width, page.height),
         text: decoded.text,
         confidence: decoded.confidence,
         crossedOut:

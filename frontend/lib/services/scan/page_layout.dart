@@ -24,7 +24,12 @@ class TextStrip {
 
 /// Where the text is on a photo and how the page lies on it.
 class PageLayout {
-  const PageLayout(this.strips, this.skew, {this.sideways = false});
+  const PageLayout(
+    this.strips,
+    this.skew, {
+    this.sideways = false,
+    PageBend bend = const PageBend.none(),
+  }) : _bend = bend;
 
   final List<TextStrip> strips;
 
@@ -33,6 +38,8 @@ class PageLayout {
 
   /// Most lines run up or down the photo: it was taken a quarter turned.
   final bool sideways;
+
+  final PageBend _bend;
 
   /// Finds the text in the detector's [map] of a photo of [photoWidth] by
   /// [photoHeight].
@@ -102,13 +109,15 @@ class PageLayout {
         if (patch.slant case final slant? when slant.abs() <= math.pi / 4)
           (slant, patch.pixels.length),
     ]);
+    final strips = [
+      for (final patch in patches)
+        if (patch.strip(skew, unclipRatio) case final strip?) strip,
+    ];
     return PageLayout(
-      [
-        for (final patch in patches)
-          if (patch.strip(skew, unclipRatio) case final strip?) strip,
-      ],
+      strips,
       skew,
       sideways: down > across * 2,
+      bend: PageBend.of(strips, skew, photoWidth / 2, photoHeight / 2),
     );
   }
 
@@ -139,6 +148,24 @@ class PageLayout {
     );
   }
 
+  /// [strip] on the page laid flat: [onPage], and what curls or fans out
+  /// brought level too, so a name and its price at the other edge of a curved
+  /// receipt come out at the same height.
+  PpOcrRegion onFlatPage(TextStrip strip, int photoWidth, int photoHeight) {
+    final box = onPage(strip, photoWidth, photoHeight);
+    final rise = _bend.rise(
+      (box.left + box.right - photoWidth) / 2,
+      box.centerY - photoHeight / 2,
+    );
+    return PpOcrRegion(
+      left: box.left,
+      top: (box.top - rise).round(),
+      right: box.right,
+      bottom: (box.bottom - rise).round(),
+      score: box.score,
+    );
+  }
+
   /// The upright box on the photo that covers [region] of the straight page.
   PpOcrRegion onPhoto(PpOcrRegion region, int photoWidth, int photoHeight) {
     final ca = math.cos(skew), sa = math.sin(skew);
@@ -159,6 +186,96 @@ class PageLayout {
       bottom: ys.reduce(math.max).ceil().clamp(top + 1, photoHeight),
       score: region.score,
     );
+  }
+}
+
+/// How the lines of a page still slope once its overall slant is gone:
+/// `a + bx + cy + dxy`, fitted to the slants of its strips. A receipt held in
+/// one hand curls (b); one photographed from the side fans out (c).
+class PageBend {
+  const PageBend.none()
+      : _reach = 1,
+        _terms = const [0, 0, 0, 0];
+
+  const PageBend._(this._reach, this._terms);
+
+  /// [middleX] and [middleY]: the photo's middle, which the page turns around.
+  factory PageBend.of(
+    List<TextStrip> strips,
+    double skew,
+    double middleX,
+    double middleY,
+  ) {
+    final ca = math.cos(skew), sa = math.sin(skew);
+    final reach = math.max(middleX, middleY);
+    final slopes = [
+      for (final strip in strips)
+        // A strip too short to show a slant was given the page's.
+        if (strip.radians != skew)
+          (
+            x: ((strip.cx - middleX) * ca + (strip.cy - middleY) * sa) / reach,
+            y: ((strip.cy - middleY) * ca - (strip.cx - middleX) * sa) / reach,
+            slope: math.tan(strip.radians - skew),
+            weight: strip.width * strip.width / (reach * reach),
+          ),
+    ];
+    if (slopes.length < 8) return const PageBend.none();
+    var terms = const [0.0, 0.0, 0.0, 0.0];
+    double at(double x, double y) =>
+        terms[0] + terms[1] * x + terms[2] * y + terms[3] * x * y;
+    // Fitted three times, each time trusting less what lies off the last fit:
+    // a logo, handwriting across the page.
+    for (var round = 0; round < 3; round++) {
+      final sums = List.generate(4, (_) => List<double>.filled(5, 0));
+      for (final (:x, :y, :slope, :weight) in slopes) {
+        final off = (slope - at(x, y)) / 0.03;
+        final trust = round == 0 ? weight : weight / (1 + off * off);
+        final row = [1.0, x, y, x * y, slope];
+        for (var i = 0; i < 4; i++) {
+          for (var j = 0; j < 5; j++) {
+            sums[i][j] += trust * row[i] * row[j];
+          }
+        }
+      }
+      // A few lines close together say little about a bend: lean to none.
+      final lean = 0.02 * sums[0][0];
+      for (var i = 0; i < 4; i++) {
+        sums[i][i] += i == 0 ? 1e-9 : lean;
+      }
+      terms = _solve(sums);
+    }
+    return PageBend._(reach, terms);
+  }
+
+  final double _reach;
+  final List<double> _terms;
+
+  /// How far below its level the page lies at [x], [y] from its middle.
+  double rise(double x, double y) {
+    final u = x / _reach, v = y / _reach;
+    final [a, b, c, d] = _terms;
+    return _reach * (a * u + b * u * u / 2 + c * v * u + d * v * u * u / 2);
+  }
+
+  /// Gaussian elimination on four equations; the matrix is positive definite.
+  static List<double> _solve(List<List<double>> m) {
+    for (var i = 0; i < 4; i++) {
+      for (var row = i + 1; row < 4; row++) {
+        final factor = m[row][i] / m[i][i];
+        for (var j = i; j < 5; j++) {
+          m[row][j] -= factor * m[i][j];
+        }
+      }
+    }
+    final out = List<double>.filled(4, 0);
+    for (var i = 3; i >= 0; i--) {
+      var value = m[i][4];
+      for (var j = i + 1; j < 4; j++) {
+        value -= m[i][j] * out[j];
+      }
+      out[i] = value / m[i][i];
+    }
+    return out;
   }
 }
 

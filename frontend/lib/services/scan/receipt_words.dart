@@ -54,7 +54,7 @@ final _totalLetters =
         r'balance(?:due|topay|$)|amountdue|totale)|'
         r'^(?:nog|bedrag)?tebetalen|zuzahlen|zubezahlen|resteapayer|netapayer|'
         r'totalapagar|totalapayer|amountpaid|aldipreis|totaldue|balancetopay|'
-        r'balancedue|balancebeforededuc|^tobepaid|^topay$|^importe$');
+        r'balancedue|balancebeforededuc|^tobepaid|^topay$|^importe$|^tot$');
 
 /// "Total" of something else than the shop.
 final _notTheTotal = _words(r'descompt|descuento|dto\b|ahorr|remise|avantage|'

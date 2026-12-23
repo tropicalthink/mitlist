@@ -77,12 +77,25 @@ class ReceiptParser {
     DateTime? now,
     bool monthFirst = false,
   }) {
-    final rows = _rows(lines);
-    if (rows.isEmpty) return const ReceiptReading();
-    final column = _priceColumn(rows);
-    final kinds = [for (final row in rows) receiptRowKind(row.label)];
-
-    final total = _findTotal(rows, kinds, column);
+    final flat = _rows(lines);
+    if (flat.isEmpty) return const ReceiptReading();
+    var rows = flat;
+    var column = _priceColumn(rows);
+    var total = _findTotal(rows, _kinds(rows), column);
+    if (!total.addsUp) {
+      // Perhaps the paper is curled and prices stand beside the wrong names.
+      final levelled = _levelled(lines);
+      if (levelled != null) {
+        final others = _rows(levelled);
+        final otherColumn = _priceColumn(others);
+        final other = _findTotal(others, _kinds(others), otherColumn);
+        if (other.addsUp || _namelessPrices(others) < _namelessPrices(flat)) {
+          rows = others;
+          column = otherColumn;
+          total = other;
+        }
+      }
+    }
     final american = _looksAmerican(rows);
     return ReceiptReading(
       store: _store(rows, headerEnd: _firstItemRow(rows, column)),
@@ -96,10 +109,16 @@ class ReceiptParser {
     );
   }
 
+  static List<ReceiptRowKind> _kinds(List<_Row> rows) =>
+      [for (final row in rows) receiptRowKind(row.label)];
+
+  static int _namelessPrices(List<_Row> rows) =>
+      rows.where((row) => row.amount != null && _letters(row.label) < 2).length;
+
   // --------------------------------------------------------------- total ---
 
   /// The total and the lines it is the sum of.
-  static ({int? cents, List<ReceiptItem> items}) _findTotal(
+  static _Total _findTotal(
     List<_Row> rows,
     List<ReceiptRowKind> kinds,
     _PriceColumn? column,
@@ -462,6 +481,44 @@ class ReceiptParser {
     ].where((row) => row.text.isNotEmpty).toList();
   }
 
+  /// [lines] with the price column drawn level with the names. On curled paper
+  /// the prices sink or rise against their names little by little down the
+  /// receipt, half a row by the end: each price is laid by the drift of those
+  /// above it.
+  static List<OcrLine>? _levelled(List<OcrLine> lines) {
+    if (!lines.every((line) => line.bbox != null)) return null;
+    final prices = <OcrLine>[], names = <double>[];
+    for (final line in lines) {
+      if (_letters(line.text) >= 3) {
+        names.add(_centerY(line.bbox!));
+      } else if (_money.hasMatch(line.text)) {
+        prices.add(line);
+      }
+    }
+    if (prices.length < 6 || names.length < 6) return null;
+    prices.sort((a, b) => _centerY(a.bbox!).compareTo(_centerY(b.bbox!)));
+    final heights = [for (final price in prices) price.bbox!.height]..sort();
+    final height = heights[heights.length ~/ 2];
+    var drift = 0.0;
+    final moved = Map<OcrLine, OcrLine>.identity();
+    for (final price in prices) {
+      final box = price.bbox!;
+      final at = _centerY(box) - drift;
+      final off = names
+          .map((name) => at - name)
+          .reduce((a, b) => a.abs() <= b.abs() ? a : b);
+      if (off.abs() <= 0.6 * height) drift += 0.3 * off;
+      moved[price] = OcrLine(
+        text: price.text,
+        confidence: price.confidence,
+        bbox: OcrBBox(box.left, box.top - drift, box.width, box.height),
+        markStatus: price.markStatus,
+        alternatives: price.alternatives,
+      );
+    }
+    return [for (final line in lines) moved[line] ?? line];
+  }
+
   static double _meanCenter(List<OcrLine> group) =>
       group.map((l) => _centerY(l.bbox!)).reduce((a, b) => a + b) /
       group.length;
@@ -513,7 +570,7 @@ class ReceiptParser {
 
   /// What may follow the price in its row: a currency, a minus, tax codes.
   static final RegExp _afterPrice = RegExp(
-    r'^\s?(?:€|eur|euro|e|£|\$)?\s?(-(?!\w))?(?:\s?\(?[a-z0-9]{1,2}\)?|\s?[*#)|.,:;])*\s?(-)?$',
+    r'^\s?(?:€|eur|euro|e|£|\$)?\s?(-(?!\w{2}))?(?:\s?\(?[a-z0-9]{1,2}\)?|\s?[*#)|.,:;])*\s?(-)?$',
     caseSensitive: false,
   );
 
@@ -550,7 +607,12 @@ class ReceiptParser {
     name = name
         .replaceAll(RegExp(r'\s+'), ' ')
         .replaceAll(RegExp(r'^[\s*#|_.,:;]+|[\s*#|_:;=€$£]+$'), '')
-        .replaceFirst(RegExp(r'^\d{5,}\s+(?=.*\p{L}{2})', unicode: true), '')
+        // An article number, and the tax letter or count before it.
+        .replaceFirst(
+            RegExp(r'^(?:[A-Z\d]{1,2}\s)?\d{5,}\s+(?=.*\p{L}{2})',
+                unicode: true),
+            '')
+        .replaceFirst(RegExp(r'^\d\s?\*(?=\w)'), '')
         .replaceFirst(
             RegExp(
                 r'^\d{1,3}\s?(?:[xX×*]\s?|st(?:k|ck)?\.?\s)(?=[*#]?\s?\p{L}{2})',
@@ -569,16 +631,23 @@ class ReceiptParser {
   static bool _isQuantity(String label) {
     final text = foldReceiptText(label).trim();
     // "2x1 GRAN BUSCA": an offer, not a count.
-    if (RegExp(r'^\d ?x ?\d\s+[a-z]{2}').hasMatch(text)) return false;
+    if (RegExp(r'^\d ?x ?\d\s+(?!stu?e?ck|stk)[a-z]{2}').hasMatch(text)) {
+      return false;
+    }
     if (text.contains('@') && _letters(text) <= 12) return true;
     if (RegExp(r'^\d{1,4}(?:[.,]\d+)?\s*(?:(?:kg|g|l|lb|stk?|stuks?|stuck|pcs?|'
-            r'un|uds?|unitats|unidades|ea|each|x)\.?\s*)?[x×*]\s*'
+            r'u[mn][i1l]?|uds?|unitats|unidades|ea|each|x)\.?\s*)?[x×*]\s*'
             r'(?:[\d€$£]|e\s?\d|eur|$)')
         .hasMatch(text)) {
       return true;
     }
-    if (RegExp(r'^[\d.,\s]+(?:kg|g|lb|lbs|oz|l)\b').hasMatch(text) &&
-        _letters(text) <= 14) {
+    // "0,515 kg", never "430G PROVITAL".
+    final weight =
+        RegExp(r'^[\d.,\s]+(?:kg|g|lbs?|[1i]b|oz|l)\b').matchAsPrefix(text);
+    if (weight != null &&
+        !RegExp(r'[a-z]{3}').hasMatch(text
+            .substring(weight.end)
+            .replaceAll(RegExp(r'\b(?:net|netto|eur|euro|tare|brut)\b'), ''))) {
       return true;
     }
     if (RegExp(r'/\s?(?:kg|lb|100\s?g|l|st|stk|ea|each|un)\b').hasMatch(text) &&
@@ -845,6 +914,14 @@ class _PriceColumn {
 }
 
 /// One printed row: the boxes OCR returned for it, left to right.
+typedef _Total = ({int? cents, List<ReceiptItem> items});
+
+extension on _Total {
+  bool get addsUp =>
+      items.isNotEmpty &&
+      items.fold<int>(0, (sum, item) => sum + item.amountCents) == cents;
+}
+
 class _Row {
   final List<OcrLine> _lines = [];
 
