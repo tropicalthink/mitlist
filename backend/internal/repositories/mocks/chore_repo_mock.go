@@ -86,6 +86,19 @@ func (m *MockChoreRepo) ListMemberAway(ctx context.Context, groupID uuid.UUID, f
 	return away, args.Error(1)
 }
 
+// ListAbsences answers from an expectation when a test set one; without one
+// everyone is there, as in RotationContext.
+func (m *MockChoreRepo) ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error) {
+	for _, call := range m.ExpectedCalls {
+		if call.Method == "ListAbsences" {
+			args := m.Called(ctx, groupID, from)
+			absences, _ := args.Get(0).(map[uuid.UUID][]choreschedule.DateRange)
+			return absences, args.Error(1)
+		}
+	}
+	return nil, nil
+}
+
 func (m *MockChoreRepo) SetMemberAway(ctx context.Context, groupID, userID uuid.UUID, start, end time.Time) error {
 	return m.Called(ctx, groupID, userID, start, end).Error(0)
 }

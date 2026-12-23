@@ -460,6 +460,17 @@ func (r *ListRepository) GetItemByID(ctx context.Context, id uuid.UUID) (*models
 	return &i, nil
 }
 
+// GetItemEvenDeleted retrieves a list item by ID, a deleted one too: what a
+// request made whose answer was lost (services.createOnce).
+func (r *ListRepository) GetItemEvenDeleted(ctx context.Context, id uuid.UUID) (*models.ListItem, error) {
+	var i models.ListItem
+	err := r.pool.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE id = $1`, id).Scan(listItemFields(&i)...)
+	if err != nil {
+		return nil, err
+	}
+	return &i, nil
+}
+
 // GetOpenItemByListNameUnit retrieves the first unchecked item with this name
 // and unit, ignoring case and spacing as AddItemsBatch does ("eggs" is the
 // "Eggs" on the list). A checked item was bought last time: an amount added
@@ -711,6 +722,10 @@ func lockedOpenItemOfName(ctx context.Context, tx pgx.Tx, listID uuid.UUID, name
 // A line without a note takes add's note, one without a grocery link takes
 // add's link, and one for no meal or chore takes add's. check sees the line as it would be saved; an error from it
 // saves nothing.
+//
+// add.ID, when set, is the request's own (replay.ID), and the amount goes on
+// once for it: a request sent again because its answer was lost gets the line
+// it went onto, as that line is now (even ticked off or deleted since).
 func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListItem, check func(*models.ListItem) error) (*models.ListItem, bool, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
@@ -721,6 +736,9 @@ func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListIt
 	existing, err := lockedOpenItemOfName(ctx, tx, add.ListID, add.Name, add.Unit)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, false, err
+	}
+	if already, err := amountAlreadyAdded(ctx, tx, add); err != nil || already != nil {
+		return already, false, err
 	}
 	if existing == nil {
 		item := *add
@@ -737,6 +755,9 @@ func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListIt
 	if err := check(&projected); err != nil {
 		return nil, false, err
 	}
+	if err := noteAmountAdded(ctx, tx, add, existing.ID); err != nil {
+		return nil, false, err
+	}
 	var i models.ListItem
 	// A line already for a meal or a chore stays for it; one for nothing
 	// takes the add's link, as it does the grocery link.
@@ -751,6 +772,41 @@ func (r *ListRepository) AddAmountByName(ctx context.Context, add *models.ListIt
 		return nil, false, err
 	}
 	return &i, false, tx.Commit(ctx)
+}
+
+// amountAdded keys the record that add's request put its amount onto a line.
+// It lives beside the request's own idempotency record and as long, but is
+// written with the amount, so neither is there without the other.
+func amountAdded(add *models.ListItem) string { return "amount-added:" + add.ID.String() }
+
+// noteAmountAdded records that add's request put its amount onto line.
+func noteAmountAdded(ctx context.Context, tx pgx.Tx, add *models.ListItem, line uuid.UUID) error {
+	if add.ID == uuid.Nil || add.AddedBy == nil {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `
+		INSERT INTO request_idempotency (user_id, idempotency_key, request_hash, state, completed_at)
+		VALUES ($1, $2, $3, 'completed', NOW())`, *add.AddedBy, amountAdded(add), line.String())
+	return err
+}
+
+// amountAlreadyAdded reads the line add's request put its amount onto before,
+// nil when it did not. The caller holds the lock of add's name.
+func amountAlreadyAdded(ctx context.Context, tx pgx.Tx, add *models.ListItem) (*models.ListItem, error) {
+	if add.ID == uuid.Nil || add.AddedBy == nil {
+		return nil, nil
+	}
+	var i models.ListItem
+	err := tx.QueryRow(ctx, `SELECT `+listItemColumns+` FROM list_items WHERE id = (
+		SELECT request_hash::uuid FROM request_idempotency WHERE user_id = $1 AND idempotency_key = $2)`,
+		*add.AddedBy, amountAdded(add)).Scan(listItemFields(&i)...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &i, nil
 }
 
 // RemoveAmountByName takes amount off the open line of name and unit on

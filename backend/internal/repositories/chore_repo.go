@@ -278,6 +278,38 @@ func (r *ChoreRepository) ListMemberAway(ctx context.Context, groupID uuid.UUID,
 	return away, rows.Err()
 }
 
+// ListAbsences returns when the household's current members are not there
+// from the day [from] on, as a pick sees it (LoadRotationContext): their time
+// away, and for a temporary member every day after their last one. Empty when
+// everyone is there.
+func (r *ChoreRepository) ListAbsences(ctx context.Context, groupID uuid.UUID, from time.Time) (map[uuid.UUID][]choreschedule.DateRange, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT ma.user_id, ma.starts_on, ma.ends_on
+		FROM member_away ma
+		INNER JOIN group_memberships gm
+			ON gm.group_id = ma.group_id AND gm.user_id = ma.user_id AND gm.left_at IS NULL
+		WHERE ma.group_id = $1 AND ma.ends_on >= $2::date
+		UNION ALL
+		SELECT user_id, leaves_on + 1, (leaves_on + INTERVAL '100 years')::date
+		FROM group_memberships
+		WHERE group_id = $1 AND left_at IS NULL AND leaves_on IS NOT NULL
+	`, groupID, from.Format(time.DateOnly))
+	if err != nil {
+		return nil, fmt.Errorf("failed to list absences: %w", err)
+	}
+	defer rows.Close()
+	absences := map[uuid.UUID][]choreschedule.DateRange{}
+	for rows.Next() {
+		var userID uuid.UUID
+		var r choreschedule.DateRange
+		if err := rows.Scan(&userID, &r.Start, &r.End); err != nil {
+			return nil, fmt.Errorf("failed to scan absence: %w", err)
+		}
+		absences[userID] = append(absences[userID], r)
+	}
+	return absences, rows.Err()
+}
+
 // ListEndedAwayOf returns [userID]'s time away in the household that ended
 // between [from] and the day before [today], each with the turns passed on
 // from them during it (plans/072, thread 6: "Your turns are yours again.").
