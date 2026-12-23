@@ -1008,8 +1008,13 @@ class PpOcrProcessor {
   /// as crossing the line out.
   static const double kStrikeRunFraction = 0.6;
 
-  bool hasStrikethrough(img.Image crop) {
-    if (crop.width < 24 || crop.height < 12) return false;
+  bool hasStrikethrough(img.Image crop) =>
+      strikeRun(crop) >= kStrikeRunFraction;
+
+  /// The longest unbroken stroke through the middle of [crop], as a share of
+  /// its width.
+  double strikeRun(img.Image crop) {
+    if (crop.width < 24 || crop.height < 12) return 0;
     final gray = img.grayscale(crop);
     var mean = 0.0;
     for (final pixel in gray) {
@@ -1017,7 +1022,7 @@ class PpOcrProcessor {
     }
     mean /= gray.width * gray.height;
     final darkThreshold = math.min(160.0, mean - 35.0);
-    if (darkThreshold < 40) return false;
+    if (darkThreshold < 40) return 0;
     final startY = (gray.height * 0.25).floor();
     final endY = (gray.height * 0.75).ceil();
     // A strike is one unbroken stroke across the word. Counting dark pixels
@@ -1040,7 +1045,7 @@ class PpOcrProcessor {
       }
       longestRun = math.max(longestRun, run);
     }
-    if (longestRun >= gray.width * kStrikeRunFraction) return true;
+    var widest = longestRun / gray.width;
 
     // A handwritten strike is commonly diagonal, which spreads its pixels
     // across several raster rows and defeats the horizontal projection above.
@@ -1078,10 +1083,10 @@ class PpOcrProcessor {
           }
         }
         best = math.max(best, run);
-        if (best >= sampleCount * kStrikeRunFraction) return true;
+        widest = math.max(widest, best / sampleCount);
       }
     }
-    return false;
+    return widest;
   }
 }
 

@@ -288,8 +288,18 @@ class ScanEngine {
     return Future.value(_recognizer(data, [1, 3, height, width]));
   }
 
-  img.Image _stripImage(PagePhoto photo, TextStrip strip) {
-    final (boxWidth, boxHeight) = _padded(strip);
+  /// For the tools: how far a stroke goes through [strip], and through the
+  /// paper around it.
+  (double, double) strokes(PagePhoto page, TextStrip strip) => (
+        _processor.strikeRun(_stripImage(page, strip)),
+        _processor.strikeRun(_stripImage(page, strip, beside: 1)),
+      );
+
+  /// The strip upright, with [beside] line heights of paper on either side.
+  img.Image _stripImage(PagePhoto photo, TextStrip strip,
+      {double beside = 0}) {
+    var (boxWidth, boxHeight) = _padded(strip);
+    boxWidth += 2 * beside * boxHeight;
     final scale = math.min(1.0, 96 / boxHeight);
     final image = img.Image(
       width: math.max(1, (boxWidth * scale).round()),
