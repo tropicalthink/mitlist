@@ -121,50 +121,11 @@ func checkSMTPPlan(p smtpProvider) (smtpTLSMode, error) {
 // instead of quietly falling back to plaintext, and bounds the session with
 // timeouts so a stalled server cannot hang a sign-up request.
 func sendViaSMTP(p smtpProvider, from string, to []string, msg []byte) error {
-	mode, err := checkSMTPPlan(p)
+	c, err := openSMTP(p)
 	if err != nil {
 		return err
 	}
-	addr := net.JoinHostPort(p.host, strconv.Itoa(p.port))
-	tlsConfig := &tls.Config{ServerName: p.host, MinVersion: tls.VersionTLS12}
-	dialer := &net.Dialer{Timeout: smtpDialTimeout}
-
-	var conn net.Conn
-	if mode == smtpTLSImplicit {
-		conn, err = tls.DialWithDialer(dialer, "tcp", addr, tlsConfig)
-	} else {
-		conn, err = dialer.Dial("tcp", addr)
-	}
-	if err != nil {
-		return fmt.Errorf("connect to %s: %w", addr, err)
-	}
-	_ = conn.SetDeadline(time.Now().Add(smtpSessionTimeout))
-
-	// NewClient notices a *tls.Conn and records the session as encrypted,
-	// which is what lets PlainAuth proceed on an implicit-TLS connection.
-	c, err := smtp.NewClient(conn, p.host)
-	if err != nil {
-		_ = conn.Close()
-		return fmt.Errorf("smtp handshake with %s: %w", addr, err)
-	}
 	defer c.Close()
-
-	if mode == smtpTLSStartTLS {
-		if ok, _ := c.Extension("STARTTLS"); !ok {
-			return errors.New("smtp server does not offer STARTTLS: use SMTP_TLS=tls for an implicit-TLS port such as 465, or SMTP_TLS=none for a trusted plaintext relay")
-		}
-		if err := c.StartTLS(tlsConfig); err != nil {
-			return fmt.Errorf("smtp starttls: %w", err)
-		}
-	}
-	if p.user != "" && p.pass != "" {
-		if ok, _ := c.Extension("AUTH"); !ok {
-			return errors.New("smtp server does not support AUTH, but credentials are configured")
-		}
-		if err := c.Auth(smtp.PlainAuth("", p.user, p.pass, p.host)); err != nil {
-			return fmt.Errorf("smtp auth: %w", err)
-		}
-	}
 	if err := c.Mail(from); err != nil {
 		return fmt.Errorf("smtp MAIL FROM: %w", err)
 	}
@@ -184,4 +145,76 @@ func sendViaSMTP(p smtpProvider, from string, to []string, msg []byte) error {
 		return fmt.Errorf("smtp end message: %w", err)
 	}
 	return c.Quit()
+}
+
+// CheckSMTP signs in to the operator's own mail server (SMTP_HOST) and hangs
+// up without sending anything. It does nothing for the other providers.
+func (s *Service) CheckSMTP() error {
+	for _, p := range s.smtpProviders() {
+		if p.name != "smtp" {
+			continue
+		}
+		c, err := openSMTP(p)
+		if err != nil {
+			return err
+		}
+		defer c.Close()
+		return c.Quit()
+	}
+	return nil
+}
+
+// openSMTP connects, secures the connection and signs in.
+func openSMTP(p smtpProvider) (*smtp.Client, error) {
+	mode, err := checkSMTPPlan(p)
+	if err != nil {
+		return nil, err
+	}
+	addr := net.JoinHostPort(p.host, strconv.Itoa(p.port))
+	tlsConfig := &tls.Config{ServerName: p.host, MinVersion: tls.VersionTLS12}
+	dialer := &net.Dialer{Timeout: smtpDialTimeout}
+
+	var conn net.Conn
+	if mode == smtpTLSImplicit {
+		conn, err = tls.DialWithDialer(dialer, "tcp", addr, tlsConfig)
+	} else {
+		conn, err = dialer.Dial("tcp", addr)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("connect to %s: %w", addr, err)
+	}
+	_ = conn.SetDeadline(time.Now().Add(smtpSessionTimeout))
+
+	// NewClient notices a *tls.Conn and records the session as encrypted,
+	// which is what lets PlainAuth proceed on an implicit-TLS connection.
+	c, err := smtp.NewClient(conn, p.host)
+	if err != nil {
+		_ = conn.Close()
+		return nil, fmt.Errorf("smtp handshake with %s: %w", addr, err)
+	}
+	if err := secureSMTP(c, p, mode, tlsConfig); err != nil {
+		_ = c.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+func secureSMTP(c *smtp.Client, p smtpProvider, mode smtpTLSMode, tlsConfig *tls.Config) error {
+	if mode == smtpTLSStartTLS {
+		if ok, _ := c.Extension("STARTTLS"); !ok {
+			return errors.New("smtp server does not offer STARTTLS: use SMTP_TLS=tls for an implicit-TLS port such as 465, or SMTP_TLS=none for a trusted plaintext relay")
+		}
+		if err := c.StartTLS(tlsConfig); err != nil {
+			return fmt.Errorf("smtp starttls: %w", err)
+		}
+	}
+	if p.user != "" && p.pass != "" {
+		if ok, _ := c.Extension("AUTH"); !ok {
+			return errors.New("smtp server does not support AUTH, but credentials are configured")
+		}
+		if err := c.Auth(smtp.PlainAuth("", p.user, p.pass, p.host)); err != nil {
+			return fmt.Errorf("smtp auth: %w", err)
+		}
+	}
+	return nil
 }

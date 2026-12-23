@@ -25,6 +25,7 @@ type OAuthHandler struct {
 	googleClient *oauthclient.GoogleClient
 	appleClient  *oauthclient.AppleClient
 	frontendURL  string
+	serverStatus bool
 	passwordAuth bool
 	guestAuth    bool
 	guestStart   bool
@@ -75,6 +76,7 @@ func NewOAuthHandler(cfg *config.Config, service *services.OAuthService) *OAuthH
 		googleClient: oauthclient.NewGoogleClient(cfg),
 		appleClient:  oauthclient.NewAppleClient(cfg),
 		frontendURL:  cfg.FrontendURL,
+		serverStatus: cfg.ServerStatus,
 		passwordAuth: cfg.PasswordAuthEnabled,
 		guestAuth:    cfg.GuestAuthEnabled,
 		guestStart:   cfg.GuestStartOn(),
@@ -185,6 +187,11 @@ func (h *OAuthHandler) GetProviders(w http.ResponseWriter, r *http.Request) {
 	// A missing key means the app falls back to its own idea of the address.
 	if h.frontendURL != "" {
 		body["web_app_url"] = h.frontendURL
+	}
+	// A self-host whose owner can see how the server is doing
+	// (GET /server/status); absent on the hosted service.
+	if h.serverStatus {
+		body["server_status"] = true
 	}
 	api.RespondJSON(w, http.StatusOK, body)
 }
