@@ -84,7 +84,7 @@ frozen_edamame|Frozen edamame|TK-Edamame|Edamames surgelés|Edamame congelado|Di
 ice_lollies|Ice lollies/Popsicles|Wassereis|Glaces à l'eau/Bâtonnets glacés|Polos|Waterijsjes
 ice_cream_cones|Ice cream cones/Cornets|Eiswaffeln/Eistüten|Cornets de glace/Cônes|Cucuruchos/Conos de helado|IJshoorntjes
 sorbet|Sorbet|Sorbet|Sorbet|Sorbete|Sorbetijs
-frozen_yogurt|Frozen yogurt|Frozen Yogurt|Yaourt glacé|Yogur helado|Yoghurtijs/Frozen yoghurt
+frozen_yogurt|Frozen yogurt/Frozen yoghurt|Frozen Yogurt|Yaourt glacé|Yogur helado|Yoghurtijs/Frozen yoghurt
 # beverages
 still_water|Still water|Stilles Wasser|Eau plate|Agua sin gas|Plat water/Bronwater
 tonic_water|Tonic water|Tonic Water|Eau tonique/Schweppes|Tónica|Tonic

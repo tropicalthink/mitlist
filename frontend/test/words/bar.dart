@@ -206,9 +206,14 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
       }
       if (row.till) continue;
       if (row.text.length >= 5) {
-        final t = await subject.answer(slip(row.text, random));
-        result['one slip: link']
-            .add(t.link == null ? null : isRight(row, t.link!));
+        final slipped = slip(row.text, random);
+        final t = await subject.answer(slipped);
+        final link = t.link == null ? null : isRight(row, t.link!);
+        result['one slip: link'].add(link);
+        if (!row.holdout && link == false) {
+          result.misses.add('SLIP $lang "$slipped" (${row.text}) -> '
+              '${t.link?.id}');
+        }
         result['one slip: category'].add(
             t.category == null ? null : row.categories.contains(t.category));
       }

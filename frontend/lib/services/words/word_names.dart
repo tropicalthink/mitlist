@@ -5,186 +5,186 @@
 const kWordNames = r'''
 milk	dairy	Milk	Milch	Lait	Leche	Melk
 bread	bakery	Bread	Brot	Pain	Pan	Brood
-eggs	dairy	Eggs	Eier	~~ufs	Huevos	Eieren
-butter	dairy	Butter	Butter	Beurre	Mantequilla	Boter
-cheese	dairy	Cheese	Käse	Fromage	Queso	Kaas
-banana	produce	Bananas	Bananen	Bananes	Plátanos	Bananen
+eggs	dairy	Eggs	Eier	~~ufs	Huevos/Blanquillos	Eieren/Eitjes
+butter	dairy	Butter	Butter/Anken	Beurre	Mantequilla	Boter/Roomboter
+cheese	dairy	Cheese	Käse/Chäs	Fromage	Queso	Kaas
+banana	produce	Bananas	Bananen	Bananes	Plátanos/Banano/Guineo/Cambur/Bananas	Bananen
 apple	produce	Apples	Äpfel	Pommes	Manzanas	Appels
-tomato	produce	Tomatoes	Tomaten	Tomates	Tomates	Tomaten
-potato	produce	Potatoes	Kartoffeln	Pommes de terre	Patatas/Papas	Aardappelen
-onion	produce	Onions	Zwiebeln	Oignons	Cebollas	Uien
+tomato	produce	Tomatoes	Tomaten/Paradeiser	Tomates	Tomates/Jitomates	Tomaten
+potato	produce	Potatoes/Spuds/Tatties/Jacket potatoes	Kartoffeln/Erdäpfel/Härdöpfel/Grumbeeren	Pommes de terre/Patates/PDT	Patatas/Papas	Aardappelen/Patatten/Pataten/Aardappels/Piepers
+onion	produce	Onions	Zwiebeln	Oignons	Cebollas	Uien/Ajuin/Ajuinen
 coffee	beverages	Coffee	Kaffee	Café	Café	Koffie
-yogurt	dairy	Yogurt	Joghurt	Yaourt	Yogur	Yoghurt
-toilet_paper	household	Toilet paper/Toilet roll	Toilettenpapier/Klopapier	Papier toilette/PQ	Papel higiénico	Wc-papier/Toiletpapier
-chicken_breast	meat	Chicken breast	Hähnchenbrust	Blanc de poulet	Pechuga de pollo	Kipfilet
-chicken	meat	Chicken	Hähnchen	Poulet	Pollo	Kip
+yogurt	dairy	Yogurt/Yoghurt	Joghurt	Yaourt/Yogourt/Yoghourt	Yogur/Yogurt	Yoghurt
+toilet_paper	household	Toilet paper/Toilet roll/Loo roll/Bog roll/Loo paper/Toilet tissue	Toilettenpapier/Klopapier/Häuslpapier/WC Papier	Papier toilette/PQ/Papier WC/Papier hygiénique	Papel higiénico/Papel de baño/Papel sanitario/Papel confort/Papel de váter	Wc-papier/Toiletpapier/Closetpapier/WC rollen/Toiletrollen/Pleepapier
+chicken_breast	meat	Chicken breast/Chicken fillets	Hähnchenbrust/Pouletbrust/Pouletbrüstli/Hühnerbrust/Hühnerfilet/Hendlbrust	Blanc de poulet/Filets de poulet/Poitrines de poulet	Pechuga de pollo/Pechuga/Suprema de pollo	Kipfilet/Kippenwit/Kippenborst
+chicken	meat	Chicken	Hähnchen/Poulet/Hühnchen	Poulet/Volaille	Pollo	Kip/Kippetje
 pasta	pantry	Pasta	Nudeln/Pasta	Pâtes	Pasta	Pasta
 rice	pantry	Rice	Reis	Riz	Arroz	Rijst
-garlic	produce	Garlic	Knoblauch	Ail	Ajo	Knoflook
-carrot	produce	Carrots	Karotten/Möhren	Carottes	Zanahorias	Wortels
+garlic	produce	Garlic	Knoblauch	Ail	Ajo	Knoflook/Look/Knoflookteentjes
+carrot	produce	Carrots	Karotten/Möhren/Rüebli/Gelbe Rüben/Mohrrüben	Carottes	Zanahorias	Wortels/Wortelen/Peen/Worteltjes
 cucumber	produce	Cucumber	Gurke	Concombre	Pepino	Komkommer
-bell_pepper	produce	Bell peppers/Peppers	Paprika	Poivrons	Pimientos	Paprika
-water	beverages	Water	Wasser	Eau	Agua	Water
-orange_juice	beverages	Orange juice	Orangensaft/O-Saft	Jus d'orange	Zumo de naranja	Sinaasappelsap
+bell_pepper	produce	Bell peppers/Peppers/Capsicum/Sweet peppers	Paprika	Poivrons	Pimientos/Morrón/Morrones/Pimiento morrón/Locote	Paprika
+water	beverages	Water	Wasser	Eau	Agua/Garrafón de agua/Bidón de agua	Water
+orange_juice	beverages	Orange juice	Orangensaft/O-Saft	Jus d'orange	Zumo de naranja/Jugo de naranja	Sinaasappelsap/Appelsiensap/Jus d'orange
 lemon	produce	Lemons	Zitronen	Citrons	Limones	Citroenen
-head_lettuce	produce	Lettuce	Salat/Kopfsalat	Salade/Laitue	Lechuga	Sla
-ground_beef	meat	Ground beef/Minced beef/Lean minced beef	Hackfleisch/Hack/Rinderhackfleisch/Rinderhack	Viande hachée/Steak haché/B~uf haché	Carne picada/Carne picada de ternera	Gehakt/Rundergehakt
+head_lettuce	produce	Lettuce	Salat/Kopfsalat/Häuptelsalat	Salade/Laitue/Laitue pommée	Lechuga	Sla/Kropsla
+ground_beef	meat	Ground beef/Minced beef/Lean minced beef/Mince/Beef mince/Steak mince	Hackfleisch/Hack/Rinderhackfleisch/Rinderhack/Faschiertes/Gehacktes/Rindsfaschiertes	Viande hachée/Steak haché/B~uf haché/Haché de boeuf	Carne picada/Carne picada de ternera/Carne molida/Molida	Gehakt/Rundergehakt/Gekapt/Hakvlees/Rundsgehakt
 olive_oil	pantry	Olive oil	Olivenöl	Huile d'olive	Aceite de oliva	Olijfolie
-sugar	pantry	Sugar/Granulated sugar	Zucker	Sucre	Azúcar	Suiker
+sugar	pantry	Sugar/Granulated sugar	Zucker/Kristallzucker/Feinkristallzucker	Sucre	Azúcar	Suiker
 flour	pantry	Flour	Mehl	Farine	Harina	Bloem/Meel
 salt	pantry	Salt	Salz	Sel	Sal	Zout
 pepper	pantry	Pepper/Black pepper	Pfeffer	Poivre	Pimienta	Peper
-breakfast_cereal	pantry	Cereal/Breakfast cereal	Cerealien/Frühstücksflocken	Céréales	Cereales	Ontbijtgranen
-muesli	pantry	Muesli	Müsli	Muesli	Muesli	Muesli
-oatmeal	pantry	Oats	Haferflocken	Flocons d'avoine	Copos de avena/Avena	Havermout
-avocado	produce	Avocados	Avocados	Avocats	Aguacates	Avocado's
-mushrooms	produce	Mushrooms	Champignons/Pilze	Champignons	Champiñones	Champignons
-ham	meat	Ham	Schinken	Jambon	Jamón	Ham
-pork_bacon	meat	Bacon	Speck/Bacon	Bacon	Beicon/Bacon	Bacon/Spek
+breakfast_cereal	pantry	Cereal/Breakfast cereal/Weet bix	Cerealien/Frühstücksflocken	Céréales	Cereales	Ontbijtgranen
+muesli	pantry	Muesli	Müsli/Müesli/Birchermüesli	Muesli	Muesli	Muesli
+oatmeal	pantry	Oats/Porridge oats	Haferflocken	Flocons d'avoine	Copos de avena/Avena	Havermout
+avocado	produce	Avocados	Avocados	Avocats	Aguacates/Palta	Avocado's
+mushrooms	produce	Mushrooms	Champignons/Pilze/Schwammerl	Champignons	Champiñones/Hongos/Callampas/Setas	Champignons/Paddestoelen
+ham	meat	Ham/Gammon/Gammon joint	Schinken	Jambon	Jamón	Ham/Hesp
+pork_bacon	meat	Bacon/Streaky bacon/Streaky/Back bacon/Rashers/Bacon rashers	Speck/Bacon/Frühstücksspeck	Bacon/Lard	Beicon/Bacon/Tocino	Bacon/Spek/Ontbijtspek
 salmon	fish	Salmon	Lachs	Saumon	Salmón	Zalm
 tuna	fish	Tuna	Thunfisch	Thon	Atún	Tonijn
-cream	dairy	Cream	Sahne	Crème	Nata	Room
-potato_chips	snacks	Chips/Crisps	Chips/Kartoffelchips	Chips	Patatas fritas/Papas fritas	Chips
-chocolate	snacks	Chocolate	Schokolade/Schoki	Chocolat	Chocolate	Chocolade
-cookies	snacks	Cookies/Biscuits	Kekse	Biscuits/Gâteaux	Galletas	Koekjes
-tea	beverages	Tea	Tee	Thé	Té	Thee
-beer	beverages	Beer	Bier	Bière	Cerveza	Bier
+cream	dairy	Cream	Sahne/Rahm	Crème	Nata/Crema de leche/Crema	Room
+potato_chips	snacks	Chips/Crisps	Chips/Kartoffelchips	Chips/Croustilles	Patatas fritas/Papas fritas/Papitas/Papas de bolsa	Chips
+chocolate	snacks	Chocolate	Schokolade/Schoki/Schoggi/Schoko	Chocolat	Chocolate	Chocolade
+cookies	snacks	Cookies/Biscuits/Rich tea biscuits/Custard creams/Bickies	Kekse/Guetzli/Guetsli/Plätzchen	Biscuits/Gâteaux	Galletas/Galletitas/Masitas	Koekjes
+tea	beverages	Tea/Tea bags/Teabags/Builders tea	Tee	Thé	Té	Thee
+beer	beverages	Beer/Lager/Bitter/Stout/Tinnies	Bier/Pils/Helles/Kölsch	Bière/Bière blonde	Cerveza/Birra/Chelas	Bier/Pintjes/Pilsjes/Biertjes/Pils
 wine	beverages	Wine	Wein	Vin	Vino	Wijn
-kitchen_roll	household	Paper towels/Kitchen roll	Küchenrolle/Küchenpapier	Essuie-tout/Sopalin	Papel de cocina	Keukenpapier/Keukenrol
-dish_soap	household	Dish soap/Washing-up liquid	Spülmittel/Spüli	Liquide vaisselle	Lavavajillas/Jabón de platos	Afwasmiddel
-laundry_detergent	household	Laundry detergent/Detergent/Laundry soap	Waschmittel	Lessive	Detergente	Wasmiddel
-trash_bags	household	Trash bags/Bin bags/Garbage bags	Müllbeutel/Mülltüten/Müllsäcke/Restmülltüten	Sacs poubelle	Bolsas de basura	Vuilniszakken
-dishwasher_tablets	household	Dishwasher tablets	Spülmaschinentabs	Pastilles lave-vaisselle	Pastillas lavavajillas	Vaatwastabletten
-shampoo	personal care	Shampoo	Shampoo	Shampoing	Champú	Shampoo
-toothpaste	personal care	Toothpaste	Zahnpasta	Dentifrice	Pasta de dientes	Tandpasta
-hand_soap	personal care	Soap/Hand soap	Seife/Handseife	Savon	Jabón/Jabón de manos	Zeep/Handzeep
-shower_gel	personal care	Shower gel	Duschgel	Gel douche	Gel de ducha	Douchegel
+kitchen_roll	household	Paper towels/Kitchen roll/Kitchen paper	Küchenrolle/Küchenpapier/Haushaltspapier/Haushaltpapier/Haushaltsrolle	Essuie-tout/Sopalin/Papier ménage/Papier absorbant	Papel de cocina/Rollo de cocina/Papel absorbente/Toallas de papel/Servitoallas/Toalla nova	Keukenpapier/Keukenrol/Huishoudpapier/Huishoudrol
+dish_soap	household	Dish soap/Washing-up liquid/Dishwashing liquid	Spülmittel/Spüli/Abwaschmittel/Geschirrspülmittel	Liquide vaisselle/Produit vaisselle/Savon à vaisselle	Lavavajillas/Jabón de platos/Lavalozas/Lavatrastes/Detergente para platos/Jabón para platos/Lavaplatos	Afwasmiddel/Afwasproduct/Afwaszeep
+laundry_detergent	household	Laundry detergent/Detergent/Laundry soap	Waschmittel	Lessive/Savon à lessive/Détergent à lessive	Detergente/Jabón para la ropa	Wasmiddel/Wasproduct
+trash_bags	household	Trash bags/Bin bags/Garbage bags/Bin liners/Black bags/Rubbish bags	Müllbeutel/Mülltüten/Müllsäcke/Restmülltüten/Müllsackerl/Kehrichtsäcke/Abfallsäcke/Güselsäcke	Sacs poubelle/Sacs à ordures/Sacs à vidanges/Sacs à poubelle	Bolsas de basura/Bolsas de residuos/Bolsas de consorcio/Bolsas para la basura/Bolsas de aseo	Vuilniszakken/Vuilzakken/Afvalzakken/Pedaalemmerzakken
+dishwasher_tablets	household	Dishwasher tablets	Spülmaschinentabs/Geschirrspültabs/Spültabs/Abwaschtabs	Pastilles lave-vaisselle	Pastillas lavavajillas	Vaatwastabletten
+shampoo	personal care	Shampoo	Shampoo	Shampoing	Champú/Shampoo	Shampoo
+toothpaste	personal care	Toothpaste	Zahnpasta	Dentifrice	Pasta de dientes/Crema dental/Dentífrico/Pasta dental	Tandpasta
+hand_soap	personal care	Soap/Hand soap	Seife/Handseife	Savon/Savon mains	Jabón/Jabón de manos	Zeep/Handzeep
+shower_gel	personal care	Shower gel/Body wash	Duschgel	Gel douche	Gel de ducha	Douchegel
 deodorant	personal care	Deodorant	Deo	Déodorant	Desodorante	Deodorant
-facial_tissue	household	Tissues	Taschentücher	Mouchoirs	Pañuelos	Zakdoekjes
-strawberry	produce	Strawberries	Erdbeeren	Fraises	Fresas	Aardbeien
-orange	produce	Oranges	Orangen	Oranges	Naranjas	Sinaasappels
+facial_tissue	household	Tissues	Taschentücher/Nastücher/Nastüechli	Mouchoirs/Mouchoirs en papier	Pañuelos/Pañuelos de papel/Pañuelos descartables	Zakdoekjes/Papieren zakdoekjes/Tissues/Zakdoeken
+strawberry	produce	Strawberries	Erdbeeren	Fraises	Fresas/Frutillas	Aardbeien/Aardbeitjes
+orange	produce	Oranges	Orangen	Oranges	Naranjas	Sinaasappels/Appelsienen
 grape	produce	Grapes	Trauben/Weintrauben	Raisin/Raisins	Uvas	Druiven
-blueberry	produce	Blueberries	Blaubeeren/Heidelbeeren	Myrtilles	Arándanos	Blauwe bessen
+blueberry	produce	Blueberries	Blaubeeren/Heidelbeeren	Myrtilles/Bleuets	Arándanos	Blauwe bessen
 raspberry	produce	Raspberries	Himbeeren	Framboises	Frambuesas	Frambozen
 pear	produce	Pears	Birnen	Poires	Peras	Peren
 lime	produce	Limes	Limetten	Citrons verts	Limas	Limoenen
 mango	produce	Mango	Mango	Mangue	Mango	Mango
-pineapple	produce	Pineapple	Ananas	Ananas	Piña	Ananas
-watermelon	produce	Watermelon	Wassermelone	Pastèque	Sandía	Watermeloen
-peach	produce	Peaches	Pfirsiche	Pêches	Melocotones	Perziken
+pineapple	produce	Pineapple	Ananas	Ananas	Piña/Ananá	Ananas
+watermelon	produce	Watermelon	Wassermelone	Pastèque/Melon d'eau	Sandía/Patilla	Watermeloen
+peach	produce	Peaches	Pfirsiche	Pêches	Melocotones/Duraznos/Durazno	Perziken
 kiwi	produce	Kiwis	Kiwis	Kiwis	Kiwis	Kiwi's
 spinach	produce	Spinach	Spinat	Épinards	Espinacas	Spinazie
 broccoli	produce	Broccoli	Brokkoli	Brocoli	Brócoli	Broccoli
-zucchini	produce	Zucchini/Courgettes	Zucchini	Courgettes	Calabacín	Courgette
-eggplant	produce	Eggplant/Aubergine	Aubergine	Aubergine	Berenjena	Aubergine
-cauliflower	produce	Cauliflower	Blumenkohl	Chou-fleur	Coliflor	Bloemkool
+zucchini	produce	Zucchini/Courgettes	Zucchini/Zucchetti	Courgettes	Calabacín/Zapallitos/Calabacitas/Zapallo italiano	Courgette
+eggplant	produce	Eggplant/Aubergine	Aubergine/Melanzani	Aubergine	Berenjena	Aubergine
+cauliflower	produce	Cauliflower	Blumenkohl/Karfiol	Chou-fleur	Coliflor	Bloemkool
 leek	produce	Leeks	Lauch/Porree	Poireaux	Puerro	Prei
-celery	produce	Celery	Sellerie	Céleri	Apio	Selderij
-corn	produce	Corn/Sweetcorn	Mais	Maïs	Maíz	Mais
-green_beans	produce	Green beans	Grüne Bohnen	Haricots verts	Judías verdes	Sperziebonen
-peas	produce	Peas	Erbsen	Petits pois	Guisantes	Erwten/Doperwten
-sweet_potato	produce	Sweet potatoes	Süßkartoffeln	Patates douces	Batatas/Boniatos	Zoete aardappelen
-pumpkin	produce	Pumpkin	Kürbis	Potiron/Citrouille	Calabaza	Pompoen
-ginger	produce	Ginger	Ingwer	Gingembre	Jengibre	Gember
+celery	produce	Celery	Sellerie	Céleri	Apio	Selderij/Selder/Bleekselder/Groene selder
+corn	produce	Corn/Sweetcorn	Mais/Kukuruz	Maïs/Blé d'Inde	Maíz/Choclo/Elotes	Mais
+green_beans	produce	Green beans	Grüne Bohnen/Fisolen/Prinzessbohnen/Buschbohnen	Haricots verts	Judías verdes/Ejotes/Chauchas/Vainitas/Porotos verdes/Habichuelas	Sperziebonen/Prinsessenboontjes/Prinsessenbonen/Boontjes
+peas	produce	Peas	Erbsen	Petits pois	Guisantes/Arvejas/Chícharos	Erwten/Doperwten/Erwtjes/Doperwtjes
+sweet_potato	produce	Sweet potatoes/Kumara	Süßkartoffeln	Patates douces	Batatas/Boniatos/Camote	Zoete aardappelen
+pumpkin	produce	Pumpkin	Kürbis	Potiron/Citrouille	Calabaza/Zapallo/Auyama/Ahuyama	Pompoen
+ginger	produce	Ginger	Ingwer	Gingembre	Jengibre/Kión	Gember
 parsley	produce	Parsley	Petersilie	Persil	Perejil	Peterselie
 basil	produce	Basil	Basilikum	Basilic	Albahaca	Basilicum
-cilantro	produce	Cilantro/Coriander	Koriander	Coriandre	Cilantro	Koriander
+cilantro	produce	Cilantro/Coriander	Koriander	Coriandre	Cilantro/Culantro	Koriander
 mozzarella	dairy	Mozzarella	Mozzarella	Mozzarella	Mozzarella	Mozzarella
 parmesan	dairy	Parmesan	Parmesan	Parmesan	Parmesano	Parmezaan
 feta	dairy	Feta	Feta	Feta	Feta	Feta
 cream_cheese	dairy	Cream cheese	Frischkäse	Fromage à tartiner/Cream cheese	Queso crema	Roomkaas
-cheddar	dairy	Cheddar	Cheddar	Cheddar	Cheddar	Cheddar
-sour_cream	dairy	Sour cream	Saure Sahne	Crème aigre	Crema agria	Zure room
+cheddar	dairy	Cheddar/Mature cheddar/Cheddar cheese	Cheddar	Cheddar	Cheddar	Cheddar
+sour_cream	dairy	Sour cream	Saure Sahne/Sauerrahm	Crème aigre/Crème sure	Crema agria/Crema ácida	Zure room
 creme_fraiche	dairy	Crème fraîche	Crème fraîche	Crème fraîche	Crème fraîche	Crème fraîche
-quark	dairy	Quark	Quark	Quark	Queso quark	Kwark
+quark	dairy	Quark	Quark/Topfen/Speisequark	Quark/Séré	Queso quark	Kwark/Platte kaas
 oat_milk	dairy	Oat milk/Oat drink	Hafermilch/Haferdrink	Lait d'avoine/Boisson avoine	Leche de avena/Bebida de avena	Havermelk/Haverdrank
 almond_milk	dairy	Almond milk/Almond drink	Mandelmilch/Mandeldrink	Lait d'amande	Leche de almendras	Amandelmelk
 tofu	dairy	Tofu	Tofu	Tofu	Tofu	Tofu
 hummus	spreads	Hummus	Hummus	Houmous	Hummus	Hummus
-sausages	meat	Sausages	Würstchen/Wurst	Saucisses	Salchichas	Worst/Worstjes
+sausages	meat	Sausages/Bangers	Würstchen/Wurst/Cervelat/Würstli/Bratwürstel	Saucisses/Chipolatas	Salchichas/Butifarra	Worst/Worstjes
 salami	meat	Salami	Salami	Salami	Salami	Salami
-turkey_meat	meat	Turkey	Pute	Dinde	Pavo	Kalkoen
-shrimp	fish	Shrimp/Prawns	Garnelen	Crevettes	Gambas/Camarones	Garnalen
-fish_sticks	fish	Fish sticks/Fish fingers	Fischstäbchen	Bâtonnets de poisson	Palitos de pescado	Vissticks
-bread_roll	bakery	Rolls/Bread rolls	Brötchen	Petits pains	Panecillos	Broodjes
-toast_bread	bakery	Toast/Sliced bread	Toast/Toastbrot	Pain de mie	Pan de molde	Toastbrood
-baguette	bakery	Baguette	Baguette	Baguette	Barra de pan/Baguette	Stokbrood
-croissant	bakery	Croissants	Croissants	Croissants	Cruasanes	Croissants
-flour_tortilla	bakery	Tortillas/Wraps	Tortillas/Wraps	Tortillas/Wraps	Tortillas	Tortilla's/Wraps
+turkey_meat	meat	Turkey	Pute/Truthahn/Trutenfleisch	Dinde	Pavo	Kalkoen
+shrimp	fish	Shrimp/Prawns	Garnelen	Crevettes	Gambas/Camarones	Garnalen/Garnaaltjes
+fish_sticks	fish	Fish sticks/Fish fingers	Fischstäbchen	Bâtonnets de poisson	Palitos de pescado	Vissticks/Fishsticks
+bread_roll	bakery	Rolls/Bread rolls/Baps/Barm cakes	Brötchen/Semmeln/Semmel/Weckerl/Weckle/Weckli/Weggli/Brötli/Schrippen/Wecken	Petits pains/Pistolets/Petits pains au lait	Panecillos/Bolillos/Marraquetas/Pan francés/Teleras	Broodjes/Pistolets/Bolletjes/Kadetjes
+toast_bread	bakery	Toast/Sliced bread/Sliced loaf/Sliced pan	Toast/Toastbrot	Pain de mie/Pain tranché/Pain toast	Pan de molde/Pan lactal/Pan de caja/Pan tajado	Toastbrood/Casino brood
+baguette	bakery	Baguette	Baguette/Pariserbrot/Parisette	Baguette	Barra de pan/Baguette	Stokbrood/Frans brood
+croissant	bakery	Croissants	Croissants/Gipfeli/Kipferl/Hörnchen	Croissants	Cruasanes/Medialunas/Cuernitos/Cachitos/Croasán	Croissants
+flour_tortilla	bakery	Tortillas/Wraps	Tortillas/Wraps	Tortillas/Wraps	Tortillas/Tortillas de harina	Tortilla's/Wraps
 spaghetti	pantry	Spaghetti	Spaghetti	Spaghetti	Espaguetis	Spaghetti
 noodles	pantry	Noodles	Asianudeln	Nouilles	Fideos	Noedels
-pasta_sauce	pantry	Tomato sauce/Pasta sauce	Tomatensoße	Sauce tomate	Salsa de tomate	Tomatensaus
-passata	pantry	Passata	Passierte Tomaten	Passata/Coulis de tomates	Tomate triturado	Passata
-tomato_paste	pantry	Tomato paste	Tomatenmark	Concentré de tomates	Tomate concentrado	Tomatenpuree
-canned_tomatoes	pantry	Canned tomatoes/Tinned tomatoes/Crushed tomatoes	Dosentomaten	Tomates en conserve	Tomate en lata	Tomatenblokjes
+pasta_sauce	pantry	Tomato sauce/Pasta sauce	Tomatensoße/Paradeissauce/Paradeisersauce	Sauce tomate	Salsa de tomate	Tomatensaus
+passata	pantry	Passata	Passierte Tomaten/Passierte Paradeiser/Pelati	Passata/Coulis de tomates	Tomate triturado/Puré de tomate	Passata
+tomato_paste	pantry	Tomato paste	Tomatenmark/Paradeismark/Tomatenpüree	Concentré de tomates/Pâte de tomates	Tomate concentrado/Extracto de tomate/Pasta de tomate	Tomatenpuree
+canned_tomatoes	pantry	Canned tomatoes/Tinned tomatoes/Crushed tomatoes/Chopped tomatoes	Dosentomaten	Tomates en conserve	Tomate en lata	Tomatenblokjes
 chickpeas	pantry	Chickpeas	Kichererbsen	Pois chiches	Garbanzos	Kikkererwten
-kidney_beans	pantry	Kidney beans	Kidneybohnen	Haricots rouges	Alubias rojas/Frijoles rojos	Kidneybonen
-beans	pantry	Beans	Bohnen	Haricots	Frijoles/Alubias/Judías	Bonen
+kidney_beans	pantry	Kidney beans	Kidneybohnen	Haricots rouges	Alubias rojas/Frijoles rojos/Porotos rojos	Kidneybonen
+beans	pantry	Beans	Bohnen	Haricots/Fayots/Fèves au lard	Frijoles/Alubias/Judías/Porotos/Caraotas	Bonen
 lentils	pantry	Lentils	Linsen	Lentilles	Lentejas	Linzen
 couscous	pantry	Couscous	Couscous	Couscous	Cuscús	Couscous
 quinoa	pantry	Quinoa	Quinoa	Quinoa	Quinoa	Quinoa
 sunflower_oil	pantry	Sunflower oil	Sonnenblumenöl	Huile de tournesol	Aceite de girasol	Zonnebloemolie
 vinegar	pantry	Vinegar	Essig	Vinaigre	Vinagre	Azijn
-soy_sauce	pantry	Soy sauce	Sojasoße	Sauce soja	Salsa de soja	Sojasaus
-ketchup	pantry	Ketchup	Ketchup	Ketchup	Kétchup	Ketchup
-mayonnaise	pantry	Mayonnaise/Mayo	Mayonnaise/Mayo/Majonäse	Mayonnaise	Mayonesa	Mayonaise
+soy_sauce	pantry	Soy sauce	Sojasoße	Sauce soja	Salsa de soja/Salsa de soya/Sillao	Sojasaus
+ketchup	pantry	Ketchup/Tomato ketchup/Red sauce	Ketchup	Ketchup	Kétchup	Ketchup
+mayonnaise	pantry	Mayonnaise/Mayo	Mayonnaise/Mayo/Majonäse	Mayonnaise/Mayo	Mayonesa	Mayonaise
 mustard	pantry	Mustard	Senf	Moutarde	Mostaza	Mosterd
 green_pesto	pantry	Pesto	Pesto	Pesto	Pesto	Pesto
 honey	spreads	Honey	Honig	Miel	Miel	Honing
-jam	spreads	Jam	Marmelade/Konfitüre	Confiture	Mermelada	Jam
-peanut_butter	spreads	Peanut butter	Erdnussbutter	Beurre de cacahuète	Mantequilla de cacahuete	Pindakaas
-chocolate_hazelnut_spread	spreads	Chocolate spread	Nuss-Nougat-Creme	Pâte à tartiner	Crema de cacao	Chocoladepasta
+jam	spreads	Jam	Marmelade/Konfitüre/Konfi/Gsälz/Gonfi	Confiture	Mermelada	Jam/Confituur
+peanut_butter	spreads	Peanut butter	Erdnussbutter	Beurre de cacahuète/Beurre d'arachide/Beurre d'arachides	Mantequilla de cacahuete/Mantequilla de maní/Crema de cacahuate	Pindakaas
+chocolate_hazelnut_spread	spreads	Chocolate spread	Nuss-Nougat-Creme	Pâte à tartiner/Choco	Crema de cacao	Chocoladepasta/Choco/Chocopasta
 maple_syrup	spreads	Maple syrup	Ahornsirup	Sirop d'érable	Sirope de arce	Ahornsiroop
-baking_powder	pantry	Baking powder	Backpulver	Levure chimique	Levadura química	Bakpoeder
+baking_powder	pantry	Baking powder	Backpulver	Levure chimique/Poudre à lever/Poudre à pâte	Levadura química/Polvo de hornear/Polvos de hornear/Polvo Royal/Levadura Royal	Bakpoeder
 yeast	pantry	Yeast	Hefe	Levure	Levadura	Gist
 vanilla_sugar	pantry	Vanilla sugar	Vanillezucker	Sucre vanillé	Azúcar vainillado	Vanillesuiker
 cinnamon	pantry	Cinnamon/Ground cinnamon	Zimt	Cannelle	Canela	Kaneel
 oregano	pantry	Oregano	Oregano	Origan	Orégano	Oregano
 almonds	snacks	Almonds	Mandeln	Amandes	Almendras	Amandelen
-walnuts	snacks	Walnuts	Walnüsse	Noix	Nueces	Walnoten
-peanuts	snacks	Peanuts	Erdnüsse	Cacahuètes	Cacahuetes	Pinda's
+walnuts	snacks	Walnuts	Walnüsse/Baumnüsse	Noix	Nueces	Walnoten
+peanuts	snacks	Peanuts	Erdnüsse	Cacahuètes/Arachides/Pinottes	Cacahuetes/Maníes/Maní/Cacahuates	Pinda's/Apennootjes
 raisins	snacks	Raisins	Rosinen	Raisins secs	Pasas	Rozijnen
-popcorn	snacks	Popcorn	Popcorn	Pop-corn	Palomitas	Popcorn
-gummy_bears	snacks	Gummy bears	Gummibärchen	Oursons gélifiés/Nounours en gélatine	Gominolas	Snoep
-ice_cream	frozen	Ice cream	Eis	Glace	Helado	IJs
+popcorn	snacks	Popcorn	Popcorn	Pop-corn	Palomitas/Pochoclo/Cotufas/Canguil/Crispetas/Cabritas/Pororó	Popcorn
+gummy_bears	snacks	Gummy bears/Jelly babies/Wine gums/Jelly sweets	Gummibärchen	Oursons gélifiés/Nounours en gélatine	Gominolas	Gummibeertjes
+ice_cream	frozen	Ice cream	Eis/Glacé/Glace	Glace/Crème glacée/Crème à la glace	Helado/Nieve	IJs/Crème glace/Roomijs
 frozen_pizza	frozen	Pizza/Frozen pizza	Pizza/Tiefkühlpizza	Pizza	Pizza	Pizza
-frozen_french_fries	frozen	Fries/French fries	Pommes/Pommes frites	Frites	Patatas congeladas	Friet/Patat
+frozen_french_fries	frozen	Fries/French fries/Oven chips/Frozen chips	Pommes/Pommes frites	Frites/Frites surgelées	Patatas congeladas/Papas fritas congeladas/Papas a la francesa	Friet/Patat/Frietjes
 frozen_berries	frozen	Frozen berries	Tiefkühlbeeren	Fruits rouges surgelés	Frutos rojos congelados	Diepvries bessen/Diepvries bosvruchten
-apple_juice	beverages	Apple juice	Apfelsaft	Jus de pomme	Zumo de manzana	Appelsap
+apple_juice	beverages	Apple juice	Apfelsaft/Süssmost	Jus de pomme	Zumo de manzana/Jugo de manzana	Appelsap
 cola	beverages	Cola/Coke	Cola	Coca/Cola	Cola	Cola
-lemonade	beverages	Lemonade	Limonade	Citronnade	Limonada	Limonade
-diapers	baby	Diapers/Nappies	Windeln	Couches	Pañales	Luiers
+lemonade	beverages	Lemonade/Fizzy drinks/Pop/Fizzy pop/Soft drinks	Limonade/Limo/Kracherl/Brause	Citronnade/Boissons gazeuses/Soda/Sodas	Limonada/Refrescos/Refresco	Limonade/Frisdrank/Fris/Frisdranken
+diapers	baby	Diapers/Nappies	Windeln	Couches/Langes	Pañales	Luiers
 wet_wipes	personal care	Wet wipes	Feuchttücher	Lingettes	Toallitas	Vochtige doekjes
-sanitary_pad	personal care	Pads/Sanitary pads	Binden	Serviettes hygiéniques	Compresas	Maandverband
+sanitary_pad	personal care	Pads/Sanitary pads/Sanitary towels	Binden	Serviettes hygiéniques	Compresas/Toallas femeninas/Toallas sanitarias/Toallas higiénicas	Maandverband
 tampon	personal care	Tampons	Tampons	Tampons	Tampones	Tampons
-cat_food	pet	Cat food	Katzenfutter	Nourriture pour chat	Comida para gatos	Kattenvoer
-dog_food	pet	Dog food	Hundefutter	Nourriture pour chien	Comida para perros	Hondenvoer
-cat_litter	pet	Cat litter	Katzenstreu	Litière	Arena para gatos	Kattenbakvulling
-sponge	household	Sponges	Schwämme	Éponges	Esponjas	Sponzen
-aluminum_foil	household	Foil/Aluminium foil	Alufolie	Papier aluminium	Papel de aluminio	Aluminiumfolie
-baking_paper	household	Baking paper/Parchment paper	Backpapier	Papier cuisson	Papel de horno	Bakpapier
-cling_film	household	Cling film/Plastic wrap	Frischhaltefolie	Film alimentaire	Film transparente	Vershoudfolie
-batteries	household	Batteries	Batterien	Piles	Pilas	Batterijen
-light_bulbs	household	Light bulbs	Glühbirnen	Ampoules	Bombillas	Lampen
+cat_food	pet	Cat food	Katzenfutter	Nourriture pour chat	Comida para gatos/Alimento para gatos/Comida de gato	Kattenvoer/Kattenbrokjes/Katteneten
+dog_food	pet	Dog food	Hundefutter	Nourriture pour chien	Comida para perros/Croquetas para perro/Alimento para perros/Comida de perro	Hondenvoer/Hondeneten
+cat_litter	pet	Cat litter	Katzenstreu	Litière	Arena para gatos/Piedritas para gato/Piedras sanitarias/Arena de gato	Kattenbakvulling/Kattenbakkorrels/Kattenkorrels/Kattengrit
+sponge	household	Sponges	Schwämme/Abwaschschwamm/Schwämmli	Éponges	Esponjas/Fibras/Zacates	Sponzen
+aluminum_foil	household	Foil/Aluminium foil/Tin foil/Kitchen foil/Alfoil	Alufolie	Papier aluminium/Papier alu/Alu	Papel de aluminio/Papel aluminio/Papel albal/Papel de plata	Aluminiumfolie/Zilverpapier/Alufolie
+baking_paper	household	Baking paper/Parchment paper	Backpapier	Papier cuisson/Papier sulfurisé/Papier parchemin	Papel de horno	Bakpapier
+cling_film	household	Cling film/Plastic wrap/Clingfilm/Cling wrap/Glad wrap/Saran wrap	Frischhaltefolie	Film alimentaire/Cellophane/Film étirable/Pellicule plastique	Film transparente/Papel film/Plástico adherente/Alusa plast	Vershoudfolie/Huishoudfolie/Plasticfolie/Plastic folie/Folie
+batteries	household	Batteries	Batterien	Piles	Pilas/Baterías	Batterijen
+light_bulbs	household	Light bulbs	Glühbirnen	Ampoules	Bombillas/Focos/Ampolletas/Bombillos/Lamparitas	Lampen/Lampjes/Gloeilampen/Peertjes
 all_purpose_cleaner	household	Cleaner/All-purpose cleaner	Allzweckreiniger	Nettoyant multi-usage	Limpiador multiusos	Allesreiniger
-fabric_softener	household	Fabric softener	Weichspüler	Adoucissant	Suavizante	Wasverzachter
+fabric_softener	household	Fabric softener/Fabric conditioner	Weichspüler	Adoucissant/Assouplissant/Assouplisseur	Suavizante/Suavizante de telas	Wasverzachter/Verzachter
 hair_conditioner	personal care	Conditioner/Hair conditioner	Spülung/Haarspülung	Après-shampoing	Acondicionador	Conditioner
-spring_onions	produce	Green onions/Spring onions/Scallions	Frühlingszwiebeln/Lauchzwiebeln	Oignons nouveaux/Cébettes	Cebolletas/Cebollines	Bosui/Lente-ui
+spring_onions	produce	Green onions/Spring onions/Scallions/Salad onions	Frühlingszwiebeln/Lauchzwiebeln	Oignons nouveaux/Cébettes/Oignons verts/Cives/Ciboule	Cebolletas/Cebollines/Cebolla de verdeo/Cebollitas de cambray/Cebolla larga	Bosui/Lente-ui/Pijpajuin/Bosuitjes/Lente uitjes
 red_onions	produce	Red onions	Rote Zwiebeln	Oignons rouges	Cebollas moradas/Cebolla roja	Rode uien
 cherry_tomatoes	produce	Cherry tomatoes	Kirschtomaten/Cocktailtomaten	Tomates cerises	Tomates cherry	Cherrytomaten
 canned_olives	pantry	Olives	Oliven	Olives	Aceitunas	Olijven
-pickles	pantry	Pickles	Gewürzgurken/Essiggurken	Cornichons	Pepinillos	Augurken
+pickles	pantry	Pickles	Gewürzgurken/Essiggurken/Essiggurkerl/Gurkerl	Cornichons	Pepinillos	Augurken/Augurkjes
 buttermilk	dairy	Buttermilk	Buttermilch	Lait ribot/Babeurre	Suero de mantequilla	Karnemelk
 coconut	produce	Coconut	Kokosnuss	Noix de coco	Coco	Kokosnoot
 coconut_milk	pantry	Coconut milk	Kokosmilch	Lait de coco	Leche de coco	Kokosmelk
 soy_milk	dairy	Soy milk/Soy drink	Sojamilch/Sojadrink	Lait de soja/Boisson soja	Leche de soja/Bebida de soja	Sojamelk/Sojadrank
-broth	pantry	Stock cubes/Broth/Stock	Brühe	Bouillon/Bouillon cube	Caldo	Bouillonblokjes/Bouillon
-breadcrumbs	pantry	Breadcrumbs	Paniermehl/Semmelbrösel	Chapelure	Pan rallado	Paneermeel
-cornstarch	pantry	Cornstarch/Cornflour	Speisestärke/Stärke	Maïzena/Fécule	Maicena	Maïzena
+broth	pantry	Stock cubes/Broth/Stock/Stock pots/Oxo cubes	Brühe	Bouillon/Bouillon cube	Caldo/Cubitos de caldo/Caldito	Bouillonblokjes/Bouillon
+breadcrumbs	pantry	Breadcrumbs	Paniermehl/Semmelbrösel/Brösel	Chapelure	Pan rallado	Paneermeel
+cornstarch	pantry	Cornstarch/Cornflour	Speisestärke/Stärke	Maïzena/Fécule/Fécule de maïs	Maicena/Fécula de maíz	Maïzena
 red_wine	beverages	Red wine	Rotwein	Vin rouge	Vino tinto	Rode wijn
 white_wine	beverages	White wine	Weißwein	Vin blanc	Vino blanco	Witte wijn
 prosecco	beverages	Prosecco	Prosecco	Prosecco	Prosecco	Prosecco
-mineral_water	beverages	Mineral water/Sparkling water	Mineralwasser/Sprudel/Sprudelwasser	Eau minérale/Eau gazeuse/Eau pétillante	Agua mineral/Agua con gas	Mineraalwater/Bruiswater/Spa rood
+mineral_water	beverages	Mineral water/Sparkling water/Fizzy water	Mineralwasser/Sprudel/Sprudelwasser/Sodawasser	Eau minérale/Eau gazeuse/Eau pétillante	Agua mineral/Agua con gas/Agua gasificada/Soda	Mineraalwater/Bruiswater/Spa rood/Spuitwater/Bubbeltjeswater/Bruisend water
 iced_tea	beverages	Iced tea	Eistee	Thé glacé	Té helado	IJsthee
 cocoa	beverages	Hot chocolate/Cocoa	Kakao	Cacao	Cacao	Cacao
 energy_drink	beverages	Energy drink	Energydrink	Boisson énergisante	Bebida energética	Energiedrank
@@ -195,38 +195,38 @@ goat_cheese	dairy	Goat cheese	Ziegenkäse	Fromage de chèvre/Chèvre	Queso de ca
 ricotta	dairy	Ricotta	Ricotta	Ricotta	Ricotta	Ricotta
 mascarpone	dairy	Mascarpone	Mascarpone	Mascarpone	Mascarpone	Mascarpone
 cottage_cheese	dairy	Cottage cheese	Hüttenkäse/Körniger Frischkäse	Cottage cheese	Requesón	Hüttenkäse/Cottage cheese
-grated_cheese	dairy	Grated cheese	Geriebener Käse/Reibekäse	Fromage râpé/Gruyère râpé	Queso rallado	Geraspte kaas
+grated_cheese	dairy	Grated cheese/Shredded cheese	Geriebener Käse/Reibekäse	Fromage râpé/Gruyère râpé	Queso rallado	Geraspte kaas/Gemalen kaas/Strooikaas
 camembert	dairy	Camembert	Camembert	Camembert	Camembert	Camembert
 brie	dairy	Brie	Brie	Brie	Brie	Brie
-cold_cuts	meat	Cold cuts/Deli meat	Aufschnitt	Charcuterie	Fiambre	Vleeswaren
+cold_cuts	meat	Cold cuts/Deli meat/Sandwich meat/Sliced meat	Aufschnitt	Charcuterie	Fiambre/Embutidos	Vleeswaren/Beleg/Charcuterie/Broodbeleg
 liver_sausage	meat	Liver sausage	Leberwurst	Saucisse de foie/Pâté de foie	Paté de hígado/Embutido de hígado	Leverworst
 chorizo	meat	Chorizo	Chorizo	Chorizo	Chorizo	Chorizo
 raw_ham	meat	Serrano ham/Prosciutto	Serranoschinken/Parmaschinken	Jambon cru	Jamón serrano	Rauwe ham
 chicken_thighs	meat	Chicken thighs	Hähnchenschenkel/Hähnchenoberschenkel/Hähnchenoberkeulen	Cuisses de poulet	Muslos de pollo	Kippendijen
-chicken_wings	meat	Chicken wings	Hähnchenflügel	Ailes de poulet	Alitas de pollo	Kippenvleugels
-beef	meat	Beef	Rindfleisch	B~uf	Ternera	Rundvlees
-pork	meat	Pork	Schweinefleisch	Porc	Cerdo	Varkensvlees
+chicken_wings	meat	Chicken wings	Hähnchenflügel/Pouletflügeli	Ailes de poulet	Alitas de pollo	Kippenvleugels
+beef	meat	Beef	Rindfleisch	B~uf	Ternera/Carne de res/Res	Rundvlees
+pork	meat	Pork	Schweinefleisch	Porc	Cerdo/Carne de puerco/Puerco/Chancho	Varkensvlees
 lamb_meat	meat	Lamb	Lammfleisch/Lamm	Agneau	Cordero	Lamsvlees
-beef_steak	meat	Steak	Steak	Steak	Filete/Bistec	Biefstuk
-meatballs	meat	Meatballs	Hackbällchen/Fleischbällchen	Boulettes	Albóndigas	Gehaktballen
+beef_steak	meat	Steak	Steak	Steak	Filete/Bistec/Bife/Churrasco/Bifes	Biefstuk
+meatballs	meat	Meatballs	Hackbällchen/Fleischbällchen	Boulettes	Albóndigas	Gehaktballen/Balletjes/Gehaktballetjes
 fish	fish	Fish	Fisch	Poisson	Pescado	Vis
 cod	fish	Cod	Kabeljau	Cabillaud	Bacalao	Kabeljauw
-canned_sardines	fish	Sardines	Sardinen	Sardines	Sardinas	Sardientjes
+canned_sardines	fish	Sardines/Pilchards/Tinned sardines	Sardinen	Sardines	Sardinas	Sardientjes
 mussels	fish	Mussels	Muscheln	Moules	Mejillones	Mosselen
 radish	produce	Radishes	Radieschen	Radis	Rábanos	Radijsjes/Radijs
-beetroot	produce	Beetroot/Beets	Rote Bete/Rote Beete	Betterave	Remolacha	Rode bieten/Bietjes
-kale	produce	Kale	Grünkohl	Chou kale	Kale	Boerenkool
-cabbage	produce	Cabbage	Weißkohl/Kohl	Chou/Chou blanc	Repollo/Col	Witte kool
-red_cabbage	produce	Red cabbage	Rotkohl	Chou rouge	Lombarda/Col lombarda	Rode kool
-brussels_sprouts	produce	Brussels sprouts	Rosenkohl	Choux de Bruxelles	Coles de Bruselas	Spruitjes
+beetroot	produce	Beetroot/Beets	Rote Bete/Rote Beete/Randen/Rote Rüben/Rande/Rahnen/Rohnen	Betterave/Carottes rouges	Remolacha/Betabel/Betarraga	Rode bieten/Bietjes/Kroten
+kale	produce	Kale	Grünkohl/Federkohl	Chou kale	Kale	Boerenkool
+cabbage	produce	Cabbage	Weißkohl/Kohl/Kabis/Weisskabis/Kraut	Chou/Chou blanc	Repollo/Col	Witte kool
+red_cabbage	produce	Red cabbage	Rotkohl/Blaukraut/Blaukabis/Rotkabis/Rotkraut	Chou rouge	Lombarda/Col lombarda	Rode kool
+brussels_sprouts	produce	Brussels sprouts	Rosenkohl/Kohlsprossen	Choux de Bruxelles	Coles de Bruselas	Spruitjes
 asparagus	produce	Asparagus	Spargel	Asperges	Espárragos	Asperges
-arugula	produce	Arugula/Rocket	Rucola	Roquette	Rúcula	Rucola
-lambs_lettuce	produce	Lamb's lettuce	Feldsalat	Mâche	Canónigos	Veldsla
-endive	produce	Endive/Chicory	Chicorée	Endives	Endivias	Witlof
+arugula	produce	Arugula/Rocket/Rocket leaves	Rucola	Roquette	Rúcula	Rucola
+lambs_lettuce	produce	Lamb's lettuce	Feldsalat/Vogerlsalat/Nüsslisalat/Nüssli/Rapunzel	Mâche/Rampon/Doucette	Canónigos	Veldsla
+endive	produce	Endive/Chicory	Chicorée	Endives/Chicons/Witloof	Endivias	Witlof/Witloof
 fennel	produce	Fennel	Fenchel	Fenouil	Hinojo	Venkel
 artichoke	produce	Artichokes	Artischocken	Artichauts	Alcachofas	Artisjokken
-chili_peppers	produce	Chilies/Chillies/Chili	Chilischoten/Chili	Piments/Piment	Chiles/Guindilla	Chilipepers/Rode peper
-shallots	produce	Shallots	Schalotten	Échalotes	Chalotas	Sjalotten
+chili_peppers	produce	Chilies/Chillies/Chili	Chilischoten/Chili	Piments/Piment	Chiles/Guindilla/Ají/Ajíes	Chilipepers/Rode peper
+shallots	produce	Shallots	Schalotten	Échalotes	Chalotas	Sjalotten/Sjalotjes
 bean_sprouts	produce	Bean sprouts	Sojasprossen	Pousses de soja	Brotes de soja	Taugé
 chives	produce	Chives	Schnittlauch	Ciboulette	Cebollino	Bieslook
 mint	produce	Mint	Minze	Menthe	Menta/Hierbabuena	Munt
@@ -236,13 +236,13 @@ thyme	produce	Thyme	Thymian	Thym	Tomillo	Tijm
 bay_leaf	pantry	Bay leaves	Lorbeerblätter	Laurier	Laurel	Laurierblaadjes
 plum	produce	Plums	Pflaumen	Prunes	Ciruelas	Pruimen
 cherry	produce	Cherries	Kirschen	Cerises	Cerezas	Kersen
-apricot	produce	Apricots	Aprikosen	Abricots	Albaricoques	Abrikozen
+apricot	produce	Apricots	Aprikosen/Marillen	Abricots	Albaricoques/Damascos/Chabacanos	Abrikozen
 nectarine	produce	Nectarines	Nektarinen	Nectarines	Nectarinas	Nectarines
-mandarin	produce	Mandarins/Clementines	Mandarinen/Clementinen	Clémentines/Mandarines	Mandarinas	Mandarijnen
+mandarin	produce	Mandarins/Clementines/Satsumas/Easy peelers	Mandarinen/Clementinen	Clémentines/Mandarines	Mandarinas	Mandarijnen/Mandarijntjes/Clementines
 pomelo	produce	Grapefruit	Grapefruit	Pamplemousse	Pomelo	Grapefruit
 honeydew_melon	produce	Melon/Honeydew melon	Melone/Honigmelone	Melon	Melón	Meloen
 pomegranate	produce	Pomegranate	Granatapfel	Grenade	Granada	Granaatappel
-blackberry	produce	Blackberries	Brombeeren	Mûres	Moras	Bramen
+blackberry	produce	Blackberries	Brombeeren	Mûres	Moras/Zarzamoras	Bramen
 dates	snacks	Dates	Datteln	Dattes	Dátiles	Dadels
 fig	produce	Figs	Feigen	Figues	Higos	Vijgen
 nuts	snacks	Nuts	Nüsse	Fruits à coque/Noix mélangées	Frutos secos	Noten
@@ -254,7 +254,7 @@ sunflower_seeds	pantry	Sunflower seeds	Sonnenblumenkerne	Graines de tournesol	Pi
 chia_seeds	pantry	Chia seeds	Chiasamen	Graines de chia	Semillas de chía	Chiazaad
 granola	pantry	Granola	Granola	Granola	Granola	Granola
 crackers	snacks	Crackers	Cracker	Biscuits apéritif/Crackers	Galletas saladas/Crackers	Crackers
-crispbread	bakery	Crispbread	Knäckebrot	Pain suédois	Pan crujiente	Knäckebröd
+crispbread	bakery	Crispbread	Knäckebrot/Knäcke	Pain suédois	Pan crujiente	Knäckebröd
 rice_cakes	snacks	Rice cakes	Reiswaffeln	Galettes de riz	Tortitas de arroz	Rijstwafels
 tortilla_chips	snacks	Tortilla chips/Nachos	Tortilla-Chips/Nachos	Chips tortilla/Nachos	Nachos	Tortillachips/Nachos
 pretzel	bakery	Pretzels	Brezeln/Laugenbrezeln	Bretzels	Pretzels	Pretzels
@@ -262,10 +262,10 @@ pita_bread	bakery	Pita bread/Pita	Pita/Pitabrot	Pain pita	Pan de pita	Pitabroodj
 naan_bread	bakery	Naan	Naan	Naan	Pan naan	Naanbrood/Naan
 burger_buns	bakery	Burger buns	Burgerbrötchen/Burger Buns	Pains à burger/Pains burger	Pan de hamburguesa	Hamburgerbroodjes
 bagel	bakery	Bagels	Bagels	Bagels	Bagels	Bagels
-cake	bakery	Cake	Kuchen	Gâteau	Tarta/Pastel	Taart
+cake	bakery	Cake/Swiss roll	Kuchen	Gâteau	Tarta/Pastel/Torta/Queque/Ponqué	Taart
 puff_pastry	bakery	Puff pastry	Blätterteig	Pâte feuilletée	Masa de hojaldre/Hojaldre	Bladerdeeg
 pizza_dough	bakery	Pizza dough	Pizzateig	Pâte à pizza	Masa de pizza	Pizzadeeg
-muffin	bakery	Muffins	Muffins	Muffins	Muffins	Muffins
+muffin	bakery	Muffins/Fairy cakes/Cupcakes	Muffins	Muffins	Muffins	Muffins
 lasagna_sheets	pantry	Lasagne sheets/Lasagne	Lasagneplatten/Lasagne	Lasagnes/Feuilles de lasagne	Placas de lasaña/Lasaña	Lasagnebladen/Lasagne
 gnocchi	pantry	Gnocchi	Gnocchi	Gnocchis	Ñoquis	Gnocchi
 soup	pantry	Soup	Suppe	Soupe	Sopa	Soep
@@ -276,103 +276,103 @@ turmeric	pantry	Turmeric	Kurkuma	Curcuma	Cúrcuma	Kurkuma
 ground_cumin	pantry	Cumin	Kreuzkümmel	Cumin	Comino	Komijn
 nutmeg	pantry	Nutmeg	Muskatnuss/Muskat	Noix de muscade	Nuez moscada	Nootmuskaat
 chili_sauce	pantry	Hot sauce	Chilisoße	Sauce piquante	Salsa picante	Hete saus
-bbq_sauce	pantry	BBQ sauce	Grillsoße/BBQ-Soße	Sauce barbecue	Salsa barbacoa	Barbecuesaus
-salad_dressing	pantry	Salad dressing/Dressing	Salatdressing/Dressing	Vinaigrette/Sauce salade	Aliño	Dressing/Slasaus
+bbq_sauce	pantry	BBQ sauce/Brown sauce/HP sauce	Grillsoße/BBQ-Soße	Sauce barbecue	Salsa barbacoa	Barbecuesaus
+salad_dressing	pantry	Salad dressing/Dressing/Salad cream	Salatdressing/Dressing	Vinaigrette/Sauce salade	Aliño	Dressing/Slasaus
 capers	pantry	Capers	Kapern	Câpres	Alcaparras	Kappertjes
 vegetable_oil	pantry	Oil/Vegetable oil	Öl	Huile	Aceite	Olie
-brown_sugar	pantry	Brown sugar	Brauner Zucker	Sucre roux/Cassonade	Azúcar moreno	Bruine suiker/Basterdsuiker
-powdered_sugar	pantry	Icing sugar/Powdered sugar	Puderzucker/Staubzucker	Sucre glace	Azúcar glas	Poedersuiker
-frozen_peas	frozen	Frozen peas	Tiefkühlerbsen/TK-Erbsen	Petits pois surgelés	Guisantes congelados	Diepvrieserwten
+brown_sugar	pantry	Brown sugar/Muscovado sugar	Brauner Zucker	Sucre roux/Cassonade/Sucre brun	Azúcar moreno	Bruine suiker/Basterdsuiker
+powdered_sugar	pantry	Icing sugar/Powdered sugar	Puderzucker/Staubzucker	Sucre glace/Sucre impalpable/Sucre à glacer	Azúcar glas/Azúcar impalpable/Azúcar flor/Azúcar glass	Poedersuiker/Bloemsuiker
+frozen_peas	frozen	Frozen peas	Tiefkühlerbsen/TK-Erbsen	Petits pois surgelés	Guisantes congelados/Arvejas congeladas/Chícharos congelados	Diepvrieserwten/Diepvries erwtjes
 frozen_vegetables	frozen	Frozen vegetables	Tiefkühlgemüse/TK-Gemüse	Légumes surgelés	Verduras congeladas	Diepvriesgroente
 frozen_spinach	frozen	Frozen spinach	Tiefkühlspinat/Rahmspinat	Épinards surgelés	Espinacas congeladas	Diepvriesspinazie
 vegetables	produce	Vegetables/Veg	Gemüse	Légumes	Verduras	Groente
 fruit	produce	Fruit	Obst	Fruits	Fruta	Fruit
 green_salad	produce	Salad	Salatmischung	Salade verte	Ensalada	Salade
 snacks	snacks	Snacks	Snacks	Apéro/Snacks	Snacks	Snacks/Borrelhapjes
-sweets	snacks	Sweets/Candy	Süßigkeiten	Bonbons/Sucreries	Caramelos/Chuches	Snoepjes
-chewing_gum	snacks	Chewing gum	Kaugummi	Chewing-gum/Chewing gum	Chicles	Kauwgom
-whipping_cream	dairy	Whipped cream/Whipping cream	Schlagsahne	Crème fouettée/Crème liquide	Nata montada	Slagroom
+sweets	snacks	Sweets/Candy	Süßigkeiten/Zuckerl/Schleckereien	Bonbons/Sucreries/Friandises	Caramelos/Chuches/Dulces/Golosinas	Snoepjes/Snoep/Snoepgoed
+chewing_gum	snacks	Chewing gum	Kaugummi	Chewing-gum/Chewing gum	Chicles/Goma de mascar	Kauwgom
+whipping_cream	dairy	Whipped cream/Whipping cream	Schlagsahne/Schlagobers/Schlagrahm/Vollrahm/Obers	Crème fouettée/Crème liquide	Nata montada/Crema para batir	Slagroom
 condensed_milk	dairy	Condensed milk	Kondensmilch	Lait concentré	Leche condensada	Gecondenseerde melk/Koffiemelk
 skyr	dairy	Skyr	Skyr	Skyr	Skyr	Skyr
 greek_yogurt	dairy	Greek yogurt	Griechischer Joghurt	Yaourt grec	Yogur griego	Griekse yoghurt
-plain_yogurt	dairy	Plain yogurt	Naturjoghurt/Joghurt natur	Yaourt nature	Yogur natural	Volle yoghurt
+plain_yogurt	dairy	Plain yogurt/Natural yoghurt/Natural yogurt	Naturjoghurt/Joghurt natur	Yaourt nature	Yogur natural	Volle yoghurt
 pudding_cream	dairy	Pudding	Pudding	Crème dessert	Pudin	Pudding
-granola_bar	snacks	Granola bars/Cereal bars/Muesli bars	Müsliriegel	Barres de céréales/Barres de granola	Barritas de cereales/Barritas de granola	Mueslirepen/Granolarepen
+granola_bar	snacks	Granola bars/Cereal bars/Muesli bars/Flapjacks	Müsliriegel	Barres de céréales/Barres de granola	Barritas de cereales/Barritas de granola	Mueslirepen/Granolarepen
 canned_sauerkraut	pantry	Sauerkraut	Sauerkraut	Choucroute	Chucrut	Zuurkool
 gin	beverages	Gin	Gin	Gin	Ginebra	Gin
 vodka	beverages	Vodka	Wodka	Vodka	Vodka	Wodka
 rum	beverages	Rum	Rum	Rhum	Ron	Rum
-syrup	beverages	Orange squash/Squash/Cordial	Sirup	Sirop/Sirop de grenadine	Sirope	Siroop/Limonadesiroop
+syrup	beverages	Orange squash/Squash/Cordial/Diluting juice/Blackcurrant squash	Sirup	Sirop/Sirop de grenadine	Sirope	Siroop/Limonadesiroop
 coffee_filter	household	Coffee filters	Kaffeefilter	Filtres à café	Filtros de café	Koffiefilters
-coffee_capsules	beverages	Coffee capsules/Coffee pods	Kaffeekapseln/Kaffeepads	Capsules de café/Dosettes de café	Cápsulas de café	Koffiepads/Koffiecups
+coffee_capsules	beverages	Coffee capsules/Coffee pods	Kaffeekapseln/Kaffeepads	Capsules de café/Dosettes de café/Capsules/Dosettes	Cápsulas de café	Koffiepads/Koffiecups/Koffiecapsules
 coffee_beans	beverages	Coffee beans	Kaffeebohnen	Café en grains	Café en grano	Koffiebonen
 green_tea	beverages	Green tea	Grüner Tee	Thé vert	Té verde	Groene thee
 toothbrush	personal care	Toothbrush	Zahnbürste/Zahnbürsten	Brosse à dents	Cepillo de dientes	Tandenborstel
 mouthwash	personal care	Mouthwash	Mundspülung/Mundwasser	Bain de bouche	Enjuague bucal	Mondwater
 dental_floss	personal care	Dental floss/Floss	Zahnseide	Fil dentaire	Hilo dental	Flosdraad/Tandzijde
-plasters	health	Plasters/Band-aids	Pflaster	Pansements	Tiritas	Pleisters
-razor_blade	personal care	Razor blades/Razors	Rasierklingen/Rasierer	Rasoirs/Lames de rasoir	Cuchillas de afeitar/Maquinillas de afeitar	Scheermesjes
+plasters	health	Plasters/Band-aids/Sticking plasters	Pflaster/Pflästerli	Pansements/Diachylons	Tiritas/Curitas/Banditas/Parches curita	Pleisters/Plakkers
+razor_blade	personal care	Razor blades/Razors	Rasierklingen/Rasierer	Rasoirs/Lames de rasoir	Cuchillas de afeitar/Maquinillas de afeitar/Hojas de afeitar	Scheermesjes
 shaving_foam	personal care	Shaving foam	Rasierschaum	Mousse à raser	Espuma de afeitar	Scheerschuim
-sunscreen	personal care	Sunscreen/Sun cream	Sonnencreme	Crème solaire	Crema solar/Protector solar	Zonnebrand/Zonnebrandcrème
+sunscreen	personal care	Sunscreen/Sun cream/Suncream/Sun lotion	Sonnencreme	Crème solaire	Crema solar/Protector solar	Zonnebrand/Zonnebrandcrème
 hand_cream	personal care	Hand cream	Handcreme	Crème mains	Crema de manos	Handcrème
 face_cream	personal care	Face cream/Moisturiser	Gesichtscreme	Crème visage	Crema facial	Dagcrème/Gezichtscrème
 body_lotion	personal care	Body lotion	Bodylotion	Lait corporel	Crema corporal	Bodylotion
-cotton_pads	personal care	Cotton pads	Wattepads	Cotons démaquillants/Coton	Discos de algodón	Wattenschijfjes/Watten
-cotton_bud	personal care	Cotton buds/Cotton swabs	Wattestäbchen	Cotons-tiges	Bastoncillos	Wattenstaafjes
+cotton_pads	personal care	Cotton pads/Cotton wool/Cotton wool pads/Cotton wool balls	Wattepads	Cotons démaquillants/Coton/Ouate	Discos de algodón/Algodón	Wattenschijfjes/Watten
+cotton_bud	personal care	Cotton buds/Cotton swabs/Q tips	Wattestäbchen/Ohrenstäbchen/Ohrstäbchen/Q Tips	Cotons-tiges	Bastoncillos/Hisopos/Cotonetes	Wattenstaafjes/Oorstokjes/Wattenstokjes
 painkillers	health	Painkillers	Schmerzmittel/Schmerztabletten	Antidouleurs/Antidouleur	Analgésicos	Pijnstillers
 vitamins	health	Vitamins	Vitamine	Vitamines	Vitaminas	Vitamines
-toilet_cleaner	household	Toilet cleaner	WC-Reiniger	Gel WC	Limpiador de inodoro/Limpiador de váter	Wc-reiniger/Wc-eend
+toilet_cleaner	household	Toilet cleaner/Loo cleaner/Toilet duck	WC-Reiniger	Gel WC	Limpiador de inodoro/Limpiador de váter	Wc-reiniger/Wc-eend
 glass_cleaner	household	Glass cleaner	Glasreiniger	Nettoyant vitres/Produit vitres	Limpiacristales	Glasreiniger/Glassex
-bleach	household	Bleach	Chlorreiniger	Javel/Eau de Javel	Lejía	Bleek/Chloor
+bleach	household	Bleach	Chlorreiniger	Javel/Eau de Javel	Lejía/Lavandina/Cloro	Bleek/Chloor/Javel/Bleekwater/Javelwater
 descaler	household	Descaler	Entkalker	Détartrant	Antical	Ontkalker
 dishwasher_salt	household	Dishwasher salt	Spülmaschinensalz/Regeneriersalz	Sel lave-vaisselle/Sel régénérant	Sal para lavavajillas	Vaatwaszout
 rinse_aid	household	Rinse aid	Klarspüler	Liquide de rinçage	Abrillantador	Glansspoelmiddel
 stain_remover	household	Stain remover	Fleckenentferner	Détachant	Quitamanchas	Vlekverwijderaar
 freezer_bags	household	Freezer bags	Gefrierbeutel	Sacs de congélation/Sacs congélation	Bolsas de congelación	Diepvrieszakjes
 napkins	household	Napkins/Serviettes	Servietten	Serviettes/Serviettes en papier	Servilletas	Servetten
-cleaning_cloth	household	Cloths	Putzlappen/Spültücher	Chiffons	Bayetas	Vaatdoekjes
-mop_head	household	Mop	Wischmopp	Serpillière	Fregona	Dweil
-scouring_sponge	household	Scourers	Topfreiniger	Tampons à récurer	Estropajos	Schuursponsjes
-rubber_gloves	household	Rubber gloves	Gummihandschuhe	Gants de ménage	Guantes de goma/Guantes de limpieza	Rubberen handschoenen
+cleaning_cloth	household	Cloths/J cloths	Putzlappen/Spültücher/Putzfetzen/Lappen/Putztuch	Chiffons/Loque/Loques	Bayetas/Trapos/Jergas	Vaatdoekjes/Vodden/Vaatdoek/Poetsdoeken
+mop_head	household	Mop	Wischmopp	Serpillière/Wassingue/Panosse	Fregona/Trapeador/Trapero/Lampazo	Dweil
+scouring_sponge	household	Scourers	Topfreiniger	Tampons à récurer	Estropajos	Schuursponsjes/Schuurspons
+rubber_gloves	household	Rubber gloves/Washing up gloves/Marigolds	Gummihandschuhe	Gants de ménage	Guantes de goma/Guantes de limpieza	Rubberen handschoenen
 candles	household	Candles/Tea lights	Kerzen/Teelichter	Bougies	Velas	Kaarsen/Waxinelichtjes
-matches	household	Matches	Streichhölzer	Allumettes	Cerillas	Lucifers
-lighter	household	Lighter	Feuerzeug	Briquet	Mechero	Aansteker
-tape	household	Tape/Sellotape	Klebeband/Tesafilm	Scotch	Cinta adhesiva/Celo	Plakband
+matches	household	Matches	Streichhölzer/Zündhölzer/Zündhölzli/Zünder	Allumettes	Cerillas/Fósforos/Cerillos	Lucifers/Stekjes
+lighter	household	Lighter	Feuerzeug	Briquet	Mechero/Encendedor/Yesquero	Aansteker
+tape	household	Tape/Sellotape/Scotch tape/Sticky tape	Klebeband/Tesafilm/Tixo/Klebstreifen/Tesa	Scotch/Papier collant	Cinta adhesiva/Celo/Cinta scotch/Diurex/Durex	Plakband
 all_purpose_glue	household	Glue	Kleber	Colle	Pegamento	Lijm
 wrapping_paper	household	Wrapping paper/Gift wrap	Geschenkpapier	Papier cadeau	Papel de regalo	Cadeaupapier/Inpakpapier
 birthday_card	household	Birthday card	Geburtstagskarte	Carte d'anniversaire	Tarjeta de cumpleaños	Verjaardagskaart
 flowers	flowers	Flowers	Blumen	Fleurs	Flores	Bloemen
 potting_soil	flowers	Potting soil	Blumenerde	Terreau	Tierra para plantas	Potgrond
-vacuum_cleaner_bag	household	Vacuum bags	Staubsaugerbeutel	Sacs aspirateur	Bolsas de aspiradora	Stofzuigerzakken
+vacuum_cleaner_bag	household	Vacuum bags/Hoover bags	Staubsaugerbeutel	Sacs aspirateur	Bolsas de aspiradora	Stofzuigerzakken
 baby_food_jars	baby	Baby food	Babygläschen	Petits pots	Potitos	Babyvoeding
 infant_formula	baby	Baby formula/Formula	Säuglingsmilch/Babymilch/Pre-Milch	Lait infantile/Lait bébé	Leche de fórmula	Flesvoeding
 bird_seed	pet	Bird food/Bird seed	Vogelfutter	Graines pour oiseaux	Comida para pájaros	Vogelvoer
 ice_cubes	frozen	Ice cubes/Ice	Eiswürfel	Glaçons	Hielo/Cubitos de hielo	IJsblokjes
-charcoal	household	Charcoal	Grillkohle	Charbon de bois/Charbon	Carbón	Houtskool
-pens	household	Pens	Stifte/Kugelschreiber	Stylos	Bolígrafos	Pennen
+charcoal	household	Charcoal/Barbecue coal/BBQ coals	Grillkohle	Charbon de bois/Charbon	Carbón	Houtskool
+pens	household	Pens/Biros/Biro	Stifte/Kugelschreiber	Stylos	Bolígrafos	Pennen
 printer_paper	household	Printer paper/Paper	Druckerpapier	Papier imprimante	Papel de impresora/Folios	Printpapier
 stamps	household	Stamps	Briefmarken	Timbres	Sellos	Postzegels
 air_freshener	household	Air freshener	Lufterfrischer	Désodorisant	Ambientador	Luchtverfrisser
 hazelnut_spread	spreads	Hazelnut spread	Schokocreme	Pâte à tartiner chocolat	Crema de avellanas	Hazelnootpasta
-mashed_potatoes	pantry	Mashed potatoes	Kartoffelpüree	Purée	Puré de patatas	Aardappelpuree
+mashed_potatoes	pantry	Mashed potatoes/Mash	Kartoffelpüree	Purée	Puré de patatas	Aardappelpuree/Puree
 free_range_egg	dairy	Free-range eggs/Organic eggs	Bio-Eier/Freilandeier	~~ufs bio	Huevos camperos	Scharreleieren
-whole_grain_bread	bakery	Wholemeal bread/Brown bread	Vollkornbrot	Pain complet	Pan integral	Volkorenbrood
+whole_grain_bread	bakery	Wholemeal bread/Brown bread/Granary bread	Vollkornbrot	Pain complet	Pan integral	Volkorenbrood/Bruin brood/Volkoren brood
 lactose_free_milk	dairy	Lactose-free milk	Laktosefreie Milch	Lait sans lactose	Leche sin lactosa	Lactosevrije melk
 sugar_snap_peas	produce	Sugar snaps/Mangetout	Zuckerschoten	Pois gourmands	Guisantes sugar snap	Sugarsnaps
-black_beans	pantry	Black beans	Schwarze Bohnen	Haricots noirs	Alubias negras/Judías negras	Zwarte bonen
-white_beans	pantry	White beans/Baked beans	Weiße Bohnen	Haricots blancs	Alubias blancas	Witte bonen
+black_beans	pantry	Black beans	Schwarze Bohnen	Haricots noirs	Alubias negras/Judías negras/Porotos negros/Frijoles negros/Caraotas negras	Zwarte bonen
+white_beans	pantry	White beans/Baked beans	Weiße Bohnen	Haricots blancs/Mogettes/Cocos blancs	Alubias blancas/Porotos blancos/Frijoles blancos	Witte bonen
 sprinkles	pantry	Sprinkles	Zuckerstreusel	Vermicelles multicolores/Vermicelles en sucre	Grageas de colores/Confeti de azúcar	Discodip/Strooisel
 stroopwafels	snacks	Stroopwafels	Stroopwafeln	Stroopwafels	Stroopwafels	Stroopwafels
 ontbijtkoek	bakery					Ontbijtkoek
-filet_americain	meat					Filet americain
+filet_americain	meat			Américain		Filet americain/Préparé/Americain
 smoked_sausage	meat	Smoked sausage	Räucherwurst	Saucisse fumée	Salchicha ahumada	Rookworst
 liquorice	snacks	Liquorice	Lakritz	Réglisse	Regaliz	Drop
 croquettes	frozen	Croquettes	Kroketten	Croquettes	Croquetas	Kroketten/Bitterballen
 maultaschen	pantry		Maultaschen			
-spatzle	pantry	Spätzle	Spätzle	Spätzle	Spätzle	Spätzle
-meatloaf	meat	Meatloaf	Leberkäse	Pain de viande	Pastel de carne	Gehaktbrood
+spatzle	pantry	Spätzle	Spätzle/Spätzli/Knöpfli/Nockerl	Spätzle	Spätzle	Spätzle
+meatloaf	meat	Meatloaf	Leberkäse/Fleischkäse	Pain de viande	Pastel de carne	Gehaktbrood
 apple_spritzer	beverages	Apple spritzer	Apfelschorle/Schorle	Jus de pomme pétillant	Zumo de manzana con gas	Appelsap met bubbels
-radler	beverages	Shandy	Radler	Panaché	Clara	Radler
+radler	beverages	Shandy	Radler/Alsterwasser/Panaché	Panaché	Clara	Radler
 rice_pudding	dairy	Rice pudding	Milchreis	Riz au lait	Arroz con leche	Rijstepap
 comte	dairy	Comté	Comté	Comté	Comté	Comté
 reblochon	dairy	Reblochon	Reblochon	Reblochon	Reblochon	Reblochon
@@ -380,13 +380,13 @@ apple_sauce	pantry	Apple sauce	Apfelmus	Compote/Compote de pommes	Compota de man
 rillettes	meat	Rillettes	Rillettes	Rillettes	Rillettes	Rillettes
 tomate_frito	pantry				Tomate frito	
 manchego	dairy	Manchego	Manchego	Manchego	Queso manchego	Manchego
-cooked_ham	meat	Cooked ham	Kochschinken	Jambon blanc	Jamón york/Jamón cocido	Gekookte ham
+cooked_ham	meat	Cooked ham/Sliced ham	Kochschinken	Jambon blanc	Jamón york/Jamón cocido	Gekookte ham/Gekookte hesp/Achterham
 hake	fish	Hake	Seehecht	Colin/Merlu	Merluza	Heek
 spanish_omelette	dairy	Spanish omelette	Spanische Tortilla	Tortilla espagnole	Tortilla de patatas	Spaanse tortilla
 gazpacho	pantry	Gazpacho	Gazpacho	Gaspacho	Gazpacho	Gazpacho
 black_pudding	meat	Black pudding	Blutwurst	Boudin noir	Morcilla	Bloedworst
 crumpets	bakery	Crumpets				
-gravy	pantry	Gravy	Bratensoße	Jus de viande	Salsa de carne	Jus
+gravy	pantry	Gravy/Gravy granules/Bisto	Bratensoße	Jus de viande	Salsa de carne	Jus
 cider	beverages	Cider	Cider	Cidre	Sidra	Cider
 coleslaw	produce	Coleslaw	Krautsalat	Coleslaw	Ensalada de col	Koolsalade
 tomato_soup	pantry	Tomato soup	Tomatensuppe	Soupe de tomates	Sopa de tomate	Tomatensoep
@@ -396,7 +396,7 @@ egg_white	dairy	Egg whites	Eiweiß	Blancs d'~ufs	Claras de huevo	Eiwit
 butternut_squash	produce	Butternut squash	Butternutkürbis/Butternut	Courge butternut/Butternut	Calabaza cacahuete/Calabaza butternut	Flespompoen/Butternutpompoen
 hokkaido_squash	produce	Red kuri squash	Hokkaidokürbis/Hokkaido	Potimarron	Calabaza hokkaido	Oranje pompoen/Hokkaido pompoen
 spaghetti_squash	produce	Spaghetti squash	Spaghettikürbis	Courge spaghetti	Calabaza espagueti	Spaghettipompoen
-rutabaga	produce	Swede/Rutabaga	Steckrübe/Kohlrübe	Rutabaga	Colinabo/Nabo sueco	Koolraap
+rutabaga	produce	Swede/Rutabaga/Neeps	Steckrübe/Kohlrübe	Rutabaga/Chou de Siam/Chou navet	Colinabo/Nabo sueco	Koolraap
 turnip	produce	Turnips	Mairüben/Weiße Rüben	Navets	Nabos	Raapjes/Meiraapjes
 parsnip	produce	Parsnips	Pastinaken	Panais	Chirivías	Pastinaken
 celeriac	produce	Celeriac/Celery root	Knollensellerie/Sellerieknolle	Céleri-rave	Apionabo	Knolselderij
@@ -405,10 +405,10 @@ watercress	produce	Watercress	Brunnenkresse	Cresson	Berros	Waterkers
 cress	produce	Cress	Kresse	Cresson alénois	Mastuerzo	Tuinkers
 pak_choi	produce	Pak choi/Bok choy	Pak Choi	Pak-choï/Bok choy	Pak choi	Paksoi
 chinese_cabbage	produce	Napa cabbage/Chinese cabbage	Chinakohl	Chou chinois	Col china	Chinese kool
-savoy_cabbage	produce	Savoy cabbage	Wirsing	Chou frisé/Chou de Savoie	Col rizada de Saboya	Savooiekool/Groene kool
+savoy_cabbage	produce	Savoy cabbage	Wirsing/Wirz	Chou frisé/Chou de Savoie	Col rizada de Saboya	Savooiekool/Groene kool/Savooi/Savooikool
 pointed_cabbage	produce	Pointed cabbage/Hispi cabbage	Spitzkohl	Chou pointu	Col picuda	Spitskool
 spring_greens	produce	Spring greens/Collard greens	Blattkohl	Chou cavalier	Berza	Bladkool
-chard	produce	Chard/Swiss chard	Mangold	Blettes/Bettes	Acelgas	Snijbiet
+chard	produce	Chard/Swiss chard/Silverbeet	Mangold	Blettes/Bettes/Côtes de bettes	Acelgas	Snijbiet
 romaine_lettuce	produce	Romaine lettuce/Cos lettuce	Romanasalat/Römersalat	Laitue romaine/Romaine	Lechuga romana	Romaine sla/Bindsla
 iceberg_lettuce	produce	Iceberg lettuce	Eisbergsalat	Laitue iceberg	Lechuga iceberg	IJsbergsla
 little_gem_lettuce	produce	Little gem lettuce	Salatherzen/Mini-Romana	Sucrine	Cogollos/Cogollos de lechuga	Little gem/Krop sla
@@ -417,20 +417,20 @@ radicchio	produce	Radicchio	Radicchio	Trévise/Radicchio	Radicchio	Radicchio/Roo
 baby_spinach	produce	Baby spinach	Babyspinat	Jeunes pousses d'épinards	Brotes de espinaca	Babyspinazie
 stir_fry_vegetables	produce	Stir-fry vegetables	Wokgemüse/Pfannengemüse	Légumes pour wok/Poêlée de légumes	Verduras para saltear	Wokgroenten/Roerbakgroenten
 soup_vegetables	produce	Soup vegetables	Suppengrün/Suppengemüse	Légumes pour soupe	Verduras para sopa/Verduras para caldo	Soepgroenten
-snow_peas	produce	Snow peas	Kaiserschoten	Pois mange-tout	Tirabeques	Peultjes
+snow_peas	produce	Snow peas	Kaiserschoten/Kefen	Pois mange-tout	Tirabeques	Peultjes
 fava_beans	produce	Broad beans/Fava beans	Dicke Bohnen/Ackerbohnen	Fèves	Habas	Tuinbonen
 runner_beans	produce	Runner beans	Stangenbohnen	Haricots d'Espagne	Judías verdes planas	Snijbonen
 edamame	produce	Edamame	Edamame	Edamame	Edamame	Edamame/Sojabonen
 okra	produce	Okra	Okra	Gombo/Okra	Okra/Quimbombó	Okra
 cassava	produce	Cassava/Yuca	Maniok/Yuca	Manioc	Yuca/Mandioca	Cassave/Maniok
-plantain	produce	Plantains	Kochbananen	Bananes plantains	Plátano macho	Bakbananen
+plantain	produce	Plantains	Kochbananen	Bananes plantains	Plátano macho/Plátano verde	Bakbananen
 yam	produce	Yams	Yamswurzel	Igname	Ñame	Yam
 taro	produce	Taro	Taro	Taro	Taro/Malanga	Taro
 jerusalem_artichoke	produce	Jerusalem artichokes	Topinambur	Topinambours	Tupinambo/Aguaturma	Aardpeer
 salsify	produce	Salsify	Schwarzwurzeln	Salsifis	Salsifí	Schorseneren
-horseradish	produce	Horseradish	Meerrettich	Raifort	Rábano picante	Mierikswortel
+horseradish	produce	Horseradish	Meerrettich/Kren	Raifort	Rábano picante	Mierikswortel
 daikon	produce	Daikon/White radish	Rettich	Radis blanc/Daikon	Rábano blanco/Daikon	Rettich/Daikon
-baby_potatoes	produce	Baby potatoes/New potatoes	Drillinge/Frühkartoffeln	Pommes de terre grenaille/Pommes de terre nouvelles	Patatas baby/Patatas nuevas	Krieltjes/Nieuwe aardappelen
+baby_potatoes	produce	Baby potatoes/New potatoes	Drillinge/Frühkartoffeln	Pommes de terre grenaille/Pommes de terre nouvelles	Patatas baby/Patatas nuevas	Krieltjes/Nieuwe aardappelen/Krieltjesaardappelen
 waxy_potatoes	produce	Waxy potatoes	Festkochende Kartoffeln	Pommes de terre à chair ferme	Patatas para cocer	Vastkokende aardappelen
 floury_potatoes	produce	Baking potatoes/Floury potatoes	Mehligkochende Kartoffeln/Backkartoffeln	Pommes de terre à purée	Patatas para asar	Kruimige aardappelen
 vine_tomatoes	produce	Vine tomatoes	Strauchtomaten/Rispentomaten	Tomates grappe	Tomates en rama	Trostomaten
@@ -453,34 +453,34 @@ portobello_mushrooms	produce	Portobello mushrooms	Portobello/Riesenchampignons	P
 oyster_mushrooms	produce	Oyster mushrooms	Austernpilze/Austernseitlinge	Pleurotes	Setas ostra/Setas de ostra	Oesterzwammen
 shiitake_mushrooms	produce	Shiitake mushrooms	Shiitake	Shiitakés	Shiitake	Shiitake
 king_oyster_mushrooms	produce	King oyster mushrooms	Kräuterseitlinge	Pleurotes du panicaut	Seta de cardo	Koningsoesterzwam
-chanterelles	produce	Chanterelles/Girolles	Pfifferlinge	Girolles/Chanterelles	Rebozuelos	Cantharellen
-porcini	produce	Porcini/Ceps	Steinpilze	Cèpes	Boletus	Eekhoorntjesbrood/Porcini
+chanterelles	produce	Chanterelles/Girolles	Pfifferlinge/Eierschwammerl	Girolles/Chanterelles	Rebozuelos	Cantharellen
+porcini	produce	Porcini/Ceps	Steinpilze/Herrenpilze	Cèpes	Boletus	Eekhoorntjesbrood/Porcini
 truffle	produce	Truffles	Trüffel	Truffe	Trufa	Truffel
 alfalfa_sprouts	produce	Alfalfa sprouts	Alfalfasprossen	Graines germées/Alfalfa	Brotes de alfalfa	Alfalfa/Kiemgroenten
-corn_on_the_cob	produce	Corn on the cob	Maiskolben	Épis de maïs	Mazorcas de maíz	Maiskolven
+corn_on_the_cob	produce	Corn on the cob	Maiskolben	Épis de maïs	Mazorcas de maíz/Mazorcas	Maiskolven
 baby_corn	produce	Baby corn	Babymais/Minimais	Mini maïs	Mazorquitas/Maíz baby	Babymais/Mini-maïs
 green_asparagus	produce	Green asparagus	Grüner Spargel	Asperges vertes	Espárragos trigueros/Espárragos verdes	Groene asperges
 white_asparagus	produce	White asparagus	Weißer Spargel	Asperges blanches	Espárragos blancos	Witte asperges
 rhubarb	produce	Rhubarb	Rhabarber	Rhubarbe	Ruibarbo	Rabarber
 vegetable_box	produce	Vegetable box	Gemüsekiste	Panier de légumes	Caja de verduras	Groentepakket
 crudites	produce	Vegetable sticks	Gemüsesticks	Bâtonnets de légumes	Bastones de verdura	Snackgroenten
-tangerine	produce	Tangerines	Tangerinen	Tangerines	Tangerinas	Tangerines
+tangerine	produce	Tangerines	Tangerinen	Tangerines	Tangerinas/Clementinas	Tangerines
 blood_orange	produce	Blood oranges	Blutorangen	Oranges sanguines	Naranjas sanguinas	Bloedsinaasappels
 juicing_oranges	produce	Juicing oranges	Saftorangen	Oranges à jus	Naranjas de zumo	Perssinaasappels
-grapefruit	produce	Pink grapefruit	Pink Grapefruit	Pamplemousse rose	Pomelo rosa	Roze grapefruit
+grapefruit	produce	Pink grapefruit	Pink Grapefruit	Pamplemousse rose	Pomelo rosa/Toronja	Roze grapefruit/Pompelmoes/Pompelmoezen
 red_grapes	produce	Red grapes	Rote Trauben	Raisin noir/Raisin rouge	Uvas rojas/Uvas negras	Rode druiven/Blauwe druiven
 green_grapes	produce	Green grapes/White grapes	Helle Trauben/Weiße Trauben	Raisin blanc	Uvas blancas/Uvas verdes	Witte druiven
 green_apples	produce	Green apples/Granny Smith	Grüne Äpfel/Granny Smith	Pommes vertes/Granny Smith	Manzanas verdes/Granny Smith	Groene appels/Granny Smith
 cooking_apples	produce	Cooking apples	Kochäpfel/Boskoop	Pommes à cuire	Manzanas reineta/Manzanas para asar	Moesappels/Goudreinetten
-red_currant	produce	Redcurrants	Johannisbeeren/Rote Johannisbeeren	Groseilles	Grosellas rojas/Grosellas	Rode bessen/Aalbessen
-blackcurrant	produce	Blackcurrants	Schwarze Johannisbeeren	Cassis	Grosellas negras/Casis	Zwarte bessen
+red_currant	produce	Redcurrants	Johannisbeeren/Rote Johannisbeeren/Ribiseln/Ribisel	Groseilles	Grosellas rojas/Grosellas	Rode bessen/Aalbessen
+blackcurrant	produce	Blackcurrants	Schwarze Johannisbeeren/Schwarze Ribiseln/Cassis	Cassis	Grosellas negras/Casis	Zwarte bessen
 gooseberry	produce	Gooseberries	Stachelbeeren	Groseilles à maquereau	Grosellas espinosas/Uvas espinas	Kruisbessen
-cranberry	produce	Cranberries	Cranberrys/Moosbeeren	Canneberges/Cranberries	Arándanos rojos	Cranberry's/Veenbessen
+cranberry	produce	Cranberries	Cranberrys/Moosbeeren	Canneberges/Cranberries/Atocas	Arándanos rojos	Cranberry's/Veenbessen
 lingonberry	produce	Lingonberries	Preiselbeeren	Airelles rouges	Arándanos rojos silvestres	Rode bosbessen/Vossenbessen
 elderberry	produce	Elderberries	Holunderbeeren	Baies de sureau	Bayas de saúco	Vlierbessen
 mixed_berries	produce	Mixed berries	Beerenmix/Beeren	Fruits rouges	Frutos rojos	Rood fruit/Bosvruchten
-passion_fruit	produce	Passion fruit	Maracuja/Passionsfrucht	Fruits de la passion	Maracuyá	Passievruchten
-papaya	produce	Papaya	Papaya	Papaye	Papaya	Papaja
+passion_fruit	produce	Passion fruit	Maracuja/Passionsfrucht	Fruits de la passion	Maracuyá/Parchita	Passievruchten
+papaya	produce	Papaya/Paw paw/Pawpaw	Papaya	Papaye	Papaya	Papaja
 persimmon	produce	Persimmon/Sharon fruit	Kaki/Sharonfrucht	Kaki	Caqui	Kaki
 lychee	produce	Lychees	Litschis	Litchis	Lichis	Lychees
 dragon_fruit	produce	Dragon fruit	Drachenfrucht	Pitaya/Fruit du dragon	Pitahaya/Fruta del dragón	Drakenfruit
@@ -492,7 +492,7 @@ guava	produce	Guava	Guave	Goyave	Guayaba	Guave
 sour_cherry	produce	Sour cherries	Sauerkirschen	Griottes	Guindas	Zure kersen/Krieken/Morellen
 mirabelle_plum	produce	Mirabelles	Mirabellen	Mirabelles	Ciruelas mirabel	Mirabellen
 prune_plum	produce	Damsons	Zwetschgen/Zwetschken	Quetsches	Ciruelas damascenas	Kwetsen
-cantaloupe	produce	Cantaloupe/Charentais melon	Cantaloupe-Melone	Melon charentais	Melón cantalupo	Cantaloupe meloen
+cantaloupe	produce	Cantaloupe/Charentais melon/Rockmelon	Cantaloupe-Melone	Melon charentais	Melón cantalupo	Cantaloupe meloen
 galia_melon	produce	Galia melon	Galiamelone	Melon Galia	Melón Galia	Galiameloen
 fruit_salad	produce	Fruit salad	Obstsalat	Salade de fruits	Macedonia/Ensalada de frutas	Fruitsalade
 tarragon	produce	Tarragon	Estragon	Estragon	Estragón	Dragon
@@ -514,7 +514,7 @@ chestnuts	produce	Chestnuts	Maronen/Esskastanien	Châtaignes/Marrons	Castañas	K
 aloe_vera	produce	Aloe vera	Aloe vera	Aloe vera	Aloe vera	Aloë vera
 seaweed	produce	Seaweed/Samphire	Queller/Algen	Algues/Salicorne	Algas/Salicornia	Zeewier/Zeekraal
 whole_milk	dairy	Whole milk	Vollmilch	Lait entier	Leche entera	Volle melk
-semi_skimmed_milk	dairy	Semi-skimmed milk	Fettarme Milch	Lait demi-écrémé	Leche semidesnatada	Halfvolle melk
+semi_skimmed_milk	dairy	Semi-skimmed milk/Semi skimmed	Fettarme Milch	Lait demi-écrémé	Leche semidesnatada	Halfvolle melk
 skimmed_milk	dairy	Skimmed milk/Skim milk	Magermilch	Lait écrémé	Leche desnatada	Magere melk
 uht_milk	dairy	Long-life milk/UHT milk	H-Milch/Haltbare Milch	Lait UHT	Leche UHT	Houdbare melk
 powdered_milk	dairy	Milk powder/Powdered milk	Milchpulver	Lait en poudre	Leche en polvo	Melkpoeder
@@ -525,9 +525,9 @@ plant_milk	dairy	Plant milk	Pflanzenmilch/Pflanzendrink	Boisson végétale/Lait 
 rice_milk	dairy	Rice milk/Rice drink	Reismilch/Reisdrink	Lait de riz	Bebida de arroz/Leche de arroz	Rijstmelk
 coconut_drink	dairy	Coconut drink	Kokosdrink	Boisson coco	Bebida de coco	Kokosdrink
 hazelnut_milk	dairy	Hazelnut milk	Haselnussdrink	Lait de noisette	Bebida de avellana	Hazelnootmelk
-double_cream	dairy	Double cream	Crème double	Crème épaisse/Crème double	Nata para montar 35%	Dubbele room
-cooking_cream	dairy	Cooking cream	Kochsahne	Crème de cuisson	Nata para cocinar	Kookroom
-single_cream_15	dairy	Single cream	Kaffeesahne	Crème fleurette	Nata líquida	Koffieroom
+double_cream	dairy	Double cream/Thickened cream	Crème double/Doppelrahm	Crème épaisse/Crème double	Nata para montar 35%	Dubbele room
+cooking_cream	dairy	Cooking cream	Kochsahne	Crème de cuisson	Nata para cocinar	Kookroom/Culinaire room
+single_cream_15	dairy	Single cream/Pouring cream	Kaffeesahne/Kaffeerahm/Halbrahm/Kaffeeobers	Crème fleurette	Nata líquida	Koffieroom
 clotted_cream_50	dairy	Clotted cream	Clotted Cream	Clotted cream	Crema cuajada	Clotted cream
 whipped_cream_spray	dairy	Squirty cream/Spray cream	Sprühsahne	Chantilly/Crème chantilly	Nata en spray	Spuitslagroom/Slagroom spuitbus
 oat_cream	dairy	Oat cream	Hafersahne/Hafer Cuisine	Crème d'avoine	Nata de avena/Crema de avena	Haverroom
@@ -552,7 +552,7 @@ lassi	dairy	Lassi	Lassi	Lassi	Lassi	Lassi
 ayran	dairy	Ayran	Ayran	Ayran	Ayran	Ayran
 fromage_blanc	dairy	Fromage frais	Frischkäsezubereitung	Fromage blanc/Petit-suisse	Queso batido	Verse kaas
 low_fat_quark	dairy	Low-fat quark	Magerquark	Fromage blanc maigre	Queso quark desnatado	Magere kwark
-herb_quark	dairy	Herb quark	Kräuterquark	Fromage blanc aux herbes	Quark con hierbas	Kruidenkwark
+herb_quark	dairy	Herb quark	Kräuterquark/Kräutertopfen/Liptauer	Fromage blanc aux herbes	Quark con hierbas	Kruidenkwark
 fruit_quark	dairy	Fruit quark	Fruchtquark	Fromage blanc aux fruits	Quark de frutas	Vruchtenkwark
 vanilla_custard	dairy	Custard	Vanillepudding	Crème anglaise	Natillas	Vla/Vanillevla
 flan	dairy	Crème caramel/Flan	Karamellpudding	Flan/Crème caramel	Flan	Flan/Crème caramel
@@ -593,16 +593,16 @@ paneer	dairy	Paneer	Paneer	Paneer	Paneer	Paneer
 vegan_cheese	dairy	Vegan cheese	Veganer Käse	Fromage végétal/Fauxmage	Queso vegano	Vegan kaas
 babybel	dairy	Mini cheeses	Mini-Käse	Mini fromages	Mini quesos	Minikaasjes
 quail_egg	dairy	Quail eggs	Wachteleier	~~ufs de caille	Huevos de codorniz	Kwarteleitjes
-egg_yolk	dairy	Egg yolks	Eigelb	Jaunes d'~ufs	Yemas de huevo	Eigeel/Eidooiers
+egg_yolk	dairy	Egg yolks	Eigelb/Dotter	Jaunes d'~ufs	Yemas de huevo	Eigeel/Eidooiers
 hard_boiled_egg	dairy	Boiled eggs	Gekochte Eier	~~ufs durs	Huevos cocidos	Gekookte eieren
 egg_salad	dairy	Egg salad	Eiersalat	Salade d'~ufs	Ensalada de huevo	Eiersalade
-chicken_drumstick	meat	Chicken drumsticks	Hähnchenkeulen/Hähnchenunterschenkel	Pilons de poulet	Muslitos de pollo	Kippenpoten/Drumsticks
+chicken_drumstick	meat	Chicken drumsticks/Drumsticks	Hähnchenkeulen/Hähnchenunterschenkel	Pilons de poulet	Muslitos de pollo	Kippenpoten/Drumsticks/Kippenboutjes
 chicken_leg	meat	Chicken legs	Hähnchenschlegel/Ganze Hähnchenschenkel	Cuisses de poulet entières	Cuartos traseros de pollo	Kippenbouten
-whole_chicken	meat	Whole chicken	Ganzes Hähnchen/Brathähnchen	Poulet entier	Pollo entero	Hele kip
+whole_chicken	meat	Whole chicken	Ganzes Hähnchen/Brathähnchen/Hendl	Poulet entier	Pollo entero	Hele kip
 roast_chicken	meat	Roast chicken/Rotisserie chicken	Grillhähnchen	Poulet rôti	Pollo asado	Gebraden kip/Kip aan het spit
 ground_chicken	meat	Chicken mince/Ground chicken	Hähnchenhackfleisch	Poulet haché	Carne picada de pollo	Kipgehakt
 ground_turkey	meat	Turkey mince/Ground turkey	Putenhackfleisch	Dinde hachée	Carne picada de pavo	Kalkoengehakt
-chicken_strips	meat	Chicken strips	Hähnchengeschnetzeltes	Émincé de poulet/Aiguillettes de poulet	Tiras de pollo	Kipreepjes
+chicken_strips	meat	Chicken strips	Hähnchengeschnetzeltes/Pouletgeschnetzeltes	Émincé de poulet/Aiguillettes de poulet	Tiras de pollo	Kipreepjes
 chicken_nuggets	meat	Chicken nuggets	Chicken Nuggets	Nuggets de poulet	Nuggets de pollo	Kipnuggets
 chicken_schnitzel	meat	Breaded chicken	Hähnchenschnitzel	Poulet pané/Cordon bleu	Pollo empanado	Kipschnitzel
 chicken_liver	meat	Chicken livers	Hähnchenleber	Foies de volaille	Hígado de pollo	Kippenlevers
@@ -619,16 +619,16 @@ pheasant	meat	Pheasant	Fasan	Faisan	Faisán	Fazant
 veal	meat	Veal	Kalbfleisch	Veau	Ternera blanca	Kalfsvlees
 veal_cutlet	meat	Veal cutlets	Kalbsschnitzel	Escalopes de veau	Escalopes de ternera	Kalfsschnitzel
 veal_shank	meat	Osso buco	Kalbshaxe/Ossobuco	Osso buco/Jarret de veau	Osobuco	Ossobuco/Kalfsschenkel
-mixed_minced_meat	meat	Mixed mince	Gemischtes Hackfleisch	Viande hachée mélangée	Carne picada mixta	Half-om-half gehakt
-pork_mince	meat	Minced pork/Ground pork	Schweinehackfleisch	Porc haché	Carne picada de cerdo	Varkensgehakt
-minced_lamb	meat	Minced lamb/Ground lamb	Lammhackfleisch	Agneau haché	Carne picada de cordero	Lamsgehakt
-beef_goulash	meat	Stewing beef/Beef stew meat	Rindergulasch/Gulasch	B~uf bourguignon/B~uf à braiser	Carne para guisar/Ternera para guisar	Stoofvlees/Runderlappen
+mixed_minced_meat	meat	Mixed mince	Gemischtes Hackfleisch/Gemischtes Hack/Gemischtes Faschiertes	Viande hachée mélangée/Haché porc et boeuf	Carne picada mixta	Half-om-half gehakt/Gemengd gehakt/Half om half
+pork_mince	meat	Minced pork/Ground pork/Pork mince/Pork and beef mince	Schweinehackfleisch/Schweinehack	Porc haché	Carne picada de cerdo	Varkensgehakt
+minced_lamb	meat	Minced lamb/Ground lamb/Lamb mince	Lammhackfleisch	Agneau haché	Carne picada de cordero	Lamsgehakt
+beef_goulash	meat	Stewing beef/Beef stew meat/Stewing steak/Braising steak	Rindergulasch/Gulasch	B~uf bourguignon/B~uf à braiser	Carne para guisar/Ternera para guisar	Stoofvlees/Runderlappen
 beef_soup_meat	meat	Soup meat	Suppenfleisch	Pot-au-feu	Carne para caldo	Soepvlees
-beef_roast	meat	Roasting beef/Beef joint	Rinderbraten	Rôti de b~uf	Asado de ternera/Redondo de ternera	Runderbraadstuk
+beef_roast	meat	Roasting beef/Beef joint/Topside/Silverside/Roasting joint	Rinderbraten	Rôti de b~uf	Asado de ternera/Redondo de ternera	Runderbraadstuk
 beef_brisket	meat	Beef brisket	Rinderbrust	Poitrine de b~uf	Pecho de ternera	Runderborst/Brisket
-beef_fillet	meat	Beef fillet/Tenderloin	Rinderfilet	Filet de b~uf	Solomillo de ternera	Ossenhaas/Runderhaas
-rump_steak	meat	Rump steak	Rumpsteak	Rumsteck/Steak de b~uf	Filete de cadera	Rumpsteak
-rib_eye_steak	meat	Rib-eye steak	Rib-Eye-Steak	Entrecôte	Entrecot	Ribeye/Entrecote
+beef_fillet	meat	Beef fillet/Tenderloin/Fillet steak	Rinderfilet/Lungenbraten	Filet de b~uf	Solomillo de ternera	Ossenhaas/Runderhaas
+rump_steak	meat	Rump steak/Sirloin steak/Sirloin	Rumpsteak/Beiried	Rumsteck/Steak de b~uf	Filete de cadera	Rumpsteak
+rib_eye_steak	meat	Rib-eye steak/Scotch fillet	Rib-Eye-Steak	Entrecôte	Entrecot	Ribeye/Entrecote
 beef_ribs	meat	Beef ribs/Short ribs	Rinderrippen	Plat de côtes	Costillas de ternera	Runderribben
 beef_strips	meat	Beef strips	Rindergeschnetzeltes	Émincé de b~uf	Tiras de ternera	Biefreepjes/Biefstukreepjes
 beef_roulade	meat	Beef roulades	Rouladen/Rinderrouladen	Paupiettes de b~uf	Rollitos de ternera	Blinde vinken/Runderrollade
@@ -636,7 +636,7 @@ oxtail	meat	Oxtail	Ochsenschwanz	Queue de b~uf	Rabo de toro	Ossenstaart
 beef_bones	meat	Bones for stock/Marrow bones	Suppenknochen/Markknochen	Os à moelle	Huesos para caldo/Huesos de tuétano	Mergpijpjes/Soepbotten
 beef_liver	meat	Beef liver	Rinderleber	Foie de b~uf	Hígado de ternera	Runderlever
 beef_tongue	meat	Beef tongue	Rinderzunge	Langue de b~uf	Lengua de ternera	Rundertong
-burger_patty	meat	Burger patties/Burgers	Burger-Patties/Frikadellen für Burger	Steaks hachés pour burger	Hamburguesas	Hamburgers
+burger_patty	meat	Burger patties/Burgers/Beefburgers	Burger-Patties/Frikadellen für Burger	Steaks hachés pour burger	Hamburguesas	Hamburgers
 beef_tartare	meat	Steak tartare	Tatar/Rindertatar	Steak tartare/Tartare de b~uf	Steak tartar	Tartaar
 beef_carpaccio	meat	Beef carpaccio	Rindercarpaccio	Carpaccio de b~uf	Carpaccio de ternera	Carpaccio
 pork_chop	meat	Pork chops	Schweinekoteletts/Koteletts	Côtes de porc	Chuletas de cerdo	Karbonades/Varkenskoteletten
@@ -647,19 +647,19 @@ pork_shoulder	meat	Pork shoulder/Pulled pork	Schweineschulter/Pulled Pork	Épaul
 pork_roast	meat	Pork roast/Pork joint	Schweinebraten	Rôti de porc	Lomo asado/Asado de cerdo	Varkensrollade/Fricandeau
 pork_loin	meat	Pork loin	Schweinelachs/Lachsbraten	Longe de porc	Lomo de cerdo	Varkensfilet/Varkenslende
 pork_ribs	meat	Spare ribs/Pork ribs	Spareribs/Schälrippchen	Travers de porc	Costillas de cerdo	Spareribs/Varkensribben
-pork_neck	meat	Pork neck	Schweinenacken/Nackensteak	Échine de porc	Aguja de cerdo	Varkensnek/Halskarbonade
+pork_neck	meat	Pork neck	Schweinenacken/Nackensteak/Schopfbraten/Schweinehals	Échine de porc	Aguja de cerdo	Varkensnek/Halskarbonade
 pork_strips	meat	Pork strips	Geschnetzeltes	Émincé de porc	Tiras de cerdo	Varkensreepjes/Shoarmavlees
-pork_knuckle	meat	Pork knuckle	Schweinshaxe/Eisbein	Jarret de porc	Codillo	Varkensschenkel
+pork_knuckle	meat	Pork knuckle	Schweinshaxe/Eisbein/Stelze/Haxe	Jarret de porc	Codillo	Varkensschenkel
 pork_liver	meat	Pork liver	Schweineleber	Foie de porc	Hígado de cerdo	Varkenslever
 lamb_chops	meat	Lamb chops	Lammkoteletts	Côtelettes d'agneau	Chuletas de cordero	Lamskoteletten
 lamb_leg	meat	Leg of lamb	Lammkeule	Gigot d'agneau	Pierna de cordero	Lamsbout
 lamb_shoulder	meat	Lamb shoulder	Lammschulter	Épaule d'agneau	Paletilla de cordero	Lamsschouder
 lamb_shank	meat	Lamb shanks	Lammhaxe	Souris d'agneau	Jarrete de cordero	Lamsschenkel
 lamb_fillet	meat	Lamb fillet	Lammfilet	Filet d'agneau	Solomillo de cordero	Lamsfilet
-bacon_bits	meat	Bacon bits/Lardons	Speckwürfel/Schinkenwürfel	Lardons	Taquitos de bacon/Taquitos de jamón	Spekblokjes/Spekreepjes
+bacon_bits	meat	Bacon bits/Lardons	Speckwürfel/Schinkenwürfel	Lardons/Allumettes de lardons	Taquitos de bacon/Taquitos de jamón	Spekblokjes/Spekreepjes/Spekjes
 pancetta	meat	Pancetta	Pancetta	Pancetta	Panceta italiana	Pancetta
 guanciale	meat	Guanciale	Guanciale	Guanciale	Guanciale	Guanciale
-smoked_ham	meat	Smoked ham	Schwarzwälder Schinken/Räucherschinken	Jambon fumé	Jamón ahumado	Rookvlees/Gerookte ham
+smoked_ham	meat	Smoked ham/Gammon steak	Schwarzwälder Schinken/Räucherschinken/Selchfleisch/Geselchtes	Jambon fumé	Jamón ahumado	Rookvlees/Gerookte ham/Gerookte hesp
 iberico_ham	meat	Iberian ham	Ibérico-Schinken	Jambon ibérique	Jamón ibérico	Ibericoham
 turkey_ham	meat	Turkey slices	Putenbrustaufschnitt	Blanc de dinde en tranches/Jambon de dinde	Fiambre de pavo/Pavo en lonchas	Kalkoenfilet beleg
 sliced_chicken_breast	meat	Sliced chicken	Hähnchenbrustaufschnitt	Blanc de poulet en tranches	Pechuga de pollo en lonchas	Kipfilet beleg
@@ -668,20 +668,20 @@ corned_beef	meat	Corned beef	Corned Beef	Corned-beef	Carne en conserva	Corned be
 pastrami	meat	Pastrami	Pastrami	Pastrami	Pastrami	Pastrami
 bresaola	meat	Bresaola	Bresaola/Bündnerfleisch	Viande des Grisons/Bresaola	Cecina/Bresaola	Bresaola
 mortadella	meat	Mortadella	Mortadella	Mortadelle	Mortadela	Mortadella
-bologna_sausage	meat	Bologna	Fleischwurst/Lyoner	Saucisson à l'ail/Cervelas	Chóped/Mortadela lisa	Boterhamworst
+bologna_sausage	meat	Bologna	Fleischwurst/Lyoner/Extrawurst	Saucisson à l'ail/Cervelas	Chóped/Mortadela lisa	Boterhamworst
 pepperoni	meat	Pepperoni	Peperoniwurst	Pepperoni	Pepperoni	Pepperoni
 fuet	meat	Fuet	Fuet	Fuet	Fuet/Longaniza	Fuet
-dry_sausage	meat	Dry sausage	Dauerwurst/Cabanossi	Saucisson/Saucisson sec	Salchichón	Droge worst
+dry_sausage	meat	Dry sausage	Dauerwurst/Cabanossi/Landjäger/Kantwurst	Saucisson/Saucisson sec	Salchichón	Droge worst
 mettwurst	meat	Mettwurst	Mettwurst	Mettwurst	Embutido para untar	Metworst
 ground_pork_raw	meat	Raw minced pork	Mett	Chair à saucisse crue	Carne de cerdo cruda picada	Varkensgehakt rauw
 bratwurst	meat	Bratwurst	Bratwurst/Rostbratwurst	Saucisses à griller/Saucisse à griller/Bratwurst	Bratwurst/Salchichas para asar/Salchicha para asar	Braadworst
-vienna_sausages	meat	Frankfurters/Hot dogs	Wiener Würstchen/Bockwurst	Saucisses de Francfort/Knacks	Salchichas de Frankfurt	Knakworst/Frankfurters
+vienna_sausages	meat	Frankfurters/Hot dogs/Cocktail sausages/Chipolatas	Wiener Würstchen/Bockwurst/Frankfurter/Wienerli/Wiener/Würstel	Saucisses de Francfort/Knacks	Salchichas de Frankfurt/Vienesas/Salchichas de viena	Knakworst/Frankfurters
 weiwurst	meat	White sausage	Weißwurst	Boudin blanc	Salchicha blanca	Witte worst
 merguez	meat	Merguez	Merguez	Merguez	Merguez	Merguez
 nduja	meat	Nduja	Nduja	Nduja	Nduja	Nduja
 sobrasada	meat	Sobrasada	Sobrasada	Soubressade	Sobrasada	Sobrasada
 sausage_meat	meat	Sausage meat	Wurstbrät	Chair à saucisse	Carne de salchicha	Worstvlees
-frikadelle	meat	Rissoles	Frikadellen/Buletten	Fricadelles	Filetes rusos	Frikandellen
+frikadelle	meat	Rissoles	Frikadellen/Buletten/Faschierte Laibchen/Fleischlaberl/Fleischpflanzerl/Fleischküchle	Fricadelles	Filetes rusos	Frikandellen
 kebab_meat	meat	Kebab meat/Gyros/Kebab/Doner	Dönerfleisch/Gyros/Döner	Viande à kebab/Kebab	Carne de kebab/Kebab	Kebabvlees/Gyrosvlees/Kebab/Döner/Shoarma
 pate	meat	Pâté	Pastete/Leberpastete	Pâté/Terrine	Paté	Paté/Leverpastei
 foie_gras	meat	Foie gras/Goose liver	Foie gras/Gänseleber/Gänsestopfleber	Foie gras/Foie d'oie	Foie gras/Hígado de ganso	Foie gras/Ganzenlever
@@ -698,7 +698,7 @@ meat_substitute	meat	Meat substitute/Seitan	Fleischersatz/Seitan	Substitut de vi
 salmon_fillet	fish	Salmon fillets	Lachsfilet	Filet de saumon/Pavé de saumon	Filetes de salmón	Zalmfilet/Zalmmoot
 smoked_salmon	fish	Smoked salmon	Räucherlachs	Saumon fumé	Salmón ahumado	Gerookte zalm
 gravlax	fish	Gravlax	Graved Lachs	Gravlax	Gravlax/Salmón marinado	Gravad lax
-canned_tuna	fish	Tinned tuna/Canned tuna	Thunfisch in der Dose/Dosenthunfisch	Thon en boîte	Atún en lata	Tonijn in blik
+canned_tuna	fish	Tinned tuna/Canned tuna/Tin of tuna	Thunfisch in der Dose/Dosenthunfisch	Thon en boîte/Boîte de thon	Atún en lata/Lata de atún/Latas de atún	Tonijn in blik
 tuna_in_oil	fish	Tuna in oil	Thunfisch in Öl	Thon à l'huile	Atún en aceite	Tonijn in olie
 tuna_in_water	fish	Tuna in brine/Tuna in water	Thunfisch im eigenen Saft	Thon au naturel	Atún al natural	Tonijn in water
 haddock	fish	Haddock	Schellfisch	Églefin/Haddock	Eglefino	Schelvis
@@ -708,7 +708,7 @@ trout	fish	Trout	Forelle	Truite	Trucha	Forel
 smoked_trout	fish	Smoked trout	Räucherforelle	Truite fumée	Trucha ahumada	Gerookte forel
 mackerel	fish	Mackerel	Makrele	Maquereau	Caballa	Makreel
 smoked_mackerel	fish	Smoked mackerel	Geräucherte Makrele	Maquereau fumé	Caballa ahumada	Gerookte makreel
-herring	fish	Herring	Hering	Hareng	Arenque	Haring
+herring	fish	Herring/Kippers	Hering	Hareng	Arenque	Haring
 matjes_fillet	fish	Matjes herring	Matjes	Filets de hareng	Arenque en salmuera	Hollandse nieuwe/Maatjesharing
 rollmops	fish	Rollmops	Rollmops	Rollmops	Rollmops	Rolmops
 fresh_sardines	fish	Fresh sardines	Frische Sardinen	Sardines fraîches	Sardinas frescas	Verse sardines
@@ -734,8 +734,8 @@ crab	fish	Crab	Krebs/Krabbe	Crabe/Tourteau	Cangrejo	Krab
 crab_sticks	fish	Crab sticks/Surimi	Surimi	Surimi/Bâtonnets de crabe	Palitos de cangrejo/Surimi	Krabsticks/Surimi
 lobster	fish	Lobster	Hummer	Homard	Bogavante/Langosta	Kreeft
 langoustines	fish	Langoustines/Scampi	Scampi/Kaisergranat	Langoustines	Cigalas	Langoustines/Scampi
-north_sea_shrimp	fish	Brown shrimp	Nordseekrabben	Crevettes grises	Quisquillas	Hollandse garnalen
-king_prawns	fish	King prawns	Riesengarnelen	Gambas	Langostinos	Gamba's/Tijgergarnalen
+north_sea_shrimp	fish	Brown shrimp	Nordseekrabben	Crevettes grises	Quisquillas	Hollandse garnalen/Grijze garnalen
+king_prawns	fish	King prawns/Tiger prawns	Riesengarnelen	Gambas	Langostinos	Gamba's/Tijgergarnalen
 clam_meat	fish	Clams	Venusmuscheln/Vongole	Palourdes	Almejas	Venusschelpen/Vongole
 scallop	fish	Scallops	Jakobsmuscheln	Noix de Saint-Jacques	Vieiras	Sint-jakobsschelpen/Coquilles
 oysters	fish	Oysters	Austern	Huîtres	Ostras	Oesters
@@ -744,7 +744,7 @@ fish_roe	fish	Fish roe/Caviar	Kaviar	~~ufs de lump/Caviar	Huevas/Caviar	Viskuit/
 fish_cakes	fish	Fishcakes	Fischfrikadellen	Croquettes de poisson	Croquetas de pescado	Viskoekjes
 fish_fillet	fish	Fish fillets/White fish	Fischfilet	Filets de poisson/Poisson blanc	Filetes de pescado/Pescado blanco	Visfilet/Witvis
 breaded_fish	fish	Breaded fish	Backfisch/Schlemmerfilet	Poisson pané	Pescado rebozado	Kibbeling/Lekkerbekje
-white_bread	bakery	White bread	Weißbrot	Pain blanc	Pan blanco	Witbrood
+white_bread	bakery	White bread	Weißbrot	Pain blanc	Pan blanco	Witbrood/Wit brood/Casinobrood
 sourdough_bread	bakery	Sourdough bread	Sauerteigbrot	Pain au levain	Pan de masa madre	Zuurdesembrood
 rye_bread	bakery	Rye bread	Roggenbrot	Pain de seigle	Pan de centeno	Roggebrood
 pumpernickel	bakery	Pumpernickel	Pumpernickel	Pumpernickel/Pain noir	Pan negro/Pan alemán	Pumpernickel
@@ -759,21 +759,21 @@ focaccia	bakery	Focaccia	Focaccia	Focaccia	Focaccia	Focaccia
 flatbread	bakery	Flatbread	Fladenbrot	Pain plat/Pain libanais	Pan plano/Pan árabe	Platbrood/Turks brood
 bake_at_home_rolls	bakery	Part-baked rolls	Aufbackbrötchen	Petits pains précuits	Panecillos precocidos	Afbakbroodjes
 soft_rolls	bakery	Milk rolls	Weiche Brötchen	Petits pains moelleux	Panecillos de leche/Medias noches	Zachte bolletjes
-hot_dog_buns	bakery	Hot dog buns	Hotdog-Brötchen	Pains à hot-dog	Panes de perrito/Panes de hot dog	Hotdogbroodjes
-raisin_bread	bakery	Raisin bread	Rosinenbrot	Pain aux raisins	Pan de pasas	Krentenbrood/Rozijnenbrood
+hot_dog_buns	bakery	Hot dog buns	Hotdog-Brötchen	Pains à hot-dog	Panes de perrito/Panes de hot dog/Pan de completo/Pan para hot dogs/Pan de pancho	Hotdogbroodjes
+raisin_bread	bakery	Raisin bread	Rosinenbrot	Pain aux raisins/Cramique	Pan de pasas	Krentenbrood/Rozijnenbrood
 brioche	bakery	Brioche	Brioche	Brioche	Brioche	Brioche
-yeast_braid	bakery	Plaited bread/Challah	Hefezopf	Brioche tressée	Trenza dulce/Jalá	Vlechtbrood
+yeast_braid	bakery	Plaited bread/Challah	Hefezopf/Zopf/Butterzopf/Striezel	Brioche tressée	Trenza dulce/Jalá	Vlechtbrood
 stollen	bakery	Stollen	Christstollen/Stollen	Stollen	Stollen	Kerststol
 panettone	bakery	Panettone	Panettone	Panettone	Panettone	Panettone
 hot_cross_bun	bakery	Hot cross buns	Osterbrötchen	Brioches de Pâques	Bollos de Pascua	Paasbroodjes
 scones	bakery	Scones	Scones	Scones	Scones	Scones
-chocolate_croissant	bakery	Chocolate croissants	Schokocroissants/Schokobrötchen	Pains au chocolat/Chocolatines	Napolitanas de chocolate	Chocoladebroodjes
+chocolate_croissant	bakery	Chocolate croissants	Schokocroissants/Schokobrötchen	Pains au chocolat/Chocolatines/Couque au chocolat	Napolitanas de chocolate	Chocoladebroodjes/Chocoladekoeken
 cinnamon_roll	bakery	Cinnamon rolls	Zimtschnecken	Roulés à la cannelle	Rollos de canela	Kaneelbroodjes
-danish_pastry	bakery	Danish pastries	Plunderteilchen/Teilchen	Viennoiseries	Bollería/Pastas danesas	Koffiebroodjes
+danish_pastry	bakery	Danish pastries	Plunderteilchen/Teilchen	Viennoiseries/Couques/Couque suisse	Bollería/Pastas danesas/Facturas	Koffiebroodjes/Koffiekoeken/Boterkoeken
 doughnut	bakery	Doughnuts/Donuts	Donuts	Donuts/Beignets	Dónuts/Rosquillas	Donuts
-jelly_doughnut	bakery	Jam doughnuts	Berliner/Krapfen	Beignets à la confiture/Boules de Berlin	Berlinas	Berliner bollen
-pancake	bakery	Pancakes	Pfannkuchen	Pancakes	Tortitas	Pannenkoeken
-crepes	bakery	Crêpes	Crêpes	Crêpes	Crepes	Flensjes/Crêpes
+jelly_doughnut	bakery	Jam doughnuts	Berliner/Krapfen/Faschingskrapfen/Kreppel	Beignets à la confiture/Boules de Berlin	Berlinas	Berliner bollen
+pancake	bakery	Pancakes	Pfannkuchen/Eierkuchen	Pancakes	Tortitas/Panqueques/Hotcakes/Panquecas	Pannenkoeken
+crepes	bakery	Crêpes	Crêpes/Palatschinken	Crêpes	Crepes	Flensjes/Crêpes
 waffles	bakery	Waffles	Waffeln	Gaufres	Gofres	Wafels
 sponge_cake	bakery	Sponge cake	Biskuitkuchen/Rührkuchen	Génoise/Quatre-quarts	Bizcocho	Cake/Cakejes
 madeleines	bakery	Madeleines	Madeleines	Madeleines	Magdalenas	Madeleines
@@ -815,7 +815,7 @@ frozen_fruit_mix	frozen	Frozen fruit	TK-Obst	Fruits surgelés	Fruta congelada	Di
 frozen_fish	frozen	Frozen fish	TK-Fisch	Poisson surgelé	Pescado congelado	Diepvriesvis
 frozen_shrimp	frozen	Frozen prawns	TK-Garnelen	Crevettes surgelées	Gambas congeladas	Diepvriesgarnalen
 frozen_chicken	frozen	Frozen chicken	TK-Hähnchen	Poulet surgelé	Pollo congelado	Diepvrieskip
-frozen_potato_wedges	frozen	Potato wedges	Kartoffelecken/Wedges	Potatoes/Quartiers de pommes de terre	Patatas gajo/Patatas deluxe	Aardappelpartjes/Aardappelwedges
+frozen_potato_wedges	frozen	Potato wedges/Wedges	Kartoffelecken/Wedges	Potatoes/Quartiers de pommes de terre	Patatas gajo/Patatas deluxe	Aardappelpartjes/Aardappelwedges
 hash_browns	frozen	Hash browns/Rösti	Rösti/Kartoffelpuffer	Röstis/Galettes de pommes de terre	Rösti/Hash browns	Rösti
 potato_croquettes	frozen	Potato croquettes	Kartoffelkroketten	Croquettes de pommes de terre	Croquetas de patata	Aardappelkroketjes
 frozen_onion_rings	frozen	Onion rings	Zwiebelringe	Rondelles d'oignon surgelées/Onion rings	Aros de cebolla	Uienringen
@@ -825,10 +825,10 @@ frozen_puff_pastry	frozen	Frozen pastry	TK-Blätterteig	Pâte feuilletée surgel
 frozen_bread	frozen	Frozen bread	TK-Brot/TK-Brötchen	Pain surgelé	Pan congelado	Diepvriesbrood
 frozen_dumplings	frozen	Frozen dumplings	TK-Teigtaschen	Raviolis surgelés	Empanadillas congeladas	Diepvriesdumplings
 frozen_edamame	frozen	Frozen edamame	TK-Edamame	Edamames surgelés	Edamame congelado	Diepvriesedamame
-ice_lollies	frozen	Ice lollies/Popsicles	Wassereis	Glaces à l'eau/Bâtonnets glacés	Polos	Waterijsjes
+ice_lollies	frozen	Ice lollies/Popsicles/Icy poles	Wassereis/Stieleis/Glacestängel	Glaces à l'eau/Bâtonnets glacés/Popsicles	Polos/Paletas heladas/Paletas de hielo	Waterijsjes/IJslolly's/Raketjes
 ice_cream_cones	frozen	Ice cream cones/Cornets	Eiswaffeln/Eistüten	Cornets de glace/Cônes	Cucuruchos/Conos de helado	IJshoorntjes
 sorbet	frozen	Sorbet	Sorbet	Sorbet	Sorbete	Sorbetijs
-frozen_yogurt	frozen	Frozen yogurt	Frozen Yogurt	Yaourt glacé	Yogur helado	Yoghurtijs/Frozen yoghurt
+frozen_yogurt	frozen	Frozen yogurt/Frozen yoghurt	Frozen Yogurt	Yaourt glacé	Yogur helado	Yoghurtijs/Frozen yoghurt
 still_water	beverages	Still water	Stilles Wasser	Eau plate	Agua sin gas	Plat water/Bronwater
 tonic_water	beverages	Tonic water	Tonic Water	Eau tonique/Schweppes	Tónica	Tonic
 ginger_ale	beverages	Ginger ale	Ginger Ale	Ginger ale	Ginger ale	Ginger ale
@@ -836,12 +836,12 @@ ginger_beer	beverages	Ginger beer	Ginger Beer	Ginger beer	Cerveza de jengibre	Ge
 bitter_lemon	beverages	Bitter lemon	Bitter Lemon	Bitter lemon	Bitter lemon	Bitter lemon
 orange_soda	beverages	Orange soda/Fanta	Orangenlimonade/Fanta	Soda à l'orange/Fanta	Refresco de naranja/Fanta	Sinas/Fanta
 diet_cola	beverages	Diet coke/Coke zero	Cola light/Cola zero	Coca zero/Coca light	Coca-Cola zero	Cola light/Cola zero
-lemon_soda	beverages	Lemon soda/Sprite	Zitronenlimonade/Sprite	Limonade/Sprite	Gaseosa/Refresco de limón	Citroenlimonade/Sprite
+lemon_soda	beverages	Lemon soda/Sprite	Zitronenlimonade/Sprite/Zitronenlimo	Limonade/Sprite	Gaseosa/Refresco de limón	Citroenlimonade/Sprite
 sports_drink	beverages	Sports drink	Sportgetränk/Isodrink	Boisson isotonique	Bebida isotónica	Sportdrank
 coconut_water	beverages	Coconut water	Kokoswasser	Eau de coco	Agua de coco	Kokoswater
 kombucha	beverages	Kombucha	Kombucha	Kombucha	Kombucha	Kombucha
 flavored_water	beverages	Flavoured water	Wasser mit Geschmack	Eau aromatisée	Agua con sabor	Water met een smaakje
-juice	beverages	Juice/Fruit juice	Saft/Fruchtsaft	Jus de fruits	Zumo/Jugo	Vruchtensap/Sap
+juice	beverages	Juice/Fruit juice	Saft/Fruchtsaft	Jus de fruits/Jus	Zumo/Jugo	Vruchtensap/Sap/Fruitsap/Sapjes
 multivitamin_juice	beverages	Multivitamin juice	Multivitaminsaft	Jus multivitaminé	Zumo multifrutas	Multivitaminesap
 grape_juice	beverages	Grape juice	Traubensaft	Jus de raisin	Zumo de uva/Mosto	Druivensap
 tomato_juice	beverages	Tomato juice	Tomatensaft	Jus de tomate	Zumo de tomate	Tomatensap
@@ -855,7 +855,7 @@ mango_juice	beverages	Mango juice	Mangosaft	Jus de mangue	Zumo de mango	Mangosap
 grapefruit_juice	beverages	Grapefruit juice	Grapefruitsaft	Jus de pamplemousse	Zumo de pomelo	Grapefruitsap
 currant_juice	beverages	Blackcurrant juice	Johannisbeersaft	Jus de cassis	Zumo de grosella	Bessensap
 vegetable_juice	beverages	Vegetable juice	Gemüsesaft	Jus de légumes	Zumo de verduras	Groentesap
-lemon_juice	beverages	Lemon juice	Zitronensaft	Jus de citron	Zumo de limón	Citroensap
+lemon_juice	beverages	Lemon juice	Zitronensaft	Jus de citron	Zumo de limón/Jugo de limón	Citroensap
 lime_juice	beverages	Lime juice	Limettensaft	Jus de citron vert	Zumo de lima	Limoensap
 smoothie	beverages	Smoothies	Smoothies	Smoothies	Smoothies/Batidos de frutas	Smoothies
 juice_boxes	beverages	Juice boxes	Trinkpäckchen	Briques de jus	Zumitos/Minibriks	Pakjes drinken
@@ -872,7 +872,7 @@ rooibos_tea	beverages	Rooibos tea	Rooibostee	Rooibos	Té rooibos	Rooibosthee
 ginger_tea	beverages	Ginger tea	Ingwertee	Infusion au gingembre	Infusión de jengibre	Gemberthee
 chai_tea	beverages	Chai tea	Chai-Tee	Thé chaï	Té chai	Chai-thee
 matcha_tea	beverages	Matcha	Matcha	Matcha	Matcha	Matcha
-mate_tea	beverages	Mate tea	Mate-Tee	Maté	Yerba mate	Maté
+mate_tea	beverages	Mate tea	Mate-Tee	Maté	Yerba mate/Yerba	Maté
 ground_coffee	beverages	Ground coffee	Gemahlener Kaffee/Filterkaffee	Café moulu	Café molido	Gemalen koffie/Filterkoffie
 instant_coffee	beverages	Instant coffee	Instantkaffee	Café soluble	Café soluble/Nescafé	Oploskoffie
 decaf_coffee	beverages	Decaf coffee/Decaf	Entkoffeinierter Kaffee	Café décaféiné/Déca	Café descafeinado/Descafeinado	Cafeïnevrije koffie/Decafé
@@ -913,14 +913,14 @@ pralines	snacks	Box of chocolates/Pralines	Pralinen	Chocolats/Ballotin de chocol
 easter_eggs_chocolate	snacks	Easter eggs	Ostereier/Schokoladeneier	~~ufs de Pâques	Huevos de Pascua	Paaseitjes
 advent_calendar	snacks	Advent calendar	Adventskalender	Calendrier de l'avent	Calendario de adviento	Adventskalender
 marshmallows	snacks	Marshmallows	Marshmallows	Marshmallows/Chamallows	Nubes/Malvaviscos	Marshmallows
-hard_candy	snacks	Boiled sweets/Mints	Lutschbonbons/Pfefferminzbonbons	Bonbons à la menthe/Pastilles	Caramelos duros	Pepermuntjes/Zuurtjes
+hard_candy	snacks	Boiled sweets/Mints	Lutschbonbons/Pfefferminzbonbons/Zeltli	Bonbons à la menthe/Pastilles	Caramelos duros	Pepermuntjes/Zuurtjes
 caramels	snacks	Toffees/Caramels	Karamellbonbons/Toffees	Caramels	Tofes/Caramelos blandos	Toffees/Karamels
-lollipops	snacks	Lollipops	Lutscher/Lollis	Sucettes	Piruletas/Chupa Chups	Lolly's
+lollipops	snacks	Lollipops	Lutscher/Lollis	Sucettes	Piruletas/Chupa Chups/Chupetines/Paletas	Lolly's
 nougat	snacks	Nougat	Nougat	Nougat	Turrón	Noga
 marzipan	snacks	Marzipan	Marzipan	Pâte d'amande/Massepain	Mazapán	Marsepein
 halva	snacks	Halva	Halva/Halwa	Halva	Halva	Halva
 turkish_delight	snacks	Turkish delight	Lokum/Türkischer Honig	Loukoums/Loukoum	Delicias turcas	Turks fruit
-mixed_nuts	snacks	Mixed nuts	Nussmischung/Nussmix	Mélange de noix	Mezcla de frutos secos	Notenmix
+mixed_nuts	snacks	Mixed nuts	Nussmischung/Nussmix	Mélange de noix	Mezcla de frutos secos	Notenmix/Nootjes
 trail_mix	snacks	Trail mix/Nut mix	Studentenfutter	Mélange étudiant/Mélange randonneur	Mezcla de frutos secos y pasas	Studentenhaver
 pecans	snacks	Pecans	Pekannüsse	Noix de pécan	Nueces pecanas	Pecannoten
 macadamia_nuts	snacks	Macadamia nuts	Macadamianüsse	Noix de macadamia	Nueces de macadamia	Macadamianoten
@@ -940,11 +940,11 @@ vegetable_chips	snacks	Vegetable crisps	Gemüsechips	Chips de légumes	Chips de 
 pretzel_sticks	snacks	Pretzel sticks	Salzstangen	Sticks salés/Bretzels d'apéritif	Palitos salados	Zoute sticks
 prawn_crackers	snacks	Prawn crackers	Krabbenchips/Kroepoek/Krupuk	Chips de crevettes	Pan de gambas	Kroepoek
 corn_cakes	snacks	Corn cakes	Maiswaffeln	Galettes de maïs	Tortitas de maíz	Maiswafels
-oat_biscuits	snacks	Oat cookies/Digestives	Haferkekse/Vollkornkekse	Biscuits à l'avoine/Biscuits complets	Galletas de avena/Galletas Digestive	Havermoutkoekjes/Volkorenkoekjes
-chocolate_cookies	snacks	Chocolate chip cookies	Schokokekse/Cookies	Cookies au chocolat	Galletas con chocolate	Chocoladekoekjes/Chocolate chip cookies
+oat_biscuits	snacks	Oat cookies/Digestives/Hobnobs/Oatcakes	Haferkekse/Vollkornkekse	Biscuits à l'avoine/Biscuits complets	Galletas de avena/Galletas Digestive	Havermoutkoekjes/Volkorenkoekjes
+chocolate_cookies	snacks	Chocolate chip cookies/Chocolate digestives	Schokokekse/Cookies	Cookies au chocolat	Galletas con chocolate	Chocoladekoekjes/Chocolate chip cookies
 butter_cookies	snacks	Shortbread/Butter cookies	Butterkekse	Petits-beurre/Sablés	Galletas de mantequilla/Galletas María	Roomboterkoekjes/Sprits
 ladyfingers	snacks	Ladyfingers	Löffelbiskuits	Boudoirs/Biscuits à la cuillère	Bizcochos de soletilla/Melindros	Lange vingers
-speculoos	snacks	Speculoos/Biscoff	Spekulatius	Spéculoos	Speculoos	Speculaas
+speculoos	snacks	Speculoos/Biscoff	Spekulatius	Spéculoos	Speculoos	Speculaas/Speculaasjes
 gingerbread	snacks	Gingerbread	Lebkuchen	Pain d'épices	Pan de jengibre	Peperkoek
 wafers	snacks	Wafer biscuits	Waffelgebäck/Neapolitaner	Gaufrettes	Barquillos/Galletas de barquillo	Wafeltjes
 protein_bars	snacks	Protein bars	Proteinriegel	Barres protéinées	Barritas de proteínas	Eiwitrepen
@@ -957,7 +957,7 @@ guacamole	snacks	Guacamole	Guacamole	Guacamole	Guacamole	Guacamole
 antipasti	snacks	Antipasti	Antipasti	Antipasti	Entrantes	Antipasti
 wheat_flour	pantry	Plain flour/All-purpose flour	Weizenmehl	Farine de blé	Harina de trigo	Tarwebloem
 self_raising_flour	pantry	Self-raising flour	Mehl mit Backpulver	Farine à gâteaux/Farine avec levure incorporée	Harina con levadura	Zelfrijzend bakmeel
-bread_flour	pantry	Bread flour	Brotmehl/Mehl Type 550	Farine à pain/Farine T65	Harina de fuerza	Broodmeel/Patentbloem
+bread_flour	pantry	Bread flour/Strong flour/Strong white flour	Brotmehl/Mehl Type 550	Farine à pain/Farine T65	Harina de fuerza	Broodmeel/Patentbloem
 pizza_flour	pantry	Pizza flour	Pizzamehl	Farine à pizza	Harina para pizza	Pizzabloem/Pizzameel
 whole_wheat_flour	pantry	Wholemeal flour	Vollkornmehl/Weizenvollkornmehl	Farine complète	Harina integral	Volkorenmeel
 spelt_flour	pantry	Spelt flour	Dinkelmehl	Farine d'épeautre	Harina de espelta	Speltmeel
@@ -1015,11 +1015,11 @@ pinto_beans	pantry	Pinto beans	Pintobohnen	Haricots pinto	Frijoles pintos	Pintob
 butter_beans	pantry	Butter beans/Lima beans	Butterbohnen/Limabohnen	Haricots de Lima	Judiones/Garrofón	Limabonen/Reuzenbonen
 mung_beans	pantry	Mung beans	Mungbohnen	Haricots mungo	Judías mungo/Soja verde	Mungbonen
 soybeans	pantry	Soybeans	Sojabohnen	Fèves de soja/Graines de soja	Habas de soja	Sojabonen gedroogd
-baked_beans_tin	pantry	Baked beans in tomato sauce	Baked Beans/Bohnen in Tomatensoße	Haricots blancs à la tomate	Alubias en salsa de tomate	Witte bonen in tomatensaus
+baked_beans_tin	pantry	Baked beans in tomato sauce/Tin of beans	Baked Beans/Bohnen in Tomatensoße	Haricots blancs à la tomate	Alubias en salsa de tomate	Witte bonen in tomatensaus
 refried_beans	pantry	Refried beans	Bohnenmus/Refried Beans	Purée de haricots/Haricots frits	Frijoles refritos	Gebakken bonen/Refried beans/Bonenpuree
 canned_corn	pantry	Tinned sweetcorn/Canned corn	Dosenmais	Maïs en boîte	Maíz en lata/Maíz dulce	Mais in blik
-canned_peas	pantry	Tinned peas/Canned peas	Erbsen in der Dose	Petits pois en conserve	Guisantes en lata	Doperwten in blik/Erwtjes in pot
-canned_peaches	pantry	Tinned peaches/Canned peaches	Dosenpfirsiche/Pfirsiche in der Dose	Pêches au sirop	Melocotón en almíbar	Perziken op sap/Perziken in blik
+canned_peas	pantry	Tinned peas/Canned peas	Erbsen in der Dose	Petits pois en conserve	Guisantes en lata/Lata de arvejas	Doperwten in blik/Erwtjes in pot
+canned_peaches	pantry	Tinned peaches/Canned peaches	Dosenpfirsiche/Pfirsiche in der Dose	Pêches au sirop	Melocotón en almíbar/Duraznos en almíbar	Perziken op sap/Perziken in blik
 canned_pineapple	pantry	Tinned pineapple/Canned pineapple	Ananas in der Dose	Ananas en conserve	Piña en almíbar/Piña en lata	Ananas in blik
 canned_mushrooms	pantry	Tinned mushrooms/Canned mushrooms	Champignons in der Dose	Champignons en conserve	Champiñones en lata	Champignons in blik
 canned_soup	pantry	Tinned soup/Canned soup	Dosensuppe	Soupe en conserve	Sopa en lata	Soep in blik
@@ -1030,7 +1030,7 @@ sun_dried_tomatoes	pantry	Sun-dried tomatoes	Getrocknete Tomaten	Tomates séché
 roasted_red_peppers	pantry	Roasted red peppers	Geröstete Paprika/Eingelegte Paprika	Poivrons grillés	Pimientos asados/Pimientos del piquillo	Gegrilde paprika
 green_olives	pantry	Green olives	Grüne Oliven	Olives vertes	Aceitunas verdes	Groene olijven
 black_olives	pantry	Black olives/Kalamata olives	Schwarze Oliven/Kalamata-Oliven	Olives noires	Aceitunas negras	Zwarte olijven
-gherkins	pantry	Cornichons	Cornichons	Petits cornichons	Pepinillos pequeños	Cornichons/Zure bommen
+gherkins	pantry	Cornichons/Pickled gherkins	Cornichons	Petits cornichons	Pepinillos pequeños	Cornichons/Zure bommen
 pickled_beetroot	pantry	Pickled beetroot	Eingelegte Rote Bete	Betteraves en conserve	Remolacha en vinagre	Bietjes in pot
 extra_virgin_olive_oil	pantry	Extra virgin olive oil	Natives Olivenöl extra	Huile d'olive vierge extra	Aceite de oliva virgen extra/AOVE	Extra vierge olijfolie
 canola_oil	pantry	Rapeseed oil/Canola oil	Rapsöl	Huile de colza	Aceite de colza	Koolzaadolie/Raapzaadolie
@@ -1121,7 +1121,7 @@ minced_meat_seasoning	pantry	Mince seasoning	Hackfleischgewürz	Épices pour via
 herb_salt	pantry	Herb salt/Seasoned salt	Kräutersalz	Sel aux herbes	Sal de hierbas	Kruidenzout
 msg	pantry	MSG/Umami seasoning	Glutamat/Aromat	Exaltateur de goût/Glutamate	Glutamato/Potenciador de sabor	Vetsin/Aromat
 liquid_seasoning	pantry	Maggi seasoning	Maggi/Flüssigwürze	Arôme Maggi	Maggi/Condimento líquido	Maggi
-caster_sugar	pantry	Caster sugar	Feiner Zucker/Backzucker	Sucre en poudre/Sucre semoule	Azúcar fino	Fijne suiker
+caster_sugar	pantry	Caster sugar	Feiner Zucker/Backzucker	Sucre en poudre/Sucre semoule	Azúcar fino	Fijne suiker/Fijne kristalsuiker
 cane_sugar	pantry	Cane sugar/Demerara sugar	Rohrzucker/Rohrohrzucker	Sucre de canne	Azúcar de caña/Panela	Rietsuiker
 sugar_cubes	pantry	Sugar cubes	Würfelzucker	Sucre en morceaux	Terrones de azúcar	Suikerklontjes
 pearl_sugar	pantry	Pearl sugar	Hagelzucker	Sucre perlé	Azúcar perlado	Parelsuiker
@@ -1131,16 +1131,16 @@ stevia	pantry	Stevia	Stevia	Stévia	Estevia	Stevia
 erythritol	pantry	Erythritol/Xylitol	Erythrit/Xylit/Birkenzucker	Érythritol/Xylitol	Eritritol/Xilitol	Erythritol/Xylitol
 agave_syrup	pantry	Agave syrup	Agavendicksaft/Agavensirup	Sirop d'agave	Sirope de agave	Agavesiroop
 golden_syrup	pantry	Golden syrup	Zuckersirup/Heller Sirup	Mélasse claire/Sirop de sucre	Jarabe dorado	Schenkstroop
-molasses	pantry	Molasses/Treacle	Melasse	Mélasse	Melaza	Melasse/Stroop
+molasses	pantry	Molasses/Treacle/Black treacle	Melasse	Mélasse	Melaza	Melasse/Stroop
 corn_syrup	pantry	Corn syrup/Glucose syrup	Glukosesirup/Maissirup	Sirop de glucose/Sirop de maïs	Jarabe de glucosa/Jarabe de maíz	Glucosestroop
-baking_soda	pantry	Baking soda/Bicarbonate of soda	Natron	Bicarbonate de soude/Bicarbonate	Bicarbonato/Bicarbonato sódico	Baksoda/Zuiveringszout
-dry_yeast	pantry	Dried yeast	Trockenhefe	Levure sèche/Levure de boulanger	Levadura seca de panadería	Gedroogde gist/Droge gist
-fresh_yeast	pantry	Fresh yeast	Frische Hefe	Levure fraîche	Levadura fresca	Verse gist
+baking_soda	pantry	Baking soda/Bicarbonate of soda/Bicarb/Bicarb soda	Natron	Bicarbonate de soude/Bicarbonate	Bicarbonato/Bicarbonato sódico	Baksoda/Zuiveringszout
+dry_yeast	pantry	Dried yeast	Trockenhefe/Trockengerm	Levure sèche/Levure de boulanger	Levadura seca de panadería	Gedroogde gist/Droge gist
+fresh_yeast	pantry	Fresh yeast	Frische Hefe/Germ	Levure fraîche	Levadura fresca	Verse gist
 cream_of_tartar	pantry	Cream of tartar	Weinstein	Crème de tartre	Crémor tártaro	Wijnsteenzuur
 gelatin_sheets	pantry	Gelatine/Gelatine leaves	Gelatine/Blattgelatine	Gélatine	Gelatina/Láminas de gelatina	Gelatine
 agar_agar	pantry	Agar agar	Agar-Agar	Agar-agar	Agar agar	Agaragar
 pectin	pantry	Pectin	Pektin	Pectine	Pectina	Pectine
-vanilla_extract	pantry	Vanilla extract/Vanilla essence	Vanilleextrakt/Vanillearoma	Extrait de vanille	Extracto de vainilla	Vanille-extract/Vanille-essence
+vanilla_extract	pantry	Vanilla extract/Vanilla essence	Vanilleextrakt/Vanillearoma	Extrait de vanille	Extracto de vainilla/Esencia de vainilla/Vainilla	Vanille-extract/Vanille-essence
 vanilla_pods	pantry	Vanilla pods/Vanilla beans	Vanilleschoten	Gousses de vanille	Vainas de vainilla	Vanillestokjes
 unsweetened_cocoa_powder	pantry	Cocoa powder	Backkakao/Kakaopulver	Cacao en poudre	Cacao en polvo/Cacao puro	Cacaopoeder
 chocolate_chips	pantry	Chocolate chips	Schokotropfen/Schokostückchen	Pépites de chocolat	Pepitas de chocolate	Chocoladedruppels/Chocoladestukjes
@@ -1153,7 +1153,7 @@ ground_hazelnuts	pantry	Ground hazelnuts	Gemahlene Haselnüsse	Poudre de noisett
 shredded_coconut	pantry	Desiccated coconut	Kokosraspel/Kokosflocken	Noix de coco râpée	Coco rallado	Geraspte kokos/Kokosrasp
 candied_peel	pantry	Candied peel	Zitronat/Orangeat	Fruits confits/Écorces confites	Fruta confitada	Sukade/Oranjesnippers
 custard_powder	pantry	Custard powder/Pudding mix	Puddingpulver	Préparation pour crème dessert/Poudre à crème	Polvos para natillas/Flan en polvo	Custardpoeder/Puddingpoeder
-jelly	pantry	Jelly/Jello	Götterspeise/Wackelpudding	Gelée/Jelly	Gelatina de sabores	Gelatinepudding
+jelly	pantry	Jelly/Jello/Jelly cubes	Götterspeise/Wackelpudding	Gelée/Jelly	Gelatina de sabores	Gelatinepudding
 cake_mix	pantry	Cake mix	Backmischung	Préparation pour gâteau	Preparado para bizcocho	Cakemix/Bakmix
 pancake_mix	pantry	Pancake mix	Pfannkuchenmischung	Préparation pour crêpes	Preparado para tortitas	Pannenkoekenmix
 bread_mix	pantry	Bread mix	Brotbackmischung	Préparation pour pain	Preparado para pan	Broodmix
@@ -1172,24 +1172,24 @@ porridge_oats_instant	pantry	Instant porridge	Porridge	Porridge	Gachas de avena/
 nutritional_yeast_flakes	pantry	Nutritional yeast	Hefeflocken	Levure maltée	Levadura nutricional	Edelgist/Edelgistvlokken
 fried_onions	pantry	Crispy onions/Fried onions	Röstzwiebeln	Oignons frits	Cebolla frita/Cebolla crujiente	Gebakken uitjes
 panko	pantry	Panko/Panko breadcrumbs	Panko/Pankomehl	Panko/Chapelure panko	Panko	Panko
-stuffing	pantry	Stuffing mix	Füllung/Semmelbrösel gewürzt	Farce	Relleno	Vulling
+stuffing	pantry	Stuffing mix/Sage and onion stuffing	Füllung/Semmelbrösel gewürzt	Farce	Relleno	Vulling
 meal_kit	pantry	Recipe box/Meal kit	Kochbox	Box repas	Caja de comida/Kit de comida	Maaltijdbox
 canned_beans	pantry	Tinned beans/Canned beans	Dosenbohnen	Haricots en conserve	Alubias en bote/Legumbres en conserva	Bonen in blik
 canned_ravioli	pantry	Tinned ravioli/Canned ravioli	Dosenravioli	Raviolis en conserve	Raviolis en lata	Ravioli in blik
 canned_fruit	pantry	Tinned fruit/Canned fruit	Obstkonserven	Fruits au sirop	Fruta en almíbar	Fruit in blik
-pickled_vegetables	pantry	Pickled vegetables	Eingelegtes Gemüse/Mixed Pickles	Légumes au vinaigre/Pickles	Encurtidos/Verduras encurtidas	Ingelegde groenten/Tafelzuur
+pickled_vegetables	pantry	Pickled vegetables/Piccalilli	Eingelegtes Gemüse/Mixed Pickles	Légumes au vinaigre/Pickles	Encurtidos/Verduras encurtidas	Ingelegde groenten/Tafelzuur
 pickled_ginger	pantry	Pickled ginger	Eingelegter Ingwer/Sushi-Ingwer	Gingembre mariné	Jengibre encurtido	Ingelegde gember/Sushigember
 rose_water	pantry	Rose water	Rosenwasser	Eau de rose	Agua de rosas	Rozenwater
 orange_blossom_water	pantry	Orange blossom water	Orangenblütenwasser	Eau de fleur d'oranger	Agua de azahar	Oranjebloesemwater
 liquid_smoke	pantry	Liquid smoke	Flüssigrauch	Fumée liquide	Humo líquido	Liquid smoke
 strawberry_jam	spreads	Strawberry jam	Erdbeermarmelade	Confiture de fraises	Mermelada de fresa	Aardbeienjam
 raspberry_jam	spreads	Raspberry jam	Himbeermarmelade	Confiture de framboises	Mermelada de frambuesa	Frambozenjam
-apricot_jam	spreads	Apricot jam	Aprikosenmarmelade	Confiture d'abricots	Mermelada de albaricoque	Abrikozenjam
+apricot_jam	spreads	Apricot jam	Aprikosenmarmelade/Marillenmarmelade/Aprikosenkonfitüre	Confiture d'abricots	Mermelada de albaricoque	Abrikozenjam
 cherry_jam	spreads	Cherry jam	Kirschmarmelade	Confiture de cerises	Mermelada de cereza	Kersenjam
 blueberry_jam	spreads	Blueberry jam	Heidelbeermarmelade	Confiture de myrtilles	Mermelada de arándanos	Bosbessenjam
 fig_jam	spreads	Fig jam	Feigenmarmelade	Confiture de figues	Mermelada de higos	Vijgenjam
 orange_marmalade	spreads	Marmalade/Orange marmalade	Orangenmarmelade	Marmelade d'oranges	Mermelada de naranja	Sinaasappelmarmelade
-plum_butter	spreads	Plum jam	Pflaumenmus	Confiture de prunes	Mermelada de ciruela	Pruimenjam
+plum_butter	spreads	Plum jam	Pflaumenmus/Powidl	Confiture de prunes	Mermelada de ciruela	Pruimenjam
 quince_paste	spreads	Quince paste	Quittenbrot	Pâte de coings	Dulce de membrillo/Membrillo	Kweeperenpasta
 lemon_curd	spreads	Lemon curd	Lemon Curd/Zitronencreme	Lemon curd	Crema de limón	Lemon curd
 sugar_beet_syrup	spreads	Sugar beet syrup	Zuckerrübensirup/Rübenkraut	Sirop de betterave	Sirope de remolacha	Suikerstroop/Appelstroop
@@ -1197,8 +1197,8 @@ almond_butter	spreads	Almond butter	Mandelmus	Purée d'amandes	Crema de almendra
 cashew_butter	spreads	Cashew butter	Cashewmus	Purée de cajou	Crema de anacardos	Cashewpasta
 tahini	spreads	Tahini	Tahin/Sesammus	Tahini/Purée de sésame	Tahini	Tahin
 speculoos_spread	spreads	Speculoos spread	Spekulatius-Creme	Pâte à tartiner au spéculoos	Crema de speculoos	Speculoospasta
-caramel_spread	spreads	Dulce de leche/Salted caramel	Karamellcreme	Confiture de lait/Caramel au beurre salé	Dulce de leche	Karamelpasta/Dulce de leche
-marmite	spreads	Yeast extract/Marmite	Hefeextrakt/Marmite	Extrait de levure/Marmite	Extracto de levadura/Marmite	Marmite
+caramel_spread	spreads	Dulce de leche/Salted caramel	Karamellcreme	Confiture de lait/Caramel au beurre salé	Dulce de leche/Arequipe/Cajeta/Manjar	Karamelpasta/Dulce de leche
+marmite	spreads	Yeast extract/Marmite/Vegemite	Hefeextrakt/Marmite	Extrait de levure/Marmite	Extracto de levadura/Marmite	Marmite
 tapenade	spreads	Tapenade/Olive paste	Olivenpaste/Tapenade	Tapenade	Paté de aceitunas/Tapenade	Tapenade
 vegetable_spread	spreads	Vegetable spread	Gemüseaufstrich/Brotaufstrich	Tartinade de légumes	Paté vegetal	Groentespread
 sandwich_spread	spreads	Sandwich spread	Sandwichcreme	Sauce sandwich	Crema para sándwich	Sandwichspread
@@ -1232,7 +1232,7 @@ wonton_wrappers	international	Wonton wrappers	Wan-Tan-Blätter	Pâte à wonton/R
 spring_rolls	international	Spring rolls	Frühlingsrollen	Nems/Rouleaux de printemps	Rollitos de primavera	Loempia's
 gyoza	international	Gyoza/Potstickers	Gyoza	Gyozas	Gyozas	Gyoza
 samosas	international	Samosas	Samosas	Samoussas	Samosas	Samosa's
-ramen_noodles	international	Ramen/Instant noodles	Ramen/Instantnudeln	Nouilles instantanées/Ramen	Fideos instantáneos/Ramen	Instantnoedels/Ramen
+ramen_noodles	international	Ramen/Instant noodles/Pot noodle	Ramen/Instantnudeln	Nouilles instantanées/Ramen	Fideos instantáneos/Ramen	Instantnoedels/Ramen
 udon_noodles	international	Udon noodles/Udon	Udon-Nudeln/Udon	Nouilles udon/Udon	Fideos udon/Udon	Udonnoedels/Udon
 soba_noodles	international	Soba noodles/Soba	Soba-Nudeln/Soba	Nouilles soba/Soba	Fideos soba/Soba	Sobanoedels/Soba
 glass_noodles	international	Glass noodles	Glasnudeln	Vermicelles de soja	Fideos de cristal	Glasnoedels
@@ -1265,18 +1265,18 @@ curry_paste_tikka	international	Tikka masala paste/Korma paste	Tikka-Masala-Past
 tapioca_pearls	international	Tapioca/Tapioca pearls/Boba	Tapioka/Tapiokaperlen	Tapioca/Perles du Japon/Perles de tapioca	Tapioca/Perlas de tapioca	Tapioca/Tapiocaparels
 paella_mix	international	Paella seasoning	Paella-Gewürz	Épices à paella	Sazonador para paella	Paellakruiden
 ibuprofen	health	Ibuprofen	Ibuprofen	Ibuprofène	Ibuprofeno	Ibuprofen
-paracetamol	health	Paracetamol/Acetaminophen	Paracetamol	Paracétamol/Doliprane	Paracetamol	Paracetamol
+paracetamol	health	Paracetamol/Acetaminophen/Panadol/Calpol	Paracetamol	Paracétamol/Doliprane	Paracetamol	Paracetamol/Dafalgan/Paracetamolletjes
 aspirin	health	Aspirin	Aspirin	Aspirine	Aspirina	Aspirine
 cough_syrup	health	Cough syrup/Cough medicine	Hustensaft	Sirop pour la toux	Jarabe para la tos	Hoestdrank/Hoestsiroop
-throat_lozenges	health	Throat lozenges/Cough drops	Halsbonbons/Halstabletten	Pastilles pour la gorge	Pastillas para la garganta	Keelpastilles/Keeltabletten
+throat_lozenges	health	Throat lozenges/Cough drops/Throat sweets	Halsbonbons/Halstabletten	Pastilles pour la gorge	Pastillas para la garganta	Keelpastilles/Keeltabletten
 nasal_spray	health	Nasal spray	Nasenspray	Spray nasal	Spray nasal	Neusspray
 cold_medicine	health	Cold and flu tablets	Erkältungsmittel/Grippostad	Médicament contre le rhume	Antigripal/Medicamento para el resfriado	Griepmiddel/Verkoudheidsmiddel
-antihistamine	health	Allergy tablets/Antihistamines	Allergietabletten/Antihistaminikum/Antihistaminika	Antihistaminique/Antihistaminiques/Comprimés contre l'allergie	Antihistamínicos/Pastillas para la alergia	Allergietabletten/Hooikoortstabletten/Antihistamine
+antihistamine	health	Allergy tablets/Antihistamines/Hayfever tablets/Hay fever tablets	Allergietabletten/Antihistaminikum/Antihistaminika	Antihistaminique/Antihistaminiques/Comprimés contre l'allergie	Antihistamínicos/Pastillas para la alergia	Allergietabletten/Hooikoortstabletten/Antihistamine
 antacid	health	Antacids/Heartburn tablets	Magentabletten/Sodbrennen-Tabletten	Antiacide/Gaviscon	Antiácido	Maagzuurremmers/Rennies
 diarrhea_medicine	health	Diarrhoea tablets	Durchfallmittel	Antidiarrhéique	Antidiarreico	Diarreeremmers
 laxative	health	Laxatives	Abführmittel	Laxatif	Laxante	Laxeermiddel
 electrolytes	health	Rehydration salts/Electrolytes	Elektrolyte	Sels de réhydratation/Électrolytes	Sales de rehidratación/Electrolitos	ORS/Elektrolyten
-medicine	health	Medicine/Prescription	Medikamente/Medizin	Médicaments	Medicinas/Medicamentos	Medicijnen
+medicine	health	Medicine/Prescription	Medikamente/Medizin	Médicaments/Médocs	Medicinas/Medicamentos	Medicijnen
 thermometer	health	Thermometer	Fieberthermometer/Thermometer	Thermomètre	Termómetro	Thermometer
 bandage	health	Bandages/Gauze	Verband/Mullbinden	Bandages/Compresses	Vendas/Gasas	Verband/Gaasjes
 medical_tape	health	Medical tape	Heftpflaster/Tape	Sparadrap	Esparadrapo	Hechtpleister/Sporttape
@@ -1322,12 +1322,12 @@ hair_mousse	personal care	Hair mousse	Haarschaum/Schaumfestiger	Mousse coiffante
 hair_dye	personal care	Hair dye/Hair colour	Haarfarbe/Haarfärbemittel	Coloration/Teinture pour cheveux	Tinte de pelo	Haarverf
 hairbrush	personal care	Hairbrush	Haarbürste	Brosse à cheveux	Cepillo de pelo	Haarborstel
 comb	personal care	Comb	Kamm	Peigne	Peine	Kam
-hair_ties	personal care	Hair ties/Scrunchies	Haargummis/Haargummi	Élastiques à cheveux/Chouchous	Gomas de pelo/Coleteros	Haarelastiekjes
+hair_ties	personal care	Hair ties/Scrunchies/Hair bobbles/Bobbles/Hair bands	Haargummis/Haargummi	Élastiques à cheveux/Chouchous	Gomas de pelo/Coleteros	Haarelastiekjes
 hair_clips	personal care	Hair clips/Bobby pins	Haarspangen/Haarklammern	Barrettes/Pinces à cheveux	Horquillas/Pinzas de pelo	Haarspelden/Schuifspeldjes
 toothbrush_heads	personal care	Toothbrush heads	Aufsteckbürsten/Zahnbürstenaufsätze	Brossettes/Têtes de brosse à dents	Recambios de cepillo eléctrico	Opzetborstels
 interdental_brushes	personal care	Interdental brushes	Interdentalbürsten/Zahnzwischenraumbürsten	Brossettes interdentaires	Cepillos interdentales	Ragers/Rageborstels
 denture_tablets	personal care	Denture tablets	Gebissreiniger	Comprimés pour dentier	Pastillas para dentaduras	Kunstgebitreiniger
-razors_disposable	personal care	Disposable razors	Einwegrasierer	Rasoirs jetables	Maquinillas desechables	Wegwerpmesjes
+razors_disposable	personal care	Disposable razors	Einwegrasierer	Rasoirs jetables	Maquinillas desechables/Rastrillos/Rasuradoras	Wegwerpmesjes
 shaving_gel	personal care	Shaving gel/Shaving cream	Rasiergel/Rasiercreme	Gel à raser/Crème à raser	Gel de afeitar/Crema de afeitar	Scheergel/Scheercrème
 aftershave	personal care	Aftershave	Aftershave/Rasierwasser	Après-rasage	Loción para después del afeitado/Aftershave	Aftershave
 hair_removal_cream	personal care	Hair removal cream/Wax strips	Enthaarungscreme/Kaltwachsstreifen	Crème dépilatoire/Bandes de cire	Crema depilatoria/Bandas de cera	Ontharingscrème/Harsstrips
@@ -1365,9 +1365,9 @@ makeup_brush	personal care	Make-up brushes/Make-up sponge	Make-up-Pinsel/Make-up
 perfume	personal care	Perfume/Eau de toilette	Parfüm	Parfum/Eau de toilette	Perfume/Colonia	Parfum
 self_tanner	personal care	Self-tanner	Selbstbräuner	Autobronzant	Autobronceador	Zelfbruiner
 shower_cap	personal care	Shower cap	Duschhaube	Bonnet de douche	Gorro de ducha	Douchemuts
-washcloth	personal care	Washcloths/Loofah	Waschlappen/Duschschwamm	Gants de toilette/Fleur de douche	Manopla de baño/Esponja de baño	Washandjes/Badspons
+washcloth	personal care	Washcloths/Loofah/Flannel/Face cloth/Flannels	Waschlappen/Duschschwamm	Gants de toilette/Fleur de douche/Débarbouillette	Manopla de baño/Esponja de baño	Washandjes/Badspons
 travel_toiletries	personal care	Travel-size toiletries	Reisegrößen	Miniatures de voyage	Neceser de viaje	Reisformaat toiletartikelen
-washing_powder	household	Washing powder	Waschpulver	Lessive en poudre	Detergente en polvo	Waspoeder
+washing_powder	household	Washing powder/Soap powder/Laundry powder	Waschpulver	Lessive en poudre/Poudre à lessiver	Detergente en polvo/Jabón en polvo	Waspoeder
 laundry_detergent_pods	household	Laundry pods/Washing capsules	Waschkapseln/Waschmittel-Pods	Capsules de lessive	Cápsulas de detergente	Wascapsules/Wasstrips
 delicate_detergent	household	Delicate detergent/Wool wash	Feinwaschmittel/Wollwaschmittel	Lessive délicate/Lessive laine	Detergente para prendas delicadas	Wolwasmiddel/Fijnwasmiddel
 laundry_sanitizer	household	Laundry sanitiser	Hygienespüler	Désinfectant pour linge	Desinfectante para ropa	Washygiëne
@@ -1395,17 +1395,17 @@ toilet_rim_block	household	Toilet blocks	WC-Stein	Bloc WC	Pastillas para el inod
 moist_toilet_paper	household	Moist toilet tissue	Feuchtes Toilettenpapier	Papier toilette humide	Papel higiénico húmedo	Vochtig toiletpapier
 microfiber_cloth	household	Microfibre cloths	Mikrofasertücher	Chiffons microfibre	Bayetas de microfibra	Microvezeldoekjes
 sponge_cloth	household	Sponge cloths/Dishcloths	Schwammtücher	Lavettes/Éponges végétales	Bayetas de esponja	Sponsdoekjes
-kitchen_towel	household	Tea towels/Dish towels	Geschirrtücher	Torchons	Paños de cocina	Theedoeken
+kitchen_towel	household	Tea towels/Dish towels	Geschirrtücher/Abtrocknungstücher/Geschirrhangerl	Torchons/Essuie de vaisselle/Linges à vaisselle	Paños de cocina	Theedoeken/Droogdoeken/Keukenhanddoeken
 dust_cloth	household	Dusting cloths/Duster	Staubtücher/Staubwedel	Chiffons à poussière/Plumeau	Paños para el polvo/Plumero	Stofdoeken/Plumeau
-steel_wool	household	Steel wool/Wire scourers	Stahlwolle	Paille de fer/Tampon à récurer	Lana de acero/Estropajo metálico	Staalwol/Pannensponsjes
+steel_wool	household	Steel wool/Wire scourers/Brillo pads/Wire wool	Stahlwolle	Paille de fer/Tampon à récurer	Lana de acero/Estropajo metálico/Virulana/Fibra de acero	Staalwol/Pannensponsjes
 dish_brush	household	Washing-up brush	Spülbürste	Brosse à vaisselle	Cepillo para platos	Afwasborstel
 toilet_brush	household	Toilet brush	Klobürste/WC-Bürste	Brosse WC	Escobilla del váter	Wc-borstel/Toiletborstel
-broom	household	Broom/Brush	Besen	Balai	Escoba	Bezem
-dustpan	household	Dustpan and brush	Kehrblech/Handfeger/Kehrschaufel	Pelle et balayette	Recogedor	Stoffer en blik
+broom	household	Broom/Brush	Besen	Balai	Escoba/Escobillón	Bezem
+dustpan	household	Dustpan and brush	Kehrblech/Handfeger/Kehrschaufel	Pelle et balayette/Ramassette	Recogedor	Stoffer en blik
 bucket	household	Bucket	Eimer/Putzeimer	Seau	Cubo	Emmer
 plunger	household	Plunger	Pümpel/Saugglocke/Pömpel	Ventouse	Desatascador/Desatascador de goma	Ontstopper
 window_squeegee	household	Window squeegee	Fensterabzieher	Raclette à vitres	Limpiacristales de goma	Raamwisser
-clothespin	household	Clothes pegs/Clothespins	Wäscheklammern	Pinces à linge	Pinzas de la ropa	Wasknijpers
+clothespin	household	Clothes pegs/Clothespins/Pegs	Wäscheklammern/Kluppen/Wäschekluppen	Pinces à linge/Épingles à linge	Pinzas de la ropa	Wasknijpers/Wasspelden/Knijpers
 clothesline	household	Washing line	Wäscheleine	Corde à linge	Cuerda de tender	Waslijn
 laundry_basket	household	Laundry basket	Wäschekorb	Panier à linge	Cesto de la ropa	Wasmand
 coat_hangers	household	Coat hangers/Hangers/Clothes hangers	Kleiderbügel	Cintres	Perchas	Kleerhangers/Kledinghangers
@@ -1415,8 +1415,8 @@ ant_traps	household	Ant traps/Insect spray	Ameisenköder/Insektenspray	Anti-four
 fly_trap	household	Fly paper/Fruit fly trap	Fliegenfänger/Fruchtfliegenfalle	Attrape-mouches	Atrapamoscas	Vliegenvanger/Fruitvliegjesval
 mouse_trap	household	Mouse trap	Mausefalle	Piège à souris/Tapette à souris	Ratonera/Trampa para ratones	Muizenval
 compost_bags	household	Compost bags/Food waste bags	Biomüllbeutel/Kompostbeutel	Sacs à compost	Bolsas compostables	Gft-zakjes/Composteerbare zakken
-paper_bags	household	Paper bags	Papiertüten	Sacs en papier	Bolsas de papel	Papieren zakken
-shopping_bag	household	Shopping bags/Carrier bag/Shopping bag/Tote bag	Tragetasche/Einkaufstasche/Tüte/Stoffbeutel	Sac de courses/Cabas	Bolsa de la compra	Boodschappentas/Draagtas
+paper_bags	household	Paper bags	Papiertüten/Papiersackerl	Sacs en papier	Bolsas de papel	Papieren zakken
+shopping_bag	household	Shopping bags/Carrier bag/Shopping bag/Tote bag	Tragetasche/Einkaufstasche/Tüte/Stoffbeutel/Sackerl/Einkaufssackerl	Sac de courses/Cabas	Bolsa de la compra	Boodschappentas/Draagtas
 sandwich_bags	household	Sandwich bags/Zip bags	Zipbeutel/Frühstücksbeutel	Sacs à sandwich/Sachets zip	Bolsas zip/Bolsas para bocadillos	Boterhamzakjes/Hersluitbare zakjes
 food_containers	household	Food containers/Tupperware	Frischhaltedosen/Tupperdosen	Boîtes de conservation/Tupperware	Táperes/Recipientes para alimentos/Táper/Tuppers	Vershouddoosjes/Bewaarbakjes/Bakjes
 jam_jars	household	Jam jars/Glass jars	Einmachgläser/Marmeladengläser	Bocaux/Pots à confiture	Tarros de cristal	Weckpotten/Jampotjes
@@ -1425,7 +1425,7 @@ water_bottle	household	Water bottle	Trinkflasche	Gourde	Botella de agua reutiliz
 paper_plates	household	Paper plates	Pappteller/Einwegteller	Assiettes en carton/Assiettes jetables	Platos de papel/Platos desechables	Papieren bordjes/Kartonnen bordjes
 paper_cups	household	Paper cups/Plastic cups	Pappbecher/Einwegbecher	Gobelets/Gobelets en carton	Vasos de papel/Vasos desechables	Bekertjes/Kartonnen bekers/Papieren bekers
 disposable_cutlery	household	Disposable cutlery	Einwegbesteck	Couverts jetables	Cubiertos desechables	Wegwerpbestek
-straws	household	Straws	Strohhalme/Trinkhalme	Pailles	Pajitas	Rietjes
+straws	household	Straws	Strohhalme/Trinkhalme	Pailles	Pajitas/Popotes/Pitillos	Rietjes
 toothpicks	household	Toothpicks/Cocktail sticks	Zahnstocher	Cure-dents	Palillos/Palillos de dientes	Tandenstokers/Cocktailprikkers/Prikkers
 skewers	household	Skewers	Schaschlikspieße/Holzspieße/Grillspieße	Brochettes en bois/Piques à brochettes/Piques à brochette	Brochetas/Pinchos de madera/Pinchos/Brochetas de madera	Satéprikkers/Spiesen
 cupcake_cases	household	Cupcake cases/Muffin cases	Muffinförmchen/Papierförmchen	Caissettes à muffins	Cápsulas para magdalenas/Moldes de papel	Muffinvormpjes/Cupcakevormpjes
@@ -1446,7 +1446,7 @@ envelopes	household	Envelopes	Briefumschläge/Umschläge	Enveloppes	Sobres	Envel
 notebook	household	Notebook/Notepad	Notizbuch/Heft/Notizblock	Cahier/Carnet	Cuaderno/Libreta	Notitieboek/Schrift
 sticky_notes	household	Sticky notes/Post-its	Haftnotizen/Post-its	Post-it/Notes adhésives	Notas adhesivas/Post-it	Plakbriefjes/Post-its
 pencils	household	Pencils	Bleistifte	Crayons à papier	Lápices	Potloden
-markers	household	Markers/Felt tips	Filzstifte/Marker	Feutres/Marqueurs	Rotuladores	Stiften/Viltstiften
+markers	household	Markers/Felt tips/Felt tip pens/Textas	Filzstifte/Marker	Feutres/Marqueurs	Rotuladores	Stiften/Viltstiften
 highlighters	household	Highlighters	Textmarker	Surligneurs	Subrayadores/Fluorescentes	Markeerstiften
 colored_pencils	household	Colouring pencils/Crayons	Buntstifte/Wachsmalstifte	Crayons de couleur	Lápices de colores/Ceras	Kleurpotloden/Waskrijtjes
 eraser	household	Eraser/Rubber	Radiergummi	Gomme	Goma de borrar	Gum
@@ -1495,11 +1495,11 @@ padlock	household	Padlock	Vorhängeschloss	Cadenas	Candado	Hangslot
 water_filter	household	Water filter	Wasserfilter/Brita-Filter	Filtre à eau/Cartouches filtrantes	Filtro de agua	Waterfilter
 shower_curtain	household	Shower curtain	Duschvorhang	Rideau de douche	Cortina de ducha	Douchegordijn
 bath_mat	household	Bath mat	Badematte/Badvorleger	Tapis de bain	Alfombrilla de baño	Badmat
-towels	household	Towels	Handtücher	Serviettes de bain/Serviettes de toilette	Toallas	Handdoeken
+towels	household	Towels	Handtücher	Serviettes de bain/Serviettes de toilette/Essuies/Linge de bain	Toallas	Handdoeken
 bed_linen	household	Bed linen/Bed sheets/Bedding	Bettwäsche/Bettlaken	Draps/Linge de lit	Sábanas/Ropa de cama	Beddengoed/Lakens
 pillow	household	Pillow	Kopfkissen	Oreiller/Coussin	Almohada/Cojín	Kussen/Hoofdkussen
 blanket	household	Blanket	Decke/Wolldecke	Couverture/Plaid	Manta	Deken
-frying_pan	household	Frying pan	Bratpfanne/Pfanne	Poêle	Sartén	Koekenpan
+frying_pan	household	Frying pan/Pan/Pans	Bratpfanne/Pfanne	Poêle	Sartén	Koekenpan
 saucepan	household	Saucepan/Pot/Cooking pot	Topf/Kochtopf	Casserole	Cacerola/Olla/Cazo	Steelpan/Kookpan
 baking_tray	household	Baking tray/Baking sheet	Backblech/Backform	Plaque de cuisson	Bandeja de horno/Molde	Bakplaat
 kitchen_knife	household	Kitchen knife	Küchenmesser	Couteau de cuisine	Cuchillo de cocina	Keukenmes/Koksmes
@@ -1531,7 +1531,7 @@ road_salt	household	Road salt/Grit	Streusalz	Sel de déneigement	Sal para nieve	
 distilled_water	household	Distilled water	Destilliertes Wasser	Eau déminéralisée	Agua destilada	Gedestilleerd water
 baby_wipes	baby	Baby wipes	Babyfeuchttücher/Feuchttücher Baby	Lingettes bébé	Toallitas para bebé	Billendoekjes/Babydoekjes
 training_pants	baby	Training pants/Pull-ups	Windelhöschen/Pants	Couches-culottes	Braguitas de aprendizaje	Luierbroekjes
-swim_nappies	baby	Swim nappies	Schwimmwindeln	Couches de bain	Pañales de agua	Zwemluiers
+swim_nappies	baby	Swim nappies	Schwimmwindeln	Couches de bain	Pañales de agua/Pañales para agua	Zwemluiers
 diaper_cream	baby	Nappy cream/Diaper cream	Wundschutzcreme/Windelcreme	Crème pour le change	Crema para pañal	Billencrème/Sudocrem
 diaper_bags	baby	Nappy bags	Windelbeutel	Sacs à couches	Bolsas para pañales	Luierzakjes
 follow_on_milk	baby	Follow-on milk	Folgemilch	Lait de suite/Lait 2e âge	Leche de continuación	Opvolgmelk
@@ -1539,7 +1539,7 @@ baby_porridge	baby	Baby cereal/Baby porridge	Babybrei	Céréales bébé/Bouillie
 fruit_pouches_baby	baby	Fruit pouches	Quetschbeutel/Fruchtmus	Gourdes de compote	Bolsitas de fruta	Knijpfruit
 baby_snacks	baby	Baby snacks/Baby biscuits	Babykekse/Hirsekringel	Biscuits bébé	Snacks para bebé/Galletas para bebé	Babykoekjes/Babysnacks
 baby_bottle	baby	Baby bottles/Bottle teats	Babyflaschen/Sauger	Biberons/Tétines de biberon	Biberones/Tetinas	Zuigflessen/Spenen
-pacifier	baby	Dummies/Pacifier	Schnuller	Tétines/Sucettes bébé	Chupetes	Fopspenen/Speentjes
+pacifier	baby	Dummies/Pacifier	Schnuller/Nuggi/Nuckel	Tétines/Sucettes bébé/Tutute/Lolette/Suce	Chupetes/Chupón/Tete	Fopspenen/Speentjes/Tut/Tutter
 bib	baby	Bibs	Lätzchen	Bavoirs	Baberos	Slabbetjes
 baby_shampoo	baby	Baby shampoo	Babyshampoo	Shampooing bébé	Champú para bebé	Babyshampoo
 baby_oil	baby	Baby oil	Babyöl	Huile pour bébé	Aceite para bebé	Babyolie
@@ -1683,7 +1683,7 @@ puzzle	household	Puzzle/Jigsaw	Puzzle	Puzzle	Puzle	Puzzel
 calculator	household	Calculator	Taschenrechner	Calculatrice	Calculadora	Rekenmachine
 ruler	household	Ruler	Lineal	Règle	Regla	Liniaal
 pencil_case	household	Pencil case	Federmäppchen	Trousse	Estuche	Etui
-drawing_pins	household	Drawing pins/Pushpins	Reißzwecken/Pinnnadeln	Punaises	Chinchetas	Punaises
+drawing_pins	household	Drawing pins/Pushpins/Thumb tacks	Reißzwecken/Pinnnadeln	Punaises	Chinchetas	Punaises
 gas_cartridge	household	Gas canister/Gas bottle	Gaskartusche/Gasflasche	Cartouche de gaz/Bouteille de gaz	Bombona de gas	Gasfles/Gaspatroon
 bicycle_tube	household	Bike inner tube	Fahrradschlauch	Chambre à air	Cámara de bicicleta	Binnenband
 antifreeze	household	Antifreeze/Screen wash	Frostschutzmittel/Scheibenreiniger	Antigel	Anticongelante	Antivries
@@ -1732,7 +1732,7 @@ white_tea	beverages	White tea	Weißer Tee	Thé blanc	Té blanco	Witte thee
 oolong_tea	beverages	Oolong tea	Oolong-Tee	Thé oolong	Té oolong	Oolongthee
 bubble_tea	beverages	Bubble tea	Bubble Tea	Bubble tea	Té de burbujas	Bubble tea
 wine_alcohol_free	beverages	Alcohol-free wine	Alkoholfreier Wein	Vin sans alcool	Vino sin alcohol	Alcoholvrije wijn
-cotton_candy	snacks	Candyfloss/Cotton candy	Zuckerwatte	Barbe à papa	Algodón de azúcar	Suikerspin
+cotton_candy	snacks	Candyfloss/Cotton candy/Candy floss/Fairy floss	Zuckerwatte	Barbe à papa	Algodón de azúcar	Suikerspin
 milk_bread	bakery	Milk bread/Pain au lait	Milchbrötchen	Pains au lait	Pan de leche	Melkbroodjes
 churros	bakery	Churros	Churros	Churros	Churros	Churros
 meringues	bakery	Meringues	Baiser/Meringen	Meringues	Merengues	Schuimpjes/Meringues

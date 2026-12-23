@@ -59,7 +59,7 @@ class Words {
     final kind = list.kindOf(text, lang);
     if (kind != null) return (thing: kind, category: kind.category);
     final guess = model?.guess(text);
-    final slipped = list.slipped(text) ?? list.shortened(text);
+    final slipped = list.fuzzy(text, lang);
     // A slip of the finger, if the letters as they stand do not say
     // something else.
     if (slipped != null &&

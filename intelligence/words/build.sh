@@ -16,8 +16,12 @@ work=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/mitlist-words}
 mkdir -p "$work"/{wd,usda/sr,build}
 [ -x "$work/venv/bin/python" ] || python3 -m venv "$work/venv"
 py="$work/venv/bin/python"
-"$py" -c 'import torch, numpy' 2>/dev/null ||
-  "$work/venv/bin/pip" install -q -r "$here/requirements.txt"
+if [ -n "$only" ]; then  # (torch is a gigabyte, and only trains)
+  "$py" -c 'import numpy' 2>/dev/null || "$work/venv/bin/pip" install -q numpy
+else
+  "$py" -c 'import torch, numpy' 2>/dev/null ||
+    "$work/venv/bin/pip" install -q -r "$here/requirements.txt"
+fi
 cd "$here"
 if [ -z "$only" ]; then
   if ! ls "$work"/usda/sr/*/food.csv >/dev/null 2>&1; then
@@ -32,4 +36,5 @@ if [ -z "$only" ]; then
   "$py" met.py "$work/build/trained_words.txt" "$repo/frontend/test"
 fi
 "$py" export.py "$work/build/model.npz" "$repo/frontend"
+"$py" forms.py "$work/numbers.json" "$repo/frontend"   # asks Wikidata for new words only
 (cd "$repo/frontend" && dart format lib/services/words/word_names.dart)
