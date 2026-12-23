@@ -143,7 +143,7 @@ class ChoreRepository {
       () => ResponseCacheInterceptor.liveOnly(
           () => _remote.listCurrentChores(groupId)),
       (answer, asked) async {
-        if (!_answers.takes('chores:$groupId', asked)) return;
+        if (!_answers.takes('chores:$groupId', asked, answer: answer)) return;
         final entries = answer.map((c) => _encodeCurrentChore(c)).toList();
         await _db.upsertCurrentChores(
           groupId: groupId,
@@ -1014,11 +1014,7 @@ class ChoreRepository {
       try {
         // Live only: offline the HTTP response cache would answer with an
         // older body and erase edits that already synced.
-        await _answers.save(
-            _subtaskOpTypes,
-            () => ResponseCacheInterceptor.liveOnly(
-                () => _remote.listSubtasks(id)),
-            (answer, asked) => _storeSubtasks(id, answer, asked));
+        await _refreshSubtasks(id);
       } catch (_) {
         // Offline. Seed from the HTTP response cache only when this chore
         // has no stored copy yet (first open since this cache existed).
@@ -1035,10 +1031,18 @@ class ChoreRepository {
     return getCachedSubtasks(id);
   }
 
+  Future<void> _refreshSubtasks(String choreId) => _answers.save(
+      _subtaskOpTypes,
+      () => ResponseCacheInterceptor.liveOnly(
+          () => _remote.listSubtasks(choreId)),
+      (answer, asked) => _storeSubtasks(choreId, answer, asked));
+
   Future<void> _storeSubtasks(
           String choreId, List<ChoreSubtask> server, Asked asked) =>
       _db.transaction(() async {
-        if (!_answers.takes(_subtasksKey(choreId), asked)) return;
+        if (!_answers.takes(_subtasksKey(choreId), asked, answer: server)) {
+          return;
+        }
         await _writeServerSubtasks(choreId, server);
       });
 
@@ -1460,8 +1464,7 @@ class ChoreRepository {
           }
           final groupId = payload['groupId'] as String?;
           await _db.transaction(() async {
-            _idRemap[localId] = created.id;
-            _db.noteSyncedId(localId, created.id);
+            _db.noteSyncedId(localId, created.id, also: _idRemap);
             // Gone while the request was out: another tab synced it, or the
             // person signed out. Nothing here is left to change. (A delete
             // made meanwhile is queued behind this op.)
@@ -1589,8 +1592,7 @@ class ChoreRepository {
           final created = await _remote.createSubtask(choreId, title,
               idempotencyKey: op.idempotencyKey);
           await _db.transaction(() async {
-            _idRemap[localId] = created.id;
-            _db.noteSyncedId(localId, created.id);
+            _db.noteSyncedId(localId, created.id, also: _idRemap);
             // As for a chore's create.
             if (await _db.getOutboxOpById(op.id) == null) return;
             await _db.rewriteOutboxPayloadIds(
@@ -1636,16 +1638,23 @@ class ChoreRepository {
           await _showLandedSubtaskChange(op, payload, id);
         },
       },
+      onSecondAnswer: (op) async {
+        final payload = _decodePayload(op.payloadJson);
+        if (_subtaskOpTypes.contains(op.type)) {
+          final choreId = payload?['choreId'];
+          if (choreId is String) {
+            unawaited(
+                _answers.readAgain(() => _refreshSubtasks(resolveId(choreId))));
+          }
+        } else if (payload?['groupId'] case final String groupId) {
+          _refreshAfterDrain.add(groupId);
+        }
+      },
     );
-    if (_refreshAfterDrain.isEmpty) return;
     final groups = _refreshAfterDrain.toList();
     _refreshAfterDrain.clear();
     for (final groupId in groups) {
-      try {
-        await refreshCurrentChores(groupId);
-      } catch (_) {
-        // Best-effort; SSE or the next screen open reconciles.
-      }
+      await _answers.readAgain(() => refreshCurrentChores(groupId));
     }
   }
 

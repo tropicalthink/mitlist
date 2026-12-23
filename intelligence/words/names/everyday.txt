@@ -141,7 +141,7 @@ walnuts|snacks|Walnuts|Walnüsse|Noix|Nueces|Walnoten
 peanuts|snacks|Peanuts|Erdnüsse|Cacahuètes|Cacahuetes|Pinda's
 raisins|snacks|Raisins|Rosinen|Raisins secs|Pasas|Rozijnen
 popcorn|snacks|Popcorn|Popcorn|Pop-corn|Palomitas|Popcorn
-gummy_bears|snacks|Gummy bears|Gummibärchen|Oursons gélifiés/Nounours en gélatine|Gominolas|Snoep
+gummy_bears|snacks|Gummy bears|Gummibärchen|Oursons gélifiés/Nounours en gélatine|Gominolas|Gummibeertjes
 ice_cream|frozen|Ice cream|Eis|Glace|Helado|IJs
 frozen_pizza|frozen|Pizza/Frozen pizza|Pizza/Tiefkühlpizza|Pizza|Pizza|Pizza
 frozen_french_fries|frozen|Fries/French fries|Pommes/Pommes frites|Frites|Patatas congeladas|Friet/Patat

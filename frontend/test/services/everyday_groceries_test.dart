@@ -61,7 +61,8 @@ void main() {
 
   test('one slip still finds it, a different word does not', () {
     expect(_names('tomatos', 'en').first, 'Tomatoes');
-    expect(_names('yoghu', 'en').first, 'Yogurt');
+    expect(_names('yoghu', 'en').first, 'Yoghurt');
+    expect(_names('yogu', 'en').first, 'Yogurt');
     expect(_names('bannana', 'en').first, 'Bananas');
     expect(_names('chesee', 'en').first, 'Cheese');
     expect(_names('brocoli', 'en').first, 'Broccoli');

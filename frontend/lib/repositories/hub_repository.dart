@@ -129,7 +129,14 @@ class HubRepository {
     Asked asked,
   ) async {
     await _db.transaction(() async {
-      if (!_answers.takes('home:$groupId', asked)) return;
+      if (!_answers.takes('home:$groupId', asked, answer: [
+        snapshot.group,
+        snapshot.activities,
+        snapshot.pinwallPosts,
+        [for (final meal in snapshot.todayMeals) meal.plan],
+      ])) {
+        return;
+      }
       // Writes still queued offline (a household rename, notes pinned or
       // moved) go back on top of the server's answer; see
       // [PinwallRepository.withPendingWrites].

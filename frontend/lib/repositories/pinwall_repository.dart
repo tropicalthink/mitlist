@@ -163,11 +163,13 @@ class PinwallRepository {
   /// Replaces the cached post list for [groupId] with the server's whole
   /// board, read page by page: the cache is one shared blob, so a refresh
   /// that read only the newest notes would drop every older one from it.
-  Future<void> refreshPosts(String groupId) async {
+  Future<void> refreshPosts(String groupId) =>
+      _answers.refresh((asked) => _refreshPosts(groupId, asked));
+
+  Future<void> _refreshPosts(String groupId, Asked asked) async {
     // Live only (the service also marks the request): a stale offline body
     // would roll the board back. Offline the refresh fails and the cache
     // stands.
-    final asked = _answers.ask();
     _refreshing++;
     final List<PinwallPost> posts;
     try {
@@ -177,7 +179,7 @@ class PinwallRepository {
       _refreshing--;
     }
     await _db.transaction(() async {
-      if (!_answers.takes(answerKey(groupId), asked)) return;
+      if (!_answers.takes(answerKey(groupId), asked, answer: posts)) return;
       final entries = await withPendingWrites(
         _db,
         groupId,
@@ -895,6 +897,12 @@ class PinwallRepository {
           await _db.deleteOutboxOp(op.id);
         },
       },
+      onSecondAnswer: (op) async {
+        final payload = jsonDecode(op.payloadJson) as Map;
+        if (payload['groupId'] case final String groupId) {
+          unawaited(_answers.readAgain(() => refreshPosts(groupId)));
+        }
+      },
     );
   }
 
@@ -931,9 +939,8 @@ class PinwallRepository {
   ) async {
     await _db.transaction(() async {
       if (tempId != null) {
-        _syncedIds[tempId] = created.id;
         keepNoteSeed(from: tempId, to: created.id);
-        _db.noteSyncedId(tempId, created.id);
+        _db.noteSyncedId(tempId, created.id, also: _syncedIds);
       }
       if (await _db.getOutboxOpById(op.id) == null) return;
       await _db.deleteOutboxOp(op.id);

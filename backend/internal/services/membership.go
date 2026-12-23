@@ -41,6 +41,52 @@ func requireGroupMember(ctx context.Context, groups GroupMembershipChecker, grou
 	return nil
 }
 
+// memberProfiler reads a household's members, former ones too
+// (repositories.GroupRepository).
+type memberProfiler interface {
+	ListMemberProfilesByGroup(ctx context.Context, groupID uuid.UUID) ([]models.GroupMemberProfile, error)
+}
+
+// followMerges answers who id is in the household now: themselves, or the
+// member a guest turned out to be ("That was me", D-83).
+func followMerges(profiles []models.GroupMemberProfile, id uuid.UUID) uuid.UUID {
+	// A merged guest's member may have been merged in turn; never more steps
+	// than there are members.
+	for range profiles {
+		i := slices.IndexFunc(profiles, func(p models.GroupMemberProfile) bool { return p.UserID == id })
+		if i < 0 || profiles[i].MergedInto == nil {
+			break
+		}
+		id = *profiles[i].MergedInto
+	}
+	return id
+}
+
+// memberNamed is requireGroupMember for someone a request names, answering
+// who they are now: a phone that has not heard of a merge, or was offline
+// through it, still names the guest, whose part of the household is the
+// member's.
+func memberNamed(ctx context.Context, groups GroupMembershipChecker, groupID, id uuid.UUID) (uuid.UUID, error) {
+	err := requireGroupMember(ctx, groups, groupID, id)
+	var denied *api.PermissionDeniedError
+	if err == nil || !errors.As(err, &denied) {
+		return id, err
+	}
+	reader, ok := groups.(memberProfiler)
+	if !ok {
+		return id, err
+	}
+	profiles, readErr := reader.ListMemberProfilesByGroup(ctx, groupID)
+	if readErr != nil {
+		return id, readErr
+	}
+	now := followMerges(profiles, id)
+	if now == id {
+		return id, err
+	}
+	return now, requireGroupMember(ctx, groups, groupID, now)
+}
+
 // A household has no admin (D-82, which replaced D-21): who moved in first
 // decides. These are its rules, read from the members' standing
 // (GroupRepo.ListMemberStanding).

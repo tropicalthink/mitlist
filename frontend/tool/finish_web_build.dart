@@ -59,8 +59,10 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     final name = part.uri.pathSegments.last;
     final number = RegExp(r'_(\d+)\.part\.js$').firstMatch(name)![1];
     final hashed = '$number.${_hash([part])}.js';
+    // Flutter copies an earlier build's parts out of its cache.
     if (!main.contains('"$name"')) {
-      throw StateError('main.dart.js does not name $name');
+      part.deleteSync();
+      continue;
     }
     main = main.replaceAll('"$name"', '"$hashed"');
     part.renameSync('$root/js/$hashed');

@@ -30,6 +30,8 @@ void main() {
         '$app;x={deferredLibraryParts:{de:[],en:[0],es:[],fr:[],nl:[],lists:[0]},'
             'deferredPartUris:["main.dart.js_1.part.js"]}');
     put('main.dart.js_1.part.js', part);
+    // Flutter copies an earlier build's parts out of its cache.
+    put('main.dart.js_9.part.js', 'left over');
     put('flutter.js', '');
     put('flutter_bootstrap.js',
         '_flutter.buildConfig={"mainJsPath":"main.dart.js"};\n_flutter.loader.load();');
@@ -78,6 +80,10 @@ void main() {
     expect(html, isNot(contains('src="')));
     expect(html, contains('mitlistInvite'));
     expect(File('${web.path}/flutter_bootstrap.js').existsSync(), isFalse);
+    expect(
+        web.listSync(recursive: true).whereType<File>().where((f) =>
+            f.path.contains('part.js') || f.readAsStringSync() == 'left over'),
+        isEmpty);
   });
 
   test('a change gives new addresses, up to the page', () {
@@ -119,8 +125,7 @@ void main() {
   });
 
   test('a build it does not understand is refused', () {
-    put('main.dart.js', 'app');
-    put('main.dart.js_1.part.js', 'nobody names me');
+    put('main.dart.js', 'app;"main.dart.js_1.part.js"');
     put('assets/FontManifest.json', '[{"family":"Inter","fonts":[]}]');
     put('canvaskit/canvaskit.js', '');
     expect(() => finishWebBuild(web), throwsStateError);

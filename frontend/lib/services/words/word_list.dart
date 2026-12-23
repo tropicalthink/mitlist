@@ -2,6 +2,8 @@
 // commonest first: what is offered while typing, and what a line is linked to.
 // A name typed as it stands here is certain; everything else is for the model
 // (word_model.dart). Built by intelligence/words/export.py from names/.
+import 'dart:math' as math;
+
 import '../../utils/item_glyph.dart' show foldItemWords;
 import 'word_names.dart';
 
@@ -44,15 +46,10 @@ typedef WordMatch = ({WordThing thing, String name, String said, bool brand});
 class WordList {
   WordList._(this.things, this._words, this._byId) {
     for (final word in _words) {
-      (_exact[word.folded] ??= []).add(word);
       if (word.folded.isEmpty) continue;
+      (_exact[word.folded] ??= []).add(word);
       (_letter[word.folded.codeUnitAt(0)] ??= []).add(word);
       if (word.folded.contains(' ')) _several.add(word);
-    }
-    for (final word in _words) {
-      for (final one in _singularOf(word.folded)) {
-        if (!_exact.containsKey(one)) (_one[one] ??= []).add(word);
-      }
     }
   }
 
@@ -99,7 +96,6 @@ class WordList {
   /// Every name of every thing, whatever the language, commonest thing first.
   final List<_Word> _words;
   final Map<String, List<_Word>> _exact = {};
-  final Map<String, List<_Word>> _one = {};
 
   /// [_words] by first letter, and those of several words.
   final Map<int, List<_Word>> _letter = {};
@@ -117,7 +113,8 @@ class WordList {
 
   /// Whether [folded] is one of [thing]'s names, in the singular or the plural.
   bool names(WordThing thing, String folded) =>
-      _whole(folded).any((word) => word.thing == thing);
+      _whole(folded).any((word) => word.thing == thing) ||
+      _inNumber(_plain(folded)).any((word) => word.thing == thing);
 
   /// Whether [text] names a thing here as it stands: in the singular or the
   /// plural, unless only [exactly] a name will do.
@@ -134,7 +131,7 @@ class WordList {
   /// [lang]'s.
   bool? same(String a, String b, String lang) {
     Set<WordThing> things(String text) {
-      final words = _whole(foldItemWords(text));
+      final words = _whole(foldItemWords(text), lang);
       final own = words.where((w) => w.lang == lang);
       return {for (final w in own.isEmpty ? words : own) w.thing};
     }
@@ -229,22 +226,81 @@ class WordList {
     final bare = folded.split(' ').where((w) => !_how.contains(w)).join(' ');
     // ("Müsli Riegel" is the granola bar written as one word.)
     for (final said in {folded, plain, bare, folded.replaceAll(' ', '')}) {
-      final found = _whole(said);
-      if (found.isEmpty) continue;
-      return (found.where((w) => w.lang == lang).firstOrNull ?? found.first)
-          .thing;
+      final found = _whole(said, lang);
+      if (found.isNotEmpty) return _own(found, lang).first.thing;
     }
-    final before = _kept[folded] ?? _kept[plain];
-    return before == null ? null : _own(before, lang).first.thing;
+    return _before(folded, lang)?.thing;
   }
 
-  /// The names that are [folded], else those it is the singular or plural of.
-  List<_Word> _whole(String folded) =>
-      _exact[folded] ??
-      ([
-        ...?_one[folded],
-        for (final one in _singularOf(folded)) ...?_exact[one],
-      ]..sort((a, b) => a.thing.rank.compareTo(b.thing.rank)));
+  /// The kept thing [folded] names, when none here does.
+  _Word? _before(String folded, String lang) {
+    final kept =
+        _kept[folded] ?? _kept[folded.replaceAllMapped(_umlaut, (m) => m[1]!)];
+    return kept == null ? null : _own(kept, lang).first;
+  }
+
+  /// The names that are [folded], else those it is with a word or more in the
+  /// other number ("pomme de terre", "haricot vert"). One of [lang]'s own in
+  /// the other number comes before another language's as it stands: an English
+  /// "raisin" is no French one.
+  List<_Word> _whole(String folded, [String? lang]) {
+    folded = _plain(folded);
+    final exact = _exact[folded] ?? const [];
+    if (exact.isNotEmpty &&
+        (lang == null || exact.any((w) => w.lang == lang))) {
+      return exact;
+    }
+    final other = _inNumber(folded);
+    if (lang == null) return other;
+    return [
+      ...other.where((w) => w.lang == lang),
+      ...(exact.isEmpty ? other.where((w) => w.lang != lang) : exact)
+          .where((w) => !_meansOther(folded, w, lang)),
+    ];
+  }
+
+  /// Whether [word], another language's name, says something else in a name of
+  /// [lang]: the "bar" of granola bars is no French sea bass. What everybody
+  /// buys is found all the same ("leche" beside "Dulce de leche").
+  bool _meansOther(String folded, _Word word, String lang) {
+    if (word.brand || word.thing.rank < _common || folded.contains(' ')) {
+      return false;
+    }
+    final own = _inNames[lang] ??= {
+      for (final name in _several)
+        if (name.lang == lang) ...name.folded.split(' '),
+    };
+    return own.contains(folded) &&
+        !word.thing
+            .names(lang)
+            .any((name) => foldItemWords(name).split(' ').contains(folded));
+  }
+
+  /// The words that stand in names of several words, by language.
+  final Map<String, Set<String>> _inNames = {};
+
+  /// The names whose words are those of [folded] in either number, the
+  /// commonest first.
+  List<_Word> _inNumber(String folded) {
+    if (folded.isEmpty) return const [];
+    final words = folded.split(' ');
+    return [
+      for (final word in _begin(folded))
+        if (word.words.length == words.length && word.isAt(words, 0)) word,
+    ]..sort((a, b) => a.thing.rank.compareTo(b.thing.rank));
+  }
+
+  /// The names that begin with the first two letters of [folded], which stay
+  /// the same in the singular and the plural.
+  List<_Word> _begin(String folded) {
+    final two = folded.substring(0, math.min(2, folded.length)).trimRight();
+    return _two[two] ??= [
+      for (final word in _letter[folded.codeUnitAt(0)] ?? const <_Word>[])
+        if (word.folded.startsWith(two)) word,
+    ];
+  }
+
+  final Map<String, List<_Word>> _two = {};
 
   /// Which of [things] a till's line is ("ORANGE NET", "Traubendirektsaft"):
   /// one of them named in full with at most two words more, none of which names
@@ -260,7 +316,7 @@ class WordList {
       for (var at = 0; at + size <= words.length; at++) {
         final some = words.sublist(at, at + size).join(' ');
         final found = [
-          ..._own(_whole(some), lang).map((w) => w.thing),
+          ..._own(_whole(some, lang), lang).map((w) => w.thing),
           if (size == 1) ..._parted(some, things),
         ];
         // ("grain" is only the singular of a French word nobody wrote.)
@@ -306,12 +362,14 @@ class WordList {
 
   /// The thing whose name [text] is but for a slip of the finger, two from
   /// nine letters on: the nearest, and of those as near the commonest.
-  WordThing? slipped(String text) {
+  WordThing? slipped(String text) => _slipped(text)?.thing;
+
+  _Word? _slipped(String text) {
     final folded = foldItemWords(text);
     if (folded.length < 5) return null;
     final plain = folded.replaceAllMapped(_umlaut, (m) => m[1]!);
     final joined = !folded.contains(' ');
-    WordThing? found;
+    _Word? found;
     var best = folded.length >= 9 ? 3 : 2;
     for (final word in _letter[folded.codeUnitAt(0)] ?? const <_Word>[]) {
       // ("ricemilk" is a slip from "rice milk", not two.)
@@ -323,48 +381,58 @@ class WordList {
       }
       if (whole && slips < best) {
         best = slips;
-        found = word.thing;
+        found = word;
         if (best <= 1) break;
       }
     }
-    if (found != null) return found;
-    // One off the singular, which no name here is ("zwiebl").
-    for (final (one, thing)
-        in _ones[folded.codeUnitAt(0)] ?? const <(String, WordThing)>[]) {
+    // One off the singular, which no name here is ("zwiebl"), and of a commoner
+    // thing ("tomte" is a tomato, no torte).
+    if (found != null && best > 1) return found;
+    for (final (one, word)
+        in _ones[folded.codeUnitAt(0)] ?? const <(String, _Word)>[]) {
       if (folded.endsWith(one[one.length - 1]) &&
           (_slips(folded, one, 1, begun: false).$1 == 1 ||
               plain != folded && _slips(plain, one, 1, begun: false).$1 == 1)) {
-        return thing;
+        return found == null || word.thing.rank < found.thing.rank
+            ? word
+            : found;
       }
     }
-    return null;
+    return found;
   }
 
   /// The thing [text] is short for, as people jot things down: a name with
   /// vowels left out and every other letter there ("mlch", "spnt"), or the
   /// beginnings of its words ("jogh natur"). None where it could be two things.
-  WordThing? shortened(String text) {
+  WordThing? shortened(String text) => _shortened(text)?.thing;
+
+  _Word? _shortened(String text) {
     final folded = foldItemWords(text);
     final short = folded.replaceAll(' ', '');
     if (short.length < 4) return null;
     final parts = folded.split(' ');
     final begun = parts.length > 1 && parts.every((w) => w.length >= 3);
-    final found = <WordThing>{};
+    final found = <WordThing, _Word>{};
     for (final word in _letter[short.codeUnitAt(0)] ?? const <_Word>[]) {
       if (_shortFor(short, word.folded) ||
           begun && _begins(parts, word.folded.split(' '))) {
-        found.add(word.thing);
+        found[word.thing] ??= word;
       }
     }
-    return found.length == 1 ? found.single : null;
+    return found.length == 1 ? found.values.single : null;
   }
 
   /// The singulars of six letters and more, by their first letter.
-  late final Map<int, List<(String, WordThing)>> _ones = () {
-    final by = <int, List<(String, WordThing)>>{};
-    for (final MapEntry(key: one, value: words) in _one.entries) {
-      if (one.length < 6) continue;
-      (by[one.codeUnitAt(0)] ??= []).add((one, words.first.thing));
+  late final Map<int, List<(String, _Word)>> _ones = () {
+    final by = <int, List<(String, _Word)>>{};
+    final seen = <String>{};
+    for (final word in _words) {
+      for (final one in _singularOf(word.folded)) {
+        if (one.length < 6 || _exact.containsKey(one) || !seen.add(one)) {
+          continue;
+        }
+        (by[one.codeUnitAt(0)] ??= []).add((one, word));
+      }
     }
     return by;
   }();
@@ -379,15 +447,18 @@ class WordList {
 
   /// "Gouda cheese": a kind of thing named beside what it is, and nothing
   /// else. The kind, or null.
-  WordThing? kindOf(String text, String lang) {
-    final words = foldItemWords(text).split(' ');
+  WordThing? kindOf(String text, String lang) =>
+      _kindOf(foldItemWords(text), lang)?.thing;
+
+  _Word? _kindOf(String folded, String lang) {
+    final words = folded.split(' ');
     if (words.length < 2) return null;
     for (final (i, word) in words.indexed) {
-      final whole = _own(_whole(word), lang).firstOrNull?.thing;
+      final whole = _own(_whole(word, lang), lang).firstOrNull?.thing;
       if (whole == null || !_wholes.contains(whole.id)) continue;
       final rest = [...words.take(i), ...words.skip(i + 1)].join(' ');
-      final kind = _own(_whole(rest), lang).firstOrNull?.thing;
-      if (kind != null && kind.category == whole.category) return kind;
+      final kind = _own(_whole(rest, lang), lang).firstOrNull;
+      if (kind != null && kind.thing.category == whole.category) return kind;
     }
     return null;
   }
@@ -398,20 +469,32 @@ class WordList {
   /// first, then by how common; from three letters also words inside a name;
   /// then the words a slip or two away. One line per thing.
   List<WordMatch> suggest(String query, {required String lang, int limit = 8}) {
-    final q = foldItemWords(query);
+    final q = _plain(foldItemWords(query));
     if (q.isEmpty || limit <= 0) return const [];
     // "fresh basil", "bio milch": what follows is the thing.
     final parts = q.split(' ');
     final plain = q.replaceAllMapped(_umlaut, (m) => m[1]!);
     var found = _matches(q, lang);
     if (found.isEmpty && plain != q) found = _matches(plain, lang);
-    if (found.isEmpty && parts.length > 1) {
-      if (parts[1].length > 1 && _how.contains(parts[0])) {
-        return suggest(parts.skip(1).join(' '), lang: lang, limit: limit);
+    final (how, rest) = _afterHow(q);
+    if (found.isEmpty && how) return suggest(rest, lang: lang, limit: limit);
+    // What the line would be linked to comes first (Words.read), then the names
+    // in it, or those near it.
+    if (found.isEmpty) {
+      found = [
+        if (_kindOf(q, lang) ?? _fuzzy(q) case final word?) word,
+        if (parts.length > 1) ..._part(parts, lang),
+      ];
+      if (found.isEmpty || parts.length == 1 && q.length >= 4) {
+        found.addAll(_nearly(q));
       }
-      found = _part(parts, lang);
     }
-    if (found.isEmpty && q.length >= 4) found = _nearly(q);
+    // A thing of before this list is offered only under its whole name.
+    if (named(query, lang) case final thing? when thing.kept) {
+      if (_before(q, lang) case final word? when thing.names(lang).isNotEmpty) {
+        found = [word, ...found];
+      }
+    }
     final seen = <WordThing>{};
     return [
       for (final word in found)
@@ -434,7 +517,7 @@ class WordList {
           for (var at = 0; at + size <= parts.length; at++)
             if (parts.sublist(at, at + size).join(' ') case final some
                 when some.length > 2)
-              ..._own(_whole(some), lang).take(1),
+              ..._own(_whole(some, lang), lang).take(1),
       ];
 
   /// [words] with the app's own language in front.
@@ -443,16 +526,32 @@ class WordList {
         ...words.where((w) => w.lang != lang),
       ];
 
+  static const _notFood = {
+    'household', 'personal care', 'health', 'baby', 'pet', 'flowers', //
+  };
+
+  /// The things everybody buys are the first so many.
+  static const _common = 60;
+
   List<_Word> _matches(String q, String lang) {
     final starts = <_Word>[], within = <_Word>[];
-    final whole = _own(_whole(q), lang);
-    for (final word in _letter[q.codeUnitAt(0)] ?? const <_Word>[]) {
-      if (word.folded.startsWith(q)) starts.add(word);
+    final whole = _own(_whole(q, lang), lang);
+    final typed = q.split(' ');
+    for (final word in _begin(q)) {
+      if (word.isAt(typed, 0, begun: true)) starts.add(word);
     }
     if (q.length >= 3) {
+      final two = ' ${q.substring(0, 2)}';
       for (final word in _several) {
-        if (!word.folded.startsWith(q) && word.folded.contains(' $q')) {
-          within.add(word);
+        if (!word.folded.contains(two)) continue;
+        for (var at = 1; at + typed.length <= word.words.length; at++) {
+          // (Stir-fry vegetables are no fries.)
+          final last = at + typed.length == word.words.length;
+          if (word.isAt(typed, at, begun: true) &&
+              (last || word.folded.contains(' $q'))) {
+            within.add(word);
+            break;
+          }
         }
       }
     }
@@ -464,13 +563,31 @@ class WordList {
         .firstOrNull
         ?.thing
         .category;
+    final begin = q.substring(0, math.min(3, q.length));
+    bool traced(_Word w) =>
+        w.brand ||
+        w.lang == lang ||
+        w.thing.rank < _common && (q.length > 3 || w.folded.startsWith(q)) ||
+        foldItemWords(w.thing.name(lang))
+            .split(' ')
+            .any((one) => one.startsWith(begin));
     int at(_Word w) =>
         (w.brand && q.length > 3
             ? 200
             : w.lang == lang
-                ? w.thing.rank
-                : 200 + 3 * w.thing.rank) +
-        (kind == null || w.brand || w.thing.category == kind ? 0 : 10000);
+                // ("Schinken" before "Schwammerl", as some call mushrooms.)
+                ? w.thing.rank + (w.first ? 0 : 150)
+                : 200 + 3 * w.thing.rank + (traced(w) ? 0 : 5000)) +
+        (kind == null ||
+                w.brand ||
+                w.thing.category == kind ||
+                // "Haricots verts" are beans, "tea towels" no tea.
+                (lang == 'fr' || lang == 'es') &&
+                    w.lang == lang &&
+                    w.isAt(typed, 0) &&
+                    w.words.length > typed.length
+            ? 0
+            : 10000);
     // ("Müsli" is not the start of a Spanish drumstick, but "pomme" can well be
     // that of the potatoes everybody buys.)
     // Nor is somebody who wrote "milk" after a Milka.
@@ -478,13 +595,53 @@ class WordList {
     bool strange(_Word w) => w.brand
         ? said && w.thing.category != kind
         : at(w) >= 10000 && w.lang != lang && w.thing.rank >= 20;
-    starts
-      ..removeWhere(strange)
-      ..sort((a, b) => at(a).compareTo(at(b)));
-    within
-      ..removeWhere(strange)
-      ..sort((a, b) => at(a).compareTo(at(b)));
-    return [...whole, ...starts, ...within];
+    // A name that shows nothing of what was typed ("Masking tape" for "carro",
+    // which begins the Spanish one) is for when no other does, but for what
+    // everybody buys ("chees" in a German app).
+    final good = [starts, within].any((words) => words.any(traced));
+    // And who wrote "ham" is not on the way to a hammer.
+    bool longer(_Word w) =>
+        said &&
+        q.length == 3 &&
+        w.words.first.first.length > 3 &&
+        !_notFood.contains(kind) &&
+        _notFood.contains(w.thing.category);
+    List<_Word> inOrder(List<_Word> words) {
+      final placed = [
+        for (final word in words)
+          if (!strange(word) && !longer(word) && (!good || traced(word)))
+            (word, at(word)),
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+      return [for (final (word, _) in placed) word];
+    }
+
+    return [...whole, ...inOrder(starts), ...inOrder(within)];
+  }
+
+  /// The name [q] is but for a slip, or is short for.
+  _Word? _fuzzy(String q) => _slipped(q) ?? _shortened(q);
+
+  /// What a line [text] that names nothing here is all the same: a slip of the
+  /// finger, or short for a name. Never something else than what is offered
+  /// first for it: "mince" begins "Minced beef" and is no slip from mint.
+  WordThing? fuzzy(String text, String lang) {
+    final q = _plain(foldItemWords(text));
+    if (q.isEmpty) return null;
+    var offered = _matches(q, lang);
+    final plain = q.replaceAllMapped(_umlaut, (m) => m[1]!);
+    if (offered.isEmpty && plain != q) offered = _matches(plain, lang);
+    final (first, rest) = _afterHow(q);
+    if (offered.isEmpty && first) return fuzzy(rest, lang);
+    final thing = _fuzzy(q)?.thing;
+    return offered.isEmpty || offered.first.thing == thing ? thing : null;
+  }
+
+  /// Whether [q] begins with a word that only says how, and what follows it.
+  static (bool, String) _afterHow(String q) {
+    final at = q.indexOf(' ');
+    if (at < 0 || !_how.contains(q.substring(0, at))) return (false, q);
+    final rest = q.substring(at + 1);
+    return (rest.length > 1, rest);
   }
 
   /// The words [q] begins but for a slip, two from eight letters on: the
@@ -512,11 +669,43 @@ class WordList {
 
 class _Word {
   _Word(this.thing, this.name, this.lang, this.brand)
-      : folded = foldItemWords(name);
+      : folded = _plain(foldItemWords(name));
   final WordThing thing;
   final String name, folded, lang;
   final bool brand;
+
+  /// Whether it is the name [lang] shows.
+  late final first = thing.names(lang).firstOrNull == name;
+
+  /// Its words, each in the singular and the plural.
+  late final List<List<String>> words = [
+    for (final word in folded.split(' '))
+      (_numbers[lang] ??= {})[word] ??= numbersOf(word, lang),
+  ];
+  static final _numbers = <String, Map<String, List<String>>>{};
+
+  /// Whether its words from [at] on are [typed], in either number; the last of
+  /// them need only be [begun].
+  bool isAt(List<String> typed, int at, {bool begun = false}) {
+    if (at + typed.length > words.length) return false;
+    for (var i = 0; i < typed.length; i++) {
+      final word = typed[i], forms = words[at + i];
+      if (word.codeUnitAt(0) != forms.first.codeUnitAt(0)) return false;
+      if (!(begun && i == typed.length - 1
+          ? forms.any((form) => form.startsWith(word))
+          : forms.contains(word))) {
+        return false;
+      }
+    }
+    return true;
+  }
 }
+
+/// [folded] with "avocado's", which folds to two words, as one.
+String _plain(String folded) => folded.contains(' s')
+    ? folded.replaceAllMapped(_apostrophe, (m) => 's')
+    : folded;
+final _apostrophe = RegExp(r'(?<=\w[aiouy]) s(?= |$)');
 
 final _umlaut = RegExp('([aou])e');
 
@@ -612,6 +801,118 @@ bool _shortFor(String short, String word) {
     if (above[j] < slips) slips = above[j];
   }
   return (slips, above[n] <= slips);
+}
+
+/// Words that join the others of a name, and have no number.
+const _joins = {
+  'a', 'al', 'and', 'au', 'aux', 'con', 'contre', 'd', 'de', 'del', 'den', //
+  'der', 'des', 'die', 'do', 'du', 'e', 'en', 'et', 'for', 'fur', 'het', 'im',
+  'in', 'l', 'la', 'las', 'le', 'les', 'los', 'met', 'mit', 'no', 'of', 'op',
+  'ou', 'para', 'pour', 'qui', 'sans', 'sin', 'sur', 'te', 'to', 'und',
+  'van', 'voor', 'with', 'y', 'zu', 'zum', 'zur',
+};
+
+/// [word] (folded) of a name in [lang], and what it may be in the other number:
+/// "tomatoes" and "tomato", "kaas" and "kazen". A form nobody writes does no
+/// harm; one that is another word does, so mass nouns get no "en" ("Eisen").
+List<String> numbersOf(String word, String lang) {
+  final n = word.length;
+  if (n < 2 || _joins.contains(word)) return [word];
+  bool ends(String end) => n > end.length && word.endsWith(end);
+  String cut(int letters) => word.substring(0, n - letters);
+  bool vowel(int at) => 'aeiouy'.contains(word[at]);
+  final open = vowel(n - 1);
+  final forms = <String>{word};
+  switch (lang) {
+    case 'en':
+      if (ends('ies')) forms.addAll(['${cut(3)}y', cut(1)]);
+      if (ends('ves')) forms.addAll(['${cut(3)}f', '${cut(3)}fe', cut(1)]);
+      if (ends('oes') || ends('ses') || ends('xes') || ends('hes')) {
+        forms.addAll([cut(2), cut(1)]);
+        // (As many write them.)
+        if (ends('oes')) forms.add('${cut(2)}s');
+      } else if (ends('s') && !ends('ss') && !ends('us') && !ends('ies')) {
+        forms.add(cut(1));
+      }
+      if (!ends('s') || ends('ss') || ends('us')) {
+        if (ends('y') && !vowel(n - 2)) {
+          forms.add('${cut(1)}ies');
+        } else if (ends('s') || ends('x') || ends('ch') || ends('sh')) {
+          forms.add('${word}es');
+        } else {
+          forms.add('${word}s');
+          if (ends('o')) forms.add('${word}es');
+          if (ends('f')) forms.add('${cut(1)}ves');
+          if (ends('fe')) forms.add('${cut(2)}ves');
+        }
+      }
+    case 'de':
+      if (n >= 4) {
+        if (ends('n')) forms.add(cut(1));
+        if (ends('en') || ends('er')) forms.add(cut(2));
+        if (ends('sse') && word[n - 4] == 'i') forms.add(cut(2));
+        if (ends('e') || ends('s') && !ends('ss')) forms.add(cut(1));
+      }
+      if (ends('is') || ends('as')) {
+        forms.add('${word}se');
+      } else if (ends('e') || ends('el') || ends('er')) {
+        forms.addAll(['${word}n', '${word}s']);
+      } else if (open) {
+        forms.add('${word}s');
+      } else if (!ends('n') || ends('in') || ends('on')) {
+        forms.addAll(['${word}e', '${word}s']);
+      }
+    case 'fr':
+      if (ends('s') && !ends('ss') || ends('x')) {
+        forms.add(cut(1));
+      } else if (ends('au') || ends('eu') || ends('ou')) {
+        forms.addAll(['${word}x', '${word}s']);
+      } else {
+        forms.add('${word}s');
+        if (ends('al')) forms.add('${cut(1)}ux');
+        if (ends('ail')) forms.add('${cut(2)}ux');
+      }
+    case 'es':
+      if (ends('ces')) forms.add('${cut(3)}z');
+      if (ends('es') && !vowel(n - 3)) forms.add(cut(2));
+      if (ends('s')) {
+        forms.addAll([cut(1), if (ends('es')) '${word}es']);
+      } else if (open) {
+        forms.add('${word}s');
+        if (!ends('a') && !ends('e') && !ends('o')) forms.add('${word}es');
+      } else {
+        forms.add(ends('z') ? '${cut(1)}ces' : '${word}es');
+        if (!ends('z')) forms.add('${word}s');
+      }
+    case 'nl':
+      if (ends('s') && !ends('ss')) forms.add(cut(1));
+      if (n >= 6 && ends('eren')) forms.add(cut(4));
+      if (n >= 4 && ends('en')) {
+        forms.addAll([cut(2), cut(1), ..._dutchSingular(cut(2))]);
+      }
+      if (n >= 4 && ends('ien')) forms.add(cut(1));
+      if (!ends('en')) {
+        if (open) {
+          forms.addAll(['${word}s', '${word}en']);
+          if (ends('e')) forms.add('${word}n');
+        } else {
+          if (n > 3) forms.add('${word}s');
+          final last = word[n - 1];
+          final soft = last == 's'
+              ? 'z'
+              : last == 'f'
+                  ? 'v'
+                  : last;
+          if (n > 3 && vowel(n - 3) && (vowel(n - 2) || word[n - 2] == 'j')) {
+            final twice = word[n - 2] == word[n - 3];
+            forms.addAll(['${word}en', '${cut(twice ? 2 : 1)}${soft}en']);
+          } else {
+            forms.addAll(['${word}en', if (vowel(n - 2)) '$word${last}en']);
+          }
+        }
+      }
+  }
+  return [...forms.where((form) => form.length > 1)];
 }
 
 /// What one word (folded) may be the plural of, in any of the languages:

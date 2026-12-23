@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show DioException;
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:uuid/uuid.dart';
 
@@ -223,6 +224,10 @@ class MealPlanRepository {
 
   static String resolveId(String planId) => _syncedIds[planId] ?? planId;
 
+  /// A new start of the app, in a test that has several.
+  @visibleForTesting
+  static void startAnew() => _syncedIds.clear();
+
   /// [resolveId], for a meal another tab of the app sent too.
   String _resolved(String planId) => resolveId(_db.syncedIds[planId] ?? planId);
 
@@ -270,43 +275,71 @@ class MealPlanRepository {
     required String from,
     required String to,
   }) async {
-    final key = rangeKey(from, to);
     try {
-      // Live only: the answer is written into the range cache, and a stale
-      // HTTP body served offline would overwrite a newer window.
-      List<MealPlan>? shown;
-      await _answers.save(
-          opTypes,
-          () => ResponseCacheInterceptor.liveOnly(
-              () => _remote.listMealPlansRaw(groupId, from: from, to: to)),
-          (raw, asked) async {
-        // Read before it is written: an answer that is no list of meals must
-        // not replace the saved week.
-        final plans = MealPlanService.parseMealPlans(raw);
-        if (!_answers.takes(answerKey(groupId, key), asked)) return;
-        await _db.upsertMealPlanRange(
-          groupId: groupId,
-          rangeKey: key,
-          plansJson: jsonEncode(raw),
-        );
-        // Overlaid in the same step: a change that syncs between the two
-        // would be in neither.
-        shown = applyPending(plans, await pendingChanges(_db),
-            groupId: groupId, from: from, to: to);
-      });
-      return shown ??
-          await getCached(groupId, from: from, to: to) ??
-          applyPending(const [], await pendingChanges(_db),
-              groupId: groupId, from: from, to: to);
+      return await _ask(groupId, from: from, to: to);
     } catch (_) {
       final cached = await getCached(groupId, from: from, to: to);
       if (cached != null) return cached;
+      _unread[(groupId, from, to)] = _answers.ask();
       // A week never fetched still shows what was planned here offline.
       final local = applyPending(const [], await pendingChanges(_db),
           groupId: groupId, from: from, to: to);
       if (local.isNotEmpty) return local;
       rethrow;
     }
+  }
+
+  /// The weeks opened here that could not be read and are not saved. What is
+  /// planned in one shows from its queued changes: once those are sent, only
+  /// the server has it, so the week is read then ([_readWhatWasSent]).
+  final Map<(String, String, String), Asked> _unread = {};
+
+  Future<void> _readWhatWasSent() async {
+    if (_unread.isEmpty) return;
+    await _db.hearOtherTabs();
+    for (final MapEntry(key: week, value: asked) in {..._unread}.entries) {
+      if (_answers.answeredWhile(asked, opTypes).isEmpty) continue;
+      _unread.remove(week);
+      final (groupId, from, to) = week;
+      unawaited(_answers.readAgain(() => _ask(groupId, from: from, to: to)));
+    }
+  }
+
+  Future<List<MealPlan>> _ask(
+    String groupId, {
+    required String from,
+    required String to,
+  }) async {
+    final key = rangeKey(from, to);
+    // Live only: the answer is written into the range cache, and a stale
+    // HTTP body served offline would overwrite a newer window.
+    List<MealPlan>? shown;
+    await _answers.save(
+        opTypes,
+        () => ResponseCacheInterceptor.liveOnly(
+            () => _remote.listMealPlansRaw(groupId, from: from, to: to)),
+        (raw, asked) async {
+      // Read before it is written: an answer that is no list of meals must
+      // not replace the saved week.
+      final plans = MealPlanService.parseMealPlans(raw);
+      if (!_answers.takes(answerKey(groupId, key), asked, answer: raw)) {
+        return;
+      }
+      await _db.upsertMealPlanRange(
+        groupId: groupId,
+        rangeKey: key,
+        plansJson: jsonEncode(raw),
+      );
+      // Overlaid in the same step: a change that syncs between the two
+      // would be in neither.
+      shown = applyPending(plans, await pendingChanges(_db),
+          groupId: groupId, from: from, to: to);
+    });
+    _unread.remove((groupId, from, to));
+    return shown ??
+        await getCached(groupId, from: from, to: to) ??
+        applyPending(const [], await pendingChanges(_db),
+            groupId: groupId, from: from, to: to);
   }
 
   /// The cached window with queued changes applied, or null when it was never
@@ -900,8 +933,7 @@ class MealPlanRepository {
               idempotencyKey: op.idempotencyKey,
             );
             await _db.transaction(() async {
-              _syncedIds[localId] = created.id;
-              _db.noteSyncedId(localId, created.id);
+              _db.noteSyncedId(localId, created.id, also: _syncedIds);
               // Gone while the request was out (a sign-out, or another tab
               // that sent it too): nothing here is left to change.
               if (await _db.getOutboxOpById(op.id) == null) return;
@@ -965,11 +997,27 @@ class MealPlanRepository {
             await _finish(op, payload['groupId'], removeId: planId);
           },
         },
+        onSecondAnswer: _readAgain,
       );
     } finally {
       _isDraining = false;
     }
+    await _readWhatWasSent();
     await _releaseDeferredNotifications();
+  }
+
+  /// Reads every saved week again that [op], answered on a second try, is in.
+  Future<void> _readAgain(OutboxOp op) async {
+    final id = op.entityId;
+    if (id == null) return;
+    for (final row in await _db.select(_db.mealPlanCaches).get()) {
+      final bounds = row.rangeKey.split('_');
+      if (bounds.length != 2 || !row.plansJson.contains(resolveId(id))) {
+        continue;
+      }
+      unawaited(_answers
+          .readAgain(() => _ask(row.groupId, from: bounds[0], to: bounds[1])));
+    }
   }
 
   /// Takes [op] off the queue and its outcome into the saved windows, in one
