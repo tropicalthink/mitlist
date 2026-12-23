@@ -125,6 +125,18 @@ func (m *MockListRepo) AddAmountByName(ctx context.Context, add *models.ListItem
 	return nil, args.Bool(1), args.Error(2)
 }
 
+// AddAmounts runs check on each add (as a line made from it) before answering.
+func (m *MockListRepo) AddAmounts(ctx context.Context, batch, userID, listID uuid.UUID, adds []models.ListItem, check func(*models.ListItem) error) ([]repositories.AddedAmount, bool, error) {
+	args := m.Called(ctx, listID, adds)
+	for i := range adds {
+		if err := check(&adds[i]); err != nil {
+			return nil, false, err
+		}
+	}
+	added, _ := args.Get(0).([]repositories.AddedAmount)
+	return added, args.Bool(1), args.Error(2)
+}
+
 func (m *MockListRepo) RemoveAmountByName(ctx context.Context, listID uuid.UUID, name, unit string, amount float64) (*models.ListItem, bool, error) {
 	args := m.Called(ctx, listID, name, unit, amount)
 	if i := args.Get(0); i != nil {
