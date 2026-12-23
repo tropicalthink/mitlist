@@ -8,14 +8,18 @@ import 'package:drift/remote.dart';
 import 'package:drift/src/web/channel_new.dart';
 import 'package:drift/src/web/wasm_setup/protocol.dart';
 import 'package:drift/src/web/wasm_setup/shared.dart';
-import 'package:drift/drift.dart' show LazyDatabase;
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, LazyDatabase, QueryExecutor;
 import 'package:drift/wasm.dart';
+import 'package:sqlite3/wasm.dart';
 import 'package:web/web.dart' as web;
 
 import 'departed_pages.dart';
+import 'stored_writes.dart';
 
 /// The worker holding the app's database in a browser: drift's own, except
-/// that a database several pages share is served through [DepartedPages].
+/// that a database several pages share is served through [DepartedPages], and
+/// one kept in IndexedDB answers through [StoredWrites].
 void databaseWorkerMain() {
   final scope = globalContext;
   final databases = _SharedDatabases();
@@ -55,13 +59,16 @@ class _SharedDatabases {
     final database = _open.putIfAbsent(
       message.databaseName,
       () => (
-        server: DriftServer(LazyDatabase(() => _opener.openConnection(
-              sqlite3WasmUri: message.sqlite3WasmUri,
-              databaseName: message.databaseName,
-              storage: message.storage,
-              initializer: null,
-              enableMigrations: message.enableMigrations,
-            ))),
+        server: DriftServer(LazyDatabase(
+            () => storage == WasmStorageImplementation.sharedIndexedDb
+                ? _openInIndexedDb(message)
+                : _opener.openConnection(
+                    sqlite3WasmUri: message.sqlite3WasmUri,
+                    databaseName: message.databaseName,
+                    storage: message.storage,
+                    initializer: null,
+                    enableMigrations: message.enableMigrations,
+                  ))),
         pages: DepartedPages(whenGone: _whenGone),
       ),
     );
@@ -74,6 +81,19 @@ class _SharedDatabases {
       serialize: false,
     );
   }
+}
+
+/// What drift's own opener does for this storage, which keeps the file system
+/// to itself.
+Future<QueryExecutor> _openInIndexedDb(ServeDriftDatabase message) async {
+  final sqlite3 = await WasmSqlite3.loadFromUrl(message.sqlite3WasmUri);
+  final files = await IndexedDbFileSystem.open(dbName: message.databaseName);
+  sqlite3.registerVirtualFileSystem(files, makeDefault: true);
+  return WasmDatabase(
+    sqlite3: sqlite3,
+    path: '/database',
+    enableMigrations: message.enableMigrations,
+  ).interceptWith(StoredWrites(files.flush));
 }
 
 /// A page holds a web lock of its own name for as long as it exists; the
