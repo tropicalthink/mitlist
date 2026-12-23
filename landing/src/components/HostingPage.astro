@@ -1,5 +1,6 @@
 ---
 import InfoPage from "./InfoPage.astro";
+import InstallCommand from "./InstallCommand.astro";
 import { hostingCopy } from "../data/hosting";
 import { localizedPath, privacyPath, site, termsPath, type SiteLanguage } from "../data/site";
 
@@ -37,10 +38,7 @@ const legalLanguage = language === "de" ? "de" : "en";
     <h2 id="quick-title">{copy.quick}</h2>
     <h3>{copy.quickTitle}</h3>
     <p>{copy.quickNeeds}</p>
-    <div class="quick__command">
-      <pre tabindex="0"><code>{site.selfHostInstall}</code></pre>
-      <button class="btn" type="button" data-copy={site.selfHostInstall} data-copied={copy.copied} aria-live="polite" hidden>{copy.copy}</button>
-    </div>
+    <InstallCommand copy={copy.copy} copied={copy.copied} />
     <ol>{copy.quickSteps.map((step) => <li><h4>{step.title}</h4><p>{step.body}</p></li>)}</ol>
     <p>{copy.quickAfter}</p>
     <dl>
@@ -53,30 +51,12 @@ const legalLanguage = language === "de" ? "de" : "en";
   </section>
 </InfoPage>
 
-<script>
-  // The button is only there where copying works.
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
-    if (!navigator.clipboard) continue;
-    const label = button.textContent;
-    button.hidden = false;
-    button.addEventListener("click", async () => {
-      await navigator.clipboard.writeText(button.dataset.copy ?? "");
-      button.textContent = button.dataset.copied ?? label;
-      setTimeout(() => { button.textContent = label; }, 2000);
-    });
-  }
-</script>
-
 <style>
   .quick { grid-column: 1 / -1; min-width: 0; padding-top: 2.5rem; border-top: 1px solid var(--hairline); scroll-margin-top: 5rem; }
   .quick h2 { color: var(--accent-text); font: 600 .9375rem/1.4 var(--font-body); letter-spacing: 0; margin-bottom: .6rem; }
   .quick h3 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); margin-bottom: .7rem; }
   .quick p, .quick dd { color: var(--text-2); max-width: 65ch; }
   .quick code { font: 500 .9375rem/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  .quick__command { display: flex; align-items: stretch; gap: .75rem; margin-block: 1.5rem 2rem; }
-  .quick__command pre { flex: 1; min-width: 0; margin: 0; padding: .8rem 1rem; overflow-x: auto; background: var(--raised); border: 1px solid var(--control); }
-  .quick__command .btn { flex: none; min-width: 7.5rem; }
-  .quick__command .btn[hidden] { display: none; }
   .quick ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin: 0 0 2.5rem; padding: 0; list-style: none; counter-reset: step; }
   .quick li { counter-increment: step; }
   .quick h4 { margin: 0 0 .4rem; font: 600 1.0625rem/1.4 var(--font-body); letter-spacing: 0; }
@@ -86,8 +66,7 @@ const legalLanguage = language === "de" ? "de" : "en";
   .quick dd { margin: 0; }
   .quick__links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
   @media (max-width: 720px) {
-    .quick__command { flex-direction: column; }
-    .quick ol { grid-template-columns: 1fr; gap: 1.25rem; }
+      .quick ol { grid-template-columns: 1fr; gap: 1.25rem; }
     .quick dl > div { grid-template-columns: 1fr; gap: .15rem; }
   }
 </style>

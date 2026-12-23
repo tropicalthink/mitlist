@@ -1,6 +1,7 @@
-# The one image a self-host runs: the app's web server and the API together,
-# taken from the same two images the hosted service is made of (contexts "api"
-# and "web", see docker-bake.hcl), so there is nothing here to keep in step.
+# The one image mitlist runs from, on a self-host and at app.mitlist.me: the
+# app's web server and the API together, taken from backend/Dockerfile.prod and
+# frontend/Dockerfile.prod (contexts "api" and "web", see docker-bake.hcl).
+# Port 80 is the app, with the API under /api; port 8000 is the API alone.
 FROM nginx:1.29-alpine
 # The same packages as backend/Dockerfile.prod, which says what each is for.
 RUN apk add --no-cache ca-certificates tzdata libwebp-tools postgresql16-client
@@ -14,13 +15,13 @@ COPY --from=web /etc/nginx/templates/default.conf.template /etc/nginx/templates/
 COPY --from=web /usr/share/nginx/html /usr/share/nginx/html
 COPY entrypoint.sh /entrypoint.sh
 ENV MIGRATIONS_PATH=/app/migrations \
-    KEYS_PATH=/app/data/keys \
+    LEAVE_ROOT=1 \
     MITLIST_API_UPSTREAM=http://127.0.0.1:8000 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     NGINX_ENTRYPOINT_QUIET_LOGS=1
 WORKDIR /app
 # nginx's image asks Docker for SIGQUIT, on which the API would drop everything.
 STOPSIGNAL SIGTERM
-EXPOSE 80
+EXPOSE 80 8000
 ENTRYPOINT ["/entrypoint.sh"]
 CMD []

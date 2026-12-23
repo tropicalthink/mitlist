@@ -15,14 +15,14 @@ import (
 // nobody is the account the image otherwise runs as.
 const nobody = 65534
 
-// LeaveRoot is for a container started as root, which the self-host compose
-// files do so that a folder Docker made on the host becomes writable without
-// anyone running chown. It hands the server's folders to one ordinary user
+// LeaveRoot is for the image that holds the web server too (selfhost/Dockerfile,
+// which sets LEAVE_ROOT): it starts as root, for port 80 and so that a folder
+// Docker made on the host becomes writable without anyone running chown. It hands the server's folders to one ordinary user
 // and carries on as that user: PUID and PGID when set, else whoever owns the
 // backup folder (so the person who made it can read what lands there), else
 // nobody. Anywhere else it does nothing.
 func LeaveRoot() error {
-	if os.Getuid() != 0 || os.Getenv("KEYS_PATH") == "" {
+	if os.Getuid() != 0 || os.Getenv("LEAVE_ROOT") == "" {
 		return nil
 	}
 	backups := os.Getenv("BACKUP_PATH")

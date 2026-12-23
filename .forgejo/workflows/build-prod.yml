@@ -1,4 +1,4 @@
-# Build production images and push them to the project's own container
+# Build the production image and push it to the project's own container
 # registry (Forgejo packages). Runs on the self-hosted Forgejo runner only;
 # GitHub ignores .forgejo/workflows.
 #
@@ -12,8 +12,9 @@
 #     and then fails the push with "unauthorized: reqPackageAccess".
 #   - No docker/setup-buildx-action: third-party actions resolve through
 #     Forgejo's proxy and fail confusingly when they are not mirrored.
-#   - Images are tagged with the commit SHA. That is what the deployment
-#     pins via MITLIST_TAG, and it makes rollback a tag change.
+#   - One image holds the app and the API (selfhost/docker-bake.hcl), tagged
+#     with the commit SHA. That is what the deployment pins, and it makes
+#     rollback a tag change.
 #   - Pushes go to REGISTRY_PUSH_HOST (a secret: the registry's private
 #     host:port), not to the public hostname. The public name sits behind
 #     Cloudflare, and a Docker blob is uploaded in ONE request, so any layer
@@ -38,7 +39,7 @@ on:
 
 env:
   # The public image name the deployment pulls by, and the only one that
-  # belongs in a MITLIST_TAG instruction. The push path is resolved per job
+  # belongs in its compose file. The push path is resolved per job
   # from the REGISTRY_PUSH_HOST secret.
   IMAGE_PREFIX: git.tropicalthink.com/tropicalthink/mitlist
 
@@ -81,18 +82,9 @@ jobs:
           echo "${{ secrets.REGISTRY_TOKEN }}" \
             | docker login "$REGISTRY" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
 
-      - name: Build and push the API
-        run: |
-          set -eu
-          docker build \
-            --build-arg VERSION="${{ github.sha }}" \
-            -f backend/Dockerfile.prod \
-            -t "$PUSH_PREFIX-backend:${{ github.sha }}" \
-            backend
-          docker push "$PUSH_PREFIX-backend:${{ github.sha }}"
-
-      - name: Build and push the PWA
+      - name: Build and push the image
         env:
+          VERSION: ${{ github.sha }}
           API_BASE_URL: ${{ secrets.PRODUCTION_API_BASE_URL }}
           GLITCHTIP_DSN: ${{ secrets.GLITCHTIP_DSN_WEB }}
           REQTRACK_APP_KEY: ${{ secrets.REQTRACK_APP_KEY }}
@@ -135,25 +127,16 @@ jobs:
             exit 1
           fi
 
-          DOCKER_BUILDKIT=1 docker build \
-            --build-arg API_BASE_URL="$API_BASE_URL" \
-            --build-arg GLITCHTIP_DSN="$GLITCHTIP_DSN" \
-            --build-arg ENVIRONMENT=production \
-            --build-arg REQTRACK_APP_KEY="$REQTRACK_APP_KEY" \
-            --build-arg REQTRACK_URL="$REQTRACK_URL" \
-            --build-arg TURNSTILE_SITE_KEY="$TURNSTILE_SITE_KEY" \
-            -f frontend/Dockerfile.prod \
-            -t "$PUSH_PREFIX-frontend:${{ github.sha }}" \
-            frontend
-          docker push "$PUSH_PREFIX-frontend:${{ github.sha }}"
+          # The rest of the env above are the bake file's own variables.
+          IMAGE="$PUSH_PREFIX" docker buildx bake -f selfhost/docker-bake.hcl --load
+          docker push "$PUSH_PREFIX:${{ github.sha }}"
 
       - name: Tell us what to pin
         run: |
           # Several app nodes serve the API behind one tunnel. Pinning only
           # one leaves the others on the old image and requests alternate
           # between versions — pin ALL of them, in the same sitting.
-          echo "Deploy by setting MITLIST_TAG=${{ github.sha }} on EVERY app node"
-          echo "(image name: $IMAGE_PREFIX-backend / $IMAGE_PREFIX-frontend);"
+          echo "Deploy $IMAGE_PREFIX:${{ github.sha }} on EVERY app node;"
           echo "verify all nodes report the same image tag afterwards."
 
       - name: Log out
