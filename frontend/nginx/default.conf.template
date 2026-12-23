@@ -33,6 +33,14 @@ map $http_accept_encoding $mitlist_br {
     "~*(^|[ ,])br\b"     ".br";
 }
 
+# The way out of the app saved in browsers: with MITLIST_WEB_OFFLINE=off each
+# browser gets, on its next visit, the worker that throws the saved app away
+# (web/offline_worker_off.js) in place of the one that keeps it.
+map "${MITLIST_WEB_OFFLINE}" $mitlist_worker {
+    default                 /service_worker.js;
+    "~*^(off|false|no|0)$"  /service_worker_off.js;
+}
+
 server {
     listen 80;
     server_name _;
@@ -40,6 +48,7 @@ server {
     index index.html;
     charset utf-8;
 
+    rewrite ^/service_worker\.js$ $mitlist_worker;
     if (-f $document_root$uri$mitlist_br) {
         rewrite ^(.*)$ $1.br last;
     }

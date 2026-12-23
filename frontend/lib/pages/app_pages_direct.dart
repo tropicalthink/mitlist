@@ -30,4 +30,4 @@ Widget areaPage(PageArea area, String name, GoRouterState state) =>
 Future<void> loadArea(PageArea area) async {}
 
 /// Nothing to fetch outside a browser.
-void preloadAreasWhenIdle() {}
+Future<void> preloadAreasWhenIdle() async {}

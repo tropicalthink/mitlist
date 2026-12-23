@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web/web.dart';
 import '../config/api_config.dart';
+import '../utils/app_worker_web.dart';
 import 'token_store.dart';
 
 class PushSubscriptionService {
@@ -44,7 +45,7 @@ class PushSubscriptionService {
       final publicKey = vapidResp.data['public_key'] as String;
 
       final sw = window.navigator.serviceWorker;
-      await sw.register('service_worker.js'.toJS).toDart;
+      await registerAppWorker();
       final reg = await sw.ready.toDart;
       final subscription = await reg.pushManager
           .subscribe(

@@ -13,10 +13,16 @@
 // * index.html holds the loader and the invite page itself and names the
 //   fonts, so nothing waits for a file that only names the next one.
 // * The fonts are the web's own cuts (tool/subset_web_fonts.py).
+// * js/files.<build>.json lists the build's files with their size and hash,
+//   and service_worker.js gets web/offline_worker.js: together they open the
+//   app without a connection. service_worker_off.js is the way out of that
+//   (docs/release-runbook.md).
 //
 // The build works without this step too, as `flutter run` does.
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:crypto/crypto.dart' show sha256;
 
 void main(List<String> args) {
   final options = args.where((a) => a.startsWith('--api-base=')).toList();
@@ -85,6 +91,11 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
   if (main.contains('.part.js"')) {
     throw StateError('main.dart.js names a part that is not there');
   }
+  // The database's own engine goes by its content too. Tabs of an earlier
+  // build ask for it at the old address.
+  final sqlite = 'js/sqlite3.${_hash([at('sqlite3.wasm')])}.wasm';
+  at('sqlite3.wasm').copySync('$root/$sqlite');
+  main = _replaceOnce(main, '"/sqlite3.wasm"', '"/$sqlite"');
   at('main.dart.js').writeAsStringSync(main);
   final early = _partsFor(main, ['de', 'en', 'es', 'fr', 'nl', 'lists']);
   final mainJs = 'js/main.${_hash([at('main.dart.js')])}.js';
@@ -136,7 +147,7 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
     html,
     '<meta name="mitlist-api" content="">',
     '<meta name="mitlist-api" content="${_attribute(apiBase)}">\n'
-        '  <meta name="mitlist-build" content="${_text('$mainJs $assets $canvasKit')}">',
+        '  <meta name="mitlist-build" content="">',
   );
   html = _replaceOnce(
     html,
@@ -157,11 +168,66 @@ void finishWebBuild(Directory web, {String apiBase = ''}) {
       html,
       '<script src="flutter_bootstrap.js" async></script>',
       '<script>${_inline(bootstrap)}</script>');
-  at('index.html').writeAsStringSync(html);
+
+  // What the app needs to open and run without a connection. Its build is
+  // everything in it, the page included: a page and files that do not belong
+  // together have different ones.
+  final files = _filesToSave(web);
+  final build = _text(html + jsonEncode(files));
+  at('js/files.$build.json')
+      .writeAsStringSync(jsonEncode({'build': build, 'files': files}));
+  at('index.html').writeAsStringSync(_replaceOnce(
+    html,
+    '<meta name="mitlist-build" content="">',
+    '<meta name="mitlist-build" content="$build">',
+  ));
+
+  // One file each, words included: a browser looks for a change in this file.
+  final worker = _replaceOnce(
+    at('service_worker.js').readAsStringSync(),
+    "importScripts('notification_copy.js');",
+    at('notification_copy.js').readAsStringSync(),
+  );
+  for (final (name, part) in [
+    ('service_worker.js', at('offline_worker.js')),
+    ('service_worker_off.js', at('offline_worker_off.js')),
+  ]) {
+    at(name).writeAsStringSync('$worker\n${part.readAsStringSync()}');
+    part.deleteSync();
+  }
 
   for (final gone in ['invite_page.js', 'flutter_bootstrap.js', 'flutter.js']) {
     at(gone).deleteSync();
   }
+}
+
+/// [address, size, hash] of each file kept on a device that has opened the app
+/// once. The licences (1.5 MB, one page about the app) stay with the server,
+/// and so does the scanner, which is off in a browser unless the image is
+/// built with it and then brings files many times the size of the app.
+List<List<Object>> _filesToSave(Directory web) {
+  final files = [
+    for (final dir in ['js', 'a', 'ck'])
+      ...Directory('${web.path}/$dir').listSync(recursive: true),
+    // These keep their address; see offline_worker.js.
+    for (final name in [
+      'drift_worker.dart.js',
+      'manifest.json',
+      'favicon.png',
+      'icons/Icon-192.png',
+    ])
+      File('${web.path}/$name'),
+  ].whereType<File>();
+  return [
+    for (final file in files)
+      if (!file.path.endsWith('/NOTICES') &&
+          !file.path.contains('/assets/models/scan/'))
+        [
+          Uri.encodeFull(file.path.substring(web.path.length)),
+          file.lengthSync(),
+          'sha256-${base64.encode(sha256.convert(file.readAsBytesSync()).bytes)}',
+        ],
+  ]..sort((a, b) => (a.first as String).compareTo(b.first as String));
 }
 
 /// The files of [libraries], as dart2js lists them in the app: the page asks
