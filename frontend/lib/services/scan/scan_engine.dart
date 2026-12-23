@@ -198,10 +198,13 @@ class ScanEngine {
     Map<String, int> household,
     OcrPageKind kind,
   ) async =>
-      linesOf(await stripsOf(photo, kind), household);
+      linesOf(
+          await stripsOf(photo, kind, bands: household.isNotEmpty), household);
 
-  /// Runs the two graphs over [photo]: the slow half of [read].
-  Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind) async {
+  /// Runs the two graphs over [photo]: the slow half of [read]. Without
+  /// [bands] a list's rows are not read once more for the household's names.
+  Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind,
+      {bool bands = true}) async {
     var page = photo;
     var turns = 0;
     var layout = await _layoutOf(page, kind);
@@ -266,7 +269,8 @@ class ScanEngine {
           ? layout.onPhoto(region, page.width, page.height)
           : region,
       kind,
-      bands: list ? await _bandsOf(page, layout, recognized) : const [],
+      bands:
+          list && bands ? await _bandsOf(page, layout, recognized) : const [],
     );
   }
 
