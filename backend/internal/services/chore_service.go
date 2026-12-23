@@ -502,17 +502,27 @@ func (s *ChoreService) checkChoreInput(ctx context.Context, chore *models.Chore,
 	if chore.Effort != nil && (*chore.Effort < 1 || *chore.Effort > 3) {
 		return &api.ValidationError{Field: "effort", Message: "effort must be 1, 2 or 3"}
 	}
+	people := make([]uuid.UUID, 0, len(chore.AssignmentConfig))
 	for _, id := range chore.AssignmentConfig {
 		if containsUUID(before, id) {
+			people = append(people, id)
 			continue
 		}
-		if err := requireGroupMember(ctx, s.groupRepo, chore.GroupID, id); err != nil {
+		// A guest who is another member now: their place is that member's.
+		now, err := memberNamed(ctx, s.groupRepo, chore.GroupID, id)
+		if now == id || !containsUUID(chore.AssignmentConfig, now) {
+			people = append(people, now)
+		}
+		if err != nil {
 			var denied *api.PermissionDeniedError
 			if errors.As(err, &denied) {
 				return &api.ValidationError{Field: "assignment_config", Message: "every assignee must be a member of the household"}
 			}
 			return err
 		}
+	}
+	if chore.AssignmentConfig != nil {
+		chore.AssignmentConfig = people
 	}
 	return nil
 }
@@ -817,10 +827,11 @@ func (s *ChoreService) RescheduleChore(ctx context.Context, user *models.User, c
 		assignment.DueDate = &normalized
 	}
 	if assigneeID != nil {
-		if err := s.requireMembership(ctx, *assigneeID, chore.GroupID); err != nil {
+		assignee, err := memberNamed(ctx, s.groupRepo, chore.GroupID, *assigneeID)
+		if err != nil {
 			return err
 		}
-		assignment.UserID = *assigneeID
+		assignment.UserID = assignee
 	}
 	if err := s.choreRepo.UpdateAssignment(ctx, assignment); err != nil {
 		return fmt.Errorf("failed to reschedule assignment: %w", err)

@@ -59,6 +59,7 @@ func TestFinanceService_CreateExpense(t *testing.T) {
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, payerID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 
 		expense := &models.Expense{GroupID: groupID, PayerID: payerID, Amount: 100, Currency: "USD"}
 		err := svc.CreateExpense(ctx, userID, expense, nil)
@@ -975,6 +976,7 @@ func TestFinanceService_UpdateExpense(t *testing.T) {
 		financeRepo.On("GetExpenseByID", ctx, expenseID).Return(existingExpense, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 
 		expense := &models.Expense{ID: expenseID, PayerID: otherUserID, Amount: 100, Currency: "USD"}
 		err := svc.UpdateExpense(ctx, userID, expense)
@@ -1146,6 +1148,7 @@ func TestFinanceService_UpdateRecurringExpense(t *testing.T) {
 		financeRepo.On("GetRecurringExpenseByID", ctx, reID).Return(existingRE, nil)
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
 		groupRepo.On("GetMembership", ctx, groupID, otherUserID).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 
 		re := &models.RecurringExpense{ID: reID, PayerID: otherUserID, Amount: 100}
 		err := svc.UpdateRecurringExpense(ctx, userID, re)
@@ -1225,6 +1228,7 @@ func TestUpdateRecurringExpense_SplitNamingSomeoneWhoLeftCanBeResumed(t *testing
 	groupRepo.On("GetMembership", ctx, groupID, adminID).Return(&models.GroupMembership{Role: "admin"}, nil)
 	groupRepo.On("GetMembership", ctx, groupID, sam).Return(nil, pgx.ErrNoRows)
 	groupRepo.On("GetMembership", ctx, groupID, outsider).Return(nil, pgx.ErrNoRows)
+	groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 	// The household's members are read once (requireMembers): sam has left.
 	groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: adminID, Role: "admin"}}, nil)
 	groupRepo.On("GetGroupByID", ctx, groupID).Return(&models.Group{ID: groupID, Currency: "EUR"}, nil)
@@ -1317,6 +1321,8 @@ func TestFinanceService_CreateRecurringExpense_SplitValidation(t *testing.T) {
 		svc := NewFinanceService(financeRepo, groupRepo)
 
 		groupRepo.On("GetMembership", ctx, groupID, userID).Return(&models.GroupMembership{Role: "member"}, nil)
+		groupRepo.On("GetMembership", ctx, groupID, outsider).Return(nil, pgx.ErrNoRows)
+		groupRepo.On("ListMemberProfilesByGroup", ctx, groupID).Return([]models.GroupMemberProfile{}, nil)
 		groupRepo.On("ListMembershipsByGroup", ctx, groupID).Return([]models.GroupMembership{{UserID: userID, Role: "member"}}, nil)
 
 		re := &models.RecurringExpense{
