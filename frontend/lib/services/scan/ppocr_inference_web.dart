@@ -16,7 +16,12 @@ import 'scan_models.dart';
 /// of megabytes) is given back at once, where a phone's browser would rather
 /// close the tab, and starting the next one takes about a second.
 class PpOcrInference {
+  /// A worker says something at least this often, unless the browser took its
+  /// memory away, which it does without a word.
+  static const _kSilence = Duration(minutes: 2);
+
   web.Worker? _worker;
+  Timer? _silence;
   var _nextId = 0;
   final _waiting = <int, Completer<List<OcrLine>>>{};
   final _watching = <int, void Function(PageSeen seen)>{};
@@ -28,6 +33,7 @@ class PpOcrInference {
     void Function(PageSeen seen)? onSeen,
   }) async {
     final worker = _worker ??= _start();
+    _heard();
     final id = _nextId++;
     final reading = _waiting[id] = Completer<List<OcrLine>>();
     if (onSeen != null) _watching[id] = onSeen;
@@ -62,6 +68,7 @@ class PpOcrInference {
       _here('scan_worker.dart.js').toJS,
     );
     worker.onmessage = ((web.MessageEvent event) {
+      _heard();
       final reply = event.data as _Reply;
       final reading = _waiting[reply.id];
       if (reading == null || reading.isCompleted) return;
@@ -72,6 +79,7 @@ class PpOcrInference {
         return;
       }
       final lines = reply.lines;
+      if (lines == null && reply.error == null) return;
       if (lines == null) {
         reading.completeError(StateError('Scan failed: ${reply.error}'));
       } else {
@@ -88,7 +96,13 @@ class PpOcrInference {
   static String _here(String path) =>
       Uri.parse(web.document.baseURI).resolve(path).toString();
 
+  void _heard() {
+    _silence?.cancel();
+    _silence = Timer(_kSilence, _stop);
+  }
+
   void _stop() {
+    _silence?.cancel();
     _worker?.terminate();
     _worker = null;
     for (final reading in _waiting.values) {

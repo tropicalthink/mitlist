@@ -61,6 +61,7 @@ Future<bool?> scanReceiptToExpense(
     ref,
     title: l10n.receiptScanTitle,
     readingMessage: l10n.receiptScanReading,
+    keepPhoto: true,
     interpret: (lines) async {
       final reading = const ReceiptParser().parse(
         lines,

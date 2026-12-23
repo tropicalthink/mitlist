@@ -34,7 +34,7 @@ PAGE = """<!doctype html><body><script>
     const photo = new Uint8Array(await (await fetch('/photo/' + i)).arrayBuffer());
     const start = performance.now();
     const reply = await new Promise((done) => {
-      worker.onmessage = (e) => { if (!e.data.seen) done(e.data); };
+      worker.onmessage = (e) => { if (e.data.lines || e.data.error) done(e.data); };
       worker.postMessage({id: i, models: location.origin + '/models/', runtime: location.origin + '/scan/',
         photo, kind: job.kind, household: JSON.stringify(job.household)});
     });

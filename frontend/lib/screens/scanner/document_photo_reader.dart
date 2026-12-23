@@ -29,13 +29,16 @@ bool get canReadDocumentPhotos => canScanPhotos;
 /// it on the device, as written: no household vocabulary, nothing sent off
 /// the phone. [interpret] turns the lines into what the caller needs while
 /// the "reading" panel is still up. Returns null when the person backs out
-/// or nothing could be read; the failure toast is shown here.
+/// or nothing could be read; the failure toast is shown here. With
+/// [keepPhoto] a photo that could not be read comes back all the same, with no
+/// lines and nothing said: the paper may be gone by now.
 Future<DocumentPhoto<T>?> captureDocumentPhoto<T>(
   BuildContext context,
   WidgetRef ref, {
   required String title,
   required String readingMessage,
   required Future<T> Function(List<OcrLine> lines) interpret,
+  bool keepPhoto = false,
 }) async {
   final source = await pickCaptureSource(context, title: title);
   if (source == null || !context.mounted) return null;
@@ -49,6 +52,7 @@ Future<DocumentPhoto<T>?> captureDocumentPhoto<T>(
     capture: capture,
     readingMessage: readingMessage,
     interpret: interpret,
+    keepPhoto: keepPhoto,
   );
 }
 
@@ -59,6 +63,7 @@ Future<DocumentPhoto<T>?> readDocumentPhoto<T>(
   required SmartCaptureResult capture,
   required String readingMessage,
   required Future<T> Function(List<OcrLine> lines) interpret,
+  bool keepPhoto = false,
 }) async {
   final l10n = AppLocalizations.of(context)!;
   final closeProgress = showScanProgress(context, readingMessage);
@@ -77,6 +82,10 @@ Future<DocumentPhoto<T>?> readDocumentPhoto<T>(
   closeProgress();
   if (!context.mounted) return null;
 
+  if (lines.isEmpty && keepPhoto) {
+    result = await interpret(const []);
+    return DocumentPhoto(capture: capture, lines: lines, result: result as T);
+  }
   if (lines.isEmpty) {
     AppToast.error(context, l10n.scanCouldNotProcess);
     return null;

@@ -18,7 +18,8 @@ import '../scan_engine.dart';
 /// The page sends `{id, models, runtime, photo, kind, household}` (the
 /// first two say where the files are) and gets
 /// `{id, lines}` or `{id, error}` back, and for a list `{id, seen}` on the
-/// way: where its lines are and how many are read.
+/// way: where its lines are and how many are read. `{id}` alone says it is
+/// still at work.
 void scanWorkerMain() {
   final scope = globalContext as web.DedicatedWorkerGlobalScope;
   Future<ScanEngine>? engine;
@@ -27,6 +28,9 @@ void scanWorkerMain() {
   scope.onmessage = ((web.MessageEvent event) {
     final request = event.data as _Request;
     last = last.then((_) async {
+      // Fetching the files can take minutes on a slow network.
+      final alive = Timer.periodic(const Duration(seconds: 20),
+          (_) => scope.postMessage(_Reply(id: request.id)));
       try {
         // Before the runtime is there: both want the most memory at the start.
         final photo = await _decode(request.photo.toDart);
@@ -54,6 +58,8 @@ void scanWorkerMain() {
         // A failed download may work next time.
         engine = null;
         scope.postMessage(_Reply(id: request.id, error: '$error'));
+      } finally {
+        alive.cancel();
       }
     });
   }).toJS;
