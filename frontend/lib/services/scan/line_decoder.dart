@@ -19,7 +19,7 @@ import 'dart:typed_data';
 class DecoderWeights {
   const DecoderWeights({
     this.picture = 1.0,
-    this.unknown = 0.07,
+    this.unknown = 0.04,
     this.letter = 1.0,
     this.length = 2,
     this.strange = 0.3,
