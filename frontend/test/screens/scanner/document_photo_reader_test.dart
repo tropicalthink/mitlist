@@ -180,7 +180,7 @@ class _FakeOcr implements OcrService {
   @override
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
-    List<OcrLexiconEntry> lexicon = const [],
+    Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
   }) =>
       answer.future;

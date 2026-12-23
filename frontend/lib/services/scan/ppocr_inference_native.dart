@@ -23,9 +23,6 @@ const _charactersAsset = kOneScanner
     ? 'assets/models/scan/characters.json'
     : 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
 
-// Catalog names, for the decoder's unknown-word model and cold-start shortlist.
-const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
-
 /// Runs both PP-OCRv6 graphs locally through the same ONNX Runtime CPU path on
 /// Android and iOS. No platform OCR API, network request, or cloud model is
 /// involved.
@@ -44,18 +41,17 @@ class PpOcrInference {
   Completer<void>? _operationLock;
   bool _disposed = false;
 
-  /// Reads [imageBytes]. [lexicon] is the household's own vocabulary: a line
-  /// is read as one of those words when the pixels support it about as well
-  /// as the recognizer's own reading (see PpOcrProcessor.decodeLineWithLexicon).
+  /// Reads [imageBytes]. [household] is every spelling the household has used
+  /// and how often: a list's line is read against it and the picture at once.
   /// A [OcrPageKind.document] is read as it stands, with no vocabulary.
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
-    List<OcrLexiconEntry> lexicon = const [],
+    Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
   }) =>
       _withOperationLock(() async {
         final worker = await _ensureWorker();
-        return worker.recognise(imageBytes, lexicon, kind);
+        return worker.recognise(imageBytes, household, kind);
       });
 
   Future<List<OcrLine>> recogniseFromPath(String path) async =>
@@ -120,18 +116,6 @@ class _OcrWorker {
     final characters =
         (jsonDecode(await rootBundle.loadString(_charactersAsset)) as List)
             .cast<String>();
-    var catalogNames = const <String>[];
-    try {
-      final autocomplete =
-          jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
-              as Map<String, dynamic>;
-      catalogNames = [
-        for (final entry in autocomplete['entries'] as List)
-          (entry as List)[2] as String,
-      ];
-    } catch (_) {
-      // Without the catalog the decoder still reads against the household.
-    }
 
     final handshake = ReceivePort();
     final isolate = await Isolate.spawn(
@@ -148,7 +132,6 @@ class _OcrWorker {
       detector: TransferableTypedData.fromList([detector]),
       recognizer: TransferableTypedData.fromList([recognizer]),
       characters: characters,
-      catalogNames: catalogNames,
       detectorMaxSide: processor.detectorMaxSide,
     ));
     final result = await reply.first;
@@ -162,14 +145,14 @@ class _OcrWorker {
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes,
-    List<OcrLexiconEntry> lexicon,
+    Map<String, int> household,
     OcrPageKind kind,
   ) async {
     final reply = ReceivePort();
     _commands.send(_RecogniseRequest(
       reply: reply.sendPort,
       image: TransferableTypedData.fromList([imageBytes]),
-      lexicon: lexicon,
+      household: household,
       kind: kind,
     ));
     final result = await reply.first;
@@ -200,7 +183,6 @@ class _InitRequest {
     required this.detector,
     required this.recognizer,
     required this.characters,
-    required this.catalogNames,
     required this.detectorMaxSide,
   });
 
@@ -208,7 +190,6 @@ class _InitRequest {
   final TransferableTypedData detector;
   final TransferableTypedData recognizer;
   final List<String> characters;
-  final List<String> catalogNames;
   final int detectorMaxSide;
 }
 
@@ -216,13 +197,13 @@ class _RecogniseRequest {
   const _RecogniseRequest({
     required this.reply,
     required this.image,
-    required this.lexicon,
+    required this.household,
     required this.kind,
   });
 
   final SendPort reply;
   final TransferableTypedData image;
-  final List<OcrLexiconEntry> lexicon;
+  final Map<String, int> household;
   final OcrPageKind kind;
 }
 
@@ -261,7 +242,7 @@ void _ocrWorkerMain(SendPort handshake) {
         try {
           message.reply.send(await current.recognise(
             message.image.materialize().asUint8List(),
-            message.lexicon,
+            message.household,
             message.kind,
           ));
         } catch (error) {
@@ -305,7 +286,6 @@ class _OcrEngine {
           recognizer: (data, shape) =>
               _recognitionLogits(_run(recognizer, data, shape)),
           characters: request.characters,
-          catalogNames: request.catalogNames,
           processor: PpOcrProcessor(detectorMaxSide: request.detectorMaxSide),
         ),
       );
@@ -320,12 +300,12 @@ class _OcrEngine {
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes,
-    List<OcrLexiconEntry> lexicon,
+    Map<String, int> household,
     OcrPageKind kind,
   ) =>
       kOneScanner
-          ? _reader.read(PagePhoto.decode(imageBytes), lexicon, kind)
-          : _reader.recognise(imageBytes, lexicon, kind);
+          ? _reader.read(PagePhoto.decode(imageBytes), household, kind)
+          : _reader.recognise(imageBytes, household, kind);
 
   static Object? _run(OrtSession session, Float32List data, List<int> shape) {
     final input = OrtValueTensor.createTensorWithDataList(data, shape);

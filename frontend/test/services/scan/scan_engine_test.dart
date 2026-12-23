@@ -118,7 +118,7 @@ void main() {
       detector: _detect,
       recognizer: _read,
       characters: _characters,
-    ).read(photo, const [], OcrPageKind.document);
+    ).read(photo, const {}, OcrPageKind.document);
     expect(lines, hasLength(5));
     for (final line in lines) {
       expect(line.text, 'a');

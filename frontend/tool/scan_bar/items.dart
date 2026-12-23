@@ -15,14 +15,13 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:mitlist/services/scan/extraction_service.dart';
-import 'package:mitlist/services/scan/known_names.dart';
 import 'package:mitlist/services/scan/line_decoder.dart';
-import 'package:mitlist/services/scan/ocr_lexicon.dart';
 import 'package:mitlist/services/scan/page_photo.dart';
 import 'package:mitlist/services/scan/resolution/string_sim.dart';
 import 'package:mitlist/services/scan/scan_engine.dart';
 import 'package:mitlist/services/scan/scan_line_filter.dart';
 import 'package:mitlist/services/scan/scan_models.dart';
+import 'package:mitlist/services/words/word_list.dart';
 
 import 'ort_host.dart';
 
@@ -77,34 +76,20 @@ Future<void> main(List<String> arguments) async {
     for (var i = 0; i + 1 < arguments.length; i += 2)
       arguments[i].substring(2): arguments[i + 1],
   };
-  final catalogFile = File('assets/grocery/autocomplete.json');
-  final entries = ((jsonDecode(catalogFile.readAsStringSync())
-          as Map<String, dynamic>)['entries'] as List)
-      .cast<List>();
-  final idOf = <String, Set<String>>{};
-  final languages = <String, Set<String>>{};
-  for (final entry in entries) {
-    final key = fold(entry[2] as String);
-    idOf.putIfAbsent(key, () => {}).add(entry[1] as String);
-    languages
-        .putIfAbsent(key, () => {})
-        .addAll((entry[5] as String).split(','));
-  }
-  final catalog = [for (final e in entries) e[2] as String];
-  // Commonest first when a list says so (--names), else as the catalog has
-  // them.
-  final everyday = args['names'] == null
-      ? <List<String>>[]
-      : [
-          for (final row in File(args['names']!).readAsLinesSync())
-            if (!row.startsWith('@')) row.split('\t').skip(3).toList(),
-        ];
-  final names = weighedByPlace([
-    for (final row in everyday)
-      for (final cell in row) ...cell.split('/').map((n) => n.trim()),
-    ...catalog,
-  ].where((n) => n.isNotEmpty));
-  final known = {for (final (name, _) in names) fold(name)};
+  final words = WordList.shipped;
+  final known = {for (final name in words.weights().keys) fold(name)};
+  // What a language calls things, commonest first.
+  final spokenIn = {
+    for (final lang in kWordLanguages)
+      lang: [
+        for (final thing in words.things)
+          if (thing.names(lang).isNotEmpty) thing.names(lang).first,
+      ],
+  };
+  final foldedIn = {
+    for (final MapEntry(:key, :value) in spokenIn.entries)
+      key: value.map(fold).toSet(),
+  };
 
   final threads = int.parse(args['threads'] ?? '4');
   final detector = HostOrt.instance.load(args['det']!, threads: threads);
@@ -114,8 +99,6 @@ Future<void> main(List<String> arguments) async {
     recognizer: (data, shape) => recognizer.run(data, shape),
     characters: (jsonDecode(File(args['chars']!).readAsStringSync()) as List)
         .cast<String>(),
-    catalogNames: catalog,
-    names: names,
   );
 
   final photos = <(String, List<Wanted>)>[];
@@ -166,25 +149,13 @@ Future<void> main(List<String> arguments) async {
         : await engine.stripsOf(PagePhoto.decode(bytes), OcrPageKind.list);
     reads.add(clock.elapsedMilliseconds);
     final active = wanted.where((w) => !w.skip && !w.crossed).toList();
-    final spoken = <String, int>{};
-    for (final w in active) {
-      for (final l in languages[fold(w.name)] ?? const <String>{}) {
-        spoken[l] = (spoken[l] ?? 0) + 1;
-      }
-    }
-    final ranked = spoken.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final mine = ranked.isEmpty ? 'en' : ranked.first.key;
-    final column = const ['en', 'de', 'fr', 'es', 'nl'].indexOf(mine);
-    final others = everyday.isEmpty
-        ? [
-            for (final e in entries)
-              if ((e[5] as String).split(',').contains(mine)) e[2] as String,
-          ]
-        : [
-            for (final row in everyday.take(700))
-              if (row.length > column) row[column].split('/').first,
-          ];
+    final others = spokenIn[kWordLanguages.reduce((a, b) {
+      int count(String lang) =>
+          active.where((w) => foldedIn[lang]!.contains(fold(w.name))).length;
+      return count(b) > count(a) ? b : a;
+    })]!
+        .take(700)
+        .toList();
 
     for (final seed in [0, 1, 2, 3]) {
       final random = Random(seed * 100 + index);
@@ -202,15 +173,14 @@ Future<void> main(List<String> arguments) async {
               others[at.floor()], () => 1 + random.nextInt(6));
         }
       }
-      final lexicon = householdLexiconEntries(vocabulary);
       final written = {for (final name in vocabulary.keys) fold(name)};
       bool isKnown(String folded) =>
           known.contains(folded) || written.contains(folded);
       for (final (which, set) in settings.indexed) {
         final decode = Stopwatch()..start();
         final lines = today
-            ? await engine.recognise(bytes, lexicon, OcrPageKind.list)
-            : engine.linesOf(strips!, lexicon,
+            ? await engine.recognise(bytes, vocabulary, OcrPageKind.list)
+            : engine.linesOf(strips!, vocabulary,
                 weights: const DecoderWeights().copyWith(set));
         decodes.add(decode.elapsedMilliseconds);
         final aside = likelyNotListLines(lines);
@@ -226,9 +196,9 @@ Future<void> main(List<String> arguments) async {
         ];
         final tally = totals[which][seed == 0 ? 'new' : 'months']!;
         bool same(ParsedItem a, ParsedItem b) {
-          final x = fold(a.itemName), y = fold(b.itemName);
-          return x == y ||
-              (idOf[x] ?? const <String>{}).any((idOf[y] ?? const {}).contains);
+          if (fold(a.itemName) == fold(b.itemName)) return true;
+          final x = words.named(a.itemName, 'en');
+          return x != null && x == words.named(b.itemName, 'en');
         }
 
         final free = items.toSet();

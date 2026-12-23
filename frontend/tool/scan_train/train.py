@@ -106,7 +106,16 @@ class Checks:
         rng = random.Random(11)
         found = {}
         for row in source.rows:
-            found.setdefault(row[3], []).append(row)
+            found.setdefault("phrase" if row[2] == "phrase" else row[3], []).append(row)
+        # Strips of real lists, for measuring only (never in the pack for training).
+        if (work / "pack" / "lists.json").exists():
+            lists = L.Source(work / "pack", "lists")
+            items = []
+            for row in lists.rows:
+                if all(c in maker.index for c in row[5]):
+                    image = lists.image(row)
+                    items.append((L.pixels(image, image.width), [maker.index[c] for c in row[5]]))
+            self.sets["lists"] = L.batched(items, area)
         for name, rows in found.items():
             rng.shuffle(rows)
             items = []
@@ -140,7 +149,9 @@ class Checks:
                     letters += len(target)
             out[name] = {"lines": n, "exact": round(exact / n, 4), "cer": round(wrong / letters, 4),
                          "nats": round(nats / letters, 4)}
-        hands = [v for k, v in out.items() if k != "till"]
+        # What the best weights are chosen by: real words cut from photos as the app cuts them
+        # count double.
+        hands = [out["phrase"]] * 2 + [out[k] for k in ("gnhk", "scads", "cross")]
         out["hand"] = {k: round(sum(v[k] for v in hands) / len(hands), 4) for k in ("exact", "cer", "nats")}
         return out
 
@@ -155,7 +166,7 @@ def main() -> int:
     p.add_argument("--doubt", type=float, default=0.02, help="reward for staying unsure")
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--every", type=float, default=15, help="minutes between checks")
-    p.add_argument("--mix", default="real=0.4,words=0.25,hand=0.25,till=0.1")
+    p.add_argument("--mix", default="phrase=0.38,real=0.14,words=0.16,hand=0.24,till=0.08")
     p.add_argument("--patience", type=int, default=0, help="stop after this many checks without a gain")
     p.add_argument("--start", type=Path, help="weights to start from instead of the published ones")
     a = p.parse_args()

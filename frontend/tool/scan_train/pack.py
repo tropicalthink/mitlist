@@ -17,7 +17,9 @@ import collections
 import csv
 import io
 import json
+import math
 import os
+import random
 import sys
 import tarfile
 import zipfile
@@ -32,8 +34,9 @@ HEIGHT = 64
 
 class Pack:
     def __init__(self, work: Path) -> None:
-        (work / "pack").mkdir(exist_ok=True)
-        self.root = work / "pack"
+        # Next to the old one, so a training can go on reading that.
+        self.root = work / "pack.new"
+        self.root.mkdir(exist_ok=True)
         self.characters = set(json.loads((HERE / "characters.json").read_text(encoding="utf-8")))
         self.files = {s: (self.root / f"{s}.bin").open("wb") for s in ("train", "val")}
         self.rows: dict[str, list] = {"train": [], "val": []}
@@ -67,6 +70,39 @@ def boxed(photo: Image.Image, words: list, pad: float) -> Image.Image:
                        min(photo.width, max(xs) + p), min(photo.height, max(ys) + p)))
 
 
+def cut(photo: Image.Image, words: list) -> Image.Image:
+    """A few words cut out along their own slant, with whatever of the rows around it falls into
+    the box: what the app's detector hands to the reader."""
+    ps = [[(w["polygon"][f"x{k}"], w["polygon"][f"y{k}"]) for k in range(4)] for w in words]
+    middles = [(sum(x for x, _ in p) / 4, sum(y for _, y in p) / 4) for p in ps]
+    if len(words) > 1:
+        (x0, y0), (x1, y1) = middles[0], middles[-1]
+        angle = math.atan2(y1 - y0, x1 - x0)
+    else:
+        q = ps[0]
+        # The corners go round from the top left: the top edge and the bottom one.
+        angle = math.atan2(q[1][1] - q[0][1] + q[2][1] - q[3][1], q[1][0] - q[0][0] + q[2][0] - q[3][0])
+    if abs(angle) > 0.6:
+        angle = 0.0
+    c, s = math.cos(angle), math.sin(angle)
+    us = [x * c + y * s for p in ps for x, y in p]
+    vs = [-x * s + y * c for p in ps for x, y in p]
+    air = (max(vs) - min(vs)) * 0.08
+    left, right, top, bottom = min(us) - air / 2, max(us) + air / 2, min(vs) - air, max(vs) + air
+    corner = lambda u, v: (u * c - v * s, u * s + v * c)
+    quad = [*corner(left, top), *corner(left, bottom), *corner(right, bottom), *corner(right, top)]
+    height = min(HEIGHT, max(6, round(bottom - top)))
+    size = (max(6, round((right - left) * height / (bottom - top))), height)
+    # Halve first: a quad samples single pixels.
+    x0, x1 = max(0, int(min(quad[::2]))), min(photo.width, int(max(quad[::2])) + 1)
+    y0, y1 = max(0, int(min(quad[1::2]))), min(photo.height, int(max(quad[1::2])) + 1)
+    part, shrink = photo.crop((x0, y0, x1, y1)), max(1, int((bottom - top) / HEIGHT))
+    if shrink > 1:
+        part = part.reduce(shrink)
+    quad = [(q - (y0 if i % 2 else x0)) / shrink for i, q in enumerate(quad)]
+    return part.transform(size, Image.QUAD, quad, resample=Image.BILINEAR)
+
+
 def gnhk(work: Path, pack: Pack) -> None:
     train = work / "raw" / "gnhk_train.zip"
     if not train.exists():
@@ -75,6 +111,7 @@ def gnhk(work: Path, pack: Pack) -> None:
             with z.open(inner) as source, train.open("wb") as out:
                 while chunk := source.read(1 << 20):
                     out.write(chunk)
+    rng = random.Random(7)
     with zipfile.ZipFile(train) as z:
         names = {os.path.basename(n): n for n in z.namelist()}
         for number, page in enumerate(sorted(n[:-5] for n in names if n.endswith(".json"))):
@@ -86,10 +123,18 @@ def gnhk(work: Path, pack: Pack) -> None:
                 photo = ImageOps.exif_transpose(Image.open(source)).convert("RGB")
             for words in rows.values():
                 # %math%, %SC% and the like stand for ink nobody wrote out.
-                bad = [w["type"] != "H" or (w["text"].startswith("%") and len(w["text"]) > 2) for w in words]
                 words.sort(key=lambda w: w["polygon"]["x0"] + w["polygon"]["x3"])
+                bad = [w["type"] != "H" or (w["text"].startswith("%") and len(w["text"]) > 2) for w in words]
                 if not any(bad):
                     pack.add(split, "line", "gnhk", page, boxed(photo, words, 0.06), " ".join(w["text"] for w in words))
+                for size in (1, 2, 3):
+                    for i in range(0, len(words) - size + 1):
+                        if any(bad[i:i + size]) or rng.random() > {1: 0.5, 2: 1, 3: 0.6}[size] * (1 if split == "train" else 0.2):
+                            continue
+                        some = words[i:i + size]
+                        text = " ".join(w["text"] for w in some)
+                        if sum(ch.isalnum() for ch in text) > 1:
+                            pack.add(split, "phrase", "gnhk", page, cut(photo, some), text)
                 if split == "train":
                     for word in words:
                         if word["type"] == "H" and not word["text"].startswith("%"):
@@ -140,6 +185,9 @@ def main() -> int:
             pack.add(split, "word", "cross", row["writing_tool"],
                      Image.open(io.BytesIO(row["image"]["bytes"])).convert("RGB"), row["text"])
     pack.close()
+    old = work / "pack"
+    if not old.exists():
+        pack.root.rename(old)
     return 0
 
 

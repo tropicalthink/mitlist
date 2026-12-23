@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
+import '../words/word_list.dart';
 import 'line_decoder.dart';
 import 'ocr_lexicon.dart';
 import 'page_layout.dart';
@@ -42,6 +43,11 @@ class PageStrips {
   final OcrPageKind kind;
 }
 
+/// How much of a line a stroke must cover to cross it out. In a small photo
+/// blurred letters run together and reach three quarters by themselves.
+const double kStruck = 0.58;
+const double kStruckSmall = 0.78;
+
 /// Reads a photo: everything between the image bytes and the lines of text,
 /// except running the two graphs. Plain Dart with no Flutter and no
 /// `dart:io`, so a phone's isolate, the browser's worker and the evaluation
@@ -51,29 +57,24 @@ class ScanEngine {
     required RunGraph detector,
     required RunGraph recognizer,
     required List<String> characters,
-    List<String> catalogNames = const [],
-    List<WeightedName>? names,
     PpOcrProcessor processor = const PpOcrProcessor(),
   })  : _detector = detector,
         _recognizer = recognizer,
         _characters = characters,
         _processor = processor,
-        _allowedClasses = PpOcrProcessor.latinClasses(characters),
-        _unknownWords = CharacterBigramModel.train(catalogNames),
-        _catalog = CatalogShortlist(catalogNames),
-        _names = names ??
-            [for (final name in catalogNames) (name, 1 / catalogNames.length)];
+        _allowedClasses = PpOcrProcessor.latinClasses(characters);
 
   final RunGraph _detector;
   final RunGraph _recognizer;
   final PpOcrProcessor _processor;
   final List<String> _characters;
   final Int32List _allowedClasses;
-  final CharacterBigramModel _unknownWords;
-  final CatalogShortlist _catalog;
-  final List<WeightedName> _names;
+  static final Map<String, double> _names = WordList.shipped.weights();
+  late final CharacterBigramModel _unknownWords =
+      CharacterBigramModel.train(_names.keys);
+  late final CatalogShortlist _catalog = CatalogShortlist(_names.keys);
   late final LineDecoder _decoder =
-      LineDecoder(names: _names, characters: _characters);
+      LineDecoder(words: _names.keys, characters: _characters);
   late final Int32List _symbols = LineEvidence.symbolsOf(_characters);
   late final Map<String, int> _positions =
       PpOcrProcessor.positionsByCharacter(_characters, _allowedClasses);
@@ -98,10 +99,10 @@ class ScanEngine {
   /// for the phones' larger models until those go.
   Future<List<OcrLine>> read(
     PagePhoto photo,
-    List<OcrLexiconEntry> lexicon,
+    Map<String, int> household,
     OcrPageKind kind,
   ) async =>
-      linesOf(await stripsOf(photo, kind), lexicon);
+      linesOf(await stripsOf(photo, kind), household);
 
   /// Runs the two graphs over [photo]: the slow half of [read].
   Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind) async {
@@ -141,8 +142,7 @@ class ScanEngine {
             : layout.onFlatPage(strip, page.width, page.height),
         text: decoded.text,
         confidence: decoded.confidence,
-        crossedOut:
-            list && _processor.hasStrikethrough(_stripImage(page, strip)),
+        crossedOut: list && _isStruck(page, strip),
       );
       recognized.add(fragment);
       if (list) {
@@ -171,25 +171,26 @@ class ScanEngine {
     ];
   }
 
-  /// Decides what the page says. [lexicon] is the household's own words.
+  /// Decides what the page says. [household] is every spelling
+  /// the household has used and how often.
   List<OcrLine> linesOf(
     PageStrips page,
-    List<OcrLexiconEntry> lexicon, {
+    Map<String, int> household, {
     DecoderWeights? weights,
   }) {
     if (page.kind == OcrPageKind.document) {
       return _placed(
           _processor.mergeLineFragments(page.strips, print: true), page.place);
     }
-    final household = NameTree([
-      for (final entry in lexicon) (entry.text, math.exp(entry.logPrior)),
-    ]);
+    final names = NameTree(household.isEmpty
+        ? _names
+        : WordList.shipped.weights(household: household));
     final lines = <PpOcrRecognizedRegion>[];
     void add(List<PpOcrRecognizedRegion> group, {bool one = false}) {
       final readings = _decoder.read(
         [for (final strip in group) page.evidence[strip]!],
         gaps: one ? null : _gaps(group),
-        household: household,
+        names: names,
         weights: weights,
       );
       if (readings.isEmpty) return;
@@ -267,16 +268,17 @@ class ScanEngine {
     const height = 48;
     final (boxWidth, boxHeight) = _padded(strip);
     final content = (height * boxWidth / boxHeight).ceil().clamp(1, 3200);
-    final width = math.max(320, content);
+    // The paper goes on to the right: the reader has seen no grey walls.
+    final width = math.max(48, (content / 16).ceil() * 16);
     final plane = width * height;
     final data = Float32List(plane * 3);
     photo.sample(
       cx: strip.cx,
       cy: strip.cy,
-      boxWidth: boxWidth,
+      boxWidth: boxHeight * width / height,
       boxHeight: boxHeight,
       radians: strip.radians,
-      outWidth: content,
+      outWidth: width,
       outHeight: height,
       write: (x, y, r, g, b) {
         final i = y * width + x;
@@ -288,16 +290,18 @@ class ScanEngine {
     return Future.value(_recognizer(data, [1, 3, height, width]));
   }
 
-  /// For the tools: how far a stroke goes through [strip], and through the
-  /// paper around it.
-  (double, double) strokes(PagePhoto page, TextStrip strip) => (
-        _processor.strikeRun(_stripImage(page, strip)),
-        _processor.strikeRun(_stripImage(page, strip, beside: 1)),
-      );
+  /// Whether a pen crossed out what stands in [strip]: a stroke through most
+  /// of it that ends where it ends. A ruled line goes on.
+  bool _isStruck(PagePhoto page, TextStrip strip) {
+    final run = _processor.strikeRun(_stripImage(page, strip));
+    if (run < (strip.height < 60 ? kStruckSmall : kStruck)) return false;
+    final (width, height) = _padded(strip);
+    final around = _processor.strikeRun(_stripImage(page, strip, beside: 1));
+    return around < 1.1 * run * width / (width + 2 * height);
+  }
 
   /// The strip upright, with [beside] line heights of paper on either side.
-  img.Image _stripImage(PagePhoto photo, TextStrip strip,
-      {double beside = 0}) {
+  img.Image _stripImage(PagePhoto photo, TextStrip strip, {double beside = 0}) {
     var (boxWidth, boxHeight) = _padded(strip);
     boxWidth += 2 * beside * boxHeight;
     final scale = math.min(1.0, 96 / boxHeight);
@@ -334,11 +338,11 @@ class ScanEngine {
     return count == 0 ? 1 : sum / count;
   }
 
-  /// Reads the photo in [imageBytes]. [lexicon] is the household's own
-  /// vocabulary, used only for a [OcrPageKind.list].
+  /// Reads the photo in [imageBytes]. [household] is used only for a
+  /// [OcrPageKind.list].
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes,
-    List<OcrLexiconEntry> lexicon,
+    Map<String, int> household,
     OcrPageKind kind,
   ) async {
     final photo = _processor.decode(imageBytes);
@@ -403,7 +407,8 @@ class ScanEngine {
       evidence[fragment] = _processor.lineEvidence(logits, _allowedClasses);
     }
 
-    return _lines(recognized, evidence, lexicon, kind, geometry.mapBack);
+    return _lines(recognized, evidence, householdLexiconEntries(household),
+        kind, geometry.mapBack);
   }
 
   List<OcrLine> _lines(

@@ -3,14 +3,10 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:ui_web' as ui_web;
 
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
-import 'ppocr_processor.dart' show OcrLexiconEntry;
 import 'scan_models.dart';
-
-/// Catalog names, for the decoder's unknown-word model.
-const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
 
 /// How long the worker (and the models' memory) stays after a scan.
 const _kKeepWorker = Duration(minutes: 2);
@@ -23,14 +19,12 @@ class PpOcrInference {
   Timer? _rest;
   var _nextId = 0;
   final _waiting = <int, Completer<List<OcrLine>>>{};
-  Future<List<String>>? _catalog;
 
   Future<List<OcrLine>> recognise(
     Uint8List imageBytes, {
-    List<OcrLexiconEntry> lexicon = const [],
+    Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
   }) async {
-    final catalog = await (_catalog ??= _loadCatalog());
     _rest?.cancel();
     final worker = _worker ??= _start();
     final id = _nextId++;
@@ -41,10 +35,7 @@ class PpOcrInference {
       runtime: _here('scan/'),
       photo: imageBytes.toJS,
       kind: kind.name,
-      lexicon: jsonEncode([
-        for (final entry in lexicon) [entry.text, entry.logPrior],
-      ]),
-      catalog: [for (final name in catalog) name.toJS].toJS,
+      household: jsonEncode(household),
     ));
     try {
       return await reading.future;
@@ -98,20 +89,6 @@ class PpOcrInference {
       }
     }
   }
-
-  static Future<List<String>> _loadCatalog() async {
-    try {
-      final json = jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
-          as Map<String, dynamic>;
-      return [
-        for (final entry in json['entries'] as List)
-          (entry as List)[2] as String,
-      ];
-    } catch (_) {
-      // Without the catalog the decoder still reads against the household.
-      return const [];
-    }
-  }
 }
 
 extension type _Request._(JSObject _) implements JSObject {
@@ -121,8 +98,7 @@ extension type _Request._(JSObject _) implements JSObject {
     String runtime,
     JSUint8Array photo,
     String kind,
-    String lexicon,
-    JSArray<JSString> catalog,
+    String household,
   });
 }
 

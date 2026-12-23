@@ -12,12 +12,10 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:mitlist/services/scan/ocr_lexicon.dart';
 import 'package:mitlist/services/scan/ocr_line.dart';
 import 'package:mitlist/services/scan/page_photo.dart';
-import 'package:mitlist/services/scan/ppocr_processor.dart'
-    show OcrLexiconEntry;
 import 'package:mitlist/services/scan/scan_engine.dart';
+import 'package:mitlist/services/words/word_list.dart';
 
 import '../ocr_eval_support.dart';
 import 'ort_host.dart';
@@ -30,12 +28,7 @@ Future<void> main(List<String> arguments) async {
   final threads = int.parse(args['threads'] ?? '4');
   final detector = HostOrt.instance.load(args['det']!, threads: threads);
   final recognizer = HostOrt.instance.load(args['rec']!, threads: threads);
-  final catalog = [
-    for (final entry in (jsonDecode(
-            File('assets/grocery/autocomplete.json').readAsStringSync())
-        as Map<String, dynamic>)['entries'] as List)
-      (entry as List)[2] as String,
-  ];
+  final catalog = WordList.shipped.weights().keys.toList();
   // The households differ only in their words, so each photo's graphs run
   // once, always in the same order.
   final kept = <List<List<double>>>[];
@@ -50,7 +43,6 @@ Future<void> main(List<String> arguments) async {
     recognizer: (data, shape) => once(recognizer, data, shape),
     characters: (jsonDecode(File(args['chars']!).readAsStringSync()) as List)
         .cast<String>(),
-    catalogNames: catalog,
   );
   final manifest =
       OcrEvalManifest.decode(File(args['manifest']!).readAsStringSync());
@@ -69,15 +61,15 @@ Future<void> main(List<String> arguments) async {
     for (final MapEntry(key: name, value: (chance, seed)) in runs.entries) {
       final random = Random(seed);
       final lexicon = chance == 0
-          ? const <OcrLexiconEntry>[]
-          : householdLexiconEntries({
+          ? const <String, int>{}
+          : {
               for (var i = 0; i < 250; i++)
                 catalog[random.nextInt(catalog.length)]: 1,
               for (final other in manifest.samples)
                 for (final line in other.lines)
                   if (line.text != null && random.nextDouble() < chance)
                     line.text!: 1,
-            });
+            };
       call = 0;
       final clock = Stopwatch()..start();
       final lines = args['path'] == 'old'

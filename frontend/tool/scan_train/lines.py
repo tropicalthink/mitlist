@@ -146,6 +146,18 @@ def composed(rng, source, by_writer, writers):
     return sheet, " ".join(r[5] for r in chosen)
 
 
+def crowded(rng, ink):
+    """The rows above and below reach into the picture, as on a page written full."""
+    w, h = ink.size
+    out = ink
+    for way in rng.sample((-1, 1), rng.choice([1, 1, 2])):
+        other = ImageChops.offset(ink, rng.randrange(w), 0)
+        row = Image.new("L", ink.size, 255)
+        row.paste(other, (0, round(way * h * rng.uniform(0.68, 0.92))))
+        out = ImageChops.darker(out, row)
+    return out
+
+
 def struck(rng, image):
     pen = ImageDraw.Draw(image)
     y = image.height * rng.uniform(0.4, 0.65)
@@ -219,9 +231,11 @@ class Lines:
         self.mix = mix
         self.characters = json.loads((HERE / "characters.json").read_text(encoding="utf-8")) + [" "]
         self.index = {c: i + 1 for i, c in enumerate(self.characters)}
-        self.lines, self.words = {}, {}
+        self.lines, self.words, self.phrases = {}, {}, []
         for row in self.source.rows:
-            if row[2] == "line":
+            if row[2] == "phrase":
+                self.phrases.append(row)
+            elif row[2] == "line":
                 self.lines.setdefault(row[3], []).append(row)
             elif any(c.isalnum() for c in row[5]):
                 self.words.setdefault(row[3], {}).setdefault(row[4], []).append(row)
@@ -237,9 +251,12 @@ class Lines:
     def one(self, rng):
         kind = rng.choices(list(self.mix), list(self.mix.values()))[0]
         if kind == "real":
-            name = rng.choices(["gnhk", "scads", "aida"], [0.55, 0.27, 0.18])[0]
+            name = rng.choices(["gnhk", "scads", "aida"], [0.6, 0.3, 0.1])[0]
             row = rng.choice(self.lines[name])
             return worn(rng, self.source.image(row), 0.6), row[5]
+        if kind == "phrase":
+            row = rng.choice(self.phrases)
+            return worn(rng, self.source.image(row), 0.5), row[5]
         if kind == "words":
             name = rng.choices(["gnhk", "scads", "cross"], [0.45, 0.3, 0.25])[0]
             writers = self.words[name]
@@ -249,6 +266,8 @@ class Lines:
             ink = drawn(rng, text, self.hand if kind == "hand" else self.till)
             if ink is None:
                 return None
+        if kind != "till" and rng.random() < 0.4:
+            ink = crowded(rng, ink)
         if kind != "till" and rng.random() < 0.08:
             ink = struck(rng, ink)
         return worn(rng, on_paper(rng, ink)), text

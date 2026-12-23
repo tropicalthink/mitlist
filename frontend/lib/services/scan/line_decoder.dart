@@ -14,20 +14,15 @@ import 'dart:typed_data';
 ///
 /// Plain Dart: a phone's isolate and the browser's worker run the same code.
 
-/// A name somebody may have written, and how much more often than others.
-/// The source does not matter: a household's history, corrections, a catalog.
-typedef WeightedName = (String name, double weight);
-
 /// What the decoder weighs against the picture. Tuned on the tune lists of
 /// test/fixtures/scan_bar (tool/scan_bar/lists.dart).
 class DecoderWeights {
   const DecoderWeights({
     this.picture = 1.0,
-    this.household = 0.6,
-    this.names = 0.3,
-    this.unknown = 0.1,
+    this.unknown = 0.07,
     this.letter = 1.0,
-    this.length = 1.5,
+    this.length = 2,
+    this.strange = 0.3,
     this.apart = 0.6,
     this.floor = 1e-4,
     this.beam = 96,
@@ -37,9 +32,7 @@ class DecoderWeights {
   /// surer of its letters than it is right.
   final double picture;
 
-  /// Share of words that are the household's own, known names, and new.
-  final double household;
-  final double names;
+  /// Share of words that no name covers.
   final double unknown;
 
   /// How much the letter model counts for a new word.
@@ -48,6 +41,10 @@ class DecoderWeights {
   /// What every letter and digit gets back. The picture's own score already knows what writing looks like, so
   /// without it the prior would leave out every letter that is a little faint.
   final double length;
+
+  /// How much of a new word's letters may be anything at all: names nobody
+  /// has heard of are spelt like nothing on the list.
+  final double strange;
 
   /// From how wide a gap, in line heights, two things side by side are two
   /// entries rather than one.
@@ -59,11 +56,10 @@ class DecoderWeights {
 
   DecoderWeights copyWith(Map<String, double> v) => DecoderWeights(
         picture: v['picture'] ?? picture,
-        household: v['household'] ?? household,
-        names: v['names'] ?? names,
         unknown: v['unknown'] ?? unknown,
         letter: v['letter'] ?? letter,
         length: v['length'] ?? length,
+        strange: v['strange'] ?? strange,
         apart: v['apart'] ?? apart,
         floor: v['floor'] ?? floor,
         beam: v['beam']?.round() ?? beam,
@@ -180,10 +176,11 @@ class LineEvidence {
 
 /// Names in a letter tree, each node knowing the likeliest name below it.
 class NameTree {
-  NameTree(Iterable<WeightedName> names) {
+  /// From names and how likely each is (WordList.weights).
+  NameTree(Map<String, double> names) {
     final merged = <String, (String, double)>{};
     var total = 0.0;
-    for (final (name, weight) in names) {
+    for (final MapEntry(key: name, value: weight) in names.entries) {
       final text = name.trim();
       if (text.isEmpty || weight <= 0) continue;
       final key = String.fromCharCodes(Symbols.fold(text));
@@ -367,49 +364,45 @@ const List<String> kWrittenUnits = [
   'bottles', 'bunch', 'loaf', 'dozen', 'boîte', 'boîtes', 'paquet', 'paquets',
   'bouteille', 'bouteilles', 'pot', 'pots', 'sachet', 'botte', 'tranches',
   'lata', 'latas', 'paquete', 'paquetes', 'botella', 'botellas', 'bote',
-  'docena', 'bolsa', 'manojo', 'blik', 'blikken', 'pak', 'pakken', 'fles',
+  'docena', 'bolsa', 'manojo', 'blik', 'blikken', 'pak', 'pakken', 'pakje',
+  'pakjes', 'rol', 'zakje', 'kops', 'krat', 'pkgs', 'case', 'roll', 'rolls',
+  'fles',
   'flessen', 'potten', 'zak', 'zakken', 'bos', 'stuks', 'doos', 'el', 'tl',
 ];
 
 class LineDecoder {
+  /// [words] teach what a new word may look like.
   LineDecoder({
-    required List<WeightedName> names,
+    required Iterable<String> words,
     required List<String> characters,
     this.weights = const DecoderWeights(),
   })  : _characters = characters,
-        _names = NameTree(names),
-        _letters = LetterModel([for (final (name, _) in names) name]),
-        _units = NameTree([for (final unit in kWrittenUnits) (unit, 1.0)]);
+        _letters = LetterModel(words),
+        _units = NameTree({for (final unit in kWrittenUnits) unit: 1});
 
   final List<String> _characters;
   final DecoderWeights weights;
-  final NameTree _names;
   final LetterModel _letters;
   final NameTree _units;
 
-  /// Reads one visual line made of [parts], left to right. [household] holds
-  /// the household's own words. [gaps] tells how far apart the parts stand, in
+  /// Reads one visual line made of [parts], left to right, against [names].
+  /// [gaps] tells how far apart the parts stand, in
   /// line heights; without it they are one entry. The likeliest reading comes
   /// first.
   List<LineReading> read(
     List<LineEvidence> parts, {
     List<double>? gaps,
-    NameTree? household,
+    required NameTree names,
     int readings = 6,
     DecoderWeights? weights,
   }) =>
-      _Search(
-        this,
-        household == null || household.isEmpty ? null : household,
-        weights ?? this.weights,
-      ).run(parts, gaps, readings);
+      _Search(this, names, weights ?? this.weights).run(parts, gaps, readings);
 }
 
 // Where a hypothesis stands in the grammar. The low part of a state is the
 // node or the letters before; the kind sits above it.
 const int _kind = 1 << 21;
 const int _start = 0;
-const int _own = 1;
 const int _name = 2;
 const int _new = 3;
 const int _digits = 4;
@@ -419,15 +412,16 @@ const int _after = 7;
 const int _tail = 8;
 
 /// A piece of the line that is settled: up to which letter, and the name it
-/// is when the prior knew it.
+/// is when it is one.
 class _Piece {
   _Piece(this.before, this.end,
-      {this.tree, this.node = 0, this.known = true, this.silent = false});
+      {this.name = -1, this.known = true, this.silent = false});
 
   final _Piece? before;
   final int end;
-  final NameTree? tree;
-  final int node;
+
+  /// Which of the names it is, or -1.
+  final int name;
   final bool known;
 
   /// A bullet before the words, not part of them.
@@ -448,23 +442,21 @@ class _Hypothesis {
 }
 
 class _Search {
-  _Search(this.decoder, this.own, this.w)
+  _Search(this.decoder, this.names, this.w)
       : units = decoder._units,
-        names = decoder._names,
-        letters = decoder._letters {
-    final all = (own == null ? 0 : w.household) + w.names + w.unknown;
-    ownShare = math.log(w.household / all);
-    nameShare = math.log(w.names / all);
-    newShare = math.log(w.unknown / all);
-  }
+        letters = decoder._letters,
+        nameShare = math.log(1 - w.unknown),
+        newShare = math.log(w.unknown);
 
   final LineDecoder decoder;
-  final NameTree? own;
   final DecoderWeights w;
   final NameTree units;
   final NameTree names;
   final LetterModel letters;
-  late final double ownShare, nameShare, newShare;
+  final double nameShare, newShare;
+
+  double _letter(int state, int s) => math.log(
+      math.exp(letters.score(state, s)) * (1 - w.strange) + w.strange / 30);
 
   static const double _bulletCost = -2.5;
   static const double _amountFirst = -1.6;
@@ -652,13 +644,6 @@ class _Search {
     }
 
     void word(double cost) {
-      final mine = own;
-      if (mine != null) {
-        final c = mine.child(0, s);
-        if (c > 0) {
-          go(_own * _kind + c, cost + ownShare + mine.best[c], asRead());
-        }
-      }
       final c = names.child(0, s);
       if (c > 0) {
         go(_name * _kind + c, cost + nameShare + names.best[c], asRead());
@@ -666,7 +651,7 @@ class _Search {
       if (s != Symbols.space) {
         go(
           _new * _kind + LetterModel.after(LetterModel.start, s),
-          cost + newShare + w.letter * letters.score(LetterModel.start, s),
+          cost + newShare + w.letter * _letter(LetterModel.start, s),
           asRead(),
         );
       }
@@ -680,31 +665,31 @@ class _Search {
       }
     }
 
-    void tree(NameTree tree) {
-      final here = tree.best[at];
-      final gap = tree.child(at, Symbols.space);
+    void name() {
+      final here = names.best[at];
+      final gap = names.child(at, Symbols.space);
       if (s == Symbols.space || s == Symbols.hyphen) {
         if (gap > 0) {
-          go(kind * _kind + gap, tree.best[gap] - here);
-        } else if (tree.first[at] >= 0) {
+          go(_name * _kind + gap, names.best[gap] - here);
+        } else if (names.first[at] >= 0) {
           // "Toiletten papier": a gap inside one word.
           go(h.state, _spaceCost);
         }
       } else {
-        final c = tree.child(at, s);
-        if (c > 0) go(kind * _kind + c, tree.best[c] - here);
-        final over = gap > 0 ? tree.child(gap, s) : -1;
+        final c = names.child(at, s);
+        if (c > 0) go(_name * _kind + c, names.best[c] - here);
+        final over = gap > 0 ? names.child(gap, s) : -1;
         if (over > 0) {
-          go(kind * _kind + over, tree.best[over] - here + _spaceCost);
+          go(_name * _kind + over, names.best[over] - here + _spaceCost);
         }
       }
-      if (tree.entry[at] >= 0) {
-        final cost = tree.endScore[at] - here;
-        settled(cost, _Piece(h.piece, h.prefix, tree: tree, node: at));
+      if (names.entry[at] >= 0) {
+        final cost = names.endScore[at] - here;
+        settled(cost, _Piece(h.piece, h.prefix, name: names.entry[at]));
         if (_isTail(s)) go(_tail * _kind, cost + _tailCost);
-      } else if (tree.shortScore[at] > double.negativeInfinity) {
-        settled(
-            tree.shortScore[at] - here + _shortCost, _Piece(h.piece, h.prefix));
+      } else if (names.shortScore[at] > double.negativeInfinity) {
+        settled(names.shortScore[at] - here + _shortCost,
+            _Piece(h.piece, h.prefix));
       }
     }
 
@@ -728,22 +713,20 @@ class _Search {
           go(h.state, _amountAfter);
         }
         word(0);
-      case _own:
-        tree(own!);
       case _name:
-        tree(names);
+        name();
       case _tail:
         if (_isTail(s)) go(h.state, _tailCost);
         settled(0, _Piece(h.piece, h.prefix));
       case _new:
         if (s == Symbols.space) {
           settled(
-            w.letter * math.max(letters.score(at, 0), letters.score(at, s)),
+            w.letter * math.max(_letter(at, 0), _letter(at, s)),
             _Piece(h.piece, h.prefix, known: false),
           );
         } else {
           go(_new * _kind + LetterModel.after(at, s),
-              w.letter * letters.score(at, s));
+              w.letter * _letter(at, s));
         }
       case _digits:
         if (Symbols.isDigit(s)) {
@@ -753,7 +736,7 @@ class _Search {
         } else {
           final c = Symbols.char(s);
           if ('.,/-'.contains(c)) go(h.state, -2.0);
-          if (')%€'.contains(c)) go(_after * _kind, -2.0);
+          if (')%€'.contains(c)) go(_tail * _kind, -0.7);
           final u = units.child(0, s);
           if (u > 0) go(_unit * _kind + u, _aUnit + units.best[u]);
         }
@@ -787,23 +770,22 @@ class _Search {
     final kind = h.state ~/ _kind, at = h.state % _kind;
     final asRead = _Piece(h.piece, h.prefix);
     switch (kind) {
-      case _own || _name:
-        final tree = kind == _own ? own! : names;
-        if (tree.entry[at] >= 0) {
+      case _name:
+        if (names.entry[at] >= 0) {
           return (
-            tree.endScore[at] - tree.best[at] + _stop,
-            _Piece(h.piece, h.prefix, tree: tree, node: at),
+            names.endScore[at] - names.best[at] + _stop,
+            _Piece(h.piece, h.prefix, name: names.entry[at]),
           );
         }
         return (
-          tree.shortScore[at] - tree.best[at] + _shortCost + _stop,
+          names.shortScore[at] - names.best[at] + _shortCost + _stop,
           asRead,
         );
       case _tail || _digits:
         return (_stop, asRead);
       case _new:
         return (
-          w.letter * letters.score(at, 0) + _stop,
+          w.letter * _letter(at, 0) + _stop,
           _Piece(h.piece, h.prefix, known: false),
         );
       case _unit:
@@ -849,16 +831,19 @@ class _Search {
     for (final p in pieces.reversed) {
       final to = length[p.end];
       if (to <= from) continue;
-      final tree = p.tree;
       if (p.silent) {
-        from = to;
-      } else if (tree != null) {
-        out.write(tree.names[tree.entry[p.node]]);
+        for (; from < to; from++) {
+          if (letterAt(from) == '\n') out.write('\n');
+        }
+      } else if (p.name >= 0) {
+        out.write(names.names[p.name]);
         from = to;
       }
+      final read = StringBuffer();
       for (; from < to; from++) {
-        out.write(letterAt(from));
+        read.write(letterAt(from));
       }
+      out.write(_oneCase('$read'));
       known = known && p.known;
     }
     for (; from < all; from++) {
@@ -870,6 +855,22 @@ class _Search {
     );
   }
 }
+
+/// Block letters and small ones mixed inside a word are the reader's doubt,
+/// not the hand's: "hAppy", "BRatwurst".
+String _oneCase(String text) => text.splitMapJoin(
+      RegExp(r'\p{L}{2,}', unicode: true),
+      onMatch: (m) {
+        final word = m[0]!;
+        final small = word.toLowerCase(), big = word.toUpperCase();
+        var capitals = 0;
+        for (var i = 0; i < word.length; i++) {
+          if (word[i] != small[i]) capitals++;
+        }
+        if (capitals * 2 > word.length && word.length > 2) return big;
+        return word[0] + small.substring(1);
+      },
+    );
 
 double _sigmoid(double x) => 1 / (1 + math.exp(-x));
 

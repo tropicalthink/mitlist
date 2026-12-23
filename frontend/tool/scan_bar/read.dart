@@ -81,8 +81,8 @@ Future<void> main(List<String> arguments) async {
       }
       final page = kind == 'list' ? OcrPageKind.list : OcrPageKind.document;
       final lines = args['path'] == 'old'
-          ? await engine.recognise(bytes, const [], page)
-          : await engine.read(PagePhoto.decode(bytes), const [], page);
+          ? await engine.recognise(bytes, const {}, page)
+          : await engine.read(PagePhoto.decode(bytes), const {}, page);
       graphMicros = graph.elapsedMicroseconds;
       pages[id] = {
         'ms': clock.elapsedMilliseconds,

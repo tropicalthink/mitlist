@@ -7,7 +7,6 @@ import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
 import 'document_rectifier_service.dart';
 import 'extraction_service.dart';
-import 'ocr_lexicon.dart';
 import 'ocr_service.dart';
 import 'static_embedding_service.dart';
 import 'scan_line_filter.dart';
@@ -67,9 +66,7 @@ class ScanPipelineService {
     //    is mostly its own vocabulary in its own handwriting.
     final lines = await _ocr.recognise(
       cropped,
-      lexicon: householdLexiconEntries(
-        await _db.getHouseholdVocabulary(groupId),
-      ),
+      household: await _db.getHouseholdVocabulary(groupId),
     );
 
     // 3. Set aside print and smudges around the list, then extract qty /

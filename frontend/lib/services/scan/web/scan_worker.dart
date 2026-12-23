@@ -8,14 +8,13 @@ import 'package:web/web.dart' as web;
 
 import '../ocr_line.dart';
 import '../page_photo.dart';
-import '../ppocr_processor.dart' show OcrLexiconEntry;
 import '../scan_engine.dart';
 
 /// The worker that reads photos in a browser: the phones' own [ScanEngine]
 /// with ONNX Runtime Web running the two graphs. Everything heavy happens
 /// here, so the page keeps moving while a photo is read.
 ///
-/// The page sends `{id, models, runtime, photo, kind, lexicon, catalog}` (the
+/// The page sends `{id, models, runtime, photo, kind, household}` (the
 /// first two say where the files are) and gets
 /// `{id, lines}` or `{id, error}` back.
 void scanWorkerMain() {
@@ -31,17 +30,10 @@ void scanWorkerMain() {
           scope,
           request.models,
           request.runtime,
-          [for (final name in request.catalog.toDart) name.toDart],
         );
         final lines = await (await ready).read(
           await _decode(request.photo.toDart),
-          [
-            for (final entry in jsonDecode(request.lexicon) as List)
-              OcrLexiconEntry(
-                (entry as List)[0] as String,
-                (entry[1] as num).toDouble(),
-              ),
-          ],
+          (jsonDecode(request.household) as Map).cast<String, int>(),
           OcrPageKind.values.byName(request.kind),
         );
         scope.postMessage(
@@ -62,8 +54,7 @@ extension type _Request._(JSObject _) implements JSObject {
   external String get runtime;
   external JSUint8Array get photo;
   external String get kind;
-  external String get lexicon;
-  external JSArray<JSString> get catalog;
+  external String get household;
 }
 
 extension type _Reply._(JSObject _) implements JSObject {
@@ -105,7 +96,6 @@ Future<ScanEngine> _loadEngine(
   web.DedicatedWorkerGlobalScope scope,
   String models,
   String runtimeBase,
-  List<String> catalog,
 ) async {
   final files = await _ScanFiles.open(scope);
   final [runtime, glue, wasm, detector, recognizer, characters] =
@@ -141,7 +131,6 @@ Future<ScanEngine> _loadEngine(
     characters:
         (jsonDecode(utf8.decode(characters.toDart.asUint8List())) as List)
             .cast<String>(),
-    catalogNames: catalog,
   );
 }
 
