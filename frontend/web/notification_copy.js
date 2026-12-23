@@ -56,7 +56,17 @@ self.notificationCatalog = {
     "notificationWeeklyDigestBody": "{count, plural, =0{Diese Woche gab es keine Haushaltsaktivität} =1{Dein Haushalt hatte diese Woche {count} Aktivität} other{Dein Haushalt hatte diese Woche {count} Aktivitäten}}",
     "notificationWeeklyDigestGroupBody": "{count, plural, =0{Diese Woche gab es in {groupName} keine Aktivität} =1{{groupName} hatte diese Woche 1 Aktivität} other{{groupName} hatte diese Woche {count} Aktivitäten}}",
     "notificationWeeklyDigestTitle": "Wochenübersicht",
-    "pinwallPhotoNote": "Fotonotiz"
+    "pinwallPhotoNote": "Fotonotiz",
+    "weekStoryBillOn": "{name} fällig am {day}",
+    "weekStoryChoresAhead": "{count, plural, =1{1 Aufgabe fällig} other{{count} Aufgaben fällig}}",
+    "weekStoryChoresDone": "{count, plural, =1{1 Aufgabe erledigt} other{{count} Aufgaben erledigt}}",
+    "weekStoryGroupTitle": "Deine Woche in {groupName}",
+    "weekStoryItemsBought": "{count, plural, =1{1 Sache gekauft} other{{count} Sachen gekauft}}",
+    "weekStoryLastWeek": "Letzte Woche: {parts}.",
+    "weekStoryMealsAhead": "{count, plural, =1{1 Essen geplant} other{{count} Essen geplant}}",
+    "weekStoryMealsHad": "{count, plural, =1{1 Essen auf dem Plan} other{{count} Essen auf dem Plan}}",
+    "weekStoryThisWeek": "Diese Woche: {parts}.",
+    "weekStoryTitle": "Deine Woche zu Hause"
   },
   "en": {
     "notificationChoreDueSoonBody": "{choreName} is due soon",
@@ -111,7 +121,17 @@ self.notificationCatalog = {
     "notificationWeeklyDigestBody": "{count, plural, =0{No household activity this week} =1{Your household had {count} activity this week} other{Your household had {count} activities this week}}",
     "notificationWeeklyDigestGroupBody": "{count, plural, =0{No activity in {groupName} this week} =1{{groupName} had 1 activity this week} other{{groupName} had {count} activities this week}}",
     "notificationWeeklyDigestTitle": "Weekly summary",
-    "pinwallPhotoNote": "Photo note"
+    "pinwallPhotoNote": "Photo note",
+    "weekStoryBillOn": "{name} due {day}",
+    "weekStoryChoresAhead": "{count, plural, =1{1 chore due} other{{count} chores due}}",
+    "weekStoryChoresDone": "{count, plural, =1{1 chore done} other{{count} chores done}}",
+    "weekStoryGroupTitle": "Your week in {groupName}",
+    "weekStoryItemsBought": "{count, plural, =1{1 thing bought} other{{count} things bought}}",
+    "weekStoryLastWeek": "Last week: {parts}.",
+    "weekStoryMealsAhead": "{count, plural, =1{1 meal planned} other{{count} meals planned}}",
+    "weekStoryMealsHad": "{count, plural, =1{1 meal on the plan} other{{count} meals on the plan}}",
+    "weekStoryThisWeek": "This week: {parts}.",
+    "weekStoryTitle": "Your week at home"
   },
   "es": {
     "notificationChoreDueSoonBody": "{choreName} toca pronto",
@@ -166,7 +186,17 @@ self.notificationCatalog = {
     "notificationWeeklyDigestBody": "{count, plural, =0{No hubo actividad en el hogar esta semana} =1{Tu hogar tuvo {count} actividad esta semana} other{Tu hogar tuvo {count} actividades esta semana}}",
     "notificationWeeklyDigestGroupBody": "{count, plural, =0{No hubo actividad en {groupName} esta semana} =1{{groupName} tuvo 1 actividad esta semana} other{{groupName} tuvo {count} actividades esta semana}}",
     "notificationWeeklyDigestTitle": "Resumen semanal",
-    "pinwallPhotoNote": "Nota con foto"
+    "pinwallPhotoNote": "Nota con foto",
+    "weekStoryBillOn": "{name} vence el {day}",
+    "weekStoryChoresAhead": "{count, plural, =1{1 tarea pendiente} other{{count} tareas pendientes}}",
+    "weekStoryChoresDone": "{count, plural, =1{1 tarea hecha} other{{count} tareas hechas}}",
+    "weekStoryGroupTitle": "Tu semana en {groupName}",
+    "weekStoryItemsBought": "{count, plural, =1{1 cosa comprada} other{{count} cosas compradas}}",
+    "weekStoryLastWeek": "La semana pasada: {parts}.",
+    "weekStoryMealsAhead": "{count, plural, =1{1 comida planificada} other{{count} comidas planificadas}}",
+    "weekStoryMealsHad": "{count, plural, =1{1 comida en el plan} other{{count} comidas en el plan}}",
+    "weekStoryThisWeek": "Esta semana: {parts}.",
+    "weekStoryTitle": "Tu semana en casa"
   },
   "fr": {
     "notificationChoreDueSoonBody": "{choreName} arrive bientôt à échéance",
@@ -221,7 +251,17 @@ self.notificationCatalog = {
     "notificationWeeklyDigestBody": "{count, plural, =0{Aucune activité dans le foyer cette semaine} =1{{count} activité dans ton foyer cette semaine} other{{count} activités dans ton foyer cette semaine}}",
     "notificationWeeklyDigestGroupBody": "{count, plural, =0{Aucune activité dans {groupName} cette semaine} =1{1 activité dans {groupName} cette semaine} other{{count} activités dans {groupName} cette semaine}}",
     "notificationWeeklyDigestTitle": "Résumé de la semaine",
-    "pinwallPhotoNote": "Note photo"
+    "pinwallPhotoNote": "Note photo",
+    "weekStoryBillOn": "{name} à payer {day}",
+    "weekStoryChoresAhead": "{count, plural, =1{1 tâche prévue} other{{count} tâches prévues}}",
+    "weekStoryChoresDone": "{count, plural, =1{1 tâche faite} other{{count} tâches faites}}",
+    "weekStoryGroupTitle": "Ta semaine dans {groupName}",
+    "weekStoryItemsBought": "{count, plural, =1{1 article acheté} other{{count} articles achetés}}",
+    "weekStoryLastWeek": "La semaine dernière : {parts}.",
+    "weekStoryMealsAhead": "{count, plural, =1{1 repas prévu} other{{count} repas prévus}}",
+    "weekStoryMealsHad": "{count, plural, =1{1 repas au menu} other{{count} repas au menu}}",
+    "weekStoryThisWeek": "Cette semaine : {parts}.",
+    "weekStoryTitle": "Ta semaine à la maison"
   },
   "nl": {
     "notificationChoreDueSoonBody": "{choreName} moet binnenkort gebeuren",
@@ -276,6 +316,16 @@ self.notificationCatalog = {
     "notificationWeeklyDigestBody": "{count, plural, =0{Deze week gebeurde er niets in je huishouden} =1{Je huishouden had deze week {count} activiteit} other{Je huishouden had deze week {count} activiteiten}}",
     "notificationWeeklyDigestGroupBody": "{count, plural, =0{Deze week gebeurde er niets in {groupName}} =1{{groupName} had deze week 1 activiteit} other{{groupName} had deze week {count} activiteiten}}",
     "notificationWeeklyDigestTitle": "Weekoverzicht",
-    "pinwallPhotoNote": "Fotonotitie"
+    "pinwallPhotoNote": "Fotonotitie",
+    "weekStoryBillOn": "{name} te betalen op {day}",
+    "weekStoryChoresAhead": "{count, plural, =1{1 klusje te doen} other{{count} klusjes te doen}}",
+    "weekStoryChoresDone": "{count, plural, =1{1 klusje gedaan} other{{count} klusjes gedaan}}",
+    "weekStoryGroupTitle": "Je week in {groupName}",
+    "weekStoryItemsBought": "{count, plural, =1{1 ding gekocht} other{{count} dingen gekocht}}",
+    "weekStoryLastWeek": "Vorige week: {parts}.",
+    "weekStoryMealsAhead": "{count, plural, =1{1 maaltijd gepland} other{{count} maaltijden gepland}}",
+    "weekStoryMealsHad": "{count, plural, =1{1 maaltijd op het plan} other{{count} maaltijden op het plan}}",
+    "weekStoryThisWeek": "Deze week: {parts}.",
+    "weekStoryTitle": "Je week thuis"
   }
 };

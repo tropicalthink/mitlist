@@ -6,6 +6,8 @@ import (
 	"html"
 	"html/template"
 	"image/jpeg"
+	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strings"
@@ -444,6 +446,29 @@ func TestUnsubscribePages_CoverEverySupportedLanguage(t *testing.T) {
 		for i := 0; i < v.NumField(); i++ {
 			if strings.TrimSpace(v.Field(i).String()) == "" {
 				t.Errorf("%s: %s is empty", lang, v.Type().Field(i).Name)
+			}
+		}
+	}
+}
+
+// Every link in the series opens a page the web app has: the third email
+// sent people to a settings page the app had dropped.
+func TestSteps_LinkToPagesTheAppHas(t *testing.T) {
+	router, err := os.ReadFile(filepath.Join("..", "..", "..", "frontend", "lib", "router.dart"))
+	if err != nil {
+		t.Skip("the app is not in this checkout:", err)
+	}
+	for _, s := range Steps {
+		paths := []string{s.CTAPath}
+		for _, tip := range s.Tips {
+			paths = append(paths, tip.Path)
+		}
+		for _, path := range paths {
+			// A page is a full path, or its last segment inside its parent.
+			_, last, _ := strings.Cut(path[1:], "/")
+			if !strings.Contains(string(router), "path: '"+path+"',") &&
+				(last == "" || !strings.Contains(string(router), "path: '"+last+"',")) {
+				t.Errorf("step %q links to %s, which the app does not have", s.Key, path)
 			}
 		}
 	}

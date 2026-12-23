@@ -402,3 +402,31 @@ func TestWeeklySummary_Run_MondayNineInEachHousehold(t *testing.T) {
 		})
 	}
 }
+
+// The server was down at nine on Monday, for a deploy or an outage: the
+// week's summary comes later that morning, not a week later; past noon it is
+// no longer news. A server that was up at nine sends nothing later, also to
+// someone who has already dismissed it.
+func TestWeeklySummary_AMissedHourIsMadeUpThatMorning(t *testing.T) {
+	monday := func(hour, minute int) time.Time {
+		return time.Date(2027, time.January, 11, hour, minute, 0, 0, time.UTC)
+	}
+	for _, tc := range []struct {
+		started, run time.Time
+		want         int
+	}{
+		{monday(9, 20), monday(10, 0), 1},
+		{monday(10, 50), monday(11, 0), 1},
+		{monday(11, 50), monday(12, 0), 0},
+		{monday(21, 50), monday(22, 0), 0},
+		{monday(8, 50), monday(9, 0), 1},
+		{monday(8, 50), monday(10, 0), 0},
+	} {
+		group := uuid.New()
+		repo := &weeklyHouseholdsFake{sent: map[uuid.UUID]int{}, groups: []groupActivity{{GroupID: group, Count: 4, TimeZone: "UTC"}}}
+		summary := newWeeklySummary(repo, nil, logger.New("test")).WithClock(func() time.Time { return tc.started })
+		summary.dispatcher = repo
+		summary.RunAt(tc.run)
+		assert.Equal(t, tc.want, repo.sent[group], "up since %s, run at %s", tc.started, tc.run)
+	}
+}

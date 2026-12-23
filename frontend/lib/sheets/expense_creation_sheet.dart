@@ -19,6 +19,7 @@ import '../providers/section_provider.dart';
 import '../providers/grocery_provider.dart';
 import '../providers/list_provider.dart'
     show grocerySeedProvider, listRepositoryProvider;
+import '../providers/outbox_provider.dart' show sendQueuedChangesNow;
 import '../providers/oauth_provider.dart'
     show serverFeaturesProvider, serverProvidersAnswerProvider;
 import '../repositories/finance_repository.dart';
@@ -429,7 +430,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
         TextPosition(offset: _amountController.text.length),
       );
     }
-    if (widget.initialDate != null) _date = widget.initialDate!;
+    if (widget.initialDate != null) _date = _middayOf(widget.initialDate!);
     if (widget.initialNotes != null) {
       _notesController.text = widget.initialNotes!;
     }
@@ -860,6 +861,15 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
           ? value.toStringAsFixed(0)
           : deviceDecimalText(value, 2);
 
+  /// A day chosen without a time, as its midday (now for today): the day's
+  /// midnight would already be the day before for a housemate further west.
+  static DateTime _middayOf(DateTime day) {
+    final now = DateTime.now();
+    return DateUtils.isSameDay(day, now)
+        ? now
+        : DateTime(day.year, day.month, day.day, 12);
+  }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -869,7 +879,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       lastDate: now,
     );
     if (picked == null || !mounted) return;
-    setState(() => _date = picked);
+    setState(() => _date = _middayOf(picked));
     _markDirty();
     // A looked-up rate was for the old day; a typed one stays the user's.
     if (_isForeignCurrency &&
@@ -1453,6 +1463,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
       _rememberItemSplit(before.groupId);
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
+      _sendNow();
       Navigator.of(context).pop(true);
       if (!widget.quiet) AppToast.success(context, l10n.expenseEditSaved);
     } catch (e) {
@@ -1572,6 +1583,11 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
     }
   }
 
+  /// Sends the saved expense instead of waiting for the sync session (20 s
+  /// with nobody else around): the balances behind the sheet count it only
+  /// once the server does. Offline it stays queued.
+  void _sendNow() => sendQueuedChangesNow(ref, reason: 'expense saved');
+
   Future<void> _onCreate() async {
     final l10n = AppLocalizations.of(context)!;
     if (!_canCreate) return;
@@ -1675,6 +1691,7 @@ class _ExpenseCreationSheetState extends ConsumerState<ExpenseCreationSheet> {
 
       if (!mounted) return;
       widget.dirtyNotifier?.value = false;
+      _sendNow();
       Navigator.of(context).pop(true);
       if (!widget.quiet) {
         AppToast.success(context, l10n.expenseCreationExpenseAdded);

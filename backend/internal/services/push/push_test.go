@@ -383,3 +383,20 @@ func TestSendWebPush_Timeout(t *testing.T) {
 		t.Errorf("expected no deletion on timeout, got %v", stub.deleted)
 	}
 }
+
+// A browser's push carries the language its owner chose in the app; the rest
+// of the payload stays as it was.
+func TestWithLanguage(t *testing.T) {
+	got := withLanguage(`{"title":"hi","data":{"screen":"money"}}`, "de")
+	if got != `{"data":{"language":"de","screen":"money"},"title":"hi"}` {
+		t.Errorf("got %s", got)
+	}
+	for _, same := range []string{`{"title":"hi"}`, "not json", `{"data":"text"}`} {
+		if got := withLanguage(same, ""); got != same {
+			t.Errorf("no language: %s became %s", same, got)
+		}
+	}
+	if got := withLanguage(`{"data":"text"}`, "de"); got != `{"data":"text"}` {
+		t.Errorf("got %s", got)
+	}
+}

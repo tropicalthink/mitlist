@@ -403,7 +403,8 @@ func (s *ListService) CreateItem(ctx context.Context, user *models.User, item *m
 		return err
 	}
 	if done, err := createOnce(ctx, "list item", &item.ID, func(id uuid.UUID) error {
-		made, err := s.listRepo.GetItemByID(ctx, id)
+		// A housemate may have deleted it since: it stays deleted.
+		made, err := s.listRepo.GetItemEvenDeleted(ctx, id)
 		if err == nil {
 			*item = *made
 			s.publishItem(ctx, "list:item_created", list.GroupID, item)
@@ -650,7 +651,7 @@ func (s *ListService) AddItemAmount(ctx context.Context, user *models.User, list
 		made  *models.ListItem
 	)
 	if done, err := createOnce(ctx, "list item", &newID, func(id uuid.UUID) (err error) {
-		made, err = s.listRepo.GetItemByID(ctx, id)
+		made, err = s.listRepo.GetItemEvenDeleted(ctx, id)
 		if err == nil {
 			s.publishItem(ctx, "list:item_created", list.GroupID, made)
 		}
