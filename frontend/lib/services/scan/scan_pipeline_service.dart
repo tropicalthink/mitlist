@@ -2,12 +2,14 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:uuid/uuid.dart';
 
+import '../../config/scan_config.dart';
 import '../../storage/app_database.dart';
 import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
 import 'document_rectifier_service.dart';
 import 'extraction_service.dart';
 import 'ocr_service.dart';
+import 'resolution/string_sim.dart';
 import 'static_embedding_service.dart';
 import 'scan_line_filter.dart';
 import 'scan_models.dart';
@@ -16,6 +18,11 @@ const _uuid = Uuid();
 
 /// Below this recognizer confidence a line is never auto-accepted.
 const double kMinOcrConfidenceForAutoAccept = 0.7;
+
+/// Below this the reading is as good as a guess. The one scanner's confidence
+/// is how likely the name is right: of the lines it gave less than this, one
+/// in five was (tool/scan_bar/items.dart).
+const double kGuessedOcrConfidence = 0.35;
 
 /// Single entry point for the grocery scan pipeline.
 ///
@@ -26,11 +33,13 @@ class ScanPipelineService {
   final ExtractionService _extraction;
   final CanonicalResolverService _resolver;
   final ConfidenceService _confidence;
+  final bool _readsWithNames;
 
   ScanPipelineService({
     required AppDatabase db,
     CanonicalResolverService? resolver,
     OcrService? ocr,
+    bool readsWithNames = kOneScanner,
   })  : _db = db,
         _ocr = ocr ?? OcrService(),
         _extraction = ExtractionService(),
@@ -45,7 +54,8 @@ class ScanPipelineService {
               // costs a bit more per line; both models are fast.
               useEnsemble: true,
             ),
-        _confidence = ConfidenceService();
+        _confidence = ConfidenceService(),
+        _readsWithNames = readsWithNames;
 
   Future<GroceryScanResult> run({
     required Uint8List imageBytes,
@@ -106,7 +116,8 @@ class ScanPipelineService {
         context: resolutionContext,
       );
       final primaryAutoThreshold = resolved.autoThreshold ?? 0.85;
-      if (resolved.score < primaryAutoThreshold) {
+      // The one scanner weighed every reading against the names already.
+      if (!_readsWithNames && resolved.score < primaryAutoThreshold) {
         for (final alternative in item.alternatives) {
           if (alternative.text.isEmpty || alternative.relativeScore < 0.05) {
             continue;
@@ -181,6 +192,8 @@ class ScanPipelineService {
         autoThreshold: resolved.autoThreshold,
         reviewThreshold: resolved.reviewThreshold,
       );
+      if (_readsWithNames) prediction = _asRead(prediction, item);
+
       // A shaky reading can still collide with a real alias. The resolver
       // only sees the text, so the recognizer's doubt caps it at review.
       final ocrConfidence = item.ocrConfidence;
@@ -212,9 +225,46 @@ class ScanPipelineService {
       imageBytes: cropped,
       items: predictions,
       ignored: ignored,
-      engine: 'ppocrv6-small-det-medium-rec-ctc-beam-onnx',
+      engine: _readsWithNames
+          ? 'one-scanner'
+          : 'ppocrv6-small-det-medium-rec-ctc-beam-onnx',
       needsReview: needsReview,
     );
+  }
+
+  /// The one scanner reads with every name at hand, so what it says stands: a
+  /// line that is no sure match keeps its own spelling rather than the nearest
+  /// product's, and where the reading is in doubt its runners-up are offered.
+  static GroceryPrediction _asRead(
+    GroceryPrediction prediction,
+    ParsedItem item,
+  ) {
+    final share = item.ocrConfidence ?? 0;
+    final sure = share >= kMinOcrConfidenceForAutoAccept;
+    final linked = prediction.confidenceLevel == ConfidenceLevel.autoAccept;
+    final seen = {
+      normaliseText(item.itemName),
+      if (linked) normaliseText(prediction.displayName),
+    };
+    final others = [
+      if (!sure)
+        for (final other in item.alternatives)
+          if (other.text.isNotEmpty && seen.add(normaliseText(other.text)))
+            ResolveAlternative(displayName: other.text),
+      for (final other in prediction.alternatives)
+        if (seen.add(normaliseText(other.displayName))) other,
+    ];
+    if (linked) return prediction.copyWith(alternatives: others);
+    return prediction.unlinked().copyWith(
+          displayName: item.itemName,
+          alternatives: others,
+          confidenceScore: share,
+          confidenceLevel: sure
+              ? ConfidenceLevel.autoAccept
+              : share >= kGuessedOcrConfidence
+                  ? ConfidenceLevel.review
+                  : ConfidenceLevel.ask,
+        );
   }
 }
 

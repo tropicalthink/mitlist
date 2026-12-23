@@ -234,6 +234,7 @@ Future<void> main(List<String> arguments) async {
         ]..sort((a, b) => b.score.compareTo(a.score));
         final taken = <Wanted>{};
         final report = <Object?>[];
+        final shares = <Object?>[];
         for (final pair in pairs) {
           if (pair.score < 0.45) break;
           if (taken.contains(pair.w) || !free.contains(pair.item)) continue;
@@ -256,6 +257,7 @@ Future<void> main(List<String> arguments) async {
               i.quantity == got.item.quantity &&
               i.unit.toLowerCase() == got.item.unit.toLowerCase());
           final sure = (got.line.confidence ?? 0) >= 0.7;
+          shares.add([got.line.confidence ?? 0, named ? 1 : 0]);
           tally
             ..found += 1
             ..named += named ? 1 : 0
@@ -289,6 +291,7 @@ Future<void> main(List<String> arguments) async {
             'photo': path.split('/').last,
             'household': seed,
             'wrong': report,
+            'shares': shares,
             'missed': [
               for (final w in active)
                 if (!taken.contains(w)) w.texts.first,

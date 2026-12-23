@@ -23,11 +23,12 @@ class ResolveResult {
 
 /// A ranked runner-up resolution the user can switch to in one tap.
 class ResolveAlternative {
-  final String canonicalItemId;
+  /// Null when it is only another way to read what is written.
+  final String? canonicalItemId;
   final String displayName;
 
   const ResolveAlternative({
-    required this.canonicalItemId,
+    this.canonicalItemId,
     required this.displayName,
   });
 }

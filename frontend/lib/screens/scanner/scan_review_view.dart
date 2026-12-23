@@ -1027,7 +1027,10 @@ class _PredictionTile extends StatelessWidget {
                               .map((alt) => AppChip(
                                     label: alt.displayName,
                                     onSelected: (_) => onChanged(
-                                      prediction.copyWith(
+                                      (alt.canonicalItemId == null
+                                              ? prediction.unlinked()
+                                              : prediction)
+                                          .copyWith(
                                         displayName: alt.displayName,
                                         canonicalItemId: alt.canonicalItemId,
                                         confidenceLevel:
