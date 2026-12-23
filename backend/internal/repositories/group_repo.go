@@ -480,7 +480,8 @@ func endMemberships(ctx context.Context, db DBTX, match string, arg any) ([]Ende
 }
 
 // releaseFormerMembersHolds lets go of what the people who just left were
-// holding for the household: their claims on items still to buy, and the
+// holding for the household: their claims on items (a ticked or
+// deleted one too: an untick or an undo brings it back), and the
 // dinners they were down to cook from the household's today on (a dinner
 // they already cooked keeps their name).
 func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMembership) error {
@@ -493,8 +494,7 @@ func releaseFormerMembersHolds(ctx context.Context, db DBTX, ended []EndedMember
 		UPDATE list_items li
 		SET claimed_by = NULL, claimed_at = NULL, updated_at = now()
 		FROM lists l, unnest($1::uuid[], $2::uuid[]) AS e(group_id, user_id)
-		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id
-		  AND NOT li.checked AND li.deleted_at IS NULL`, groupIDs, userIDs); err != nil {
+		WHERE li.claimed_by = e.user_id AND li.list_id = l.id AND l.group_id = e.group_id`, groupIDs, userIDs); err != nil {
 		return fmt.Errorf("release former members' claims: %w", err)
 	}
 	if _, err := db.Exec(ctx, `
@@ -517,8 +517,12 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 	for _, query := range []string{
 		`
 		WITH pruned AS (
+			-- With nobody of the order left the chore is everyone's, or no one
+			-- could ever finish it.
 			SELECT s.id,
-			       COALESCE(array_agg(o.uid ORDER BY o.pos) FILTER (WHERE gm.user_id IS NOT NULL), '{}') AS kept,
+			       COALESCE(array_agg(o.uid ORDER BY o.pos) FILTER (WHERE gm.user_id IS NOT NULL),
+			         (SELECT array_agg(h.user_id ORDER BY h.joined_at, h.user_id) FROM group_memberships h
+			          WHERE h.group_id = c.group_id AND h.left_at IS NULL), '{}') AS kept,
 			       count(*) FILTER (WHERE gm.user_id IS NOT NULL AND o.pos <= s.current_index) AS before
 			FROM chore_rotation_states s
 			JOIN chores c ON c.id = s.chore_id
@@ -526,7 +530,7 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 			LEFT JOIN group_memberships gm
 			       ON gm.group_id = c.group_id AND gm.user_id = o.uid AND gm.left_at IS NULL
 			WHERE c.group_id = ANY($1)
-			GROUP BY s.id
+			GROUP BY s.id, c.group_id
 			HAVING bool_or(gm.user_id IS NULL)
 		)
 		UPDATE chore_rotation_states s
@@ -536,7 +540,7 @@ func passOnFormerMembersChoreTurns(ctx context.Context, db DBTX, groupIDs []uuid
 		WHERE s.id = p.id`,
 		`
 		WITH turn AS (
-			SELECT a.id AS assignment_id, s.id AS state_id, s.member_order[s.current_index + 1] AS heir
+			SELECT a.id AS assignment_id, s.id AS state_id, s.member_order[s.current_index % cardinality(s.member_order) + 1] AS heir
 			FROM chore_assignments a
 			JOIN chores c ON c.id = a.chore_id
 			JOIN chore_rotation_states s ON s.chore_id = c.id

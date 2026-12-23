@@ -184,6 +184,11 @@ func (r *MemberClaimRepository) MergeMember(ctx context.Context, groupID, guestI
 // claimer; each names all three (Postgres refuses a parameter it cannot
 // type).
 var mergeSteps = []struct{ name, sql string }{
+	// Held before anything moves, so what the guest's phone is saving this
+	// moment (a claim on an item, a dinner) lands before and moves too.
+	{"both people", `
+		SELECT 1 FROM group_memberships
+		WHERE group_id = $1 AND user_id IN ($2, $3) ORDER BY id FOR UPDATE`},
 	{"list items", `
 		UPDATE list_items li SET
 		  added_by   = CASE WHEN li.added_by   = $2 THEN $3 ELSE li.added_by END,

@@ -101,8 +101,8 @@ func (s *CalendarService) DayRange(ctx context.Context, groupID uuid.UUID, first
 	}
 	loc := householdtime.Location(zone)
 	return CalendarRange{
-		Start:    time.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, loc),
-		End:      time.Date(lastDay.Year(), lastDay.Month(), lastDay.Day()+1, 0, 0, 0, 0, loc),
+		Start:    householdtime.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, loc),
+		End:      householdtime.Date(lastDay.Year(), lastDay.Month(), lastDay.Day()+1, 0, 0, 0, 0, loc),
 		FirstDay: time.Date(firstDay.Year(), firstDay.Month(), firstDay.Day(), 0, 0, 0, 0, time.UTC),
 		LastDay:  time.Date(lastDay.Year(), lastDay.Month(), lastDay.Day(), 0, 0, 0, 0, time.UTC),
 	}, nil

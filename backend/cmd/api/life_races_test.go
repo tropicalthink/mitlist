@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"testing"
 
@@ -52,4 +53,39 @@ func TestMoneyOnAGuestBeingMerged(t *testing.T) {
 			l.report(problems, int64(i))
 		}
 	}
+}
+
+// A chore only Ben does, and Ben moves out: the chore is the household's, not
+// a chore nobody can finish.
+func TestChoreOfSomeoneWhoLeftIsStillDoable(t *testing.T) {
+	l := newLife(t, newAPIServer(t), 3)
+	ann, ben := l.people[0], l.people[1]
+	for _, frequency := range []string{"none", "weekly"} {
+		id := idOf(t, l.send(ann, "POST", "/chores", "", map[string]any{"group_id": l.g, "name": "bins " + frequency, "frequency": frequency,
+			"rotation_type": "rotate", "assignment_type": "round_robin", "assignment_config": []string{ben.id.String()}}), "chore")
+		defer func() {
+			if r := l.send(ann, "POST", "/chores/"+id+"/complete", "", map[string]any{}); r.status >= 300 {
+				t.Errorf("%s: done answers %d %s", frequency, r.status, r.body)
+			}
+		}()
+	}
+	require.Less(t, l.send(ben, "DELETE", "/groups/"+l.g+"/members/"+ben.id.String(), "", nil).status, 300)
+}
+
+// Many shops split at the same moment, each on its own list: every one is
+// recorded, none waits for a connection another one holds.
+func TestManyListsSplitAtOnce(t *testing.T) {
+	l := newLife(t, newAPIServer(t), 2)
+	ann := l.people[0]
+	var fns []func()
+	for i := 0; i < 40; i++ {
+		list := idOf(t, l.send(ann, "POST", "/lists", "", map[string]any{"group_id": l.g, "name": fmt.Sprint("shop ", i), "type": "shopping"}), "list")
+		idOf(t, l.send(ann, "POST", "/lists/"+list+"/items", "", map[string]any{"name": "milk", "price_cents": 101}), "item")
+		fns = append(fns, func() {
+			if r := l.send(ann, "POST", "/lists/"+list+"/generate-expense", "", map[string]any{}); r.status != 201 {
+				t.Errorf("%d %s", r.status, r.body)
+			}
+		})
+	}
+	atOnce(fns...)
 }

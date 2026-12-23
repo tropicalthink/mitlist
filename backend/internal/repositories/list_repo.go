@@ -257,7 +257,7 @@ func (r *ListRepository) SetListArchived(ctx context.Context, id, actorID uuid.U
 	}
 	res, err := r.pool.Exec(ctx, query, id, actorID, groupScopeArg(ctx))
 	if err == nil && res.RowsAffected() == 0 {
-		return fmt.Errorf("list not found or access denied")
+		return notFound("list")
 	}
 	return err
 }
@@ -878,13 +878,15 @@ func (r *ListRepository) ClaimItem(ctx context.Context, listID, id, userID uuid.
 			SELECT 1 FROM lists l JOIN group_memberships gm ON gm.group_id = l.group_id
 			WHERE l.id = li.list_id AND gm.user_id = $1 AND gm.left_at IS NULL
 			  AND ($4::uuid[] IS NULL OR gm.group_id = ANY($4))
+			-- Held against leaving, which lets go of what the person claimed.
+			FOR SHARE OF gm
 		)
 	`, userID, id, listID, groupScopeArg(ctx))
 	if err != nil {
 		return err
 	}
 	if res.RowsAffected() == 0 {
-		return fmt.Errorf("item not found or already checked")
+		return notFound("open list item") // deleted or ticked a moment ago
 	}
 	return nil
 }
@@ -901,7 +903,7 @@ func (r *ListRepository) UnclaimItem(ctx context.Context, listID, id, actorID uu
 		)
 	`, id, listID, actorID, groupScopeArg(ctx))
 	if err == nil && res.RowsAffected() == 0 {
-		return fmt.Errorf("item not found or access denied")
+		return notFound("list item")
 	}
 	return err
 }
@@ -1047,6 +1049,11 @@ func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (tot
 	return totalCents, equalShareCents, userContributions, nil
 }
 
+// generating bounds how many GenerateExpenseOnce run at once: each holds one
+// connection while create takes a second, so as many as there are connections
+// would all wait for one that never comes free.
+var generating = make(chan struct{}, 2)
+
 // GenerateExpenseOnce charges listID's priced items that no expense covers
 // yet: create gets their total and answers the expense it recorded, which
 // the items are then marked with. With nothing new to charge it answers the
@@ -1056,12 +1063,26 @@ func (r *ListRepository) CostSummary(ctx context.Context, listID uuid.UUID) (tot
 // expense, and an item added meanwhile is left for the next generate.
 // Deleting an expense frees its items (ON DELETE SET NULL).
 func (r *ListRepository) GenerateExpenseOnce(ctx context.Context, listID uuid.UUID, create func(totalCents int64) (uuid.UUID, error)) (expenseID uuid.UUID, created bool, err error) {
+	select {
+	case generating <- struct{}{}:
+		defer func() { <-generating }()
+	case <-ctx.Done():
+		return uuid.Nil, false, ctx.Err()
+	}
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return uuid.Nil, false, err
 	}
 	defer tx.Rollback(ctx)
 
+	// The household before its list, as leaving takes them: create holds the
+	// household on its own connection, where the database cannot see the two
+	// waiting for each other.
+	if _, err := tx.Exec(ctx, `
+		SELECT 1 FROM groups g JOIN lists l ON l.group_id = g.id WHERE l.id = $1 FOR SHARE OF g
+	`, listID); err != nil {
+		return uuid.Nil, false, err
+	}
 	var last *uuid.UUID
 	if err := tx.QueryRow(ctx, `
 		SELECT generated_expense_id FROM lists WHERE id = $1 FOR UPDATE

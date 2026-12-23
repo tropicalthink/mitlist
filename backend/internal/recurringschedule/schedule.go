@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/robfig/cron/v3"
+
+	"github.com/mitlist-app/mitlist/internal/householdtime"
 )
 
 // Next returns the due date after due. Monthly, quarterly and yearly rules
@@ -14,11 +16,11 @@ import (
 func Next(frequency string, due time.Time, anchorDay int) (time.Time, error) {
 	switch strings.ToLower(strings.TrimSpace(frequency)) {
 	case "daily":
-		return due.AddDate(0, 0, 1), nil
+		return householdtime.AddDays(due, 1), nil
 	case "weekly":
-		return due.AddDate(0, 0, 7), nil
+		return householdtime.AddDays(due, 7), nil
 	case "biweekly":
-		return due.AddDate(0, 0, 14), nil
+		return householdtime.AddDays(due, 14), nil
 	case "monthly":
 		return addMonths(due, 1, anchorDay), nil
 	case "quarterly":
@@ -75,6 +77,6 @@ func Valid(frequency string) bool {
 func addMonths(t time.Time, months, day int) time.Time {
 	y, m, _ := t.Date()
 	hour, minute, sec := t.Clock()
-	lastDay := time.Date(y, m+time.Month(months)+1, 0, 0, 0, 0, 0, t.Location()).Day()
-	return time.Date(y, m+time.Month(months), min(day, lastDay), hour, minute, sec, t.Nanosecond(), t.Location())
+	lastDay := time.Date(y, m+time.Month(months)+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	return householdtime.Date(y, m+time.Month(months), min(day, lastDay), hour, minute, sec, t.Nanosecond(), t.Location())
 }
