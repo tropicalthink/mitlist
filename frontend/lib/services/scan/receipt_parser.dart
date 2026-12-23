@@ -89,7 +89,8 @@ class ReceiptParser {
         final others = _rows(levelled);
         final otherColumn = _priceColumn(others);
         final other = _findTotal(others, _kinds(others), otherColumn);
-        if (other.addsUp || _namelessPrices(others) < _namelessPrices(flat)) {
+        if (other.addsUp ||
+            _namelessPrices(others) + 1 < _namelessPrices(flat)) {
           rows = others;
           column = otherColumn;
           total = other;
@@ -290,7 +291,10 @@ class ReceiptParser {
         if (_letters(label) >= 3) pending = label;
         continue;
       }
-      if (quantity || label.isEmpty || isPriceModifier(label)) {
+      if (quantity ||
+          label.isEmpty ||
+          isPriceModifier(label) ||
+          (pending != null && isBetterPrice(label))) {
         // A weight, multi-buy or reduction line prices the name above it.
         if (pending != null) {
           out.add(_Candidate(pending, amount.cents, likely: true));
@@ -314,7 +318,8 @@ class ReceiptParser {
       final sure = switch (kind) {
         ReceiptRowKind.tax => afterSubtotal && isAddedTax(row.label),
         ReceiptRowKind.note || ReceiptRowKind.payment => amount.cents < 0,
-        _ => true,
+        // "BONUS BOX 0,00"
+        _ => amount.cents != 0,
       };
       out.add(_Candidate(
         label,
@@ -609,17 +614,20 @@ class ReceiptParser {
         .replaceAll(RegExp(r'^[\s*#|_.,:;]+|[\s*#|_:;=€$£]+$'), '')
         // An article number, and the tax letter or count before it.
         .replaceFirst(
-            RegExp(r'^(?:[A-Z\d]{1,2}\s)?\d{5,}\s+(?=.*\p{L}{2})',
+            RegExp(
+                r'^(?:\d{1,2}\s?[xX]\s)?(?:[A-Z\d]{1,2}\s)?\d{5,}\s+(?=.*\p{L}{2})',
                 unicode: true),
             '')
         .replaceFirst(RegExp(r'^\d\s?\*(?=\w)'), '')
+        .replaceFirst(
+            RegExp(r'^\d+[.,]\d{3}\s?kg\s+', caseSensitive: false), '')
         .replaceFirst(
             RegExp(
                 r'^\d{1,3}\s?(?:[xX×*]\s?|st(?:k|ck)?\.?\s)(?=[*#]?\s?\p{L}{2})',
                 unicode: true),
             '')
         .replaceFirst(counted ? _leadingCount : RegExp(r'^$'), '')
-        .replaceFirst(RegExp(r'\s+\d{6,}(\s\S{1,2})?$'), '')
+        .replaceFirst(RegExp(r'\s+\d{6,}(\s?\S{1,2})?$'), '')
         .replaceFirst(
             RegExp(r'\s+\d{1,3}\s?(?:st(?:k|ck)?\.?|x)?\s?[xX×*@]$'), '')
         .replaceFirst(RegExp(r'\s*\.{2,}$'), '');
@@ -630,6 +638,8 @@ class ReceiptParser {
   /// how a line was priced, not a line of its own.
   static bool _isQuantity(String label) {
     final text = foldReceiptText(label).trim();
+    // "2X 4007965015007 ELMEX": a count, an article number and a name.
+    if (RegExp(r'\d{6,}\s+\S*[a-z]{3}').hasMatch(text)) return false;
     // "2x1 GRAN BUSCA": an offer, not a count.
     if (RegExp(r'^\d ?x ?\d\s+(?!stu?e?ck|stk)[a-z]{2}').hasMatch(text)) {
       return false;
@@ -637,7 +647,7 @@ class ReceiptParser {
     if (text.contains('@') && _letters(text) <= 12) return true;
     if (RegExp(r'^\d{1,4}(?:[.,]\d+)?\s*(?:(?:kg|g|l|lb|stk?|stuks?|stuck|pcs?|'
             r'u[mn][i1l]?|uds?|unitats|unidades|ea|each|x)\.?\s*)?[x×*]\s*'
-            r'(?:[\d€$£]|e\s?\d|eur|$)')
+            r'(?:[\d€$£(]|e\s?\d|eur|$)')
         .hasMatch(text)) {
       return true;
     }
@@ -706,7 +716,9 @@ class ReceiptParser {
           vote(chain, 30 + size);
         } else if (header && size >= 4) {
           for (final word in words) {
+            // A short name is easily one letter off a word of the address.
             if (word.length >= 3 &&
+                (size > 6 || word == whole) &&
                 (word.length - size).abs() <= 1 &&
                 _editDistance(word, key) <= 1) {
               vote(chain, 10 + size);
@@ -967,7 +979,9 @@ class _Row {
   void _parse() {
     if (_parsed) return;
     _parsed = true;
-    final text = _readable(this.text);
+    final text = _readable(
+      [for (final line in _lines) _spacedPrice(line.text.trim())].join(' '),
+    );
     _found = [
       for (final match in ReceiptParser._money.allMatches(text))
         if (match.group(3)!.replaceAll(RegExp(r'[.,]'), '').length <= 7)
@@ -1030,6 +1044,15 @@ class _Row {
     final cents = whole * 100 + int.parse(match.group(4)!);
     return match.group(1) != null || match.group(2) != null ? -cents : cents;
   }
+
+  /// A price alone in its box whose point was not read ("30 14"), and a tax
+  /// letter that would read as a unit ("1,58 G" is not grams).
+  static String _spacedPrice(String text) => text
+      .replaceFirstMapped(
+        RegExp(r'^([€$£]?\d{1,3}) (\d{2}(?: [A-Z]{1,2})?)$'),
+        (match) => '${match[1]}.${match[2]}',
+      )
+      .replaceFirst(RegExp(r'(?<=^[€$£]?\d{1,3}[.,]\d{2}) [GL]$'), ' A');
 
   /// Letters read for digits inside a price: "1.O9", "l2,50".
   static String _readable(String text) => text.replaceAllMapped(

@@ -72,16 +72,21 @@ final _included = _words(r'inclu|inkl|incl|ttc|inbegr');
 final _addedTax = _words(r'(?:sales |state |city |county |food |local |ny |nj |'
     r'pa |ca )*tax(?:able)?\b|tax \d');
 
+/// Words of payment that also end the names of things: "GREETINGS CARD",
+/// "PEANUT BAR". They count only at the start of a row.
+final _paymentFirst = RegExp(r'^\W*(?:card|ec|bar|cb|c\.b|carte|change|credit|'
+    r'debit|mc|snap|cash|auth)\b');
+
 final _payment = _words(r'visa|mastercard|master card|maestro|v ?pay\b|amex|'
-    r'american express|card\b|cards? tend|karte|kartenz|credit|debit|girocard|'
-    r'ec.?cash|ec.?karte|ec\b|bar\b|bargeld|cash\b|gegeben|ruckgeld|zuruck|'
-    r'change\b|cb\b|c\.b|carte\b|cartes|especes|cheque|ticket rest|t restau|'
+    r'american express|cards? tend|karte|kartenz|credit card|debit card|girocard|'
+    r'ec.?cash|ec.?karte|bargeld|gegeben|ruckgeld|zuruck|'
+    r'carte banc|cartes|especes|cheque|ticket rest|t restau|'
     r'titre rest|swile|edenred|conecs|rendu|a rendre|paiement|paye\b|regle|'
     r'tarjeta|targeta|targetes|efectiu|efectivo|entrega|canvi\b|cambio\b|'
     r'devoluc|bizum|contant|pinnen|\(?pin\)?\b|pinbetal|bankpas|betaalpas|'
     r'betaling|betaald|bancontact|payconiq|wisselgeld|terug\b|afronding|paypal|'
     r'apple pay|google pay|contactless|tender|payment|paid\b|zahlung|bezahlt|'
-    r'geg\.|gutschein|gift ?card|ebt\b|snap\b|auth|terminal|mc\b|pago\b');
+    r'geg\.|gutschein|gift ?card|ebt\b|authori|terminal|pago\b');
 
 final _note = _words(r'you saved|you save|your saving|total saving|savings at|'
     r'saved\b|you would|sie sparen|gespart|erspar|ersparnis|sparvorteil|'
@@ -126,7 +131,9 @@ ReceiptRowKind receiptRowKind(String label) {
     return ReceiptRowKind.tax;
   }
   if (_note.hasMatch(folded)) return ReceiptRowKind.note;
-  if (_payment.hasMatch(folded)) return ReceiptRowKind.payment;
+  if (_payment.hasMatch(folded) || _paymentFirst.hasMatch(folded)) {
+    return ReceiptRowKind.payment;
+  }
   return ReceiptRowKind.other;
 }
 
@@ -140,6 +147,13 @@ bool isDepositLabel(String label) => _deposit.hasMatch(foldReceiptText(label));
 
 /// "REDUCED PRICE": the new price of the line above.
 bool isPriceModifier(String label) => _reduced.hasMatch(receiptLetters(label));
+
+/// "Actie Eat Natural", "Van 1.85 voor", "reprijs": the better price of the
+/// line above, printed under a name that has none in the price column.
+bool isBetterPrice(String label) =>
+    _betterPrice.hasMatch(foldReceiptText(label));
+
+final _betterPrice = RegExp(r'^\W*(?:actie\b|van\b|repri|afgeprijsd|nu voor)');
 
 /// Shops by the letters of the name on the receipt. Longer names win over
 /// shorter ones inside them ("Carrefour City" is Carrefour, "INTERSPAR" is
