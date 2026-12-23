@@ -2152,6 +2152,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get listDetailCheckedOff => 'Marcados';
 
   @override
+  String get listDetailGone => 'Esta lista ya no existe';
+
+  @override
+  String get listDetailGoneDesc => 'Se eliminó o no está compartida contigo.';
+
+  @override
   String get listDetailCouldNotLoad => 'Esta lista no se ha cargado';
 
   @override

@@ -197,6 +197,12 @@ class ApiErrorMapper {
   };
 }
 
+/// Whether the server knows no such invite: a code that never was, or one to
+/// a household since deleted. A server without the lookup answers a bare 404
+/// instead, which says nothing about the code.
+bool isUnknownInvite(Object error) =>
+    error is ApiException && error.code == 'not_found';
+
 /// Whether the server answered that what was asked for does not exist.
 bool isNotFoundError(Object error) {
   final cause = error is ApiException ? error.cause : error;

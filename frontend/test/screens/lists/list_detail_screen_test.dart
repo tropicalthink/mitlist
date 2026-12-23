@@ -128,6 +128,12 @@ class _Repo implements ListRepository {
   @override
   Stream<({String from, String to})> get listIdChanges => const Stream.empty();
 
+  /// Says a housemate deleted a list.
+  final deletedElsewhere = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get listsDeletedElsewhere => deletedElsewhere.stream;
+
   @override
   void triggerAutoSync() {}
 
@@ -343,6 +349,24 @@ void main() {
   // A big household (plans/067, D-59): a list's digests reach only the people
   // who follow it, so the list says whether the reader does and lets them
   // change it.
+  testWidgets(
+      'a housemate deletes the list while it is open: the page says so and '
+      'takes no more lines', (tester) async {
+    final repo = await _open(tester, [_item('i1', 'Milk', 0)]);
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add('another-list');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Milk'), findsOneWidget);
+
+    repo.deletedElsewhere.add(_lid);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('This list is gone'), findsOneWidget);
+    expect(find.text('Milk'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('in a big household the list menu offers Notify me',
       (tester) async {
     final service =

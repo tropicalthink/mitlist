@@ -2153,6 +2153,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get listDetailCheckedOff => 'Cochés';
 
   @override
+  String get listDetailGone => 'Cette liste n’existe plus';
+
+  @override
+  String get listDetailGoneDesc =>
+      'Elle a été supprimée ou n’est pas partagée avec toi.';
+
+  @override
   String get listDetailCouldNotLoad => 'Cette liste n\'a pas pu être chargée';
 
   @override
