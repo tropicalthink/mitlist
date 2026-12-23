@@ -5261,6 +5261,8 @@
   "accentLockedHint": "Andere kleuren dan Clementine horen bij het supporterspakket.",
   "accentUnlock": "Ontgrendel met het supporterspakket",
   "pushPromptDeniedHint": "Meldingen voor mitlist staan uit. Je kunt ze inschakelen in de instellingen van je telefoon.",
+  "pushPromptDeniedHintBrowser": "Meldingen voor mitlist zijn geblokkeerd. Je kunt ze toestaan in de instellingen van je browser.",
+  "notifPrefBrowserCannot": "Deze browser kan geen meldingen tonen. Zet mitlist op een iPhone of iPad op je beginscherm (Deel, dan ‘Zet op beginscherm’) en open het vanaf daar.",
   "notifPrefDeviceOffTitle": "Meldingen staan uit op dit apparaat",
   "notifPrefDeviceOffBody": "De instellingen per huishouden hieronder werken pas als dit apparaat meldingen mag tonen.",
   "notifPrefDeviceOffAction": "Inschakelen",

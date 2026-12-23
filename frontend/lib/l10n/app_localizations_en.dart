@@ -6578,6 +6578,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notifications are off for mitlist. You can turn them on in your phone\'s settings.';
 
   @override
+  String get pushPromptDeniedHintBrowser =>
+      'Notifications are blocked for mitlist. You can allow them in your browser\'s settings.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'This browser can\'t show notifications. On an iPhone or iPad, add mitlist to your Home Screen (Share, then Add to Home Screen) and open it from there.';
+
+  @override
   String get notifPrefDeviceOffTitle => 'Notifications are off on this device';
 
   @override

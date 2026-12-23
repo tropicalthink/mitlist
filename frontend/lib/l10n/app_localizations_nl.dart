@@ -6648,6 +6648,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Meldingen voor mitlist staan uit. Je kunt ze inschakelen in de instellingen van je telefoon.';
 
   @override
+  String get pushPromptDeniedHintBrowser =>
+      'Meldingen voor mitlist zijn geblokkeerd. Je kunt ze toestaan in de instellingen van je browser.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Deze browser kan geen meldingen tonen. Zet mitlist op een iPhone of iPad op je beginscherm (Deel, dan ‘Zet op beginscherm’) en open het vanaf daar.';
+
+  @override
   String get notifPrefDeviceOffTitle => 'Meldingen staan uit op dit apparaat';
 
   @override

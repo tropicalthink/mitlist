@@ -6683,6 +6683,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Benachrichtigungen für mitlist sind aus. Du kannst sie in den Einstellungen deines Handys einschalten.';
 
   @override
+  String get pushPromptDeniedHintBrowser =>
+      'Benachrichtigungen für mitlist sind blockiert. Du kannst sie in den Einstellungen deines Browsers erlauben.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Dieser Browser kann keine Benachrichtigungen anzeigen. Lege mitlist auf dem iPhone oder iPad auf den Home-Bildschirm (Teilen, dann „Zum Home-Bildschirm“) und öffne es von dort.';
+
+  @override
   String get notifPrefDeviceOffTitle =>
       'Benachrichtigungen sind auf diesem Gerät aus';
 

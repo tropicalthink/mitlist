@@ -6624,6 +6624,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las notificaciones de mitlist están desactivadas. Puedes activarlas en los ajustes de tu teléfono.';
 
   @override
+  String get pushPromptDeniedHintBrowser =>
+      'Las notificaciones de mitlist están bloqueadas. Puedes permitirlas en los ajustes de tu navegador.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Este navegador no puede mostrar notificaciones. En un iPhone o iPad, añade mitlist a la pantalla de inicio (Compartir y luego «Añadir a pantalla de inicio») y ábrelo desde ahí.';
+
+  @override
   String get notifPrefDeviceOffTitle =>
       'Las notificaciones están desactivadas en este dispositivo';
 

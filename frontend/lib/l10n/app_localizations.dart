@@ -10638,6 +10638,18 @@ abstract class AppLocalizations {
   /// **'Notifications are off for mitlist. You can turn them on in your phone\'s settings.'**
   String get pushPromptDeniedHint;
 
+  /// Toast shown when the web browser refused notification permission
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are blocked for mitlist. You can allow them in your browser\'s settings.'**
+  String get pushPromptDeniedHintBrowser;
+
+  /// Card body on the notification preferences screen in a browser without notifications, as a Safari tab on an iPhone is
+  ///
+  /// In en, this message translates to:
+  /// **'This browser can\'t show notifications. On an iPhone or iPad, add mitlist to your Home Screen (Share, then Add to Home Screen) and open it from there.'**
+  String get notifPrefBrowserCannot;
+
   /// Card title on the notification preferences screen when the device cannot show notifications
   ///
   /// In en, this message translates to:
