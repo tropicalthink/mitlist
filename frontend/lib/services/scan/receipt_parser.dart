@@ -72,7 +72,41 @@ const double kReceiptRowTolerance = 0.5;
 class ReceiptParser {
   const ReceiptParser();
 
+  /// How many doubtful figures are tried on a receipt that does not add up.
+  static const int _kMaxTries = 24;
+
+  /// Reads a receipt. When its lines do not come to its total, figures the
+  /// reader was in doubt about are read the other way, one at a time, and the
+  /// one that makes the sum come out is taken.
   ReceiptReading parse(
+    List<OcrLine> lines, {
+    DateTime? now,
+    bool monthFirst = false,
+  }) {
+    ReceiptReading read(List<OcrLine> lines) =>
+        _parse(lines, now: now, monthFirst: monthFirst);
+    final first = read(lines);
+    if (first.itemsMatchTotal) return first;
+    final doubts = [
+      for (var i = 0; i < lines.length; i++)
+        for (final other in lines[i].alternatives) (i, other),
+    ]..sort((a, b) => b.$2.relativeScore.compareTo(a.$2.relativeScore));
+    for (final (i, other) in doubts.take(_kMaxTries)) {
+      final line = lines[i];
+      final tried = read([
+        ...lines.take(i),
+        OcrLine(text: other.text, bbox: line.bbox, confidence: line.confidence),
+        ...lines.skip(i + 1),
+      ]);
+      // Losing a line is no way to make a sum come out.
+      if (tried.itemsMatchTotal && tried.items.length >= first.items.length) {
+        return tried;
+      }
+    }
+    return first;
+  }
+
+  ReceiptReading _parse(
     List<OcrLine> lines, {
     DateTime? now,
     bool monthFirst = false,

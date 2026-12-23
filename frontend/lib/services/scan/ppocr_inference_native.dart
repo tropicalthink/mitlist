@@ -16,6 +16,8 @@ import 'scan_models.dart';
 const _detectorAsset = kOneScanner
     ? 'assets/models/scan/detector.onnx'
     : 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
+const _listDetectorAsset =
+    kOneScanner ? 'assets/models/scan/list_detector.onnx' : null;
 const _recognizerAsset = kOneScanner
     ? 'assets/models/scan/recognizer.onnx'
     : 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
@@ -112,6 +114,9 @@ class _OcrWorker {
     // rootBundle is a platform channel, so the bytes are read here and moved
     // (not copied) to the worker.
     final detector = await _loadAsset(_detectorAsset);
+    final listDetector = _listDetectorAsset == null
+        ? null
+        : await _loadAsset(_listDetectorAsset!);
     final recognizer = await _loadAsset(_recognizerAsset);
     final characters =
         (jsonDecode(await rootBundle.loadString(_charactersAsset)) as List)
@@ -130,6 +135,9 @@ class _OcrWorker {
     commands.send(_InitRequest(
       reply: reply.sendPort,
       detector: TransferableTypedData.fromList([detector]),
+      listDetector: listDetector == null
+          ? null
+          : TransferableTypedData.fromList([listDetector]),
       recognizer: TransferableTypedData.fromList([recognizer]),
       characters: characters,
       detectorMaxSide: processor.detectorMaxSide,
@@ -181,6 +189,7 @@ class _InitRequest {
   const _InitRequest({
     required this.reply,
     required this.detector,
+    required this.listDetector,
     required this.recognizer,
     required this.characters,
     required this.detectorMaxSide,
@@ -188,6 +197,7 @@ class _InitRequest {
 
   final SendPort reply;
   final TransferableTypedData detector;
+  final TransferableTypedData? listDetector;
   final TransferableTypedData recognizer;
   final List<String> characters;
   final int detectorMaxSide;
@@ -259,10 +269,9 @@ void _ocrWorkerMain(SendPort handshake) {
 
 /// The worker's ONNX sessions, and the shared reader that uses them.
 class _OcrEngine {
-  _OcrEngine._(this._detector, this._recognizer, this._reader);
+  _OcrEngine._(this._sessions, this._reader);
 
-  final OrtSession _detector;
-  final OrtSession _recognizer;
+  final List<OrtSession> _sessions;
   final ScanEngine _reader;
 
   static _OcrEngine create(_InitRequest request) {
@@ -271,18 +280,26 @@ class _OcrEngine {
       ..setIntraOpNumThreads(4)
       ..setInterOpNumThreads(1)
       ..setSessionGraphOptimizationLevel(GraphOptimizationLevel.ortEnableAll);
-    OrtSession? detector;
+    final sessions = <OrtSession>[];
+    OrtSession open(TransferableTypedData model) {
+      final session =
+          OrtSession.fromBuffer(model.materialize().asUint8List(), options);
+      sessions.add(session);
+      return session;
+    }
+
     try {
-      final det = detector = OrtSession.fromBuffer(
-          request.detector.materialize().asUint8List(), options);
-      final recognizer = OrtSession.fromBuffer(
-          request.recognizer.materialize().asUint8List(), options);
+      final detector = open(request.detector);
+      final listModel = request.listDetector;
+      final listDetector = listModel == null ? detector : open(listModel);
+      final recognizer = open(request.recognizer);
       return _OcrEngine._(
-        det,
-        recognizer,
+        sessions,
         ScanEngine(
           detector: (data, shape) =>
-              _detectorProbability(_run(det, data, shape)),
+              _detectorProbability(_run(detector, data, shape)),
+          listDetector: (data, shape) =>
+              _detectorProbability(_run(listDetector, data, shape)),
           recognizer: (data, shape) =>
               _recognitionLogits(_run(recognizer, data, shape)),
           characters: request.characters,
@@ -290,7 +307,9 @@ class _OcrEngine {
         ),
       );
     } catch (_) {
-      detector?.release();
+      for (final session in sessions) {
+        session.release();
+      }
       OrtEnv.instance.release();
       rethrow;
     } finally {
@@ -349,8 +368,9 @@ class _OcrEngine {
   }
 
   void release() {
-    _detector.release();
-    _recognizer.release();
+    for (final session in _sessions) {
+      session.release();
+    }
     OrtEnv.instance.release();
   }
 }

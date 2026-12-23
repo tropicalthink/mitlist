@@ -6,6 +6,9 @@
 //     --lists test/fixtures/scan_bar/lists.json[,manifest.json...] \
 //     --split tune [--path today] [--set picture=0.5,beam=64] [--dump FILE]
 //
+// --ask FILE writes the photos with their households for another reader
+// (web.py: a browser) and stops; --read FILE scores what that one read.
+//
 // Two households: a new one, and one with a few months behind it, which has
 // written three of every four things on the list before (drawn at random, not
 // the misspelling but the word) among 110 others it also buys. The second is
@@ -92,13 +95,20 @@ Future<void> main(List<String> arguments) async {
   };
 
   final threads = int.parse(args['threads'] ?? '4');
-  final detector = HostOrt.instance.load(args['det']!, threads: threads);
-  final recognizer = HostOrt.instance.load(args['rec']!, threads: threads);
+  final read = args['read'] == null
+      ? null
+      : jsonDecode(File(args['read']!).readAsStringSync()) as Map;
+  final ask = args['ask'] == null ? null : <Object?>[];
+  final elsewhere = read != null || ask != null;
+  late final detector = HostOrt.instance.load(args['det']!, threads: threads);
+  late final recognizer = HostOrt.instance.load(args['rec']!, threads: threads);
   final engine = ScanEngine(
     detector: (data, shape) => detector.run(data, shape),
     recognizer: (data, shape) => recognizer.run(data, shape),
-    characters: (jsonDecode(File(args['chars']!).readAsStringSync()) as List)
-        .cast<String>(),
+    characters: elsewhere
+        ? const ['a']
+        : (jsonDecode(File(args['chars']!).readAsStringSync()) as List)
+            .cast<String>(),
   );
 
   final photos = <(String, List<Wanted>)>[];
@@ -144,7 +154,7 @@ Future<void> main(List<String> arguments) async {
   for (final (index, (path, wanted)) in photos.indexed) {
     final bytes = File(path).readAsBytesSync();
     final clock = Stopwatch()..start();
-    final strips = today
+    final strips = today || elsewhere
         ? null
         : await engine.stripsOf(PagePhoto.decode(bytes), OcrPageKind.list);
     reads.add(clock.elapsedMilliseconds);
@@ -173,15 +183,21 @@ Future<void> main(List<String> arguments) async {
               others[at.floor()], () => 1 + random.nextInt(6));
         }
       }
+      if (ask != null) {
+        ask.add({'photo': path, 'kind': 'list', 'household': vocabulary});
+        continue;
+      }
       final written = {for (final name in vocabulary.keys) fold(name)};
       bool isKnown(String folded) =>
           known.contains(folded) || written.contains(folded);
       for (final (which, set) in settings.indexed) {
         final decode = Stopwatch()..start();
-        final lines = today
-            ? await engine.recognise(bytes, vocabulary, OcrPageKind.list)
-            : engine.linesOf(strips!, vocabulary,
-                weights: const DecoderWeights().copyWith(set));
+        final lines = read != null
+            ? decodeOcrLines((read['lines'] as List)[index * 4 + seed] as List)
+            : today
+                ? await engine.recognise(bytes, vocabulary, OcrPageKind.list)
+                : engine.linesOf(strips!, vocabulary,
+                    weights: const DecoderWeights().copyWith(set));
         decodes.add(decode.elapsedMilliseconds);
         final aside = likelyNotListLines(lines);
         final items = [
@@ -286,10 +302,14 @@ Future<void> main(List<String> arguments) async {
       }
     }
   }
+  if (ask != null) {
+    File(args['ask']!).writeAsStringSync(jsonEncode(ask));
+    return;
+  }
   reads.sort();
   decodes.sort();
-  final read = reads[reads.length ~/ 2], decided = decodes[decodes.length ~/ 2];
-  stdout.writeln('${photos.length} photos, read $read ms, decided $decided ms '
+  final seen = reads[reads.length ~/ 2], decided = decodes[decodes.length ~/ 2];
+  stdout.writeln('${photos.length} photos, read $seen ms, decided $decided ms '
       '(slowest ${decodes.last} ms)');
   for (final (which, set) in settings.indexed) {
     stdout.writeln('$set');

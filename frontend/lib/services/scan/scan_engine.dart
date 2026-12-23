@@ -55,16 +55,22 @@ const double kStruckSmall = 0.78;
 class ScanEngine {
   ScanEngine({
     required RunGraph detector,
+    RunGraph? listDetector,
     required RunGraph recognizer,
     required List<String> characters,
     PpOcrProcessor processor = const PpOcrProcessor(),
   })  : _detector = detector,
+        _listDetector = listDetector ?? detector,
         _recognizer = recognizer,
         _characters = characters,
         _processor = processor,
         _allowedClasses = PpOcrProcessor.latinClasses(characters);
 
   final RunGraph _detector;
+
+  /// Finds the lines of a handwritten list; print is found better, and
+  /// quicker, by the smaller [_detector].
+  final RunGraph _listDetector;
   final RunGraph _recognizer;
   final PpOcrProcessor _processor;
   final List<String> _characters;
@@ -108,17 +114,17 @@ class ScanEngine {
   Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind) async {
     var page = photo;
     var turns = 0;
-    var layout = await _layoutOf(page);
+    var layout = await _layoutOf(page, kind);
     if (layout.sideways) {
       page = photo.turned(turns = 1);
-      layout = await _layoutOf(page);
+      layout = await _layoutOf(page, kind);
     }
     // Upside down reads as nonsense, so a photo that reads badly is tried the
     // other way up. After a quarter turn either way is as likely.
     final upright = await _legibility(page, layout);
     if (upright < (turns == 1 ? 0.97 : 0.7)) {
       final flipped = page.turned(2);
-      final other = await _layoutOf(flipped);
+      final other = await _layoutOf(flipped, kind);
       if (await _legibility(flipped, other) > upright + 0.05) {
         page = flipped;
         layout = other;
@@ -143,6 +149,7 @@ class ScanEngine {
         text: decoded.text,
         confidence: decoded.confidence,
         crossedOut: list && _isStruck(page, strip),
+        alternatives: list ? const [] : _otherFigures(logits, decoded),
       );
       recognized.add(fragment);
       if (list) {
@@ -159,6 +166,28 @@ class ScanEngine {
           : region,
       kind,
     );
+  }
+
+  static final _figure = RegExp(r'\d'), _figures = RegExp(r'[\d.,\-]');
+
+  /// What else a printed price could say, where a digit is in doubt: the
+  /// receipt's total decides between them.
+  List<PpOcrDecodedText> _otherFigures(
+    List<List<double>> logits,
+    PpOcrDecodedText read,
+  ) {
+    if (read.confidence > 0.995 || !_figure.hasMatch(read.text)) {
+      return const [];
+    }
+    final words = read.text.replaceAll(_figures, '');
+    return [
+      for (final other in _processor.decodeCtcCandidates(logits, _characters,
+          classesPerStep: 4, allowedClasses: _allowedClasses))
+        if (other.text != read.text &&
+            other.confidence >= 0.01 &&
+            other.text.replaceAll(_figures, '') == words)
+          other,
+    ];
   }
 
   /// How far apart the strips of a row stand, in line heights.
@@ -226,7 +255,7 @@ class ScanEngine {
     return _placed(lines, page.place);
   }
 
-  Future<PageLayout> _layoutOf(PagePhoto photo) async {
+  Future<PageLayout> _layoutOf(PagePhoto photo, OcrPageKind kind) async {
     // About two million pixels however the page is shaped: a long receipt
     // gets more of them along its length than a square one.
     final scale = [
@@ -254,7 +283,8 @@ class ScanEngine {
       },
     );
     return PageLayout.fromDetector(
-      await _detector(data, [1, 3, height, width]),
+      await (kind == OcrPageKind.list ? _listDetector : _detector)(
+          data, [1, 3, height, width]),
       photoWidth: photo.width,
       photoHeight: photo.height,
     );

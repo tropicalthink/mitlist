@@ -90,7 +90,7 @@ Future<PagePhoto> _decode(Uint8List bytes) async {
 // ------------------------------------------------------------ the engine ---
 
 /// Bumped with any file in web/scan/ or assets/models/scan/, so browsers fetch the new ones.
-const _filesVersion = 'scan-files-1';
+const _filesVersion = 'scan-files-2';
 
 Future<ScanEngine> _loadEngine(
   web.DedicatedWorkerGlobalScope scope,
@@ -98,12 +98,13 @@ Future<ScanEngine> _loadEngine(
   String runtimeBase,
 ) async {
   final files = await _ScanFiles.open(scope);
-  final [runtime, glue, wasm, detector, recognizer, characters] =
+  final [runtime, glue, wasm, detector, lists, recognizer, characters] =
       await Future.wait([
     files.fetch('${runtimeBase}ort.wasm.min.js'),
     files.fetch('${runtimeBase}ort-wasm-simd-threaded.mjs'),
     files.fetch('${runtimeBase}ort-wasm-simd-threaded.wasm'),
     files.fetch('${models}detector.onnx'),
+    files.fetch('${models}list_detector.onnx'),
     files.fetch('${models}recognizer.onnx'),
     files.fetch('${models}characters.json'),
   ]);
@@ -124,9 +125,11 @@ Future<ScanEngine> _loadEngine(
   Future<_Session> session(JSArrayBuffer model) =>
       ort.inferenceSession.create(model, options).toDart;
   final detect = await session(detector);
+  final detectLists = await session(lists);
   final recognize = await session(recognizer);
   return ScanEngine(
     detector: (data, shape) => _run(ort, detect, data, shape),
+    listDetector: (data, shape) => _run(ort, detectLists, data, shape),
     recognizer: (data, shape) => _run(ort, recognize, data, shape),
     characters:
         (jsonDecode(utf8.decode(characters.toDart.asUint8List())) as List)

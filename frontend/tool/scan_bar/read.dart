@@ -33,9 +33,12 @@ Future<void> main(List<String> arguments) async {
           .cast<String>();
   final recognizer = HostOrt.instance.load(need('rec'), threads: threads);
   final kind = need('kind');
+  // --det FILE, and --list-det FILE for a finder of a list's lines.
   final detector = kind == 'line'
       ? null
-      : HostOrt.instance.load(need('det'), threads: threads);
+      : HostOrt.instance.load(
+          kind == 'list' ? args['list-det'] ?? need('det') : need('det'),
+          threads: threads);
   var graphMicros = 0;
   final graph = Stopwatch();
   final engine = ScanEngine(
@@ -94,6 +97,11 @@ Future<void> main(List<String> arguments) async {
               'confidence':
                   double.parse((line.confidence ?? 0).toStringAsFixed(3)),
               if (line.markStatus == MarkStatus.crossedOut) 'crossed': true,
+              if (line.alternatives.isNotEmpty)
+                'others': [
+                  for (final other in line.alternatives)
+                    [other.text, other.relativeScore],
+                ],
               'box': [
                 for (final v in [
                   line.bbox!.left,

@@ -151,7 +151,7 @@ class Checks:
                          "nats": round(nats / letters, 4)}
         # What the best weights are chosen by: real words cut from photos as the app cuts them
         # count double.
-        hands = [out["phrase"]] * 2 + [out[k] for k in ("gnhk", "scads", "cross")]
+        hands = [out[k] for k in ("phrase", "phrase", "gnhk", "scads", "cross") if k in out] or list(out.values())
         out["hand"] = {k: round(sum(v[k] for v in hands) / len(hands), 4) for k in ("exact", "cer", "nats")}
         return out
 

@@ -1,22 +1,23 @@
 #!/usr/bin/env python3
-"""Download the on-device OCR models that are deliberately not in git.
+"""Download the scanner files that are deliberately not in git.
 
-The two PP-OCRv6 ONNX graphs (~43 MB together, weights stored as float16 by
-tool/compact_ocr_models.py) are published as release
-assets rather than committed, so clones stay small. This script fetches them
-into frontend/assets/models/ocr/ and verifies their SHA-256 before the build
-bundles them. Run it once after cloning and again whenever MODELS change.
+    cd frontend && python tool/fetch_ocr_models.py          # before a phone build
+    cd frontend && python tool/fetch_ocr_models.py --web    # before a web build
 
-    cd frontend && python tool/fetch_ocr_models.py
+What it gets follows the one switch in lib/config/scan_config.dart (or
+MITLIST_ONE_SCANNER=true/false in the environment, for a build that passes the
+same --dart-define):
 
-With --one-scanner it gets the one small scanner for phones and browsers
-instead (~7 MB, lib/config/scan_config.dart): its two models, from
-MITLIST_SCAN_MODELS_URL or made here from PaddlePaddle's published ones
-(tool/make_scan_models.py), and ONNX Runtime Web for the browser.
+- off: a phone build gets the first scanner's two PP-OCRv6 graphs (~43 MB,
+  release assets) in assets/models/ocr/; a web build has no scanner.
+- on: the one scanner's models are in git (assets/models/scan/). A phone build
+  needs nothing more, and the first scanner's graphs are removed so they do not
+  end up in it. A web build gets ONNX Runtime Web in web/scan/.
 
-Override the download location with MITLIST_OCR_MODELS_URL (a base URL that
-serves the file names listed below) or --base-url. Nothing else is needed:
-no auth, no extra dependencies.
+Every file is checked against its SHA-256. Override the first scanner's
+location with MITLIST_OCR_MODELS_URL (a base URL that serves the file names
+listed below) or --base-url. Nothing else is needed: no auth, no extra
+dependencies.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -49,21 +51,6 @@ MODELS = [
     ),
 ]
 
-
-SCAN_MODELS = [
-    (
-        "detector.onnx",
-        Path("assets/models/scan/detector.onnx"),
-        956799,
-        "fe59fe75cef324b6938164d8959076f4026bd7084b5d64d3fe96b16ecf8d24cc",
-    ),
-    (
-        "recognizer.onnx",
-        Path("assets/models/scan/recognizer.onnx"),
-        6231400,
-        "6f03e82646eec4ecf921aee660ff06df1baecf2975f287959e463cfd8677af99",
-    ),
-]
 
 ORT_WEB = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist"
 SCAN_RUNTIME = [
@@ -116,34 +103,34 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--force", action="store_true", help="re-download even if the file verifies")
-    parser.add_argument("--one-scanner", action="store_true", help="the one small scanner's files instead")
+    parser.add_argument("--web", action="store_true", help="for a web build")
     args = parser.parse_args()
 
-    if args.one_scanner:
-        return fetch_one_scanner(args.force)
-    return fetch_all(MODELS, args.base_url, args.force)
+    if not one_scanner():
+        if args.web:
+            print("the scanner in the browser is off (lib/config/scan_config.dart)")
+            return 0
+        return fetch_all(MODELS, args.base_url, args.force)
+    if args.web:
+        return fetch_all(SCAN_RUNTIME, ORT_WEB, args.force)
+    for _, rel, _, _ in MODELS:
+        old = Path(__file__).resolve().parent.parent / rel
+        if old.exists():
+            old.unlink()
+            print(f"removed  {rel}: the one scanner replaces it")
+    return 0
 
 
-def fetch_one_scanner(force: bool) -> int:
-    base = os.environ.get("MITLIST_SCAN_MODELS_URL")
-    if base:
-        failed = fetch_all(SCAN_MODELS, base, force)
-    else:
-        frontend_dir = Path(__file__).resolve().parent.parent
-        if force or any(
-            not (frontend_dir / rel).exists() or sha256_of(frontend_dir / rel) != digest
-            for _, rel, _, digest in SCAN_MODELS
-        ):
-            import subprocess
-
-            subprocess.run(
-                [sys.executable, str(frontend_dir / "tool/make_scan_models.py"),
-                 str(frontend_dir / "assets/models/scan")],
-                check=True,
-            )
-        # Checks what is there now; nothing is downloaded when it matches.
-        failed = fetch_all(SCAN_MODELS, "file:///nonexistent", False)
-    return fetch_all(SCAN_RUNTIME, ORT_WEB, force) or failed
+def one_scanner() -> bool:
+    """Whether the build has the one scanner, as scan_config.dart decides."""
+    said = os.environ.get("MITLIST_ONE_SCANNER", "")
+    if said in ("true", "false"):
+        return said == "true"
+    config = Path(__file__).resolve().parent.parent / "lib/config/scan_config.dart"
+    found = re.search(r"'MITLIST_ONE_SCANNER',\s*defaultValue:\s*(true|false)", config.read_text(encoding="utf-8"))
+    if not found:
+        raise SystemExit(f"{config}: no default for MITLIST_ONE_SCANNER")
+    return found[1] == "true"
 
 
 def fetch_all(models: list, base_url: str, force: bool) -> int:
