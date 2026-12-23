@@ -358,6 +358,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _newItemController.text.trim().isNotEmpty &&
       !_newItemController.text.contains('\n');
 
+  /// The one ask under the list right now ([ListHouseholdLines.askFor]).
+  HouseholdAsk? _householdAsk;
+
   /// "Start shopping" sits at the foot of a shopping list with something
   /// left to buy, where the eye lands once the list is written; it steps
   /// aside while the person is writing or editing.
@@ -2227,6 +2230,11 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   key: const ValueKey('list-start-shopping'),
                   text: l10n.listDetailStartShopping,
                   icon: const AppIcon(name: 'shoppingCartOutline'),
+                  // One solid button on the screen: the share line's, while
+                  // it is up.
+                  variant: _householdAsk == HouseholdAsk.share
+                      ? AppButtonVariant.outline
+                      : AppButtonVariant.solid,
                   onPressed: () => context.pushNamed('shoppingTrip'),
                 ),
               ),
@@ -2391,6 +2399,7 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
               currency: _controller.groupCurrency,
               pictures: _shoppingList,
               onArrived: (ids) => setState(() => _arrivedMembers = ids),
+              onAsk: (ask) => setState(() => _householdAsk = ask),
             ),
           ),
         if (open.isEmpty && done.isNotEmpty)

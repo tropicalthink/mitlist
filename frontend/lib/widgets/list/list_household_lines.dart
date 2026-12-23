@@ -225,7 +225,9 @@ String firstNameOf(GroupMemberProfile? member) {
 /// Each sits on the list's columns ([ListQuietLine]); an ask arrives and
 /// leaves in one motion ([QuietLineSlot]).
 ///
-/// [onArrived] tells the screen who arrived, for the people line.
+/// [onArrived] tells the screen who arrived, for the people line. [onAsk]
+/// says which ask is up, so the screen's own button can step back from the
+/// share line's solid one.
 /// The asks [ListHouseholdLines] can make, one at a time
 /// ([ListHouseholdLines.askFor]).
 enum HouseholdAsk { notify, name, saveAccount, share }
@@ -239,6 +241,7 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
     required this.meId,
     this.currency = 'USD',
     this.onArrived,
+    this.onAsk,
     this.pictures = true,
   });
 
@@ -248,6 +251,7 @@ class ListHouseholdLines extends ConsumerStatefulWidget {
   final String? meId;
   final String currency;
   final ValueChanged<Set<String>>? onArrived;
+  final ValueChanged<HouseholdAsk?>? onAsk;
 
   /// The list draws item pictures ([ListQuietLine.pictures]).
   final bool pictures;
@@ -301,6 +305,7 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
   Set<String>? _seen;
   final Set<String> _arrived = {};
   final Map<String, DateTime> _arrivedAt = {};
+  HouseholdAsk? _toldAsk;
   bool _shared = true;
   bool _sharing = false;
 
@@ -619,6 +624,12 @@ class _ListHouseholdLinesState extends ConsumerState<ListHouseholdLines> {
       openItems: widget.items.where((i) => !i.checked).length,
       shared: _shared,
     );
+    if (ask != _toldAsk) {
+      _toldAsk = ask;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onAsk?.call(ask);
+      });
+    }
     final Widget? askLine = switch (ask) {
       null => null,
       HouseholdAsk.notify => ListQuietLine(

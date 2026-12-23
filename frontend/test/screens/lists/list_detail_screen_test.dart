@@ -44,6 +44,7 @@ import 'package:mitlist/moments/pieces/ink_check.dart';
 import 'package:mitlist/moments/pieces/settle_move.dart';
 import 'package:mitlist/widgets/list/list_composer_bar.dart';
 import 'package:mitlist/widgets/app_button.dart';
+import 'package:mitlist/widgets/list/list_household_lines.dart';
 import 'package:mitlist/widgets/list/list_line_motion.dart';
 import 'package:mitlist/widgets/list/list_suggestion_line.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1175,7 +1176,8 @@ void main() {
       await tester.tap(addLine);
       await tester.enterText(addLine, 'saff');
       await _settle(tester);
-      await tester.tap(find.byKey(const ValueKey('suggestion-saffron_threads')));
+      await tester
+          .tap(find.byKey(const ValueKey('suggestion-saffron_threads')));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -1609,6 +1611,31 @@ void main() {
       await _open(tester, [_item('a', 'Bread', 0)]);
 
       expect(find.text('Start shopping'), findsOneWidget);
+    });
+
+    // One solid button on a screen: while "Share this list" asks, the trip's
+    // is an outline.
+    testWidgets('it steps back while the share line asks', (tester) async {
+      await _openReal(tester, [_row('a', 'Bread', 0), _row('b', 'Milk', 1)],
+          type: 'shopping');
+      AppButtonVariant variant() => tester
+          .widget<AppButton>(find.byKey(const ValueKey('list-start-shopping')))
+          .variant;
+      expect(variant(), AppButtonVariant.solid);
+
+      tester
+          .widget<ListHouseholdLines>(
+              find.byType(ListHouseholdLines, skipOffstage: false))
+          .onAsk!(HouseholdAsk.share);
+      await tester.pump();
+      expect(variant(), AppButtonVariant.outline);
+
+      tester
+          .widget<ListHouseholdLines>(
+              find.byType(ListHouseholdLines, skipOffstage: false))
+          .onAsk!(null);
+      await tester.pump();
+      expect(variant(), AppButtonVariant.solid);
     });
 
     testWidgets('it steps aside while the person writes', (tester) async {
