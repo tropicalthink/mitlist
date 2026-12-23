@@ -198,6 +198,11 @@ func (h *NotificationHandler) ListNotifications(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// A nil slice is JSON null, which released apps read as a failed load: an
+	// empty inbox said "Couldn't load your notifications".
+	if notifications == nil {
+		notifications = []models.Notification{}
+	}
 	api.RespondJSON(w, http.StatusOK, notifications)
 }
 

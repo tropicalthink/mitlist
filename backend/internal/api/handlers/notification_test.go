@@ -315,6 +315,20 @@ func TestNotification_FlushDigestTypeNeedsGroup(t *testing.T) {
 	requireStatus(t, rec, http.StatusBadRequest)
 }
 
+func TestNotification_EmptyInboxIsAnEmptyArray(t *testing.T) {
+	userID, groupID := uuid.New(), uuid.New()
+	repo := new(repositoryMocks.MockNotificationRepo)
+	repo.On("ListNotificationsByUserAndGroups", mock.Anything, userID, []uuid.UUID{groupID}, 10, 0).
+		Return([]models.Notification(nil), nil).Once()
+	handler := newNotificationIntegrationTestRouter(t, repo, &services.CredentialIdentity{
+		UserID: userID, GroupIDs: []uuid.UUID{groupID}, Scopes: []string{"notifications:read"},
+	})
+
+	rec := execRequest(t, handler, "GET", "/notifications?limit=10", nil, "")
+	requireStatus(t, rec, http.StatusOK)
+	assert.JSONEq(t, "[]", rec.Body.String())
+}
+
 func TestNotification_IntegrationCredentialIsScopedToNotificationGroups(t *testing.T) {
 	userID := uuid.New()
 	allowedID := uuid.New()
