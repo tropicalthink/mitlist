@@ -82,11 +82,10 @@ func peerIP(r *http.Request) net.IP {
 func RealIPFromTrusted(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if peer := peerIP(r); peer != nil && isTrustedProxy(peer) {
-			if xri := r.Header.Get("X-Real-Ip"); xri != "" {
-				if ip := net.ParseIP(strings.TrimSpace(xri)); ip != nil {
-					r.RemoteAddr = ip.String() + ":0"
-				}
-			} else if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			// X-Forwarded-For first: a proxy adds the address it saw to the
+			// end of it, while an X-Real-IP a client made up passes through
+			// a proxy that does not set one (Caddy, a Cloudflare tunnel).
+			if xff := strings.Join(r.Header.Values("X-Forwarded-For"), ","); xff != "" {
 				parts := strings.Split(xff, ",")
 				for i := len(parts) - 1; i >= 0; i-- {
 					candidate := strings.TrimSpace(parts[i])
@@ -95,6 +94,10 @@ func RealIPFromTrusted(next http.Handler) http.Handler {
 						r.RemoteAddr = ip.String() + ":0"
 						break
 					}
+				}
+			} else if xri := r.Header.Get("X-Real-Ip"); xri != "" {
+				if ip := net.ParseIP(strings.TrimSpace(xri)); ip != nil {
+					r.RemoteAddr = ip.String() + ":0"
 				}
 			}
 		}
