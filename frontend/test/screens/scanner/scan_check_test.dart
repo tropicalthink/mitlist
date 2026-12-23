@@ -292,8 +292,13 @@ void main() {
   });
 
   testWidgets('what is typed outlives a turned phone', (tester) async {
-    final app = await open(tester, (_) {}, size: const Size(390, 800));
-    await tester.tap(find.text('Bread'));
+    final app = await open(tester, (reader) {
+      reader.photos = [
+        [for (var i = 0; i < 12; i++) _line('Milk $i', i % 3)]
+      ];
+    }, size: const Size(390, 800));
+    await tester.ensureVisible(find.text('Add a line'));
+    await tester.tap(find.text('Add a line'));
     await settle(tester);
     await tester.enterText(find.byType(EditableText), 'Quail eg');
     tester.view.physicalSize = const Size(800, 390);
