@@ -27,7 +27,7 @@ String? lettersFor(String text) {
 
 class Words {
   Words(this.list,
-      {this.model, this.sureOfCategory = 0.95, this.likeEnough = 0.75});
+      {this.model, this.sureOfCategory = 0.98, this.likeEnough = 0.75});
 
   /// The app's own. Its list is there at once; [model] and the kept names come
   /// with [loadWords] (word_assets.dart), and until then a word the list does

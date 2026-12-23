@@ -60,7 +60,7 @@ void main() {
               .readAsBytesSync()
               .buffer
               .asByteData()),
-      sureOfCategory: set('CAT', 0.95),
+      sureOfCategory: set('CAT', 0.98),
       likeEnough: set('LIKE', 0.75),
     );
     print('loaded in ${watch.elapsedMilliseconds} ms');
