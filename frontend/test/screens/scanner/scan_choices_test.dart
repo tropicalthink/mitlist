@@ -36,6 +36,9 @@ void main() {
     final choice = scanChoices(read('Milch, Brot', quantity: 2))[1];
     expect([for (final t in choice.things) (t.name, t.quantity)],
         [('Milch', 2.0), ('Brot', 1.0)]);
+    expect(choice.shown, '2 Milch + Brot');
+    expect(scanChoices(read('Butter (stick, unsalted)')), hasLength(1),
+        reason: 'brackets hold one thing');
   });
 
   test('a word written in two pieces goes together with one tap', () {

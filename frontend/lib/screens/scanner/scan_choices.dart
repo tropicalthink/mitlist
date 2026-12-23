@@ -45,7 +45,12 @@ class ScanChoice {
 
   String get label => [for (final thing in things) thing.name].join(' + ');
 
+  /// As it stands in the add line, and as a person would type it.
   String get written => [for (final thing in things) thing.written].join(', ');
+
+  /// As a chip shows it: "Milk + Bread" is two things, "Milk, Bread" is one
+  /// that has a comma in it.
+  String get shown => [for (final thing in things) thing.written].join(' + ');
 }
 
 /// The ways to read [read], the likeliest first: as the scanner did, two
@@ -77,8 +82,10 @@ List<ScanChoice> scanChoices(
     name(read.displayName, read.canonicalItemId);
   }
   final parts = [
-    for (final part in read.cleanName.split(_between))
-      if (part.trim().length > 2) part.trim(),
+    // "Butter (stick, unsalted)" is one thing.
+    if (!read.cleanName.contains('('))
+      for (final part in read.cleanName.split(_between))
+        if (part.trim().length > 2) part.trim(),
   ];
   if (parts.length > 1) {
     offer(ScanChoice([

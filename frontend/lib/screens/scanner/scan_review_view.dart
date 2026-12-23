@@ -129,6 +129,19 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
     unawaited(_lookAtList());
   }
 
+  Size? _page;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A turned phone lays everything out anew: the line in hand stays in view.
+    final page = MediaQuery.sizeOf(context);
+    if (_page != null && page != _page) {
+      if (_editing case final line?) _show(line);
+    }
+    _page = page;
+  }
+
   @override
   void dispose() {
     for (final sheet in _sheets) {
@@ -673,7 +686,9 @@ class _ScanReviewScreenState extends ConsumerState<ScanReviewScreen> {
               if (line.place case final at?)
                 if (identical(line, _editing))
                   (at, PageMark.here)
-                else if (line.says != null || !line.asks)
+                // What stays off stays bright, crossed out or not: one taken for
+                // crossed out by mistake is seen.
+                else if (line.says != null)
                   (at, PageMark.done),
           ],
           onTap: (at) => _add(sheet, at: at),

@@ -152,7 +152,7 @@ class _PiecePainter extends CustomPainter {
 
 /// How a line is drawn on the page.
 enum PageMark {
-  /// On the list: it steps back behind a veil, so what is left stands out.
+  /// Goes on the list: it steps back behind a veil, so what is left stands out.
   done,
 
   /// Found, not read yet.

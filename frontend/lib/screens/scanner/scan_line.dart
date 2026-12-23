@@ -77,7 +77,7 @@ class ScanLine {
     byHand = choice != null;
     refused = choice == null && !asks;
     if (choice != null) {
-      final at = choices.indexWhere((c) => c.written == choice.written);
+      final at = choices.indexWhere((c) => c.shown == choice.shown);
       if (at < 0) {
         choices = [choice, ...choices];
       } else if (choice.things.last.canonicalItemId == null) {
@@ -271,7 +271,7 @@ class ScanLineRow extends StatelessWidget {
           children: [
             for (final choice in line.choices)
               AppChip(
-                label: choice.written,
+                label: choice.shown,
                 selected: identical(choice, line.says),
                 onSelected: (on) => onSay(on ? choice : null),
               ),
@@ -404,7 +404,7 @@ class _ScanLineFieldState extends ConsumerState<ScanLineField> {
     if (_untouched) {
       return [
         for (final choice in readings)
-          (choice.written, () => widget.onDone(choice)),
+          (choice.shown, () => widget.onDone(choice)),
       ];
     }
     final typed = normaliseText(composerQuery(widget.controller.text));

@@ -276,9 +276,24 @@ void main() {
     await app.dispose(tester);
   });
 
+  testWidgets('one chip makes two lines of two things in one row',
+      (tester) async {
+    final app = await open(tester, (reader) {
+      reader.photos = [
+        [_line('Milk, Bread', 0, sure: 0.3)]
+      ];
+    });
+    await tester.tap(find.text('Milk + Bread'));
+    await settle(tester);
+    await tester.tap(find.text('Add 2 items to Shop'));
+    await settle(tester);
+    expect(await onList(app), containsAll(['Milk', 'Bread']));
+    await app.dispose(tester);
+  });
+
   testWidgets('what is typed outlives a turned phone', (tester) async {
     final app = await open(tester, (_) {}, size: const Size(390, 800));
-    await tester.tap(find.text('Eggs'));
+    await tester.tap(find.text('Bread'));
     await settle(tester);
     await tester.enterText(find.byType(EditableText), 'Quail eg');
     tester.view.physicalSize = const Size(800, 390);
@@ -287,6 +302,15 @@ void main() {
     expect(
         tester.widget<EditableText>(find.byType(EditableText)).controller.text,
         'Quail eg');
+    final field = tester.getRect(find.byType(EditableText));
+    expect(field.top, greaterThan(0));
+    expect(field.bottom, lessThan(390));
+    expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue);
     expect(tester.takeException(), isNull);
     await app.dispose(tester);
   });
@@ -443,6 +467,9 @@ void main() {
       ];
     });
     expect(find.text('Left out'), findsOneWidget);
+    expect(tester.widget<ScanPage>(find.byType(ScanPage)).marks,
+        [(_places[0], PageMark.done)],
+        reason: 'what stays off stays bright on the photo');
     expect(find.text('Add 1 item to Shop'), findsOneWidget);
     await tester.tap(find.byTooltip('Put Eggs back'));
     await settle(tester);
