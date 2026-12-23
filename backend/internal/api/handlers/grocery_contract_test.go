@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -66,6 +67,12 @@ func TestGroceryContractOldAndNewAppShareAHousehold(t *testing.T) {
 				if fields[name] != nil {
 					fields[name] = "2026-12-23T00:00:00Z"
 				}
+			}
+			// In the zone of whatever machine runs this; the moment is what counts.
+			if at, ok := fields["purchased_at"].(string); ok {
+				moment, err := time.Parse(time.RFC3339, at)
+				require.NoError(t, err)
+				fields["purchased_at"] = moment.UTC().Format(time.RFC3339)
 			}
 			// The server makes an alias's id itself.
 			if key == "item_aliases" {

@@ -125,6 +125,34 @@ class WordList {
         : folded.isNotEmpty && _whole(folded).isNotEmpty;
   }
 
+  /// The language [texts] are written in, by the names in them; [lang] unless
+  /// they say more for another.
+  String languageOf(Iterable<String> texts, String lang) {
+    final said = <String, int>{};
+    for (final text in texts) {
+      final folded = foldItemWords(text);
+      if (folded.isEmpty) continue;
+      var words = _whole(folded, lang);
+      if (words.isEmpty) {
+        words = [
+          for (final part in folded.split(' '))
+            if (part.length > 2) ..._whole(part, lang),
+        ];
+      }
+      for (final own in {
+        for (final word in words)
+          if (!word.brand) word.lang
+      }) {
+        said[own] = (said[own] ?? 0) + 1;
+      }
+    }
+    var best = lang;
+    for (final MapEntry(:key, :value) in said.entries) {
+      if (value > (said[best] ?? 0)) best = key;
+    }
+    return best;
+  }
+
   /// Whether one thing goes by both names; null when either is no name here.
   /// A word means what it means in [lang] ("Pommes" are chips in a German app
   /// and apples in a French one), or in any language where it is none of

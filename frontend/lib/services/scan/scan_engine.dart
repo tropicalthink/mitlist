@@ -12,6 +12,7 @@ import 'page_layout.dart';
 import 'page_photo.dart';
 import 'ppocr_processor.dart';
 import 'receipt_parser.dart';
+import 'receipt_words.dart';
 import 'ocr_line.dart';
 import 'scan_models.dart' show kSureReading;
 
@@ -38,7 +39,7 @@ typedef RunGraph = FutureOr<List<List<double>>> Function(
 class PageStrips {
   const PageStrips(
       this.strips, this.evidence, this.again, this.place, this.kind,
-      {this.bands = const []});
+      {this.bands = const [], this.stand, this.lookAt});
 
   final List<PpOcrRecognizedRegion> strips;
   final Map<PpOcrRecognizedRegion, LineEvidence> evidence;
@@ -51,7 +52,36 @@ class PageStrips {
 
   /// From the straightened page to the photo.
   final PpOcrRegion Function(PpOcrRegion region) place;
+
+  /// The same as the slanted piece of the photo it is, whichever way up the
+  /// photo was taken. Lists only.
+  final OcrPlace Function(PpOcrRegion region)? stand;
+
+  /// Reads a document's strip once more, cut that many times as high.
+  final Future<LineEvidence> Function(PpOcrRecognizedRegion strip, double tall)?
+      lookAt;
   final OcrPageKind kind;
+
+  /// The page with [text] printed on [strip].
+  PageStrips saying(PpOcrRecognizedRegion strip, String text) => PageStrips(
+        [
+          for (final other in strips)
+            identical(other, strip)
+                ? PpOcrRecognizedRegion(
+                    region: strip.region,
+                    text: text,
+                    confidence: strip.confidence,
+                  )
+                : other,
+        ],
+        evidence,
+        again,
+        place,
+        kind,
+        bands: bands,
+        stand: stand,
+        lookAt: lookAt,
+      );
 }
 
 /// How much of a line a stroke must cover to cross it out. In a small photo
@@ -197,35 +227,84 @@ class ScanEngine {
   Future<List<OcrLine>> read(
     PagePhoto photo,
     Map<String, int> household,
-    OcrPageKind kind,
-  ) async {
-    final lines = linesOf(
-        await stripsOf(photo, kind, bands: household.isNotEmpty), household);
-    if (kind != OcrPageKind.document || identical(_detector, _listDetector)) {
-      return lines;
-    }
-    const parser = ReceiptParser();
-    final first = parser.parse(lines);
-    if (first.items.isEmpty && first.totalCents == null ||
-        first.itemsMatchTotal) {
-      return lines;
-    }
-    // A receipt that does not add up has a line missed or misread. The other
-    // finder misses other lines, and the sum says which of the two is right.
-    final others =
-        linesOf(await stripsOf(photo, kind, otherFinder: true), household);
-    final second = parser.parse(others);
-    return second.itemsMatchTotal ||
-            first.totalCents == null && second.totalCents != null
-        ? others
+    OcrPageKind kind, {
+    void Function(PageSeen seen)? onSeen,
+  }) async {
+    final strips = await stripsOf(photo, kind,
+        bands: household.isNotEmpty, onSeen: onSeen);
+    final lines = linesOf(strips, household);
+    return kind == OcrPageKind.document
+        ? _checkedReceipt(photo, strips, lines)
         : lines;
+  }
+
+  /// [lines] of a document, and where it is a receipt that lacks something, a
+  /// second look at the photo.
+  Future<List<OcrLine>> _checkedReceipt(
+      PagePhoto photo, PageStrips strips, List<OcrLine> lines) async {
+    const parser = ReceiptParser();
+    var reading = parser.parse(lines);
+    if (reading.items.isEmpty && reading.totalCents == null) return lines;
+    if (!reading.itemsMatchTotal && !identical(_detector, _listDetector)) {
+      // A receipt that does not add up has a line missed or misread. The other
+      // finder misses other lines, and the sum says which of the two is right.
+      final others =
+          await stripsOf(photo, OcrPageKind.document, otherFinder: true);
+      final otherLines = linesOf(others, const {});
+      final second = parser.parse(otherLines);
+      if (second.itemsMatchTotal ||
+          reading.totalCents == null && second.totalCents != null) {
+        strips = others;
+        lines = otherLines;
+        reading = second;
+      }
+    }
+    if (reading.store != null) return lines;
+    final named = await _withShop(strips);
+    return named == null ? lines : linesOf(named, const {});
+  }
+
+  /// A shop's name is often a logo, whose letters read as something else
+  /// ("LDE" for Lidl), so the top of a receipt without one is searched for the
+  /// names of the chains.
+  Future<PageStrips?> _withShop(PageStrips page) async {
+    final chains = {
+      ...receiptChains,
+      for (final name in receiptChains.values) name: name,
+    }..removeWhere((name, _) => name.length < 4);
+    final names = NameSpotter(chains.keys);
+    SpottedName? best;
+    PpOcrRecognizedRegion? at;
+    for (final strip in page.strips.take(8)) {
+      for (final tall in const [1.0, 0.85, 1.2]) {
+        final seen = await page.lookAt!(strip, tall);
+        for (final name in names.find([
+          RowBand(seen, left: 0, step: 1, middle: 0, height: 1),
+        ])) {
+          // One it is the whole of, not a word of an item.
+          if (name.score < -0.35 * name.letters ||
+              (name.to - name.from + 1) * 2 < seen.steps) {
+            continue;
+          }
+          if (best == null || name.worth > best.worth) {
+            best = name;
+            at = strip;
+          }
+        }
+      }
+    }
+    return best == null ? null : page.saying(at!, chains[best.name]!);
   }
 
   /// Runs the two graphs over [photo]: the slow half of [read]. Without
   /// [bands] a list's rows are not read once more for the household's names;
   /// [otherFinder] looks at a document with the finder made for lists.
+  /// [onSeen] hears where a list's lines are as soon as they are found, and
+  /// again after each one read.
   Future<PageStrips> stripsOf(PagePhoto photo, OcrPageKind kind,
-      {bool bands = true, bool otherFinder = false}) async {
+      {bool bands = true,
+      bool otherFinder = false,
+      void Function(PageSeen seen)? onSeen}) async {
     final find =
         kind == OcrPageKind.list || otherFinder ? _listDetector : _detector;
     var page = photo;
@@ -252,9 +331,18 @@ class ScanEngine {
     final strips = layout.strips.toList()..sort((a, b) => a.cy.compareTo(b.cy));
     final recognized = <PpOcrRecognizedRegion>[];
     final evidence = Map<PpOcrRecognizedRegion, LineEvidence>.identity();
+    final cuts = Map<PpOcrRecognizedRegion, TextStrip>.identity();
     final again = Map<PpOcrRecognizedRegion, List<LineEvidence>>.identity();
-    for (final strip
-        in strips.take(list ? kMaxListRegions : kMaxDocumentRegions)) {
+    OcrPlace stand(PpOcrRegion region) =>
+        _stand(region, layout.skew, page.width, page.height, turns);
+    final seen = [
+      if (list && onSeen != null)
+        for (final strip in strips.take(kMaxListRegions))
+          stand(layout.onPage(strip, page.width, page.height)),
+    ];
+    for (final (at, strip)
+        in strips.take(list ? kMaxListRegions : kMaxDocumentRegions).indexed) {
+      if (seen.isNotEmpty) onSeen!(PageSeen(seen, at));
       final logits = await _readStrip(page, strip);
       final decoded = _processor.decodeCtc(logits, _characters,
           allowedClasses: _allowedClasses);
@@ -269,6 +357,7 @@ class ScanEngine {
         alternatives: list ? const [] : _otherFigures(logits, decoded),
       );
       recognized.add(fragment);
+      if (!list) cuts[fragment] = strip;
       if (list) {
         evidence[fragment] = LineEvidence.fromRows(logits, _symbols);
         if (decoded.confidence < kLookAgain) {
@@ -292,9 +381,33 @@ class ScanEngine {
           ? layout.onPhoto(region, page.width, page.height)
           : region,
       kind,
+      stand: list ? stand : null,
+      lookAt: list
+          ? null
+          : (strip, tall) async => LineEvidence.fromRows(
+              await _readStrip(page, _recut(cuts[strip]!, tall, 0)), _symbols),
       bands:
           list && bands ? await _bandsOf(page, layout, recognized) : const [],
     );
+  }
+
+  /// Where [region] of the straightened page is on the photo, which was turned
+  /// clockwise by [turns] quarters into a page of [width] by [height].
+  static OcrPlace _stand(
+      PpOcrRegion region, double skew, int width, int height, int turns) {
+    final ca = math.cos(skew), sa = math.sin(skew);
+    final dx = (region.left + region.right - width) / 2;
+    final dy = region.centerY - height / 2;
+    final x = width / 2 + dx * ca - dy * sa;
+    final y = height / 2 + dx * sa + dy * ca;
+    final (px, py) = switch (turns % 4) {
+      0 => (x, y),
+      1 => (y, width - x),
+      2 => (width - x, height - y),
+      _ => (height - y, x),
+    };
+    return OcrPlace(px, py, region.width.toDouble(), region.height.toDouble(),
+        skew - turns % 4 * math.pi / 2);
   }
 
   /// The rows the found boxes stand on, those missing from their rhythm, and
@@ -587,7 +700,7 @@ class ScanEngine {
                   confidence: line.confidence,
                   crossedOut: line.crossedOut,
                 ),
-    ], page.place);
+    ], page.place, page.stand);
   }
 
   /// What several looks at a line say between them.
@@ -879,8 +992,9 @@ class ScanEngine {
 
   static List<OcrLine> _placed(
     List<PpOcrRecognizedRegion> lines,
-    PpOcrRegion Function(PpOcrRegion region) place,
-  ) {
+    PpOcrRegion Function(PpOcrRegion region) place, [
+    OcrPlace Function(PpOcrRegion region)? stand,
+  ]) {
     return lines.map((line) {
       final region = place(line.region);
       return OcrLine(
@@ -893,6 +1007,7 @@ class ScanEngine {
           region.width.toDouble(),
           region.height.toDouble(),
         ),
+        place: stand?.call(line.region),
         alternatives: [
           for (final candidate in line.alternatives)
             OcrAlternative(

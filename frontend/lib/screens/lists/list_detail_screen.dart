@@ -70,6 +70,7 @@ import '../../widgets/list/list_household_lines.dart';
 import '../../widgets/hub/widget_promo_sheet.dart'
     show noteListVisitAndMaybeOfferWidgets;
 import '../../widgets/list/staple_chips.dart';
+import '../scanner/unfinished_scan.dart';
 import 'list_detail_controller.dart';
 import 'list_undo_stack.dart' show listItemWithId;
 import '../../utils/silent_failure.dart';
@@ -544,6 +545,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _liveHandle?.release();
       _liveHandle = null;
     } else {
+      // Left without a tap here (the browser's back, a notification): the
+      // line being edited is saved like by any other way out.
+      if (mounted && _editingItemId != null) unawaited(_commitEdit());
       _releaseOutboxHold();
     }
   }
@@ -655,8 +659,9 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
       _takeColdStartHandoff();
       // A visit counts toward the widget offer (the third list visit of a
       // week, D-79); it waits a moment so the list is read first.
-      Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) unawaited(noteListVisitAndMaybeOfferWidgets(context, ref));
+      Future<void>.delayed(const Duration(milliseconds: 900), () async {
+        if (!mounted || await _offerUnfinishedScan() || !mounted) return;
+        unawaited(noteListVisitAndMaybeOfferWidgets(context, ref));
       });
     }
     // The row being edited is gone (a housemate removed it, or an undo took
@@ -1967,6 +1972,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
     }
   }
 
+  /// A scan the app was closed in the middle of.
+  Future<bool> _offerUnfinishedScan() async {
+    final groupId = _controller.groupId, userId = _controller.userId;
+    if (groupId == null || userId == null) return false;
+    return UnfinishedScan.offer(
+      context,
+      userId: userId,
+      groupId: groupId,
+      listId: _controller.listId,
+      listName: _controller.listName.isNotEmpty ? _controller.listName : null,
+    );
+  }
+
   Future<void> _launchScan({ImageSource? source}) async {
     final groupId = _controller.groupId;
     final userId = await _controller.ensureUserId();
@@ -2251,16 +2269,19 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 ),
               ),
             ),
-      body: Column(
-        children: [
-          if (_controller.groupId != null)
-            ListGroupBanner(groupId: _controller.groupId!),
-          if (_controller.groupId case final groupId?)
-            ShoppingNowLine(groupId: groupId, listId: _controller.listId),
-          Expanded(child: _buildBody()),
-          // The body ends at the keyboard, so this sits right on top of it.
-          if (_editingItem case final item?) _buildEditAccessory(item),
-        ],
+      body: LayoutBuilder(
+        builder: (context, room) => Column(
+          children: [
+            if (_controller.groupId != null)
+              ListGroupBanner(groupId: _controller.groupId!),
+            if (_controller.groupId case final groupId?)
+              ShoppingNowLine(groupId: groupId, listId: _controller.listId),
+            Expanded(child: _buildBody()),
+            // The body ends at the keyboard, so this sits right on top of it.
+            if (_editingItem case final item?)
+              if (_showsEditDetails(room.maxHeight)) _buildEditAccessory(item),
+          ],
+        ),
       ),
     );
   }
@@ -2478,7 +2499,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   // Out of the way of the suggestions with the first letter.
                   ValueListenableBuilder(
                     valueListenable: _typing,
-                    builder: (context, _, __) => _offerStaples
+                    builder: (context, _, __) => _offerStaples &&
+                            constraints.maxHeight >= kStapleChipsRoom
                         ? StapleChips(
                             onList: {
                               for (final i in _controller.items)
@@ -2733,6 +2755,16 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
         .firstOrNull;
     return before == null ? null : listItemWithId(before, id);
   }
+
+  /// A phone on its side with the keyboard up leaves room for the add line
+  /// and one more: the line being edited, not its details over it. They are
+  /// back when the keyboard goes or the phone is turned. One being typed in
+  /// stays.
+  bool _showsEditDetails(double height) =>
+      height >= 160 ||
+      _editQuantityFocusNode.hasFocus ||
+      _editUnitFocusNode.hasFocus ||
+      _editPriceFocusNode.hasFocus;
 
   /// The amount, unit, price, note, photo and delete controls of the line
   /// being edited, pinned above the keyboard.

@@ -14,9 +14,12 @@ import 'package:mitlist/providers/auth_provider.dart';
 import 'package:mitlist/providers/finance_provider.dart';
 import 'package:mitlist/providers/group_provider.dart';
 import 'package:mitlist/providers/oauth_provider.dart';
+import 'package:mitlist/providers/outbox_provider.dart'
+    show outboxCoordinatorProvider;
 import 'package:mitlist/repositories/finance_repository.dart';
 import 'package:mitlist/services/auth_service.dart';
 import 'package:mitlist/services/group_service.dart';
+import 'package:mitlist/services/outbox_coordinator.dart';
 import 'package:mitlist/sheets/expense_creation_sheet.dart';
 import 'package:mitlist/widgets/animated_check_toggle.dart';
 
@@ -85,8 +88,11 @@ void main() {
         splits: splits ?? [split(_me, 1500), split(_sam, 1500)],
       );
 
+  late _Sync sync;
+
   Future<_FakeFinance> pump(WidgetTester tester, Expense expense) async {
     final finance = _FakeFinance();
+    sync = _Sync();
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(ProviderScope(
@@ -97,6 +103,7 @@ void main() {
             .overrideWith((ref) async => _FakeGroups(group, members)),
         authServiceProviderAsync.overrideWith((ref) async => _FakeAuth(user)),
         financeRepositoryProvider.overrideWith((ref) async => finance),
+        outboxCoordinatorProvider.overrideWith((ref) async => sync),
         // A server that takes a changed split (expense_edit_older_server_test
         // covers one that does not).
         serverProvidersAnswerProvider
@@ -148,6 +155,8 @@ void main() {
     expect(sent.req.category, isNull);
     expect(sent.req.splits, isNull,
         reason: 'an equal split stays equal on the server');
+    expect(sync.flushes, hasLength(1),
+        reason: 'sent at once: the balance waits for the server');
   });
 
   testWidgets('leaving someone out sends the new split', (tester) async {
@@ -277,7 +286,17 @@ void main() {
     await save(tester);
 
     expect(finance.updates, isEmpty);
+    expect(sync.flushes, isEmpty);
   });
+}
+
+/// Counts what is sent without waiting for the sync session.
+class _Sync implements OutboxCoordinator {
+  final flushes = <String?>[];
+  @override
+  Future<void> flushSession({String? reason}) async => flushes.add(reason);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 Future<void> settle(WidgetTester tester) async {

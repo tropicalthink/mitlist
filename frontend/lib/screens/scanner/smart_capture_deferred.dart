@@ -12,8 +12,10 @@ Future<SmartCaptureResult?> pickSmartCapture(
   BuildContext context, {
   required ImageSource source,
   String? title,
+  bool look = true,
 }) async {
   await flow.loadLibrary();
   if (!context.mounted) return null;
-  return flow.pickSmartCapture(context, source: source, title: title);
+  return flow.pickSmartCapture(context,
+      source: source, title: title, look: look);
 }

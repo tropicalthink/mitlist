@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:mitlist/models/group_models.dart';
 import 'package:mitlist/models/pinwall_models.dart';
 import 'package:mitlist/models/recipe_models.dart';
@@ -34,12 +35,15 @@ import 'package:mitlist/screens/recipes/cookbooks_screen.dart';
 import 'package:mitlist/screens/recipes/recipe_creation_screen.dart';
 import 'package:mitlist/screens/recipes/recipe_detail_screen.dart';
 import 'package:mitlist/screens/recipes/recipes_screen.dart';
+import 'package:mitlist/screens/scanner/scan_review_screen.dart';
 import 'package:mitlist/screens/shopping/shopping_trip_screen.dart';
 import 'package:mitlist/screens/you/about_screen.dart';
 import 'package:mitlist/screens/you/account_screen.dart';
 import 'package:mitlist/screens/you/household_settings_screen.dart';
 import 'package:mitlist/screens/you/shared_calendars_screen.dart';
 import 'package:mitlist/screens/you/your_data_screen.dart';
+import 'package:mitlist/services/scan/resolve_result.dart';
+import 'package:mitlist/services/scan/scan_models.dart';
 import 'package:mitlist/sheets/chore_creation_sheet.dart';
 import 'package:mitlist/sheets/chore_zones_sheet.dart';
 import 'package:mitlist/sheets/create_household_sheet.dart';
@@ -198,6 +202,10 @@ final _screens = <_Screen>[
   _screen('Set up', (_) => const OnboardingScreen()),
   _screen('New password', (_) => const ResetPasswordScreen()),
   _screen('Proof of email', (_) => const VerifyEmailScreen()),
+  // Lines read well, half and badly, one crossed out, one that is on the list.
+  _screen('Scan check', (_) => _scanCheck),
+  _pressed('Scan check in hand', (_) => _scanCheck,
+      [() => find.text('Eintippen')]),
   _sheet('New household', (c, _) => CreateHouseholdSheet.show(c)),
   _sheet('Moved out', (c, _) => MovedOutSheet.show(c, name: 'Sam')),
   _sheet(
@@ -212,6 +220,47 @@ final _screens = <_Screen>[
                 for (final i in home.ingredients) RecipeIngredient.fromJson(i),
               ])),
 ];
+
+final _scanCheck = ScanReviewScreen(
+  scanResult: GroceryScanResult(
+    imageBytes: _paper,
+    items: [
+      for (final (i, (name, level)) in const [
+        ('Vollkornbrot', ConfidenceLevel.autoAccept),
+        ('Waschpulver Wattestäbchen', ConfidenceLevel.autoAccept),
+        ('Kräuter', ConfidenceLevel.review),
+        ('Schwamm für Besteck', ConfidenceLevel.ask),
+      ].indexed)
+        GroceryPrediction(
+          id: name,
+          rawText: name,
+          itemName: name,
+          displayName: name,
+          quantity: i == 1 ? 2 : 1,
+          confidenceLevel: level,
+          place: OcrPlace(120, 80.0 + i * 60, 160, 40, 0.05),
+          alternatives: const [ResolveAlternative(displayName: 'Schwämme')],
+        ),
+    ],
+    ignored: const [
+      GroceryPrediction(
+        id: 'out',
+        rawText: 'Tomaten',
+        itemName: 'Tomaten',
+        displayName: 'Tomaten',
+        markStatus: MarkStatus.crossedOut,
+        place: OcrPlace(120, 340, 160, 40, 0.05),
+      ),
+    ],
+  ),
+  groupId: Household.groupId,
+  userId: Household.me,
+  targetListId: Household.listId,
+  targetListName: Household.listName,
+);
+
+final _paper = Uint8List.fromList(img.encodePng(
+    img.Image(width: 300, height: 400)..clear(img.ColorRgb8(240, 240, 235))));
 
 /// What is as it should be.
 const _known = [
@@ -241,6 +290,11 @@ Future<void> _open(
   addTearDown(tester.view.reset);
   await app.open(tester, screen.build(home),
       locale: a11yLocale, wrap: wrap, size: size, dark: dark);
+  // A photo is decoded outside the test's clock.
+  if (screen.name.startsWith('Scan')) {
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+  }
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 250));
   }

@@ -16,7 +16,8 @@ import '../scan_engine.dart';
 ///
 /// The page sends `{id, models, runtime, photo, kind, household}` (the
 /// first two say where the files are) and gets
-/// `{id, lines}` or `{id, error}` back.
+/// `{id, lines}` or `{id, error}` back, and for a list `{id, seen}` on the
+/// way: where its lines are and how many are read.
 void scanWorkerMain() {
   final scope = globalContext as web.DedicatedWorkerGlobalScope;
   Future<ScanEngine>? engine;
@@ -35,6 +36,13 @@ void scanWorkerMain() {
           await _decode(request.photo.toDart),
           (jsonDecode(request.household) as Map).cast<String, int>(),
           OcrPageKind.values.byName(request.kind),
+          onSeen: (seen) => scope.postMessage(_Reply(
+            id: request.id,
+            seen: jsonEncode([
+              [for (final at in seen.places) encodePlace(at)],
+              seen.read,
+            ]),
+          )),
         );
         scope.postMessage(
           _Reply(id: request.id, lines: jsonEncode(encodeOcrLines(lines))),
@@ -58,7 +66,7 @@ extension type _Request._(JSObject _) implements JSObject {
 }
 
 extension type _Reply._(JSObject _) implements JSObject {
-  external factory _Reply({int id, String? lines, String? error});
+  external factory _Reply({int id, String? lines, String? seen, String? error});
 }
 
 /// The browser decodes a photo many times faster than Dart, knows formats

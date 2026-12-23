@@ -101,10 +101,6 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonPreview": "Voorbeeld",
-  "@commonPreview": {
-    "description": "Generic preview label"
-  },
   "commonCopy": "Kopiëren",
   "@commonCopy": {
     "description": "Generic copy action"
@@ -2956,15 +2952,7 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerChooseStore": "Kies je winkel",
-  "@scannerChooseStore": {
-    "description": "Placeholder for store picker"
-  },
   "scannerListHint": "Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op dit apparaat gelezen.",
-  "scannerAnalyzing": "Analyseren…",
-  "@scannerAnalyzing": {
-    "description": "Text shown while AI is analyzing image"
-  },
   "scannerTakePhoto": "Foto maken",
   "@scannerTakePhoto": {
     "description": "Option to take a photo"
@@ -3051,29 +3039,32 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewReviewItems": "Items nakijken",
+  "scanCheckPick": "Tik aan wat er staat. Een regel die open blijft, komt niet op de lijst.",
+  "scanCheckRest": "Duidelijk gelezen",
+  "scanCheckMissing": "Mist er iets? Tik het aan op de foto.",
+  "scanCheckAddLine": "Regel toevoegen",
+  "scanCheckAddPhoto": "Nog een foto",
+  "scanCheckRetake": "Nieuwe foto maken",
+  "scanCheckHard": "Deze foto is lastig te lezen. Van dichterbij en met goed licht lukt het misschien beter.",
+  "scanCheckNothing": "Geen lijst gevonden op deze foto.",
+  "scanCheckProgress": "Regel {n} van {count}",
+  "scanCheckOpenLines": "{count, plural, =1{{count} open regel blijft weg} other{{count} open regels blijven weg}}",
+  "scanCheckOnList": "Staat al op de lijst",
+  "scanCheckTopsUp": "Komt bij {item} op de lijst",
+  "scanCheckTwice": "Staat er dubbel, komt er één keer op",
+  "scanCheckWhat": "Regel {n}: wat staat er?",
+  "scanCheckWhatField": "Wat er staat",
+  "scanCheckType": "Typen",
+  "scanCheckPiece": "Foto van regel {n}",
+  "scanCheckPhoto": "Foto van de lijst",
+  "scanCheckPhotoNumber": "Foto {n}",
+  "scanCheckPutBack": "{item} terugzetten",
+  "liveSmartCaptureRefused": "De camera mag niet gebruikt worden. Sta het toe in de instellingen van de telefoon of kies een foto.",
+  "scanReviewReviewItems": "Lijst nakijken",
   "@scanReviewReviewItems": {
     "description": "AppBar title when reviewing items"
   },
-  "scanReviewAcceptAll": "Alles accepteren ({count})",
-  "@scanReviewAcceptAll": {
-    "description": "Button to accept all scanned items",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scanReviewStoreLabel": "Winkel",
-  "@scanReviewStoreLabel": {
-    "description": "Store label prefix"
-  },
-  "scanReviewYouMightNeed": "Misschien ook nodig",
-  "@scanReviewYouMightNeed": {
-    "description": "Section label for suggestions"
-  },
   "scanReviewNotSure": "Niet zeker gelezen",
-  "scanReviewAddAsRead": "{count, plural, =1{{count} zo toevoegen} other{{count} zo toevoegen}}",
   "scanReviewNotAddedYet": "{count, plural, =1{{count} regel staat nog niet op de lijst} other{{count} regels staan nog niet op de lijst}}",
   "scanReviewLeaveOut": "Weglaten",
   "scanReviewIgnored": "Weggelaten",
@@ -3109,47 +3100,9 @@
       }
     }
   },
-  "scanReviewRestore": "Herstellen",
-  "@scanReviewRestore": {
-    "description": "Button to restore an ignored item"
-  },
   "scanReviewEditItem": "Item bewerken",
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
-  },
-  "scanReviewOCRSaw": "Op het papiertje: \"{text}\"",
-  "@scanReviewOCRSaw": {
-    "description": "Original OCR text for reference",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "scanReviewItemName": "Itemnaam",
-  "@scanReviewItemName": {
-    "description": "Input label for item name"
-  },
-  "scanReviewQty": "Aant.",
-  "@scanReviewQty": {
-    "description": "Input label for quantity"
-  },
-  "scanReviewUnit": "Eenheid",
-  "@scanReviewUnit": {
-    "description": "Input label for unit"
-  },
-  "scanReviewDidYouMean": "Bedoelde je?",
-  "@scanReviewDidYouMean": {
-    "description": "Label for alternative suggestions"
-  },
-  "scanReviewBestGuess": "Beste gok: {name}",
-  "@scanReviewBestGuess": {
-    "description": "Tentative resolver guess under the user's OCR text on a low-confidence scan-review row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "shareTargetAppBarTitle": "Opslaan in mitlist",
   "@shareTargetAppBarTitle": {
@@ -3177,10 +3130,6 @@
         "type": "num"
       }
     }
-  },
-  "shareTargetPreviewPlaceholder": "Plak hier nu tekst, of stuur inhoud vanuit de deel-extensie wanneer die integratie beschikbaar is.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
   },
   "shareTargetDestLists": "Lijsten",
   "@shareTargetDestLists": {
@@ -3448,10 +3397,6 @@
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
   },
-  "scannerCheckGrocery": "Boodschappenlijst controleren",
-  "@scannerCheckGrocery": {
-    "description": "Smart capture review title for grocery list"
-  },
   "accountLanguage": "Taal",
   "@accountLanguage": {
     "description": "Menuregel-label voor taalkeuze"
@@ -3522,7 +3467,6 @@
   "listEditUnitBottle": "fles",
   "listItemOneLess": "Eentje minder",
   "listItemOneMore": "Eentje meer",
-  "scanCheckListPhoto": "Lijstfoto controleren",
   "scanReadingList": "Je lijst wordt gelezen…",
   "scanCouldNotProcess": "Kon de afbeelding niet verwerken. Probeer het opnieuw.",
   "scanSnapYourList": "Maak een foto van je lijst",
@@ -5273,6 +5217,8 @@
   "accentLockedHint": "Andere kleuren dan Clementine horen bij het supporterspakket.",
   "accentUnlock": "Ontgrendel met het supporterspakket",
   "pushPromptDeniedHint": "Meldingen voor mitlist staan uit. Je kunt ze inschakelen in de instellingen van je telefoon.",
+  "pushPromptDeniedHintBrowser": "Meldingen voor mitlist zijn geblokkeerd. Je kunt ze toestaan in de instellingen van je browser.",
+  "notifPrefBrowserCannot": "Deze browser kan geen meldingen tonen. Zet mitlist op een iPhone of iPad op je beginscherm (Deel, dan ‘Zet op beginscherm’) en open het vanaf daar.",
   "notifPrefDeviceOffTitle": "Meldingen staan uit op dit apparaat",
   "notifPrefDeviceOffBody": "De instellingen per huishouden hieronder werken pas als dit apparaat meldingen mag tonen.",
   "notifPrefDeviceOffAction": "Inschakelen",
@@ -5766,7 +5712,6 @@
   "authSignupHeading": "Maak je account aan",
   "mealPlanChangeRecipe": "Recept wijzigen",
   "scanReviewAddItemsTo": "{count, plural, =1{{count} item toevoegen aan {list}} other{{count} items toevoegen aan {list}}}",
-  "scanReviewReadAs": "Gelezen als \"{text}\"",
   "recipeDetailIngredientCount": "{count, plural, =1{{count} ingrediënt} other{{count} ingrediënten}}",
   "expenseRowYouPaid": "Jij hebt betaald",
   "expenseRowYouOwe": "Je bent {amount} schuldig",

@@ -10,7 +10,7 @@ with 1 GB of memory and about 2 GB of free disk.
 On that machine:
 
 ```bash
-curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | sh
+curl -fsSL https://mitlist.me/install.sh | sh
 ```
 
 It offers to install Docker if it is missing, asks one question (how your

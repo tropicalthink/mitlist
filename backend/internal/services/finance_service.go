@@ -660,7 +660,13 @@ func (s *FinanceService) UpdateExpense(ctx context.Context, userID uuid.UUID, ex
 // the new amount, under the rules of a new expense. With nil the splits stay,
 // rescaled to a new amount.
 func (s *FinanceService) UpdateExpenseWithSplitMode(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, newSplits []ExpenseSplitInput) error {
-	return orOnceMore(func() error { return s.updateExpense(ctx, userID, expense, splitMode, newSplits) })
+	// The write stamps the expense before it is refused; the second try must
+	// name the version the edit was made from again.
+	read := expense.UpdatedAt
+	return orOnceMore(func() error {
+		expense.UpdatedAt = read
+		return s.updateExpense(ctx, userID, expense, splitMode, newSplits)
+	})
 }
 
 func (s *FinanceService) updateExpense(ctx context.Context, userID uuid.UUID, expense *models.Expense, splitMode string, newSplits []ExpenseSplitInput) error {

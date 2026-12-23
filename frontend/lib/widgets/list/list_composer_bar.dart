@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -231,6 +232,14 @@ class ListAddLine extends StatelessWidget {
   /// on, Escape goes back to the words.
   final SuggestionPicker? picker;
 
+  /// A browser gives any keyboard but the multiline one a one-line field,
+  /// which strips a pasted list's line breaks: the whole list became one
+  /// item. Return still adds there. A phone's multiline keyboard writes a
+  /// line break on Return.
+  @visibleForTesting
+  static TextInputType keyboard({bool web = kIsWeb}) =>
+      web ? TextInputType.multiline : TextInputType.text;
+
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onAdd;
@@ -319,7 +328,7 @@ class ListAddLine extends StatelessWidget {
                       // one) and adds every line at once.
                       minLines: 1,
                       maxLines: 4,
-                      keyboardType: TextInputType.text,
+                      keyboardType: keyboard(),
                       textInputAction: keepsTyping(),
                       inputFormatters: const [_AddLineRuneLimit()],
                       // Return adds; the field stays focused for the next item.

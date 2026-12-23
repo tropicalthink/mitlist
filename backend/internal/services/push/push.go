@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -180,12 +181,37 @@ func (s *Service) broadcastExcluding(groupID, excludeUserID uuid.UUID, payload s
 // exists (404/410); it has been deleted.
 var errSubscriptionGone = errors.New("push subscription gone")
 
+// withLanguage adds the owner's app language to a payload's data, for the web
+// app's service worker, which writes the words itself and otherwise knows
+// only the browser's language.
+func withLanguage(payload, language string) string {
+	if language == "" {
+		return payload
+	}
+	var message map[string]json.RawMessage
+	if json.Unmarshal([]byte(payload), &message) != nil {
+		return payload
+	}
+	data := map[string]json.RawMessage{}
+	if raw, ok := message["data"]; ok && json.Unmarshal(raw, &data) != nil || data == nil {
+		return payload
+	}
+	data["language"], _ = json.Marshal(language)
+	message["data"], _ = json.Marshal(data)
+	out, err := json.Marshal(message)
+	if err != nil {
+		return payload
+	}
+	return string(out)
+}
+
 // sendWebPush sends a single web-push notification and prunes the subscription on 404/410.
 func (s *Service) sendWebPush(ctx context.Context, sub models.PushSubscription, payload string) error {
 	if err := ValidatePushEndpoint(sub.Endpoint); err != nil {
 		s.log.Warn().Err(err).Str("sub_id", sub.ID.String()).Msg("web push endpoint failed send-time validation")
 		return err
 	}
+	payload = withLanguage(payload, sub.Language)
 	for attempt := 0; attempt < 2; attempt++ {
 		resp, err := webpush.SendNotificationWithContext(
 			ctx,

@@ -53,7 +53,8 @@ const _invariant = <String, Set<String>>{
   'choreMeLabel': {},
   'choreEveryoneLabel': {},
   'recipeRatingLabel': {},
-  'scanReviewAcceptAll': {},
+  // "Line 3 of 20".
+  'scanCheckProgress': {},
   'offlineBannerQueueAttempt': {},
   // Servings: "Make it 4".
   'mealPlanMakeServings': {},

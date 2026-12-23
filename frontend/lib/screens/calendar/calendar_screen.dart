@@ -679,10 +679,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             tooltip: l10n.sharedCalendarsTitle,
             onPressed: _openSharedCalendars,
           ),
-          TextButton(
-            onPressed: _goToToday,
-            child: Text(l10n.calendarToday),
-          ),
+          if (_barHoldsTodayInWords(l10n))
+            TextButton(
+              onPressed: _goToToday,
+              child: Text(l10n.calendarToday),
+            )
+          else
+            IconButton(
+              icon: const AppIcon(name: 'today'),
+              tooltip: l10n.calendarToday,
+              onPressed: _goToToday,
+            ),
         ],
       ),
       body: ReInkHost(
@@ -691,6 +698,39 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         child: _buildBody(),
       ),
     );
+  }
+
+  /// Whether the bar has room for "Today" in words beside its whole title. At
+  /// a large text size on a phone it has not, and the button is an icon.
+  bool _barHoldsTodayInWords(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    double width(String text, TextStyle? style, TextScaler scaler) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final scaler = MediaQuery.textScalerOf(context);
+    // Back, the title's spacing on both sides, the share button, the text
+    // button's padding and the end gap.
+    const chrome = kToolbarHeight +
+        2 * NavigationToolbar.kMiddleSpacing +
+        kMinInteractiveDimension +
+        2 * 12 +
+        MitlistSpacing.xs;
+    // An app bar draws its title at no more than 1.34 times the text size.
+    return chrome +
+            width(l10n.calendarAppBarTitle, theme.textTheme.titleLarge,
+                scaler.clamp(maxScaleFactor: 1.34)) +
+            width(l10n.calendarToday, theme.textTheme.labelLarge, scaler) <=
+        MediaQuery.sizeOf(context).width;
   }
 
   Widget _buildBody() {

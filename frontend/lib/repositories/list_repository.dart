@@ -184,7 +184,17 @@ class ListRepository {
   /// Lists whose whole item set has been fetched since this repository was
   /// created (opened, or refreshed by a live event). Others may only hold the
   /// preview lines `_hydrateMissingListPreviews` cached.
-  final Set<String> _itemsFetched = {};
+  /// Emptied with the device's database: after a sign-out nothing is here.
+  Set<String> get _itemsFetched {
+    if (!_db.isCurrent(_itemsFetchedSince)) {
+      _itemsFetchedLists.clear();
+      _itemsFetchedSince = _db.moment;
+    }
+    return _itemsFetchedLists;
+  }
+
+  final Set<String> _itemsFetchedLists = {};
+  late DatabaseMoment _itemsFetchedSince = _db.moment;
 
   /// Prefix of the id a list created on this device carries until its
   /// `createList` op has synced. Never a valid server id, so nothing that
@@ -453,8 +463,8 @@ class ListRepository {
       }
       _listsLanded[groupId] = asked;
       final changes = await _pendingListChanges(since);
-      await _db.upsertListsRows(
-          await _mergePendingListChanges(remote, changes, asked: asked));
+      await _db.upsertListsRows(await _mergePendingListChanges(remote, changes,
+          asked: asked, since: since));
       if (_db.answeredSince(since).any((op) => op.type == 'updateList')) {
         _readListsSoon(groupId);
       }
@@ -516,11 +526,13 @@ class ListRepository {
 
   /// Server [lists] as cache rows, with this device's [changes] over them:
   /// minus the ones deleted or archived here, and with a rename or type
-  /// change kept as it is locally. [asked] is the refresh they answer.
+  /// change kept as it is locally. [asked] is the refresh they answer, asked
+  /// for at [since].
   Future<List<ListsTableCompanion>> _mergePendingListChanges(
     List<ItemList> lists,
     _PendingListChanges changes, {
     required int asked,
+    required DatabaseMoment since,
   }) async {
     final unanswered = [...changes.unanswered];
     final rows = <ListsTableCompanion>[];
@@ -547,9 +559,24 @@ class ListRepository {
         if (changes.edited.contains(list.id)) {
           row = row.copyWith(name: Value(local.name), type: Value(local.type));
         }
-        // A server that sends no preview leaves what this device read.
+        // A server that sends no preview leaves what this device read, and
+        // so does an empty list with lines on their way from here. Any other
+        // empty list was emptied elsewhere: its lines go, here and inside.
         if (list.itemPreview.isEmpty) {
-          row = row.copyWith(itemPreviewJson: Value(local.itemPreviewJson));
+          final held = list.itemCount == 0
+              ? await _db.getItemsByListOnce(list.id)
+              : const <ListItemsTableData>[];
+          final unsent = held.isEmpty
+              ? const <String>{}
+              : (await _pendingListWrites(list.id, since)).itemIds;
+          final adding = held.any((i) => unsent.contains(i.id));
+          if (list.itemCount != 0 || adding) {
+            row = row.copyWith(
+                itemPreviewJson: Value(local.itemPreviewJson),
+                itemCount: adding ? Value(local.itemCount) : row.itemCount);
+          } else if (held.isNotEmpty) {
+            _readItemsSoon(list.id);
+          }
         }
       }
       rows.add(row);
@@ -593,7 +620,7 @@ class ListRepository {
     _noteInkMakers(remote);
     await _reconcileListItems(listId, remote,
         since: since, asked: asked, whole: offset == 0);
-    if (offset == 0) _itemsFetched.add(listId);
+    if (offset == 0 && _db.isCurrent(since)) _itemsFetched.add(listId);
     return remote.length;
   }
 
@@ -628,6 +655,10 @@ class ListRepository {
     return all;
   }
 
+  /// Lists [fetchUnsyncedItems] is asking for right now: Home and the launch
+  /// refresh both call it.
+  final Set<String> _unsyncedAsked = {};
+
   /// Fetches the items of every active list in [groupId] whose whole item set
   /// has not been fetched this session, so counts summed across lists (Home's
   /// "items left") are not limited to the preview lines a list nobody opened
@@ -640,7 +671,8 @@ class ListRepository {
       for (final list in lists)
         if (!list.isArchived &&
             !isLocalListId(list.id) &&
-            !_itemsFetched.contains(list.id))
+            !_itemsFetched.contains(list.id) &&
+            _unsyncedAsked.add(list.id))
           list.id,
     ];
     var next = 0;
@@ -651,6 +683,8 @@ class ListRepository {
           await refreshItems(listId);
         } catch (_) {
           // Offline or a transient failure: the cached preview stands.
+        } finally {
+          _unsyncedAsked.remove(listId);
         }
       }
     }
@@ -676,7 +710,7 @@ class ListRepository {
       }
       await _db.upsertListsRows(await _mergePendingListChanges(
           [list], await _pendingListChanges(since),
-          asked: asked));
+          asked: asked, since: since));
     });
     await _reconcileListItems(listId, items, since: since, asked: asked);
   }

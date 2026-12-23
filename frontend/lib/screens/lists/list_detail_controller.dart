@@ -690,11 +690,7 @@ class ListDetailController extends ChangeNotifier {
       }
       _listIdSub = repo.listIdChanges.listen((change) {
         if (_disposed || change.from != _listId) return;
-        _listId = change.to;
-        _gone = false;
-        onListIdAdopted?.call(change.to);
-        unawaited(_watchItems(repo));
-        _notify();
+        _moveToListId(repo, change.to);
       });
       _deletedSub = repo.listsDeletedElsewhere.listen((id) {
         if (_disposed || id != _listId) return;
@@ -706,6 +702,14 @@ class ListDetailController extends ChangeNotifier {
     }
   }
 
+  void _moveToListId(ListRepository repo, String to) {
+    _listId = to;
+    _gone = false;
+    onListIdAdopted?.call(to);
+    unawaited(_watchItems(repo));
+    _notify();
+  }
+
   /// Keeps the undo history pointing at items whose temporary id moved to
   /// the server's after their create synced. Best-effort like
   /// [_followListId].
@@ -714,29 +718,66 @@ class ListDetailController extends ChangeNotifier {
     try {
       _itemIdSub = repo.itemIdChanges.listen((change) {
         if (_disposed) return;
-        undoStack.remapItemId(change.from, change.to);
-        _adoptedItemIds[change.from] = change.to;
-        _rowKeys[change.to] = rowKeyFor(change.from);
-        final tickedAt = _tickedAt.remove(change.from);
-        if (tickedAt != null) _tickedAt[change.to] = tickedAt;
-        final photos = _photosByItemId.remove(change.from);
-        if (photos != null) _photosByItemId[change.to] = photos;
-        // Created just now: the server has no photos for it that this
-        // screen did not attach itself.
-        _photoLoadAttempted.add(change.to);
-        // Before the watch stream drops the old row: the screen moves an
-        // open edit over to the new id instead of closing it.
-        onItemIdAdopted?.call(change.from, change.to);
+        _adoptItemId(change.from, change.to);
       });
     } catch (e, st) {
       reportSilentFailure(e, st);
     }
   }
 
+  void _adoptItemId(String from, String to) {
+    if (_adoptedItemIds[from] == to) return;
+    undoStack.remapItemId(from, to);
+    _adoptedItemIds[from] = to;
+    _rowKeys[to] = rowKeyFor(from);
+    final tickedAt = _tickedAt.remove(from);
+    if (tickedAt != null) _tickedAt[to] = tickedAt;
+    final photos = _photosByItemId.remove(from);
+    if (photos != null) _photosByItemId[to] = photos;
+    // Created just now: the server has no photos for it that this
+    // screen did not attach itself.
+    _photoLoadAttempted.add(to);
+    // Before the watch stream drops the old row: the screen moves an
+    // open edit over to the new id instead of closing it.
+    onItemIdAdopted?.call(from, to);
+  }
+
+  /// The add shown as [pendingId] is the stored row [id]: an edit opened on it
+  /// meanwhile goes with it.
+  void _adoptPending(String pendingId, String id) {
+    if (_adoptedItemIds[pendingId] == id) return;
+    _adoptedItemIds[pendingId] = id;
+    if (!_disposed) onItemIdAdopted?.call(pendingId, currentItemId(id));
+  }
+
+  /// Follows what in [items] moved to the server's id before that was
+  /// announced: a browser shows a write before it has stored it, and only
+  /// then answers whoever wrote it. False when the list itself moved, and
+  /// [items] are those of its old id.
+  bool _followMovedRows(ListRepository repo, List<ListItem> items) {
+    final here = {for (final item in items) item.id};
+    final gone = [
+      for (final item in _items)
+        if (!here.contains(item.id) && !_pendingCreates.containsKey(item.id))
+          item.id,
+    ];
+    if (gone.isEmpty) return true;
+    final listNow = repo.resolveListId(_listId);
+    if (listNow != _listId) {
+      _moveToListId(repo, listNow);
+      return false;
+    }
+    for (final id in gone) {
+      final now = repo.resolveItemId(id);
+      if (now != id) _adoptItemId(id, now);
+    }
+    return true;
+  }
+
   Future<void> _watchItems(ListRepository repo) async {
     await _itemsSub?.cancel();
     _itemsSub = repo.watchItemsByList(listId).listen((items) {
-      if (_disposed) return;
+      if (_disposed || !_followMovedRows(repo, items)) return;
       _sectionsDirty = true;
       _noticeArrivals(_items, items);
       if (items.isNotEmpty) _isLoading = false;
@@ -759,7 +800,10 @@ class ListDetailController extends ChangeNotifier {
             item.unit == pending.unit;
         if (_takenBack.contains(pending.id)) {
           _items.removeWhere(isIt);
-        } else if (!items.any(isIt)) {
+        } else if (items.where(isIt).firstOrNull case final stored?) {
+          _rowKeys.putIfAbsent(stored.id, () => pending.id);
+          _adoptPending(pending.id, stored.id);
+        } else {
           _items.add(pending);
         }
       }
@@ -1494,9 +1538,12 @@ class ListDetailController extends ChangeNotifier {
   ListUndoStep? _showStored(ListItem pending, ListItem created,
       {ListItem? merged, Taught? taught}) {
     _pendingCreates.remove(pending.id);
-    if (_disposed) return null;
     // It may have the server's id already.
     final id = currentItemId(created.id);
+    if (_disposed) {
+      _adoptPending(pending.id, created.id);
+      return null;
+    }
     final row = id == created.id ? created : listItemWithId(created, id);
     final step = merged != null
         ? QuantityMergedStep(
@@ -1521,6 +1568,7 @@ class ListDetailController extends ChangeNotifier {
     final at = _items.indexWhere((item) => item.id == id);
     at >= 0 ? _items[at] = row : _items.add(row);
     _sectionsDirty = true;
+    _adoptPending(pending.id, created.id);
     _notify();
     return step;
   }
@@ -1732,7 +1780,13 @@ class ListDetailController extends ChangeNotifier {
     );
     // The closed line shows the new words on the frame it closes on, not the
     // old ones until the write's re-emit.
-    final undoShown = _showPatched(item.id, edit);
+    var undoShown = _showPatched(item.id, edit);
+    if (_storing[item.id] case final storing?) {
+      // Its add is not on the device yet: there is no row to change.
+      await storing.future;
+      item = listItemWithId(item, currentItemId(item.id));
+      undoShown = _showPatched(item.id, edit);
+    }
     ListItem after;
     try {
       after = await repo.updateItemOfflineFirst(listId, item.id, edit);
@@ -1758,7 +1812,8 @@ class ListDetailController extends ChangeNotifier {
     final afterFields = ListItemFields.of(after);
     if (afterFields != before) {
       _record(ItemFieldsChangedStep(
-        itemId: item.id,
+        // Its create may have synced while this was stored.
+        itemId: currentItemId(item.id),
         before: before,
         after: afterFields,
         taught: taught,

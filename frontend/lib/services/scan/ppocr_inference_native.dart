@@ -52,10 +52,11 @@ class PpOcrInference {
     Uint8List imageBytes, {
     Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
+    void Function(PageSeen seen)? onSeen,
   }) =>
       _withOperationLock(() async {
         final worker = await _ensureWorker();
-        return worker.recognise(imageBytes, household, kind);
+        return worker.recognise(imageBytes, household, kind, onSeen);
       });
 
   Future<List<OcrLine>> recogniseFromPath(String path) async =>
@@ -161,6 +162,7 @@ class _OcrWorker {
     Uint8List imageBytes,
     Map<String, int> household,
     OcrPageKind kind,
+    void Function(PageSeen seen)? onSeen,
   ) async {
     final reply = ReceivePort();
     _commands.send(_RecogniseRequest(
@@ -168,8 +170,17 @@ class _OcrWorker {
       image: TransferableTypedData.fromList([imageBytes]),
       household: household,
       kind: kind,
+      follow: onSeen != null,
     ));
-    final result = await reply.first;
+    Object? result;
+    await for (final message in reply) {
+      if (message is PageSeen) {
+        onSeen?.call(message);
+        continue;
+      }
+      result = message;
+      break;
+    }
     reply.close();
     if (result is _WorkerError) {
       throw StateError('PP-OCR recognition failed: ${result.message}');
@@ -217,12 +228,16 @@ class _RecogniseRequest {
     required this.image,
     required this.household,
     required this.kind,
+    required this.follow,
   });
 
   final SendPort reply;
   final TransferableTypedData image;
   final Map<String, int> household;
   final OcrPageKind kind;
+
+  /// Someone looks on: say what is seen on the way.
+  final bool follow;
 }
 
 class _CloseRequest {
@@ -262,6 +277,7 @@ void _ocrWorkerMain(SendPort handshake) {
             message.image.materialize().asUint8List(),
             message.household,
             message.kind,
+            message.follow ? message.reply.send : null,
           ));
         } catch (error) {
           message.reply.send(_WorkerError('$error'));
@@ -327,9 +343,11 @@ class _OcrEngine {
     Uint8List imageBytes,
     Map<String, int> household,
     OcrPageKind kind,
+    void Function(PageSeen seen)? onSeen,
   ) =>
       kOneScanner
-          ? _reader.read(PagePhoto.decode(imageBytes), household, kind)
+          ? _reader.read(PagePhoto.decode(imageBytes), household, kind,
+              onSeen: onSeen)
           : _reader.recognise(imageBytes, household, kind);
 
   /// Runs a graph and returns the last two sides of what it answers as rows.

@@ -25,6 +25,7 @@ import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
 import '../../storage/app_database.dart' show kGlobalGroupId;
 import '../../sheets/join_household_sheet.dart';
+import '../../theme/animations.dart';
 import '../../theme/spacing.dart';
 import '../../utils/keeps_typing.dart' show movedFieldLosesTyping;
 import '../../utils/list_composer_parser.dart';
@@ -73,6 +74,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
   final _addLine = HandedAddLine();
   TextEditingController get _composer => _addLine.text;
   FocusNode get _composerFocus => _addLine.focus;
+  final _scroll = ScrollController();
   final List<String> _lines = [];
   final Set<int> _ticked = {};
   bool _offline = false;
@@ -233,6 +235,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _suggestWait?.cancel();
     _composer.removeListener(_onComposerText);
     _addLine.leave();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -270,8 +273,23 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
         : ItemsAdded(lines.length));
     director.contact();
     setState(() => _lines.addAll(lines));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showLastLine());
     _keepLines();
     _begin();
+  }
+
+  /// Brings the line just added into view, as the list does.
+  void _showLastLine() {
+    if (!mounted || !_scroll.hasClients) return;
+    final end = math.max(
+      0.0,
+      _scroll.position.maxScrollExtent - MitlistSpacing.xxl,
+    );
+    if (end <= _scroll.offset) return;
+    if (!MitlistAnimations.enabled(context)) return _scroll.jumpTo(end);
+    unawaited(_scroll.animateTo(end,
+        duration: SpringCurve.settleTime(MitlistSprings.snap),
+        curve: const SpringCurve(MitlistSprings.snap)));
   }
 
   /// The same thing a second time is not a second line, as on the list: a
@@ -714,7 +732,9 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                           ),
                           // As the list offers them (list_detail_screen.dart
                           // `_offerStaples`), so the row is the same across the swap.
-                          if (open.length < 3 && !_typingAWord)
+                          if (open.length < 3 &&
+                              !_typingAWord &&
+                              constraints.maxHeight >= kStapleChipsRoom)
                             StapleChips(
                               onList: {for (final l in _lines) l.toLowerCase()},
                               onAdd: (word) => _addLines([word]),
@@ -741,6 +761,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                             )
                           : const SizedBox.shrink(),
                       list: ListView(
+                        controller: _scroll,
                         padding:
                             const EdgeInsets.only(bottom: MitlistSpacing.xxl),
                         children: [
@@ -764,7 +785,10 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                       ),
                     ),
                   ),
-                  if (_offline)
+                  // The bar at the top says it too: with the keyboard up on a
+                  // small phone the list needs the room more.
+                  if (_offline &&
+                      constraints.maxHeight >= kStapleChipsRoom * 1.5)
                     SafeArea(
                       top: false,
                       child: Padding(

@@ -1162,6 +1162,10 @@ FROM recipes_table;
 
   /// The number of the last entry read or written here.
   int _heard = 0;
+
+  /// When this page opened the database. A sign-out before that is no news:
+  /// taken for one, it threw away the first answers of every new page.
+  final int _openedAt = DateTime.now().millisecondsSinceEpoch;
   final List<Map<String, Object?>> _untold = [];
 
   void _tellTabs(Map<String, Object?> news) {
@@ -1225,8 +1229,8 @@ FROM recipes_table;
     final row = await getResponseCache(_tabsKey);
     for (final entry in _tabNews(row)) {
       if ((entry['n'] as int) <= _heard) continue;
-      if (entry['out'] == true) {
-        _userCount++;
+      if (entry['out'] case final int at) {
+        if (at >= _openedAt) _userCount++;
       } else if (entry['op'] case final Map op) {
         _noteAnswered([OutboxOp.fromJson(op.cast<String, dynamic>())],
             here: false);
@@ -2413,7 +2417,7 @@ FROM recipes_table;
     _userCount++;
     return transaction(() async {
       _untold.clear();
-      _tellTabs({'out': true});
+      _tellTabs({'out': DateTime.now().millisecondsSinceEpoch});
       await delete(hubActivityCaches).go();
       await delete(hubGroupCaches).go();
       await delete(groupsCaches).go();
@@ -3294,6 +3298,21 @@ FROM recipes_table;
     }
     return vocabulary;
   }
+
+  /// Whether a line of one of the household's lists is called [name].
+  Future<bool> hasListLine({
+    required String groupId,
+    required String name,
+  }) async =>
+      (await customSelect(
+        '''SELECT 1 FROM list_items_table li
+             JOIN lists_table l ON l.id = li.list_id
+            WHERE l.group_id = ? AND lower(trim(li.name)) = lower(trim(?))
+            LIMIT 1''',
+        variables: [Variable.withString(groupId), Variable.withString(name)],
+        readsFrom: {listItemsTable, listsTable},
+      ).get())
+          .isNotEmpty;
 
   /// The grocery items this household already keeps track of: bought
   /// before, linked from one of its lists, or named by its own aliases. A

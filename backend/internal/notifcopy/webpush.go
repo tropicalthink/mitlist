@@ -10,7 +10,7 @@ import (
 // webPushKey reports whether the web app's service worker needs the catalog
 // string key: the notification copy, not what the server writes elsewhere.
 func webPushKey(key string) bool {
-	return strings.HasPrefix(key, "notification") || key == "pinwallPhotoNote"
+	return strings.HasPrefix(key, "notification") || strings.HasPrefix(key, "weekStory") || key == "pinwallPhotoNote"
 }
 
 // GenerateWebPush reads the app's ARB files in l10nDir and returns

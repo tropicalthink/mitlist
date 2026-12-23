@@ -201,6 +201,88 @@ void main() {
     expect(second, 0);
   });
 
+  test('a logo at the top of a receipt is looked at for a known shop',
+      () async {
+    const printed = {10: 'lde', 30: 'milk 1,00', 50: 'total 1,00'};
+    final characters = {...printed.values.join().split(''), 'z'}.toList();
+    Future<List<String>> read(double sure) async {
+      final photo = _page(480, 640, const []);
+      for (final (i, shade) in printed.keys.indexed) {
+        for (var y = 100 + i * 90; y < 130 + i * 90; y++) {
+          photo.rgb.fillRange((y * 480 + 60) * 3, (y * 480 + 420) * 3, shade);
+        }
+      }
+      final lines = await ScanEngine(
+        detector: _detect,
+        recognizer: (data, shape) {
+          final middle = shape[2] ~/ 2 * shape[3] + shape[3] ~/ 2;
+          final shade = (data[middle] + 1) * 127.5;
+          final text = printed[printed.keys.reduce(
+              (a, b) => (a - shade).abs() < (b - shade).abs() ? a : b)]!;
+          List<double> step(Map<String, double> likely) => [
+                likely[''] ?? 0,
+                for (final c in characters) likely[c] ?? 0,
+                0,
+              ];
+          if (text == 'lde') {
+            // Read as "lde", with "lidl" close behind.
+            return [
+              step({'l': 1}),
+              step({'': 1 - sure, 'i': sure}),
+              step({'d': 1}),
+              step({'e': 1 - sure, 'l': sure}),
+            ];
+          }
+          return [
+            for (final letter in text.split('')) ...[
+              step({'': 1}),
+              step({letter: 1}),
+            ],
+          ];
+        },
+        characters: characters,
+      ).read(photo, const {}, OcrPageKind.document);
+      return [for (final line in lines) line.text];
+    }
+
+    expect(await read(0.4), ['Lidl', 'milk 1,00', 'total 1,00']);
+    expect(await read(0.001), ['lde', 'milk 1,00', 'total 1,00']);
+  });
+
+  for (final turns in [0, 1, 2, 3]) {
+    test('a line can be cut out of a photo turned $turns quarters', () async {
+      final photo = _page(640, 480, [
+        for (var y = 60.0; y < 440; y += 80) (80, y, 400),
+      ]).turned(turns);
+      final steps = <PageSeen>[];
+      final page = await ScanEngine(
+        detector: _detect,
+        recognizer: _read,
+        characters: _characters,
+      ).stripsOf(photo, OcrPageKind.list, bands: false, onSeen: steps.add);
+      expect(page.strips, hasLength(5));
+      final places = [for (final s in page.strips) page.stand!(s.region)];
+      for (final at in places) {
+        final pixels = <double>[];
+        photo.sample(
+          cx: at.cx,
+          cy: at.cy,
+          boxWidth: 380,
+          boxHeight: 12,
+          radians: at.radians,
+          outWidth: 40,
+          outHeight: 4,
+          write: (x, y, r, g, b) => pixels.add(r),
+        );
+        expect(pixels, everyElement(lessThan(1)));
+      }
+      // Whoever looks on hears of the same places, one read after another.
+      expect([for (final s in steps) s.read], [0, 1, 2, 3, 4]);
+      expect(steps.first.places.map((p) => (p.cx.round(), p.cy.round())),
+          places.map((p) => (p.cx.round(), p.cy.round())));
+    });
+  }
+
   test('lines survive the trip out of a worker', () {
     const lines = [
       OcrLine(
@@ -209,6 +291,7 @@ void main() {
         bbox: OcrBBox(1, 2, 3, 4),
         markStatus: MarkStatus.crossedOut,
         alternatives: [OcrAlternative(text: 'Kase', relativeScore: 0.25)],
+        place: OcrPlace(1, 2, 3, 4, 0.5),
       ),
       OcrLine(text: 'x'),
     ];
@@ -216,6 +299,8 @@ void main() {
     expect(encodeOcrLines(back), encodeOcrLines(lines));
     expect(back.first.bbox!.height, 4);
     expect(back.last.bbox, isNull);
+    expect(back.first.place!.radians, 0.5);
+    expect(back.last.place, isNull);
   });
 
   test('entries written one behind another become lines of their own', () {

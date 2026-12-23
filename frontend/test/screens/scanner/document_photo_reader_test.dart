@@ -180,6 +180,7 @@ class _FakeOcr implements OcrService {
     Uint8List imageBytes, {
     Map<String, int> household = const {},
     OcrPageKind kind = OcrPageKind.list,
+    void Function(PageSeen seen)? onSeen,
   }) =>
       answer.future;
 

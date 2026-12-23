@@ -736,7 +736,10 @@ class _ExpensesScreenState extends ConsumerState<ExpensesScreen> {
       await _controller.deleteExpense(
           expense.id, AppLocalizations.of(context)!);
       // The row leaves the timeline; the feed keeps the line.
-      if (mounted) MomentDirector.of(context).contact();
+      if (!mounted) return;
+      MomentDirector.of(context).contact();
+      // The balance counts it once the server does: no wait for the session.
+      sendQueuedChangesNow(ref, reason: 'expense deleted');
     } catch (e) {
       if (!mounted) return;
       AppToast.error(

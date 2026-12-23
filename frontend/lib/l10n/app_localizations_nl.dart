@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -77,9 +76,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get commonDescription => 'Beschrijving';
-
-  @override
-  String get commonPreview => 'Voorbeeld';
 
   @override
   String get commonCopy => 'Kopiëren';
@@ -1370,7 +1366,8 @@ class AppLocalizationsNl extends AppLocalizations {
       locale: localeName,
       other:
           '$count links opgeslagen. De recepten worden geïmporteerd zodra je online bent.',
-      one: 'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
+      one:
+          'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
     );
     return '$_temp0';
   }
@@ -3103,14 +3100,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get scannerAppBarTitle => 'Scanner';
 
   @override
-  String get scannerChooseStore => 'Kies je winkel';
-
-  @override
   String get scannerListHint =>
       'Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op dit apparaat gelezen.';
-
-  @override
-  String get scannerAnalyzing => 'Analyseren…';
 
   @override
   String get scannerTakePhoto => 'Foto maken';
@@ -3213,32 +3204,96 @@ class AppLocalizationsNl extends AppLocalizations {
   String get liveSmartCaptureCouldNotCapture => 'Kon die foto niet maken.';
 
   @override
-  String get scanReviewReviewItems => 'Items nakijken';
+  String get scanCheckPick =>
+      'Tik aan wat er staat. Een regel die open blijft, komt niet op de lijst.';
 
   @override
-  String scanReviewAcceptAll(num count) {
-    return 'Alles accepteren ($count)';
+  String get scanCheckRest => 'Duidelijk gelezen';
+
+  @override
+  String get scanCheckMissing => 'Mist er iets? Tik het aan op de foto.';
+
+  @override
+  String get scanCheckAddLine => 'Regel toevoegen';
+
+  @override
+  String get scanCheckAddPhoto => 'Nog een foto';
+
+  @override
+  String get scanCheckRetake => 'Nieuwe foto maken';
+
+  @override
+  String get scanCheckHard =>
+      'Deze foto is lastig te lezen. Van dichterbij en met goed licht lukt het misschien beter.';
+
+  @override
+  String get scanCheckNothing => 'Geen lijst gevonden op deze foto.';
+
+  @override
+  String scanCheckProgress(int n, int count) {
+    return 'Regel $n van $count';
   }
 
   @override
-  String get scanReviewStoreLabel => 'Winkel';
-
-  @override
-  String get scanReviewYouMightNeed => 'Misschien ook nodig';
-
-  @override
-  String get scanReviewNotSure => 'Niet zeker gelezen';
-
-  @override
-  String scanReviewAddAsRead(int count) {
+  String scanCheckOpenLines(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count zo toevoegen',
-      one: '$count zo toevoegen',
+      other: '$count open regels blijven weg',
+      one: '$count open regel blijft weg',
     );
     return '$_temp0';
   }
+
+  @override
+  String get scanCheckOnList => 'Staat al op de lijst';
+
+  @override
+  String scanCheckTopsUp(String item) {
+    return 'Komt bij $item op de lijst';
+  }
+
+  @override
+  String get scanCheckTwice => 'Staat er dubbel, komt er één keer op';
+
+  @override
+  String scanCheckWhat(int n) {
+    return 'Regel $n: wat staat er?';
+  }
+
+  @override
+  String get scanCheckWhatField => 'Wat er staat';
+
+  @override
+  String get scanCheckType => 'Typen';
+
+  @override
+  String scanCheckPiece(int n) {
+    return 'Foto van regel $n';
+  }
+
+  @override
+  String get scanCheckPhoto => 'Foto van de lijst';
+
+  @override
+  String scanCheckPhotoNumber(int n) {
+    return 'Foto $n';
+  }
+
+  @override
+  String scanCheckPutBack(String item) {
+    return '$item terugzetten';
+  }
+
+  @override
+  String get liveSmartCaptureRefused =>
+      'De camera mag niet gebruikt worden. Sta het toe in de instellingen van de telefoon of kies een foto.';
+
+  @override
+  String get scanReviewReviewItems => 'Lijst nakijken';
+
+  @override
+  String get scanReviewNotSure => 'Niet zeker gelezen';
 
   @override
   String scanReviewNotAddedYet(int count) {
@@ -3278,32 +3333,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get scanReviewRestore => 'Herstellen';
-
-  @override
   String get scanReviewEditItem => 'Item bewerken';
-
-  @override
-  String scanReviewOCRSaw(String text) {
-    return 'Op het papiertje: \"$text\"';
-  }
-
-  @override
-  String get scanReviewItemName => 'Itemnaam';
-
-  @override
-  String get scanReviewQty => 'Aant.';
-
-  @override
-  String get scanReviewUnit => 'Eenheid';
-
-  @override
-  String get scanReviewDidYouMean => 'Bedoelde je?';
-
-  @override
-  String scanReviewBestGuess(String name) {
-    return 'Beste gok: $name';
-  }
 
   @override
   String get shareTargetAppBarTitle => 'Opslaan in mitlist';
@@ -3333,10 +3363,6 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Plak hier nu tekst, of stuur inhoud vanuit de deel-extensie wanneer die integratie beschikbaar is.';
 
   @override
   String get shareTargetDestLists => 'Lijsten';
@@ -3981,9 +4007,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listItemOneMore => 'Eentje meer';
 
   @override
-  String get scanCheckListPhoto => 'Lijstfoto controleren';
-
-  @override
   String get scanReadingList => 'Je lijst wordt gelezen…';
 
   @override
@@ -4031,9 +4054,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get calendarTomorrow => 'Morgen';
-
-  @override
-  String get scannerCheckGrocery => 'Boodschappenlijst controleren';
 
   @override
   String get authLoginEmail => 'E-mail';
@@ -4948,11 +4968,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String activityChangedExpenseAmount(
-    String name,
-    String before,
-    String after,
-    String when,
-  ) {
+      String name, String before, String after, String when) {
     return '$name gewijzigd van $before naar $after · $when';
   }
 
@@ -5188,32 +5204,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationListUpdatedOneBody(
-    String actorName,
-    String itemName,
-    String listName,
-    String groupName,
-  ) {
+      String actorName, String itemName, String listName, String groupName) {
     return '$actorName voegde $itemName toe aan $listName in $groupName.';
   }
 
   @override
   String notificationListUpdatedManyBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-  ) {
+      String actorName, num count, String listName, String groupName) {
     return '$actorName voegde $count items toe aan $listName in $groupName.';
   }
 
   @override
-  String notificationListUpdatedManyNamesBody(
-    String actorName,
-    num count,
-    String listName,
-    String groupName,
-    String itemNames,
-  ) {
+  String notificationListUpdatedManyNamesBody(String actorName, num count,
+      String listName, String groupName, String itemNames) {
     return '$actorName voegde $count items toe aan $listName in $groupName: $itemNames';
   }
 
@@ -5222,10 +5225,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationExpenseCreatedBody(
-    String actorName,
-    String expenseName,
-    String groupName,
-  ) {
+      String actorName, String expenseName, String groupName) {
     return '$actorName voegde $expenseName toe in $groupName.';
   }
 
@@ -5243,29 +5243,19 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationSettlementPaidYouBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName zegt dat die je $amount heeft betaald in $groupName. Bevestig om de saldi bij te werken.';
   }
 
   @override
   String notificationSettlementYouPaidBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName zegt dat je $amount hebt betaald in $groupName. Bevestig om de saldi bij te werken.';
   }
 
   @override
   String notificationSettlementMemberLeftBody(
-    String actorName,
-    String otherName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String otherName, String amount, String groupName) {
     return '$actorName zegt $otherName $amount betaald te hebben in $groupName. $otherName is vertrokken, dus jij kunt het bevestigen.';
   }
 
@@ -5274,10 +5264,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationSettlementConfirmedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName bevestigde je betaling van $amount in $groupName.';
   }
 
@@ -5286,10 +5273,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationSettlementDeclinedBody(
-    String actorName,
-    String amount,
-    String groupName,
-  ) {
+      String actorName, String amount, String groupName) {
     return '$actorName wees je betaling van $amount in $groupName af.';
   }
 
@@ -5303,20 +5287,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationMealPlanDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  ) {
+      String actorName, num count, String groupName) {
     return '$actorName heeft $count wijzigingen gemaakt in de maaltijdplanning van $groupName.';
   }
 
   @override
   String notificationMealPlanDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String itemNames,
-  ) {
+      String actorName, num count, String groupName, String itemNames) {
     return '$actorName heeft $count wijzigingen gemaakt in de maaltijdplanning van $groupName: $itemNames';
   }
 
@@ -5325,20 +5302,13 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationExpensesDigestBody(
-    String actorName,
-    num count,
-    String groupName,
-  ) {
+      String actorName, num count, String groupName) {
     return '$actorName voegde $count uitgaven toe in $groupName.';
   }
 
   @override
   String notificationExpensesDigestNamesBody(
-    String actorName,
-    num count,
-    String groupName,
-    String expenseNames,
-  ) {
+      String actorName, num count, String groupName, String expenseNames) {
     return '$actorName voegde $count uitgaven toe in $groupName: $expenseNames';
   }
 
@@ -6682,6 +6652,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Meldingen voor mitlist staan uit. Je kunt ze inschakelen in de instellingen van je telefoon.';
 
   @override
+  String get pushPromptDeniedHintBrowser =>
+      'Meldingen voor mitlist zijn geblokkeerd. Je kunt ze toestaan in de instellingen van je browser.';
+
+  @override
+  String get notifPrefBrowserCannot =>
+      'Deze browser kan geen meldingen tonen. Zet mitlist op een iPhone of iPad op je beginscherm (Deel, dan ‘Zet op beginscherm’) en open het vanaf daar.';
+
+  @override
   String get notifPrefDeviceOffTitle => 'Meldingen staan uit op dit apparaat';
 
   @override
@@ -7429,10 +7407,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String calendarExternalSemanticsFree(
-    String person,
-    String what,
-    String when,
-  ) {
+      String person, String what, String when) {
     return '$person: $what, $when, gemarkeerd als vrij';
   }
 
@@ -8087,11 +8062,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String expenseSuggestPays(String payer, String payee) {
     return '$payer betaalt $payee';
-  }
-
-  @override
-  String scanReviewReadAs(String text) {
-    return 'Gelezen als \"$text\"';
   }
 
   @override
@@ -8758,13 +8728,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get listNotifyMeFailed => 'Dat lukte niet. Probeer het opnieuw.';
 
   @override
-  String notificationListUpdatedSeveralBody(
-    String actorName,
-    int others,
-    int count,
-    String listName,
-    String groupName,
-  ) {
+  String notificationListUpdatedSeveralBody(String actorName, int others,
+      int count, String listName, String groupName) {
     String _temp0 = intl.Intl.pluralLogic(
       others,
       locale: localeName,
@@ -8775,14 +8740,8 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String notificationListUpdatedSeveralNamesBody(
-    String actorName,
-    int others,
-    int count,
-    String listName,
-    String groupName,
-    String itemNames,
-  ) {
+  String notificationListUpdatedSeveralNamesBody(String actorName, int others,
+      int count, String listName, String groupName, String itemNames) {
     String _temp0 = intl.Intl.pluralLogic(
       others,
       locale: localeName,
@@ -8871,9 +8830,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationStayEndingHousemateBody(
-    String actorName,
-    String groupName,
-  ) {
+      String actorName, String groupName) {
     return '$actorName verlaat $groupName binnenkort. Verreken alles voor die gaat.';
   }
 
@@ -8884,10 +8841,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationMovedOutBody(
-    String actorName,
-    String groupName,
-    String date,
-  ) {
+      String actorName, String groupName, String date) {
     return '$actorName zegt dat je uit $groupName bent verhuisd. Je vertrekt op $date, tenzij je er nog woont.';
   }
 
@@ -8898,10 +8852,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String notificationMemberClaimBody(
-    String actorName,
-    String guestName,
-    String groupName,
-  ) {
+      String actorName, String guestName, String groupName) {
     return '$actorName zegt dat het gastaccount $guestName in $groupName van hen was, op een andere telefoon. Zeg in de huishoudinstellingen of dat klopt.';
   }
 

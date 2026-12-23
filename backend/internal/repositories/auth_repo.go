@@ -524,10 +524,11 @@ func (r *AuthRepository) CreatePushSubscription(ctx context.Context, sub *models
 // ListPushSubscriptionsByUser returns all push subscriptions for a user.
 func (r *AuthRepository) ListPushSubscriptionsByUser(ctx context.Context, userID uuid.UUID) ([]models.PushSubscription, error) {
 	query := `
-		SELECT id, user_id, endpoint, p256dh, auth, created_at
-		FROM push_subscriptions
-		WHERE user_id = $1
-		ORDER BY created_at DESC, id DESC
+		SELECT ps.id, ps.user_id, ps.endpoint, ps.p256dh, ps.auth, ps.created_at, COALESCE(u.language, '')
+		FROM push_subscriptions ps
+		JOIN users u ON u.id = ps.user_id
+		WHERE ps.user_id = $1
+		ORDER BY ps.created_at DESC, ps.id DESC
 	`
 	rows, err := r.db.Query(ctx, query, userID)
 	if err != nil {
@@ -545,6 +546,7 @@ func (r *AuthRepository) ListPushSubscriptionsByUser(ctx context.Context, userID
 			&sub.P256dh,
 			&sub.Auth,
 			&sub.CreatedAt,
+			&sub.Language,
 		); err != nil {
 			return nil, err
 		}
@@ -563,10 +565,11 @@ func (r *AuthRepository) ListPushSubscriptionsByUserIDs(ctx context.Context, use
 		return out, nil
 	}
 	rows, err := r.db.Query(ctx, `
-		SELECT id, user_id, endpoint, p256dh, auth, created_at
-		FROM push_subscriptions
-		WHERE user_id = ANY($1)
-		ORDER BY user_id ASC, created_at DESC, id DESC
+		SELECT ps.id, ps.user_id, ps.endpoint, ps.p256dh, ps.auth, ps.created_at, COALESCE(u.language, '')
+		FROM push_subscriptions ps
+		JOIN users u ON u.id = ps.user_id
+		WHERE ps.user_id = ANY($1)
+		ORDER BY ps.user_id ASC, ps.created_at DESC, ps.id DESC
 	`, userIDs)
 	if err != nil {
 		return nil, err
@@ -574,7 +577,7 @@ func (r *AuthRepository) ListPushSubscriptionsByUserIDs(ctx context.Context, use
 	defer rows.Close()
 	for rows.Next() {
 		var sub models.PushSubscription
-		if err := rows.Scan(&sub.ID, &sub.UserID, &sub.Endpoint, &sub.P256dh, &sub.Auth, &sub.CreatedAt); err != nil {
+		if err := rows.Scan(&sub.ID, &sub.UserID, &sub.Endpoint, &sub.P256dh, &sub.Auth, &sub.CreatedAt, &sub.Language); err != nil {
 			return nil, err
 		}
 		out[sub.UserID] = append(out[sub.UserID], sub)

@@ -64,7 +64,7 @@ publishes the self-host image and makes the GitHub release that
 
 ```bash
 docker manifest inspect ghcr.io/tropicalthink/mitlist:X.Y.Z >/dev/null && echo image OK
-curl -fsSL https://github.com/tropicalthink/mitlist/releases/latest/download/install.sh | head -3
+curl -fsSL https://mitlist.me/install.sh | head -3   # mitlist.me sends it on to the newest release
 ```
 
 "denied" means the package is still private: make it public once, in the

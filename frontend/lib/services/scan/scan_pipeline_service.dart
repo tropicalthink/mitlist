@@ -4,8 +4,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../config/scan_config.dart';
 import '../../storage/app_database.dart';
-import '../canonical_display.dart' show groceryDisplayLang;
-import '../words/words.dart';
 import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
 import 'document_rectifier_service.dart';
@@ -47,9 +45,9 @@ class ScanPipelineService {
   Future<GroceryScanResult> run({
     required Uint8List imageBytes,
     required String groupId,
-    String? storeId,
     bool isOnline = true,
     CaptureCropHint? cropHint,
+    void Function(PageSeen seen)? onSeen,
   }) async {
     // 1. Apply the optional live-boundary crop using portable Dart code.
     final cropped = cropHint == null || !kEnableBoundaryCrop
@@ -63,6 +61,7 @@ class ScanPipelineService {
     final lines = await _ocr.recognise(
       cropped,
       household: await _db.getHouseholdVocabulary(groupId),
+      onSeen: onSeen,
     );
 
     // 3. Set aside print and smudges around the list, then extract qty /
@@ -74,6 +73,7 @@ class ScanPipelineService {
             ? OcrLine(
                 text: lines[i].text,
                 bbox: lines[i].bbox,
+                place: lines[i].place,
                 confidence: lines[i].confidence,
                 markStatus: MarkStatus.notList,
                 alternatives: lines[i].alternatives,
@@ -84,11 +84,11 @@ class ScanPipelineService {
     // 4. Canonical resolve + confidence.
     final predictions = <GroceryPrediction>[];
     final ignored = <GroceryPrediction>[];
-    final aisleByCanonicalId = <String, StoreAislesTableData?>{};
-    final canonicalById = <String, CanonicalItemsTableData?>{};
 
-    // What the household buys, read once for all the lines.
-    final resolutionContext = await _resolver.prepareContext(groupId);
+    // What the household buys and the language of the paper, once for all the
+    // lines.
+    final resolutionContext = (await _resolver.prepareContext(groupId))
+        .forLines([for (final item in parsed) item.itemName]);
 
     for (final item in parsed) {
       var resolved = await _resolver.resolve(
@@ -120,44 +120,6 @@ class ScanPipelineService {
         }
       }
 
-      // 5. Aisle assignment. With a store selected, use its shipped layout
-      //    (shopping-path sort order); otherwise fall back to the item's
-      //    category as a coarse aisle label.
-      String? aisle;
-      int aisleSortOrder = 99;
-      if (resolved.canonicalItemId != null) {
-        final canonicalItemId = resolved.canonicalItemId!;
-        if (storeId != null) {
-          final row = aisleByCanonicalId.containsKey(canonicalItemId)
-              ? aisleByCanonicalId[canonicalItemId]
-              : await _db.getStoreAisle(
-                  groupId: groupId,
-                  storeId: storeId,
-                  canonicalItemId: canonicalItemId,
-                );
-          if (!aisleByCanonicalId.containsKey(canonicalItemId)) {
-            aisleByCanonicalId[canonicalItemId] = row;
-          }
-          aisle = row?.aisle;
-          aisleSortOrder = row?.sortOrder ?? 99;
-        }
-
-        // Fall back to category-level default from canonical item.
-        if (aisle == null) {
-          final canonical = canonicalById.containsKey(canonicalItemId)
-              ? canonicalById[canonicalItemId]
-              : await _db.getCanonicalItemById(canonicalItemId);
-          canonicalById[canonicalItemId] = canonical;
-          aisle = canonical?.category;
-        }
-      }
-      if (resolved.canonicalItemId == null ||
-          resolved.score < CanonicalResolverService.links) {
-        final kind =
-            Words.shipped.kindOf(item.itemName, lang: groceryDisplayLang);
-        if (kind.isNotEmpty) aisle = kind;
-      }
-
       var prediction = _confidence.applyTo(
         GroceryPrediction(
           id: _uuid.v4(),
@@ -165,14 +127,13 @@ class ScanPipelineService {
           itemName: item.itemName,
           displayName: resolved.displayName,
           bbox: item.bbox,
+          place: item.place,
           canonicalItemId: resolved.canonicalItemId,
           quantity: item.quantity,
           unit: item.unit,
           priceCents: item.priceCents,
           markStatus: item.markStatus,
           alternatives: resolved.alternatives,
-          aisle: aisle,
-          aisleSortOrder: aisleSortOrder,
         ),
         resolved.score,
         autoThreshold: resolved.autoThreshold,
@@ -200,9 +161,6 @@ class ScanPipelineService {
       }
     }
 
-    // Sort by aisle order so the list follows the shopping path.
-    predictions.sort((a, b) => a.aisleSortOrder.compareTo(b.aisleSortOrder));
-
     final needsReview = predictions.any(
       (p) => p.confidenceLevel != ConfidenceLevel.autoAccept,
     );
@@ -223,7 +181,8 @@ class ScanPipelineService {
 
   /// The one scanner reads with every name at hand, so what it says stands: a
   /// line that is no sure match keeps its own spelling rather than the nearest
-  /// product's, and where the reading is in doubt its runners-up are offered.
+  /// product's. Its runners-up come along, also where it is sure: a sure line
+  /// can be wrong, and is then put right like any other.
   static GroceryPrediction _asRead(
     GroceryPrediction prediction,
     ParsedItem item,
@@ -236,10 +195,9 @@ class ScanPipelineService {
       if (linked) normaliseText(prediction.displayName),
     };
     final others = [
-      if (!sure)
-        for (final other in item.alternatives)
-          if (other.text.isNotEmpty && seen.add(normaliseText(other.text)))
-            ResolveAlternative(displayName: other.text),
+      for (final other in item.alternatives)
+        if (other.text.isNotEmpty && seen.add(normaliseText(other.text)))
+          ResolveAlternative(displayName: other.text),
       for (final other in prediction.alternatives)
         if (seen.add(normaliseText(other.displayName))) other,
     ];

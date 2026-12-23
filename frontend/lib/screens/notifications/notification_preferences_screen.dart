@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,7 +29,10 @@ import '../../widgets/skeleton.dart';
 import '../../l10n/app_localizations.dart';
 
 class NotificationPreferencesScreen extends ConsumerStatefulWidget {
-  const NotificationPreferencesScreen({super.key});
+  const NotificationPreferencesScreen({super.key, this.browserCannot});
+
+  /// Overrides [PushPermission.browserCannot] in tests.
+  final bool? browserCannot;
 
   @override
   ConsumerState<NotificationPreferencesScreen> createState() =>
@@ -47,7 +51,9 @@ class _NotificationPreferencesScreenState
   /// False when the OS will not show notifications for mitlist on this
   /// device, in which case the per-household toggles below are moot and a
   /// card at the top offers to turn them on.
-  bool _deviceCanNotify = true;
+  late bool _deviceCanNotify = !_browserCannot;
+  late final bool _browserCannot =
+      widget.browserCannot ?? PushPermission.browserCannot;
   bool _requestingDevicePermission = false;
 
   @override
@@ -80,7 +86,10 @@ class _NotificationPreferencesScreenState
       _deviceCanNotify = outcome == PushPermissionOutcome.granted;
     });
     if (outcome == PushPermissionOutcome.denied) {
-      AppToast.info(context, l10n.pushPromptDeniedHint);
+      AppToast.info(
+        context,
+        kIsWeb ? l10n.pushPromptDeniedHintBrowser : l10n.pushPromptDeniedHint,
+      );
     }
   }
 
@@ -111,20 +120,24 @@ class _NotificationPreferencesScreenState
             ),
             const SizedBox(height: MitlistSpacing.sm),
             Text(
-              l10n.notifPrefDeviceOffBody,
+              _browserCannot
+                  ? l10n.notifPrefBrowserCannot
+                  : l10n.notifPrefDeviceOffBody,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: MitlistSpacing.md),
-            AppButton(
-              text: l10n.notifPrefDeviceOffAction,
-              size: AppButtonSize.sm,
-              isLoading: _requestingDevicePermission,
-              onPressed: _requestingDevicePermission
-                  ? null
-                  : _enableDeviceNotifications,
-            ),
+            if (!_browserCannot) ...[
+              const SizedBox(height: MitlistSpacing.md),
+              AppButton(
+                text: l10n.notifPrefDeviceOffAction,
+                size: AppButtonSize.sm,
+                isLoading: _requestingDevicePermission,
+                onPressed: _requestingDevicePermission
+                    ? null
+                    : _enableDeviceNotifications,
+              ),
+            ],
           ],
         ),
       ),

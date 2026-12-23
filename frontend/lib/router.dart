@@ -150,7 +150,16 @@ GoRouterWidgetBuilder _page(PageArea area, String name) =>
 
 final routerProvider = Provider<GoRouter>((ref) {
   ref.watch(authBootstrapListenerProvider);
+  // The page someone signed out on. The next to sign in here may be someone
+  // else (a guest going to their own account), to whom it says "gone".
+  var signedOut = false;
+  String? leftBehind;
   ref.listen<bool>(authStateProvider, (previous, next) {
+    leftBehind = null;
+    signedOut = !next && previous == true && !ref.read(sessionLostProvider);
+    if (next && ref.read(sessionLostProvider)) {
+      ref.read(sessionLostProvider.notifier).state = false;
+    }
     if (!next && previous == true) {
       unawaited(ref.read(currentGroupIdProvider.notifier).set(null));
     } else if (next && previous != true) {
@@ -203,7 +212,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       // An invite or other destination parked by a screen is more specific
       // than the route the visitor was bounced from; keep it.
       final resume = result.resumeAfterAuth;
-      if (resume != null && ref.read(pendingAuthNavigationProvider) == null) {
+      if (signedOut) leftBehind ??= resume;
+      if (resume != null &&
+          resume != leftBehind &&
+          ref.read(pendingAuthNavigationProvider) == null) {
         ref.read(pendingAuthNavigationProvider.notifier).state = resume;
       }
       if (result.redirect == null && authState) {
@@ -571,6 +583,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             redirect: (context, state) =>
                 ref.read(widgetBridgeProvider).isSupported ? null : '/you',
             builder: _page(PageArea.you, 'widgets'),
+          ),
+          // A page the app dropped, which the third tips email still links to
+          // in people's inboxes: the list, where the store is chosen.
+          GoRoute(
+            path: 'shopping-locations',
+            redirect: (context, state) => '/lists',
           ),
           // Plan 072's moments, played at every tempo: debug builds only.
           if (kDebugMode)

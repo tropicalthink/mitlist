@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io' show SocketException;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mitlist/services/shopping_trip_announcer.dart';
 
@@ -93,5 +96,91 @@ void main() {
     await tester.pump();
     expect(calls, 1);
     expect(tester.takeException(), isNull);
+  });
+
+  group('a trip that ends without a connection', () {
+    late StreamController<bool> online;
+    late OwedTripEnd owed;
+    late List<String> said;
+    Object? trouble;
+
+    setUp(() {
+      online = StreamController<bool>.broadcast(sync: true);
+      owed = OwedTripEnd(online.stream);
+      said = [];
+      trouble = const SocketException('no network');
+    });
+
+    ShoppingTripAnnouncer trip() => ShoppingTripAnnouncer(
+          send: (_) async {
+            if (trouble case final error?) throw error;
+            said.add('shop');
+          },
+          end: () async {
+            if (trouble case final error?) throw error;
+            said.add('done');
+          },
+          owedEnd: owed,
+        )..lists([_a]);
+
+    testWidgets('says so once, as soon as there is one again', (tester) async {
+      trip()
+        ..start()
+        ..stop();
+      await tester.pump(const Duration(minutes: 3));
+      expect(said, isEmpty);
+      trouble = null;
+      online.add(true);
+      await tester.pump();
+      expect(said, ['done']);
+      await tester.pump(const Duration(minutes: 30));
+      expect(said, ['done']);
+    });
+
+    testWidgets('and without a word that it is back', (tester) async {
+      trip()
+        ..start()
+        ..stop();
+      await tester.pump();
+      trouble = null;
+      await tester.pump(OwedTripEnd.retryEvery);
+      expect(said, ['done']);
+    });
+
+    testWidgets('but not over a trip started meanwhile', (tester) async {
+      trip()
+        ..start()
+        ..stop();
+      await tester.pump();
+      final next = trip()..start();
+      trouble = null;
+      online.add(true);
+      await tester.pump(OwedTripEnd.retryEvery);
+      expect(said, isEmpty);
+      next.stop();
+      await tester.pump();
+      expect(said, ['done']);
+    });
+
+    testWidgets('and leaves nothing running once the app is closed',
+        (tester) async {
+      trip()
+        ..start()
+        ..stop();
+      owed.dispose();
+      await tester.pump();
+      expect(online.hasListener, isFalse);
+    });
+
+    testWidgets('nor once the server forgot it by itself', (tester) async {
+      trip()
+        ..start()
+        ..stop();
+      await tester.pump(OwedTripEnd.staleAfter);
+      trouble = null;
+      online.add(true);
+      await tester.pump(OwedTripEnd.retryEvery);
+      expect(said, isEmpty);
+    });
   });
 }

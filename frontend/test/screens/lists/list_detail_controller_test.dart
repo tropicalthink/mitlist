@@ -53,6 +53,7 @@ class _CapturingGrocerySuggestions extends GrocerySuggestionService {
     String groupId, {
     required GrocerySuggestionContext suggestionContext,
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) async {
     lastContext = suggestionContext;
@@ -73,6 +74,7 @@ class _CapturingRestock extends RestockService {
     Set<String> currentItemNames = const {},
     Set<String> currentCanonicalIds = const {},
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) async {
     calls++;
@@ -92,6 +94,7 @@ class _ControlledSuggestions extends GrocerySuggestionService {
     String groupId, {
     required GrocerySuggestionContext suggestionContext,
     List<String> listContextIds = const [],
+    String? lang,
     int limit = 8,
   }) =>
       completer.future;

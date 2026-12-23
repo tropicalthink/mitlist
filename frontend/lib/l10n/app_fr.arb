@@ -101,10 +101,6 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonPreview": "Aperçu",
-  "@commonPreview": {
-    "description": "Generic preview label"
-  },
   "commonCopy": "Copier",
   "@commonCopy": {
     "description": "Generic copy action"
@@ -2956,15 +2952,7 @@
   "@scannerAppBarTitle": {
     "description": "AppBar title for scanner screen"
   },
-  "scannerChooseStore": "Choisis ton magasin",
-  "@scannerChooseStore": {
-    "description": "Placeholder for store picker"
-  },
   "scannerListHint": "Prends en photo une liste de courses, manuscrite ou imprimée. Elle est lue sur cet appareil.",
-  "scannerAnalyzing": "Analyse en cours…",
-  "@scannerAnalyzing": {
-    "description": "Text shown while AI is analyzing image"
-  },
   "scannerTakePhoto": "Prendre une photo",
   "@scannerTakePhoto": {
     "description": "Option to take a photo"
@@ -3051,29 +3039,32 @@
   "@liveSmartCaptureCouldNotCapture": {
     "description": "Error when photo capture fails"
   },
-  "scanReviewReviewItems": "Vérifier les éléments",
+  "scanCheckPick": "Appuie sur ce qui est écrit. Une ligne laissée ouverte ne va pas dans la liste.",
+  "scanCheckRest": "Bien lu",
+  "scanCheckMissing": "Il manque quelque chose ? Appuie dessus sur la photo.",
+  "scanCheckAddLine": "Ajouter une ligne",
+  "scanCheckAddPhoto": "Ajouter une photo",
+  "scanCheckRetake": "Reprendre la photo",
+  "scanCheckHard": "Cette photo est difficile à lire. De plus près et bien éclairée, elle se lira peut-être mieux.",
+  "scanCheckNothing": "Aucune liste trouvée sur cette photo.",
+  "scanCheckProgress": "Ligne {n} sur {count}",
+  "scanCheckOpenLines": "{count, plural, =1{{count} ligne ouverte reste de côté} other{{count} lignes ouvertes restent de côté}}",
+  "scanCheckOnList": "Déjà dans la liste",
+  "scanCheckTopsUp": "S’ajoute à {item} dans la liste",
+  "scanCheckTwice": "Écrit deux fois, ajouté une seule fois",
+  "scanCheckWhat": "Ligne {n} : qu’est-ce qui est écrit ?",
+  "scanCheckWhatField": "Ce qui est écrit",
+  "scanCheckType": "Écrire",
+  "scanCheckPiece": "Photo de la ligne {n}",
+  "scanCheckPhoto": "Photo de la liste",
+  "scanCheckPhotoNumber": "Photo {n}",
+  "scanCheckPutBack": "Remettre {item}",
+  "liveSmartCaptureRefused": "L’appareil photo n’est pas autorisé. Autorise-le dans les réglages du téléphone ou choisis une photo.",
+  "scanReviewReviewItems": "Vérifier la liste",
   "@scanReviewReviewItems": {
     "description": "AppBar title when reviewing items"
   },
-  "scanReviewAcceptAll": "Tout accepter ({count})",
-  "@scanReviewAcceptAll": {
-    "description": "Button to accept all scanned items",
-    "placeholders": {
-      "count": {
-        "type": "num"
-      }
-    }
-  },
-  "scanReviewStoreLabel": "Magasin",
-  "@scanReviewStoreLabel": {
-    "description": "Store label prefix"
-  },
-  "scanReviewYouMightNeed": "Il te faut peut-être aussi",
-  "@scanReviewYouMightNeed": {
-    "description": "Section label for suggestions"
-  },
   "scanReviewNotSure": "Lecture incertaine",
-  "scanReviewAddAsRead": "{count, plural, =1{Ajouter {count} tel quel} other{Ajouter {count} tels quels}}",
   "scanReviewNotAddedYet": "{count, plural, =1{{count} ligne n'est pas encore dans la liste} other{{count} lignes ne sont pas encore dans la liste}}",
   "scanReviewLeaveOut": "Laisser de côté",
   "scanReviewIgnored": "Laissé de côté",
@@ -3109,47 +3100,9 @@
       }
     }
   },
-  "scanReviewRestore": "Restaurer",
-  "@scanReviewRestore": {
-    "description": "Button to restore an ignored item"
-  },
   "scanReviewEditItem": "Modifier l'élément",
   "@scanReviewEditItem": {
     "description": "Bottom sheet title for editing item"
-  },
-  "scanReviewOCRSaw": "Sur le papier : « {text} »",
-  "@scanReviewOCRSaw": {
-    "description": "Original OCR text for reference",
-    "placeholders": {
-      "text": {
-        "type": "String"
-      }
-    }
-  },
-  "scanReviewItemName": "Nom de l'élément",
-  "@scanReviewItemName": {
-    "description": "Input label for item name"
-  },
-  "scanReviewQty": "Qté",
-  "@scanReviewQty": {
-    "description": "Input label for quantity"
-  },
-  "scanReviewUnit": "Unité",
-  "@scanReviewUnit": {
-    "description": "Input label for unit"
-  },
-  "scanReviewDidYouMean": "Tu voulais dire ?",
-  "@scanReviewDidYouMean": {
-    "description": "Label for alternative suggestions"
-  },
-  "scanReviewBestGuess": "Suggestion : {name}",
-  "@scanReviewBestGuess": {
-    "description": "Tentative resolver guess under the user's OCR text on a low-confidence scan-review row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "shareTargetAppBarTitle": "Enregistrer dans mitlist",
   "@shareTargetAppBarTitle": {
@@ -3177,10 +3130,6 @@
         "type": "num"
       }
     }
-  },
-  "shareTargetPreviewPlaceholder": "Colle le texte ici maintenant, ou envoie du contenu depuis l'extension de partage quand cette intégration sera disponible.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
   },
   "shareTargetDestLists": "Listes",
   "@shareTargetDestLists": {
@@ -3448,10 +3397,6 @@
   "@calendarTomorrow": {
     "description": "Label for tomorrow's date"
   },
-  "scannerCheckGrocery": "Vérifier la liste de courses",
-  "@scannerCheckGrocery": {
-    "description": "Smart capture review title for grocery list"
-  },
   "accountLanguage": "Langue",
   "@accountLanguage": {
     "description": "Label de ligne de menu pour le sélecteur de langue"
@@ -3522,7 +3467,6 @@
   "listEditUnitBottle": "bouteille",
   "listItemOneLess": "Un de moins",
   "listItemOneMore": "Un de plus",
-  "scanCheckListPhoto": "Vérifier la photo de la liste",
   "scanReadingList": "Lecture de ta liste…",
   "scanCouldNotProcess": "Impossible de traiter l'image. Réessaie.",
   "scanSnapYourList": "Prends ta liste en photo",
@@ -5273,6 +5217,8 @@
   "accentLockedHint": "Les couleurs autres que Clémentine font partie du pack soutien.",
   "accentUnlock": "Débloquer avec le pack soutien",
   "pushPromptDeniedHint": "Les notifications de mitlist sont désactivées. Tu peux les activer dans les réglages de ton téléphone.",
+  "pushPromptDeniedHintBrowser": "Les notifications de mitlist sont bloquées. Tu peux les autoriser dans les réglages de ton navigateur.",
+  "notifPrefBrowserCannot": "Ce navigateur ne peut pas afficher de notifications. Sur iPhone ou iPad, ajoute mitlist à l'écran d'accueil (Partager, puis « Sur l'écran d'accueil ») et ouvre-le depuis là.",
   "notifPrefDeviceOffTitle": "Les notifications sont désactivées sur cet appareil",
   "notifPrefDeviceOffBody": "Les réglages du foyer ci-dessous ne s'appliqueront que lorsque cet appareil pourra afficher des notifications.",
   "notifPrefDeviceOffAction": "Activer",
@@ -5766,7 +5712,6 @@
   "authSignupHeading": "Crée ton compte",
   "mealPlanChangeRecipe": "Changer de recette",
   "scanReviewAddItemsTo": "{count, plural, =1{Ajouter {count} article à {list}} other{Ajouter {count} articles à {list}}}",
-  "scanReviewReadAs": "Lu comme « {text} »",
   "recipeDetailIngredientCount": "{count, plural, =1{{count} ingrédient} other{{count} ingrédients}}",
   "expenseRowYouPaid": "Tu as payé",
   "expenseRowYouOwe": "Tu dois {amount}",

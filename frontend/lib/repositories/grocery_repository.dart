@@ -362,6 +362,7 @@ class GroceryRepository {
     final groupId = lesson['group_id'] as String;
     try {
       switch (lesson['action']) {
+        // Queued by an older version of the app.
         case 'aisles':
           await _dio.patch(
             '/groups/$groupId/grocery/aisles',
@@ -493,21 +494,4 @@ class GroceryRepository {
       return null;
     }
   }
-}
-
-/// Value object carrying a single drag-to-reorder aisle feedback event.
-class AisleFeedbackEntry {
-  final String id;
-  final String canonicalItemId;
-  final String? storeId;
-  final String aisle;
-  final int sortOrder;
-
-  const AisleFeedbackEntry({
-    required this.id,
-    required this.canonicalItemId,
-    this.storeId,
-    required this.aisle,
-    required this.sortOrder,
-  });
 }
