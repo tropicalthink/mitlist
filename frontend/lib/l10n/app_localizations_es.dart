@@ -79,9 +79,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonDescription => 'Descripción';
 
   @override
-  String get commonPreview => 'Vista previa';
-
-  @override
   String get commonCopy => 'Copiar';
 
   @override
@@ -3292,10 +3289,6 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Pega texto aquí ahora, o envía contenido desde la extensión de compartir cuando esté disponible.';
 
   @override
   String get shareTargetDestLists => 'Listas';

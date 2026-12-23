@@ -79,9 +79,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonDescription => 'Description';
 
   @override
-  String get commonPreview => 'Aperçu';
-
-  @override
   String get commonCopy => 'Copier';
 
   @override
@@ -1353,7 +1350,8 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other:
           '$count liens enregistrés. Les recettes seront importées dès que tu seras en ligne.',
-      one: 'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
+      one:
+          'Lien enregistré. La recette sera importée dès que tu seras en ligne.',
     );
     return '$_temp0';
   }
@@ -3299,10 +3297,6 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Colle le texte ici maintenant, ou envoie du contenu depuis l\'extension de partage quand cette intégration sera disponible.';
 
   @override
   String get shareTargetDestLists => 'Listes';

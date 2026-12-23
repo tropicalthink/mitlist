@@ -101,10 +101,6 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonPreview": "Aperçu",
-  "@commonPreview": {
-    "description": "Generic preview label"
-  },
   "commonCopy": "Copier",
   "@commonCopy": {
     "description": "Generic copy action"
@@ -3173,10 +3169,6 @@
         "type": "num"
       }
     }
-  },
-  "shareTargetPreviewPlaceholder": "Colle le texte ici maintenant, ou envoie du contenu depuis l'extension de partage quand cette intégration sera disponible.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
   },
   "shareTargetDestLists": "Listes",
   "@shareTargetDestLists": {

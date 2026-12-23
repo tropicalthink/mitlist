@@ -79,9 +79,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonDescription => 'Beschrijving';
 
   @override
-  String get commonPreview => 'Voorbeeld';
-
-  @override
   String get commonCopy => 'Kopiëren';
 
   @override
@@ -1370,7 +1367,8 @@ class AppLocalizationsNl extends AppLocalizations {
       locale: localeName,
       other:
           '$count links opgeslagen. De recepten worden geïmporteerd zodra je online bent.',
-      one: 'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
+      one:
+          'Link opgeslagen. Het recept wordt geïmporteerd zodra je online bent.',
     );
     return '$_temp0';
   }
@@ -3305,10 +3303,6 @@ class AppLocalizationsNl extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get shareTargetPreviewPlaceholder =>
-      'Plak hier nu tekst, of stuur inhoud vanuit de deel-extensie wanneer die integratie beschikbaar is.';
 
   @override
   String get shareTargetDestLists => 'Lijsten';

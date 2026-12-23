@@ -101,10 +101,6 @@
   "@commonDescription": {
     "description": "Generic description field label"
   },
-  "commonPreview": "Vista previa",
-  "@commonPreview": {
-    "description": "Generic preview label"
-  },
   "commonCopy": "Copiar",
   "@commonCopy": {
     "description": "Generic copy action"
@@ -3173,10 +3169,6 @@
         "type": "num"
       }
     }
-  },
-  "shareTargetPreviewPlaceholder": "Pega texto aquí ahora, o envía contenido desde la extensión de compartir cuando esté disponible.",
-  "@shareTargetPreviewPlaceholder": {
-    "description": "Preview placeholder text"
   },
   "shareTargetDestLists": "Listas",
   "@shareTargetDestLists": {

@@ -66,7 +66,7 @@ import 'app_localizations_nl.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -89,11 +89,11 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
@@ -241,12 +241,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Description'**
   String get commonDescription;
-
-  /// Generic preview label
-  ///
-  /// In en, this message translates to:
-  /// **'Preview'**
-  String get commonPreview;
 
   /// Generic copy action
   ///
@@ -5305,12 +5299,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{{count} photo added} other{{count} photos added}}'**
   String shareTargetPhotosAdded(num count);
-
-  /// Preview placeholder text
-  ///
-  /// In en, this message translates to:
-  /// **'Paste text here now, or send content from the share extension when that integration is available.'**
-  String get shareTargetPreviewPlaceholder;
 
   /// Destination option: lists
   ///
