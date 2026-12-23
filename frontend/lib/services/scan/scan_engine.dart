@@ -46,7 +46,7 @@ class PageStrips {
 /// How much of a line a stroke must cover to cross it out. In a small photo
 /// blurred letters run together and reach three quarters by themselves.
 const double kStruck = 0.58;
-const double kStruckSmall = 0.78;
+const double kStruckSmall = 0.765;
 
 /// What else the first of [readings] could be, for a person to choose from: at
 /// most five, and none that is an earlier one with another ending ("Saucen",
@@ -383,10 +383,16 @@ class ScanEngine {
   /// of it that ends where it ends. A ruled line goes on.
   bool _isStruck(PagePhoto page, TextStrip strip) {
     final run = _processor.strikeRun(_stripImage(page, strip));
-    if (run < (strip.height < 60 ? kStruckSmall : kStruck)) return false;
+    final small = strip.height < 60;
+    if (run < (small ? kStruckSmall : kStruck)) return false;
     final (width, height) = _padded(strip);
     final around = _processor.strikeRun(_stripImage(page, strip, beside: 1));
-    return around < 1.1 * run * width / (width + 2 * height);
+    // 1: the stroke is as long with paper beside it. A ruled line is longer.
+    final longer = around / run * (width + 2 * height) / width;
+    if (run >= 0.9) {
+      return longer < math.min(1.35, 1 + 1.3 * height / width);
+    }
+    return longer < 1.1 && (!small || longer > 0.9);
   }
 
   /// The strip upright, with [beside] line heights of paper on either side.
