@@ -9,7 +9,7 @@ const kWordLanguages = ['en', 'de', 'fr', 'es', 'nl'];
 
 /// One thing.
 class WordThing {
-  WordThing(this.rank, this.id, this.category, this.picture, this._names,
+  WordThing(this.rank, this.id, this.category, this._names,
       {this.kept = false});
 
   /// One of the things the app knew before it had this list. Households have
@@ -21,8 +21,6 @@ class WordThing {
   final int rank;
   final String id, category;
 
-  /// Empty where no picture fits.
-  final String picture;
   final List<List<String>> _names;
 
   /// Its names in [lang], the one to show first.
@@ -59,12 +57,11 @@ class WordList {
   }
 
   /// The app's own, read once.
-  static final shipped = WordList.parse(kWordNames, kWordPictures);
+  static final shipped = WordList.parse(kWordNames);
 
-  /// [text]: "id, category, picture, en, de, fr, es, nl" with tabs between and
+  /// [text]: "id, category, en, de, fr, es, nl" with tabs between and
   /// "/" between a language's names; lines "@id, names, language" are brands.
-  factory WordList.parse(String text, String pictures) {
-    final drawn = pictures.split(' ');
+  factory WordList.parse(String text) {
     text = text.replaceAll('~~', 'Œ').replaceAll('~', 'œ');
     final things = <WordThing>[];
     final byId = <String, WordThing>{};
@@ -81,11 +78,10 @@ class WordList {
         continue;
       }
       final names = [
-        for (var i = 3; i < 8; i++)
+        for (var i = 2; i < 7; i++)
           f[i].isEmpty ? const <String>[] : f[i].split('/'),
       ];
-      final thing =
-          WordThing(things.length, f[0], f[1], drawn[int.parse(f[2])], names);
+      final thing = WordThing(things.length, f[0], f[1], names);
       things.add(thing);
       byId[thing.id] = thing;
       for (final (i, lang) in kWordLanguages.indexed) {
@@ -162,7 +158,6 @@ class WordList {
           things.length,
           f[0],
           f[1],
-          '',
           [
             for (var i = 2; i < 7; i++) f[i].isEmpty ? const [] : [f[i]]
           ],

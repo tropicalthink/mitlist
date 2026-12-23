@@ -3,6 +3,10 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:uuid/uuid.dart';
 
 import '../../storage/app_database.dart';
+import '../canonical_display.dart' show groceryDisplayLang;
+import '../words/word_layer.dart';
+import '../words/word_resolver.dart';
+import '../words/words.dart';
 import 'canonical_resolver_service.dart';
 import 'confidence_service.dart';
 import 'document_rectifier_service.dart';
@@ -162,6 +166,13 @@ class ScanPipelineService {
           canonicalById[canonicalItemId] = canonical;
           aisle = canonical?.category;
         }
+      }
+      if (kTinyWords &&
+          (resolved.canonicalItemId == null ||
+              resolved.score < WordResolver.links)) {
+        final kind =
+            Words.shipped.kindOf(item.itemName, lang: groceryDisplayLang);
+        if (kind.isNotEmpty) aisle = kind;
       }
 
       var prediction = _confidence.applyTo(

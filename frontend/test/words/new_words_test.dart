@@ -7,7 +7,7 @@ import 'package:mitlist/services/words/word_list.dart';
 import 'package:mitlist/services/words/word_model.dart';
 import 'package:mitlist/services/words/word_names.dart';
 import 'package:mitlist/services/words/words.dart';
-import 'package:mitlist/utils/item_glyph.dart' show foldItemWords;
+import 'package:mitlist/utils/item_glyph.dart';
 
 import 'bar.dart';
 
@@ -26,10 +26,14 @@ class NewWords implements BarSubject {
   @override
   Future<BarAnswer> answer(String text) async {
     final r = words.read(text, lang: lang);
+    // What ItemIcon draws.
+    final glyph = itemGlyphFor(
+        canonicalItemId: r.thing?.id, name: text, category: r.category ?? '');
     return BarAnswer(
         link: r.thing == null ? null : item(r.thing!),
         category: r.category,
-        picture: r.picture);
+        picture: glyph?.glyph.emoji,
+        kindPicture: glyph?.match == ItemGlyphMatch.category);
   }
 
   @override
@@ -47,14 +51,16 @@ void main() {
     double set(String name, double otherwise) =>
         double.parse(Platform.environment[name] ?? '$otherwise');
     final words = Words(
-      WordList.parse(kWordNames, kWordPictures)
+      WordList.parse(kWordNames)
         ..keep(Platform.environment['KEPT'] == '0'
             ? ''
             : File('assets/words/kept.tsv').readAsStringSync()),
       model: WordModel.read(
-          File('assets/words/model.bin').readAsBytesSync().buffer.asByteData()),
-      sureOfCategory: set('CAT', 0.9),
-      sureOfPicture: set('PICTURE', 0.9),
+          File(Platform.environment['MODEL'] ?? 'assets/words/model.bin')
+              .readAsBytesSync()
+              .buffer
+              .asByteData()),
+      sureOfCategory: set('CAT', 0.95),
       likeEnough: set('LIKE', 0.75),
     );
     print('loaded in ${watch.elapsedMilliseconds} ms');

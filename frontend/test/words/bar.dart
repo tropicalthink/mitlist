@@ -18,6 +18,7 @@ class BarRow {
         buy = j['buy'] as bool,
         thing = j['thing'] as int?,
         categories = {...?(j['c'] as List?)?.cast<String>()},
+        fair = {...?(j['f'] as List?)?.cast<String>()},
         pictures = {...?(j['p'] as List?)?.cast<String>()},
         names = [...?(j['a'] as List?)?.cast<String>()];
 
@@ -28,6 +29,11 @@ class BarRow {
   final int? thing;
   final Set<String> categories, pictures;
 
+  /// For a thing nobody puts on a list: the categories it can fairly be filed
+  /// under all the same, by the branch its taxonomy keeps it in
+  /// (intelligence/words/bar/assemble.py).
+  final Set<String> fair;
+
   /// English names the right item may have.
   final List<String> names;
 
@@ -37,7 +43,7 @@ class BarRow {
 List<BarRow> loadBar(String half) => [
       for (final line
           in File('test/fixtures/words_bar_$half.jsonl').readAsLinesSync())
-        BarRow(jsonDecode(line) as Map<String, dynamic>, half == 'holdout'),
+        BarRow(jsonDecode(line) as Map<String, dynamic>, half != 'tune'),
     ];
 
 /// An item as an answer: its id, and its names in English and the reader's
@@ -141,6 +147,7 @@ class BarResult {
 /// was not are counted apart ("unseen").
 Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
     {bool Function(String text)? known, bool suggestions = true}) async {
+  suggestions = suggestions && Platform.environment['BAR_SUGGEST'] != '0';
   final result = BarResult();
   final byLang = <String, List<BarRow>>{};
   for (final r in rows) {
@@ -157,13 +164,15 @@ Future<BarResult> runBar(BarSubject subject, List<BarRow> rows,
         result['nothing to buy: link'].add(a.link == null ? true : false);
         // A paper folding machine is a household thing, bought or not; "Remove
         // meal" is nothing.
+        final category = a.category == null || row.fair.contains(a.category);
         final what = const {'app', 'chore'}.contains(row.src)
             ? 'no goods at all'
             : 'goods nobody lists';
-        result['$what: category'].add(a.category == null);
-        result['nothing to buy: category'].add(a.category == null);
-        result['nothing to buy: picture'].add(a.picture == null);
-        if (!row.holdout && (a.link != null || a.category != null)) {
+        result['$what: category'].add(category);
+        result['nothing to buy: category'].add(category);
+        result['nothing to buy: picture'].add(a.picture == null ||
+            a.kindPicture && row.fair.contains(a.category));
+        if (!row.holdout && (a.link != null || !category)) {
           result.misses.add(
               'NOTHING $lang "${row.text}" -> ${a.link?.id} ${a.category} ${a.picture}');
         }

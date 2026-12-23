@@ -7,6 +7,8 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
 
+import '../words/word_layer.dart';
+import '../words/word_list.dart';
 import '../../config/scan_config.dart';
 import 'page_photo.dart';
 import 'ppocr_processor.dart';
@@ -122,13 +124,17 @@ class _OcrWorker {
             .cast<String>();
     var catalogNames = const <String>[];
     try {
-      final autocomplete =
-          jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
-              as Map<String, dynamic>;
-      catalogNames = [
-        for (final entry in autocomplete['entries'] as List)
-          (entry as List)[2] as String,
-      ];
+      if (kTinyWords) {
+        catalogNames = [...WordList.shipped.weights().keys];
+      } else {
+        final autocomplete =
+            jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
+                as Map<String, dynamic>;
+        catalogNames = [
+          for (final entry in autocomplete['entries'] as List)
+            (entry as List)[2] as String,
+        ];
+      }
     } catch (_) {
       // Without the catalog the decoder still reads against the household.
     }

@@ -1,5 +1,5 @@
 # everyday, commonest first: id|category|en|de|fr|es|nl
-milk|beverages|Milk|Milch|Lait|Leche|Melk
+milk|dairy|Milk|Milch|Lait|Leche|Melk
 bread|bakery|Bread|Brot|Pain|Pan|Brood
 eggs|dairy|Eggs|Eier|Œufs|Huevos|Eieren
 butter|dairy|Butter|Butter|Beurre|Mantequilla|Boter
@@ -359,8 +359,8 @@ black_beans|pantry|Black beans|Schwarze Bohnen|Haricots noirs|Alubias negras/Jud
 white_beans|pantry|White beans/Baked beans|Weiße Bohnen|Haricots blancs|Alubias blancas/Alubias|Witte bonen
 sprinkles|pantry|Sprinkles|Zuckerstreusel|Vermicelles multicolores/Vermicelles en sucre|Grageas de colores/Confeti de azúcar|Discodip/Strooisel
 stroopwafels|snacks|Stroopwafels|Stroopwafeln|Stroopwafels|Stroopwafels|Stroopwafels
-ontbijtkoek|pantry|||||Ontbijtkoek
-filet_americain|pantry|||||Filet americain
+ontbijtkoek|bakery|||||Ontbijtkoek
+filet_americain|meat|||||Filet americain
 smoked_sausage|meat|Smoked sausage|Räucherwurst|Saucisse fumée|Salchicha ahumada|Rookworst
 liquorice|snacks|Liquorice|Lakritz|Réglisse|Regaliz|Drop
 croquettes|frozen|Croquettes|Kroketten|Croquettes|Croquetas|Kroketten/Bitterballen

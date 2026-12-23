@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:web/web.dart' as web;
 
 import 'ppocr_processor.dart' show OcrLexiconEntry;
+import '../words/word_layer.dart';
+import '../words/word_list.dart';
 import 'scan_models.dart';
 
 /// Catalog names, for the decoder's unknown-word model.
@@ -100,6 +102,7 @@ class PpOcrInference {
   }
 
   static Future<List<String>> _loadCatalog() async {
+    if (kTinyWords) return [...WordList.shipped.weights().keys];
     try {
       final json = jsonDecode(await rootBundle.loadString(_catalogNamesAsset))
           as Map<String, dynamic>;

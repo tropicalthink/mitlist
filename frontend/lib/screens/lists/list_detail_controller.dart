@@ -32,6 +32,7 @@ import '../../services/scan/dutch_item_names.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
+import '../../services/words/words.dart';
 import '../../theme/animations.dart';
 import '../../moments/ink_makers.dart';
 import '../../moments/moment.dart';
@@ -412,9 +413,12 @@ class ListDetailController extends ChangeNotifier {
       userId == null ? null : _memberNames[userId];
   List<HouseholdSuggestion> get suggestions => _suggestionEngine.suggestions;
 
-  /// The catalog category of [item]'s linked canonical, '' until known.
-  String categoryFor(ListItem item) =>
-      _categoryByCanonicalId[item.canonicalItemId] ?? '';
+  /// The category of [item]: its linked thing's, else what its words say; ''
+  /// until known.
+  String categoryFor(ListItem item) => _listType != 'shopping'
+      ? ''
+      : _categoryByCanonicalId[item.canonicalItemId] ??
+          Words.shipped.kindOf(item.name, lang: groceryDisplayLang);
 
   List<ListItemPhoto>? photosFor(String itemId) => _photosByItemId[itemId];
 
@@ -910,10 +914,12 @@ class ListDetailController extends ChangeNotifier {
 
   Future<void> _ensureGroceryCategories() async {
     if (_disposed || _listType != 'shopping') return;
-    if (!_items.any((item) => item.canonicalItemId != null)) return;
+    if (_items.isEmpty) return;
     try {
+      final unread = Words.shipped.model == null;
       await ref.read(grocerySeedProvider.future);
       if (_disposed) return;
+      if (unread && Words.shipped.model != null) _notify();
       _groceryRepo ??= await ref.read(groceryRepositoryProvider.future);
       if (_disposed) return;
       await _loadGroceryCategories(_items);

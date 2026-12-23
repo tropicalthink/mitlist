@@ -32,6 +32,10 @@ import '../../utils/friendly_error.dart';
 import '../../services/list_service.dart';
 import '../../services/shopping_trip_announcer.dart';
 import '../../services/store_walk.dart';
+import '../../services/canonical_display.dart' show groceryDisplayLang;
+import '../../services/words/word_layer.dart';
+import '../../services/words/word_resolver.dart';
+import '../../services/words/words.dart';
 import '../../moments/line_ink.dart';
 import '../../moments/moment.dart';
 import '../../moments/moment_director.dart';
@@ -452,9 +456,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     for (final item in unresolved) {
       final key = _wordsKey(item.name);
       if (_canonicalByWords.containsKey(key)) continue;
-      _canonicalByWords[key] =
-          (await resolver.resolve(item.name, groupId, context: ctx))
-              .canonicalItemId;
+      final read = await resolver.resolve(item.name, groupId, context: ctx);
+      // A mere likeness says less than the kind of thing the words say.
+      _canonicalByWords[key] = kTinyWords && read.score < WordResolver.links
+          ? null
+          : read.canonicalItemId;
     }
   }
 
@@ -491,11 +497,15 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     // name still sorts into the right aisle; else the words it was typed
     // with, as resolved before.
     final result = <String, _ItemAisle>{};
-    final pending = <String, String>{};
+    final pending = <String, String>{}, kinds = <String, String>{};
     for (final item in items) {
       final canonicalId =
           item.canonicalItemId ?? _canonicalByWords[_wordsKey(item.name)];
-      if (canonicalId == null) continue;
+      if (canonicalId == null) {
+        final kind = Words.shipped.kindOf(item.name, lang: groceryDisplayLang);
+        if (kind.isNotEmpty) kinds[item.id] = kind;
+        continue;
+      }
       final row = rowByCanonicalId[canonicalId];
       if (row != null && row.aisle.isNotEmpty) {
         result[item.id] = _ItemAisle(row.aisle, row.sortOrder);
@@ -507,7 +517,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
     // Shipped layouts list only a few hundred items per store. Anything not
     // listed walks with its category: it joins the aisle where most of that
     // category's listed items are, instead of piling up under "Other".
-    if (pending.isNotEmpty && layout.isNotEmpty) {
+    if ((pending.isNotEmpty || kinds.isNotEmpty) && layout.isNotEmpty) {
       final categoryById = {
         for (final item in await db.getCanonicalItemsByIds({
           for (final row in layout) row.canonicalItemId,
@@ -516,9 +526,11 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
           item.id: item.category,
       };
       final categoryAisles = _categoryAisles(layout, categoryById);
-      for (final entry in pending.entries) {
-        final aisle = categoryAisles[categoryById[entry.value]];
-        if (aisle != null) result[entry.key] = aisle;
+      for (final MapEntry(key: item, value: id) in pending.entries) {
+        kinds[item] = categoryById[id] ?? '';
+      }
+      for (final MapEntry(key: item, value: kind) in kinds.entries) {
+        if (categoryAisles[kind] case final aisle?) result[item] = aisle;
       }
     }
     return result;
@@ -776,7 +788,7 @@ class _ShoppingTripScreenState extends ConsumerState<ShoppingTripScreen> {
       itemGlyphFor(canonicalItemId: item.canonicalItemId, name: item.name)
           ?.glyph
           .category ??
-      '';
+      Words.shipped.kindOf(item.name, lang: groceryDisplayLang);
 
   /// The order of this trip's ticks teaches the walk, when no store's own
   /// aisles were ordering the trip.

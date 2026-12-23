@@ -469,48 +469,48 @@
 {"src": "off_home", "lang": "de", "text": "Behandlung von Windeldermatitis", "buy": true, "thing": 1261, "c": ["baby", "health"], "p": [], "a": ["diaper rash cream", "nappy rash cream", "diaper cream"]}
 {"src": "off_home", "lang": "de", "text": "Blutdruckmessgeräte", "buy": true, "thing": 1128, "c": ["health"], "p": [], "a": ["blood pressure monitor"]}
 {"src": "off_home", "lang": "de", "text": "Bohrfutter", "buy": true, "thing": 1250, "c": ["household"], "p": [], "a": ["drill chuck"]}
-{"src": "off_home", "lang": "de", "text": "Bücherwagen", "buy": false, "thing": 1241}
+{"src": "off_home", "lang": "de", "text": "Bücherwagen", "buy": false, "thing": 1241, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Büroklammern", "buy": true, "thing": 1130, "c": ["household"], "p": [], "a": ["binder clips", "paper clips"]}
 {"src": "off_home", "lang": "de", "text": "Eierbecher", "buy": true, "thing": 1112, "c": ["household"], "p": ["🥚"], "a": ["egg cups", "egg cup"]}
 {"src": "off_home", "lang": "de", "text": "Eisportionierer", "buy": true, "thing": 1355, "c": ["household"], "p": [], "a": ["ice scoop"]}
 {"src": "off_home", "lang": "de", "text": "Epilatoren", "buy": true, "thing": 1347, "c": ["personal care"], "p": [], "a": ["epilator"]}
 {"src": "off_home", "lang": "de", "text": "Etikettendrucker", "buy": true, "thing": 1334, "c": ["household"], "p": [], "a": ["label maker", "label printer"]}
-{"src": "off_home", "lang": "de", "text": "Fenster", "buy": false, "thing": 1125}
+{"src": "off_home", "lang": "de", "text": "Fenster", "buy": false, "thing": 1125, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Fieberthermometer", "buy": true, "thing": 1235, "c": ["health"], "p": ["🌡"], "a": ["medical thermometer", "fever thermometer", "thermometer"]}
 {"src": "off_home", "lang": "de", "text": "Filterkaffeemaschinen", "buy": true, "thing": 1314, "c": ["household"], "p": ["☕"], "a": ["coffee maker", "drip coffee maker", "filter coffee machine"]}
 {"src": "off_home", "lang": "de", "text": "Finanz-Taschenrechner", "buy": true, "thing": 1199, "c": ["household"], "p": [], "a": ["financial calculator", "calculator"]}
 {"src": "off_home", "lang": "de", "text": "Flaschenverschlüsse", "buy": true, "thing": 1120, "c": ["household"], "p": [], "a": ["bottle caps", "bottle stoppers"]}
 {"src": "off_home", "lang": "de", "text": "Flipchart-Blöcke", "buy": true, "thing": 1281, "c": ["household"], "p": [], "a": ["flipchart pad", "flip chart paper", "easel pad"]}
-{"src": "off_home", "lang": "de", "text": "Flipcharts", "buy": false, "thing": 1204}
+{"src": "off_home", "lang": "de", "text": "Flipcharts", "buy": false, "thing": 1204, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Gabeln", "buy": true, "thing": 1116, "c": ["household"], "p": [], "a": ["forks", "fork", "cutlery"]}
-{"src": "off_home", "lang": "de", "text": "Generatoren", "buy": false, "thing": 1173}
+{"src": "off_home", "lang": "de", "text": "Generatoren", "buy": false, "thing": 1173, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Grillpressen", "buy": true, "thing": 1272, "c": ["household"], "p": [], "a": ["grill press", "burger press", "bacon press"]}
 {"src": "off_home", "lang": "de", "text": "Grundierungen", "buy": true, "thing": 1256, "c": ["household"], "p": [], "a": ["primer", "paint primer"]}
 {"src": "off_home", "lang": "de", "text": "Haarstyling-Geräte", "buy": true, "thing": 1243, "c": ["personal care"], "p": [], "a": ["hair styling tools", "hair straightener", "curling iron", "hair dryer"]}
-{"src": "off_home", "lang": "de", "text": "Halterungsplatten", "buy": false, "thing": 1224}
+{"src": "off_home", "lang": "de", "text": "Halterungsplatten", "buy": false, "thing": 1224, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Haushaltsdesinfektion", "buy": true, "thing": 1193, "c": ["household"], "p": [], "a": ["household disinfectant", "disinfectant", "disinfectant spray"]}
-{"src": "off_home", "lang": "de", "text": "Hörhilfen", "buy": false, "thing": 1324}
-{"src": "off_home", "lang": "de", "text": "Kabelkanäle", "buy": false, "thing": 1290}
+{"src": "off_home", "lang": "de", "text": "Hörhilfen", "buy": false, "thing": 1324, "f": ["household", "health", "personal care"]}
+{"src": "off_home", "lang": "de", "text": "Kabelkanäle", "buy": false, "thing": 1290, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Kaffeemühlen", "buy": true, "thing": 1134, "c": ["household"], "p": ["☕"], "a": ["coffee grinder"]}
 {"src": "off_home", "lang": "de", "text": "Kartoffelpressen", "buy": true, "thing": 1170, "c": ["household"], "p": ["🥔"], "a": ["potato ricer", "potato masher"]}
 {"src": "off_home", "lang": "de", "text": "Katzenfutter", "buy": true, "thing": 1268, "c": ["pet"], "p": ["🐈", "🐾"], "a": ["cat food"]}
 {"src": "off_home", "lang": "de", "text": "Katzenmöbel", "buy": true, "thing": 1208, "c": ["pet"], "p": ["🐈"], "a": ["cat furniture", "cat tree", "scratching post"]}
-{"src": "off_home", "lang": "de", "text": "Kehlbleche", "buy": false, "thing": 1249}
+{"src": "off_home", "lang": "de", "text": "Kehlbleche", "buy": false, "thing": 1249, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Keksmaschine", "buy": true, "thing": 1318, "c": ["household"], "p": [], "a": ["cookie press", "biscuit press"]}
 {"src": "off_home", "lang": "de", "text": "Klarspüler", "buy": true, "thing": 1225, "c": ["household"], "p": [], "a": ["rinse aid", "dishwasher rinse aid"]}
 {"src": "off_home", "lang": "de", "text": "Klebepads", "buy": true, "thing": 1251, "c": ["household"], "p": [], "a": ["mounting putty", "poster putty", "blu tack", "adhesive putty"]}
-{"src": "off_home", "lang": "de", "text": "Kohlebürsten", "buy": false, "thing": 1195}
+{"src": "off_home", "lang": "de", "text": "Kohlebürsten", "buy": false, "thing": 1195, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Konservenregal", "buy": true, "thing": 1258, "c": ["household"], "p": [], "a": ["can organizer", "can rack"]}
 {"src": "off_home", "lang": "de", "text": "Korkenzieher", "buy": true, "thing": 1305, "c": ["household"], "p": ["🍷"], "a": ["corkscrew", "bottle opener"]}
-{"src": "off_home", "lang": "de", "text": "Krücken", "buy": false, "thing": 1303}
+{"src": "off_home", "lang": "de", "text": "Krücken", "buy": false, "thing": 1303, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "de", "text": "Ladegeräte für Elektrowerkzeuge", "buy": true, "thing": 1277, "c": ["household"], "p": ["🔌", "🔋"], "a": ["power tool charger", "battery charger"]}
 {"src": "off_home", "lang": "de", "text": "Lampen", "buy": true, "thing": 1234, "c": ["household"], "p": ["💡"], "a": ["lamp", "lamps"]}
 {"src": "off_home", "lang": "de", "text": "Leuchtstoffröhren", "buy": true, "thing": 1164, "c": ["household"], "p": ["💡"], "a": ["fluorescent tube", "fluorescent light tube", "light bulb"]}
 {"src": "off_home", "lang": "de", "text": "Löffelablagen", "buy": true, "thing": 1152, "c": ["household"], "p": [], "a": ["spoon rest"]}
 {"src": "off_home", "lang": "de", "text": "Lötkolben", "buy": true, "thing": 1187, "c": ["household"], "p": [], "a": ["soldering iron"]}
-{"src": "off_home", "lang": "de", "text": "Massagetische", "buy": false, "thing": 1350}
+{"src": "off_home", "lang": "de", "text": "Massagetische", "buy": false, "thing": 1350, "f": ["household", "personal care", "health"]}
 {"src": "off_home", "lang": "de", "text": "Maßbänder", "buy": true, "thing": 1288, "c": ["household"], "p": [], "a": ["tape measure", "measuring tape"]}
-{"src": "off_home", "lang": "de", "text": "Medienwagen", "buy": false, "thing": 1151}
+{"src": "off_home", "lang": "de", "text": "Medienwagen", "buy": false, "thing": 1151, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Menstruationsprodukte", "buy": true, "thing": 1325, "c": ["personal care"], "p": [], "a": ["period products", "sanitary pads", "tampons"]}
 {"src": "off_home", "lang": "de", "text": "Mundspray", "buy": true, "thing": 1181, "c": ["personal care", "health"], "p": [], "a": ["breath spray", "mouth spray", "breath freshener"]}
 {"src": "off_home", "lang": "de", "text": "Nageleisen", "buy": true, "thing": 1332, "c": ["household"], "p": [], "a": ["nail puller", "pry bar", "crowbar"]}
@@ -518,19 +518,19 @@
 {"src": "off_home", "lang": "de", "text": "Napfunterlagen", "buy": true, "thing": 1179, "c": ["pet"], "p": ["🐾"], "a": ["pet bowl mat", "pet placemat"]}
 {"src": "off_home", "lang": "de", "text": "Nudelmaschinen", "buy": true, "thing": 1210, "c": ["household"], "p": ["🍝"], "a": ["pasta maker", "pasta machine"]}
 {"src": "off_home", "lang": "de", "text": "Nägel", "buy": true, "thing": 1142, "c": ["household"], "p": [], "a": ["nails"]}
-{"src": "off_home", "lang": "de", "text": "Oberfräsen", "buy": false, "thing": 1321}
-{"src": "off_home", "lang": "de", "text": "Ohrentrockner", "buy": false, "thing": 1185}
-{"src": "off_home", "lang": "de", "text": "Papierfalzmaschinen", "buy": false, "thing": 1197}
+{"src": "off_home", "lang": "de", "text": "Oberfräsen", "buy": false, "thing": 1321, "f": ["household"]}
+{"src": "off_home", "lang": "de", "text": "Ohrentrockner", "buy": false, "thing": 1185, "f": ["household", "personal care", "health"]}
+{"src": "off_home", "lang": "de", "text": "Papierfalzmaschinen", "buy": false, "thing": 1197, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Pinnwände", "buy": true, "thing": 1183, "c": ["household"], "p": [], "a": ["bulletin board", "pinboard", "cork board"]}
 {"src": "off_home", "lang": "de", "text": "Saucenspender", "buy": true, "thing": 1317, "c": ["household"], "p": [], "a": ["condiment dispenser", "sauce dispenser", "squeeze bottle"]}
-{"src": "off_home", "lang": "de", "text": "Schaugläser", "buy": false, "thing": 1323}
-{"src": "off_home", "lang": "de", "text": "Scheckformulare", "buy": false, "thing": 1326}
+{"src": "off_home", "lang": "de", "text": "Schaugläser", "buy": false, "thing": 1323, "f": ["household"]}
+{"src": "off_home", "lang": "de", "text": "Scheckformulare", "buy": false, "thing": 1326, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Schleifzubehör", "buy": true, "thing": 1339, "c": ["household"], "p": [], "a": ["sanding accessories", "sandpaper", "sanding discs"]}
 {"src": "off_home", "lang": "de", "text": "Schmortöpfe", "buy": true, "thing": 1114, "c": ["household"], "p": [], "a": ["dutch oven", "casserole pot", "cast iron pot"]}
 {"src": "off_home", "lang": "de", "text": "Schnapsgläser", "buy": true, "thing": 1196, "c": ["household"], "p": [], "a": ["shot glasses", "shot glass"]}
 {"src": "off_home", "lang": "de", "text": "Schrauben", "buy": true, "thing": 1351, "c": ["household"], "p": [], "a": ["screws", "screw"]}
 {"src": "off_home", "lang": "de", "text": "Schraubenschlüssel", "buy": true, "thing": 1269, "c": ["household"], "p": [], "a": ["wrench", "spanner", "adjustable wrench"]}
-{"src": "off_home", "lang": "de", "text": "Schraubverbinder", "buy": false, "thing": 1182}
+{"src": "off_home", "lang": "de", "text": "Schraubverbinder", "buy": false, "thing": 1182, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Schreibunterlagen", "buy": true, "thing": 1236, "c": ["household"], "p": [], "a": ["desk pad", "writing pad", "desk mat"]}
 {"src": "off_home", "lang": "de", "text": "Schrumpfschläuche", "buy": true, "thing": 1285, "c": ["household"], "p": [], "a": ["heat shrink tubing"]}
 {"src": "off_home", "lang": "de", "text": "Schubladensysteme", "buy": true, "thing": 1362, "c": ["household"], "p": [], "a": ["storage drawers", "drawer unit"]}
@@ -539,36 +539,36 @@
 {"src": "off_home", "lang": "de", "text": "Strohhalm", "buy": true, "thing": 1360, "c": ["household"], "p": ["🥤"], "a": ["drinking straws", "straws"]}
 {"src": "off_home", "lang": "de", "text": "Tafelgeschirr", "buy": true, "thing": 1354, "c": ["household"], "p": [], "a": ["tableware", "dinnerware", "plates"]}
 {"src": "off_home", "lang": "de", "text": "Teekocher", "buy": true, "thing": 1365, "c": ["household"], "p": ["🫖"], "a": ["tea maker", "electric teapot", "kettle", "teapot"]}
-{"src": "off_home", "lang": "de", "text": "Therapieschaukeln", "buy": false, "thing": 1308}
+{"src": "off_home", "lang": "de", "text": "Therapieschaukeln", "buy": false, "thing": 1308, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "de", "text": "Thermokocher", "buy": true, "thing": 1140, "c": ["household"], "p": [], "a": ["thermal cooker"]}
 {"src": "off_home", "lang": "de", "text": "Toaster", "buy": true, "thing": 1244, "c": ["household"], "p": ["🍞"], "a": ["toaster"]}
 {"src": "off_home", "lang": "de", "text": "Töpfchen", "buy": true, "thing": 1316, "c": ["baby"], "p": [], "a": ["potty seat", "potty", "toilet training seat"]}
 {"src": "off_home", "lang": "de", "text": "Türstopper", "buy": true, "thing": 1190, "c": ["household"], "p": [], "a": ["door stop", "door stopper"]}
-{"src": "off_home", "lang": "de", "text": "Waschbeckenfüße", "buy": false, "thing": 1327}
+{"src": "off_home", "lang": "de", "text": "Waschbeckenfüße", "buy": false, "thing": 1327, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Wasserschaltuhren", "buy": true, "thing": 1294, "c": ["household"], "p": [], "a": ["water timer", "irrigation timer"]}
-{"src": "off_home", "lang": "de", "text": "Werkzeugständer", "buy": false, "thing": 1119}
+{"src": "off_home", "lang": "de", "text": "Werkzeugständer", "buy": false, "thing": 1119, "f": ["household"]}
 {"src": "off_home", "lang": "de", "text": "Zahnprothesehaftmittel", "buy": true, "thing": 1368, "c": ["personal care", "health"], "p": ["🦷"], "a": ["denture adhesive", "denture cream"]}
 {"src": "off_home", "lang": "de", "text": "Ziseliermesser", "buy": true, "thing": 1159, "c": ["household"], "p": ["🍋"], "a": ["citrus zester", "channel knife", "zester"]}
-{"src": "off_home", "lang": "en", "text": "AV Carts", "buy": false, "thing": 1151}
+{"src": "off_home", "lang": "en", "text": "AV Carts", "buy": false, "thing": 1151, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Anti-Perspirant", "buy": true, "thing": 1202, "c": ["personal care"], "p": [], "a": ["antiperspirant", "deodorant"]}
 {"src": "off_home", "lang": "en", "text": "Binder Clips", "buy": true, "thing": 1130, "c": ["household"], "p": [], "a": ["binder clips", "paper clips"]}
 {"src": "off_home", "lang": "en", "text": "Blood Pressure Monitors", "buy": true, "thing": 1128, "c": ["health"], "p": [], "a": ["blood pressure monitor"]}
-{"src": "off_home", "lang": "en", "text": "Book Carts", "buy": false, "thing": 1241}
+{"src": "off_home", "lang": "en", "text": "Book Carts", "buy": false, "thing": 1241, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Bottle Caps", "buy": true, "thing": 1120, "c": ["household"], "p": [], "a": ["bottle caps", "bottle stoppers"]}
 {"src": "off_home", "lang": "en", "text": "Breath Spray", "buy": true, "thing": 1181, "c": ["personal care", "health"], "p": [], "a": ["breath spray", "mouth spray", "breath freshener"]}
 {"src": "off_home", "lang": "en", "text": "Bulletin Boards", "buy": true, "thing": 1183, "c": ["household"], "p": [], "a": ["bulletin board", "pinboard", "cork board"]}
 {"src": "off_home", "lang": "en", "text": "Can Organizers", "buy": true, "thing": 1258, "c": ["household"], "p": [], "a": ["can organizer", "can rack"]}
-{"src": "off_home", "lang": "en", "text": "Carbon Brushes", "buy": false, "thing": 1195}
+{"src": "off_home", "lang": "en", "text": "Carbon Brushes", "buy": false, "thing": 1195, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Cat Food", "buy": true, "thing": 1268, "c": ["pet"], "p": ["🐈", "🐾"], "a": ["cat food"]}
 {"src": "off_home", "lang": "en", "text": "Cat Furniture", "buy": true, "thing": 1208, "c": ["pet"], "p": ["🐈"], "a": ["cat furniture", "cat tree", "scratching post"]}
 {"src": "off_home", "lang": "en", "text": "Channel Knives", "buy": true, "thing": 1159, "c": ["household"], "p": ["🍋"], "a": ["citrus zester", "channel knife", "zester"]}
-{"src": "off_home", "lang": "en", "text": "Checks", "buy": false, "thing": 1326}
+{"src": "off_home", "lang": "en", "text": "Checks", "buy": false, "thing": 1326, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Coffee Grinders", "buy": true, "thing": 1134, "c": ["household"], "p": ["☕"], "a": ["coffee grinder"]}
 {"src": "off_home", "lang": "en", "text": "Condiment Dispensers", "buy": true, "thing": 1317, "c": ["household"], "p": [], "a": ["condiment dispenser", "sauce dispenser", "squeeze bottle"]}
 {"src": "off_home", "lang": "en", "text": "Cookie Cutters", "buy": true, "thing": 1343, "c": ["household"], "p": ["🍪"], "a": ["cookie cutters"]}
 {"src": "off_home", "lang": "en", "text": "Cookie Presses", "buy": true, "thing": 1318, "c": ["household"], "p": [], "a": ["cookie press", "biscuit press"]}
 {"src": "off_home", "lang": "en", "text": "Corkscrews", "buy": true, "thing": 1305, "c": ["household"], "p": ["🍷"], "a": ["corkscrew", "bottle opener"]}
-{"src": "off_home", "lang": "en", "text": "Crutches", "buy": false, "thing": 1303}
+{"src": "off_home", "lang": "en", "text": "Crutches", "buy": false, "thing": 1303, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "en", "text": "Denture Adhesives", "buy": true, "thing": 1368, "c": ["personal care", "health"], "p": ["🦷"], "a": ["denture adhesive", "denture cream"]}
 {"src": "off_home", "lang": "en", "text": "Diaper Rash Treatments", "buy": true, "thing": 1261, "c": ["baby", "health"], "p": [], "a": ["diaper rash cream", "nappy rash cream", "diaper cream"]}
 {"src": "off_home", "lang": "en", "text": "Door Stops", "buy": true, "thing": 1190, "c": ["household"], "p": [], "a": ["door stop", "door stopper"]}
@@ -576,22 +576,22 @@
 {"src": "off_home", "lang": "en", "text": "Drinking straws", "buy": true, "thing": 1360, "c": ["household"], "p": ["🥤"], "a": ["drinking straws", "straws"]}
 {"src": "off_home", "lang": "en", "text": "Drip Coffee Makers", "buy": true, "thing": 1314, "c": ["household"], "p": ["☕"], "a": ["coffee maker", "drip coffee maker", "filter coffee machine"]}
 {"src": "off_home", "lang": "en", "text": "Dutch Ovens", "buy": true, "thing": 1114, "c": ["household"], "p": [], "a": ["dutch oven", "casserole pot", "cast iron pot"]}
-{"src": "off_home", "lang": "en", "text": "Ear Dryers", "buy": false, "thing": 1185}
+{"src": "off_home", "lang": "en", "text": "Ear Dryers", "buy": false, "thing": 1185, "f": ["household", "personal care", "health"]}
 {"src": "off_home", "lang": "en", "text": "Easel Pads", "buy": true, "thing": 1281, "c": ["household"], "p": [], "a": ["flipchart pad", "flip chart paper", "easel pad"]}
-{"src": "off_home", "lang": "en", "text": "Easels", "buy": false, "thing": 1204}
+{"src": "off_home", "lang": "en", "text": "Easels", "buy": false, "thing": 1204, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Egg Cups", "buy": true, "thing": 1112, "c": ["household"], "p": ["🥚"], "a": ["egg cups", "egg cup"]}
-{"src": "off_home", "lang": "en", "text": "Electrical Conduit", "buy": false, "thing": 1290}
+{"src": "off_home", "lang": "en", "text": "Electrical Conduit", "buy": false, "thing": 1290, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Epilators", "buy": true, "thing": 1347, "c": ["personal care"], "p": [], "a": ["epilator"]}
 {"src": "off_home", "lang": "en", "text": "Financial Calculators", "buy": true, "thing": 1199, "c": ["household"], "p": [], "a": ["financial calculator", "calculator"]}
-{"src": "off_home", "lang": "en", "text": "Fixture Plates", "buy": false, "thing": 1224}
+{"src": "off_home", "lang": "en", "text": "Fixture Plates", "buy": false, "thing": 1224, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Fluorescent Tubes", "buy": true, "thing": 1164, "c": ["household"], "p": ["💡"], "a": ["fluorescent tube", "fluorescent light tube", "light bulb"]}
 {"src": "off_home", "lang": "en", "text": "Food Dispensers", "buy": true, "thing": 1201, "c": ["household"], "p": [], "a": ["food dispenser", "cereal dispenser"]}
 {"src": "off_home", "lang": "en", "text": "Food Warmers", "buy": true, "thing": 1274, "c": ["household"], "p": [], "a": ["food warmer", "warming plate", "hot plate"]}
 {"src": "off_home", "lang": "en", "text": "Forks", "buy": true, "thing": 1116, "c": ["household"], "p": [], "a": ["forks", "fork", "cutlery"]}
-{"src": "off_home", "lang": "en", "text": "Generators", "buy": false, "thing": 1173}
+{"src": "off_home", "lang": "en", "text": "Generators", "buy": false, "thing": 1173, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Grill Presses", "buy": true, "thing": 1272, "c": ["household"], "p": [], "a": ["grill press", "burger press", "bacon press"]}
 {"src": "off_home", "lang": "en", "text": "Hair Styling Tools", "buy": true, "thing": 1243, "c": ["personal care"], "p": [], "a": ["hair styling tools", "hair straightener", "curling iron", "hair dryer"]}
-{"src": "off_home", "lang": "en", "text": "Hearing Aids", "buy": false, "thing": 1324}
+{"src": "off_home", "lang": "en", "text": "Hearing Aids", "buy": false, "thing": 1324, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "en", "text": "Heat-Shrink Tubing", "buy": true, "thing": 1285, "c": ["household"], "p": [], "a": ["heat shrink tubing"]}
 {"src": "off_home", "lang": "en", "text": "Household Disinfectants", "buy": true, "thing": 1193, "c": ["household"], "p": [], "a": ["household disinfectant", "disinfectant", "disinfectant spray"]}
 {"src": "off_home", "lang": "en", "text": "Household Storage Drawers", "buy": true, "thing": 1362, "c": ["household"], "p": [], "a": ["storage drawers", "drawer unit"]}
@@ -599,13 +599,13 @@
 {"src": "off_home", "lang": "en", "text": "Label Makers", "buy": true, "thing": 1334, "c": ["household"], "p": [], "a": ["label maker", "label printer"]}
 {"src": "off_home", "lang": "en", "text": "Lamps", "buy": true, "thing": 1234, "c": ["household"], "p": ["💡"], "a": ["lamp", "lamps"]}
 {"src": "off_home", "lang": "en", "text": "Lighter Fluid", "buy": true, "thing": 1177, "c": ["household"], "p": [], "a": ["lighter fluid", "firelighter fluid", "lighter gas"]}
-{"src": "off_home", "lang": "en", "text": "Massage Tables", "buy": false, "thing": 1350}
+{"src": "off_home", "lang": "en", "text": "Massage Tables", "buy": false, "thing": 1350, "f": ["household", "personal care", "health"]}
 {"src": "off_home", "lang": "en", "text": "Medical Thermometers", "buy": true, "thing": 1235, "c": ["health"], "p": ["🌡"], "a": ["medical thermometer", "fever thermometer", "thermometer"]}
 {"src": "off_home", "lang": "en", "text": "Menstrual products", "buy": true, "thing": 1325, "c": ["personal care"], "p": [], "a": ["period products", "sanitary pads", "tampons"]}
 {"src": "off_home", "lang": "en", "text": "Mounting Putty", "buy": true, "thing": 1251, "c": ["household"], "p": [], "a": ["mounting putty", "poster putty", "blu tack", "adhesive putty"]}
 {"src": "off_home", "lang": "en", "text": "Nail Pullers", "buy": true, "thing": 1332, "c": ["household"], "p": [], "a": ["nail puller", "pry bar", "crowbar"]}
 {"src": "off_home", "lang": "en", "text": "Nails", "buy": true, "thing": 1142, "c": ["household"], "p": [], "a": ["nails"]}
-{"src": "off_home", "lang": "en", "text": "Paper Folding Machines", "buy": false, "thing": 1197}
+{"src": "off_home", "lang": "en", "text": "Paper Folding Machines", "buy": false, "thing": 1197, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Pasta Makers", "buy": true, "thing": 1210, "c": ["household"], "p": ["🍝"], "a": ["pasta maker", "pasta machine"]}
 {"src": "off_home", "lang": "en", "text": "Pencil Boards", "buy": true, "thing": 1236, "c": ["household"], "p": [], "a": ["desk pad", "writing pad", "desk mat"]}
 {"src": "off_home", "lang": "en", "text": "Pet Bowl Mats", "buy": true, "thing": 1179, "c": ["pet"], "p": ["🐾"], "a": ["pet bowl mat", "pet placemat"]}
@@ -614,26 +614,26 @@
 {"src": "off_home", "lang": "en", "text": "Primers", "buy": true, "thing": 1256, "c": ["household"], "p": [], "a": ["primer", "paint primer"]}
 {"src": "off_home", "lang": "en", "text": "Ricers", "buy": true, "thing": 1170, "c": ["household"], "p": ["🥔"], "a": ["potato ricer", "potato masher"]}
 {"src": "off_home", "lang": "en", "text": "Rinse Aids", "buy": true, "thing": 1225, "c": ["household"], "p": [], "a": ["rinse aid", "dishwasher rinse aid"]}
-{"src": "off_home", "lang": "en", "text": "Roof Flashings", "buy": false, "thing": 1249}
-{"src": "off_home", "lang": "en", "text": "Routing Tools", "buy": false, "thing": 1321}
+{"src": "off_home", "lang": "en", "text": "Roof Flashings", "buy": false, "thing": 1249, "f": ["household"]}
+{"src": "off_home", "lang": "en", "text": "Routing Tools", "buy": false, "thing": 1321, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Sanding Accessories", "buy": true, "thing": 1339, "c": ["household"], "p": [], "a": ["sanding accessories", "sandpaper", "sanding discs"]}
 {"src": "off_home", "lang": "en", "text": "Saucepans", "buy": true, "thing": 1122, "c": ["household"], "p": [], "a": ["saucepan", "pan", "pot"]}
-{"src": "off_home", "lang": "en", "text": "Screw Posts", "buy": false, "thing": 1182}
+{"src": "off_home", "lang": "en", "text": "Screw Posts", "buy": false, "thing": 1182, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Screws", "buy": true, "thing": 1351, "c": ["household"], "p": [], "a": ["screws", "screw"]}
 {"src": "off_home", "lang": "en", "text": "Shot Glasses", "buy": true, "thing": 1196, "c": ["household"], "p": [], "a": ["shot glasses", "shot glass"]}
-{"src": "off_home", "lang": "en", "text": "Sight Levels", "buy": false, "thing": 1323}
-{"src": "off_home", "lang": "en", "text": "Sink Legs", "buy": false, "thing": 1327}
+{"src": "off_home", "lang": "en", "text": "Sight Levels", "buy": false, "thing": 1323, "f": ["household"]}
+{"src": "off_home", "lang": "en", "text": "Sink Legs", "buy": false, "thing": 1327, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Soldering Irons", "buy": true, "thing": 1187, "c": ["household"], "p": [], "a": ["soldering iron"]}
 {"src": "off_home", "lang": "en", "text": "Spoon Rests", "buy": true, "thing": 1152, "c": ["household"], "p": [], "a": ["spoon rest"]}
 {"src": "off_home", "lang": "en", "text": "Tableware", "buy": true, "thing": 1354, "c": ["household"], "p": [], "a": ["tableware", "dinnerware", "plates"]}
 {"src": "off_home", "lang": "en", "text": "Tape Measures", "buy": true, "thing": 1288, "c": ["household"], "p": [], "a": ["tape measure", "measuring tape"]}
 {"src": "off_home", "lang": "en", "text": "Tea Makers", "buy": true, "thing": 1365, "c": ["household"], "p": ["🫖"], "a": ["tea maker", "electric teapot", "kettle", "teapot"]}
-{"src": "off_home", "lang": "en", "text": "Therapeutic Swings", "buy": false, "thing": 1308}
+{"src": "off_home", "lang": "en", "text": "Therapeutic Swings", "buy": false, "thing": 1308, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "en", "text": "Thermal Cookers", "buy": true, "thing": 1140, "c": ["household"], "p": [], "a": ["thermal cooker"]}
 {"src": "off_home", "lang": "en", "text": "Toasters", "buy": true, "thing": 1244, "c": ["household"], "p": ["🍞"], "a": ["toaster"]}
-{"src": "off_home", "lang": "en", "text": "Tool Stands", "buy": false, "thing": 1119}
+{"src": "off_home", "lang": "en", "text": "Tool Stands", "buy": false, "thing": 1119, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Water Timers", "buy": true, "thing": 1294, "c": ["household"], "p": [], "a": ["water timer", "irrigation timer"]}
-{"src": "off_home", "lang": "en", "text": "Windows", "buy": false, "thing": 1125}
+{"src": "off_home", "lang": "en", "text": "Windows", "buy": false, "thing": 1125, "f": ["household"]}
 {"src": "off_home", "lang": "en", "text": "Work Lights", "buy": true, "thing": 1275, "c": ["household"], "p": ["💡"], "a": ["work light", "flashlight"]}
 {"src": "off_home", "lang": "en", "text": "Wrenches", "buy": true, "thing": 1269, "c": ["household"], "p": [], "a": ["wrench", "spanner", "adjustable wrench"]}
 {"src": "off_home", "lang": "es", "text": "Abrillantadores", "buy": true, "thing": 1225, "c": ["household"], "p": [], "a": ["rinse aid", "dishwasher rinse aid"]}
@@ -643,71 +643,71 @@
 {"src": "off_home", "lang": "es", "text": "Adhesivos para dentadura", "buy": true, "thing": 1368, "c": ["personal care", "health"], "p": ["🦷"], "a": ["denture adhesive", "denture cream"]}
 {"src": "off_home", "lang": "es", "text": "Alfombrillas para comederos", "buy": true, "thing": 1179, "c": ["pet"], "p": ["🐾"], "a": ["pet bowl mat", "pet placemat"]}
 {"src": "off_home", "lang": "es", "text": "Antitranspirante", "buy": true, "thing": 1202, "c": ["personal care"], "p": [], "a": ["antiperspirant", "deodorant"]}
-{"src": "off_home", "lang": "es", "text": "Audífonos", "buy": false, "thing": 1324}
-{"src": "off_home", "lang": "es", "text": "Bornes de tornillo", "buy": false, "thing": 1182}
-{"src": "off_home", "lang": "es", "text": "Caballetes de oficina", "buy": false, "thing": 1204}
+{"src": "off_home", "lang": "es", "text": "Audífonos", "buy": false, "thing": 1324, "f": ["household", "health", "personal care"]}
+{"src": "off_home", "lang": "es", "text": "Bornes de tornillo", "buy": false, "thing": 1182, "f": ["household"]}
+{"src": "off_home", "lang": "es", "text": "Caballetes de oficina", "buy": false, "thing": 1204, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Cacillos", "buy": true, "thing": 1122, "c": ["household"], "p": [], "a": ["saucepan", "pan", "pot"]}
 {"src": "off_home", "lang": "es", "text": "Cafeteras de filtro", "buy": true, "thing": 1314, "c": ["household"], "p": ["☕"], "a": ["coffee maker", "drip coffee maker", "filter coffee machine"]}
 {"src": "off_home", "lang": "es", "text": "Cajones de almacenaje doméstico", "buy": true, "thing": 1362, "c": ["household"], "p": [], "a": ["storage drawers", "drawer unit"]}
 {"src": "off_home", "lang": "es", "text": "Calculadoras financieras", "buy": true, "thing": 1199, "c": ["household"], "p": [], "a": ["financial calculator", "calculator"]}
 {"src": "off_home", "lang": "es", "text": "Calentadores de comida", "buy": true, "thing": 1274, "c": ["household"], "p": [], "a": ["food warmer", "warming plate", "hot plate"]}
 {"src": "off_home", "lang": "es", "text": "Cargadores para herramientas eléctricas", "buy": true, "thing": 1277, "c": ["household"], "p": ["🔌", "🔋"], "a": ["power tool charger", "battery charger"]}
-{"src": "off_home", "lang": "es", "text": "Carritos de libros", "buy": false, "thing": 1241}
-{"src": "off_home", "lang": "es", "text": "Carritos para equipos audiovisuales", "buy": false, "thing": 1151}
+{"src": "off_home", "lang": "es", "text": "Carritos de libros", "buy": false, "thing": 1241, "f": ["household"]}
+{"src": "off_home", "lang": "es", "text": "Carritos para equipos audiovisuales", "buy": false, "thing": 1151, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Cautines", "buy": true, "thing": 1187, "c": ["household"], "p": [], "a": ["soldering iron"]}
-{"src": "off_home", "lang": "es", "text": "Cheques", "buy": false, "thing": 1326}
+{"src": "off_home", "lang": "es", "text": "Cheques", "buy": false, "thing": 1326, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Cinta métrica", "buy": true, "thing": 1288, "c": ["household"], "p": [], "a": ["tape measure", "measuring tape"]}
 {"src": "off_home", "lang": "es", "text": "Clavos", "buy": true, "thing": 1142, "c": ["household"], "p": [], "a": ["nails"]}
-{"src": "off_home", "lang": "es", "text": "Columpios terapéuticos", "buy": false, "thing": 1308}
+{"src": "off_home", "lang": "es", "text": "Columpios terapéuticos", "buy": false, "thing": 1308, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "es", "text": "Comida para gatos", "buy": true, "thing": 1268, "c": ["pet"], "p": ["🐈", "🐾"], "a": ["cat food"]}
-{"src": "off_home", "lang": "es", "text": "Conducto eléctrico", "buy": false, "thing": 1290}
+{"src": "off_home", "lang": "es", "text": "Conducto eléctrico", "buy": false, "thing": 1290, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Copas para huevos", "buy": true, "thing": 1112, "c": ["household"], "p": ["🥚"], "a": ["egg cups", "egg cup"]}
 {"src": "off_home", "lang": "es", "text": "Depiladoras", "buy": true, "thing": 1347, "c": ["personal care"], "p": [], "a": ["epilator"]}
 {"src": "off_home", "lang": "es", "text": "Desinfectantes domésticos", "buy": true, "thing": 1193, "c": ["household"], "p": [], "a": ["household disinfectant", "disinfectant", "disinfectant spray"]}
 {"src": "off_home", "lang": "es", "text": "Dispensadores de comida", "buy": true, "thing": 1201, "c": ["household"], "p": [], "a": ["food dispenser", "cereal dispenser"]}
 {"src": "off_home", "lang": "es", "text": "Dispensadores de condimentos", "buy": true, "thing": 1317, "c": ["household"], "p": [], "a": ["condiment dispenser", "sauce dispenser", "squeeze bottle"]}
-{"src": "off_home", "lang": "es", "text": "Escobillas de carbono", "buy": false, "thing": 1195}
+{"src": "off_home", "lang": "es", "text": "Escobillas de carbono", "buy": false, "thing": 1195, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Espray para el aliento", "buy": true, "thing": 1181, "c": ["personal care", "health"], "p": [], "a": ["breath spray", "mouth spray", "breath freshener"]}
 {"src": "off_home", "lang": "es", "text": "Etiquetadoras", "buy": true, "thing": 1334, "c": ["household"], "p": [], "a": ["label maker", "label printer"]}
 {"src": "off_home", "lang": "es", "text": "Gas para encendedores", "buy": true, "thing": 1177, "c": ["household"], "p": [], "a": ["lighter fluid", "firelighter fluid", "lighter gas"]}
-{"src": "off_home", "lang": "es", "text": "Generadores", "buy": false, "thing": 1173}
+{"src": "off_home", "lang": "es", "text": "Generadores", "buy": false, "thing": 1173, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Iluminación de trabajo", "buy": true, "thing": 1275, "c": ["household"], "p": ["💡"], "a": ["work light", "flashlight"]}
 {"src": "off_home", "lang": "es", "text": "Llaves inglesas", "buy": true, "thing": 1269, "c": ["household"], "p": [], "a": ["wrench", "spanner", "adjustable wrench"]}
 {"src": "off_home", "lang": "es", "text": "Lámparas móviles", "buy": true, "thing": 1234, "c": ["household"], "p": ["💡"], "a": ["lamp", "lamps"]}
 {"src": "off_home", "lang": "es", "text": "Masilla adhesiva", "buy": true, "thing": 1251, "c": ["household"], "p": [], "a": ["mounting putty", "poster putty", "blu tack", "adhesive putty"]}
-{"src": "off_home", "lang": "es", "text": "Mesas de masaje", "buy": false, "thing": 1350}
+{"src": "off_home", "lang": "es", "text": "Mesas de masaje", "buy": false, "thing": 1350, "f": ["household", "personal care", "health"]}
 {"src": "off_home", "lang": "es", "text": "Mobiliario para gatos", "buy": true, "thing": 1208, "c": ["pet"], "p": ["🐈"], "a": ["cat furniture", "cat tree", "scratching post"]}
 {"src": "off_home", "lang": "es", "text": "Moldes de galletas", "buy": true, "thing": 1343, "c": ["household"], "p": ["🍪"], "a": ["cookie cutters"]}
 {"src": "off_home", "lang": "es", "text": "Molinillos de café", "buy": true, "thing": 1134, "c": ["household"], "p": ["☕"], "a": ["coffee grinder"]}
 {"src": "off_home", "lang": "es", "text": "Monitores de presión sanguínea", "buy": true, "thing": 1128, "c": ["health"], "p": [], "a": ["blood pressure monitor"]}
-{"src": "off_home", "lang": "es", "text": "Muletas", "buy": false, "thing": 1303}
+{"src": "off_home", "lang": "es", "text": "Muletas", "buy": false, "thing": 1303, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "es", "text": "Máquinas para hacer pasta", "buy": true, "thing": 1210, "c": ["household"], "p": ["🍝"], "a": ["pasta maker", "pasta machine"]}
-{"src": "off_home", "lang": "es", "text": "Niveles ópticos", "buy": false, "thing": 1323}
+{"src": "off_home", "lang": "es", "text": "Niveles ópticos", "buy": false, "thing": 1323, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Ollas de hierro", "buy": true, "thing": 1114, "c": ["household"], "p": [], "a": ["dutch oven", "casserole pot", "cast iron pot"]}
 {"src": "off_home", "lang": "es", "text": "Ollas térmicas", "buy": true, "thing": 1140, "c": ["household"], "p": [], "a": ["thermal cooker"]}
 {"src": "off_home", "lang": "es", "text": "Organizadores de latas", "buy": true, "thing": 1258, "c": ["household"], "p": [], "a": ["can organizer", "can rack"]}
 {"src": "off_home", "lang": "es", "text": "Pajilla", "buy": true, "thing": 1360, "c": ["household"], "p": ["🥤"], "a": ["drinking straws", "straws"]}
 {"src": "off_home", "lang": "es", "text": "Palas para hielo", "buy": true, "thing": 1355, "c": ["household"], "p": [], "a": ["ice scoop"]}
 {"src": "off_home", "lang": "es", "text": "Pasapurés", "buy": true, "thing": 1170, "c": ["household"], "p": ["🥔"], "a": ["potato ricer", "potato masher"]}
-{"src": "off_home", "lang": "es", "text": "Pies de lavabo", "buy": false, "thing": 1327}
+{"src": "off_home", "lang": "es", "text": "Pies de lavabo", "buy": false, "thing": 1327, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Pinturas de fondo", "buy": true, "thing": 1256, "c": ["household"], "p": [], "a": ["primer", "paint primer"]}
 {"src": "off_home", "lang": "es", "text": "Pinzas para papel", "buy": true, "thing": 1130, "c": ["household"], "p": [], "a": ["binder clips", "paper clips"]}
-{"src": "off_home", "lang": "es", "text": "Placas de montaje", "buy": false, "thing": 1224}
-{"src": "off_home", "lang": "es", "text": "Plegadoras de papel", "buy": false, "thing": 1197}
+{"src": "off_home", "lang": "es", "text": "Placas de montaje", "buy": false, "thing": 1224, "f": ["household"]}
+{"src": "off_home", "lang": "es", "text": "Plegadoras de papel", "buy": false, "thing": 1197, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Portabrocas", "buy": true, "thing": 1250, "c": ["household"], "p": [], "a": ["drill chuck"]}
 {"src": "off_home", "lang": "es", "text": "Prensa para galletas", "buy": true, "thing": 1318, "c": ["household"], "p": [], "a": ["cookie press", "biscuit press"]}
 {"src": "off_home", "lang": "es", "text": "Prensas para barbacoa", "buy": true, "thing": 1272, "c": ["household"], "p": [], "a": ["grill press", "burger press", "bacon press"]}
 {"src": "off_home", "lang": "es", "text": "Productos menstruales", "buy": true, "thing": 1325, "c": ["personal care"], "p": [], "a": ["period products", "sanitary pads", "tampons"]}
 {"src": "off_home", "lang": "es", "text": "Protectores de escritorio", "buy": true, "thing": 1236, "c": ["household"], "p": [], "a": ["desk pad", "writing pad", "desk mat"]}
-{"src": "off_home", "lang": "es", "text": "Rebajadoras", "buy": false, "thing": 1321}
+{"src": "off_home", "lang": "es", "text": "Rebajadoras", "buy": false, "thing": 1321, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Reposacucharas", "buy": true, "thing": 1152, "c": ["household"], "p": [], "a": ["spoon rest"]}
 {"src": "off_home", "lang": "es", "text": "Rotafolios", "buy": true, "thing": 1281, "c": ["household"], "p": [], "a": ["flipchart pad", "flip chart paper", "easel pad"]}
 {"src": "off_home", "lang": "es", "text": "Sacaclavos", "buy": true, "thing": 1332, "c": ["household"], "p": [], "a": ["nail puller", "pry bar", "crowbar"]}
 {"src": "off_home", "lang": "es", "text": "Sacacorchos", "buy": true, "thing": 1305, "c": ["household"], "p": ["🍷"], "a": ["corkscrew", "bottle opener"]}
-{"src": "off_home", "lang": "es", "text": "Secadores para los oídos", "buy": false, "thing": 1185}
-{"src": "off_home", "lang": "es", "text": "Soportes para herramientas", "buy": false, "thing": 1119}
+{"src": "off_home", "lang": "es", "text": "Secadores para los oídos", "buy": false, "thing": 1185, "f": ["household", "personal care", "health"]}
+{"src": "off_home", "lang": "es", "text": "Soportes para herramientas", "buy": false, "thing": 1119, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Tablones de anuncios", "buy": true, "thing": 1183, "c": ["household"], "p": [], "a": ["bulletin board", "pinboard", "cork board"]}
-{"src": "off_home", "lang": "es", "text": "Tapajuntas de techo", "buy": false, "thing": 1249}
+{"src": "off_home", "lang": "es", "text": "Tapajuntas de techo", "buy": false, "thing": 1249, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Tapones", "buy": true, "thing": 1120, "c": ["household"], "p": [], "a": ["bottle caps", "bottle stoppers"]}
 {"src": "off_home", "lang": "es", "text": "Temporizadores de riego", "buy": true, "thing": 1294, "c": ["household"], "p": [], "a": ["water timer", "irrigation timer"]}
 {"src": "off_home", "lang": "es", "text": "Tenedores", "buy": true, "thing": 1116, "c": ["household"], "p": [], "a": ["forks", "fork", "cutlery"]}
@@ -721,29 +721,29 @@
 {"src": "off_home", "lang": "es", "text": "Tubos fluorescentes", "buy": true, "thing": 1164, "c": ["household"], "p": ["💡"], "a": ["fluorescent tube", "fluorescent light tube", "light bulb"]}
 {"src": "off_home", "lang": "es", "text": "Utensilios de mesa", "buy": true, "thing": 1354, "c": ["household"], "p": [], "a": ["tableware", "dinnerware", "plates"]}
 {"src": "off_home", "lang": "es", "text": "Vasos de chupito", "buy": true, "thing": 1196, "c": ["household"], "p": [], "a": ["shot glasses", "shot glass"]}
-{"src": "off_home", "lang": "es", "text": "Ventanas", "buy": false, "thing": 1125}
+{"src": "off_home", "lang": "es", "text": "Ventanas", "buy": false, "thing": 1125, "f": ["household"]}
 {"src": "off_home", "lang": "es", "text": "Útiles de peluquería", "buy": true, "thing": 1243, "c": ["personal care"], "p": [], "a": ["hair styling tools", "hair straightener", "curling iron", "hair dryer"]}
 {"src": "off_home", "lang": "fr", "text": "Accessoires de ponçage", "buy": true, "thing": 1339, "c": ["household"], "p": [], "a": ["sanding accessories", "sandpaper", "sanding discs"]}
 {"src": "off_home", "lang": "fr", "text": "Adhésifs pour dentiers", "buy": true, "thing": 1368, "c": ["personal care", "health"], "p": ["🦷"], "a": ["denture adhesive", "denture cream"]}
-{"src": "off_home", "lang": "fr", "text": "Aides auditives", "buy": false, "thing": 1324}
+{"src": "off_home", "lang": "fr", "text": "Aides auditives", "buy": false, "thing": 1324, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "fr", "text": "Allume-barbecue liquides", "buy": true, "thing": 1177, "c": ["household"], "p": [], "a": ["lighter fluid", "firelighter fluid", "lighter gas"]}
 {"src": "off_home", "lang": "fr", "text": "Anti-transpirants", "buy": true, "thing": 1202, "c": ["personal care"], "p": [], "a": ["antiperspirant", "deodorant"]}
 {"src": "off_home", "lang": "fr", "text": "Arrache-clous", "buy": true, "thing": 1332, "c": ["household"], "p": [], "a": ["nail puller", "pry bar", "crowbar"]}
 {"src": "off_home", "lang": "fr", "text": "Arts de la table", "buy": true, "thing": 1354, "c": ["household"], "p": [], "a": ["tableware", "dinnerware", "plates"]}
-{"src": "off_home", "lang": "fr", "text": "Balais de charbon", "buy": false, "thing": 1195}
-{"src": "off_home", "lang": "fr", "text": "Balançoires thérapeutiques", "buy": false, "thing": 1308}
+{"src": "off_home", "lang": "fr", "text": "Balais de charbon", "buy": false, "thing": 1195, "f": ["household"]}
+{"src": "off_home", "lang": "fr", "text": "Balançoires thérapeutiques", "buy": false, "thing": 1308, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "fr", "text": "Butoirs de porte", "buy": true, "thing": 1190, "c": ["household"], "p": [], "a": ["door stop", "door stopper"]}
-{"src": "off_home", "lang": "fr", "text": "Béquilles", "buy": false, "thing": 1303}
+{"src": "off_home", "lang": "fr", "text": "Béquilles", "buy": false, "thing": 1303, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "fr", "text": "Cafetières filtres", "buy": true, "thing": 1314, "c": ["household"], "p": ["☕"], "a": ["coffee maker", "drip coffee maker", "filter coffee machine"]}
 {"src": "off_home", "lang": "fr", "text": "Calculatrices financières", "buy": true, "thing": 1199, "c": ["household"], "p": [], "a": ["financial calculator", "calculator"]}
 {"src": "off_home", "lang": "fr", "text": "Capsules", "buy": true, "thing": 1120, "c": ["household"], "p": [], "a": ["bottle caps", "bottle stoppers"]}
 {"src": "off_home", "lang": "fr", "text": "Casseroles", "buy": true, "thing": 1122, "c": ["household"], "p": [], "a": ["saucepan", "pan", "pot"]}
 {"src": "off_home", "lang": "fr", "text": "Chargeurs de batteries", "buy": true, "thing": 1277, "c": ["household"], "p": ["🔌", "🔋"], "a": ["power tool charger", "battery charger"]}
-{"src": "off_home", "lang": "fr", "text": "Chariots pour livres", "buy": false, "thing": 1241}
+{"src": "off_home", "lang": "fr", "text": "Chariots pour livres", "buy": false, "thing": 1241, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Chauffe-repas", "buy": true, "thing": 1274, "c": ["household"], "p": [], "a": ["food warmer", "warming plate", "hot plate"]}
 {"src": "off_home", "lang": "fr", "text": "Chevalets de conférence", "buy": true, "thing": 1281, "c": ["household"], "p": [], "a": ["flipchart pad", "flip chart paper", "easel pad"]}
-{"src": "off_home", "lang": "fr", "text": "Chevalets de présentation", "buy": false, "thing": 1204}
-{"src": "off_home", "lang": "fr", "text": "Chèques", "buy": false, "thing": 1326}
+{"src": "off_home", "lang": "fr", "text": "Chevalets de présentation", "buy": false, "thing": 1204, "f": ["household"]}
+{"src": "off_home", "lang": "fr", "text": "Chèques", "buy": false, "thing": 1326, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Clous", "buy": true, "thing": 1142, "c": ["household"], "p": [], "a": ["nails"]}
 {"src": "off_home", "lang": "fr", "text": "Clés", "buy": true, "thing": 1269, "c": ["household"], "p": [], "a": ["wrench", "spanner", "adjustable wrench"]}
 {"src": "off_home", "lang": "fr", "text": "Cocottes", "buy": true, "thing": 1114, "c": ["household"], "p": [], "a": ["dutch oven", "casserole pot", "cast iron pot"]}
@@ -752,22 +752,22 @@
 {"src": "off_home", "lang": "fr", "text": "Cuiseurs lents", "buy": true, "thing": 1140, "c": ["household"], "p": [], "a": ["thermal cooker"]}
 {"src": "off_home", "lang": "fr", "text": "Distributeurs d'aliments", "buy": true, "thing": 1201, "c": ["household"], "p": [], "a": ["food dispenser", "cereal dispenser"]}
 {"src": "off_home", "lang": "fr", "text": "Distributeurs de condiments", "buy": true, "thing": 1317, "c": ["household"], "p": [], "a": ["condiment dispenser", "sauce dispenser", "squeeze bottle"]}
-{"src": "off_home", "lang": "fr", "text": "Défonceuses", "buy": false, "thing": 1321}
+{"src": "off_home", "lang": "fr", "text": "Défonceuses", "buy": false, "thing": 1321, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Désinfectants ménagers", "buy": true, "thing": 1193, "c": ["household"], "p": [], "a": ["household disinfectant", "disinfectant", "disinfectant spray"]}
 {"src": "off_home", "lang": "fr", "text": "Emporte-pièces", "buy": true, "thing": 1343, "c": ["household"], "p": ["🍪"], "a": ["cookie cutters"]}
-{"src": "off_home", "lang": "fr", "text": "Fenêtres", "buy": false, "thing": 1125}
+{"src": "off_home", "lang": "fr", "text": "Fenêtres", "buy": false, "thing": 1125, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Fers à souder", "buy": true, "thing": 1187, "c": ["household"], "p": [], "a": ["soldering iron"]}
 {"src": "off_home", "lang": "fr", "text": "Fourchettes", "buy": true, "thing": 1116, "c": ["household"], "p": [], "a": ["forks", "fork", "cutlery"]}
-{"src": "off_home", "lang": "fr", "text": "Gaine électrique", "buy": false, "thing": 1290}
+{"src": "off_home", "lang": "fr", "text": "Gaine électrique", "buy": false, "thing": 1290, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Grille-pains", "buy": true, "thing": 1244, "c": ["household"], "p": ["🍞"], "a": ["toaster"]}
-{"src": "off_home", "lang": "fr", "text": "Générateurs", "buy": false, "thing": 1173}
+{"src": "off_home", "lang": "fr", "text": "Générateurs", "buy": false, "thing": 1173, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Lampes", "buy": true, "thing": 1234, "c": ["household"], "p": ["💡"], "a": ["lamp", "lamps"]}
-{"src": "off_home", "lang": "fr", "text": "Lunettes de niveau", "buy": false, "thing": 1323}
+{"src": "off_home", "lang": "fr", "text": "Lunettes de niveau", "buy": false, "thing": 1323, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Machines à pâtes", "buy": true, "thing": 1210, "c": ["household"], "p": ["🍝"], "a": ["pasta maker", "pasta machine"]}
 {"src": "off_home", "lang": "fr", "text": "Machines à thé", "buy": true, "thing": 1365, "c": ["household"], "p": ["🫖"], "a": ["tea maker", "electric teapot", "kettle", "teapot"]}
 {"src": "off_home", "lang": "fr", "text": "Mandrins", "buy": true, "thing": 1250, "c": ["household"], "p": [], "a": ["drill chuck"]}
 {"src": "off_home", "lang": "fr", "text": "Mastic de fixation", "buy": true, "thing": 1251, "c": ["household"], "p": [], "a": ["mounting putty", "poster putty", "blu tack", "adhesive putty"]}
-{"src": "off_home", "lang": "fr", "text": "Meubles audio/vidéo à roulettes", "buy": false, "thing": 1151}
+{"src": "off_home", "lang": "fr", "text": "Meubles audio/vidéo à roulettes", "buy": false, "thing": 1151, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Meubles pour chats", "buy": true, "thing": 1208, "c": ["pet"], "p": ["🐈"], "a": ["cat furniture", "cat tree", "scratching post"]}
 {"src": "off_home", "lang": "fr", "text": "Moulins à café", "buy": true, "thing": 1134, "c": ["household"], "p": ["☕"], "a": ["coffee grinder"]}
 {"src": "off_home", "lang": "fr", "text": "Mètres à ruban", "buy": true, "thing": 1288, "c": ["household"], "p": [], "a": ["tape measure", "measuring tape"]}
@@ -776,10 +776,10 @@
 {"src": "off_home", "lang": "fr", "text": "Paille", "buy": true, "thing": 1360, "c": ["household"], "p": ["🥤"], "a": ["drinking straws", "straws"]}
 {"src": "off_home", "lang": "fr", "text": "Panneaux d'affichage", "buy": true, "thing": 1183, "c": ["household"], "p": [], "a": ["bulletin board", "pinboard", "cork board"]}
 {"src": "off_home", "lang": "fr", "text": "Peintures d'apprêt", "buy": true, "thing": 1256, "c": ["household"], "p": [], "a": ["primer", "paint primer"]}
-{"src": "off_home", "lang": "fr", "text": "Pieds de lavabo", "buy": false, "thing": 1327}
+{"src": "off_home", "lang": "fr", "text": "Pieds de lavabo", "buy": false, "thing": 1327, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Pinces doubles", "buy": true, "thing": 1130, "c": ["household"], "p": [], "a": ["binder clips", "paper clips"]}
-{"src": "off_home", "lang": "fr", "text": "Plaques d'usinage", "buy": false, "thing": 1224}
-{"src": "off_home", "lang": "fr", "text": "Plieuses à papier", "buy": false, "thing": 1197}
+{"src": "off_home", "lang": "fr", "text": "Plaques d'usinage", "buy": false, "thing": 1224, "f": ["household"]}
+{"src": "off_home", "lang": "fr", "text": "Plieuses à papier", "buy": false, "thing": 1197, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Porte-cuillères", "buy": true, "thing": 1152, "c": ["household"], "p": [], "a": ["spoon rest"]}
 {"src": "off_home", "lang": "fr", "text": "Pots pour enfants", "buy": true, "thing": 1316, "c": ["baby"], "p": [], "a": ["potty seat", "potty", "toilet training seat"]}
 {"src": "off_home", "lang": "fr", "text": "Presse-purées", "buy": true, "thing": 1170, "c": ["household"], "p": ["🥔"], "a": ["potato ricer", "potato masher"]}
@@ -790,12 +790,12 @@
 {"src": "off_home", "lang": "fr", "text": "Programmateurs d'arrosage", "buy": true, "thing": 1294, "c": ["household"], "p": [], "a": ["water timer", "irrigation timer"]}
 {"src": "off_home", "lang": "fr", "text": "Projecteurs de chantier", "buy": true, "thing": 1275, "c": ["household"], "p": ["💡"], "a": ["work light", "flashlight"]}
 {"src": "off_home", "lang": "fr", "text": "Range-canettes", "buy": true, "thing": 1258, "c": ["household"], "p": [], "a": ["can organizer", "can rack"]}
-{"src": "off_home", "lang": "fr", "text": "Solins de toiture", "buy": false, "thing": 1249}
+{"src": "off_home", "lang": "fr", "text": "Solins de toiture", "buy": false, "thing": 1249, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Sous-main", "buy": true, "thing": 1236, "c": ["household"], "p": [], "a": ["desk pad", "writing pad", "desk mat"]}
 {"src": "off_home", "lang": "fr", "text": "Spray pour l'haleine", "buy": true, "thing": 1181, "c": ["personal care", "health"], "p": [], "a": ["breath spray", "mouth spray", "breath freshener"]}
-{"src": "off_home", "lang": "fr", "text": "Supports pour outils", "buy": false, "thing": 1119}
-{"src": "off_home", "lang": "fr", "text": "Sèche-oreille", "buy": false, "thing": 1185}
-{"src": "off_home", "lang": "fr", "text": "Tables de massage", "buy": false, "thing": 1350}
+{"src": "off_home", "lang": "fr", "text": "Supports pour outils", "buy": false, "thing": 1119, "f": ["household"]}
+{"src": "off_home", "lang": "fr", "text": "Sèche-oreille", "buy": false, "thing": 1185, "f": ["household", "personal care", "health"]}
+{"src": "off_home", "lang": "fr", "text": "Tables de massage", "buy": false, "thing": 1350, "f": ["household", "personal care", "health"]}
 {"src": "off_home", "lang": "fr", "text": "Tapis pour gamelle", "buy": true, "thing": 1179, "c": ["pet"], "p": ["🐾"], "a": ["pet bowl mat", "pet placemat"]}
 {"src": "off_home", "lang": "fr", "text": "Tensiomètres", "buy": true, "thing": 1128, "c": ["health"], "p": [], "a": ["blood pressure monitor"]}
 {"src": "off_home", "lang": "fr", "text": "Thermomètres à usage médical", "buy": true, "thing": 1235, "c": ["health"], "p": ["🌡"], "a": ["medical thermometer", "fever thermometer", "thermometer"]}
@@ -806,36 +806,36 @@
 {"src": "off_home", "lang": "fr", "text": "Tubes thermorétrécissables", "buy": true, "thing": 1285, "c": ["household"], "p": [], "a": ["heat shrink tubing"]}
 {"src": "off_home", "lang": "fr", "text": "Verres à liqueur", "buy": true, "thing": 1196, "c": ["household"], "p": [], "a": ["shot glasses", "shot glass"]}
 {"src": "off_home", "lang": "fr", "text": "Vis", "buy": true, "thing": 1351, "c": ["household"], "p": [], "a": ["screws", "screw"]}
-{"src": "off_home", "lang": "fr", "text": "Vis radiculaires", "buy": false, "thing": 1182}
+{"src": "off_home", "lang": "fr", "text": "Vis radiculaires", "buy": false, "thing": 1182, "f": ["household"]}
 {"src": "off_home", "lang": "fr", "text": "Zesteurs", "buy": true, "thing": 1159, "c": ["household"], "p": ["🍋"], "a": ["citrus zester", "channel knife", "zester"]}
 {"src": "off_home", "lang": "fr", "text": "Épilateurs", "buy": true, "thing": 1347, "c": ["personal care"], "p": [], "a": ["epilator"]}
 {"src": "off_home", "lang": "fr", "text": "Étiqueteuses", "buy": true, "thing": 1334, "c": ["household"], "p": [], "a": ["label maker", "label printer"]}
 {"src": "off_home", "lang": "nl", "text": "Aanstekervloeistof", "buy": true, "thing": 1177, "c": ["household"], "p": [], "a": ["lighter fluid", "firelighter fluid", "lighter gas"]}
 {"src": "off_home", "lang": "nl", "text": "Antitranspirant", "buy": true, "thing": 1202, "c": ["personal care"], "p": [], "a": ["antiperspirant", "deodorant"]}
-{"src": "off_home", "lang": "nl", "text": "Audio- en videokarren", "buy": false, "thing": 1151}
+{"src": "off_home", "lang": "nl", "text": "Audio- en videokarren", "buy": false, "thing": 1151, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Behandeling van luieruitslag", "buy": true, "thing": 1261, "c": ["baby", "health"], "p": [], "a": ["diaper rash cream", "nappy rash cream", "diaper cream"]}
-{"src": "off_home", "lang": "nl", "text": "Bevestigingsplaten", "buy": false, "thing": 1224}
+{"src": "off_home", "lang": "nl", "text": "Bevestigingsplaten", "buy": false, "thing": 1224, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Bloeddrukmeters", "buy": true, "thing": 1128, "c": ["health"], "p": [], "a": ["blood pressure monitor"]}
-{"src": "off_home", "lang": "nl", "text": "Boekenkarren", "buy": false, "thing": 1241}
+{"src": "off_home", "lang": "nl", "text": "Boekenkarren", "buy": false, "thing": 1241, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Boorhouders", "buy": true, "thing": 1250, "c": ["household"], "p": [], "a": ["drill chuck"]}
-{"src": "off_home", "lang": "nl", "text": "Bovenfrees", "buy": false, "thing": 1321}
+{"src": "off_home", "lang": "nl", "text": "Bovenfrees", "buy": false, "thing": 1321, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Broodroosters", "buy": true, "thing": 1244, "c": ["household"], "p": ["🍞"], "a": ["toaster"]}
-{"src": "off_home", "lang": "nl", "text": "Busschroeven", "buy": false, "thing": 1182}
-{"src": "off_home", "lang": "nl", "text": "Cheques", "buy": false, "thing": 1326}
+{"src": "off_home", "lang": "nl", "text": "Busschroeven", "buy": false, "thing": 1182, "f": ["household"]}
+{"src": "off_home", "lang": "nl", "text": "Cheques", "buy": false, "thing": 1326, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Citrusschillers", "buy": true, "thing": 1159, "c": ["household"], "p": ["🍋"], "a": ["citrus zester", "channel knife", "zester"]}
 {"src": "off_home", "lang": "nl", "text": "Contactgrill", "buy": true, "thing": 1272, "c": ["household"], "p": [], "a": ["grill press", "burger press", "bacon press"]}
-{"src": "off_home", "lang": "nl", "text": "Dakvoeglood", "buy": false, "thing": 1249}
+{"src": "off_home", "lang": "nl", "text": "Dakvoeglood", "buy": false, "thing": 1249, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Deurstops", "buy": true, "thing": 1190, "c": ["household"], "p": [], "a": ["door stop", "door stopper"]}
 {"src": "off_home", "lang": "nl", "text": "Eierdopjes", "buy": true, "thing": 1112, "c": ["household"], "p": ["🥚"], "a": ["egg cups", "egg cup"]}
-{"src": "off_home", "lang": "nl", "text": "Elektriciteitsleidingen", "buy": false, "thing": 1290}
+{"src": "off_home", "lang": "nl", "text": "Elektriciteitsleidingen", "buy": false, "thing": 1290, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Epileerapparaten", "buy": true, "thing": 1347, "c": ["personal care"], "p": [], "a": ["epilator"]}
-{"src": "off_home", "lang": "nl", "text": "Ezels", "buy": false, "thing": 1204}
+{"src": "off_home", "lang": "nl", "text": "Ezels", "buy": false, "thing": 1204, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Financiële rekenmachines", "buy": true, "thing": 1199, "c": ["household"], "p": [], "a": ["financial calculator", "calculator"]}
 {"src": "off_home", "lang": "nl", "text": "Flessendoppen", "buy": true, "thing": 1120, "c": ["household"], "p": [], "a": ["bottle caps", "bottle stoppers"]}
 {"src": "off_home", "lang": "nl", "text": "Flipoverstandaarden", "buy": true, "thing": 1281, "c": ["household"], "p": [], "a": ["flipchart pad", "flip chart paper", "easel pad"]}
-{"src": "off_home", "lang": "nl", "text": "Gehoorapparaten", "buy": false, "thing": 1324}
-{"src": "off_home", "lang": "nl", "text": "Generatoren", "buy": false, "thing": 1173}
-{"src": "off_home", "lang": "nl", "text": "Gereedschapstandaarden", "buy": false, "thing": 1119}
+{"src": "off_home", "lang": "nl", "text": "Gehoorapparaten", "buy": false, "thing": 1324, "f": ["household", "health", "personal care"]}
+{"src": "off_home", "lang": "nl", "text": "Generatoren", "buy": false, "thing": 1173, "f": ["household"]}
+{"src": "off_home", "lang": "nl", "text": "Gereedschapstandaarden", "buy": false, "thing": 1119, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Gietijzeren pannen", "buy": true, "thing": 1114, "c": ["household"], "p": [], "a": ["dutch oven", "casserole pot", "cast iron pot"]}
 {"src": "off_home", "lang": "nl", "text": "Grondverf", "buy": true, "thing": 1256, "c": ["household"], "p": [], "a": ["primer", "paint primer"]}
 {"src": "off_home", "lang": "nl", "text": "Grove zeven", "buy": true, "thing": 1170, "c": ["household"], "p": ["🥔"], "a": ["potato ricer", "potato masher"]}
@@ -848,32 +848,32 @@
 {"src": "off_home", "lang": "nl", "text": "Koekjesvormen", "buy": true, "thing": 1343, "c": ["household"], "p": ["🍪"], "a": ["cookie cutters"]}
 {"src": "off_home", "lang": "nl", "text": "Koffiemolens", "buy": true, "thing": 1134, "c": ["household"], "p": ["☕"], "a": ["coffee grinder"]}
 {"src": "off_home", "lang": "nl", "text": "Koffiezetapparaten", "buy": true, "thing": 1314, "c": ["household"], "p": ["☕"], "a": ["coffee maker", "drip coffee maker", "filter coffee machine"]}
-{"src": "off_home", "lang": "nl", "text": "Koolborstels", "buy": false, "thing": 1195}
+{"src": "off_home", "lang": "nl", "text": "Koolborstels", "buy": false, "thing": 1195, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Krimpkousen", "buy": true, "thing": 1285, "c": ["household"], "p": [], "a": ["heat shrink tubing"]}
-{"src": "off_home", "lang": "nl", "text": "Krukken", "buy": false, "thing": 1303}
+{"src": "off_home", "lang": "nl", "text": "Krukken", "buy": false, "thing": 1303, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "nl", "text": "Kurkentrekkers", "buy": true, "thing": 1305, "c": ["household"], "p": ["🍷"], "a": ["corkscrew", "bottle opener"]}
 {"src": "off_home", "lang": "nl", "text": "Labelmakers", "buy": true, "thing": 1334, "c": ["household"], "p": [], "a": ["label maker", "label printer"]}
 {"src": "off_home", "lang": "nl", "text": "Lampen", "buy": true, "thing": 1234, "c": ["household"], "p": ["💡"], "a": ["lamp", "lamps"]}
 {"src": "off_home", "lang": "nl", "text": "Lepelleggers", "buy": true, "thing": 1152, "c": ["household"], "p": [], "a": ["spoon rest"]}
-{"src": "off_home", "lang": "nl", "text": "Massagetafels", "buy": false, "thing": 1350}
+{"src": "off_home", "lang": "nl", "text": "Massagetafels", "buy": false, "thing": 1350, "f": ["household", "personal care", "health"]}
 {"src": "off_home", "lang": "nl", "text": "Medische thermometers", "buy": true, "thing": 1235, "c": ["health"], "p": ["🌡"], "a": ["medical thermometer", "fever thermometer", "thermometer"]}
 {"src": "off_home", "lang": "nl", "text": "Menstruatieproducten", "buy": true, "thing": 1325, "c": ["personal care"], "p": [], "a": ["period products", "sanitary pads", "tampons"]}
 {"src": "off_home", "lang": "nl", "text": "Moersleutels", "buy": true, "thing": 1269, "c": ["household"], "p": [], "a": ["wrench", "spanner", "adjustable wrench"]}
 {"src": "off_home", "lang": "nl", "text": "Mondspray", "buy": true, "thing": 1181, "c": ["personal care", "health"], "p": [], "a": ["breath spray", "mouth spray", "breath freshener"]}
 {"src": "off_home", "lang": "nl", "text": "Ontsmettingsmiddelen voor woningen", "buy": true, "thing": 1193, "c": ["household"], "p": [], "a": ["household disinfectant", "disinfectant", "disinfectant spray"]}
-{"src": "off_home", "lang": "nl", "text": "Oordrogers", "buy": false, "thing": 1185}
+{"src": "off_home", "lang": "nl", "text": "Oordrogers", "buy": false, "thing": 1185, "f": ["household", "personal care", "health"]}
 {"src": "off_home", "lang": "nl", "text": "Opbergladen voor huishoudelijke artikelen", "buy": true, "thing": 1362, "c": ["household"], "p": [], "a": ["storage drawers", "drawer unit"]}
 {"src": "off_home", "lang": "nl", "text": "Opbergsystemen voor blikken", "buy": true, "thing": 1258, "c": ["household"], "p": [], "a": ["can organizer", "can rack"]}
-{"src": "off_home", "lang": "nl", "text": "Ophangsysteem gootsteen", "buy": false, "thing": 1327}
+{"src": "off_home", "lang": "nl", "text": "Ophangsysteem gootsteen", "buy": false, "thing": 1327, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Opladers", "buy": true, "thing": 1277, "c": ["household"], "p": ["🔌", "🔋"], "a": ["power tool charger", "battery charger"]}
-{"src": "off_home", "lang": "nl", "text": "Optische waterpassen", "buy": false, "thing": 1323}
+{"src": "off_home", "lang": "nl", "text": "Optische waterpassen", "buy": false, "thing": 1323, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Papierklemmen", "buy": true, "thing": 1130, "c": ["household"], "p": [], "a": ["binder clips", "paper clips"]}
-{"src": "off_home", "lang": "nl", "text": "Papiervouwmachines", "buy": false, "thing": 1197}
+{"src": "off_home", "lang": "nl", "text": "Papiervouwmachines", "buy": false, "thing": 1197, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Pastamakers", "buy": true, "thing": 1210, "c": ["household"], "p": ["🍝"], "a": ["pasta maker", "pasta machine"]}
 {"src": "off_home", "lang": "nl", "text": "Plakgum", "buy": true, "thing": 1251, "c": ["household"], "p": [], "a": ["mounting putty", "poster putty", "blu tack", "adhesive putty"]}
 {"src": "off_home", "lang": "nl", "text": "Postoeltjes", "buy": true, "thing": 1316, "c": ["baby"], "p": [], "a": ["potty seat", "potty", "toilet training seat"]}
 {"src": "off_home", "lang": "nl", "text": "Prikborden", "buy": true, "thing": 1183, "c": ["household"], "p": [], "a": ["bulletin board", "pinboard", "cork board"]}
-{"src": "off_home", "lang": "nl", "text": "Ramen", "buy": false, "thing": 1125}
+{"src": "off_home", "lang": "nl", "text": "Ramen", "buy": false, "thing": 1125, "f": ["household"]}
 {"src": "off_home", "lang": "nl", "text": "Rietje", "buy": true, "thing": 1360, "c": ["household"], "p": ["🥤"], "a": ["drinking straws", "straws"]}
 {"src": "off_home", "lang": "nl", "text": "Rolmaten", "buy": true, "thing": 1288, "c": ["household"], "p": [], "a": ["tape measure", "measuring tape"]}
 {"src": "off_home", "lang": "nl", "text": "Schrijfonderlegger", "buy": true, "thing": 1236, "c": ["household"], "p": [], "a": ["desk pad", "writing pad", "desk mat"]}
@@ -888,7 +888,7 @@
 {"src": "off_home", "lang": "nl", "text": "Spoelmiddelen", "buy": true, "thing": 1225, "c": ["household"], "p": [], "a": ["rinse aid", "dishwasher rinse aid"]}
 {"src": "off_home", "lang": "nl", "text": "Steelpannen", "buy": true, "thing": 1122, "c": ["household"], "p": [], "a": ["saucepan", "pan", "pot"]}
 {"src": "off_home", "lang": "nl", "text": "Theezetapparaten", "buy": true, "thing": 1365, "c": ["household"], "p": ["🫖"], "a": ["tea maker", "electric teapot", "kettle", "teapot"]}
-{"src": "off_home", "lang": "nl", "text": "Therapeutische schommels", "buy": false, "thing": 1308}
+{"src": "off_home", "lang": "nl", "text": "Therapeutische schommels", "buy": false, "thing": 1308, "f": ["household", "health", "personal care"]}
 {"src": "off_home", "lang": "nl", "text": "Thermische kookpotten", "buy": true, "thing": 1140, "c": ["household"], "p": [], "a": ["thermal cooker"]}
 {"src": "off_home", "lang": "nl", "text": "Tl-buizen", "buy": true, "thing": 1164, "c": ["household"], "p": ["💡"], "a": ["fluorescent tube", "fluorescent light tube", "light bulb"]}
 {"src": "off_home", "lang": "nl", "text": "Voedselautomaten", "buy": true, "thing": 1201, "c": ["household"], "p": [], "a": ["food dispenser", "cereal dispenser"]}
@@ -909,7 +909,7 @@
 {"src": "off_ingredient", "lang": "de", "text": "Kaffee", "buy": true, "thing": 1044, "c": ["beverages"], "p": ["☕"], "a": ["coffee"]}
 {"src": "off_ingredient", "lang": "de", "text": "Kastanienmehl", "buy": true, "thing": 1036, "c": ["pantry"], "p": ["🌰", "🌾"], "a": ["chestnut flour"]}
 {"src": "off_ingredient", "lang": "de", "text": "Lakritz extrakt", "buy": true, "thing": 1024, "c": ["pantry", "health"], "p": [], "a": ["liquorice extract", "licorice extract"]}
-{"src": "off_ingredient", "lang": "de", "text": "Maisfaser", "buy": false, "thing": 1025}
+{"src": "off_ingredient", "lang": "de", "text": "Maisfaser", "buy": false, "thing": 1025, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "de", "text": "Maisstärke", "buy": true, "thing": 1012, "c": ["pantry"], "p": [], "a": ["cornstarch", "corn starch", "cornflour"]}
 {"src": "off_ingredient", "lang": "de", "text": "Maltodextrin", "buy": true, "thing": 1042, "c": ["pantry", "health"], "p": [], "a": ["maltodextrin"]}
 {"src": "off_ingredient", "lang": "de", "text": "Malzmehl", "buy": true, "thing": 996, "c": ["pantry"], "p": ["🌾"], "a": ["malt flour", "malted flour"]}
@@ -933,9 +933,9 @@
 {"src": "off_ingredient", "lang": "de", "text": "halloumi", "buy": true, "thing": 972, "c": ["dairy"], "p": ["🧀"], "a": ["halloumi", "grilling cheese"]}
 {"src": "off_ingredient", "lang": "de", "text": "hydriertes Fett", "buy": true, "thing": 947, "c": ["pantry"], "p": ["🧈"], "a": ["vegetable shortening", "shortening", "cooking fat"]}
 {"src": "off_ingredient", "lang": "de", "text": "kondensierte Vollmilch", "buy": true, "thing": 974, "c": ["dairy", "pantry"], "p": ["🥛", "🥫"], "a": ["condensed milk", "whole condensed milk", "evaporated milk"]}
-{"src": "off_ingredient", "lang": "de", "text": "modifizierte Reisstärke", "buy": false, "thing": 930}
+{"src": "off_ingredient", "lang": "de", "text": "modifizierte Reisstärke", "buy": false, "thing": 930, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "de", "text": "natürlicher Holunderbeerenextrakt", "buy": true, "thing": 1013, "c": ["health", "pantry"], "p": [], "a": ["elderberry extract"]}
-{"src": "off_ingredient", "lang": "de", "text": "natürliches Cola-Aroma", "buy": false, "thing": 1018}
+{"src": "off_ingredient", "lang": "de", "text": "natürliches Cola-Aroma", "buy": false, "thing": 1018, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "de", "text": "natürliches Raucharoma", "buy": true, "thing": 990, "c": ["pantry"], "p": [], "a": ["liquid smoke", "smoke flavouring"]}
 {"src": "off_ingredient", "lang": "de", "text": "raffiniertes Salz", "buy": true, "thing": 969, "c": ["pantry"], "p": ["🧂"], "a": ["refined salt", "table salt", "salt"]}
 {"src": "off_ingredient", "lang": "de", "text": "roter Chili", "buy": true, "thing": 964, "c": ["produce"], "p": ["🌶"], "a": ["red chili pepper", "red chili", "chili pepper"]}
@@ -948,7 +948,7 @@
 {"src": "off_ingredient", "lang": "en", "text": "chestnut flour", "buy": true, "thing": 1036, "c": ["pantry"], "p": ["🌰", "🌾"], "a": ["chestnut flour"]}
 {"src": "off_ingredient", "lang": "en", "text": "coffee", "buy": true, "thing": 1044, "c": ["beverages"], "p": ["☕"], "a": ["coffee"]}
 {"src": "off_ingredient", "lang": "en", "text": "condensed whole milk", "buy": true, "thing": 974, "c": ["dairy", "pantry"], "p": ["🥛", "🥫"], "a": ["condensed milk", "whole condensed milk", "evaporated milk"]}
-{"src": "off_ingredient", "lang": "en", "text": "corn fiber", "buy": false, "thing": 1025}
+{"src": "off_ingredient", "lang": "en", "text": "corn fiber", "buy": false, "thing": 1025, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "en", "text": "corn starch", "buy": true, "thing": 1012, "c": ["pantry"], "p": [], "a": ["cornstarch", "corn starch", "cornflour"]}
 {"src": "off_ingredient", "lang": "en", "text": "egg protein", "buy": true, "thing": 948, "c": ["health", "dairy", "pantry"], "p": ["🥚"], "a": ["egg protein powder", "egg white protein", "egg white powder"]}
 {"src": "off_ingredient", "lang": "en", "text": "egg white", "buy": true, "thing": 1035, "c": ["dairy"], "p": ["🥚"], "a": ["egg white", "egg whites", "eggs"]}
@@ -962,9 +962,9 @@
 {"src": "off_ingredient", "lang": "en", "text": "malt flour", "buy": true, "thing": 996, "c": ["pantry"], "p": ["🌾"], "a": ["malt flour", "malted flour"]}
 {"src": "off_ingredient", "lang": "en", "text": "maltodextrin", "buy": true, "thing": 1042, "c": ["pantry", "health"], "p": [], "a": ["maltodextrin"]}
 {"src": "off_ingredient", "lang": "en", "text": "mandarin peel", "buy": true, "thing": 1001, "c": ["produce", "pantry"], "p": ["🍊"], "a": ["mandarin peel", "dried tangerine peel", "mandarins"]}
-{"src": "off_ingredient", "lang": "en", "text": "modified rice starch", "buy": false, "thing": 930}
+{"src": "off_ingredient", "lang": "en", "text": "modified rice starch", "buy": false, "thing": 930, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "en", "text": "mung bean", "buy": true, "thing": 961, "c": ["pantry", "international"], "p": ["🫘"], "a": ["mung beans", "green gram", "dried beans"]}
-{"src": "off_ingredient", "lang": "en", "text": "natural cola flavouring", "buy": false, "thing": 1018}
+{"src": "off_ingredient", "lang": "en", "text": "natural cola flavouring", "buy": false, "thing": 1018, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "en", "text": "natural elderberry extract", "buy": true, "thing": 1013, "c": ["health", "pantry"], "p": [], "a": ["elderberry extract"]}
 {"src": "off_ingredient", "lang": "en", "text": "natural smoke flavouring", "buy": true, "thing": 990, "c": ["pantry"], "p": [], "a": ["liquid smoke", "smoke flavouring"]}
 {"src": "off_ingredient", "lang": "en", "text": "nigari", "buy": true, "thing": 933, "c": ["pantry", "international"], "p": [], "a": ["nigari", "tofu coagulant"]}
@@ -991,7 +991,7 @@
 {"src": "off_ingredient", "lang": "es", "text": "Saborizante de humo natural", "buy": true, "thing": 990, "c": ["pantry"], "p": [], "a": ["liquid smoke", "smoke flavouring"]}
 {"src": "off_ingredient", "lang": "es", "text": "aceite de anis", "buy": true, "thing": 1000, "c": ["pantry", "health"], "p": [], "a": ["anise oil", "aniseed oil", "anise extract"]}
 {"src": "off_ingredient", "lang": "es", "text": "almidón de maíz", "buy": true, "thing": 1012, "c": ["pantry"], "p": [], "a": ["cornstarch", "corn starch", "cornflour"]}
-{"src": "off_ingredient", "lang": "es", "text": "almidón modificado de arroz", "buy": false, "thing": 930}
+{"src": "off_ingredient", "lang": "es", "text": "almidón modificado de arroz", "buy": false, "thing": 930, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "es", "text": "aspic", "buy": true, "thing": 1020, "c": ["meat", "pantry"], "p": [], "a": ["aspic", "meat jelly"]}
 {"src": "off_ingredient", "lang": "es", "text": "bok choy", "buy": true, "thing": 921, "c": ["produce", "international"], "p": ["🥬"], "a": ["pak choi", "bok choy"]}
 {"src": "off_ingredient", "lang": "es", "text": "café", "buy": true, "thing": 1044, "c": ["beverages"], "p": ["☕"], "a": ["coffee"]}
@@ -1002,7 +1002,7 @@
 {"src": "off_ingredient", "lang": "es", "text": "enebro", "buy": true, "thing": 1026, "c": ["pantry"], "p": [], "a": ["juniper berries", "juniper"]}
 {"src": "off_ingredient", "lang": "es", "text": "extracto de regaliz", "buy": true, "thing": 1024, "c": ["pantry", "health"], "p": [], "a": ["liquorice extract", "licorice extract"]}
 {"src": "off_ingredient", "lang": "es", "text": "extracto natural de sauco", "buy": true, "thing": 1013, "c": ["health", "pantry"], "p": [], "a": ["elderberry extract"]}
-{"src": "off_ingredient", "lang": "es", "text": "fibra de maiz", "buy": false, "thing": 1025}
+{"src": "off_ingredient", "lang": "es", "text": "fibra de maiz", "buy": false, "thing": 1025, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "es", "text": "gordo", "buy": true, "thing": 943, "c": ["pantry", "dairy"], "p": ["🧈"], "a": ["fat", "cooking fat", "shortening", "lard"]}
 {"src": "off_ingredient", "lang": "es", "text": "grasa hidrogenada", "buy": true, "thing": 947, "c": ["pantry"], "p": ["🧈"], "a": ["vegetable shortening", "shortening", "cooking fat"]}
 {"src": "off_ingredient", "lang": "es", "text": "halloumi", "buy": true, "thing": 972, "c": ["dairy"], "p": ["🧀"], "a": ["halloumi", "grilling cheese"]}
@@ -1017,7 +1017,7 @@
 {"src": "off_ingredient", "lang": "es", "text": "ostra del Pacífico", "buy": true, "thing": 1047, "c": ["fish"], "p": ["🦪"], "a": ["pacific oyster", "oysters"]}
 {"src": "off_ingredient", "lang": "es", "text": "piel de mandarina", "buy": true, "thing": 1001, "c": ["produce", "pantry"], "p": ["🍊"], "a": ["mandarin peel", "dried tangerine peel", "mandarins"]}
 {"src": "off_ingredient", "lang": "es", "text": "proteína de huevo", "buy": true, "thing": 948, "c": ["health", "dairy", "pantry"], "p": ["🥚"], "a": ["egg protein powder", "egg white protein", "egg white powder"]}
-{"src": "off_ingredient", "lang": "es", "text": "sabor natural de cola", "buy": false, "thing": 1018}
+{"src": "off_ingredient", "lang": "es", "text": "sabor natural de cola", "buy": false, "thing": 1018, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "es", "text": "sal refinada", "buy": true, "thing": 969, "c": ["pantry"], "p": ["🧂"], "a": ["refined salt", "table salt", "salt"]}
 {"src": "off_ingredient", "lang": "es", "text": "salvado de avena", "buy": true, "thing": 960, "c": ["pantry"], "p": ["🌾"], "a": ["oat bran"]}
 {"src": "off_ingredient", "lang": "es", "text": "suero de leche azucarado", "buy": true, "thing": 1007, "c": ["dairy"], "p": [], "a": ["sweet whey", "whey"]}
@@ -1027,8 +1027,8 @@
 {"src": "off_ingredient", "lang": "fr", "text": "Mangue importée en bateau", "buy": true, "thing": 1002, "c": ["produce"], "p": ["🥭"], "a": ["mango", "mangoes"]}
 {"src": "off_ingredient", "lang": "fr", "text": "Nori", "buy": true, "thing": 976, "c": ["international"], "p": ["🍙", "🍣"], "a": ["nori", "nori sheets", "seaweed"]}
 {"src": "off_ingredient", "lang": "fr", "text": "amidon de maïs", "buy": true, "thing": 1012, "c": ["pantry"], "p": [], "a": ["cornstarch", "corn starch", "cornflour"]}
-{"src": "off_ingredient", "lang": "fr", "text": "amidon de riz modifié", "buy": false, "thing": 930}
-{"src": "off_ingredient", "lang": "fr", "text": "arôme naturel de cola", "buy": false, "thing": 1018}
+{"src": "off_ingredient", "lang": "fr", "text": "amidon de riz modifié", "buy": false, "thing": 930, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
+{"src": "off_ingredient", "lang": "fr", "text": "arôme naturel de cola", "buy": false, "thing": 1018, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "fr", "text": "arôme naturel de fumée", "buy": true, "thing": 990, "c": ["pantry"], "p": [], "a": ["liquid smoke", "smoke flavouring"]}
 {"src": "off_ingredient", "lang": "fr", "text": "aspic", "buy": true, "thing": 1020, "c": ["meat", "pantry"], "p": [], "a": ["aspic", "meat jelly"]}
 {"src": "off_ingredient", "lang": "fr", "text": "bière", "buy": true, "thing": 1017, "c": ["beverages"], "p": ["🍺"], "a": ["beer"]}
@@ -1039,7 +1039,7 @@
 {"src": "off_ingredient", "lang": "fr", "text": "extrait naturel de sureau", "buy": true, "thing": 1013, "c": ["health", "pantry"], "p": [], "a": ["elderberry extract"]}
 {"src": "off_ingredient", "lang": "fr", "text": "farine de châtaigne", "buy": true, "thing": 1036, "c": ["pantry"], "p": ["🌰", "🌾"], "a": ["chestnut flour"]}
 {"src": "off_ingredient", "lang": "fr", "text": "farine de malt", "buy": true, "thing": 996, "c": ["pantry"], "p": ["🌾"], "a": ["malt flour", "malted flour"]}
-{"src": "off_ingredient", "lang": "fr", "text": "fibre de maïs", "buy": false, "thing": 1025}
+{"src": "off_ingredient", "lang": "fr", "text": "fibre de maïs", "buy": false, "thing": 1025, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "fr", "text": "foie d'oie", "buy": true, "thing": 928, "c": ["meat"], "p": [], "a": ["goose liver", "foie gras"]}
 {"src": "off_ingredient", "lang": "fr", "text": "fromage cheddar", "buy": true, "thing": 979, "c": ["dairy"], "p": ["🧀"], "a": ["cheddar", "cheddar cheese", "cheese"]}
 {"src": "off_ingredient", "lang": "fr", "text": "genièvre", "buy": true, "thing": 1026, "c": ["pantry"], "p": [], "a": ["juniper berries", "juniper"]}
@@ -1079,7 +1079,7 @@
 {"src": "off_ingredient", "lang": "nl", "text": "ganzenlever", "buy": true, "thing": 928, "c": ["meat"], "p": [], "a": ["goose liver", "foie gras"]}
 {"src": "off_ingredient", "lang": "nl", "text": "gecondenseerde volle melk", "buy": true, "thing": 974, "c": ["dairy", "pantry"], "p": ["🥛", "🥫"], "a": ["condensed milk", "whole condensed milk", "evaporated milk"]}
 {"src": "off_ingredient", "lang": "nl", "text": "gehydrogeneerd vet", "buy": true, "thing": 947, "c": ["pantry"], "p": ["🧈"], "a": ["vegetable shortening", "shortening", "cooking fat"]}
-{"src": "off_ingredient", "lang": "nl", "text": "gemodificeerd rijstzetmeel", "buy": false, "thing": 930}
+{"src": "off_ingredient", "lang": "nl", "text": "gemodificeerd rijstzetmeel", "buy": false, "thing": 930, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "nl", "text": "geraffineerd zout", "buy": true, "thing": 969, "c": ["pantry"], "p": ["🧂"], "a": ["refined salt", "table salt", "salt"]}
 {"src": "off_ingredient", "lang": "nl", "text": "gesuikerde gecondenseerde magere melk", "buy": true, "thing": 985, "c": ["pantry", "dairy"], "p": ["🥛", "🥫"], "a": ["sweetened condensed milk", "skimmed condensed milk", "condensed milk"]}
 {"src": "off_ingredient", "lang": "nl", "text": "halloumi", "buy": true, "thing": 972, "c": ["dairy"], "p": ["🧀"], "a": ["halloumi", "grilling cheese"]}
@@ -1089,13 +1089,13 @@
 {"src": "off_ingredient", "lang": "nl", "text": "kastanjemeel", "buy": true, "thing": 1036, "c": ["pantry"], "p": ["🌰", "🌾"], "a": ["chestnut flour"]}
 {"src": "off_ingredient", "lang": "nl", "text": "koffie", "buy": true, "thing": 1044, "c": ["beverages"], "p": ["☕"], "a": ["coffee"]}
 {"src": "off_ingredient", "lang": "nl", "text": "mandarijnschilletjes", "buy": true, "thing": 1001, "c": ["produce", "pantry"], "p": ["🍊"], "a": ["mandarin peel", "dried tangerine peel", "mandarins"]}
-{"src": "off_ingredient", "lang": "nl", "text": "maïsvezel", "buy": false, "thing": 1025}
+{"src": "off_ingredient", "lang": "nl", "text": "maïsvezel", "buy": false, "thing": 1025, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "nl", "text": "maïszetmeel", "buy": true, "thing": 1012, "c": ["pantry"], "p": [], "a": ["cornstarch", "corn starch", "cornflour"]}
 {"src": "off_ingredient", "lang": "nl", "text": "moutmeel", "buy": true, "thing": 996, "c": ["pantry"], "p": ["🌾"], "a": ["malt flour", "malted flour"]}
 {"src": "off_ingredient", "lang": "nl", "text": "mungboon", "buy": true, "thing": 961, "c": ["pantry", "international"], "p": ["🫘"], "a": ["mung beans", "green gram", "dried beans"]}
 {"src": "off_ingredient", "lang": "nl", "text": "natuurlijk rookaroma", "buy": true, "thing": 990, "c": ["pantry"], "p": [], "a": ["liquid smoke", "smoke flavouring"]}
 {"src": "off_ingredient", "lang": "nl", "text": "natuurlijk vlierbessenextract", "buy": true, "thing": 1013, "c": ["health", "pantry"], "p": [], "a": ["elderberry extract"]}
-{"src": "off_ingredient", "lang": "nl", "text": "natuurlijke cola-smaak", "buy": false, "thing": 1018}
+{"src": "off_ingredient", "lang": "nl", "text": "natuurlijke cola-smaak", "buy": false, "thing": 1018, "f": ["produce", "dairy", "meat", "fish", "bakery", "frozen", "beverages", "snacks", "pantry", "spreads", "international"]}
 {"src": "off_ingredient", "lang": "nl", "text": "nigari", "buy": true, "thing": 933, "c": ["pantry", "international"], "p": [], "a": ["nigari", "tofu coagulant"]}
 {"src": "off_ingredient", "lang": "nl", "text": "nori", "buy": true, "thing": 976, "c": ["international"], "p": ["🍙", "🍣"], "a": ["nori", "nori sheets", "seaweed"]}
 {"src": "off_ingredient", "lang": "nl", "text": "paksoi", "buy": true, "thing": 921, "c": ["produce", "international"], "p": ["🥬"], "a": ["pak choi", "bok choy"]}
@@ -1107,120 +1107,120 @@
 {"src": "off_ingredient", "lang": "nl", "text": "volle yoghurt", "buy": true, "thing": 1005, "c": ["dairy"], "p": ["🥣"], "a": ["whole milk yogurt", "yogurt"]}
 {"src": "off_ingredient", "lang": "nl", "text": "zoete wei", "buy": true, "thing": 1007, "c": ["dairy"], "p": [], "a": ["sweet whey", "whey"]}
 {"src": "off_ingredient", "lang": "nl", "text": "zuurdesem", "buy": true, "thing": 922, "c": ["bakery", "pantry"], "p": [], "a": ["sourdough starter", "sourdough", "sourdough bread"]}
-{"src": "off_other", "lang": "de", "text": "Abdeckungen für Klimaanlagen", "buy": false, "thing": 1419}
+{"src": "off_other", "lang": "de", "text": "Abdeckungen für Klimaanlagen", "buy": false, "thing": 1419, "f": ["household"]}
 {"src": "off_other", "lang": "de", "text": "Autos\\", "buy": false, "thing": 1428}
-{"src": "off_other", "lang": "de", "text": "Bleigürtel", "buy": false, "thing": 1424}
-{"src": "off_other", "lang": "de", "text": "Briefschlitze", "buy": false, "thing": 1390}
-{"src": "off_other", "lang": "de", "text": "Dunkelkammer-Timer", "buy": false, "thing": 1375}
-{"src": "off_other", "lang": "de", "text": "Einzelhandel", "buy": false, "thing": 1410}
+{"src": "off_other", "lang": "de", "text": "Bleigürtel", "buy": false, "thing": 1424, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Briefschlitze", "buy": false, "thing": 1390, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Dunkelkammer-Timer", "buy": false, "thing": 1375, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Einzelhandel", "buy": false, "thing": 1410, "f": ["household"]}
 {"src": "off_other", "lang": "de", "text": "Flammenlose Kerzen", "buy": true, "thing": 1409, "c": ["household"], "p": ["🕯"], "a": ["flameless candles", "led candles"]}
 {"src": "off_other", "lang": "de", "text": "Färbemittel für Kunstarbeiten", "buy": true, "thing": 1408, "c": ["household"], "p": [], "a": ["craft dye", "fabric dye"]}
-{"src": "off_other", "lang": "de", "text": "GPS-Zubehör", "buy": false, "thing": 1389}
-{"src": "off_other", "lang": "de", "text": "Kompostieren", "buy": false, "thing": 1413}
-{"src": "off_other", "lang": "de", "text": "Konzertkarten", "buy": false, "thing": 1415}
-{"src": "off_other", "lang": "de", "text": "Medizinschränke", "buy": false, "thing": 1429}
-{"src": "off_other", "lang": "de", "text": "Megaphone für Sportveranstaltungen", "buy": false, "thing": 1391}
-{"src": "off_other", "lang": "de", "text": "Mikrofonständer", "buy": false, "thing": 1416}
-{"src": "off_other", "lang": "de", "text": "Musik-CDs", "buy": false, "thing": 1392}
-{"src": "off_other", "lang": "de", "text": "Optisches Zubehör", "buy": false, "thing": 1425}
-{"src": "off_other", "lang": "de", "text": "Ringeruniformen", "buy": false, "thing": 1381}
+{"src": "off_other", "lang": "de", "text": "GPS-Zubehör", "buy": false, "thing": 1389, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Kompostieren", "buy": false, "thing": 1413, "f": ["household", "flowers"]}
+{"src": "off_other", "lang": "de", "text": "Konzertkarten", "buy": false, "thing": 1415, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Medizinschränke", "buy": false, "thing": 1429, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Megaphone für Sportveranstaltungen", "buy": false, "thing": 1391, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Mikrofonständer", "buy": false, "thing": 1416, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Musik-CDs", "buy": false, "thing": 1392, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Optisches Zubehör", "buy": false, "thing": 1425, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Ringeruniformen", "buy": false, "thing": 1381, "f": ["household"]}
 {"src": "off_other", "lang": "de", "text": "Saatgut", "buy": true, "thing": 1403, "c": ["flowers"], "p": ["🌱"], "a": ["seeds", "garden seeds", "flower seeds", "vegetable seeds"]}
-{"src": "off_other", "lang": "de", "text": "Tamburine", "buy": false, "thing": 1417}
-{"src": "off_other", "lang": "de", "text": "Turnringe", "buy": false, "thing": 1394}
+{"src": "off_other", "lang": "de", "text": "Tamburine", "buy": false, "thing": 1417, "f": ["household"]}
+{"src": "off_other", "lang": "de", "text": "Turnringe", "buy": false, "thing": 1394, "f": ["household"]}
 {"src": "off_other", "lang": "de", "text": "Unterwäsche", "buy": true, "thing": 1379, "c": ["household", "personal care"], "p": [], "a": ["underwear", "underpants"]}
-{"src": "off_other", "lang": "de", "text": "Video", "buy": false, "thing": 1374}
+{"src": "off_other", "lang": "de", "text": "Video", "buy": false, "thing": 1374, "f": ["household"]}
 {"src": "off_other", "lang": "de", "text": "Wiederherstellungsdatenträger", "buy": false, "thing": 1421}
-{"src": "off_other", "lang": "en", "text": "Air Conditioner Covers", "buy": false, "thing": 1419}
+{"src": "off_other", "lang": "en", "text": "Air Conditioner Covers", "buy": false, "thing": 1419, "f": ["household"]}
 {"src": "off_other", "lang": "en", "text": "Cars\\", "buy": false, "thing": 1428}
-{"src": "off_other", "lang": "en", "text": "Composting", "buy": false, "thing": 1413}
-{"src": "off_other", "lang": "en", "text": "Concert tickets", "buy": false, "thing": 1415}
+{"src": "off_other", "lang": "en", "text": "Composting", "buy": false, "thing": 1413, "f": ["household", "flowers"]}
+{"src": "off_other", "lang": "en", "text": "Concert tickets", "buy": false, "thing": 1415, "f": ["household"]}
 {"src": "off_other", "lang": "en", "text": "Craft Dyes", "buy": true, "thing": 1408, "c": ["household"], "p": [], "a": ["craft dye", "fabric dye"]}
-{"src": "off_other", "lang": "en", "text": "Darkroom Timers", "buy": false, "thing": 1375}
-{"src": "off_other", "lang": "en", "text": "Diving Belts", "buy": false, "thing": 1424}
+{"src": "off_other", "lang": "en", "text": "Darkroom Timers", "buy": false, "thing": 1375, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Diving Belts", "buy": false, "thing": 1424, "f": ["household"]}
 {"src": "off_other", "lang": "en", "text": "Flameless Candles", "buy": true, "thing": 1409, "c": ["household"], "p": ["🕯"], "a": ["flameless candles", "led candles"]}
-{"src": "off_other", "lang": "en", "text": "GPS Accessories", "buy": false, "thing": 1389}
-{"src": "off_other", "lang": "en", "text": "Gymnastics Rings", "buy": false, "thing": 1394}
-{"src": "off_other", "lang": "en", "text": "Mail Slots", "buy": false, "thing": 1390}
-{"src": "off_other", "lang": "en", "text": "Medicine Cabinets", "buy": false, "thing": 1429}
-{"src": "off_other", "lang": "en", "text": "Microphone Stands", "buy": false, "thing": 1416}
-{"src": "off_other", "lang": "en", "text": "Music CDs", "buy": false, "thing": 1392}
-{"src": "off_other", "lang": "en", "text": "Optic Accessories", "buy": false, "thing": 1425}
+{"src": "off_other", "lang": "en", "text": "GPS Accessories", "buy": false, "thing": 1389, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Gymnastics Rings", "buy": false, "thing": 1394, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Mail Slots", "buy": false, "thing": 1390, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Medicine Cabinets", "buy": false, "thing": 1429, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Microphone Stands", "buy": false, "thing": 1416, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Music CDs", "buy": false, "thing": 1392, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Optic Accessories", "buy": false, "thing": 1425, "f": ["household"]}
 {"src": "off_other", "lang": "en", "text": "Restore Disks", "buy": false, "thing": 1421}
-{"src": "off_other", "lang": "en", "text": "Retail", "buy": false, "thing": 1410}
+{"src": "off_other", "lang": "en", "text": "Retail", "buy": false, "thing": 1410, "f": ["household"]}
 {"src": "off_other", "lang": "en", "text": "Seeds", "buy": true, "thing": 1403, "c": ["flowers"], "p": ["🌱"], "a": ["seeds", "garden seeds", "flower seeds", "vegetable seeds"]}
-{"src": "off_other", "lang": "en", "text": "Sports Megaphones", "buy": false, "thing": 1391}
-{"src": "off_other", "lang": "en", "text": "Tambourines", "buy": false, "thing": 1417}
+{"src": "off_other", "lang": "en", "text": "Sports Megaphones", "buy": false, "thing": 1391, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Tambourines", "buy": false, "thing": 1417, "f": ["household"]}
 {"src": "off_other", "lang": "en", "text": "Underwear", "buy": true, "thing": 1379, "c": ["household", "personal care"], "p": [], "a": ["underwear", "underpants"]}
-{"src": "off_other", "lang": "en", "text": "Video", "buy": false, "thing": 1374}
-{"src": "off_other", "lang": "en", "text": "Wrestling Uniforms", "buy": false, "thing": 1381}
-{"src": "off_other", "lang": "es", "text": "Accesorios GPS", "buy": false, "thing": 1389}
-{"src": "off_other", "lang": "es", "text": "Accesorios para lentes ópticas", "buy": false, "thing": 1425}
-{"src": "off_other", "lang": "es", "text": "Anillas de gimnasia", "buy": false, "thing": 1394}
-{"src": "off_other", "lang": "es", "text": "Botiquines", "buy": false, "thing": 1429}
-{"src": "off_other", "lang": "es", "text": "CDs de música", "buy": false, "thing": 1392}
+{"src": "off_other", "lang": "en", "text": "Video", "buy": false, "thing": 1374, "f": ["household"]}
+{"src": "off_other", "lang": "en", "text": "Wrestling Uniforms", "buy": false, "thing": 1381, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Accesorios GPS", "buy": false, "thing": 1389, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Accesorios para lentes ópticas", "buy": false, "thing": 1425, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Anillas de gimnasia", "buy": false, "thing": 1394, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Botiquines", "buy": false, "thing": 1429, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "CDs de música", "buy": false, "thing": 1392, "f": ["household"]}
 {"src": "off_other", "lang": "es", "text": "Calzoncillos", "buy": true, "thing": 1379, "c": ["household", "personal care"], "p": [], "a": ["underwear", "underpants"]}
-{"src": "off_other", "lang": "es", "text": "Cinturones de buceo", "buy": false, "thing": 1424}
+{"src": "off_other", "lang": "es", "text": "Cinturones de buceo", "buy": false, "thing": 1424, "f": ["household"]}
 {"src": "off_other", "lang": "es", "text": "Coches\\", "buy": false, "thing": 1428}
-{"src": "off_other", "lang": "es", "text": "Compostaje", "buy": false, "thing": 1413}
-{"src": "off_other", "lang": "es", "text": "Cubiertas para aire acondicionado", "buy": false, "thing": 1419}
+{"src": "off_other", "lang": "es", "text": "Compostaje", "buy": false, "thing": 1413, "f": ["household", "flowers"]}
+{"src": "off_other", "lang": "es", "text": "Cubiertas para aire acondicionado", "buy": false, "thing": 1419, "f": ["household"]}
 {"src": "off_other", "lang": "es", "text": "Discos de restauración", "buy": false, "thing": 1421}
-{"src": "off_other", "lang": "es", "text": "Entradas de concierto", "buy": false, "thing": 1415}
-{"src": "off_other", "lang": "es", "text": "Megáfonos de animación", "buy": false, "thing": 1391}
-{"src": "off_other", "lang": "es", "text": "Panderetas", "buy": false, "thing": 1417}
-{"src": "off_other", "lang": "es", "text": "Ranuras de correo", "buy": false, "thing": 1390}
+{"src": "off_other", "lang": "es", "text": "Entradas de concierto", "buy": false, "thing": 1415, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Megáfonos de animación", "buy": false, "thing": 1391, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Panderetas", "buy": false, "thing": 1417, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Ranuras de correo", "buy": false, "thing": 1390, "f": ["household"]}
 {"src": "off_other", "lang": "es", "text": "Semillas", "buy": true, "thing": 1403, "c": ["flowers"], "p": ["🌱"], "a": ["seeds", "garden seeds", "flower seeds", "vegetable seeds"]}
-{"src": "off_other", "lang": "es", "text": "Soportes para micrófonos", "buy": false, "thing": 1416}
-{"src": "off_other", "lang": "es", "text": "Temporizadores del cuarto oscuro", "buy": false, "thing": 1375}
+{"src": "off_other", "lang": "es", "text": "Soportes para micrófonos", "buy": false, "thing": 1416, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Temporizadores del cuarto oscuro", "buy": false, "thing": 1375, "f": ["household"]}
 {"src": "off_other", "lang": "es", "text": "Tintes artesanales", "buy": true, "thing": 1408, "c": ["household"], "p": [], "a": ["craft dye", "fabric dye"]}
-{"src": "off_other", "lang": "es", "text": "Uniformes de lucha libre", "buy": false, "thing": 1381}
+{"src": "off_other", "lang": "es", "text": "Uniformes de lucha libre", "buy": false, "thing": 1381, "f": ["household"]}
 {"src": "off_other", "lang": "es", "text": "Velas sin llama", "buy": true, "thing": 1409, "c": ["household"], "p": ["🕯"], "a": ["flameless candles", "led candles"]}
-{"src": "off_other", "lang": "es", "text": "Venta al por menor", "buy": false, "thing": 1410}
-{"src": "off_other", "lang": "es", "text": "Vídeo", "buy": false, "thing": 1374}
-{"src": "off_other", "lang": "fr", "text": "Accessoires pour GPS", "buy": false, "thing": 1389}
-{"src": "off_other", "lang": "fr", "text": "Accessoires pour instruments d'optique", "buy": false, "thing": 1425}
-{"src": "off_other", "lang": "fr", "text": "Anneaux de gymnastique", "buy": false, "thing": 1394}
-{"src": "off_other", "lang": "fr", "text": "Armoires à pharmacie", "buy": false, "thing": 1429}
-{"src": "off_other", "lang": "fr", "text": "Billets de concert", "buy": false, "thing": 1415}
+{"src": "off_other", "lang": "es", "text": "Venta al por menor", "buy": false, "thing": 1410, "f": ["household"]}
+{"src": "off_other", "lang": "es", "text": "Vídeo", "buy": false, "thing": 1374, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Accessoires pour GPS", "buy": false, "thing": 1389, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Accessoires pour instruments d'optique", "buy": false, "thing": 1425, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Anneaux de gymnastique", "buy": false, "thing": 1394, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Armoires à pharmacie", "buy": false, "thing": 1429, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Billets de concert", "buy": false, "thing": 1415, "f": ["household"]}
 {"src": "off_other", "lang": "fr", "text": "Bougies sans flamme", "buy": true, "thing": 1409, "c": ["household"], "p": ["🕯"], "a": ["flameless candles", "led candles"]}
-{"src": "off_other", "lang": "fr", "text": "CD audio", "buy": false, "thing": 1392}
-{"src": "off_other", "lang": "fr", "text": "Ceintures de lestage", "buy": false, "thing": 1424}
-{"src": "off_other", "lang": "fr", "text": "Commerce de détail", "buy": false, "thing": 1410}
-{"src": "off_other", "lang": "fr", "text": "Compostage", "buy": false, "thing": 1413}
-{"src": "off_other", "lang": "fr", "text": "Compte-poses", "buy": false, "thing": 1375}
+{"src": "off_other", "lang": "fr", "text": "CD audio", "buy": false, "thing": 1392, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Ceintures de lestage", "buy": false, "thing": 1424, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Commerce de détail", "buy": false, "thing": 1410, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Compostage", "buy": false, "thing": 1413, "f": ["household", "flowers"]}
+{"src": "off_other", "lang": "fr", "text": "Compte-poses", "buy": false, "thing": 1375, "f": ["household"]}
 {"src": "off_other", "lang": "fr", "text": "Disques de restauration", "buy": false, "thing": 1421}
-{"src": "off_other", "lang": "fr", "text": "Fentes à lettres", "buy": false, "thing": 1390}
+{"src": "off_other", "lang": "fr", "text": "Fentes à lettres", "buy": false, "thing": 1390, "f": ["household"]}
 {"src": "off_other", "lang": "fr", "text": "Graines", "buy": true, "thing": 1403, "c": ["flowers"], "p": ["🌱"], "a": ["seeds", "garden seeds", "flower seeds", "vegetable seeds"]}
-{"src": "off_other", "lang": "fr", "text": "Pieds de microphone", "buy": false, "thing": 1416}
-{"src": "off_other", "lang": "fr", "text": "Porte-voix de supporters", "buy": false, "thing": 1391}
-{"src": "off_other", "lang": "fr", "text": "Protections pour climatiseurs", "buy": false, "thing": 1419}
+{"src": "off_other", "lang": "fr", "text": "Pieds de microphone", "buy": false, "thing": 1416, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Porte-voix de supporters", "buy": false, "thing": 1391, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Protections pour climatiseurs", "buy": false, "thing": 1419, "f": ["household"]}
 {"src": "off_other", "lang": "fr", "text": "Sous-vêtements", "buy": true, "thing": 1379, "c": ["household", "personal care"], "p": [], "a": ["underwear", "underpants"]}
-{"src": "off_other", "lang": "fr", "text": "Tambourins", "buy": false, "thing": 1417}
+{"src": "off_other", "lang": "fr", "text": "Tambourins", "buy": false, "thing": 1417, "f": ["household"]}
 {"src": "off_other", "lang": "fr", "text": "Teintures pour loisirs créatifs", "buy": true, "thing": 1408, "c": ["household"], "p": [], "a": ["craft dye", "fabric dye"]}
-{"src": "off_other", "lang": "fr", "text": "Tenues de lutte", "buy": false, "thing": 1381}
-{"src": "off_other", "lang": "fr", "text": "Vidéo", "buy": false, "thing": 1374}
+{"src": "off_other", "lang": "fr", "text": "Tenues de lutte", "buy": false, "thing": 1381, "f": ["household"]}
+{"src": "off_other", "lang": "fr", "text": "Vidéo", "buy": false, "thing": 1374, "f": ["household"]}
 {"src": "off_other", "lang": "fr", "text": "Voitures\\", "buy": false, "thing": 1428}
-{"src": "off_other", "lang": "nl", "text": "Afdekhoezen voor airconditioners", "buy": false, "thing": 1419}
+{"src": "off_other", "lang": "nl", "text": "Afdekhoezen voor airconditioners", "buy": false, "thing": 1419, "f": ["household"]}
 {"src": "off_other", "lang": "nl", "text": "Auto's\\", "buy": false, "thing": 1428}
-{"src": "off_other", "lang": "nl", "text": "Composteren", "buy": false, "thing": 1413}
-{"src": "off_other", "lang": "nl", "text": "Concertkaartjes", "buy": false, "thing": 1415}
-{"src": "off_other", "lang": "nl", "text": "Detailhandel", "buy": false, "thing": 1410}
-{"src": "off_other", "lang": "nl", "text": "GPS-accessoires", "buy": false, "thing": 1389}
+{"src": "off_other", "lang": "nl", "text": "Composteren", "buy": false, "thing": 1413, "f": ["household", "flowers"]}
+{"src": "off_other", "lang": "nl", "text": "Concertkaartjes", "buy": false, "thing": 1415, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Detailhandel", "buy": false, "thing": 1410, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "GPS-accessoires", "buy": false, "thing": 1389, "f": ["household"]}
 {"src": "off_other", "lang": "nl", "text": "Herstelschijven", "buy": false, "thing": 1421}
 {"src": "off_other", "lang": "nl", "text": "Kaarsen zonder vlam", "buy": true, "thing": 1409, "c": ["household"], "p": ["🕯"], "a": ["flameless candles", "led candles"]}
 {"src": "off_other", "lang": "nl", "text": "Kleurstoffen voor hobbygebruik", "buy": true, "thing": 1408, "c": ["household"], "p": [], "a": ["craft dye", "fabric dye"]}
-{"src": "off_other", "lang": "nl", "text": "Loodgordels", "buy": false, "thing": 1424}
-{"src": "off_other", "lang": "nl", "text": "Medicijnkastjes", "buy": false, "thing": 1429}
-{"src": "off_other", "lang": "nl", "text": "Microfoonstandaards", "buy": false, "thing": 1416}
-{"src": "off_other", "lang": "nl", "text": "Muziek-cd's", "buy": false, "thing": 1392}
+{"src": "off_other", "lang": "nl", "text": "Loodgordels", "buy": false, "thing": 1424, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Medicijnkastjes", "buy": false, "thing": 1429, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Microfoonstandaards", "buy": false, "thing": 1416, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Muziek-cd's", "buy": false, "thing": 1392, "f": ["household"]}
 {"src": "off_other", "lang": "nl", "text": "Ondergoed", "buy": true, "thing": 1379, "c": ["household", "personal care"], "p": [], "a": ["underwear", "underpants"]}
-{"src": "off_other", "lang": "nl", "text": "Optische accessoires", "buy": false, "thing": 1425}
-{"src": "off_other", "lang": "nl", "text": "Postvakken", "buy": false, "thing": 1390}
-{"src": "off_other", "lang": "nl", "text": "Sportmegafoons", "buy": false, "thing": 1391}
-{"src": "off_other", "lang": "nl", "text": "Tamboerijnen", "buy": false, "thing": 1417}
-{"src": "off_other", "lang": "nl", "text": "Timers voor donkere kamers", "buy": false, "thing": 1375}
-{"src": "off_other", "lang": "nl", "text": "Turnringen", "buy": false, "thing": 1394}
-{"src": "off_other", "lang": "nl", "text": "Video", "buy": false, "thing": 1374}
-{"src": "off_other", "lang": "nl", "text": "Worstelkleding", "buy": false, "thing": 1381}
+{"src": "off_other", "lang": "nl", "text": "Optische accessoires", "buy": false, "thing": 1425, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Postvakken", "buy": false, "thing": 1390, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Sportmegafoons", "buy": false, "thing": 1391, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Tamboerijnen", "buy": false, "thing": 1417, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Timers voor donkere kamers", "buy": false, "thing": 1375, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Turnringen", "buy": false, "thing": 1394, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Video", "buy": false, "thing": 1374, "f": ["household"]}
+{"src": "off_other", "lang": "nl", "text": "Worstelkleding", "buy": false, "thing": 1381, "f": ["household"]}
 {"src": "off_other", "lang": "nl", "text": "Zaden", "buy": true, "thing": 1403, "c": ["flowers"], "p": ["🌱"], "a": ["seeds", "garden seeds", "flower seeds", "vegetable seeds"]}
 {"src": "receipt", "lang": "de", "text": "Bunte Eier Bodenhal.", "buy": true, "c": ["dairy"], "p": ["🥚"], "a": ["coloured eggs", "boiled eggs", "barn eggs", "eggs"]}
 {"src": "receipt", "lang": "de", "text": "Butterschmalz", "buy": true, "c": ["dairy", "pantry"], "p": ["🧈"], "a": ["clarified butter", "ghee"]}

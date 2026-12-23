@@ -4,22 +4,20 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../utils/item_glyph.dart';
+import 'word_layer.dart';
 import 'word_list.dart';
 import 'word_model.dart';
 
 export 'word_list.dart' show WordMatch, WordThing;
 
-/// What a line is: the thing it surely names, its category, its picture. Null
-/// is "do not know", which is better than a guess: a wrong picture or a wrong
-/// link is worse than none.
-typedef WordReading = ({WordThing? thing, String? category, String? picture});
+/// What a line is: the thing it surely names, and its category. Null is "do not
+/// know", which is better than a guess: a wrong picture or a wrong link is
+/// worse than none.
+typedef WordReading = ({WordThing? thing, String? category});
 
 class Words {
   Words(this.list,
-      {this.model,
-      this.sureOfCategory = 0.9,
-      this.sureOfPicture = 0.9,
-      this.likeEnough = 0.75});
+      {this.model, this.sureOfCategory = 0.95, this.likeEnough = 0.75});
 
   /// The app's own. Its list is there at once; [model] and the kept names come
   /// with [loadWords] (word_assets.dart), and until then a word the list does
@@ -30,20 +28,14 @@ class Words {
   WordModel? model;
 
   /// From how sure on a guess is said, tuned on test/fixtures/words_bar_tune.
-  final double sureOfCategory, sureOfPicture;
+  final double sureOfCategory;
 
   /// How like a thing has to be to be offered for words it does not have.
   final double likeEnough;
 
   WordReading read(String text, {required String lang}) {
     final named = list.named(text, lang);
-    if (named != null) {
-      return (
-        thing: named,
-        category: named.category,
-        picture: _picture(named, text)
-      );
-    }
+    if (named != null) return (thing: named, category: named.category);
     final guess = model?.guess(text);
     final slipped = list.slipped(text);
     // A slip of the finger, if the letters as they stand do not say
@@ -52,32 +44,21 @@ class Words {
         (guess == null ||
             guess.categoryChance < sureOfCategory ||
             guess.chances[slipped.category]! > 0.1)) {
-      return (
-        thing: slipped,
-        category: slipped.category,
-        picture: _picture(slipped, text)
-      );
+      return (thing: slipped, category: slipped.category);
     }
-    if (guess == null) return (thing: null, category: null, picture: null);
-    final category =
-        guess.categoryChance >= sureOfCategory ? guess.category : null;
-    return (
-      thing: null,
-      category: category,
-      picture: _byName(text, category) ??
-          (guess.pictureChance >= sureOfPicture ? guess.picture : null),
-    );
+    final sure = guess != null && guess.categoryChance >= sureOfCategory;
+    return (thing: null, category: sure ? guess.category : null);
   }
 
-  static String? _picture(WordThing thing, String text) =>
-      thing.picture.isNotEmpty ? thing.picture : _byName(text, thing.category);
-
-  /// The picture the hand-made table of words has for [text], which the model
-  /// learned from and does not quite reach.
-  static String? _byName(String text, String? category) {
-    final found = itemGlyphFor(name: text, category: category ?? '');
-    return found?.match == ItemGlyphMatch.item ? found!.glyph.emoji : null;
+  /// The category to file the line [text] under when it is linked to nothing:
+  /// its aisle, its picture. Empty where that is not sure, or nothing one buys.
+  String kindOf(String text, {required String lang}) {
+    if (!kTinyWords || model == null) return '';
+    if (_kinds.length > 2000) _kinds.clear();
+    return _kinds[(lang, text)] ??= read(text, lang: lang).category ?? '';
   }
+
+  final Map<(String, String), String> _kinds = {};
 
   /// What [typed] begins; where no name does, the things that lie nearest.
   List<WordMatch> suggest(String typed, {required String lang, int limit = 8}) {

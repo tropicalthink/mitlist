@@ -144,7 +144,8 @@ void main() {
     db.attachReference(GroceryReferenceDatabase.open('${dir.path}/ref.sqlite'));
     final seen = wordsMet();
     final old = OldWords(db);
-    for (final half in ['tune', 'holdout']) {
+    final only = Platform.environment['BAR_HALF'];
+    for (final half in only == null ? ['tune', 'holdout'] : [only]) {
       final r = await runBar(old, loadBar(half),
           known: (t) => seen.contains(foldItemWords(t)));
       r.report('OLD $half');

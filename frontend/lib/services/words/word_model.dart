@@ -1,5 +1,5 @@
 // A small model that reads the letters of a line and says what kind of thing it
-// is: its category, its picture, and a point in space where the same thing in
+// is: its category, and a point in space where the same thing in
 // another language, or a near one, lies close by. It answers for words nobody
 // wrote down, and says how sure it is.
 //
@@ -16,8 +16,6 @@ class WordGuess {
   const WordGuess({
     required this.category,
     required this.categoryChance,
-    required this.picture,
-    required this.pictureChance,
     required this.chances,
   });
 
@@ -26,16 +24,12 @@ class WordGuess {
   final String category;
   final double categoryChance;
 
-  /// The likeliest picture; the rest is shared by the others and "none fits".
-  final String picture;
-  final double pictureChance;
-
   final Map<String, double> chances;
 }
 
 class WordModel {
   WordModel._(this._table, this._scales, this._scale, this._buckets, this.dim,
-      this._heads, this.categories, this.pictures);
+      this._heads, this.categories);
 
   /// Reads what intelligence/words/export.py wrote.
   factory WordModel.read(ByteData data) {
@@ -68,7 +62,6 @@ class WordModel {
       dim,
       heads,
       (head['categories'] as List).cast<String>(),
-      (head['pictures'] as List).cast<String>(),
     );
   }
 
@@ -79,8 +72,8 @@ class WordModel {
   final int _buckets, dim;
   final Map<String, Float32List> _heads;
 
-  /// The last of each is "none of them" and left out.
-  final List<String> categories, pictures;
+  /// The head's last answer is "none of them" and left out here.
+  final List<String> categories;
 
   /// Where [folded] lies. Longer the more of its letters the model knows, so a
   /// word it never met a part of says little.
@@ -116,13 +109,10 @@ class WordModel {
       h = Float32List.fromList([for (var i = 0; i < dim; i++) h[i] + more[i]]);
     }
     final c = _chances(_linear(_heads['cat_w']!, _heads['cat_b']!, h));
-    final p = _chances(_linear(_heads['pic_w']!, _heads['pic_b']!, h));
-    final cat = _best(c, categories.length), pic = _best(p, pictures.length);
+    final cat = _best(c, categories.length);
     return WordGuess(
       category: categories[cat],
       categoryChance: c[cat],
-      picture: pictures[pic],
-      pictureChance: p[pic],
       chances: {for (final (i, name) in categories.indexed) name: c[i]},
     );
   }

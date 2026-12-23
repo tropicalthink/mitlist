@@ -2613,6 +2613,63 @@ FROM recipes_table;
     });
   }
 
+  /// Files what households hold under an item's server id under the id the app
+  /// itself has for it now. A housemate's newer app can have bought a thing
+  /// this one had no name for; it came as a row of the household's own, and
+  /// would count apart from what is bought from here on. [localIds] gives the
+  /// app's id for each server id.
+  Future<void> adoptCanonicalIds(
+      Map<String, String> Function() localIds) async {
+    final rows = await (select(canonicalItemsTable)
+          ..where((t) => t.id.like('________-____-5___-____-____________')))
+        .get();
+    if (rows.isEmpty) return;
+    final known = localIds();
+    for (final row in rows) {
+      final id = known[row.id];
+      if (id == null) continue;
+      await transaction(() async {
+        for (final (table, column) in const [
+          ('list_items_table', 'canonical_item_id'),
+          ('item_aliases_table', 'canonical_item_id'),
+          ('store_aisles_table', 'canonical_item_id'),
+          ('purchase_history_table', 'canonical_item_id'),
+          ('corrections_table', 'resolved_canonical_item_id'),
+        ]) {
+          await customStatement(
+              'UPDATE $table SET $column = ? WHERE $column = ?', [id, row.id]);
+        }
+        await customStatement(
+            'UPDATE corrections_table SET corrected_value_json = '
+            'replace(corrected_value_json, ?, ?) '
+            'WHERE corrected_value_json LIKE ?',
+            ['"${row.id}"', '"$id"', '%"${row.id}"%']);
+        // Pairs are kept with the smaller id first.
+        final pairs = await (select(itemCooccurrenceTable)
+              ..where(
+                  (t) => t.itemAId.equals(row.id) | t.itemBId.equals(row.id)))
+            .get();
+        for (final pair in pairs) {
+          final ids = [
+            for (final one in [pair.itemAId, pair.itemBId])
+              one == row.id ? id : one
+          ]..sort();
+          await (delete(itemCooccurrenceTable)
+                ..where((t) =>
+                    t.groupId.equals(pair.groupId) &
+                    t.itemAId.equals(pair.itemAId) &
+                    t.itemBId.equals(pair.itemBId)))
+              .go();
+          await into(itemCooccurrenceTable).insert(
+              pair.copyWith(itemAId: ids[0], itemBId: ids[1]),
+              mode: InsertMode.insertOrReplace);
+        }
+        await (delete(canonicalItemsTable)..where((t) => t.id.equals(row.id)))
+            .go();
+      });
+    }
+  }
+
   /// Removes the catalogue a browser's database holds (see
   /// [insertGlobalGroceries]), a slice at a time so other writes get their
   /// turn. Household rows stay. Nothing on the web reads the full-text index
