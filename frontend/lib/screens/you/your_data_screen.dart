@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,7 +26,6 @@ import '../../theme/spacing.dart';
 import '../../utils/active_group_context.dart';
 import '../../utils/calendar_export_window.dart';
 import '../../utils/friendly_error.dart';
-import '../scanner/document_photo_reader.dart' show canReadDocumentPhotos;
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
@@ -374,8 +374,8 @@ class _YourDataScreenState extends ConsumerState<YourDataScreen> {
               ],
             ),
           ],
-          // Only where the app reads photos at all: not in a browser.
-          if (canReadDocumentPhotos) ...[
+          // Samples are kept as files, which a browser does not have.
+          if (!kIsWeb) ...[
             const SizedBox(height: MitlistSpacing.lg),
             SettingsSection(
               title: l10n.accountAdvancedRow,

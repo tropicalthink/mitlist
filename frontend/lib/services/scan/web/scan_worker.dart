@@ -15,7 +15,8 @@ import '../scan_engine.dart';
 /// with ONNX Runtime Web running the two graphs. Everything heavy happens
 /// here, so the page keeps moving while a photo is read.
 ///
-/// The page sends `{id, base, photo, kind, lexicon, catalog}` and gets
+/// The page sends `{id, models, runtime, photo, kind, lexicon, catalog}` (the
+/// first two say where the files are) and gets
 /// `{id, lines}` or `{id, error}` back.
 void scanWorkerMain() {
   final scope = globalContext as web.DedicatedWorkerGlobalScope;
@@ -28,7 +29,8 @@ void scanWorkerMain() {
       try {
         final ready = engine ??= _loadEngine(
           scope,
-          request.base,
+          request.models,
+          request.runtime,
           [for (final name in request.catalog.toDart) name.toDart],
         );
         final lines = await (await ready).read(
@@ -56,7 +58,8 @@ void scanWorkerMain() {
 
 extension type _Request._(JSObject _) implements JSObject {
   external int get id;
-  external String get base;
+  external String get models;
+  external String get runtime;
   external JSUint8Array get photo;
   external String get kind;
   external String get lexicon;
@@ -95,23 +98,24 @@ Future<PagePhoto> _decode(Uint8List bytes) async {
 
 // ------------------------------------------------------------ the engine ---
 
-/// Bumped with any file in web/scan/, so browsers fetch the new ones.
+/// Bumped with any file in web/scan/ or assets/models/scan/, so browsers fetch the new ones.
 const _filesVersion = 'scan-files-1';
 
 Future<ScanEngine> _loadEngine(
   web.DedicatedWorkerGlobalScope scope,
-  String base,
+  String models,
+  String runtimeBase,
   List<String> catalog,
 ) async {
-  final files = await _ScanFiles.open(scope, base);
+  final files = await _ScanFiles.open(scope);
   final [runtime, glue, wasm, detector, recognizer, characters] =
       await Future.wait([
-    files.fetch('ort.wasm.min.js'),
-    files.fetch('ort-wasm-simd-threaded.mjs'),
-    files.fetch('ort-wasm-simd-threaded.wasm'),
-    files.fetch('detector.onnx'),
-    files.fetch('recognizer.onnx'),
-    files.fetch('characters.json'),
+    files.fetch('${runtimeBase}ort.wasm.min.js'),
+    files.fetch('${runtimeBase}ort-wasm-simd-threaded.mjs'),
+    files.fetch('${runtimeBase}ort-wasm-simd-threaded.wasm'),
+    files.fetch('${models}detector.onnx'),
+    files.fetch('${models}recognizer.onnx'),
+    files.fetch('${models}characters.json'),
   ]);
   String script(JSArrayBuffer source) => web.URL.createObjectURL(
       web.Blob([source].toJS, web.BlobPropertyBag(type: 'text/javascript')));
@@ -144,15 +148,13 @@ Future<ScanEngine> _loadEngine(
 /// The model and runtime files, kept by the browser after the first scan so
 /// the next one works offline.
 class _ScanFiles {
-  _ScanFiles._(this._scope, this._base, this._cache);
+  _ScanFiles._(this._scope, this._cache);
 
   final web.DedicatedWorkerGlobalScope _scope;
-  final String _base;
   final web.Cache? _cache;
 
   static Future<_ScanFiles> open(
     web.DedicatedWorkerGlobalScope scope,
-    String base,
   ) async {
     web.Cache? cache;
     try {
@@ -166,18 +168,17 @@ class _ScanFiles {
     } catch (_) {
       // Private windows and plain http keep nothing.
     }
-    return _ScanFiles._(scope, base, cache);
+    return _ScanFiles._(scope, cache);
   }
 
-  Future<JSArrayBuffer> fetch(String name) async {
-    final url = '$_base$name';
+  Future<JSArrayBuffer> fetch(String url) async {
     final kept = await _cache?.match(url.toJS).toDart;
     if (kept != null) return kept.arrayBuffer().toDart;
     final answer = await _scope.fetch(url.toJS).toDart;
     // A server without the file answers with the app's own page.
     final type = answer.headers.get('content-type') ?? '';
     if (!answer.ok || type.contains('text/html')) {
-      throw StateError('$name: ${answer.status}');
+      throw StateError('$url: ${answer.status}');
     }
     try {
       await _cache?.put(url.toJS, answer.clone()).toDart;

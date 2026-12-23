@@ -36,7 +36,8 @@ class PpOcrInference {
     final reading = _waiting[id] = Completer<List<OcrLine>>();
     worker.postMessage(_Request(
       id: id,
-      base: Uri.base.resolve('scan/').toString(),
+      models: _here('assets/assets/models/scan/'),
+      runtime: _here('scan/'),
       photo: imageBytes.toJS,
       kind: kind.name,
       lexicon: jsonEncode([
@@ -63,7 +64,7 @@ class PpOcrInference {
 
   web.Worker _start() {
     final worker = web.Worker(
-      Uri.base.resolve('scan_worker.dart.js').toString().toJS,
+      _here('scan_worker.dart.js').toJS,
     );
     worker.onmessage = ((web.MessageEvent event) {
       final reply = event.data as _Reply;
@@ -80,6 +81,11 @@ class PpOcrInference {
     worker.onerror = ((web.Event _) => _stop()).toJS;
     return worker;
   }
+
+  /// A file of this app, whatever page is open ("/lists/…"): next to the
+  /// app's own base address, not to the page's.
+  static String _here(String path) =>
+      Uri.parse(web.document.baseURI).resolve(path).toString();
 
   void _stop() {
     _rest?.cancel();
@@ -110,7 +116,8 @@ class PpOcrInference {
 extension type _Request._(JSObject _) implements JSObject {
   external factory _Request({
     int id,
-    String base,
+    String models,
+    String runtime,
     JSUint8Array photo,
     String kind,
     String lexicon,

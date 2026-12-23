@@ -7,13 +7,21 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:onnxruntime/onnxruntime.dart';
 
+import '../../config/scan_config.dart';
+import 'page_photo.dart';
 import 'ppocr_processor.dart';
 import 'scan_engine.dart';
 import 'scan_models.dart';
 
-const _detectorAsset = 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
-const _recognizerAsset = 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
-const _charactersAsset = 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
+const _detectorAsset = kOneScanner
+    ? 'assets/models/scan/detector.onnx'
+    : 'assets/models/ocr/ppocrv6_small_det/inference.onnx';
+const _recognizerAsset = kOneScanner
+    ? 'assets/models/scan/recognizer.onnx'
+    : 'assets/models/ocr/ppocrv6_medium_rec/inference.onnx';
+const _charactersAsset = kOneScanner
+    ? 'assets/models/scan/characters.json'
+    : 'assets/models/ocr/ppocrv6_medium_rec/characters.json';
 
 // Catalog names, for the decoder's unknown-word model and cold-start shortlist.
 const _catalogNamesAsset = 'assets/grocery/autocomplete.json';
@@ -315,7 +323,9 @@ class _OcrEngine {
     List<OcrLexiconEntry> lexicon,
     OcrPageKind kind,
   ) =>
-      _reader.recognise(imageBytes, lexicon, kind);
+      kOneScanner
+          ? _reader.read(PagePhoto.decode(imageBytes), lexicon, kind)
+          : _reader.recognise(imageBytes, lexicon, kind);
 
   static Object? _run(OrtSession session, Float32List data, List<int> shape) {
     final input = OrtValueTensor.createTensorWithDataList(data, shape);
