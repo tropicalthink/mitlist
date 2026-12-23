@@ -8,6 +8,9 @@ import '../../utils/inline_camera_route.dart';
 import 'live_smart_capture_screen.dart';
 import 'smart_capture_screen.dart';
 
+/// Nothing to fetch on a phone.
+void prepareSmartCapture() {}
+
 Future<SmartCaptureResult?> pickSmartCapture(
   BuildContext context, {
   required ImageSource source,

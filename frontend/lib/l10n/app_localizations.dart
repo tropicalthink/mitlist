@@ -1943,7 +1943,7 @@ abstract class AppLocalizations {
   /// Card subtitle: photo of a recipe card or cookbook page, read on-device
   ///
   /// In en, this message translates to:
-  /// **'Take a photo of a recipe card or cookbook page. The text is read on this phone, not sent anywhere'**
+  /// **'Take a photo of a recipe card or cookbook page. The text is read on this device, not sent anywhere'**
   String get recipeCreationFromPhotoDesc;
 
   /// Capture screen title when photographing a recipe
@@ -4925,7 +4925,7 @@ abstract class AppLocalizations {
   /// Scanner screen: what it reads and that it stays on the device
   ///
   /// In en, this message translates to:
-  /// **'Take a photo of a shopping list, handwritten or printed. It is read on this phone.'**
+  /// **'Take a photo of a shopping list, handwritten or printed. It is read on this device.'**
   String get scannerListHint;
 
   /// Text shown while AI is analyzing image

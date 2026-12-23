@@ -1029,7 +1029,7 @@
   },
   "recipeCreationTypeItInDesc": "Begin met een titel en voeg later ingrediënten toe",
   "recipeCreationFromPhoto": "Foto lezen",
-  "recipeCreationFromPhotoDesc": "Maak een foto van een receptkaart of kookboekpagina. De tekst wordt op deze telefoon gelezen en nergens heen gestuurd",
+  "recipeCreationFromPhotoDesc": "Maak een foto van een receptkaart of kookboekpagina. De tekst wordt op dit apparaat gelezen en nergens heen gestuurd",
   "recipePhotoTitle": "Fotografeer het recept",
   "recipePhotoReading": "Recept wordt gelezen…",
   "recipePhotoNothingFound": "Geen recept gevonden op de foto. Probeer het van dichterbij en recht van boven.",
@@ -2956,7 +2956,7 @@
   "@scannerChooseStore": {
     "description": "Placeholder for store picker"
   },
-  "scannerListHint": "Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op deze telefoon gelezen.",
+  "scannerListHint": "Maak een foto van een boodschappenlijst, met de hand geschreven of geprint. Die wordt op dit apparaat gelezen.",
   "scannerAnalyzing": "Analyseren…",
   "@scannerAnalyzing": {
     "description": "Text shown while AI is analyzing image"
