@@ -1266,9 +1266,10 @@ class ListRepository {
       existing = _toListItem(row);
       patched = req.applyTo(existing, at: clock.now());
       await _db.upsertListItemsRows([_toListItemsRow(patched)]);
-      // The list card previews the first names by position; a tick, a note or
-      // an amount leaves it as it is.
+      // The list card previews the first open names by position; a note or an
+      // amount leaves it as it is.
       if (patched.name != existing.name ||
+          patched.checked != existing.checked ||
           patched.position != existing.position) {
         await _patchListPreviewFromLocalItems(listId);
       }
@@ -4683,7 +4684,8 @@ class ListRepository {
 
   /// Writes the card preview and count of [listId] from its rows, and nothing
   /// else of the list: written back whole, a list renamed or deleted between
-  /// the read and the write came back as it was.
+  /// the read and the write came back as it was. The preview is what is still
+  /// open, as the server's is; the ticked lines only when nothing is.
   Future<void> _patchListPreviewFromLocalItems(String listId,
           {int? itemCount}) =>
       _db.transaction(() async {
@@ -4692,15 +4694,25 @@ class ListRepository {
           final byPos = a.position.compareTo(b.position);
           return byPos != 0 ? byPos : a.id.compareTo(b.id);
         });
-        final preview = rows
+        final open = rows.where((row) => !row.checked);
+        final preview = jsonEncode((open.isEmpty ? rows : open)
             .map((row) => row.name.trim())
             .where((name) => name.isNotEmpty)
             .take(_listCardPreviewLines)
-            .toList();
-        await (_db.update(_db.listsTable)..where((t) => t.id.equals(listId)))
+            .toList());
+        final count = itemCount ?? rows.length;
+        // Ticks below the first lines change nothing here, and a write redraws
+        // every card.
+        await (_db.update(_db.listsTable)
+              ..where((t) =>
+                  t.id.equals(listId) &
+                  (t.itemCount.isNull() |
+                      t.itemCount.equals(count).not() |
+                      t.itemPreviewJson.isNull() |
+                      t.itemPreviewJson.equals(preview).not())))
             .write(ListsTableCompanion(
-          itemCount: Value(itemCount ?? rows.length),
-          itemPreviewJson: Value(jsonEncode(preview)),
+          itemCount: Value(count),
+          itemPreviewJson: Value(preview),
         ));
       });
 
