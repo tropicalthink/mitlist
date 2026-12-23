@@ -708,7 +708,7 @@ class ReceiptParser {
         } else if (words.contains(key) &&
             !(key == 'target' || key == 'combi' || key == 'consum')) {
           vote(chain, (header ? 80 : 40) + size);
-        } else if (size >= 7 && whole.contains(key)) {
+        } else if (size >= 7 && _names(words, key)) {
           vote(chain, (header ? 80 : 40) + size);
         } else if (size >= 4 &&
             RegExp('(?:www|@|\\.)$key|$key(?:de|fr|es|nl|com|couk|be|at)\\b')
@@ -727,7 +727,42 @@ class ReceiptParser {
         }
       }
     }
-    return best;
+    return best ?? _ownName(rows, headerEnd: headerEnd);
+  }
+
+  /// Whether [words] say [key] as words of their own ("Holland & Barrett",
+  /// "KAUFLANDSTIFTUNG"): "ATÚN AL NATURAL" is not Alnatura.
+  static bool _names(List<String> words, String key) {
+    for (var i = 0; i < words.length; i++) {
+      if (words[i].startsWith(key)) return true;
+      var said = '';
+      for (var j = i; j < words.length && said.length < key.length; j++) {
+        said += words[j];
+      }
+      if (said == key) return true;
+    }
+    return false;
+  }
+
+  /// A shop that is no chain, by the name it prints at the top. Only a line
+  /// that says it is a shop counts: a wrong name is worse than none, and the
+  /// first line is as often a street, an owner or a greeting.
+  static String? _ownName(List<_Row> rows, {required int headerEnd}) {
+    for (final row in rows.take(math.min(headerEnd, 5))) {
+      final text = row.text.trim();
+      final words = text.split(RegExp(r'\s+'));
+      if (words.length < 2 ||
+          words.length > 4 ||
+          RegExp(r'[\d:@]').hasMatch(text) ||
+          !words.any((w) => receiptShopWords.contains(receiptLetters(w)))) {
+        continue;
+      }
+      if (text != text.toUpperCase()) return text;
+      return [
+        for (final word in words) word[0] + word.substring(1).toLowerCase(),
+      ].join(' ');
+    }
+    return null;
   }
 
   static int _editDistance(String a, String b) {

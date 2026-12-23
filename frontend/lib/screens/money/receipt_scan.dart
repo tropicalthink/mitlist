@@ -251,10 +251,16 @@ Future<(List<ReceiptPurchase>, List<ReceiptListItem>)> _householdMatches(
   required DateTime boughtBy,
 }) async {
   try {
+    final db = ref.read(appDatabaseProvider);
+    // A household that buys nothing yet has nothing to match, and need not
+    // wait for the catalog, whose first load holds a browser up for seconds.
+    if ((await db.getHouseholdCanonicalIds(groupId)).isEmpty) {
+      return (const <ReceiptPurchase>[], const <ReceiptListItem>[]);
+    }
     // The grocery catalog must be in place before anything can be linked.
     await ref.read(grocerySeedProvider.future);
     final matcher = ReceiptPurchaseMatcher(
-      ref.read(appDatabaseProvider),
+      db,
       ref.read(canonicalLinkServiceProvider),
     );
     final purchases = await matcher.match(reading, groupId);

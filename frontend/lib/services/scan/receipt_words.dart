@@ -155,6 +155,23 @@ bool isBetterPrice(String label) =>
 
 final _betterPrice = RegExp(r'^\W*(?:actie\b|van\b|repri|afgeprijsd|nu voor)');
 
+/// Words a shop's own name is made with, as letters only.
+const receiptShopWords = <String>{
+  // de, nl
+  'markt', 'supermarkt', 'frischemarkt', 'getrankemarkt', 'biomarkt',
+  'hofladen', 'dorfladen', 'bioladen', 'backerei', 'metzgerei', 'konditorei',
+  'bakkerij', 'slagerij', 'slijterij', 'buurtsuper', 'winkel',
+  // en
+  'market', 'supermarket', 'foods', 'grocery', 'groceries', 'grocers',
+  'store', 'stores', 'bakery', 'butchers', 'superstore', 'minimarket',
+  // fr
+  'marche', 'supermarche', 'epicerie', 'boulangerie', 'boucherie',
+  'fromagerie', 'primeur', 'superette',
+  // es
+  'supermercado', 'supermercados', 'mercado', 'autoservicio', 'panaderia',
+  'carniceria', 'fruteria', 'alimentacion',
+};
+
 /// Shops by the letters of the name on the receipt. Longer names win over
 /// shorter ones inside them ("Carrefour City" is Carrefour, "INTERSPAR" is
 /// not SPAR).
@@ -162,6 +179,7 @@ const receiptChains = <String, String>{
   // de, at, ch
   'aldi': 'ALDI',
   'lidl': 'Lidl',
+  'lidlplus': 'Lidl',
   'rewe': 'REWE',
   'edeka': 'EDEKA',
   'penny': 'PENNY',
