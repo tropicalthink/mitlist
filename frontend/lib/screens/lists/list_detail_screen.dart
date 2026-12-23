@@ -2062,6 +2062,12 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                 title: _controller.listName, otherActions: 0)
             ? _GuestDoors.inBar
             : _GuestDoors.inMenu;
+    final roomWithUndo = guestDoors != _GuestDoors.inBar ||
+        ListGuestDoors.fit(context,
+            title: _controller.listName, otherActions: 1);
+    bool inviteInMenu() =>
+        guestDoors == _GuestDoors.inMenu ||
+        !roomWithUndo && _controller.undoStack.hasHistory;
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -2110,6 +2116,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                     keyPrefix: 'list',
                     onInvite: () => unawaited(_haveInvite()),
                     onSignIn: () => unawaited(_signInInstead()),
+                    changes: _controller.undoStack,
+                    inviteGivesWay: inviteInMenu,
                   ),
                 _buildUndoAction(l10n),
                 PopupMenuButton<String>(
@@ -2119,17 +2127,17 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   itemBuilder: (context) => [
                     // Where the bar has no room for them (narrow, long
                     // words, large text).
-                    if (guestDoors == _GuestDoors.inMenu) ...[
+                    if (inviteInMenu())
                       PopupMenuItem(
                         value: 'have_invite',
                         child: Text(l10n.coldStartHaveInvite),
                       ),
+                    if (guestDoors == _GuestDoors.inMenu)
                       PopupMenuItem(
                         value: 'sign_in',
                         child: Text(l10n.coldStartSignIn),
                       ),
-                      const PopupMenuDivider(),
-                    ],
+                    if (inviteInMenu()) const PopupMenuDivider(),
                     if (_controller.groupId != null)
                       PopupMenuItem(
                         value: 'share',
@@ -2205,6 +2213,24 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           ],
         ),
       ),
+      // Here and not at the end of the body, so a toast sits above it.
+      bottomNavigationBar: !_offerTrip
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MitlistSpacing.md,
+                  vertical: MitlistSpacing.sm,
+                ),
+                child: AppButton(
+                  key: const ValueKey('list-start-shopping'),
+                  text: l10n.listDetailStartShopping,
+                  icon: const AppIcon(name: 'shoppingCartOutline'),
+                  onPressed: () => context.pushNamed('shoppingTrip'),
+                ),
+              ),
+            ),
       body: Column(
         children: [
           if (_controller.groupId != null)
@@ -2212,27 +2238,6 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
           if (_controller.groupId case final groupId?)
             ShoppingNowLine(groupId: groupId, listId: _controller.listId),
           Expanded(child: _buildBody()),
-          if (_offerTrip)
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                  MitlistSpacing.md,
-                  MitlistSpacing.sm,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
-                    key: const ValueKey('list-start-shopping'),
-                    text: l10n.listDetailStartShopping,
-                    icon: const AppIcon(name: 'shoppingCartOutline'),
-                    onPressed: () => context.pushNamed('shoppingTrip'),
-                  ),
-                ),
-              ),
-            ),
           // The body ends at the keyboard, so this sits right on top of it.
           if (_editingItem case final item?) _buildEditAccessory(item),
         ],

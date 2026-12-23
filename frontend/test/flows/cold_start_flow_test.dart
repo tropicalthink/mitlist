@@ -7,7 +7,8 @@ import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, RenderRepaintBoundary;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,7 @@ import 'package:mitlist/services/sse_service.dart';
 import 'package:mitlist/sheets/join_household_sheet.dart';
 import 'package:mitlist/storage/app_database.dart';
 import 'package:mitlist/theme/theme.dart';
+import 'package:mitlist/utils/keeps_typing.dart';
 import 'package:mitlist/widgets/offline_banner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -532,6 +534,65 @@ void main() {
         tester.widget<EditableText>(find.byType(EditableText).first);
     expect(addLine.controller.text, 'Bre');
     expect(addLine.focusNode.hasFocus, isTrue);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'in a browser with a screen reader the list waits until the add line is '
+      'left: it would be a new, deaf field there', (tester) async {
+    debugReconnectLosesTyping = true;
+    addTearDown(() => debugReconnectLosesTyping = null);
+    final phone = _Phone();
+    await phone.open(tester);
+    await tester.enterText(find.byType(EditableText).first, 'Oat milk');
+    await tester.testTextInput.receiveAction(TextInputAction.none);
+    tester
+        .widget<EditableText>(find.byType(EditableText).first)
+        .onSubmitted!('Oat milk');
+    await tester.pump();
+    phone.auth.guestMade.complete();
+    await phone.settle(tester, 40);
+    expect(find.byType(ColdStartScreen), findsOneWidget);
+    // Still typing: the next thing is taken like the first.
+    await tester.enterText(find.byType(EditableText).first, 'Bread');
+    tester
+        .widget<EditableText>(find.byType(EditableText).first)
+        .onSubmitted!('Bread');
+    await phone.settle(tester, 10);
+    expect(find.text('Bread'), findsWidgets);
+
+    FocusManager.instance.primaryFocus!.unfocus();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    expect(find.byType(ListDetailScreen), findsOneWidget);
+    expect(find.text('Oat milk'), findsOneWidget);
+    expect(find.text('Bread'), findsOneWidget);
+    await phone.close(tester);
+  });
+
+  testWidgets(
+      'on a narrow German phone the undo arrow takes the place of "Invite '
+      'code", never of the name of the list', (tester) async {
+    final phone = _Phone(lang: 'de');
+    await phone.open(tester);
+    tester.view.physicalSize = Size(
+        360 * tester.view.devicePixelRatio, tester.view.physicalSize.height);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('cold-start-invite')), findsOneWidget);
+    phone.auth.guestMade.complete();
+    await phone.settleUntil(tester, find.byType(ListDetailScreen));
+    await tester.enterText(find.byType(EditableText).first, 'Brot');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await phone.settle(tester, 10);
+    expect(find.byKey(const ValueKey('list-undo')), findsOneWidget);
+    expect(find.byKey(const ValueKey('list-sign-in')), findsOneWidget);
+    expect(find.byKey(const ValueKey('list-invite')), findsNothing);
+    final title = tester.renderObject<RenderParagraph>(find.descendant(
+        of: find.byType(AppBar), matching: find.text('Einkäufe')));
+    expect(title.didExceedMaxLines, isFalse);
+    // It waits in the menu.
+    await tester.tap(find.byTooltip('Listenoptionen'));
+    await phone.settle(tester, 10);
+    expect(find.text('Einladung'), findsOneWidget);
     await phone.close(tester);
   });
 

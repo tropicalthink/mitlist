@@ -26,6 +26,7 @@ import '../../services/scan/household_suggestion_engine.dart';
 import '../../storage/app_database.dart' show kGlobalGroupId;
 import '../../sheets/join_household_sheet.dart';
 import '../../theme/spacing.dart';
+import '../../utils/keeps_typing.dart' show movedFieldLosesTyping;
 import '../../utils/list_composer_parser.dart';
 import '../../utils/list_line_match.dart';
 import '../../utils/loaded_prefs.dart';
@@ -356,6 +357,8 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     // Not over: closing the invite sheet again takes this list after all (the
     // next go finds the household and list just made).
     if (_paused) return false;
+    await _doneTyping();
+    if (_paused) return false;
     await _handOff(list, addedBy: guestId ?? auth.cachedMe?.id);
     return true;
   }
@@ -426,6 +429,18 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
     app.read(isGuestProvider.notifier).state = true;
     app.read(authStateProvider.notifier).state = true;
+  }
+
+  /// With a screen reader in a browser the add line cannot move to the list
+  /// while it is in use ([movedFieldLosesTyping]): until they leave it, this
+  /// screen stays, and keeps what they add like it does offline.
+  Future<void> _doneTyping() async {
+    while (movedFieldLosesTyping &&
+        mounted &&
+        !_backWanted &&
+        _composerFocus.hasFocus) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    }
   }
 
   /// Once the list exists, every line goes straight onto it, in order and
