@@ -234,6 +234,7 @@ The calendar aggregates these event types:
 - 15 of 15 tests pass ✅
 - App updates: `test/storage/shipped_schema_upgrade_test.dart` (every shipped schema) and `store_version_upgrade_test.dart` (a database the store version itself wrote: rows kept, its queued changes sent once). At each store release, dump that commit's fixture with `tool/dump_upgrade_fixture.dart` and add it.
 - By hand, before a store release: `docs/two-phone-check.md`.
+- Before a server release: `scripts/rehearsal/run.sh` tries it on the build server (production's images, old and new side by side, the way back, the store apps' own code, an open browser tab). Steps for the real thing: `docs/release-runbook.md`.
 
 **Riverpod override pattern** (for mocking services):
 ```dart
