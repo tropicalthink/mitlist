@@ -133,7 +133,7 @@ class Checks:
         for name, batches in self.sets.items():
             n = exact = wrong = letters = 0
             nats = 0.0
-            for x, widths, targets in batches:
+            for x, widths, targets, _ in batches:
                 logp = F.log_softmax(model(to_input(x, device)).float() / heat, -1)
                 steps = torch.tensor([min(logp.shape[1], math.ceil(w / 8)) for w in widths])
                 loss = F.ctc_loss(logp.transpose(0, 1).cpu(), torch.tensor([c for t in targets for c in t]),
@@ -164,9 +164,10 @@ def main() -> int:
     p.add_argument("--area", type=int, default=10000, help="pixels of width in a batch")
     p.add_argument("--rate", type=float, default=3e-4)
     p.add_argument("--doubt", type=float, default=0.02, help="reward for staying unsure")
+    p.add_argument("--anchor", type=float, default=2.0, help="how hard to hold on to how it read print")
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--every", type=float, default=15, help="minutes between checks")
-    p.add_argument("--mix", default="phrase=0.38,real=0.14,words=0.16,hand=0.24,till=0.08")
+    p.add_argument("--mix", default="phrase=0.32,real=0.12,words=0.14,hand=0.17,till=0.25")
     p.add_argument("--patience", type=int, default=0, help="stop after this many checks without a gain")
     p.add_argument("--start", type=Path, help="weights to start from instead of the published ones")
     a = p.parse_args()
@@ -185,6 +186,7 @@ def main() -> int:
     model = Reader(a.work).to(device)
     if a.start:
         model.load_state_dict(torch.load(a.start, map_location=device, weights_only=True))
+    teacher = Reader(a.work).to(device).eval().requires_grad_(False) if a.anchor else None
     slow = Reader(a.work).to(device)
     slow.load_state_dict(model.state_dict())
     decay = [q for q in model.parameters() if q.ndim > 1]
@@ -217,7 +219,7 @@ def main() -> int:
     training(model)
     while spent < total and not stop:
         t0 = time.time()
-        x, widths, targets = next(feed)
+        x, widths, targets, printed = next(feed)
         waited += time.time() - t0
         rate = a.rate * min(1, (step + 1) / 500) * (0.02 + 0.98 * 0.5 * (1 + math.cos(math.pi * min(1, spent / total))))
         for g in opt.param_groups:
@@ -231,6 +233,15 @@ def main() -> int:
         real = (torch.arange(logp.shape[1])[None] < steps[:, None]).to(device)
         entropy = (-(logp.exp() * logp).sum(-1) * real).sum() / real.sum()
         loss = (ctc / lengths.to(device)).mean() - a.doubt * entropy
+        if teacher is not None and any(printed):
+            # Print it could already read: go on answering as the published reader does.
+            at = torch.tensor(printed, device=device)
+            # The whole batch, though only the print counts: a shape the card has not seen
+            # yet costs it most of a second.
+            with torch.no_grad():
+                told = F.log_softmax(teacher(to_input(x, device)).float()[at], -1)
+            apart = (told.exp() * (told - logp[at])).sum(-1) * real[at]
+            loss = loss + a.anchor * apart.sum() / real[at].sum() * (at.float().mean() * 4)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 2.0)

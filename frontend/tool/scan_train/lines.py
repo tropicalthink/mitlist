@@ -72,13 +72,20 @@ def list_text(rng, names, real):
 
 
 def till_text(rng, names):
-    comma = rng.choice([",", ","  , "."])
+    comma = rng.choice([",", "."])
     price = f"{rng.randint(0, 24)}{comma}{rng.choice([rng.randint(0, 99), 99, 49, 95]):02d}"
     name = " ".join(rng.sample(names, rng.randint(1, 2)))
     name = rng.choice([name.upper(), name.upper(), name])
     day = f"{rng.randint(1, 28):02d}{rng.choice('./-')}{rng.randint(1, 12):02d}.{rng.randint(2015, 2027)}"
+    times = rng.choice(["x", "X", "×", "*", "@"])
+    digits = "".join(rng.choice("0123456789") for _ in range(rng.randint(4, 13)))
+    code = "".join(rng.choice("ABCDEFGHIKLMNOPRSTUVWXYZ0123456789") for _ in range(rng.randint(3, 9)))
+    size = f"{rng.choice([5, 75, 100, 125, 250, 500, 750])}{rng.choice(['G', 'g', 'ML', 'ml', 'CL', ' G', 'KG', 'kg'])}"
+    short = " ".join(w[:rng.randint(2, 6)] for w in name.split()) + rng.choice(["", ".", " " + size])
     return rng.choice([name, name, price, f"{name} {price}", f"-{price}", f"{price} {rng.choice('ABC')}",
-                       f"{rng.randint(1, 6)} x {price}", f"{rng.randint(0, 2)}{comma}{rng.randint(100, 999)} kg",
+                       digits, f"{code} {digits}", short, short, f"{short} {price}", f"{name} {size}",
+                       f"{price} €", f"€ {price}", f"{price} EUR", f"£{price}", f"{price}-", f"{digits[:4]} {digits[4:]}",
+                       f"{rng.randint(1, 6)} {times} {price}", f"{rng.randint(0, 2)}{comma}{rng.randint(100, 999)} kg x {price} €/kg", f"{rng.randint(0, 2)}{comma}{rng.randint(100, 999)} kg",
                        f"{rng.choice(['TOTAL', 'SUMME', 'Total', 'Summe', 'TOTAAL', 'A PAYER'])} {rng.choice(['', 'EUR '])}{price}",
                        day, f"{day} {rng.randint(7, 21):02d}:{rng.randint(0, 59):02d}"])
 
@@ -253,10 +260,10 @@ class Lines:
         if kind == "real":
             name = rng.choices(["gnhk", "scads", "aida"], [0.6, 0.3, 0.1])[0]
             row = rng.choice(self.lines[name])
-            return worn(rng, self.source.image(row), 0.6), row[5]
+            return worn(rng, self.source.image(row), 0.6), row[5], False
         if kind == "phrase":
             row = rng.choice(self.phrases)
-            return worn(rng, self.source.image(row), 0.5), row[5]
+            return worn(rng, self.source.image(row), 0.5), row[5], False
         if kind == "words":
             name = rng.choices(["gnhk", "scads", "cross"], [0.45, 0.3, 0.25])[0]
             writers = self.words[name]
@@ -270,14 +277,14 @@ class Lines:
             ink = crowded(rng, ink)
         if kind != "till" and rng.random() < 0.08:
             ink = struck(rng, ink)
-        return worn(rng, on_paper(rng, ink)), text
+        return worn(rng, on_paper(rng, ink)), text, kind == "till"
 
     def ready(self, rng):
         while True:
             made = self.one(rng)
             if made is None:
                 continue
-            image, text = made
+            image, text, printed = made
             target = [self.index.get(c, 0) for c in text]
             if not target or 0 in target:
                 continue
@@ -285,7 +292,7 @@ class Lines:
             repeats = sum(a == b for a, b in zip(target, target[1:]))
             if width // 8 < len(target) + repeats + 1:
                 continue
-            return pixels(image, width), target
+            return pixels(image, width), target, printed
 
 
 def shape(width, height):
@@ -313,8 +320,8 @@ def batched(items, area):
 def together(items):
     width = max(i[0].shape[1] for i in items)
     x = np.zeros((len(items), 48, width, 3), dtype=np.uint8)
-    for k, (image, _) in enumerate(items):
+    for k, (image, *_) in enumerate(items):
         x[k, :, :image.shape[1]] = image
         # Paper goes on to the right, rather than a black wall.
         x[k, :, image.shape[1]:] = np.median(image[:, -4:].reshape(-1, 3), axis=0)
-    return x, [i[0].shape[1] for i in items], [i[1] for i in items]
+    return x, [i[0].shape[1] for i in items], [i[1] for i in items], [len(i) > 2 and i[2] for i in items]

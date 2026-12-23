@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mitlist/services/scan/line_decoder.dart';
 import 'package:mitlist/services/scan/ocr_line.dart';
 import 'package:mitlist/services/scan/page_layout.dart';
 import 'package:mitlist/services/scan/page_photo.dart';
@@ -141,5 +142,22 @@ void main() {
     expect(encodeOcrLines(back), encodeOcrLines(lines));
     expect(back.first.bbox!.height, 4);
     expect(back.last.bbox, isNull);
+  });
+
+  test('entries written one behind another become lines of their own', () {
+    final names = NameTree(const {
+      'Milk': 3,
+      'Eggs': 2,
+      'Brot': 2,
+      'Mozzarella': 1,
+      'Fromage blanc': 1
+    });
+    expect(entriesIn('milk, 6 eggs, brot', names), ['milk', '6 eggs', 'brot']);
+    expect(entriesIn('Fromage blanc - Brot', names), ['Fromage blanc', 'Brot']);
+    expect(entriesIn('Milk- Eggs- Mozzarella', names),
+        ['Milk', 'Eggs', 'Mozzarella']);
+    // Not a name behind the comma: a note on the milk.
+    expect(entriesIn('milk, the fresh one', names), ['milk, the fresh one']);
+    expect(entriesIn('Brot 1,5 kg', names), ['Brot 1,5 kg']);
   });
 }

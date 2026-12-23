@@ -267,6 +267,17 @@ class NameTree {
     return c;
   }
 
+  /// Whether [text] is one of the names, whatever its case and accents.
+  bool has(String text) {
+    var node = 0;
+    for (final s in Symbols.fold(text.trim())) {
+      node = child(node, s == Symbols.hyphen ? Symbols.space : s);
+      if (node < 0) return false;
+    }
+    return node > 0 &&
+        (entry[node] >= 0 || shortScore[node] > double.negativeInfinity);
+  }
+
   /// The node after [node] when [s] follows, or -1.
   int child(int node, int s) {
     for (var c = first[node]; c >= 0; c = next[c]) {

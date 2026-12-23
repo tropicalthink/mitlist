@@ -48,6 +48,26 @@ class PageStrips {
 const double kStruck = 0.58;
 const double kStruckSmall = 0.78;
 
+final _between = RegExp(r'\s*[,;]\s+|\s+[-–]\s*|[-–]\s+');
+final _amount = RegExp(
+    r'^\d+(?:[.,/]\d+)?\s*(?:[xX×]|kg|g|ml|cl|dl|l)?\s+|\s+[xX×]?\s?\d+\s?[xX×]?$');
+
+/// The entries of a line several were written on, one behind another: "milk,
+/// eggs, bread". Only where every part is a name; anything else ("milk, the
+/// fresh one") stays one entry.
+List<String> entriesIn(String text, NameTree names) {
+  final parts = [
+    for (final part in text.split(_between))
+      if (part.trim().isNotEmpty) part.trim(),
+  ];
+  if (parts.length < 2 ||
+      !parts
+          .every((p) => names.has(p) || names.has(p.replaceAll(_amount, '')))) {
+    return [text];
+  }
+  return parts;
+}
+
 /// Reads a photo: everything between the image bytes and the lines of text,
 /// except running the two graphs. Plain Dart with no Flutter and no
 /// `dart:io`, so a phone's isolate, the browser's worker and the evaluation
@@ -252,7 +272,18 @@ class ScanEngine {
 
     _processor.lineGroups(page.strips).forEach(add);
     lines.sort((a, b) => a.region.centerY.compareTo(b.region.centerY));
-    return _placed(lines, page.place);
+    return _placed([
+      for (final line in lines)
+        for (final text in entriesIn(line.text, names))
+          text == line.text
+              ? line
+              : PpOcrRecognizedRegion(
+                  region: line.region,
+                  text: text,
+                  confidence: line.confidence,
+                  crossedOut: line.crossedOut,
+                ),
+    ], page.place);
   }
 
   Future<PageLayout> _layoutOf(PagePhoto photo, OcrPageKind kind) async {
