@@ -1,0 +1,286 @@
+# More everyday words for things in the other lists, as people say them in Britain, Ireland and
+# Australia, Austria and Switzerland, Belgium and Quebec, and Latin America.
+toilet_paper|Loo roll/Bog roll/Loo paper/Toilet tissue|Häuslpapier/WC Papier|Papier WC/Papier hygiénique|Papel de baño/Papel sanitario/Papel confort/Papel de váter|Closetpapier/WC rollen/Toiletrollen/Pleepapier
+ground_beef|Mince/Beef mince/Steak mince|Faschiertes/Gehacktes/Rindsfaschiertes|Haché de boeuf|Carne molida/Molida|Gekapt/Hakvlees/Rundsgehakt
+minced_lamb|Lamb mince||||
+pork_mince|Pork mince/Pork and beef mince|Schweinehack|||
+kitchen_towel||Abtrocknungstücher/Geschirrhangerl|Essuie de vaisselle/Linges à vaisselle||Droogdoeken/Keukenhanddoeken
+cling_film|Clingfilm/Cling wrap/Glad wrap/Saran wrap||Cellophane/Film étirable/Pellicule plastique|Papel film/Plástico adherente/Alusa plast|Huishoudfolie/Plasticfolie/Plastic folie/Folie
+aluminum_foil|Tin foil/Kitchen foil/Alfoil||Papier alu/Alu|Papel aluminio/Papel albal/Papel de plata|Zilverpapier/Alufolie
+trash_bags|Bin liners/Black bags/Rubbish bags|Müllsackerl/Kehrichtsäcke/Abfallsäcke/Güselsäcke|Sacs à ordures/Sacs à vidanges/Sacs à poubelle|Bolsas de residuos/Bolsas de consorcio/Bolsas para la basura/Bolsas de aseo|Vuilzakken/Afvalzakken/Pedaalemmerzakken
+dish_soap|Dishwashing liquid|Abwaschmittel/Geschirrspülmittel|Produit vaisselle/Savon à vaisselle|Lavalozas/Lavatrastes/Detergente para platos/Jabón para platos/Lavaplatos|Afwasproduct/Afwaszeep
+washing_powder|Soap powder/Laundry powder||Poudre à lessiver|Jabón en polvo|
+fabric_softener|Fabric conditioner||Assouplissant/Assouplisseur|Suavizante de telas|Verzachter
+kitchen_roll|Kitchen paper|Haushaltspapier/Haushaltpapier/Haushaltsrolle|Papier ménage/Papier absorbant|Rollo de cocina/Papel absorbente/Toallas de papel/Servitoallas/Toalla nova|Huishoudpapier/Huishoudrol
+cleaning_cloth|J cloths|Putzfetzen/Lappen/Putztuch|Loque/Loques|Trapos/Jergas|Vodden/Vaatdoek/Poetsdoeken
+vacuum_cleaner_bag|Hoover bags||||
+tape|Scotch tape/Sticky tape|Tixo/Klebstreifen/Tesa|Papier collant|Cinta scotch/Diurex/Durex|
+drawing_pins|Thumb tacks||||
+pens|Biros/Biro||||
+markers|Felt tip pens/Textas||||
+cotton_candy|Candy floss/Fairy floss||||
+potato_chips|||Croustilles|Papitas/Papas de bolsa|
+rutabaga|Neeps||Chou de Siam/Chou navet||
+snow_peas||Kefen|||
+arugula|Rocket leaves||||
+bell_pepper|Capsicum/Sweet peppers|||Morrón/Morrones/Pimiento morrón/Locote|
+sweet_potato|Kumara|||Camote|
+chard|Silverbeet||Côtes de bettes||
+papaya|Paw paw/Pawpaw||||
+cantaloupe|Rockmelon||||
+potato|Spuds/Tatties/Jacket potatoes|Erdäpfel/Härdöpfel/Grumbeeren|Patates/PDT||Patatten/Pataten/Aardappels/Piepers
+mandarin|Satsumas/Easy peelers||||Mandarijntjes/Clementines
+spring_onions|Salad onions||Oignons verts/Cives/Ciboule|Cebolla de verdeo/Cebollitas de cambray/Cebolla larga|Pijpajuin/Bosuitjes/Lente uitjes
+ham|Gammon/Gammon joint||||Hesp
+smoked_ham|Gammon steak|Selchfleisch/Geselchtes|||Gerookte hesp
+pork_bacon|Streaky bacon/Streaky/Back bacon/Rashers/Bacon rashers|Frühstücksspeck|Lard|Tocino|Ontbijtspek
+sausages|Bangers|Cervelat/Würstli/Bratwürstel|Chipolatas|Butifarra|
+vienna_sausages|Cocktail sausages/Chipolatas|Frankfurter/Wienerli/Wiener/Würstel||Vienesas/Salchichas de viena|
+chicken_breast|Chicken fillets|Pouletbrust/Pouletbrüstli/Hühnerbrust/Hühnerfilet/Hendlbrust|Filets de poulet/Poitrines de poulet|Pechuga/Suprema de pollo|Kippenwit/Kippenborst
+chicken_drumstick|Drumsticks||||Kippenboutjes
+burger_patty|Beefburgers||||
+beef_goulash|Stewing steak/Braising steak||||
+beef_roast|Topside/Silverside/Roasting joint||||
+rib_eye_steak|Scotch fillet||||
+rump_steak|Sirloin steak/Sirloin|Beiried|||
+beef_fillet|Fillet steak|Lungenbraten|||
+king_prawns|Tiger prawns||||
+herring|Kippers||||
+canned_sardines|Pilchards/Tinned sardines||||
+bread_roll|Baps/Barm cakes|Semmeln/Semmel/Weckerl/Weckle/Weckli/Weggli/Brötli/Schrippen/Wecken|Pistolets/Petits pains au lait|Bolillos/Marraquetas/Pan francés/Teleras|Pistolets/Bolletjes/Kadetjes
+whole_grain_bread|Granary bread||||Bruin brood/Volkoren brood
+toast_bread|Sliced loaf/Sliced pan||Pain tranché/Pain toast|Pan lactal/Pan de caja/Pan tajado|Casino brood
+cake|Swiss roll|||Torta/Queque/Ponqué|
+muffin|Fairy cakes/Cupcakes||||
+granola_bar|Flapjacks||||
+cookies|Rich tea biscuits/Custard creams/Bickies|Guetzli/Guetsli/Plätzchen||Galletitas/Masitas|
+chocolate_cookies|Chocolate digestives||||
+oat_biscuits|Hobnobs/Oatcakes||||
+gummy_bears|Jelly babies/Wine gums/Jelly sweets||||
+ice_lollies|Icy poles|Stieleis/Glacestängel|Popsicles|Paletas heladas/Paletas de hielo|IJslolly's/Raketjes
+syrup|Diluting juice/Blackcurrant squash||||
+lemonade|Fizzy drinks/Pop/Fizzy pop/Soft drinks|Limo/Kracherl/Brause|Boissons gazeuses/Soda/Sodas|Refrescos/Refresco|Frisdrank/Fris/Frisdranken
+mineral_water|Fizzy water|Sodawasser||Agua gasificada/Soda|Spuitwater/Bubbeltjeswater/Bruisend water
+tea|Tea bags/Teabags/Builders tea||||
+beer|Lager/Bitter/Stout/Tinnies|Pils/Helles/Kölsch|Bière blonde|Birra/Chelas|Pintjes/Pilsjes/Biertjes/Pils
+oatmeal|Porridge oats||||
+breakfast_cereal|Weet bix||||
+bread_flour|Strong flour/Strong white flour||||
+brown_sugar|Muscovado sugar||Sucre brun||
+molasses|Black treacle||||
+baking_soda|Bicarb/Bicarb soda||||
+ketchup|Tomato ketchup/Red sauce||||
+bbq_sauce|Brown sauce/HP sauce||||
+marmite|Vegemite||||
+salad_dressing|Salad cream||||
+gravy|Gravy granules/Bisto||||
+broth|Stock pots/Oxo cubes|||Cubitos de caldo/Caldito|
+canned_tomatoes|Chopped tomatoes||||
+canned_tuna|Tin of tuna||Boîte de thon|Lata de atún/Latas de atún|
+baked_beans_tin|Tin of beans||||
+ramen_noodles|Pot noodle||||
+double_cream|Thickened cream|Doppelrahm|||
+single_cream_15|Pouring cream|Kaffeerahm/Halbrahm/Kaffeeobers|||
+plain_yogurt|Natural yoghurt/Natural yogurt||||
+semi_skimmed_milk|Semi skimmed||||
+cotton_pads|Cotton wool/Cotton wool pads/Cotton wool balls||Ouate|Algodón|
+plasters|Sticking plasters|Pflästerli|Diachylons|Curitas/Banditas/Parches curita|Plakkers
+paracetamol|Panadol/Calpol||||Dafalgan/Paracetamolletjes
+antihistamine|Hayfever tablets/Hay fever tablets||||
+throat_lozenges|Throat sweets||||
+sanitary_pad|Sanitary towels|||Toallas femeninas/Toallas sanitarias/Toallas higiénicas|
+shower_gel|Body wash||||
+washcloth|Flannel/Face cloth/Flannels||Débarbouillette||
+sunscreen|Suncream/Sun lotion||||
+cotton_bud|Q tips|Ohrenstäbchen/Ohrstäbchen/Q Tips||Hisopos/Cotonetes|Oorstokjes/Wattenstokjes
+hair_ties|Hair bobbles/Bobbles/Hair bands||||
+clothespin|Pegs|Kluppen/Wäschekluppen|Épingles à linge||Wasspelden/Knijpers
+toilet_cleaner|Loo cleaner/Toilet duck||||
+rubber_gloves|Washing up gloves/Marigolds||||
+steel_wool|Brillo pads/Wire wool|||Virulana/Fibra de acero|
+frozen_french_fries|Oven chips/Frozen chips||Frites surgelées|Papas fritas congeladas/Papas a la francesa|Frietjes
+frozen_potato_wedges|Wedges||||
+mashed_potatoes|Mash||||Puree
+gherkins|Pickled gherkins||||
+pickled_vegetables|Piccalilli||||
+stuffing|Sage and onion stuffing||||
+jelly|Jelly cubes||||
+charcoal|Barbecue coal/BBQ coals||||
+cooked_ham|Sliced ham||||Gekookte hesp/Achterham
+cold_cuts|Sandwich meat/Sliced meat|||Embutidos|Beleg/Charcuterie/Broodbeleg
+cheddar|Mature cheddar/Cheddar cheese||||
+grated_cheese|Shredded cheese||||Gemalen kaas/Strooikaas
+tomato||Paradeiser||Jitomates|
+quark||Topfen/Speisequark|Séré||Platte kaas
+herb_quark||Kräutertopfen/Liptauer|||
+whipping_cream||Schlagobers/Schlagrahm/Vollrahm/Obers||Crema para batir|
+cream||Rahm||Crema de leche/Crema|
+sour_cream||Sauerrahm|Crème sure|Crema ácida|
+apricot||Marillen||Damascos/Chabacanos|
+apricot_jam||Marillenmarmelade/Aprikosenkonfitüre|||
+red_currant||Ribiseln/Ribisel|||
+blackcurrant||Schwarze Ribiseln/Cassis|||
+cauliflower||Karfiol|||
+green_beans||Fisolen/Prinzessbohnen/Buschbohnen||Ejotes/Chauchas/Vainitas/Porotos verdes/Habichuelas|Prinsessenboontjes/Prinsessenbonen/Boontjes
+corn||Kukuruz|Blé d'Inde|Choclo/Elotes|
+eggplant||Melanzani|||
+lambs_lettuce||Vogerlsalat/Nüsslisalat/Nüssli/Rapunzel|Rampon/Doucette||
+head_lettuce||Häuptelsalat|Laitue pommée||Kropsla
+horseradish||Kren|||
+chanterelles||Eierschwammerl|||
+mushrooms||Schwammerl||Hongos/Callampas/Setas|Paddestoelen
+porcini||Herrenpilze|||
+brussels_sprouts||Kohlsprossen|||
+breadcrumbs||Brösel|||
+mixed_minced_meat||Gemischtes Hack/Gemischtes Faschiertes|Haché porc et boeuf||Gemengd gehakt/Half om half
+frikadelle||Faschierte Laibchen/Fleischlaberl/Fleischpflanzerl/Fleischküchle|||
+meatloaf||Fleischkäse|||
+pork_neck||Schopfbraten/Schweinehals|||
+pork_knuckle||Stelze/Haxe|||
+whole_chicken||Hendl|||
+chicken||Poulet/Hühnchen|Volaille||Kippetje
+chicken_strips||Pouletgeschnetzeltes|||
+chicken_wings||Pouletflügeli|||
+turkey_meat||Truthahn/Trutenfleisch|||
+butter||Anken|||Roomboter
+carrot||Rüebli/Gelbe Rüben/Mohrrüben|||Wortelen/Peen/Worteltjes
+beetroot||Randen/Rote Rüben/Rande/Rahnen/Rohnen|Carottes rouges|Betabel/Betarraga|Kroten
+zucchini||Zucchetti||Zapallitos/Calabacitas/Zapallo italiano|
+cabbage||Kabis/Weisskabis/Kraut|||
+red_cabbage||Blaukraut/Blaukabis/Rotkabis/Rotkraut|||
+kale||Federkohl|||
+savoy_cabbage||Wirz|||Savooi/Savooikool
+walnuts||Baumnüsse|||
+ice_cream||Glacé/Glace|Crème glacée/Crème à la glace|Nieve|Crème glace/Roomijs
+hard_candy||Zeltli|||
+sweets||Zuckerl/Schleckereien|Friandises|Dulces/Golosinas|Snoep/Snoepgoed
+chocolate||Schoggi/Schoko|||
+muesli||Müesli/Birchermüesli|||
+croissant||Gipfeli/Kipferl/Hörnchen||Medialunas/Cuernitos/Cachitos/Croasán|
+crepes||Palatschinken|||
+pancake||Eierkuchen||Panqueques/Hotcakes/Panquecas|
+jelly_doughnut||Faschingskrapfen/Kreppel|||
+spatzle||Spätzli/Knöpfli/Nockerl|||
+fresh_yeast||Germ|||
+dry_yeast||Trockengerm|||
+sugar||Kristallzucker/Feinkristallzucker|||
+pickles||Essiggurkerl/Gurkerl|||Augurkjes
+tomato_paste||Paradeismark/Tomatenpüree|Pâte de tomates|Extracto de tomate/Pasta de tomate|
+pasta_sauce||Paradeissauce/Paradeisersauce|||
+passata||Passierte Paradeiser/Pelati||Puré de tomate|
+plum_butter||Powidl|||
+jam||Konfi/Gsälz/Gonfi|||Confituur
+bologna_sausage||Extrawurst|||
+dry_sausage||Landjäger/Kantwurst|||
+apple_juice||Süssmost||Jugo de manzana|
+paper_bags||Papiersackerl|||
+shopping_bag||Sackerl/Einkaufssackerl|||
+sponge||Abwaschschwamm/Schwämmli||Fibras/Zacates|
+facial_tissue||Nastücher/Nastüechli|Mouchoirs en papier|Pañuelos de papel/Pañuelos descartables|Papieren zakdoekjes/Tissues/Zakdoeken
+matches||Zündhölzer/Zündhölzli/Zünder||Fósforos/Cerillos|Stekjes
+pacifier||Nuggi/Nuckel|Tutute/Lolette/Suce|Chupón/Tete|Tut/Tutter
+dishwasher_tablets||Geschirrspültabs/Spültabs/Abwaschtabs|||
+peas||||Arvejas/Chícharos|Erwtjes/Doperwtjes
+lemon_soda||Zitronenlimo|||
+broom||||Escobillón|
+egg_yolk||Dotter|||
+eggs||||Blanquillos|Eitjes
+baguette||Pariserbrot/Parisette|||Frans brood
+yeast_braid||Zopf/Butterzopf/Striezel|||
+cheese||Chäs|||
+crispbread||Knäcke|||
+corn_on_the_cob||||Mazorcas|
+radler||Alsterwasser/Panaché|||
+endive|||Chicons/Witloof||Witloof
+chocolate_croissant|||Couque au chocolat||Chocoladekoeken
+raisin_bread|||Cramique||
+danish_pastry|||Couques/Couque suisse|Facturas|Koffiekoeken/Boterkoeken
+blueberry|||Bleuets||
+watermelon|||Melon d'eau|Patilla|
+beans|||Fayots/Fèves au lard|Porotos/Caraotas|
+white_beans|||Mogettes/Cocos blancs|Porotos blancos/Frijoles blancos|
+bacon_bits|||Allumettes de lardons||Spekjes
+filet_americain|||Américain||Préparé/Americain
+yogurt|Yoghurt||Yogourt/Yoghourt|Yogurt|
+chocolate_hazelnut_spread|||Choco||Choco/Chocopasta
+powdered_sugar|||Sucre impalpable/Sucre à glacer|Azúcar impalpable/Azúcar flor/Azúcar glass|Bloemsuiker
+baking_powder|||Poudre à lever/Poudre à pâte|Polvo de hornear/Polvos de hornear/Polvo Royal/Levadura Royal|
+cornstarch|||Fécule de maïs|Fécula de maíz|
+diapers|||Langes||
+laundry_detergent|||Savon à lessive/Détergent à lessive|Jabón para la ropa|Wasproduct
+mop_head|||Wassingue/Panosse|Trapeador/Trapero/Lampazo|
+dustpan|||Ramassette||
+baking_paper|||Papier sulfurisé/Papier parchemin||
+fish_sticks|||||Fishsticks
+peanuts|||Arachides/Pinottes|Maníes/Maní/Cacahuates|Apennootjes
+peanut_butter|||Beurre d'arachide/Beurre d'arachides|Mantequilla de maní/Crema de cacahuate|
+cranberry|||Atocas||
+coffee_capsules|||Capsules/Dosettes||Koffiecapsules
+towels|||Essuies/Linge de bain||
+scouring_sponge|||||Schuurspons
+mayonnaise|||Mayo||
+hand_soap|||Savon mains||
+medicine|||Médocs||
+avocado||||Palta|
+strawberry||||Frutillas|Aardbeitjes
+black_beans||||Porotos negros/Frijoles negros/Caraotas negras|
+kidney_beans||||Porotos rojos|
+pumpkin||||Zapallo/Auyama/Ahuyama|
+peach||||Duraznos/Durazno|
+canned_peaches||||Duraznos en almíbar|
+pineapple||||Ananá|
+banana||||Banano/Guineo/Cambur/Bananas|
+plantain||||Plátano verde|
+grapefruit||||Toronja|Pompelmoes/Pompelmoezen
+passion_fruit||||Parchita|
+beef||||Carne de res/Res|
+pork||||Carne de puerco/Puerco/Chancho|
+popcorn||||Pochoclo/Cotufas/Canguil/Crispetas/Cabritas/Pororó|
+straws||||Popotes/Pitillos|
+bleach||||Lavandina/Cloro|Javel/Bleekwater/Javelwater
+toothpaste||||Crema dental/Dentífrico/Pasta dental|
+shampoo||||Shampoo|
+razors_disposable||||Rastrillos/Rasuradoras|
+razor_blade||||Hojas de afeitar|
+orange_juice||||Jugo de naranja|Appelsiensap/Jus d'orange
+lemon_juice||||Jugo de limón|
+frozen_peas||||Arvejas congeladas/Chícharos congelados|Diepvries erwtjes
+canned_peas||||Lata de arvejas|
+chili_peppers||||Ají/Ajíes|
+cilantro||||Culantro|
+blackberry||||Zarzamoras|
+ginger||||Kión|
+caramel_spread||||Arequipe/Cajeta/Manjar|
+vanilla_extract||||Esencia de vainilla/Vainilla|
+soy_sauce||||Salsa de soya/Sillao|
+batteries||||Baterías|
+light_bulbs||||Focos/Ampolletas/Bombillos/Lamparitas|Lampjes/Gloeilampen/Peertjes
+lighter||||Encendedor/Yesquero|
+dog_food||||Croquetas para perro/Alimento para perros/Comida de perro|Hondeneten
+cat_food||||Alimento para gatos/Comida de gato|Kattenbrokjes/Katteneten
+cat_litter||||Piedritas para gato/Piedras sanitarias/Arena de gato|Kattenbakkorrels/Kattenkorrels/Kattengrit
+beef_steak||||Bife/Churrasco/Bifes|
+mate_tea||||Yerba|
+lollipops||||Chupetines/Paletas|
+chewing_gum||||Goma de mascar|
+hot_dog_buns||||Pan de completo/Pan para hot dogs/Pan de pancho|
+flour_tortilla||||Tortillas de harina|
+tangerine||||Clementinas|
+swim_nappies||||Pañales para agua|
+water||||Garrafón de agua/Bidón de agua|
+onion|||||Ajuin/Ajuinen
+shallots|||||Sjalotjes
+garlic|||||Look/Knoflookteentjes
+celery|||||Selder/Bleekselder/Groene selder
+orange|||||Appelsienen
+juice|||Jus||Fruitsap/Sapjes
+caster_sugar|||||Fijne kristalsuiker
+baby_potatoes|||||Krieltjesaardappelen
+mixed_nuts|||||Nootjes
+cooking_cream|||||Culinaire room
+white_bread|||||Wit brood/Casinobrood
+speculoos|||||Speculaasjes
+shrimp|||||Garnaaltjes
+north_sea_shrimp|||||Grijze garnalen
+meatballs|||||Balletjes/Gehaktballetjes
+frying_pan|Pan/Pans||||
