@@ -4,6 +4,9 @@
 # build machine; only the nginx stage below is per platform.
 FROM --platform=$BUILDPLATFORM ghcr.io/cirruslabs/flutter:stable AS build
 WORKDIR /app
+# For nginx/precompress.sh. Without it the image serves gzip only.
+RUN (apt-get update && apt-get install -y --no-install-recommends brotli) \
+    && rm -rf /var/lib/apt/lists/* || echo 'no brotli: gzip only'
 COPY pubspec.yaml pubspec.lock ./
 # `onnxruntime` is a path dependency, and pub resolves a path dep by reading
 # the target's pubspec — so this file has to exist before `pub get` runs or
@@ -44,6 +47,7 @@ ARG TURNSTILE_SITE_KEY=
 RUN flutter build web --release \
     --pwa-strategy none \
     --dart-define=MITLIST_ONE_SCANNER=${MITLIST_ONE_SCANNER} \
+    --no-web-resources-cdn \
     --dart-define=API_BASE_URL=${API_BASE_URL} \
     --dart-define=GLITCHTIP_DSN=${GLITCHTIP_DSN} \
     --dart-define=ENVIRONMENT=${ENVIRONMENT} \
@@ -51,8 +55,11 @@ RUN flutter build web --release \
     --dart-define=REQTRACK_URL=${REQTRACK_URL} \
     --dart-define=TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}
 # Wasm symbol files, source maps and dart2js .deps lists are build output no
-# browser fetches.
+# browser fetches. The finishing step gives the files their hashed addresses
+# and puts the loader and the invite page into index.html, which has to know
+# the API the build calls.
 RUN find build/web -type f \( -name '*.symbols' -o -name '*.map' -o -name '*.deps' \) -delete \
+    && dart run tool/finish_web_build.dart --api-base="${API_BASE_URL}" build/web \
     && sh nginx/precompress.sh build/web
 
 FROM nginx:1.29-alpine

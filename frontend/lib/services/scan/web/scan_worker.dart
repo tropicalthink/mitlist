@@ -172,7 +172,10 @@ class _ScanFiles {
   }
 
   Future<JSArrayBuffer> fetch(String url) async {
-    final kept = await _cache?.match(url.toJS).toDart;
+    // Kept by name: a release moves the app's files to a new address (a/…,
+    // tool/finish_web_build.dart), and these are megabytes that did not change.
+    final name = url.split('/').last.toJS;
+    final kept = await _cache?.match(name).toDart;
     if (kept != null) return kept.arrayBuffer().toDart;
     final answer = await _scope.fetch(url.toJS).toDart;
     // A server without the file answers with the app's own page.
@@ -181,7 +184,7 @@ class _ScanFiles {
       throw StateError('$url: ${answer.status}');
     }
     try {
-      await _cache?.put(url.toJS, answer.clone()).toDart;
+      await _cache?.put(name, answer.clone()).toDart;
     } catch (_) {
       // Storage is full: it is fetched again next time.
     }

@@ -217,38 +217,49 @@ class _JoinHouseholdSheetState extends ConsumerState<JoinHouseholdSheet> {
           AppAlert(type: AppAlertType.error, message: _error!),
           const SizedBox(height: MitlistSpacing.md),
         ],
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.sheetJoinCodeLabel,
-                style: textTheme.labelMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+        // One line where it fits; with large text the buttons go under.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ExcludeSemantics(
+                child: Text(
+                  l10n.sheetJoinCodeLabel,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
-            if (_canScan)
-              AppButton(
-                variant: AppButtonVariant.ghost,
-                color: AppButtonColor.primary,
-                size: AppButtonSize.sm,
-                text: l10n.joinScanButton,
-                icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                onPressed: _joining ? null : _scanCode,
+              Wrap(
+                children: [
+                  if (_canScan)
+                    AppButton(
+                      variant: AppButtonVariant.ghost,
+                      color: AppButtonColor.primary,
+                      size: AppButtonSize.sm,
+                      text: l10n.joinScanButton,
+                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
+                      onPressed: _joining ? null : _scanCode,
+                    ),
+                  AppButton(
+                    variant: AppButtonVariant.ghost,
+                    color: AppButtonColor.primary,
+                    size: AppButtonSize.sm,
+                    text: l10n.joinPasteButton,
+                    icon: const Icon(Icons.content_paste_rounded, size: 16),
+                    onPressed: _joining ? null : _pasteCode,
+                  ),
+                ],
               ),
-            AppButton(
-              variant: AppButtonVariant.ghost,
-              color: AppButtonColor.primary,
-              size: AppButtonSize.sm,
-              text: l10n.joinPasteButton,
-              icon: const Icon(Icons.content_paste_rounded, size: 16),
-              onPressed: _joining ? null : _pasteCode,
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: MitlistSpacing.xs),
         AppInput(
           hint: spoken ? _spokenExample : l10n.sheetJoinCodeExample,
+          semanticLabel: l10n.sheetJoinCodeLabel,
           controller: _codeController,
           focusNode: _codeFocus,
           // A code is no word: a keyboard that "corrects" it breaks it.

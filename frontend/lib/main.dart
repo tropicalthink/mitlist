@@ -8,10 +8,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'config/api_config.dart';
+import 'l10n/app_language.dart';
 import 'moments/ink_shaders.dart';
+import 'pages/app_pages.dart';
+import 'providers/locale_provider.dart';
 import 'services/app_check_service.dart';
 import 'services/error_reporter.dart';
 import 'services/fcm_service.dart';
+import 'services/server_language_sync.dart' show effectiveLanguageCode;
+import 'utils/app_update.dart';
 import 'utils/loaded_prefs.dart';
 import 'utils/url_strategy.dart';
 import 'widgets/item_icon.dart';
@@ -49,6 +54,21 @@ Future<void> main() async {
   final prefs = loadedPrefs = await SharedPreferences.getInstance();
   ApiConfig.setRuntimeBaseUrl(prefs.getString(ApiConfig.serverUrlKey));
 
+  // A browser holds only the reader's language; the first frame needs it.
+  if (kIsWeb) {
+    try {
+      await loadAppLanguage(Locale(effectiveLanguageCode(
+        LocaleNotifier.saved(prefs),
+        WidgetsBinding.instance.platformDispatcher.locales,
+      )));
+    } catch (_) {
+      // Offline by now, or a deploy replaced the file. Loading the page again
+      // mends both.
+      if (!await reloadIfAppUpdated()) sayAppCannotStart();
+      return;
+    }
+  }
+
   // Crash and error reports only when the build sets GLITCHTIP_DSN.
   await ErrorReporter.start(() {
     runApp(const ProviderScope(child: MitlistApp()));
@@ -56,6 +76,10 @@ Future<void> main() async {
     // The ink's shaders and paper are made once the first screen is idle
     // (plan 072), so they never hold the first frame.
     InkShaders.warmWhenIdle();
+    // A browser gets the other tabs once this screen has had its turn.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (kIsWeb) Timer(const Duration(seconds: 3), preloadAreasWhenIdle);
+    });
   });
 }
 

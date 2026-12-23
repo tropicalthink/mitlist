@@ -37,6 +37,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/app_tap.dart';
 import '../../widgets/chip.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/item_icon.dart';
@@ -792,58 +793,57 @@ class _GatherRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    return Semantics(
+    return AppTap(
       label:
           '${note.isEmpty ? label : '$label, $note'}, ${isGathered ? l10n.cookModeGathered : l10n.cookModeNotGathered}',
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
-          ),
-          child: Row(
-            children: [
-              AnimatedContainer(
-                duration: MitlistAnimations.resolve(
-                    context, MitlistAnimations.checkToggle),
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color:
-                        isGathered ? colorScheme.primary : colorScheme.outline,
-                    width: 2,
-                  ),
-                  borderRadius: BorderRadius.zero,
-                  color: isGathered ? colorScheme.primary : Colors.transparent,
+      checked: isGathered,
+      button: false,
+      onTap: onTap,
+      ink: true,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(
+          horizontal: MitlistSpacing.md,
+          vertical: MitlistSpacing.sm,
+        ),
+        child: Row(
+          children: [
+            AnimatedContainer(
+              duration: MitlistAnimations.resolve(
+                  context, MitlistAnimations.checkToggle),
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: isGathered ? colorScheme.primary : colorScheme.outline,
+                  width: 2,
                 ),
-                child: isGathered
-                    ? AppIcon(
-                        name: 'check',
-                        size: 16,
-                        color: colorScheme.onPrimary,
-                      )
-                    : null,
+                borderRadius: BorderRadius.zero,
+                color: isGathered ? colorScheme.primary : Colors.transparent,
               ),
-              const SizedBox(width: MitlistSpacing.sm),
-              ItemIcon(name: name, dimmed: isGathered),
-              const SizedBox(width: MitlistSpacing.xs),
-              Expanded(
-                child: RecipeIngredientLabel(
-                  label,
-                  note: note,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        decoration:
-                            isGathered ? TextDecoration.lineThrough : null,
-                        color: isGathered ? colorScheme.onSurfaceVariant : null,
-                      ),
-                ),
+              child: isGathered
+                  ? AppIcon(
+                      name: 'check',
+                      size: 16,
+                      color: colorScheme.onPrimary,
+                    )
+                  : null,
+            ),
+            const SizedBox(width: MitlistSpacing.sm),
+            ItemIcon(name: name, dimmed: isGathered),
+            const SizedBox(width: MitlistSpacing.xs),
+            Expanded(
+              child: RecipeIngredientLabel(
+                label,
+                note: note,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      decoration:
+                          isGathered ? TextDecoration.lineThrough : null,
+                      color: isGathered ? colorScheme.onSurfaceVariant : null,
+                    ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -954,29 +954,25 @@ class _CookFlowView extends StatelessWidget {
                       left: 0,
                       right: 0,
                       child: Center(
-                        child: Semantics(
-                          label: l10n.cookModeBackToStep(currentStepIndex + 1),
-                          button: true,
-                          child: GestureDetector(
-                            onTap: onScrollToCurrentStep,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: MitlistSpacing.md,
-                                vertical: MitlistSpacing.sm,
-                              ),
-                              decoration: BoxDecoration(
+                        child: AppTap(
+                          onTap: onScrollToCurrentStep,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: MitlistSpacing.md,
+                              vertical: MitlistSpacing.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              borderRadius: BorderRadius.zero,
+                              border: Border.all(
                                 color: colorScheme.primary,
-                                borderRadius: BorderRadius.zero,
-                                border: Border.all(
-                                  color: colorScheme.primary,
-                                  width: 2,
-                                ),
+                                width: 2,
                               ),
-                              child: Text(
-                                l10n.cookModeBackToStep(currentStepIndex + 1),
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: colorScheme.onPrimary,
-                                ),
+                            ),
+                            child: Text(
+                              l10n.cookModeBackToStep(currentStepIndex + 1),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colorScheme.onPrimary,
                               ),
                             ),
                           ),
@@ -1128,36 +1124,34 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (isDone) {
-      return Semantics(
+      return AppTap(
         label: l10n.cookModeStepDone(stepNumber),
-        button: true,
-        child: InkWell(
-          onTap: onJump,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: MitlistSpacing.md,
-              vertical: MitlistSpacing.sm,
-            ),
-            child: Row(
-              children: [
-                AppIcon(
-                    name: 'checkCircleOutline',
-                    size: 16,
-                    color: MitlistTones.of(context).primaryText),
-                const SizedBox(width: MitlistSpacing.sm),
-                Expanded(
-                  child: Text(
-                    '$stepNumber. $description',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      decoration: TextDecoration.lineThrough,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+        onTap: onJump,
+        ink: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: MitlistSpacing.md,
+            vertical: MitlistSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              AppIcon(
+                  name: 'checkCircleOutline',
+                  size: 16,
+                  color: MitlistTones.of(context).primaryText),
+              const SizedBox(width: MitlistSpacing.sm),
+              Expanded(
+                child: Text(
+                  '$stepNumber. $description',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    decoration: TextDecoration.lineThrough,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       );
@@ -1222,38 +1216,36 @@ class _StepRow extends StatelessWidget {
     }
 
     // Upcoming step
-    return Semantics(
+    return AppTap(
       label: l10n.cookModeStepJump(stepNumber, description),
-      button: true,
-      child: InkWell(
-        onTap: onJump,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '$stepNumber.',
-                  style: MitlistTypography.figure(
-                    color: colorScheme.onSurfaceVariant,
-                  ).copyWith(fontSize: 13),
+      onTap: onJump,
+      ink: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: MitlistSpacing.md,
+          vertical: MitlistSpacing.sm,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 28,
+              child: Text(
+                '$stepNumber.',
+                style: MitlistTypography.figure(
+                  color: colorScheme.onSurfaceVariant,
+                ).copyWith(fontSize: 13),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                description,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurface.withValues(alpha: 0.55),
                 ),
               ),
-              Expanded(
-                child: Text(
-                  description,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurface.withValues(alpha: 0.55),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -1360,39 +1352,36 @@ class _TimerChip extends StatelessWidget {
                 MitlistTones.of(context).primaryText,
                 scheme.primary,
               );
-    return Semantics(
+    return AppTap(
       label: done ? l10n.cookModeTimerDone : l10n.cookModeTimerStart(label),
       button: !done && !running,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: running || done ? null : onStart,
-        child: AnimatedContainer(
-          duration:
-              MitlistAnimations.resolve(context, MitlistAnimations.checkToggle),
-          curve: const SpringCurve(MitlistSprings.snap),
-          constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
-          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-          decoration: BoxDecoration(
-            color: fill,
-            // A chip, like AppChip: rounded, with a hairline-weight edge (the
-            // 2px edge belongs to solid buttons).
-            border: Border.all(color: edge),
-            borderRadius: const BorderRadius.all(
-                Radius.circular(MitlistTheme.radiusFull)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(
-                  name: done ? 'check' : 'clockOutline', size: 14, color: ink),
-              const SizedBox(width: MitlistSpacing.xs),
-              Text(
-                label,
-                style:
-                    MitlistTypography.figure(color: ink).copyWith(fontSize: 13),
-              ),
-            ],
-          ),
+      onTap: running || done ? null : onStart,
+      child: AnimatedContainer(
+        duration:
+            MitlistAnimations.resolve(context, MitlistAnimations.checkToggle),
+        curve: const SpringCurve(MitlistSprings.snap),
+        constraints: const BoxConstraints(minHeight: MitlistSpacing.space11),
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+        decoration: BoxDecoration(
+          color: fill,
+          // A chip, like AppChip: rounded, with a hairline-weight edge (the
+          // 2px edge belongs to solid buttons).
+          border: Border.all(color: edge),
+          borderRadius:
+              const BorderRadius.all(Radius.circular(MitlistTheme.radiusFull)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppIcon(
+                name: done ? 'check' : 'clockOutline', size: 14, color: ink),
+            const SizedBox(width: MitlistSpacing.xs),
+            Text(
+              label,
+              style:
+                  MitlistTypography.figure(color: ink).copyWith(fontSize: 13),
+            ),
+          ],
         ),
       ),
     );
@@ -1448,23 +1437,20 @@ class _BottomZone extends StatelessWidget {
                 ),
               // Done zone (full-width when no ingredients, otherwise expanded)
               Expanded(
-                child: Semantics(
+                child: AppTap(
                   label: isLast
                       ? l10n.cookModeFinishCooking
                       : l10n.cookModeAdvanceStep,
-                  button: true,
-                  child: GestureDetector(
-                    onTap: onAdvance,
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 88),
-                      color: colorScheme.primary,
-                      child: Center(
-                        child: Text(
-                          isLast ? l10n.cookModeFinish : l10n.cookModeDoneArrow,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: colorScheme.onPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
+                  onTap: onAdvance,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 88),
+                    color: colorScheme.primary,
+                    child: Center(
+                      child: Text(
+                        isLast ? l10n.cookModeFinish : l10n.cookModeDoneArrow,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colorScheme.onPrimary,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -1495,66 +1481,63 @@ class _IngredientsHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Semantics(
+    return AppTap(
       label: l10n.cookModeShowIngredients,
-      button: true,
-      child: GestureDetector(
-        onTap: () => showAppBottomSheet(
-          context: context,
-          title: l10n.cookModeIngredients,
-          body: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final group in groupIngredients(ingredients)) ...[
-                if (group.heading.isNotEmpty)
-                  RecipeIngredientGroupHeading(group.heading),
-                for (final ing in group.items)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
-                    child: Row(
-                      children: [
-                        ItemIcon(
-                          name: ing.name.isNotEmpty ? ing.name : ing.rawText,
-                          size: 16,
+      onTap: () => showAppBottomSheet(
+        context: context,
+        title: l10n.cookModeIngredients,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final group in groupIngredients(ingredients)) ...[
+              if (group.heading.isNotEmpty)
+                RecipeIngredientGroupHeading(group.heading),
+              for (final ing in group.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: MitlistSpacing.sm),
+                  child: Row(
+                    children: [
+                      ItemIcon(
+                        name: ing.name.isNotEmpty ? ing.name : ing.rawText,
+                        size: 16,
+                      ),
+                      const SizedBox(width: MitlistSpacing.xs),
+                      Expanded(
+                        child: RecipeIngredientLabel(
+                          scaledLabel(ing),
+                          note: noteBesideName(ing),
+                          style: theme.textTheme.bodyMedium,
                         ),
-                        const SizedBox(width: MitlistSpacing.xs),
-                        Expanded(
-                          child: RecipeIngredientLabel(
-                            scaledLabel(ing),
-                            note: noteBesideName(ing),
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-              ],
+                ),
             ],
+          ],
+        ),
+      ),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 88),
+        padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
+        decoration: BoxDecoration(
+          border: Border(
+            right: BorderSide(color: colorScheme.outline, width: 1),
           ),
         ),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 88),
-          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
-          decoration: BoxDecoration(
-            border: Border(
-              right: BorderSide(color: colorScheme.outline, width: 1),
-            ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppIcon(
-                  name: 'listBullet',
-                  color: MitlistTones.of(context).primaryText),
-              const SizedBox(height: MitlistSpacing.xs),
-              Text(
-                l10n.cookModeIngredients,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: MitlistTones.of(context).primaryText,
-                ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppIcon(
+                name: 'listBullet',
+                color: MitlistTones.of(context).primaryText),
+            const SizedBox(height: MitlistSpacing.xs),
+            Text(
+              l10n.cookModeIngredients,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: MitlistTones.of(context).primaryText,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

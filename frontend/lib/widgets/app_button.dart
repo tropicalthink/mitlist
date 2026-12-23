@@ -3,6 +3,7 @@ import '../theme/animations.dart';
 import '../theme/spacing.dart';
 import '../theme/theme.dart';
 import 'app_icon.dart';
+import 'focus_ring.dart';
 
 enum AppButtonVariant { solid, outline, ghost, soft }
 
@@ -304,6 +305,9 @@ class _AppButtonState extends State<AppButton> {
         Flexible(
           child: Text(
             widget.text!,
+            // Named by [AppButton.semanticLabel] when that says more ("Remove
+            // Alex" where the row beside it says who).
+            semanticsLabel: widget.semanticLabel == null ? null : '',
             style: textStyle,
             textAlign: TextAlign.center,
             maxLines: 2,
@@ -389,6 +393,10 @@ class _AppButtonState extends State<AppButton> {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) => widget.onPressed?.call(),
           ),
+          // A browser sends Enter as this one, and Space as the one above.
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+            onInvoke: (_) => widget.onPressed?.call(),
+          ),
         },
         child: Listener(
           onPointerDown:
@@ -413,10 +421,15 @@ class _AppButtonState extends State<AppButton> {
     if (effectiveTooltip != null && effectiveTooltip.isNotEmpty) {
       result = Tooltip(
         message: effectiveTooltip,
+        // An icon button's name is this same text, and a worded one is named
+        // by its words: said again it is only noise.
+        excludeFromSemantics: isIconOnly ||
+            widget.semanticLabel != null ||
+            effectiveTooltip == widget.text,
         child: result,
       );
     }
 
-    return result;
+    return OwnFocusRing(child: result);
   }
 }

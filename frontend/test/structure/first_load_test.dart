@@ -1,0 +1,76 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// What someone who opens a link waits for: `main.dart.js` holds every
+/// library reached from main.dart without a `deferred` import. This walks
+/// those imports as the web build sees them, so one import added in the wrong
+/// place fails here and not as a slower first load nobody notices.
+Map<String, String> reachedOnWeb(String entry) {
+  final reachedFrom = <String, String>{entry: ''};
+  final queue = [entry];
+  final directive = RegExp(
+      r"^(?:import|export|part)\s+('[^']+'(?:\s+if\s*\([^)]*\)\s*'[^']+')*)([^;]*);",
+      multiLine: true);
+  while (queue.isNotEmpty) {
+    final file = queue.removeLast();
+    if (file.startsWith('package:')) continue;
+    for (final m in directive.allMatches(File(file).readAsStringSync())) {
+      if (m[2]!.contains('deferred as')) continue;
+      final uris = RegExp(r"'([^']+)'").allMatches(m[1]!).map((u) => u[1]!);
+      final onWeb =
+          RegExp(r"dart\.library\.(?:js_interop|js_util|html)\)\s*'([^']+)'")
+              .firstMatch(m[1]!);
+      final uri = onWeb?[1] ?? uris.first;
+      if (uri.startsWith('dart:')) continue;
+      final target = uri.startsWith('package:mitlist/')
+          ? 'lib/${uri.substring('package:mitlist/'.length)}'
+          : uri.startsWith('package:')
+              ? uri
+              : File(file).parent.uri.resolve(uri).path;
+      if (reachedFrom.containsKey(target)) continue;
+      reachedFrom[target] = file;
+      queue.add(target);
+    }
+  }
+  return reachedFrom;
+}
+
+void main() {
+  final reached = reachedOnWeb('lib/main.dart');
+
+  String path(String file) {
+    final steps = <String>[];
+    for (var at = file; at.isNotEmpty; at = reached[at]!) {
+      steps.add(at);
+    }
+    return steps.reversed.join('\n  -> ');
+  }
+
+  test('the walk finds the app', () {
+    expect(reached, contains('lib/router.dart'));
+    expect(reached, contains('lib/screens/lists/list_detail_screen.dart'));
+    expect(reached, contains('lib/pages/app_pages_deferred.dart'));
+    expect(reached, isNot(contains('lib/pages/app_pages_direct.dart')));
+  });
+
+  for (final file in [
+    'lib/screens/money/expenses_screen.dart',
+    'lib/screens/chores/chores_screen.dart',
+    'lib/screens/recipes/recipe_creation_screen.dart',
+    'lib/screens/you/account_screen.dart',
+    'lib/screens/calendar/calendar_screen.dart',
+    'lib/screens/pinwall/pinwall_board_screen.dart',
+    'lib/screens/scanner/scan_review_view.dart',
+    'lib/screens/scanner/smart_capture_flow.dart',
+    'lib/services/scan/scan_engine.dart',
+    'lib/services/scan/web/scan_worker.dart',
+    'lib/utils/recipe_inference.dart',
+  ]) {
+    test('$file loads on its own', () {
+      expect(File(file).existsSync(), isTrue, reason: 'renamed?');
+      expect(reached.containsKey(file), isFalse,
+          reason: reached.containsKey(file) ? path(file) : '');
+    });
+  }
+}

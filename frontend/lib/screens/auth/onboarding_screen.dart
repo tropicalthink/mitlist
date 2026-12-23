@@ -270,10 +270,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       final repo = await ref.read(listRepositoryProvider.future);
       final list = await repo.createListOfflineFirst(
           CreateListRequest(groupId: group.id, name: name));
-      for (final line in lines) {
-        await repo.createItemOfflineFirst(
-            list.id, CreateListItemRequest(name: line));
-      }
+      await writeFirstLines(repo, list.id, lines);
+      repo.triggerAutoSync();
       await ColdStartLines.done();
     } catch (_) {
       // Kept for the next household made on this device.
@@ -796,6 +794,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen>
       title: l10n.authOnboardingHaveCode,
       field: AppInput(
         hint: l10n.authOnboardingCodeHint,
+        semanticLabel: l10n.sheetJoinCodeLabel,
         controller: _codeController,
         textInputAction: TextInputAction.go,
         enabled: !_isJoining,

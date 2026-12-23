@@ -51,8 +51,9 @@ if [ -n "$RECEIPTS" ] && step receipts; then
 fi
 if step weights; then $PY weights.py "$WORK"; finished weights; fi
 
-EPOCHS=${EPOCHS:-20}; BATCH=${BATCH:-128}; GPU=True; WORKERS=${WORKERS:-8}
-[ -n "$TINY" ] && { EPOCHS=1; BATCH=16; GPU=False; WORKERS=0; }
+BATCH=${BATCH:-128}; GPU=True; WORKERS=${WORKERS:-8}
+[ -n "$TINY" ] && { BATCH=16; GPU=False; WORKERS=0; }
+EPOCHS=${EPOCHS:-$([ -n "$TINY" ] && echo 1 || echo 20)}
 OUT="$WORK/out"
 SET=(Global.use_gpu=$GPU Global.distributed=False Global.epoch_num=$EPOCHS
   Global.character_dict_path="$WORK/weights/characters.txt" Global.save_model_dir="$OUT"

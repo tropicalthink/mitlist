@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/spacing.dart';
 import '../../theme/theme.dart';
 import '../app_icon.dart';
+import '../app_tap.dart';
 
 /// A suggested item drawn as a faint line of the list itself: an icon where
 /// the checkbox would be, the name, and a quiet note on the right. Tapping it
@@ -17,7 +18,17 @@ class ListSuggestionLine extends StatelessWidget {
     this.detail,
     this.semanticLabel,
     this.picture,
+    this.highlighted = false,
+    this.onRemove,
+    this.removeLabel,
   });
+
+  /// The arrow keys are on this line: Enter takes it.
+  final bool highlighted;
+
+  /// What swiping the line away does, for the Delete key and screen readers.
+  final VoidCallback? onRemove;
+  final String? removeLabel;
 
   /// The item's picture between the icon and the name, as on a list line.
   final Widget? picture;
@@ -33,65 +44,73 @@ class ListSuggestionLine extends StatelessWidget {
   final String? detail;
   final String? semanticLabel;
 
+  /// The line as a screen reader says it: "Milk, on the list".
+  static String spoken(String name, String? detail) =>
+      detail == null || detail.isEmpty ? name : '$name, $detail';
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Semantics(
-      button: true,
-      label: semanticLabel ?? name,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: MitlistSpacing.space11,
-                  child: Center(
-                    child: AppIcon(
-                      name: icon,
-                      size: 20,
-                      color: MitlistTones.of(context).primaryText,
-                    ),
-                  ),
-                ),
-                if (picture != null) picture!,
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-                if (detail != null && detail!.isNotEmpty) ...[
-                  const SizedBox(width: MitlistSpacing.sm),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 160),
-                    child: Text(
-                      detail!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
+    return AppTap(
+      label: semanticLabel ?? spoken(name, detail),
+      selected: highlighted,
+      onTap: onTap,
+      onRemove: onRemove,
+      removeLabel: removeLabel,
+      ink: true,
+      child: Ink(
+          color: highlighted ? scheme.surfaceContainerHighest : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.sm),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: MitlistSpacing.space11,
+                    child: Center(
+                      child: AppIcon(
+                        name: icon,
+                        size: 20,
+                        color: MitlistTones.of(context).primaryText,
                       ),
                     ),
                   ),
-                  const SizedBox(width: MitlistSpacing.sm),
+                  if (picture != null) picture!,
+                  Expanded(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: highlighted
+                            ? scheme.onSurface
+                            : scheme.onSurfaceVariant,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                  if (detail != null && detail!.isNotEmpty) ...[
+                    const SizedBox(width: MitlistSpacing.sm),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 160),
+                      child: Text(
+                        detail!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: MitlistSpacing.sm),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
+          )),
     );
   }
 }

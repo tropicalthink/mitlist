@@ -148,7 +148,11 @@ class _InitialAvatar extends StatelessWidget {
     );
 
     if (member.displayName.isEmpty) return avatar;
-    return Tooltip(message: member.displayName, child: avatar);
+    return Semantics(
+      label: member.displayName,
+      excludeSemantics: true,
+      child: Tooltip(message: member.displayName, child: avatar),
+    );
   }
 }
 

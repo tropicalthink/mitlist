@@ -668,9 +668,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get choreAllCaughtUp => 'You are all caught up';
-
-  @override
   String choreCarryingShare(num my, num total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -1070,11 +1067,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String recipeServesLabel(num servings) {
     return 'Serves $servings';
-  }
-
-  @override
-  String recipeOpenRecipe(String title) {
-    return 'Open recipe $title';
   }
 
   @override
@@ -1924,12 +1916,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get expenseExpandBalances => 'Expand balances';
-
-  @override
-  String get expenseCollapseBalances => 'Collapse balances';
-
-  @override
   String get expenseNoBalances =>
       'No balances yet. Add an expense with splits to start the ledger.';
 
@@ -2676,11 +2662,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mealPlanMoreServings => 'More servings';
 
   @override
-  String mealPlanOpenRecipe(String slot) {
-    return 'Open recipe for $slot';
-  }
-
-  @override
   String get accountAppBarTitle => 'You';
 
   @override
@@ -3363,19 +3344,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expenseCreationNotesHint => 'Notes (optional)';
 
   @override
-  String get expenseCreationDateLabel => 'Expense date. Tap to change.';
-
-  @override
   String expenseCreationStartsOn(String date) {
     return 'Starts $date';
   }
-
-  @override
-  String get expenseCreationNextDueLabel => 'First occurrence. Tap to change.';
-
-  @override
-  String get expenseCreationEditRepeatSemantic =>
-      'Repeat schedule. Tap to change.';
 
   @override
   String get expenseCreationRepeatNever => 'Doesn\'t repeat';
@@ -3856,6 +3827,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get listItemMoveDown => 'Move down';
 
   @override
+  String get pinwallMoveLeft => 'Move left';
+
+  @override
+  String get pinwallMoveRight => 'Move right';
+
+  @override
   String listEditDetailsFor(String name) {
     return 'Details for $name';
   }
@@ -3994,12 +3971,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authLoginRememberMe => 'Remember me';
-
-  @override
-  String get authLoginRememberMeOn => 'Remember me: on';
-
-  @override
-  String get authLoginRememberMeOff => 'Remember me: off';
 
   @override
   String get authLoginGoogle => 'Continue with Google';
@@ -6305,11 +6276,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cookbooksEdit => 'Edit';
 
   @override
-  String cookbooksOpen(String name) {
-    return 'Open cookbook $name';
-  }
-
-  @override
   String get cookbookAddRecipesSearchHint => 'Search recipes';
 
   @override
@@ -8339,16 +8305,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonOpen => 'Open';
-
-  @override
-  String listPlanAddAnyway(String item) {
-    return 'Add $item anyway';
-  }
-
-  @override
-  String listPlanLeaveOff(String item) {
-    return 'Leave $item off';
-  }
 
   @override
   String get recipePlanForDinner => 'Plan for dinner';

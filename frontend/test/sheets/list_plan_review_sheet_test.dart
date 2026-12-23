@@ -93,7 +93,7 @@ void main() {
 
     popped = review();
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('Leave Salt off'));
+    await tester.tap(find.text('Salt'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add 1 item'));
     await tester.pumpAndSettle();

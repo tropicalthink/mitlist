@@ -320,11 +320,14 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.title,
-          style: textTheme.headlineSmall,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+        Semantics(
+          header: true,
+          child: Text(
+            widget.title,
+            style: textTheme.headlineSmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         const SizedBox(height: MitlistSpacing.space1),
         // The state reads as a line under the name, not a filled pill: the
@@ -446,7 +449,10 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
         ),
         if (_subtasks.isNotEmpty || widget.onAddSubtask != null) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Text(l10n.choreDetailSubtasks, style: textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(l10n.choreDetailSubtasks, style: textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           ..._subtasks.map((subtask) => _SubtaskRow(
                 subtask: subtask,
@@ -480,7 +486,10 @@ class _ChoreDetailSheetState extends State<ChoreDetailSheet> {
         if (widget.supplies.isNotEmpty ||
             widget.onAddSuppliesToList != null) ...[
           const SizedBox(height: MitlistSpacing.lg),
-          Text(l10n.choreDetailSupplies, style: textTheme.titleMedium),
+          Semantics(
+            header: true,
+            child: Text(l10n.choreDetailSupplies, style: textTheme.titleMedium),
+          ),
           const SizedBox(height: MitlistSpacing.sm),
           Wrap(
             spacing: MitlistSpacing.sm,

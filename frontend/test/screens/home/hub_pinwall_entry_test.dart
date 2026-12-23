@@ -34,7 +34,10 @@ void main() {
   final board = GoRoute(
     path: '/pinwall',
     name: 'pinwallBoard',
-    pageBuilder: (_, state) => PinwallBoardScreen.page(key: state.pageKey),
+    pageBuilder: (_, state) => pinwallBoardPage(
+      key: state.pageKey,
+      child: const PinwallBoardRoute(),
+    ),
   );
 
   Future<void> settle(WidgetTester tester) async {

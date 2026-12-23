@@ -25,11 +25,11 @@ import '../../services/prompt_budget.dart';
 import '../../services/scan/everyday_groceries.dart';
 import '../../services/scan/grocery_suggestion_service.dart';
 import '../../services/scan/household_suggestion_engine.dart';
-import '../../services/scan/resolution/string_sim.dart' show normaliseText;
 import '../../storage/app_database.dart' show kGlobalGroupId;
 import '../../sheets/join_household_sheet.dart';
 import '../../theme/spacing.dart';
 import '../../utils/list_composer_parser.dart';
+import '../../utils/list_line_match.dart';
 import '../../utils/loaded_prefs.dart';
 import '../../moments/ink.dart';
 import '../../moments/line_ink.dart';
@@ -150,7 +150,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
       _suggestedFor = words;
       _suggestions
         ..beginQuery(words)
-        ..setListItemSuggestions(_linesLike(words))
+        ..setListItemSuggestions(linesLike(_items, words))
         ..setEveryday(everydayGroceries(words, lang: groceryDisplayLang));
     });
     _suggestWait?.cancel();
@@ -196,23 +196,12 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     }
   }
 
-  List<ListItem> _linesLike(String words) {
-    final q = normaliseText(words);
-    if (q.isEmpty) return const [];
-    return [
-      for (var i = 0; i < _lines.length; i++)
-        if (_itemAt(i) case final item
-            when normaliseText(item.name).contains(q))
-          item,
-    ];
-  }
-
   /// A suggestion already here: a ticked one comes back, an open one stays.
   void _picked(HouseholdSuggestion picked) {
     if (!picked.isOnList) return;
     // With an amount, or among others, it goes in as typed.
     if (splitComposerItems(_composer.text).length > 1 ||
-        parseComposerItem(_composer.text).quantity != 1) {
+        !_bare(parseAddLine(_composer.text))) {
       return;
     }
     _addLines([picked.name]);
@@ -220,18 +209,28 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _composerFocus.requestFocus();
   }
 
-  /// Line [i] as the list will have it.
-  ListItem _itemAt(int i) => ListItem(
-        id: 'cold-start-$i',
-        listId: 'cold-start',
-        name: _lines[i],
-        quantity: 1,
-        unit: '',
-        checked: _ticked.contains(i),
-        position: i,
-        createdAt: _shownAt,
-        updatedAt: _shownAt,
-      );
+  /// Line [i] as the list will have it: "2 kg rice" is rice, two kilos.
+  ListItem _itemAt(int i) {
+    final parsed = parseAddLine(_lines[i]);
+    return ListItem(
+      id: 'cold-start-$i',
+      listId: 'cold-start',
+      name: parsed.name,
+      quantity: parsed.quantity,
+      unit: parsed.unit,
+      note: parsed.note,
+      checked: _ticked.contains(i),
+      position: i,
+      createdAt: _shownAt,
+      updatedAt: _shownAt,
+    );
+  }
+
+  Iterable<ListItem> get _items =>
+      [for (var i = 0; i < _lines.length; i++) _itemAt(i)];
+
+  static bool _bare(ParsedComposerItem item) =>
+      item.quantity == 1 && item.unit.isEmpty;
   final _shownAt = DateTime.now();
 
   @override
@@ -280,17 +279,22 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
     _begin();
   }
 
-  /// The same words a second time are not a second line, as on the list: a
-  /// ticked one comes back, an open one is said to be there.
+  /// The same thing a second time is not a second line, as on the list: a
+  /// ticked one comes back, an open one is said to be there. With an amount
+  /// it is more of it, a line of its own until the list exists.
   bool _alreadyHere(String line, {required bool alone}) {
-    final name = normaliseText(line);
-    final at = _lines.indexWhere((l) => normaliseText(l) == name);
-    if (at < 0) return false;
+    final item = parseAddLine(line);
+    if (!_bare(item)) return false;
+    final there = matchingThing(_items, item.name);
+    if (there == null) return false;
+    final at = there.position;
     if (_ticked.contains(at)) {
       _toggle(at);
     } else if (alone) {
-      AppToast.info(context,
-          AppLocalizations.of(context)!.listDetailItemAlreadyOnList(line));
+      AppToast.info(
+          context,
+          AppLocalizations.of(context)!
+              .listDetailItemAlreadyOnList(there.name));
     }
     return true;
   }
@@ -677,6 +681,7 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                             controller: _composer,
                             focusNode: _composerFocus,
                             tapRegionGroupId: _addLine.tapGroup,
+                            picker: _addLine.picker,
                             onAdd: _add,
                             hint: l10n.coldStartComposerHint,
                           ),
@@ -687,17 +692,6 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                               onList: {for (final l in _lines) l.toLowerCase()},
                               onAdd: (word) => _addLines([word]),
                             ),
-                          if (_typingAWord)
-                            TapRegion(
-                              groupId: _addLine.tapGroup,
-                              child: ListComposerSuggestions(
-                                controller: _composer,
-                                onAdd: _add,
-                                suggestions: _suggestions.suggestions,
-                                pictures: true,
-                                onSuggestionSelected: (s, _) => _picked(s),
-                              ),
-                            ),
                         ],
                       ),
                     ),
@@ -705,27 +699,42 @@ class _ColdStartScreenState extends ConsumerState<ColdStartScreen> {
                   Divider(
                       height: 1, thickness: 1, color: scheme.outlineVariant),
                   Expanded(
-                    child: ListView(
-                      padding:
-                          const EdgeInsets.only(bottom: MitlistSpacing.xxl),
-                      children: [
-                        for (var i = 0; i < _lines.length; i++)
-                          ListItemLine(
-                            key: ValueKey('cold-start-line-$i'),
-                            item: _itemAt(i),
-                            showPicture: true,
-                            // The person's own tick, drawn by the pen (plan 072);
-                            // its haptic plays as the pen lifts.
-                            ink: LineInk(
-                              hand: InkHand.plain,
-                              ink: InkColor.plain(scheme),
-                              own: true,
-                              animate: !_still.contains(i),
+                    child: SuggestionsOverList(
+                      suggestions: _typingAWord
+                          ? TapRegion(
+                              groupId: _addLine.tapGroup,
+                              child: ListComposerSuggestions(
+                                controller: _composer,
+                                onAdd: _add,
+                                suggestions: _suggestions.suggestions,
+                                pictures: true,
+                                picker: _addLine.picker,
+                                onSuggestionSelected: (s, _) => _picked(s),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                      list: ListView(
+                        padding:
+                            const EdgeInsets.only(bottom: MitlistSpacing.xxl),
+                        children: [
+                          for (var i = 0; i < _lines.length; i++)
+                            ListItemLine(
+                              key: ValueKey('cold-start-line-$i'),
+                              item: _itemAt(i),
+                              showPicture: true,
+                              // The person's own tick, drawn by the pen (plan 072);
+                              // its haptic plays as the pen lifts.
+                              ink: LineInk(
+                                hand: InkHand.plain,
+                                ink: InkColor.plain(scheme),
+                                own: true,
+                                animate: !_still.contains(i),
+                              ),
+                              onToggle: (_) => _toggle(i),
+                              onEdit: () {},
                             ),
-                            onToggle: (_) => _toggle(i),
-                            onEdit: () {},
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   if (_offline)

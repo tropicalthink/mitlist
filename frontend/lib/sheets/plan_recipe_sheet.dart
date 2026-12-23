@@ -16,6 +16,7 @@ import '../utils/meal_entry_label.dart';
 import '../utils/calendar_days.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/app_icon.dart';
+import '../widgets/app_tap.dart';
 import '../widgets/app_toast.dart';
 
 /// Plans a recipe for dinner from its own page: the next seven days, each
@@ -281,12 +282,11 @@ class _DayRow extends StatelessWidget {
       ),
     );
     if (!free) return MergeSemantics(child: row);
-    return Semantics(
-      button: true,
-      enabled: onTap != null,
+    return AppTap(
       label: l10n.recipePlanOn('$name, $date'),
-      excludeSemantics: true,
-      child: InkWell(onTap: onTap, child: row),
+      onTap: onTap,
+      ink: true,
+      child: row,
     );
   }
 }

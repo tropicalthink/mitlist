@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:ui_web' as ui_web;
 
 import 'package:flutter/services.dart';
 import 'package:web/web.dart' as web;
@@ -36,7 +37,7 @@ class PpOcrInference {
     final reading = _waiting[id] = Completer<List<OcrLine>>();
     worker.postMessage(_Request(
       id: id,
-      models: _here('assets/assets/models/scan/'),
+      models: _here(ui_web.assetManager.getAssetUrl('assets/models/scan/')),
       runtime: _here('scan/'),
       photo: imageBytes.toJS,
       kind: kind.name,

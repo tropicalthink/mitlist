@@ -678,9 +678,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get choreAllCaughtUp => 'Du hast alles erledigt';
-
-  @override
   String choreCarryingShare(num my, num total) {
     String _temp0 = intl.Intl.pluralLogic(
       total,
@@ -1095,11 +1092,6 @@ class AppLocalizationsDe extends AppLocalizations {
       one: 'Für $servings Portion',
     );
     return '$_temp0';
-  }
-
-  @override
-  String recipeOpenRecipe(String title) {
-    return 'Rezept $title öffnen';
   }
 
   @override
@@ -1965,12 +1957,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get expenseExpandBalances => 'Salden ausklappen';
-
-  @override
-  String get expenseCollapseBalances => 'Salden einklappen';
-
-  @override
   String get expenseNoBalances =>
       'Noch keine Salden. Sie erscheinen, sobald du eine Ausgabe aufteilst.';
 
@@ -2728,11 +2714,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get mealPlanMoreServings => 'Mehr Portionen';
 
   @override
-  String mealPlanOpenRecipe(String slot) {
-    return 'Rezept für $slot öffnen';
-  }
-
-  @override
   String get accountAppBarTitle => 'Profil';
 
   @override
@@ -3427,20 +3408,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get expenseCreationNotesHint => 'Notizen (optional)';
 
   @override
-  String get expenseCreationDateLabel => 'Ausgabedatum. Zum Ändern tippen.';
-
-  @override
   String expenseCreationStartsOn(String date) {
     return 'Ab $date';
   }
-
-  @override
-  String get expenseCreationNextDueLabel =>
-      'Erste Fälligkeit. Zum Ändern tippen.';
-
-  @override
-  String get expenseCreationEditRepeatSemantic =>
-      'Wiederholung. Zum Ändern tippen.';
 
   @override
   String get expenseCreationRepeatNever => 'Wiederholt sich nicht';
@@ -3931,6 +3901,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get listItemMoveDown => 'Nach unten';
 
   @override
+  String get pinwallMoveLeft => 'Nach links';
+
+  @override
+  String get pinwallMoveRight => 'Nach rechts';
+
+  @override
   String listEditDetailsFor(String name) {
     return 'Details zu $name';
   }
@@ -4069,12 +4045,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get authLoginRememberMe => 'Angemeldet bleiben';
-
-  @override
-  String get authLoginRememberMeOn => 'Angemeldet bleiben: ein';
-
-  @override
-  String get authLoginRememberMeOff => 'Angemeldet bleiben: aus';
 
   @override
   String get authLoginGoogle => 'Mit Google fortfahren';
@@ -6411,11 +6381,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cookbooksEdit => 'Bearbeiten';
 
   @override
-  String cookbooksOpen(String name) {
-    return 'Kochbuch $name öffnen';
-  }
-
-  @override
   String get cookbookAddRecipesSearchHint => 'Rezepte suchen';
 
   @override
@@ -8457,16 +8422,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get commonOpen => 'Öffnen';
-
-  @override
-  String listPlanAddAnyway(String item) {
-    return '$item doch hinzufügen';
-  }
-
-  @override
-  String listPlanLeaveOff(String item) {
-    return '$item weglassen';
-  }
 
   @override
   String get recipePlanForDinner => 'Zum Abendessen planen';

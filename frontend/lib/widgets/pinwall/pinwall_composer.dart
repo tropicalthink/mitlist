@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -23,6 +24,7 @@ import '../app_button.dart';
 import '../app_toast.dart';
 import 'pinwall_note_card.dart' show pinwallReminderLabel;
 import 'pinwall_photo_upload.dart';
+import '../app_input.dart';
 
 /// The full pinwall note composer: text, reminder, linked entity
 /// (chore/list/expense), and photo attachments. Shared between the hub's
@@ -366,6 +368,16 @@ class _PinwallComposerNote extends StatelessWidget {
         ? MitlistColors.composerBorderDark
         : MitlistColors.composerBorderLight;
     final pinColor = MitlistTones.of(context).primaryText;
+    // Large text leaves the button no room beside the icons.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final pinIt = AppButton(
+      text: l10n.pinwallPinIt,
+      icon: Icon(Icons.push_pin_outlined),
+      onPressed: onPost,
+      variant: AppButtonVariant.ghost,
+      color: AppButtonColor.primary,
+      size: AppButtonSize.sm,
+    );
     final textColor = dark
         ? MitlistColors.surfaceSoft.withValues(alpha: 0.9)
         : MitlistColors.pinwallNoteTextLight;
@@ -394,34 +406,37 @@ class _PinwallComposerNote extends StatelessWidget {
               MitlistSpacing.md,
               MitlistSpacing.sm,
             ),
-            child: TextField(
-              controller: controller,
-              autofocus: autofocus,
-              minLines: 3,
-              maxLines: 6,
-              // As the note editor and the server count a note.
-              maxLength: 2000,
-              textInputAction: TextInputAction.newline,
-              style: textTheme.bodyMedium?.copyWith(
-                color: textColor,
-                height: 1.5,
-              ),
-              decoration: InputDecoration(
-                hintText: l10n.pinwallPostHint,
-                hintStyle: textTheme.bodyMedium?.copyWith(
-                  color: hintColor,
-                  height: 1.5,
-                ),
-                filled: true,
-                fillColor: bg,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-                counterText: '',
-              ),
-            ),
+            child: FieldName(
+                hint: l10n.pinwallPostHint,
+                controller: controller,
+                child: TextField(
+                  controller: controller,
+                  autofocus: autofocus,
+                  minLines: 3,
+                  maxLines: 6,
+                  // As the note editor and the server count a note.
+                  maxLength: 2000,
+                  textInputAction: TextInputAction.newline,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: textColor,
+                    height: 1.5,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: l10n.pinwallPostHint,
+                    hintStyle: textTheme.bodyMedium?.copyWith(
+                      color: hintColor,
+                      height: 1.5,
+                    ),
+                    filled: true,
+                    fillColor: bg,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    counterText: '',
+                  ),
+                )),
           ),
           if (pendingPhotos.isNotEmpty)
             Padding(
@@ -529,18 +544,12 @@ class _PinwallComposerNote extends StatelessWidget {
                     '$pendingCount',
                     style: textTheme.labelSmall?.copyWith(color: pinColor),
                   ),
-                Spacer(),
-                AppButton(
-                  text: l10n.pinwallPinIt,
-                  icon: Icon(Icons.push_pin_outlined),
-                  onPressed: onPost,
-                  variant: AppButtonVariant.ghost,
-                  color: AppButtonColor.primary,
-                  size: AppButtonSize.sm,
-                ),
+                if (!large) ...[const Spacer(), pinIt],
               ],
             ),
           ),
+          if (large)
+            Align(alignment: AlignmentDirectional.centerEnd, child: pinIt),
         ],
       ),
     );
@@ -647,35 +656,33 @@ class _LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
+    return AppTap(
+      ink: true,
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(vertical: MitlistSpacing.sm),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyLarge,
               ),
-              if (selected)
-                Icon(
-                  Icons.check,
-                  size: 20,
-                  color: MitlistTones.of(context).primaryText,
-                ),
-            ],
-          ),
+            ),
+            if (selected)
+              Icon(
+                Icons.check,
+                size: 20,
+                color: MitlistTones.of(context).primaryText,
+              ),
+          ],
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/app_tap.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../models/group_models.dart';
@@ -86,7 +87,10 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final member in widget.members)
-              InkWell(
+              AppTap(
+                button: false,
+                ink: true,
+                checked: _people[line].contains(member.userId),
                 onTap: () {
                   _toggle(line, member.userId);
                   setSheetState(() {});
@@ -95,12 +99,16 @@ class _SplitByItemScreenState extends State<SplitByItemScreen> {
                   constraints: const BoxConstraints(minHeight: 44),
                   child: Row(
                     children: [
-                      AnimatedCheckToggle(
-                        value: _people[line].contains(member.userId),
-                        onChanged: (_) {
-                          _toggle(line, member.userId);
-                          setSheetState(() {});
-                        },
+                      ExcludeFocus(
+                        child: ExcludeSemantics(
+                          child: AnimatedCheckToggle(
+                            value: _people[line].contains(member.userId),
+                            onChanged: (_) {
+                              _toggle(line, member.userId);
+                              setSheetState(() {});
+                            },
+                          ),
+                        ),
                       ),
                       const SizedBox(width: MitlistSpacing.md),
                       Expanded(

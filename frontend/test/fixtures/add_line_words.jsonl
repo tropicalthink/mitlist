@@ -1,0 +1,878 @@
+{"lang":"en","split":"tune","class":"plain","typed":"milk","accept":["milk"]}
+{"lang":"en","split":"tune","class":"plain","typed":"eggs","accept":["eggs"]}
+{"lang":"en","split":"tune","class":"plain","typed":"bread","accept":["bread"]}
+{"lang":"en","split":"tune","class":"plain","typed":"butter","accept":["butter"]}
+{"lang":"en","split":"tune","class":"plain","typed":"cheddar","accept":["cheddar"]}
+{"lang":"en","split":"tune","class":"plain","typed":"bananas","accept":["bananas"]}
+{"lang":"en","split":"tune","class":"plain","typed":"apples","accept":["apples"]}
+{"lang":"en","split":"tune","class":"plain","typed":"chicken thighs","accept":["chicken thighs"]}
+{"lang":"en","split":"tune","class":"plain","typed":"mince","accept":["ground beef","minced beef","minced meat","mince"]}
+{"lang":"en","split":"tune","class":"plain","typed":"onions","accept":["onions"]}
+{"lang":"en","split":"tune","class":"plain","typed":"garlic","accept":["garlic"]}
+{"lang":"en","split":"tune","class":"plain","typed":"spring onions","accept":["green onions","spring onions","scallions"]}
+{"lang":"en","split":"tune","class":"plain","typed":"coriander","accept":["cilantro","coriander"]}
+{"lang":"en","split":"tune","class":"plain","typed":"yoghurt","accept":["yogurt","yoghurt"]}
+{"lang":"en","split":"tune","class":"plain","typed":"oat milk","accept":["oat milk"]}
+{"lang":"en","split":"tune","class":"plain","typed":"cereal","accept":["cereal","breakfast cereal"]}
+{"lang":"en","split":"tune","class":"plain","typed":"pasta","accept":["pasta"]}
+{"lang":"en","split":"tune","class":"plain","typed":"passata","accept":["passata"]}
+{"lang":"en","split":"tune","class":"plain","typed":"tinned tomatoes","accept":["canned tomatoes","tinned tomatoes"]}
+{"lang":"en","split":"tune","class":"plain","typed":"olive oil","accept":["olive oil"]}
+{"lang":"en","split":"tune","class":"plain","typed":"crisps","accept":["chips","crisps","potato chips"]}
+{"lang":"en","split":"tune","class":"plain","typed":"coconut milk","accept":["coconut milk"]}
+{"lang":"en","split":"tune","class":"plain","typed":"soy sauce","accept":["soy sauce"]}
+{"lang":"en","split":"tune","class":"plain","typed":"stock cubes","accept":["stock cubes","bouillon cubes","vegetable stock","broth cubes","bouillon"]}
+{"lang":"en","split":"tune","class":"plain","typed":"breadcrumbs","accept":["breadcrumbs"]}
+{"lang":"en","split":"tune","class":"plain","typed":"red wine","accept":["red wine"]}
+{"lang":"en","split":"tune","class":"plain","typed":"sparkling water","accept":["sparkling water","sparkling mineral water"]}
+{"lang":"en","split":"tune","class":"plain","typed":"hummus","accept":["hummus"]}
+{"lang":"en","split":"tune","class":"plain","typed":"halloumi","accept":["halloumi"]}
+{"lang":"en","split":"tune","class":"plain","typed":"frozen peas","accept":["frozen peas","peas"]}
+{"lang":"en","split":"tune","class":"plain","typed":"ice cream","accept":["ice cream"]}
+{"lang":"en","split":"tune","class":"plain","typed":"lemons","accept":["lemons"]}
+{"lang":"en","split":"tune","class":"plain","typed":"potatoes","accept":["potatoes"]}
+{"lang":"en","split":"tune","class":"plain","typed":"tuna","accept":["tuna"]}
+{"lang":"en","split":"tune","class":"plain","typed":"rice","accept":["rice"]}
+{"lang":"en","split":"tune","class":"plain","typed":"coffee","accept":["coffee"]}
+{"lang":"en","split":"tune","class":"plain","typed":"orange juice","accept":["orange juice"]}
+{"lang":"en","split":"tune","class":"plural","typed":"tomato","accept":["tomato"]}
+{"lang":"en","split":"tune","class":"plural","typed":"avocado","accept":["avocado"]}
+{"lang":"en","split":"tune","class":"plural","typed":"lemon","accept":["lemon"]}
+{"lang":"en","split":"tune","class":"plural","typed":"carrot","accept":["carrot"]}
+{"lang":"en","split":"tune","class":"plural","typed":"mushroom","accept":["mushroom"]}
+{"lang":"en","split":"tune","class":"plural","typed":"egg","accept":["egg"]}
+{"lang":"en","split":"tune","class":"plural","typed":"banana","accept":["banana"]}
+{"lang":"en","split":"tune","class":"plural","typed":"strawberry","accept":["strawberry"]}
+{"lang":"en","split":"tune","class":"plural","typed":"cookie","accept":["cookie"]}
+{"lang":"en","split":"tune","class":"plural","typed":"leeks","accept":["leeks"]}
+{"lang":"en","split":"tune","class":"typo","typed":"tomatos","accept":["tomato"]}
+{"lang":"en","split":"tune","class":"typo","typed":"brocolli","accept":["broccoli"]}
+{"lang":"en","split":"tune","class":"typo","typed":"avacado","accept":["avocado"]}
+{"lang":"en","split":"tune","class":"typo","typed":"mayonaise","accept":["mayonnaise","mayo"]}
+{"lang":"en","split":"tune","class":"typo","typed":"zuchini","accept":["zucchini","courgettes"]}
+{"lang":"en","split":"tune","class":"typo","typed":"parmasan","accept":["parmesan"]}
+{"lang":"en","split":"tune","class":"typo","typed":"spagetti","accept":["spaghetti"]}
+{"lang":"en","split":"tune","class":"typo","typed":"toliet paper","accept":["toilet paper"]}
+{"lang":"en","split":"tune","class":"typo","typed":"chocolat","accept":["chocolate"]}
+{"lang":"en","split":"tune","class":"typo","typed":"rasberries","accept":["raspberries"]}
+{"lang":"en","split":"tune","class":"typo","typed":"oilve oil","accept":["olive oil"]}
+{"lang":"en","split":"tune","class":"typo","typed":"bannanas","accept":["bananas"]}
+{"lang":"en","split":"tune","class":"brand","typed":"nutella","accept":["nutella"]}
+{"lang":"en","split":"tune","class":"brand","typed":"philadelphia","accept":["philadelphia"]}
+{"lang":"en","split":"tune","class":"brand","typed":"pringles","accept":["pringles"]}
+{"lang":"en","split":"tune","class":"brand","typed":"oreos","accept":["oreos"]}
+{"lang":"en","split":"tune","class":"brand","typed":"red bull","accept":["red bull"]}
+{"lang":"en","split":"tune","class":"brand","typed":"pampers","accept":["pampers"]}
+{"lang":"en","split":"tune","class":"brand","typed":"kleenex","accept":["kleenex"]}
+{"lang":"en","split":"tune","class":"brand","typed":"doritos","accept":["doritos"]}
+{"lang":"en","split":"tune","class":"brand","typed":"coke","accept":["coke","cola"]}
+{"lang":"en","split":"tune","class":"brand","typed":"heinz ketchup","accept":["ketchup","heinz ketchup"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"toilet roll","accept":["toilet paper","toilet roll"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"washing up liquid","accept":["dish soap","washing-up liquid"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"bin bags","accept":["trash bags","bin bags"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"batteries","accept":["batteries"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"light bulbs","accept":["light bulbs"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"shampoo","accept":["shampoo"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"conditioner","accept":["conditioner"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"toothbrush","accept":["toothbrush"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"plasters","accept":["plasters","band-aids","bandages"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"razors","accept":["razors","razor blades"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"candles","accept":["candles"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"wrapping paper","accept":["wrapping paper","gift wrap"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"cat litter","accept":["cat litter"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"sponges","accept":["sponges"]}
+{"lang":"en","split":"tune","class":"nonfood","typed":"dishwasher tablets","accept":["dishwasher tablets"]}
+{"lang":"en","split":"tune","class":"foreign","typed":"leche","accept":["leche","milk"]}
+{"lang":"en","split":"tune","class":"foreign","typed":"brot","accept":["brot","bread"]}
+{"lang":"en","split":"tune","class":"foreign","typed":"fromage","accept":["fromage","cheese"]}
+{"lang":"en","split":"tune","class":"foreign","typed":"kaas","accept":["kaas","cheese"]}
+{"lang":"en","split":"tune","class":"foreign","typed":"huevos","accept":["huevos","eggs"]}
+{"lang":"en","split":"tune","class":"foreign","typed":"tomaten","accept":["tomaten","tomatoes"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"tortilla chips","accept":["tortilla chips"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"naan","accept":["naan","naan bread"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"lamb chops","accept":["lamb chops"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"cod","accept":["cod","cod fillet"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"prawns","accept":["shrimp","prawns"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"celery","accept":["celery"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"beetroot","accept":["beetroot","beets"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"kale","accept":["kale"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"mint","accept":["mint"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"thyme","accept":["thyme"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"cumin","accept":["cumin","ground cumin"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"curry paste","accept":["curry paste"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"coconut water","accept":["coconut water"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"rice cakes","accept":["rice cakes"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"granola","accept":["granola"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"maple syrup","accept":["maple syrup"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"sour cream","accept":["sour cream"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"feta","accept":["feta"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"gouda","accept":["gouda"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"cottage cheese","accept":["cottage cheese"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"apple juice","accept":["apple juice"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"gin","accept":["gin"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"prosecco","accept":["prosecco"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"bagels","accept":["bagels"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"croissants","accept":["croissants"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"cream","accept":["cream"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"pesto","accept":["pesto"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"pineapple","accept":["pineapple"]}
+{"lang":"en","split":"holdout","class":"plain","typed":"ginger","accept":["ginger"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"cucumbers","accept":["cucumbers"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"pepper","accept":["bell peppers","peppers","pepper"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"pear","accept":["pear"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"grape","accept":["grape"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"sausage","accept":["sausage"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"potato","accept":["potato"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"lime","accept":["lime"]}
+{"lang":"en","split":"holdout","class":"plural","typed":"onion","accept":["onion"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"cucumbr","accept":["cucumber"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"strawberrys","accept":["strawberries"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"vineger","accept":["vinegar"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"tumeric","accept":["turmeric"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"brussel sprouts","accept":["brussels sprouts"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"cinammon","accept":["cinnamon"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"lettus","accept":["lettuce"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"yogart","accept":["yogurt"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"parsly","accept":["parsley"]}
+{"lang":"en","split":"holdout","class":"typo","typed":"shapmoo","accept":["shampoo"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"colgate","accept":["colgate"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"sprite","accept":["sprite"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"lindt","accept":["lindt"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"haribo","accept":["haribo"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"pepsi","accept":["pepsi"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"tabasco","accept":["tabasco"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"ariel","accept":["ariel"]}
+{"lang":"en","split":"holdout","class":"brand","typed":"snickers","accept":["snickers"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"mouthwash","accept":["mouthwash"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"deoderant","accept":["deodorant"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"sunscreen","accept":["sunscreen","sun cream"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"nappies","accept":["diapers","nappies"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"tin foil","accept":["foil","aluminium foil","tin foil"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"birthday card","accept":["birthday card","greeting cards","greeting card"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"flowers","accept":["flowers"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"matches","accept":["matches"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"laundry detergent","accept":["laundry detergent","detergent"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"kitchen roll","accept":["paper towels","kitchen roll"]}
+{"lang":"en","split":"holdout","class":"nonfood","typed":"floss","accept":["dental floss","floss"]}
+{"lang":"en","split":"holdout","class":"foreign","typed":"queso","accept":["queso","cheese"]}
+{"lang":"en","split":"holdout","class":"foreign","typed":"kartoffeln","accept":["kartoffeln","potatoes"]}
+{"lang":"en","split":"holdout","class":"foreign","typed":"pain","accept":["pain","bread"]}
+{"lang":"en","split":"holdout","class":"foreign","typed":"pollo","accept":["pollo","chicken"]}
+{"lang":"en","split":"holdout","class":"foreign","typed":"melk","accept":["melk","milk"]}
+{"lang":"de","split":"tune","class":"plain","typed":"milch","accept":["milch"]}
+{"lang":"de","split":"tune","class":"plain","typed":"eier","accept":["eier"]}
+{"lang":"de","split":"tune","class":"plain","typed":"brot","accept":["brot"]}
+{"lang":"de","split":"tune","class":"plain","typed":"butter","accept":["butter"]}
+{"lang":"de","split":"tune","class":"plain","typed":"gouda","accept":["gouda"]}
+{"lang":"de","split":"tune","class":"plain","typed":"bananen","accept":["bananen"]}
+{"lang":"de","split":"tune","class":"plain","typed":"äpfel","accept":["äpfel"]}
+{"lang":"de","split":"tune","class":"plain","typed":"hähnchenschenkel","accept":["hähnchenschenkel"]}
+{"lang":"de","split":"tune","class":"plain","typed":"hackfleisch","accept":["hackfleisch"]}
+{"lang":"de","split":"tune","class":"plain","typed":"zwiebeln","accept":["zwiebeln"]}
+{"lang":"de","split":"tune","class":"plain","typed":"knoblauch","accept":["knoblauch"]}
+{"lang":"de","split":"tune","class":"plain","typed":"frühlingszwiebeln","accept":["frühlingszwiebeln"]}
+{"lang":"de","split":"tune","class":"plain","typed":"schnittlauch","accept":["schnittlauch"]}
+{"lang":"de","split":"tune","class":"plain","typed":"naturjoghurt","accept":["naturjoghurt","joghurt"]}
+{"lang":"de","split":"tune","class":"plain","typed":"hafermilch","accept":["hafermilch"]}
+{"lang":"de","split":"tune","class":"plain","typed":"müsli","accept":["müsli"]}
+{"lang":"de","split":"tune","class":"plain","typed":"nudeln","accept":["nudeln"]}
+{"lang":"de","split":"tune","class":"plain","typed":"passierte tomaten","accept":["passierte tomaten"]}
+{"lang":"de","split":"tune","class":"plain","typed":"olivenöl","accept":["olivenöl"]}
+{"lang":"de","split":"tune","class":"plain","typed":"kokosmilch","accept":["kokosmilch"]}
+{"lang":"de","split":"tune","class":"plain","typed":"sojasauce","accept":["sojasauce","sojasoße"]}
+{"lang":"de","split":"tune","class":"plain","typed":"brühe","accept":["brühe","gemüsebrühe","brühwürfel"]}
+{"lang":"de","split":"tune","class":"plain","typed":"paniermehl","accept":["paniermehl","semmelbrösel"]}
+{"lang":"de","split":"tune","class":"plain","typed":"rotwein","accept":["rotwein"]}
+{"lang":"de","split":"tune","class":"plain","typed":"sprudel","accept":["sprudel","sprudelwasser","mineralwasser"]}
+{"lang":"de","split":"tune","class":"plain","typed":"hummus","accept":["hummus"]}
+{"lang":"de","split":"tune","class":"plain","typed":"radieschen","accept":["radieschen"]}
+{"lang":"de","split":"tune","class":"plain","typed":"tiefkühlerbsen","accept":["tiefkühlerbsen","erbsen"]}
+{"lang":"de","split":"tune","class":"plain","typed":"eis","accept":["eis","eiscreme","speiseeis"]}
+{"lang":"de","split":"tune","class":"plain","typed":"zitronen","accept":["zitronen"]}
+{"lang":"de","split":"tune","class":"plain","typed":"kartoffeln","accept":["kartoffeln"]}
+{"lang":"de","split":"tune","class":"plain","typed":"thunfisch","accept":["thunfisch"]}
+{"lang":"de","split":"tune","class":"plain","typed":"reis","accept":["reis"]}
+{"lang":"de","split":"tune","class":"plain","typed":"kaffee","accept":["kaffee"]}
+{"lang":"de","split":"tune","class":"plain","typed":"orangensaft","accept":["orangensaft"]}
+{"lang":"de","split":"tune","class":"plain","typed":"aufschnitt","accept":["aufschnitt"]}
+{"lang":"de","split":"tune","class":"plain","typed":"leberwurst","accept":["leberwurst"]}
+{"lang":"de","split":"tune","class":"plain","typed":"laugenbrezeln","accept":["brezeln","laugenbrezeln","brezel"]}
+{"lang":"de","split":"tune","class":"plain","typed":"schlagsahne","accept":["schlagsahne","sahne"]}
+{"lang":"de","split":"tune","class":"plural","typed":"tomate","accept":["tomate"]}
+{"lang":"de","split":"tune","class":"plural","typed":"gurken","accept":["gurken"]}
+{"lang":"de","split":"tune","class":"plural","typed":"zitrone","accept":["zitrone"]}
+{"lang":"de","split":"tune","class":"plural","typed":"karotte","accept":["karotte"]}
+{"lang":"de","split":"tune","class":"plural","typed":"ei","accept":["eier","ei"]}
+{"lang":"de","split":"tune","class":"plural","typed":"banane","accept":["banane"]}
+{"lang":"de","split":"tune","class":"plural","typed":"apfel","accept":["apfel"]}
+{"lang":"de","split":"tune","class":"plural","typed":"kartoffel","accept":["kartoffel"]}
+{"lang":"de","split":"tune","class":"plural","typed":"brötchen","accept":["brötchen"]}
+{"lang":"de","split":"tune","class":"plural","typed":"paprikas","accept":["paprika"]}
+{"lang":"de","split":"tune","class":"typo","typed":"jogurt","accept":["joghurt"]}
+{"lang":"de","split":"tune","class":"typo","typed":"tomatten","accept":["tomaten"]}
+{"lang":"de","split":"tune","class":"typo","typed":"brokoli","accept":["brokkoli"]}
+{"lang":"de","split":"tune","class":"typo","typed":"majonäse","accept":["mayonnaise","mayo"]}
+{"lang":"de","split":"tune","class":"typo","typed":"zuchini","accept":["zucchini"]}
+{"lang":"de","split":"tune","class":"typo","typed":"parmesahn","accept":["parmesan"]}
+{"lang":"de","split":"tune","class":"typo","typed":"spagetti","accept":["spaghetti"]}
+{"lang":"de","split":"tune","class":"typo","typed":"klopaier","accept":["klopapier","toilettenpapier"]}
+{"lang":"de","split":"tune","class":"typo","typed":"schockolade","accept":["schokolade"]}
+{"lang":"de","split":"tune","class":"typo","typed":"zwibeln","accept":["zwiebeln"]}
+{"lang":"de","split":"tune","class":"typo","typed":"wasch mittel","accept":["waschmittel"]}
+{"lang":"de","split":"tune","class":"typo","typed":"champingnons","accept":["champignons","pilze"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"kaese","accept":["käse"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"oel","accept":["öl","olivenöl","sonnenblumenöl"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"broetchen","accept":["brötchen"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"muesli","accept":["müsli"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"suesskartoffeln","accept":["süßkartoffeln"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"kuechenrolle","accept":["küchenrolle","küchenpapier"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"apfel","accept":["äpfel"]}
+{"lang":"de","split":"tune","class":"accentless","typed":"gruene bohnen","accept":["grüne bohnen"]}
+{"lang":"de","split":"tune","class":"brand","typed":"nutella","accept":["nutella"]}
+{"lang":"de","split":"tune","class":"brand","typed":"philadelphia","accept":["philadelphia"]}
+{"lang":"de","split":"tune","class":"brand","typed":"pringles","accept":["pringles"]}
+{"lang":"de","split":"tune","class":"brand","typed":"tempos","accept":["tempo","taschentücher"]}
+{"lang":"de","split":"tune","class":"brand","typed":"zewa","accept":["zewa","küchenrolle"]}
+{"lang":"de","split":"tune","class":"brand","typed":"pampers","accept":["pampers"]}
+{"lang":"de","split":"tune","class":"brand","typed":"red bull","accept":["red bull"]}
+{"lang":"de","split":"tune","class":"brand","typed":"haribo","accept":["haribo"]}
+{"lang":"de","split":"tune","class":"brand","typed":"milka","accept":["milka"]}
+{"lang":"de","split":"tune","class":"brand","typed":"cola zero","accept":["cola zero","cola","zero cola"]}
+{"lang":"de","split":"tune","class":"brand","typed":"maggi","accept":["maggi"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"klopapier","accept":["klopapier","toilettenpapier"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"spüli","accept":["spüli","spülmittel"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"müllbeutel","accept":["müllbeutel"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"batterien","accept":["batterien"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"glühbirnen","accept":["glühbirnen"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"shampoo","accept":["shampoo"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"spülung","accept":["spülung","haarspülung"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"zahnbürste","accept":["zahnbürste","zahnbürsten"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"pflaster","accept":["pflaster"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"rasierklingen","accept":["rasierklingen"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"kerzen","accept":["kerzen","teelichter"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"geschenkpapier","accept":["geschenkpapier"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"katzenstreu","accept":["katzenstreu"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"schwämme","accept":["schwämme"]}
+{"lang":"de","split":"tune","class":"nonfood","typed":"spülmaschinentabs","accept":["spülmaschinentabs"]}
+{"lang":"de","split":"tune","class":"foreign","typed":"milk","accept":["milk","milch"]}
+{"lang":"de","split":"tune","class":"foreign","typed":"bread","accept":["bread","brot"]}
+{"lang":"de","split":"tune","class":"foreign","typed":"fromage","accept":["fromage","käse"]}
+{"lang":"de","split":"tune","class":"foreign","typed":"cheese","accept":["cheese","käse"]}
+{"lang":"de","split":"tune","class":"foreign","typed":"huevos","accept":["huevos","eier"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"tortilla chips","accept":["tortilla chips","tortillachips"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"fladenbrot","accept":["fladenbrot"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"lammkotelett","accept":["lammkotelett","lammkoteletts"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"kabeljau","accept":["kabeljau"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"garnelen","accept":["garnelen"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"sellerie","accept":["sellerie"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"rote bete","accept":["rote bete","rote beete"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"grünkohl","accept":["grünkohl"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"minze","accept":["minze"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"thymian","accept":["thymian"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"kreuzkümmel","accept":["kreuzkümmel"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"currypaste","accept":["currypaste"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"reiswaffeln","accept":["reiswaffeln"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"ahornsirup","accept":["ahornsirup"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"saure sahne","accept":["saure sahne","schmand"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"feta","accept":["feta"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"emmentaler","accept":["emmentaler"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"hüttenkäse","accept":["hüttenkäse","körniger frischkäse"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"apfelsaft","accept":["apfelsaft"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"sekt","accept":["sekt"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"croissants","accept":["croissants"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"pesto","accept":["pesto"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"ananas","accept":["ananas"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"ingwer","accept":["ingwer"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"rucola","accept":["rucola"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"feldsalat","accept":["feldsalat"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"weißkohl","accept":["weißkohl"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"quark","accept":["quark"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"salami","accept":["salami"]}
+{"lang":"de","split":"holdout","class":"plain","typed":"toast","accept":["toast"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"birne","accept":["birne"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"traube","accept":["traube"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"würstchen","accept":["würstchen"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"zwiebel","accept":["zwiebel"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"limette","accept":["limette"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"kiwi","accept":["kiwi"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"orange","accept":["orange"]}
+{"lang":"de","split":"holdout","class":"plural","typed":"avocado","accept":["avocado"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"gurcke","accept":["gurke"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"erdberren","accept":["erdbeeren"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"esig","accept":["essig"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"kurkumma","accept":["kurkuma"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"rosenkol","accept":["rosenkohl"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"zimmt","accept":["zimt"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"salatt","accept":["salat"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"petersile","accept":["petersilie"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"shampo","accept":["shampoo"]}
+{"lang":"de","split":"holdout","class":"typo","typed":"kartofeln","accept":["kartoffeln"]}
+{"lang":"de","split":"holdout","class":"accentless","typed":"moehren","accept":["möhren","karotten"]}
+{"lang":"de","split":"holdout","class":"accentless","typed":"haehnchen","accept":["hähnchen"]}
+{"lang":"de","split":"holdout","class":"accentless","typed":"gemuesebruehe","accept":["gemüsebrühe"]}
+{"lang":"de","split":"holdout","class":"accentless","typed":"spuelmittel","accept":["spülmittel"]}
+{"lang":"de","split":"holdout","class":"accentless","typed":"wuerstchen","accept":["würstchen"]}
+{"lang":"de","split":"holdout","class":"accentless","typed":"loeschpapier","accept":["löschpapier"]}
+{"lang":"de","split":"holdout","class":"accentless","typed":"kuerbis","accept":["kürbis"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"colgate","accept":["colgate"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"sprite","accept":["sprite"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"lindt","accept":["lindt"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"pepsi","accept":["pepsi"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"persil","accept":["persil","waschmittel"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"nivea","accept":["nivea"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"fanta","accept":["fanta"]}
+{"lang":"de","split":"holdout","class":"brand","typed":"knorr","accept":["knorr"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"mundspülung","accept":["mundspülung","mundwasser"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"deo","accept":["deo"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"sonnencreme","accept":["sonnencreme"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"windeln","accept":["windeln"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"alufolie","accept":["alufolie"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"geburtstagskarte","accept":["geburtstagskarte","grußkarten","geburtstagskarten"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"blumen","accept":["blumen"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"streichhölzer","accept":["streichhölzer"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"waschmittel","accept":["waschmittel"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"zahnseide","accept":["zahnseide"]}
+{"lang":"de","split":"holdout","class":"nonfood","typed":"backpapier","accept":["backpapier"]}
+{"lang":"de","split":"holdout","class":"foreign","typed":"butter","accept":["butter"]}
+{"lang":"de","split":"holdout","class":"foreign","typed":"chicken","accept":["chicken","hähnchen"]}
+{"lang":"de","split":"holdout","class":"foreign","typed":"potatoes","accept":["potatoes","kartoffeln"]}
+{"lang":"de","split":"holdout","class":"foreign","typed":"pain","accept":["pain","brot"]}
+{"lang":"de","split":"holdout","class":"foreign","typed":"queso","accept":["queso","käse"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"lait","accept":["lait"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"œufs","accept":["œufs"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"pain","accept":["pain"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"beurre","accept":["beurre"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"comté","accept":["comté"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"bananes","accept":["bananes"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"pommes","accept":["pommes"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"cuisses de poulet","accept":["cuisses de poulet"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"viande hachée","accept":["viande hachée"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"oignons","accept":["oignons"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"ail","accept":["ail"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"ciboulette","accept":["ciboulette"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"yaourts nature","accept":["yaourt nature","yaourt"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"lait d'avoine","accept":["lait d'avoine"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"céréales","accept":["céréales"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"pâtes","accept":["pâtes"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"coulis de tomate","accept":["coulis de tomates","passata"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"huile d'olive","accept":["huile d'olive"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"lait de coco","accept":["lait de coco"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"sauce soja","accept":["sauce soja"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"bouillon","accept":["bouillon","bouillon cube","bouillon de légumes"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"chapelure","accept":["chapelure"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"vin rouge","accept":["vin rouge"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"eau gazeuse","accept":["eau gazeuse","eau pétillante"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"houmous","accept":["houmous"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"radis","accept":["radis"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"petits pois surgelés","accept":["petits pois surgelés","petits pois"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"glace","accept":["glace"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"citrons","accept":["citrons"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"pommes de terre","accept":["pommes de terre"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"thon","accept":["thon"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"riz","accept":["riz"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"café","accept":["café"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"jus d'orange","accept":["jus d'orange"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"lardons","accept":["lardons","bacon"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"crème fraîche","accept":["crème fraîche"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"gruyère râpé","accept":["gruyère râpé","emmental râpé","gruyère","fromage râpé"]}
+{"lang":"fr","split":"tune","class":"plain","typed":"jambon","accept":["jambon"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"tomate","accept":["tomate"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"concombres","accept":["concombres"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"citron","accept":["citron"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"carotte","accept":["carotte"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"oeuf","accept":["œufs","œuf"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"banane","accept":["banane"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"pomme","accept":["pomme"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"champignon","accept":["champignon"]}
+{"lang":"fr","split":"tune","class":"plural","typed":"poireau","accept":["poireau"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"yahourt","accept":["yaourt"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"tomattes","accept":["tomates"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"brocolis","accept":["brocoli"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"mayonaise","accept":["mayonnaise"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"courgete","accept":["courgettes","courgette"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"parmezan","accept":["parmesan"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"spagettis","accept":["spaghetti"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"chocolas","accept":["chocolat"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"champignion","accept":["champignons"]}
+{"lang":"fr","split":"tune","class":"typo","typed":"concomber","accept":["concombre"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"cafe","accept":["café"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"creme fraiche","accept":["crème fraîche"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"pates","accept":["pâtes"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"epinards","accept":["épinards"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"the","accept":["thé"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"oeufs","accept":["œufs"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"puree","accept":["purée"]}
+{"lang":"fr","split":"tune","class":"accentless","typed":"cereales","accept":["céréales"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"nutella","accept":["nutella"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"philadelphia","accept":["philadelphia"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"pringles","accept":["pringles"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"sopalin","accept":["sopalin","essuie-tout"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"pampers","accept":["pampers"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"red bull","accept":["red bull"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"haribo","accept":["haribo"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"coca","accept":["coca","cola"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"kiri","accept":["kiri"]}
+{"lang":"fr","split":"tune","class":"brand","typed":"badoit","accept":["badoit"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"papier toilette","accept":["papier toilette"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"pq","accept":["papier toilette","pq"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"liquide vaisselle","accept":["liquide vaisselle"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"sacs poubelle","accept":["sacs poubelle"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"piles","accept":["piles"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"ampoules","accept":["ampoules"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"shampoing","accept":["shampoing"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"après-shampoing","accept":["après-shampoing"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"brosse à dents","accept":["brosse à dents"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"pansements","accept":["pansements"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"rasoirs","accept":["rasoirs","rasoir"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"bougies","accept":["bougies"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"papier cadeau","accept":["papier cadeau"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"litière","accept":["litière"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"éponges","accept":["éponges"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"pastilles lave-vaisselle","accept":["pastilles lave-vaisselle"]}
+{"lang":"fr","split":"tune","class":"nonfood","typed":"lessive","accept":["lessive"]}
+{"lang":"fr","split":"tune","class":"foreign","typed":"milk","accept":["milk","lait"]}
+{"lang":"fr","split":"tune","class":"foreign","typed":"bread","accept":["bread","pain"]}
+{"lang":"fr","split":"tune","class":"foreign","typed":"käse","accept":["käse","fromage"]}
+{"lang":"fr","split":"tune","class":"foreign","typed":"cheese","accept":["cheese","fromage"]}
+{"lang":"fr","split":"tune","class":"foreign","typed":"huevos","accept":["huevos","œufs"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"chips tortilla","accept":["chips tortilla","tortilla chips","chips de tortilla"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"pain pita","accept":["pain pita","pita"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"côtelettes d'agneau","accept":["côtelettes d'agneau"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"cabillaud","accept":["cabillaud"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"crevettes","accept":["crevettes"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"céleri","accept":["céleri"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"betterave","accept":["betterave","betteraves"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"chou kale","accept":["chou kale","kale"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"menthe","accept":["menthe"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"thym","accept":["thym"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"cumin","accept":["cumin"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"pâte de curry","accept":["pâte de curry"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"galettes de riz","accept":["galettes de riz"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"sirop d'érable","accept":["sirop d'érable"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"feta","accept":["feta"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"emmental","accept":["emmental"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"ricotta","accept":["ricotta"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"jus de pomme","accept":["jus de pomme"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"champagne","accept":["champagne"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"croissants","accept":["croissants"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"pesto","accept":["pesto"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"ananas","accept":["ananas"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"gingembre","accept":["gingembre"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"roquette","accept":["roquette"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"mâche","accept":["mâche"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"chou rouge","accept":["chou rouge"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"fromage blanc","accept":["fromage blanc"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"saucisson","accept":["saucisson"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"pain de mie","accept":["pain de mie"]}
+{"lang":"fr","split":"holdout","class":"plain","typed":"moutarde","accept":["moutarde"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"poire","accept":["poire"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"raisin","accept":["raisin"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"saucisse","accept":["saucisse"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"oignon","accept":["oignon"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"kiwi","accept":["kiwi"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"orange","accept":["orange"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"avocat","accept":["avocat"]}
+{"lang":"fr","split":"holdout","class":"plural","typed":"fraise","accept":["fraise"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"concombe","accept":["concombre"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"frainboises","accept":["framboises"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"vinnaigre","accept":["vinaigre"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"curcumma","accept":["curcuma"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"canelle","accept":["cannelle"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"salad","accept":["salade"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"persill","accept":["persil"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"shampooing","accept":["shampoing"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"carrotes","accept":["carottes"]}
+{"lang":"fr","split":"holdout","class":"typo","typed":"fromge","accept":["fromage"]}
+{"lang":"fr","split":"holdout","class":"accentless","typed":"puree de tomates","accept":["purée de tomates","concentré de tomates","purée de tomate"]}
+{"lang":"fr","split":"holdout","class":"accentless","typed":"the vert","accept":["thé vert"]}
+{"lang":"fr","split":"holdout","class":"accentless","typed":"pate feuilletee","accept":["pâte feuilletée"]}
+{"lang":"fr","split":"holdout","class":"accentless","typed":"levure","accept":["levure"]}
+{"lang":"fr","split":"holdout","class":"accentless","typed":"peches","accept":["pêches"]}
+{"lang":"fr","split":"holdout","class":"accentless","typed":"mais","accept":["maïs"]}
+{"lang":"fr","split":"holdout","class":"accentless","typed":"gruyere","accept":["gruyère"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"colgate","accept":["colgate"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"sprite","accept":["sprite"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"lindt","accept":["lindt"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"pepsi","accept":["pepsi"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"evian","accept":["evian"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"orangina","accept":["orangina"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"knorr","accept":["knorr"]}
+{"lang":"fr","split":"holdout","class":"brand","typed":"oasis","accept":["oasis"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"bain de bouche","accept":["bain de bouche"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"déodorant","accept":["déodorant"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"crème solaire","accept":["crème solaire"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"couches","accept":["couches"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"papier aluminium","accept":["papier aluminium"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"carte d'anniversaire","accept":["carte d'anniversaire"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"fleurs","accept":["fleurs"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"allumettes","accept":["allumettes"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"adoucissant","accept":["adoucissant"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"fil dentaire","accept":["fil dentaire"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"papier cuisson","accept":["papier cuisson"]}
+{"lang":"fr","split":"holdout","class":"nonfood","typed":"essuie-tout","accept":["essuie-tout"]}
+{"lang":"fr","split":"holdout","class":"foreign","typed":"butter","accept":["butter","beurre"]}
+{"lang":"fr","split":"holdout","class":"foreign","typed":"chicken","accept":["chicken","poulet"]}
+{"lang":"fr","split":"holdout","class":"foreign","typed":"potatoes","accept":["potatoes","pommes de terre"]}
+{"lang":"fr","split":"holdout","class":"foreign","typed":"brot","accept":["brot","pain"]}
+{"lang":"fr","split":"holdout","class":"foreign","typed":"queso","accept":["queso","fromage"]}
+{"lang":"es","split":"tune","class":"plain","typed":"leche","accept":["leche"]}
+{"lang":"es","split":"tune","class":"plain","typed":"huevos","accept":["huevos"]}
+{"lang":"es","split":"tune","class":"plain","typed":"pan","accept":["pan"]}
+{"lang":"es","split":"tune","class":"plain","typed":"mantequilla","accept":["mantequilla"]}
+{"lang":"es","split":"tune","class":"plain","typed":"queso manchego","accept":["queso manchego"]}
+{"lang":"es","split":"tune","class":"plain","typed":"plátanos","accept":["plátanos"]}
+{"lang":"es","split":"tune","class":"plain","typed":"manzanas","accept":["manzanas"]}
+{"lang":"es","split":"tune","class":"plain","typed":"muslos de pollo","accept":["muslos de pollo"]}
+{"lang":"es","split":"tune","class":"plain","typed":"carne picada","accept":["carne picada"]}
+{"lang":"es","split":"tune","class":"plain","typed":"cebollas","accept":["cebollas"]}
+{"lang":"es","split":"tune","class":"plain","typed":"ajo","accept":["ajo"]}
+{"lang":"es","split":"tune","class":"plain","typed":"cebolleta","accept":["cebolleta","cebolletas"]}
+{"lang":"es","split":"tune","class":"plain","typed":"yogur natural","accept":["yogur natural","yogur"]}
+{"lang":"es","split":"tune","class":"plain","typed":"leche de avena","accept":["leche de avena"]}
+{"lang":"es","split":"tune","class":"plain","typed":"cereales","accept":["cereales"]}
+{"lang":"es","split":"tune","class":"plain","typed":"pasta","accept":["pasta"]}
+{"lang":"es","split":"tune","class":"plain","typed":"tomate frito","accept":["tomate frito"]}
+{"lang":"es","split":"tune","class":"plain","typed":"aceite de oliva","accept":["aceite de oliva"]}
+{"lang":"es","split":"tune","class":"plain","typed":"leche de coco","accept":["leche de coco"]}
+{"lang":"es","split":"tune","class":"plain","typed":"salsa de soja","accept":["salsa de soja"]}
+{"lang":"es","split":"tune","class":"plain","typed":"caldo de pollo","accept":["caldo de pollo","caldo"]}
+{"lang":"es","split":"tune","class":"plain","typed":"pan rallado","accept":["pan rallado"]}
+{"lang":"es","split":"tune","class":"plain","typed":"vino tinto","accept":["vino tinto"]}
+{"lang":"es","split":"tune","class":"plain","typed":"agua con gas","accept":["agua con gas"]}
+{"lang":"es","split":"tune","class":"plain","typed":"hummus","accept":["hummus"]}
+{"lang":"es","split":"tune","class":"plain","typed":"rábanos","accept":["rábanos"]}
+{"lang":"es","split":"tune","class":"plain","typed":"helado","accept":["helado"]}
+{"lang":"es","split":"tune","class":"plain","typed":"limones","accept":["limones"]}
+{"lang":"es","split":"tune","class":"plain","typed":"patatas","accept":["patatas"]}
+{"lang":"es","split":"tune","class":"plain","typed":"atún","accept":["atún"]}
+{"lang":"es","split":"tune","class":"plain","typed":"arroz","accept":["arroz"]}
+{"lang":"es","split":"tune","class":"plain","typed":"café","accept":["café"]}
+{"lang":"es","split":"tune","class":"plain","typed":"zumo de naranja","accept":["zumo de naranja"]}
+{"lang":"es","split":"tune","class":"plain","typed":"chorizo","accept":["chorizo"]}
+{"lang":"es","split":"tune","class":"plain","typed":"jamón serrano","accept":["jamón serrano"]}
+{"lang":"es","split":"tune","class":"plain","typed":"garbanzos","accept":["garbanzos"]}
+{"lang":"es","split":"tune","class":"plain","typed":"aceitunas","accept":["aceitunas"]}
+{"lang":"es","split":"tune","class":"plain","typed":"merluza","accept":["merluza"]}
+{"lang":"es","split":"tune","class":"plain","typed":"jamón york","accept":["jamón york","jamón cocido","jamón"]}
+{"lang":"es","split":"tune","class":"plural","typed":"tomate","accept":["tomate"]}
+{"lang":"es","split":"tune","class":"plural","typed":"pepinos","accept":["pepinos"]}
+{"lang":"es","split":"tune","class":"plural","typed":"limón","accept":["limón"]}
+{"lang":"es","split":"tune","class":"plural","typed":"zanahoria","accept":["zanahoria"]}
+{"lang":"es","split":"tune","class":"plural","typed":"huevo","accept":["huevo"]}
+{"lang":"es","split":"tune","class":"plural","typed":"plátano","accept":["plátano"]}
+{"lang":"es","split":"tune","class":"plural","typed":"manzana","accept":["manzana"]}
+{"lang":"es","split":"tune","class":"plural","typed":"champiñón","accept":["champiñón"]}
+{"lang":"es","split":"tune","class":"plural","typed":"puerros","accept":["puerros"]}
+{"lang":"es","split":"tune","class":"typo","typed":"yougur","accept":["yogur"]}
+{"lang":"es","split":"tune","class":"typo","typed":"tomattes","accept":["tomates"]}
+{"lang":"es","split":"tune","class":"typo","typed":"brocli","accept":["brócoli"]}
+{"lang":"es","split":"tune","class":"typo","typed":"mayoneza","accept":["mayonesa"]}
+{"lang":"es","split":"tune","class":"typo","typed":"calabazin","accept":["calabacín"]}
+{"lang":"es","split":"tune","class":"typo","typed":"parmesano","accept":["parmesano"]}
+{"lang":"es","split":"tune","class":"typo","typed":"espagetis","accept":["espaguetis"]}
+{"lang":"es","split":"tune","class":"typo","typed":"chocolatte","accept":["chocolate"]}
+{"lang":"es","split":"tune","class":"typo","typed":"champinones","accept":["champiñones"]}
+{"lang":"es","split":"tune","class":"typo","typed":"platanos","accept":["plátanos"]}
+{"lang":"es","split":"tune","class":"typo","typed":"cebolas","accept":["cebollas"]}
+{"lang":"es","split":"tune","class":"typo","typed":"zanaoria","accept":["zanahorias"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"jamon","accept":["jamón"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"atun","accept":["atún"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"cafe","accept":["café"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"brocoli","accept":["brócoli"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"azucar","accept":["azúcar"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"papel higienico","accept":["papel higiénico"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"pina","accept":["piña"]}
+{"lang":"es","split":"tune","class":"accentless","typed":"platano","accept":["plátanos"]}
+{"lang":"es","split":"tune","class":"brand","typed":"nutella","accept":["nutella"]}
+{"lang":"es","split":"tune","class":"brand","typed":"philadelphia","accept":["philadelphia"]}
+{"lang":"es","split":"tune","class":"brand","typed":"pringles","accept":["pringles"]}
+{"lang":"es","split":"tune","class":"brand","typed":"colacao","accept":["colacao","cola cao"]}
+{"lang":"es","split":"tune","class":"brand","typed":"pampers","accept":["pampers","dodotis"]}
+{"lang":"es","split":"tune","class":"brand","typed":"red bull","accept":["red bull"]}
+{"lang":"es","split":"tune","class":"brand","typed":"haribo","accept":["haribo"]}
+{"lang":"es","split":"tune","class":"brand","typed":"coca cola","accept":["coca-cola","cola"]}
+{"lang":"es","split":"tune","class":"brand","typed":"oreo","accept":["oreo","oreos"]}
+{"lang":"es","split":"tune","class":"brand","typed":"aquarius","accept":["aquarius"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"papel higiénico","accept":["papel higiénico"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"lavavajillas","accept":["lavavajillas"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"bolsas de basura","accept":["bolsas de basura"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"pilas","accept":["pilas"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"bombillas","accept":["bombillas"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"champú","accept":["champú"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"acondicionador","accept":["acondicionador"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"cepillo de dientes","accept":["cepillo de dientes","cepillos de dientes"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"tiritas","accept":["tiritas"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"cuchillas","accept":["cuchillas de afeitar","cuchillas"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"velas","accept":["velas"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"papel de regalo","accept":["papel de regalo"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"arena para gatos","accept":["arena para gatos"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"estropajos","accept":["estropajos","estropajo"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"detergente","accept":["detergente"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"lejía","accept":["lejía"]}
+{"lang":"es","split":"tune","class":"nonfood","typed":"servilletas","accept":["servilletas"]}
+{"lang":"es","split":"tune","class":"foreign","typed":"milk","accept":["milk","leche"]}
+{"lang":"es","split":"tune","class":"foreign","typed":"bread","accept":["bread","pan"]}
+{"lang":"es","split":"tune","class":"foreign","typed":"käse","accept":["käse","queso"]}
+{"lang":"es","split":"tune","class":"foreign","typed":"cheese","accept":["cheese","queso"]}
+{"lang":"es","split":"tune","class":"foreign","typed":"lait","accept":["lait","leche"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"nachos","accept":["nachos"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"pan de pita","accept":["pan de pita","pan pita"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"chuletas de cordero","accept":["chuletas de cordero"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"bacalao","accept":["bacalao"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"gambas","accept":["gambas"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"apio","accept":["apio"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"remolacha","accept":["remolacha"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"menta","accept":["menta","hierbabuena"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"tomillo","accept":["tomillo"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"comino","accept":["comino"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"pasta de curry","accept":["pasta de curry"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"tortitas de arroz","accept":["tortitas de arroz"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"miel","accept":["miel"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"nata","accept":["nata"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"feta","accept":["feta","queso feta"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"gouda","accept":["gouda","queso gouda"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"requesón","accept":["requesón"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"zumo de manzana","accept":["zumo de manzana"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"cava","accept":["cava"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"cruasanes","accept":["cruasanes"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"pesto","accept":["pesto"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"piña","accept":["piña"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"jengibre","accept":["jengibre"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"rúcula","accept":["rúcula"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"canónigos","accept":["canónigos"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"col lombarda","accept":["col lombarda","lombarda"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"salchichón","accept":["salchichón"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"pan de molde","accept":["pan de molde"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"mostaza","accept":["mostaza"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"sardinas","accept":["sardinas"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"mejillones","accept":["mejillones"]}
+{"lang":"es","split":"holdout","class":"plain","typed":"lentejas","accept":["lentejas"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"pera","accept":["pera"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"uva","accept":["uva"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"salchicha","accept":["salchicha"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"cebolla","accept":["cebolla"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"kiwi","accept":["kiwi"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"naranja","accept":["naranja"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"aguacate","accept":["aguacate"]}
+{"lang":"es","split":"holdout","class":"plural","typed":"fresa","accept":["fresa"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"pepinno","accept":["pepino"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"franbuesas","accept":["frambuesas"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"binagre","accept":["vinagre"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"curcuma","accept":["cúrcuma"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"canella","accept":["canela"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"lechugga","accept":["lechuga"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"pereji","accept":["perejil"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"champu","accept":["champú"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"galetas","accept":["galletas"]}
+{"lang":"es","split":"holdout","class":"typo","typed":"aroz","accept":["arroz"]}
+{"lang":"es","split":"holdout","class":"accentless","typed":"limon","accept":["limones"]}
+{"lang":"es","split":"holdout","class":"accentless","typed":"salmon","accept":["salmón"]}
+{"lang":"es","split":"holdout","class":"accentless","typed":"maiz","accept":["maíz"]}
+{"lang":"es","split":"holdout","class":"accentless","typed":"pure de patatas","accept":["puré de patatas"]}
+{"lang":"es","split":"holdout","class":"accentless","typed":"jabon","accept":["jabón"]}
+{"lang":"es","split":"holdout","class":"accentless","typed":"panales","accept":["pañales"]}
+{"lang":"es","split":"holdout","class":"accentless","typed":"champinones","accept":["champiñones"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"colgate","accept":["colgate"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"sprite","accept":["sprite"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"lindt","accept":["lindt"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"pepsi","accept":["pepsi"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"fanta","accept":["fanta"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"activia","accept":["activia"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"knorr","accept":["knorr"]}
+{"lang":"es","split":"holdout","class":"brand","typed":"nescafe","accept":["nescafé"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"enjuague bucal","accept":["enjuague bucal"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"desodorante","accept":["desodorante"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"crema solar","accept":["crema solar","protector solar"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"pañales","accept":["pañales"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"papel de aluminio","accept":["papel de aluminio"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"tarjeta de cumpleaños","accept":["tarjeta de cumpleaños"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"flores","accept":["flores"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"cerillas","accept":["cerillas"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"suavizante","accept":["suavizante"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"hilo dental","accept":["hilo dental"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"papel de horno","accept":["papel de horno"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"papel de cocina","accept":["papel de cocina"]}
+{"lang":"es","split":"holdout","class":"nonfood","typed":"fregona","accept":["fregona"]}
+{"lang":"es","split":"holdout","class":"foreign","typed":"butter","accept":["butter","mantequilla"]}
+{"lang":"es","split":"holdout","class":"foreign","typed":"chicken","accept":["chicken","pollo"]}
+{"lang":"es","split":"holdout","class":"foreign","typed":"potatoes","accept":["potatoes","patatas"]}
+{"lang":"es","split":"holdout","class":"foreign","typed":"brot","accept":["brot","pan"]}
+{"lang":"es","split":"holdout","class":"foreign","typed":"fromage","accept":["fromage","queso"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"melk","accept":["melk"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"eieren","accept":["eieren"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"brood","accept":["brood"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"boter","accept":["boter"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"jonge kaas","accept":["jonge kaas","kaas"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"bananen","accept":["bananen"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"appels","accept":["appels"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"kippendijen","accept":["kippendijen","kippendij"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"gehakt","accept":["gehakt"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"uien","accept":["uien"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"knoflook","accept":["knoflook"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"bosui","accept":["bosui","lente-ui","bosuitjes"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"bieslook","accept":["bieslook"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"yoghurt","accept":["yoghurt"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"havermelk","accept":["havermelk"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"muesli","accept":["muesli"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"pasta","accept":["pasta"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"passata","accept":["passata","gezeefde tomaten"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"olijfolie","accept":["olijfolie"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"kokosmelk","accept":["kokosmelk"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"sojasaus","accept":["sojasaus"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"bouillonblokjes","accept":["bouillonblokjes","bouillon"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"paneermeel","accept":["paneermeel"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"rode wijn","accept":["rode wijn"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"bruiswater","accept":["bruiswater","spa rood"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"hummus","accept":["hummus"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"radijs","accept":["radijs","radijsjes"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"ijs","accept":["ijs"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"citroenen","accept":["citroenen"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"aardappelen","accept":["aardappelen"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"tonijn","accept":["tonijn"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"rijst","accept":["rijst"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"koffie","accept":["koffie"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"sinaasappelsap","accept":["sinaasappelsap"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"hagelslag","accept":["hagelslag"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"vla","accept":["vla"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"stroopwafels","accept":["stroopwafels"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"beschuit","accept":["beschuit"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"karnemelk","accept":["karnemelk"]}
+{"lang":"nl","split":"tune","class":"plain","typed":"filet americain","accept":["filet americain"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"tomaat","accept":["tomaat"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"komkommers","accept":["komkommers"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"citroen","accept":["citroen"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"wortel","accept":["wortel"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"ei","accept":["eieren","ei"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"banaan","accept":["banaan"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"appel","accept":["appel"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"champignon","accept":["champignon"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"ui","accept":["uien","ui"]}
+{"lang":"nl","split":"tune","class":"plural","typed":"aardappel","accept":["aardappel"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"yoghert","accept":["yoghurt"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"tomatten","accept":["tomaten"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"brocoli","accept":["broccoli"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"mayonnaise","accept":["mayonaise","mayonnaise"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"courchette","accept":["courgette"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"parmezaanse kaas","accept":["parmezaanse kaas","parmezaan"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"spagetti","accept":["spaghetti"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"chocolade","accept":["chocolade"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"champingons","accept":["champignons"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"knoflok","accept":["knoflook"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"komkomer","accept":["komkommer"]}
+{"lang":"nl","split":"tune","class":"typo","typed":"sinasappels","accept":["sinaasappels"]}
+{"lang":"nl","split":"tune","class":"accentless","typed":"creme fraiche","accept":["crème fraîche"]}
+{"lang":"nl","split":"tune","class":"accentless","typed":"avocados","accept":["avocado's"]}
+{"lang":"nl","split":"tune","class":"accentless","typed":"kiwis","accept":["kiwi's"]}
+{"lang":"nl","split":"tune","class":"accentless","typed":"tortillas","accept":["tortilla's","wraps"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"nutella","accept":["nutella"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"philadelphia","accept":["philadelphia"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"pringles","accept":["pringles"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"pampers","accept":["pampers"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"red bull","accept":["red bull"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"haribo","accept":["haribo"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"cola zero","accept":["cola zero","cola"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"calve pindakaas","accept":["pindakaas","calvé pindakaas"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"chocomel","accept":["chocomel"]}
+{"lang":"nl","split":"tune","class":"brand","typed":"optimel","accept":["optimel"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"wc papier","accept":["wc-papier","toiletpapier"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"afwasmiddel","accept":["afwasmiddel"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"vuilniszakken","accept":["vuilniszakken"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"batterijen","accept":["batterijen"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"lampen","accept":["lampen"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"shampoo","accept":["shampoo"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"conditioner","accept":["conditioner"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"tandenborstel","accept":["tandenborstel","tandenborstels"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"pleisters","accept":["pleisters"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"scheermesjes","accept":["scheermesjes"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"kaarsen","accept":["kaarsen","waxinelichtjes"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"cadeaupapier","accept":["cadeaupapier","inpakpapier"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"kattenbakvulling","accept":["kattenbakvulling"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"sponzen","accept":["sponzen"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"vaatwastabletten","accept":["vaatwastabletten"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"wasmiddel","accept":["wasmiddel"]}
+{"lang":"nl","split":"tune","class":"nonfood","typed":"keukenrol","accept":["keukenpapier","keukenrol"]}
+{"lang":"nl","split":"tune","class":"foreign","typed":"milk","accept":["milk","melk"]}
+{"lang":"nl","split":"tune","class":"foreign","typed":"bread","accept":["bread","brood"]}
+{"lang":"nl","split":"tune","class":"foreign","typed":"fromage","accept":["fromage","kaas"]}
+{"lang":"nl","split":"tune","class":"foreign","typed":"cheese","accept":["cheese","kaas"]}
+{"lang":"nl","split":"tune","class":"foreign","typed":"huevos","accept":["huevos","eieren"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"tortillachips","accept":["tortillachips","tortilla chips"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"naanbrood","accept":["naanbrood","naan"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"kabeljauw","accept":["kabeljauw"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"garnalen","accept":["garnalen"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"bleekselderij","accept":["bleekselderij","selderij"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"rode bieten","accept":["rode bieten","bieten"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"boerenkool","accept":["boerenkool"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"munt","accept":["munt"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"tijm","accept":["tijm"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"komijn","accept":["komijn"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"currypasta","accept":["currypasta","curry pasta","currypaste"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"rijstwafels","accept":["rijstwafels"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"ahornsiroop","accept":["ahornsiroop"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"zure room","accept":["zure room"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"feta","accept":["feta"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"geitenkaas","accept":["geitenkaas"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"hüttenkäse","accept":["hüttenkäse"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"appelsap","accept":["appelsap"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"prosecco","accept":["prosecco"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"croissants","accept":["croissants"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"pesto","accept":["pesto"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"ananas","accept":["ananas"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"gember","accept":["gember"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"rucola","accept":["rucola"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"witlof","accept":["witlof"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"rode kool","accept":["rode kool"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"kwark","accept":["kwark"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"rookworst","accept":["rookworst"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"ontbijtkoek","accept":["ontbijtkoek"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"mosterd","accept":["mosterd"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"drop","accept":["drop"]}
+{"lang":"nl","split":"holdout","class":"plain","typed":"gehaktballen","accept":["gehaktballen"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"peer","accept":["peer"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"druif","accept":["druif"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"worstjes","accept":["worst","worstjes"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"limoen","accept":["limoen"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"kiwi","accept":["kiwi"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"sinaasappel","accept":["sinaasappel"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"avocado","accept":["avocado"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"aardbei","accept":["aardbei"]}
+{"lang":"nl","split":"holdout","class":"plural","typed":"paprika's","accept":["paprika"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"komkommr","accept":["komkommer"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"aardbijen","accept":["aardbeien"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"azein","accept":["azijn"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"kurkumma","accept":["kurkuma"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"kannel","accept":["kaneel"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"slaa","accept":["sla"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"petersellie","accept":["peterselie"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"shampo","accept":["shampoo"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"aardapelen","accept":["aardappelen"]}
+{"lang":"nl","split":"holdout","class":"typo","typed":"yogurt","accept":["yoghurt"]}
+{"lang":"nl","split":"holdout","class":"accentless","typed":"pate","accept":["paté"]}
+{"lang":"nl","split":"holdout","class":"accentless","typed":"ragout","accept":["ragout"]}
+{"lang":"nl","split":"holdout","class":"accentless","typed":"pindas","accept":["pinda's"]}
+{"lang":"nl","split":"holdout","class":"accentless","typed":"mangos","accept":["mango","mango's"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"colgate","accept":["colgate"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"sprite","accept":["sprite"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"lindt","accept":["lindt"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"pepsi","accept":["pepsi"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"fanta","accept":["fanta"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"robijn","accept":["robijn","wasmiddel"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"knorr","accept":["knorr"]}
+{"lang":"nl","split":"holdout","class":"brand","typed":"heineken","accept":["heineken"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"mondwater","accept":["mondwater"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"deodorant","accept":["deodorant"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"zonnebrand","accept":["zonnebrand","zonnebrandcrème"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"luiers","accept":["luiers"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"aluminiumfolie","accept":["aluminiumfolie"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"verjaardagskaart","accept":["verjaardagskaart"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"bloemen","accept":["bloemen"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"lucifers","accept":["lucifers"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"wasverzachter","accept":["wasverzachter"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"flosdraad","accept":["flosdraad","tandzijde","floss"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"bakpapier","accept":["bakpapier"]}
+{"lang":"nl","split":"holdout","class":"nonfood","typed":"tandpasta","accept":["tandpasta"]}
+{"lang":"nl","split":"holdout","class":"foreign","typed":"butter","accept":["butter","boter"]}
+{"lang":"nl","split":"holdout","class":"foreign","typed":"chicken","accept":["chicken","kip"]}
+{"lang":"nl","split":"holdout","class":"foreign","typed":"potatoes","accept":["potatoes","aardappelen"]}
+{"lang":"nl","split":"holdout","class":"foreign","typed":"brot","accept":["brot","brood"]}
+{"lang":"nl","split":"holdout","class":"foreign","typed":"queso","accept":["queso","kaas"]}

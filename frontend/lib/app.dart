@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'l10n/app_language.dart';
 import 'l10n/app_localizations.dart';
 import 'theme/theme.dart';
 import 'router.dart';
@@ -29,8 +30,11 @@ import 'providers/home_widgets_provider.dart';
 import 'providers/household_departure_provider.dart';
 import 'providers/widget_discovery_provider.dart';
 import 'services/iap_service.dart';
+import 'services/invite_door.dart';
 import 'services/product_events.dart';
+import 'widgets/focus_ring.dart';
 import 'widgets/intl_locale_scope.dart';
+import 'widgets/menu_arrow_keys.dart';
 import 'widgets/offline_banner.dart';
 import 'widgets/recipe_import_queue_listener.dart';
 
@@ -72,6 +76,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       _wasOffline ? sse.backOnline() : sse.renew();
       _wasOffline = false;
     });
+    unawaited(InviteDoor(ref).open());
     if (IapService.isSupported) {
       // The store can redeliver unfinished transactions before authentication
       // finishes. Subscribe immediately; failed delivery is retained and
@@ -403,6 +408,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
     final themeMode = ref.watch(themeModeProvider);
     final accent = ref.watch(effectiveAccentProvider);
     final boldText = ref.watch(boldTextProvider);
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final locale = ref.watch(localeProvider);
     // Keep the grocery label language in sync with the app locale so canonical
     // items render in the user's language (de/en/fr/es shipped in the seed).
@@ -412,12 +418,14 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
       title: 'mitlist',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _scaffoldMessengerKey,
-      theme: MitlistTheme.lightWith(accent, boldText: boldText),
-      darkTheme: MitlistTheme.darkWith(accent, boldText: boldText),
+      theme: MitlistTheme.lightWith(accent,
+          boldText: boldText, highContrast: highContrast),
+      darkTheme: MitlistTheme.darkWith(accent,
+          boldText: boldText, highContrast: highContrast),
       themeMode: themeMode,
       routerConfig: router,
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeListResolutionCallback: resolveAppLocale,
       builder: (context, child) {
@@ -443,6 +451,7 @@ class _MitlistAppState extends ConsumerState<MitlistApp>
         if (data != mediaQuery) {
           content = MediaQuery(data: data, child: content);
         }
+        content = MenuArrowKeys(child: FocusRing(child: content));
 
         return IntlLocaleScope(child: content);
       },

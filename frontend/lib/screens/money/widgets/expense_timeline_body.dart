@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../../widgets/app_tap.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -360,13 +361,16 @@ class _DayHeader extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: MitlistSpacing.md),
       alignment: Alignment.centerLeft,
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
       ),
     );
   }
@@ -437,138 +441,150 @@ class _ExpenseRow extends ConsumerWidget {
     const amountFigures = [FontFeature.tabularFigures()];
     final share = _ShareLine.of(context, expense);
     final categoryIcon = expenseCategoryIcon(expense.category);
-    return Semantics(
-      button: true,
-      label: [
-        expense.description,
-        formatExpenseCurrency(expense.amount, currency: expense.currency),
-        if (share != null) share.text,
-        if (failedToSave) l10n.listItemFailedSave,
-      ].join(', '),
-      excludeSemantics: receipt == null || !receipt.failed,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: MitlistSpacing.md,
-            vertical: MitlistSpacing.sm,
+    final paidBy = expense.payerIsMe
+        ? l10n.expenseRowYouPaid
+        : l10n.expensePaidBy(expense.payer);
+    final label = [
+      expense.description,
+      formatExpenseCurrency(expense.amount, currency: expense.currency),
+      if (share != null) share.text,
+      if (failedToSave) l10n.listItemFailedSave else paidBy,
+      if (isNamedExpenseCategory(expense.category))
+        expenseCategoryLabel(l10n, expense.category),
+    ].join(', ');
+    // Said once, in [label]; the receipt's retry is a control of its own.
+    Widget quiet(Widget child) => ExcludeSemantics(child: child);
+    return AppTapAround(
+      ink: true,
+      onTap: onTap,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: TapWords(
+              label: label,
+              child: const SizedBox.expand(),
+            ),
           ),
-          child: LayoutBuilder(builder: (context, constraints) {
-            final rowWidth = constraints.maxWidth;
-            final category = isNamedExpenseCategory(expense.category)
-                ? expenseCategoryLabel(l10n, expense.category)
-                : null;
-            final secondaryStyle =
-                textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
-            Widget amountSide(CrossAxisAlignment align) => Column(
-                  crossAxisAlignment: align,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Text(
-                        formatExpenseCurrency(expense.amount,
-                            currency: expense.currency),
-                        maxLines: 1,
-                        style: textTheme.titleSmall
-                            ?.copyWith(fontFeatures: amountFigures),
-                      ),
-                    ),
-                    if (expense.isConverted)
-                      Text(
-                        l10n.expenseConvertedAmount(formatExpenseCurrency(
-                            expense.baseAmount,
-                            currency: expense.baseCurrency)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontFeatures: amountFigures,
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: MitlistSpacing.md,
+              vertical: MitlistSpacing.sm,
+            ),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final rowWidth = constraints.maxWidth;
+              final category = isNamedExpenseCategory(expense.category)
+                  ? expenseCategoryLabel(l10n, expense.category)
+                  : null;
+              final secondaryStyle =
+                  textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
+              Widget amountSide(CrossAxisAlignment align) => quiet(Column(
+                    crossAxisAlignment: align,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Text(
+                          formatExpenseCurrency(expense.amount,
+                              currency: expense.currency),
+                          maxLines: 1,
+                          style: textTheme.titleSmall
+                              ?.copyWith(fontFeatures: amountFigures),
                         ),
                       ),
-                    if (share != null) share,
-                  ],
-                );
-            final amountMax = rowWidth * _amountShare;
-            return Row(
-              crossAxisAlignment: stacked
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
-              children: [
-                MemberBadge(
-                  userId: expense.payerId,
-                  initials: initials,
-                  roster: roster,
-                  size: MitlistSpacing.space10,
-                  faded: faded,
-                ),
-                const SizedBox(width: MitlistSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        expense.description,
-                        maxLines: stacked ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall,
-                      ),
-                      if (failedToSave)
+                      if (expense.isConverted)
                         Text(
-                          l10n.listItemFailedSave,
+                          l10n.expenseConvertedAmount(formatExpenseCurrency(
+                              expense.baseAmount,
+                              currency: expense.baseCurrency)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall
-                              ?.copyWith(color: scheme.error),
-                        )
-                      else
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (categoryIcon != null) ...[
-                              Icon(
-                                categoryIcon,
-                                key:
-                                    const ValueKey('expense-row-category-icon'),
-                                size: MitlistSpacing.space4,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: MitlistSpacing.xs),
-                            ],
-                            Flexible(
-                              child: _PaidByLine(
-                                payer: expense.payerIsMe
-                                    ? l10n.expenseRowYouPaid
-                                    : l10n.expensePaidBy(expense.payer),
-                                category: category,
-                                style: secondaryStyle,
-                              ),
-                            ),
-                          ],
+                          style: textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontFeatures: amountFigures,
+                          ),
                         ),
-                      if (receipt != null)
-                        _ReceiptUploadLine(
-                          failed: receipt.failed,
-                          onRetry: () => uploads.retry(receipt),
-                        ),
-                      if (stacked) ...[
-                        const SizedBox(height: MitlistSpacing.xs),
-                        amountSide(CrossAxisAlignment.start),
-                      ],
+                      if (share != null) share,
                     ],
+                  ));
+              final amountMax = rowWidth * _amountShare;
+              return Row(
+                crossAxisAlignment: stacked
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  quiet(MemberBadge(
+                    userId: expense.payerId,
+                    initials: initials,
+                    roster: roster,
+                    size: MitlistSpacing.space10,
+                    faded: faded,
+                  )),
+                  const SizedBox(width: MitlistSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        quiet(Text(
+                          expense.description,
+                          maxLines: stacked ? 2 : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall,
+                        )),
+                        if (failedToSave)
+                          quiet(Text(
+                            l10n.listItemFailedSave,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall
+                                ?.copyWith(color: scheme.error),
+                          ))
+                        else
+                          quiet(Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (categoryIcon != null) ...[
+                                Icon(
+                                  categoryIcon,
+                                  key: const ValueKey(
+                                      'expense-row-category-icon'),
+                                  size: MitlistSpacing.space4,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: MitlistSpacing.xs),
+                              ],
+                              Flexible(
+                                child: _PaidByLine(
+                                  payer: paidBy,
+                                  category: category,
+                                  style: secondaryStyle,
+                                ),
+                              ),
+                            ],
+                          )),
+                        if (receipt != null)
+                          _ReceiptUploadLine(
+                            failed: receipt.failed,
+                            onRetry: () => uploads.retry(receipt),
+                          ),
+                        if (stacked) ...[
+                          const SizedBox(height: MitlistSpacing.xs),
+                          amountSide(CrossAxisAlignment.start),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-                if (!stacked) ...[
-                  const SizedBox(width: MitlistSpacing.sm),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: amountMax),
-                    child: amountSide(CrossAxisAlignment.end),
-                  ),
+                  if (!stacked) ...[
+                    const SizedBox(width: MitlistSpacing.sm),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: amountMax),
+                      child: amountSide(CrossAxisAlignment.end),
+                    ),
+                  ],
                 ],
-              ],
-            );
-          }),
-        ),
+              );
+            }),
+          ),
+        ],
       ),
     );
   }
