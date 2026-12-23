@@ -166,9 +166,12 @@ func checkHTTPS(secure bool, state *tls.ConnectionState, now time.Time) Check {
 	if state == nil || len(state.PeerCertificates) == 0 {
 		return Check{"https", Unknown, "unknown", nil}
 	}
-	days := int(state.PeerCertificates[0].NotAfter.Sub(now).Hours() / 24)
-	// Certificates that renew themselves do so weeks ahead.
-	if days < 7 {
+	cert := state.PeerCertificates[0]
+	left := cert.NotAfter.Sub(now)
+	days := int(left.Hours() / 24)
+	// A certificate that renews itself does so with a third of its life left,
+	// whether that life is a year or six days.
+	if left < cert.NotAfter.Sub(cert.NotBefore)/5 && days < 21 {
 		return Check{"https", Warn, "soon", map[string]any{"days": days}}
 	}
 	return Check{"https", OK, "ok", map[string]any{"days": days}}

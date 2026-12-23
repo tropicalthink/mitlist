@@ -27,12 +27,19 @@ complaint() {
     awk '/^mitlist could not start/ { text = ""; on = 1 } on && /^\{/ { on = 0 } on { text = text $0 "\n" } END { printf "%s", text }'
 }
 
+# It stopped and Docker keeps starting it again.
+crashing() { [ "$(docker compose ps -a --format '{{.State}}' backend 2>/dev/null)" = restarting ]; }
+# For an end nobody foresaw: its last words, as they are.
+last_words() { docker compose logs --no-log-prefix --tail 5 backend 2>/dev/null; }
+
 since=$(date +%s)
 wait_up() { # seconds
   waited=0
   until up; do
     if [ "$waited" -ge 6 ] && [ -n "$(complaint)" ]; then return 1; fi
     if [ "$waited" -ge "$1" ]; then return 1; fi
+    if [ "$waited" -ge 20 ] && crashing; then return 1; fi
+    [ "$waited" != 20 ] || say "Still starting ..."
     sleep 2
     waited=$((waited + 2))
   done
@@ -54,7 +61,7 @@ start() {
 
 start_or_say() {
   start 600 || {
-    complaint
+    if [ -n "$(complaint)" ]; then complaint; else last_words; fi
     stop "mitlist did not start." "After fixing it, run ./mitlist start" "Everything it said: ./mitlist logs"
   }
 }
@@ -115,7 +122,7 @@ case "${1:-help}" in
       docker compose exec -T backend mitlist doctor || true
       exit 0
     fi
-    complaint
+    if [ -n "$(complaint)" ]; then complaint; else last_words; fi
     [ -n "$kept" ] || stop "The new version did not start, and there is no old one to go back to." "./mitlist logs says more."
     say "The new version did not start. Going back to $old ..."
     docker compose stop backend >/dev/null 2>&1 || true

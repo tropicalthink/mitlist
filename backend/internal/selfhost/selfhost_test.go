@@ -2,6 +2,8 @@ package selfhost
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -314,5 +316,29 @@ func TestEveryCheckHasWords(t *testing.T) {
 		line, _ := c.Say()
 		require.NotEqual(t, c.Code, line, "%s/%s has no words", c.ID, c.Code)
 		require.NotEmpty(t, c.Title(), c.ID)
+	}
+}
+
+func TestACertificateNearItsEndIsNoticed(t *testing.T) {
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	day := 24 * time.Hour
+	for _, c := range []struct {
+		life, left time.Duration
+		code       string
+	}{
+		{90 * day, 40 * day, "ok"},
+		{90 * day, 10 * day, "soon"},
+		{6 * day, 4 * day, "ok"}, // Let's Encrypt's short ones renew every few days
+		{6 * day, day, "soon"},
+		{12 * time.Hour, 11 * time.Hour, "ok"},
+		{365 * day, 60 * day, "ok"},
+	} {
+		end := now.Add(c.left)
+		got := checkHTTPS(true, &tls.ConnectionState{PeerCertificates: []*x509.Certificate{
+			{NotBefore: end.Add(-c.life), NotAfter: end},
+		}}, now)
+		if got.Code != c.code {
+			t.Errorf("%v left of %v: %s, want %s", c.left, c.life, got.Code, c.code)
+		}
 	}
 }
