@@ -113,9 +113,12 @@ class FinanceRepository {
   /// nothing here moved either and skip rewriting them (plans/064).
   final Map<String, int> _rowsAfterRefresh = {};
 
-  Future<int> refreshGroup(String groupId,
-      {int limit = 50, int offset = 0}) async {
-    final asked = _answers.ask();
+  Future<int> refreshGroup(String groupId, {int limit = 50, int offset = 0}) =>
+      _answers.refresh((asked) =>
+          _refreshGroup(groupId, asked, limit: limit, offset: offset));
+
+  Future<int> _refreshGroup(String groupId, Asked asked,
+      {required int limit, required int offset}) async {
     final localRows =
         offset == 0 ? await _db.getExpensesByGroupOnce(groupId) : null;
     // Live only: the Drift table *is* the offline copy, so a stale cached body
@@ -142,7 +145,7 @@ class FinanceRepository {
       await _db.transaction(() async {
         final first = offset == 0;
         if (first
-            ? !_answers.takes('expenses:$groupId', asked)
+            ? !_answers.takes('expenses:$groupId', asked, answer: expenses)
             : !_db.isCurrent(asked.since)) {
           return;
         }
@@ -190,7 +193,9 @@ class FinanceRepository {
   Future<void> _storeSummary(
           String groupId, api.FinanceSummary summary, Asked asked) =>
       _db.transaction(() async {
-        if (!_answers.takes('summary:$groupId', asked)) return;
+        if (!_answers.takes('summary:$groupId', asked, answer: summary)) {
+          return;
+        }
         await _db.upsertFinanceSummary(
             groupId: groupId, summaryJson: summary.toJson());
       });
@@ -765,34 +770,40 @@ class FinanceRepository {
   /// tab keeps rendering offline.
   Future<List<api.Settlement>> loadSettlements(String groupId) async {
     try {
-      // Live only, like refreshGroup: the blob is the offline copy.
-      final asked = _answers.ask();
-      final fresh = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.listSettlements(groupId));
-      await _db.transaction(() async {
-        if (!_answers.takes('settlements:$groupId', asked)) return;
-        final touched = {
-          for (final op in _answers.answeredWhile(asked, const [
-            'createSettlement',
-            'cancelSettlement',
-            'respondSettlement',
-          ]))
-            if (op.entityId case final id?) resolveId(id),
-        };
-        final merged = await _withPendingSettlements(
-            groupId,
-            keepTouched(fresh, await getSettlementsOnce(groupId), touched,
-                (s) => s.id));
-        await _db.upsertSettlements(
-          groupId: groupId,
-          settlementsJson: jsonEncode(merged.map((s) => s.toJson()).toList()),
-        );
-      });
-      return await getSettlementsOnce(groupId);
+      await _refreshSettlements(groupId);
     } catch (_) {
-      return getSettlementsOnce(groupId);
+      // Offline: what is saved stands.
     }
+    return getSettlementsOnce(groupId);
   }
+
+  Future<void> _refreshSettlements(String groupId) =>
+      _answers.refresh((asked) async {
+        // Live only, like refreshGroup: the blob is the offline copy.
+        final fresh = await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listSettlements(groupId));
+        await _db.transaction(() async {
+          if (!_answers.takes('settlements:$groupId', asked, answer: fresh)) {
+            return;
+          }
+          final touched = {
+            for (final op in _answers.answeredWhile(asked, const [
+              'createSettlement',
+              'cancelSettlement',
+              'respondSettlement',
+            ]))
+              if (op.entityId case final id?) resolveId(id),
+          };
+          final merged = await _withPendingSettlements(
+              groupId,
+              keepTouched(fresh, await getSettlementsOnce(groupId), touched,
+                  (s) => s.id));
+          await _db.upsertSettlements(
+            groupId: groupId,
+            settlementsJson: jsonEncode(merged.map((s) => s.toJson()).toList()),
+          );
+        });
+      });
 
   /// Re-adds queued local settlements onto a server snapshot. Same reasoning as
   /// the chore cache: the blob is overwritten wholesale, so without this a
@@ -1165,40 +1176,46 @@ class FinanceRepository {
   static String _recurringCacheKey(String groupId) =>
       'finance:recurring-expenses:$groupId';
 
+  Future<void> _refreshRecurring(String groupId) =>
+      _answers.refresh((asked) async {
+        // Live only: our stored list is spliced on every sync, so it is newer
+        // than the last raw response the API client may have kept.
+        final fresh = await ResponseCacheInterceptor.liveOnly(
+            () => _remote.listRecurringExpenses(groupId));
+        await _db.transaction(() async {
+          if (!_answers.takes('recurring:$groupId', asked, answer: fresh)) {
+            return;
+          }
+          final touched = {
+            for (final op in _answers.answeredWhile(asked, _recurringOpTypes))
+              if (op.entityId case final id?) resolveId(id),
+          };
+          final cached = await _readRecurringCache(groupId) ?? const [];
+          await _writeRecurringCache(
+              groupId,
+              hideTwins(
+                keepTouched(fresh, cached, touched, (r) => r.id),
+                await _db.getOutboxOpsByType('createRecurringExpense'),
+                known: {for (final r in cached) r.id},
+                idOf: (r) => r.id,
+                isTwin: (r, payload) {
+                  final made = payload['recurring'];
+                  return made is Map &&
+                      made['description'] == r.description &&
+                      made['amount'] == r.amount &&
+                      made['payer_id'] == r.payerId;
+                },
+              ));
+        });
+      });
+
   /// The household's recurring rules: fresh from the server when reachable,
   /// the last stored list otherwise, with queued local changes applied.
   /// Throws only when there is nothing at all to show.
   Future<List<api.RecurringExpense>> loadRecurringExpenses(
       String groupId) async {
     try {
-      // Live only: our stored list is spliced on every sync, so it is newer
-      // than the last raw response the API client may have kept.
-      final asked = _answers.ask();
-      final fresh = await ResponseCacheInterceptor.liveOnly(
-          () => _remote.listRecurringExpenses(groupId));
-      await _db.transaction(() async {
-        if (!_answers.takes('recurring:$groupId', asked)) return;
-        final touched = {
-          for (final op in _answers.answeredWhile(asked, _recurringOpTypes))
-            if (op.entityId case final id?) resolveId(id),
-        };
-        final cached = await _readRecurringCache(groupId) ?? const [];
-        await _writeRecurringCache(
-            groupId,
-            hideTwins(
-              keepTouched(fresh, cached, touched, (r) => r.id),
-              await _db.getOutboxOpsByType('createRecurringExpense'),
-              known: {for (final r in cached) r.id},
-              idOf: (r) => r.id,
-              isTwin: (r, payload) {
-                final made = payload['recurring'];
-                return made is Map &&
-                    made['description'] == r.description &&
-                    made['amount'] == r.amount &&
-                    made['payer_id'] == r.payerId;
-              },
-            ));
-      });
+      await _refreshRecurring(groupId);
     } catch (_) {
       if (await _readRecurringCache(groupId) == null) {
         try {
@@ -1477,8 +1494,22 @@ class FinanceRepository {
         'deleteRecurringExpense': (op, payload) =>
             _syncDeleteRecurring(op.id, payload, op.idempotencyKey),
       },
+      onSecondAnswer: _readAgain,
     );
     await _refreshDirtySummaries();
+  }
+
+  /// Reads what [op], answered on a second try, is about.
+  Future<void> _readAgain(OutboxOp op) async {
+    final id = op.entityId;
+    final groupId = _decode(op.payloadJson)?['groupId'] ??
+        (id == null ? null : await _expenseRow(resolveId(id)))?.groupId;
+    if (groupId is! String) return;
+    unawaited(_answers.readAgain(() => _recurringOpTypes.contains(op.type)
+        ? _refreshRecurring(groupId)
+        : op.type.endsWith('Settlement')
+            ? _refreshSettlements(groupId)
+            : refreshGroup(groupId)));
   }
 
   /// Re-fetches the balances of households a drained op changed. Best-effort:
@@ -1489,11 +1520,12 @@ class FinanceRepository {
     _summaryDirty.clear();
     for (final groupId in groups) {
       try {
-        final asked = _answers.ask();
-        final summary = await _remote.getFinanceSummary(groupId);
-        await _db.transaction(() async {
-          await _storeSummary(groupId, summary, asked);
-          await _markPaymentsCounted(groupId);
+        await _answers.refresh((asked) async {
+          final summary = await _remote.getFinanceSummary(groupId);
+          await _db.transaction(() async {
+            await _storeSummary(groupId, summary, asked);
+            await _markPaymentsCounted(groupId);
+          });
         });
       } catch (e, st) {
         reportSilentFailure(e, st);

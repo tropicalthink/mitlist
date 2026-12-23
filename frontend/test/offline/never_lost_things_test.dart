@@ -103,6 +103,7 @@ class _Expenses extends _Feature {
   Future<void> open(run, service, onLocalWrite) async {
     repo = FinanceRepository(
         db: run.db,
+        uuid: run.device.scenario.uuid,
         remote: await service(FinanceService.create),
         onLocalWrite: onLocalWrite);
   }
@@ -249,6 +250,7 @@ class _Chores extends _Feature {
   Future<void> open(run, service, onLocalWrite) async {
     repo = ChoreRepository(
         db: run.db,
+        uuid: run.device.scenario.uuid,
         remote: await service(ChoreService.create),
         onLocalWrite: onLocalWrite);
   }
@@ -316,6 +318,7 @@ class _Meals extends _Feature {
   Future<void> open(run, service, onLocalWrite) async {
     repo = MealPlanRepository(
         db: run.db,
+        uuid: run.device.scenario.uuid,
         remote: await service(MealPlanService.create),
         onLocalWrite: onLocalWrite);
   }
@@ -379,6 +382,7 @@ class _Notes extends _Feature {
   Future<void> open(run, service, onLocalWrite) async {
     repo = PinwallRepository(
         db: run.db,
+        uuid: run.device.scenario.uuid,
         remote: await service(PinwallService.create),
         onLocalWrite: onLocalWrite);
   }
@@ -440,6 +444,7 @@ class _Recipes extends _Feature {
   Future<void> open(run, service, onLocalWrite) async {
     repo = RecipeRepository(
         db: run.db,
+        uuid: run.device.scenario.uuid,
         remote: await service(RecipeService.create),
         onLocalWrite: onLocalWrite);
   }
@@ -484,6 +489,9 @@ class _Thing {
   bool gone = false;
   bool theirs = false;
 
+  /// On screen here once.
+  bool seen = false;
+
   /// Changes on their way into the database, and how many there ever were.
   int busy = 0;
   int changes = 0;
@@ -496,7 +504,7 @@ class _Thing {
 class _Things {
   _Things(this.feature, int seed) {
     api = feature.api();
-    s = SyncScenario(seed, SyncServer([api]));
+    s = SyncScenario(seed, SyncServer([api]))..mode = feature.label;
   }
 
   final _Feature feature;
@@ -565,12 +573,11 @@ class _Things {
         continue;
       }
       if (its.isEmpty) {
-        // Of two refreshes at once the later question can have the older
-        // answer; a housemate's thing is then back with the next, which the
-        // event that told of it asks for. It must be there in the end.
-        if (!t.mine) continue;
+        // A housemate's thing comes when it comes, and then stays.
+        if (!t.mine && !t.seen) continue;
         fail('"$t" has gone missing');
       }
+      t.seen = true;
       // Picked by the app as it is made (a note's colour), and kept.
       if (t.mine && t.value.isEmpty) t.value = its.single.value;
       if (t.mine && its.single.value != t.value) {
@@ -761,6 +768,7 @@ class _Things {
   /// The web app open in two tabs on one database: both send what is queued
   /// and both read the server, in any order.
   void playInTwoTabs(_Feature otherTab) {
+    s.mode += ' in two tabs';
     SharedPreferences.setMockInitialValues({});
     s.play(() async {
       _last = Future<void>.value();
@@ -794,6 +802,7 @@ class _Things {
   /// Signed out with requests on their way: the device stays empty, whatever
   /// answers come in, and nothing the person made is taken off the server.
   void playSignOut() {
+    s.mode += ' signed out';
     SharedPreferences.setMockInitialValues({});
     s.play(() async {
       _last = Future<void>.value();
@@ -822,6 +831,52 @@ class _Things {
     });
   }
 
+  /// The server takes an add, its answer is lost, and a housemate deletes
+  /// the thing before the add goes out again: the server then says what it
+  /// said the first time. The thing is gone, and nobody asks again.
+  void playSecondAnswer() {
+    SharedPreferences.setMockInitialValues({});
+    s.play(() async {
+      _last = Future<void>.value();
+      await start();
+      await s.wait(1000);
+      add();
+      await _last;
+      s.weather = const Weather(lostReply: 1);
+      await feature.drain();
+      await s.wait(60000);
+      expect(api.rows, hasLength(1));
+      s.server.handle(SyncRequest(
+          'DELETE', '${api.base}/${api.rows.keys.single}',
+          client: 'sam', user: SyncServer.sam));
+      s.weather = Weather.good;
+      await feature.drain();
+      await s.wait(60000);
+      expect(s.device.select('SELECT * FROM outbox_ops'), isEmpty);
+      expect(await feature.shown(), isEmpty);
+      _done = true;
+    });
+  }
+
+  /// Made where the server was never read, and sent: it stays on screen.
+  void playNeverRead() {
+    SharedPreferences.setMockInitialValues({});
+    s.weather = const Weather(offline: true);
+    s.play(() async {
+      _last = Future<void>.value();
+      await start();
+      await s.wait(1000);
+      add();
+      await _last;
+      s.weather = Weather.good;
+      await feature.drain();
+      await s.wait(60000);
+      expect(api.rows, hasLength(1));
+      expect((await feature.shown()).map((x) => x.name), [things.single.name]);
+      _done = true;
+    });
+  }
+
   Future<void> settle() async {
     s.note('=== all is well again');
     s.weather = Weather.good;
@@ -830,10 +885,12 @@ class _Things {
     List<Map<String, Object?>> queued() => s.device.select(
         'SELECT type, entity_id, attempt_count, last_error, payload_json '
         'FROM outbox_ops');
-    for (var i = 0; i < 40 && queued().isNotEmpty; i++) {
+    // The app drains when the connection is back, whatever is queued.
+    var drains = 0;
+    do {
       await feature.drain();
       await s.wait(60000);
-    }
+    } while (queued().isNotEmpty && ++drains < 40);
     expect(queued(), isEmpty, reason: 'a change never went out');
     await s.wait(60000);
     expect(s.device.select('SELECT * FROM conflicts WHERE resolved_at IS NULL'),
@@ -878,6 +935,10 @@ void main() {
     _Recipes.new,
   ]) {
     final label = feature().label;
+    test('a $label deleted before its add was answered does not come back',
+        () => _Things(feature(), 1).playSecondAnswer());
+    test('a $label made before anything was read stays once it is sent',
+        () => _Things(feature(), 1).playNeverRead());
     for (final seed in fuzzSeeds(12)) {
       test('no $label is lost or doubled (seed $seed)',
           () => _Things(feature(), seed).play());

@@ -954,9 +954,32 @@ class RecipeRepository {
             await _db.deleteOutboxOp(op.id);
           },
         },
+        onSecondAnswer: (op) async {
+          final id = op.entityId;
+          if (id == null || !recipeOpTypes.contains(op.type)) return;
+          unawaited(_answers.readAgain(() => _rereadRecipe(id)));
+        },
       )) {}
     } finally {
       _isDraining = false;
+    }
+  }
+
+  /// Takes the server's copy of [recipeId] as it is now, or takes the recipe
+  /// off this device when it was deleted there.
+  Future<void> _rereadRecipe(String recipeId) async {
+    final id = resolveRecipeId(recipeId);
+    if (await getRecipeOnce(id) == null) return;
+    final asked = _answers.ask();
+    try {
+      final recipe =
+          await ResponseCacheInterceptor.liveOnly(() => _remote.getRecipe(id));
+      await _cacheSkippingPending([recipe], asked);
+    } catch (e) {
+      if (!isNotFoundError(e)) rethrow;
+      if (!_db.isCurrent(asked.since)) return;
+      _answers.overtake(_answerKey(id));
+      await (_db.delete(_db.recipesTable)..where((t) => t.id.equals(id))).go();
     }
   }
 

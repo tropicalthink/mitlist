@@ -64,7 +64,10 @@ class CalendarRepository {
         () => ResponseCacheInterceptor.liveOnly(
             () => _remote.getCalendarRaw(groupId, from, to)),
         (answer, asked) async {
-          if (!_answers.takes('calendar:$groupId:$key', asked)) return;
+          if (!_answers.takes('calendar:$groupId:$key', asked,
+              answer: answer)) {
+            return;
+          }
           await _db.upsertCalendarRange(
             groupId: groupId,
             rangeKey: key,
