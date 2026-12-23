@@ -2481,7 +2481,8 @@ class _ListDetailScreenState extends ConsumerState<ListDetailScreen> {
                   // Out of the way of the suggestions with the first letter.
                   ValueListenableBuilder(
                     valueListenable: _typing,
-                    builder: (context, _, __) => _offerStaples
+                    builder: (context, _, __) => _offerStaples &&
+                            constraints.maxHeight >= kStapleChipsRoom
                         ? StapleChips(
                             onList: {
                               for (final i in _controller.items)
